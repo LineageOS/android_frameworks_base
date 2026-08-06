@@ -118,27 +118,30 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:layout_marginTop="@dimen/dialog_inter_element_margin">
+            android:layout_marginTop="@dimen/alert_dialog_inner_padding">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_allow_once"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/button_allow_once" />
+                style="@style/Widget.PackageInstaller.Material.Button.ThreeButtonList"
+                android:text="@string/button_allow_once"/>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_always_allow"
                 android:layout_marginTop="8dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/button_always_allow" />
+                style="@style/Widget.PackageInstaller.Material.Button.ThreeButtonList"
+                android:text="@string/button_always_allow"/>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_dont_allow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/button_dont_allow" />
+                style="@style/Widget.PackageInstaller.Material.Button.ThreeButtonList"
+                android:text="@string/button_dont_allow"/>
         </LinearLayout>
 
     </LinearLayout>

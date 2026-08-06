@@ -293,6 +293,29 @@ public class BackupManagerMonitorEventSenderTest {
         assertCorrectBundleSentToMonitor(monitor, OperationType.RESTORE);
     }
 
+    @Test
+    public void sendAgentLoggingResults_emptyResults_doesNotSendMonitorEvent() throws Exception {
+        PackageInfo packageInfo = new PackageInfo();
+        packageInfo.packageName = "test.package";
+        List<BackupRestoreEventLogger.DataTypeResult> loggingResults = new ArrayList<>();
+
+        mBackupManagerMonitorEventSender.sendAgentLoggingResults(
+                packageInfo, loggingResults, OperationType.BACKUP);
+
+        verify(mMonitorMock, never()).onEvent(any(Bundle.class));
+    }
+
+    @Test
+    public void sendAgentLoggingResults_nullResults_doesNotSendMonitorEvent() throws Exception {
+        PackageInfo packageInfo = new PackageInfo();
+        packageInfo.packageName = "test.package";
+
+        mBackupManagerMonitorEventSender.sendAgentLoggingResults(
+                packageInfo, null, OperationType.BACKUP);
+
+        verify(mMonitorMock, never()).onEvent(any(Bundle.class));
+    }
+
     private void assertCorrectBundleSentToMonitor(IBackupManagerMonitor monitor,
             @OperationType int operationType) throws Exception {
 

@@ -113,7 +113,7 @@ class AppLaunchSetupQuickAffordanceConfigTest : SysuiTestCase() {
     }
 
     @Test
-    fun getPickerScreenState_whenNotFull_returnsDisabledWithRemainingCount() = kosmos.runTest {
+    fun getPickerScreenState_whenNotFull_returnsDefaultWithConfigureIntent() = kosmos.runTest {
         // Given
         whenever(launcherApps.isPackageEnabled(any(), any())).thenReturn(true)
         val info = AppLaunchShortcutInfo("app_launch_0", "com.example.app", null, null)
@@ -125,19 +125,11 @@ class AppLaunchSetupQuickAffordanceConfigTest : SysuiTestCase() {
         val result = underTest.getPickerScreenState()
 
         // Then
-        val maxShortcuts = AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS
-        val remaining = maxShortcuts - 1
         assertThat(result)
-            .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Disabled::class.java)
-        val disabledState = result as KeyguardQuickAffordanceConfig.PickerScreenState.Disabled
-        assertThat(disabledState.enablementExplanation)
-            .isEqualTo(
-                mContext.getString(
-                    R.string.app_launch_quick_affordance_setup_enablement_explanation,
-                    maxShortcuts,
-                    remaining,
-                )
-            )
+            .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Default::class.java)
+        val defaultState = result as KeyguardQuickAffordanceConfig.PickerScreenState.Default
+        assertThat(defaultState.configureIntent).isNotNull()
+        assertThat(defaultState.configureIntent?.`package`).isEqualTo("com.android.systemui")
     }
 
     @Test

@@ -3953,10 +3953,10 @@ public class AppOpsManager {
                 .setDefaultMode(AppOpsManager.MODE_IGNORED).build(),
         new AppOpInfo.Builder(OP_READ_RESTRICTED_MESSAGES, OPSTR_READ_RESTRICTED_MESSAGES,
                 "READ_RESTRICTED_MESSAGES")
-                .setDefaultMode(AppOpsManager.MODE_IGNORED).build(),
+                .setDefaultMode(AppOpsManager.MODE_IGNORED).setDisableReset(true).build(),
         new AppOpInfo.Builder(OP_WRITE_RESTRICTED_MESSAGES, OPSTR_WRITE_RESTRICTED_MESSAGES,
                 "WRITE_RESTRICTED_MESSAGES", AppOpsManager.MODE_ERRORED)
-                .setDefaultMode(AppOpsManager.MODE_IGNORED).build(),
+                .setDefaultMode(AppOpsManager.MODE_IGNORED).setDisableReset(true).build(),
         new AppOpInfo.Builder(OP_ACCESS_HID, OPSTR_ACCESS_HID,
                 "ACCESS_HID", AppOpInfo.PCC_MODE_INHERIT)
                 .setPermission(

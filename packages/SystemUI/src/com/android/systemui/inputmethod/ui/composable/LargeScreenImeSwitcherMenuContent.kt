@@ -56,11 +56,13 @@ import com.android.systemui.shade.ui.ShadeColors
  * The large-screen UI for the content of the IME Switcher Menu Dialog.
  *
  * @param viewModelFactory the factory to create a view model.
+ * @param testTag the tag used for testing.
  * @param dismissAction the action to invoke when the UI should be dismissed.
  */
 @Composable
 fun LargeScreenImeSwitcherMenuContent(
     viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
+    testTag: String,
     /** Callback when the UI should be dismissed. */
     dismissAction: () -> Unit,
 ) {
@@ -94,7 +96,7 @@ fun LargeScreenImeSwitcherMenuContent(
                     paneTitle = paneTitleDescription
                     testTagsAsResourceId = true
                 }
-                .testTag("container"),
+                .testTag(testTag),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Header(

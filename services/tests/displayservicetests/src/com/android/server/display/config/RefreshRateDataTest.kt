@@ -21,77 +21,70 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import com.android.server.display.feature.flags.Flags
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-import org.mockito.Mock
-import org.mockito.Mockito.`when`
-import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(JUnit4::class)
 class RefreshRateDataTest {
   @get:Rule val setFlagRule = SetFlagsRule()
 
-  @Mock private lateinit var mResources: Resources
-
-  @Before
-  fun setUp() {
-    MockitoAnnotations.openMocks(this)
-  }
+  private val mResources = mock<Resources>()
 
   @Test
   @EnableFlags(Flags.FLAG_ENABLE_GLOBAL_DEFAULT_WORK_DURATIONS)
-  fun loadRefreshRateData_globalDefaultsEnabled_noPerDisplayConfig_usesGlobalDefaults() {
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
+  fun load_globalDefaultsEnabled_noPerDisplayConfig_usesGlobalDefaults() {
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
         .thenReturn(10000000)
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
         .thenReturn(20000000)
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
         .thenReturn(30000000)
 
-    val refreshRateData = RefreshRateData.loadRefreshRateData(null, mResources)
+    val refreshRateData = RefreshRateData.load(null, mResources)
 
-    assertThat(refreshRateData.defaultWorkDurations).isNotNull()
-    assertThat(refreshRateData.defaultWorkDurations.minSfDurationNanos).isEqualTo(10000000)
-    assertThat(refreshRateData.defaultWorkDurations.maxSfDurationNanos).isEqualTo(20000000)
-    assertThat(refreshRateData.defaultWorkDurations.appDurationNanos).isEqualTo(30000000)
+    assertThat(refreshRateData.defaults.workDurations).isNotNull()
+    assertThat(refreshRateData.defaults.workDurations.minSfDurationNanos).isEqualTo(10000000)
+    assertThat(refreshRateData.defaults.workDurations.maxSfDurationNanos).isEqualTo(20000000)
+    assertThat(refreshRateData.defaults.workDurations.appDurationNanos).isEqualTo(30000000)
   }
 
   @Test
   @EnableFlags(Flags.FLAG_ENABLE_GLOBAL_DEFAULT_WORK_DURATIONS)
-  fun loadRefreshRateData_globalDefaultsEnabled_perDisplayConfigPresent_usesPerDisplayConfig() {
+  fun load_globalDefaultsEnabled_perDisplayConfigPresent_usesPerDisplayConfig() {
     val config = createDisplayConfiguration {
       refreshRateConfigs { defaultWorkDurations("100000000", "200000000", "300000000") }
     }
 
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
         .thenReturn(10000001)
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
         .thenReturn(20000001)
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
         .thenReturn(30000001)
-    val refreshRateData = RefreshRateData.loadRefreshRateData(config, mResources)
+    val refreshRateData = RefreshRateData.load(config, mResources)
 
-    assertThat(refreshRateData.defaultWorkDurations).isNotNull()
-    assertThat(refreshRateData.defaultWorkDurations.minSfDurationNanos).isEqualTo(100000000)
-    assertThat(refreshRateData.defaultWorkDurations.maxSfDurationNanos).isEqualTo(200000000)
-    assertThat(refreshRateData.defaultWorkDurations.appDurationNanos).isEqualTo(300000000)
+    assertThat(refreshRateData.defaults.workDurations).isNotNull()
+    assertThat(refreshRateData.defaults.workDurations.minSfDurationNanos).isEqualTo(100000000)
+    assertThat(refreshRateData.defaults.workDurations.maxSfDurationNanos).isEqualTo(200000000)
+    assertThat(refreshRateData.defaults.workDurations.appDurationNanos).isEqualTo(300000000)
   }
 
   @Test
   @EnableFlags(Flags.FLAG_ENABLE_GLOBAL_DEFAULT_WORK_DURATIONS)
-  fun loadRefreshRateData_globalDefaultsEnabled_noPerDisplayConfig_partialGlobalDefaults_doesNotUseGlobalDefaults() {
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
+  fun load_globalDefaultsEnabled_noPerDisplayConfig_partialGlobalDefaults_doesNotUseGlobalDefaults() {
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
         .thenReturn(10)
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
         .thenReturn(-1) // Missing
-    `when`(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
+    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
         .thenReturn(30)
 
-    val refreshRateData = RefreshRateData.loadRefreshRateData(null, mResources)
+    val refreshRateData = RefreshRateData.load(null, mResources)
 
-    assertThat(refreshRateData.defaultWorkDurations).isNull()
+    assertThat(refreshRateData.defaults.workDurations).isNull()
   }
 }

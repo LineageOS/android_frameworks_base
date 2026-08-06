@@ -66,12 +66,16 @@ class DesktopTasksTransitionObserver(
         // TODO: b/332682201 Update repository state
         updateTopTransparentFullscreenTaskId(info)
         updateWallpaperToken(info)
+        val desktopClosingTaskInfo = getClosingTaskInDesktop(info)
         if (
             !desktopMixedTransitionHandler.hasTransition(transition) &&
-                containsClosingTaskInDesktop(info)
+                desktopClosingTaskInfo != null
         ) {
             desktopMixedTransitionHandler.addPendingMixedTransition(
-                DesktopMixedTransitionHandler.PendingMixedTransition.Close(transition)
+                DesktopMixedTransitionHandler.PendingMixedTransition.Close(
+                    transition,
+                    desktopClosingTaskInfo.taskId,
+                )
             )
             closingTransitionToTransitionInfo[transition] =
                 if (Flags.transitInvisibleExistenceChangeV2()) {
@@ -116,7 +120,7 @@ class DesktopTasksTransitionObserver(
         }
     }
 
-    private fun containsClosingTaskInDesktop(info: TransitionInfo): Boolean {
+    private fun getClosingTaskInDesktop(info: TransitionInfo): TaskInfo? {
         for (change in info.changes) {
             val taskInfo = change.taskInfo
             if (taskInfo == null || taskInfo.taskId == -1) {
@@ -129,10 +133,10 @@ class DesktopTasksTransitionObserver(
                     change.mode == TRANSIT_CLOSE &&
                     taskInfo.windowingMode == WINDOWING_MODE_FREEFORM
             ) {
-                return true
+                return taskInfo
             }
         }
-        return false
+        return null
     }
 
     private fun removeWallpaperOnLastTaskClosingIfNeeded(

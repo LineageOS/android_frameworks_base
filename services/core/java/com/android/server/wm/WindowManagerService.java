@@ -1295,6 +1295,10 @@ public class WindowManagerService extends IWindowManager.Stub
     @VisibleForTesting
     FocusCycler mFocusCycler = null;
 
+    final FocusNotificationController mFocusNotificationController;
+
+    final WindowManagerNativeService mWindowManagerNativeService;
+
     private final ScreenRecordingCallbackController mScreenRecordingCallbackController;
 
     private volatile boolean mDisableSecureWindows = false;
@@ -1568,6 +1572,8 @@ public class WindowManagerService extends IWindowManager.Stub
         mInternal = new LocalService();
         LocalServices.addService(WindowManagerInternal.class, mInternal);
         mEmbeddedWindowController = new EmbeddedWindowController(mAtmService, inputManager);
+        mFocusNotificationController = new FocusNotificationController(this);
+        mWindowManagerNativeService = new WindowManagerNativeService(this);
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             mFocusCycler = new FocusCycler(mContext, this);
         }
@@ -6094,6 +6100,12 @@ public class WindowManagerService extends IWindowManager.Stub
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             mFocusCycler.systemReady();
         }
+        if (com.android.hardware.input.Flags.enableHidApiInputReports()) {
+            // Expose the WindowManagerNativeService as a standalone "window_native" service
+            // to accommodate APIs that require native service clients.
+            android.os.ServiceManager.addService(
+                    WindowManagerNativeService.SERVICE_NAME, mWindowManagerNativeService);
+        }
         UiThread.getHandler().post(mSettingsObserver::loadSettings);
         IVrManager vrManager = IVrManager.Stub.asInterface(
                 ServiceManager.getService(Context.VR_SERVICE));
@@ -6171,6 +6183,7 @@ public class WindowManagerService extends IWindowManager.Stub
             mAccessibilityController.onFocusChanged(lastTarget, newTarget);
             ProtoLog.i(WM_DEBUG_FOCUS_LIGHT, "Focus changing: %s -> %s", lastTarget, newTarget);
             updateEmbeddedWindowFocusIfNeeded(lastTarget, newTarget);
+            mFocusNotificationController.onFocusChanged(lastTarget, newTarget);
         }
 
         // Call WindowState focus change observers

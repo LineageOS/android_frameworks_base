@@ -37,8 +37,7 @@ import java.util.UUID;
 /**
  * Provides information about an event that occurred on an insight.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightEvent implements Parcelable {
     // TODO(b/516534291): Make this public.
 
@@ -135,6 +134,11 @@ public final class InsightEvent implements Parcelable {
         return new PublishedContextInsight(mContextInsight);
     }
 
+    @NonNull
+    public android.app.personalcontext.insight.ContextInsight getEventInsight() {
+        return android.service.personalcontext.hint.HintConversionUtils.toApp(mContextInsight);
+    }
+
     /** Gets the insight that the event occurred on. */
     @Hide
     @NonNull
@@ -151,6 +155,7 @@ public final class InsightEvent implements Parcelable {
 
     /** Gets the RenderToken of the Renderer that triggered the event. */
     @NonNull
+    @SystemApi
     public RenderToken getRenderToken() {
         // TODO(b/516534291): Make this deprecated.
         return new RenderToken(UUID.randomUUID(), null);

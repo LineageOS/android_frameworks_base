@@ -154,7 +154,7 @@ public class ServiceClientRenderer
             try {
                 binder.renderWithFeedback(getParcelComponentId(),
                         new ContextInsightWrapper(insight),
-                        renderToken,
+                        RenderToken.toApp(renderToken),
                         feedbackActivity,
                         opCallback);
             } catch (RemoteException | UnsupportedOperationException e) {
@@ -163,7 +163,7 @@ public class ServiceClientRenderer
                 try {
                     binder.render(getParcelComponentId(),
                             new ContextInsightWrapper(insight),
-                            renderToken,
+                            RenderToken.toApp(renderToken),
                             opCallback);
                 } catch (RemoteException ex) {
                     Slog.e(TAG, "Failed to render insight", ex);
@@ -188,7 +188,7 @@ public class ServiceClientRenderer
             try {
                 binder.render(getParcelComponentId(),
                         new ContextInsightWrapper(insight.getInsight()),
-                        renderToken,
+                        RenderToken.toApp(renderToken),
                         opCallback);
             } catch (RemoteException e) {
                 Slog.e(TAG, "Failed to render legacy insight", e);

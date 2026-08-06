@@ -26,8 +26,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DEPTH_CONTROLLER_CLEANUP
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.desktop.DesktopModeRepository
 import com.android.systemui.desktop.desktopModeRepository
 import com.android.systemui.desktop.fakeDesktopModeRepository
@@ -52,9 +52,7 @@ import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 import com.google.common.truth.Truth.assertThat
-import java.util.concurrent.Executor
 import java.util.function.Consumer
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
@@ -86,8 +84,7 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
 
     private val applicationScope = kosmos.testScope.backgroundScope
     private val shadeDisplayRepository = kosmos.fakeShadeDisplaysRepository
-    private val backgroundScope: CoroutineScope = kosmos.backgroundScope
-    private val backgroundExecutor: Executor = kosmos.fakeExecutor
+
     @Mock private lateinit var statusBarStateController: StatusBarStateController
     @Mock private lateinit var blurUtils: BlurUtils
     @Mock private lateinit var biometricUnlockController: BiometricUnlockController
@@ -302,7 +299,7 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK)
+    @DisableFlags(Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK, FLAG_DUAL_SHADE)
     fun expandPanel_inSplitShade_setsZoomToZero() {
         enableSplitShade()
 
@@ -324,12 +321,12 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun expandPanel_splitShadeEnabledChanged_setsCorrectZoomValueAfterChange() {
         disableSplitShade()
         val rawFraction = 1f
         val expanded = true
         val tracking = false
-        val dragDownPxAmount = 0f
         val event = ShadeExpansionChangeEvent(rawFraction, expanded, tracking)
         val inOrder = Mockito.inOrder(wallpaperController)
 
@@ -355,7 +352,7 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK)
+    @EnableFlags(Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK, FLAG_DUAL_SHADE)
     fun expandPanel_inDesktopMode_setsZoomToZero() {
         `when`(brightnessSpring.ratio).thenReturn(0.5f)
         kosmos.fakeDesktopModeRepository.setDesktopMode(1, true)
@@ -385,7 +382,10 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK)
+    @DisableFlags(
+        Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK,
+        Flags.FLAG_DUAL_SHADE,
+    )
     fun expandPanel_noSpatialModelInfo_inSplitShade_setsZoomToZero() {
         `when`(blurUtils.ratioOfBlurRadius(anyFloat())).thenReturn(0.5f)
         enableSplitShade()

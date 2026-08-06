@@ -37,19 +37,26 @@ fun createSensorData(
 }
 
 fun createRefreshRateData(
-    defaultRefreshRate: Int = 60,
-    defaultPeakRefreshRate: Int = 60,
-    defaultRefreshRateInHbmHdr: Int = 60,
-    defaultRefreshRateInHbmSunlight: Int = 60,
-    defaultWorkDurations: WorkDuration? = null,
+    refreshRate: Int = 60,
+    peakRefreshRate: Int = 60,
+    refreshRateInHbmHdr: Int = 60,
+    refreshRateInHbmSunlight: Int = 60,
+    workDurations: WorkDuration? = null,
     lowPowerSupportedModes: List<SupportedModeData> = emptyList(),
     lowLightBlockingZoneSupportedModes: List<SupportedModeData> = emptyList(),
     lowPowerWorkDurations: WorkDuration? = null
 ): RefreshRateData {
     return RefreshRateData(
-        defaultRefreshRate, defaultPeakRefreshRate,
-        defaultRefreshRateInHbmHdr, defaultRefreshRateInHbmSunlight, defaultWorkDurations,
-        lowPowerSupportedModes, lowLightBlockingZoneSupportedModes, lowPowerWorkDurations
+        RefreshRateData.DefaultData(
+            refreshRate, peakRefreshRate,
+            refreshRateInHbmHdr, refreshRateInHbmSunlight, workDurations
+        ),
+        RefreshRateData.LowPowerData(
+            lowPowerSupportedModes, lowPowerWorkDurations
+        ),
+        RefreshRateData.BlockingZoneData(
+            lowLightBlockingZoneSupportedModes
+        )
     )
 }
 

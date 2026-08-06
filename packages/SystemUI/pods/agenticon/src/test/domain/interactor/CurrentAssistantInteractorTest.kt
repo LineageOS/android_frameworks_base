@@ -29,6 +29,7 @@ import android.content.pm.UserInfo
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -43,6 +44,7 @@ import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.model.SelectedUserModel
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -368,9 +370,14 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
         assertThat(agentIconRepository.defaultState).isNotNull()
         assertThat(agentIconRepository.defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
 
-        // WHEN we switch to a new user with a different assistant package
+        // WHEN we switch to a new user with the setting enabled & different assistant package
         val newUserHandle = UserHandle.of(10)
         val newUserInfo = UserInfo(10, "new_user", 0)
+        fakeSettings.putIntForUser(
+            Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+            1,
+            newUserHandle.identifier,
+        )
         setPackageAsAssistantRoleHolderForUser(
             packageName = "com.example.new.assistant",
             user = newUserHandle,

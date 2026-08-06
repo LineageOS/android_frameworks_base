@@ -20,138 +20,129 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.coroutines.collectLastValue
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class ShadeAnimationInteractorSceneContainerImplTest : SysuiTestCase() {
-    val kosmos = testKosmos()
-    val testScope = kosmos.testScope
-    val sceneInteractor = kosmos.sceneInteractor
 
-    val underTest = kosmos.shadeAnimationInteractorSceneContainerImpl
+    private val kosmos = testKosmosNew()
+    private val Kosmos.underTest by Kosmos.Fixture { shadeAnimationInteractorSceneContainerImpl }
 
     @Test
-    fun isAnyCloseAnimationRunning_qsToShade() =
-        testScope.runTest {
-            val actual by collectLastValue(underTest.isAnyCloseAnimationRunning)
+    fun isAnyCloseAnimationRunning_qsToShade() = kosmos.runTest {
+        enableSingleShade()
+        val actual by collectLastValue(underTest.isAnyCloseAnimationRunning)
 
-            // WHEN transitioning from QS to Shade
-            val transitionState =
-                MutableStateFlow<ObservableTransitionState>(
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.QuickSettings,
-                        toScene = Scenes.Shade,
-                        currentScene = flowOf(Scenes.Shade),
-                        progress = MutableStateFlow(.1f),
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                    )
+        // WHEN transitioning from QS to Shade
+        sceneInteractor.setTransitionState(
+            flowOf(
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.QuickSettings,
+                    toScene = Scenes.Shade,
+                    currentScene = flowOf(Scenes.Shade),
+                    progress = flowOf(.1f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
                 )
-            sceneInteractor.setTransitionState(transitionState)
-            runCurrent()
+            )
+        )
 
-            // THEN qs is animating closed
-            Truth.assertThat(actual).isFalse()
-        }
+        // THEN qs is animating closed
+        Truth.assertThat(actual).isFalse()
+    }
 
     @Test
-    fun isAnyCloseAnimationRunning_qsToGone_userInputNotOngoing() =
-        testScope.runTest() {
-            val actual by collectLastValue(underTest.isAnyCloseAnimationRunning)
+    fun isAnyCloseAnimationRunning_qsToGone_userInputNotOngoing() = kosmos.runTest {
+        enableSingleShade()
+        val actual by collectLastValue(underTest.isAnyCloseAnimationRunning)
 
-            // WHEN transitioning from QS to Gone lwith no ongoing user input
-            val transitionState =
-                MutableStateFlow<ObservableTransitionState>(
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.QuickSettings,
-                        toScene = Scenes.Gone,
-                        currentScene = flowOf(Scenes.Gone),
-                        progress = MutableStateFlow(.1f),
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                    )
+        // WHEN transitioning from QS to Gone with no ongoing user input
+        sceneInteractor.setTransitionState(
+            flowOf(
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.QuickSettings,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.Gone),
+                    progress = flowOf(.1f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
                 )
-            sceneInteractor.setTransitionState(transitionState)
-            runCurrent()
+            )
+        )
 
-            // THEN qs is animating closed
-            Truth.assertThat(actual).isTrue()
-        }
+        // THEN qs is animating closed
+        Truth.assertThat(actual).isTrue()
+    }
 
     @Test
-    fun isAnyCloseAnimationRunning_qsToGone_userInputOngoing() =
-        testScope.runTest() {
-            val actual by collectLastValue(underTest.isAnyCloseAnimationRunning)
+    fun isAnyCloseAnimationRunning_qsToGone_userInputOngoing() = kosmos.runTest {
+        enableSingleShade()
+        val actual by collectLastValue(underTest.isAnyCloseAnimationRunning)
 
-            // WHEN transitioning from QS to Gone with user input ongoing
-            val transitionState =
-                MutableStateFlow<ObservableTransitionState>(
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.QuickSettings,
-                        toScene = Scenes.Gone,
-                        currentScene = flowOf(Scenes.QuickSettings),
-                        progress = MutableStateFlow(.1f),
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(true),
-                    )
+        // WHEN transitioning from QS to Gone with user input ongoing
+        sceneInteractor.setTransitionState(
+            flowOf(
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.QuickSettings,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.QuickSettings),
+                    progress = flowOf(.1f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(true),
                 )
-            sceneInteractor.setTransitionState(transitionState)
-            runCurrent()
+            )
+        )
 
-            // THEN qs is not animating closed
-            Truth.assertThat(actual).isFalse()
-        }
-
-    @Test
-    fun updateIsLaunchingActivity() =
-        testScope.runTest {
-            Truth.assertThat(underTest.isLaunchingActivity.value).isEqualTo(false)
-
-            underTest.setIsLaunchingActivity(true, "test")
-            Truth.assertThat(underTest.isLaunchingActivity.value).isEqualTo(true)
-        }
+        // THEN qs is not animating closed
+        Truth.assertThat(actual).isFalse()
+    }
 
     @Test
-    fun isAnyFlingAnimationRunning() =
-        testScope.runTest() {
-            val actual by collectLastValue(underTest.isAnyFlingAnimationRunning)
+    fun updateIsLaunchingActivity() = kosmos.runTest {
+        Truth.assertThat(underTest.isLaunchingActivity.value).isFalse()
 
-            // WHEN transitioning from QS to Gone with user input ongoing
-            val userInputOngoing = MutableStateFlow(true)
-            val transitionState =
-                MutableStateFlow<ObservableTransitionState>(
-                    ObservableTransitionState.Transition(
-                        fromScene = Scenes.QuickSettings,
-                        toScene = Scenes.Gone,
-                        currentScene = flowOf(Scenes.QuickSettings),
-                        progress = MutableStateFlow(.1f),
-                        isInitiatedByUserInput = true,
-                        isUserInputOngoing = userInputOngoing,
-                    )
+        underTest.setIsLaunchingActivity(true, "test")
+        Truth.assertThat(underTest.isLaunchingActivity.value).isTrue()
+    }
+
+    @Test
+    fun isAnyFlingAnimationRunning() = kosmos.runTest {
+        enableSingleShade()
+        val actual by collectLastValue(underTest.isAnyFlingAnimationRunning)
+
+        // WHEN transitioning from QS to Gone with user input ongoing
+        val userInputOngoing = MutableStateFlow(true)
+        sceneInteractor.setTransitionState(
+            flowOf(
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.QuickSettings,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.QuickSettings),
+                    progress = flowOf(.1f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = userInputOngoing,
                 )
-            sceneInteractor.setTransitionState(transitionState)
-            runCurrent()
+            )
+        )
 
-            // THEN qs is not flinging
-            Truth.assertThat(actual).isFalse()
+        // THEN qs is not flinging
+        Truth.assertThat(actual).isFalse()
 
-            // WHEN user input ends
-            userInputOngoing.value = false
-            runCurrent()
+        // WHEN user input ends
+        userInputOngoing.value = false
 
-            // THEN qs is flinging
-            Truth.assertThat(actual).isTrue()
-        }
+        // THEN qs is flinging
+        Truth.assertThat(actual).isTrue()
+    }
 }

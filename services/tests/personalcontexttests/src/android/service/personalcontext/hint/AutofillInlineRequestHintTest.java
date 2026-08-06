@@ -30,6 +30,7 @@ import android.app.assist.AssistStructure;
 import android.content.ComponentName;
 import android.graphics.Rect;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
 import android.os.RemoteException;
@@ -200,6 +201,64 @@ public class AutofillInlineRequestHintTest {
         when(mAugmentedAutofillManagerClient.getViewNodeParcelable(any())).thenReturn(null);
         viewNode = outputAutofillHint.getAugmentedAutofillProxy().fetchFocusedViewNode(focusedId);
         assertThat(viewNode).isNull();
+    }
+
+    @Test
+    public void testAutofillInlineRequestHint_createCompatBundle() {
+        final int sessionId = 6;
+        final int taskId = 7;
+        final Instant requestTimestamp = Instant.ofEpochSecond(500);
+        final ComponentName activityComponent = new ComponentName("test_package", "class");
+        final AutofillId focusedId = new AutofillId(3);
+        final AutofillValue autofillValue = AutofillValue.forText("test");
+        final InlineSuggestionsRequest inlineSuggestionsRequest =
+                new InlineSuggestionsRequest.Builder(List.of(INLINE_PRESENTATION_SPEC)).build();
+        final FillEventHistory fillEventHistory = getFillEventHistory(focusedId, sessionId);
+
+        final AutofillInlineRequestHint hint =
+                new AutofillInlineRequestHint.Builder(
+                                sessionId,
+                                taskId,
+                                requestTimestamp,
+                                activityComponent,
+                                focusedId,
+                                autofillValue,
+                                inlineSuggestionsRequest,
+                                mFakeBinder)
+                        .setFillEventHistory(fillEventHistory)
+                        .build();
+
+        final Bundle compatBundle = hint.createCompatBundle();
+        assertThat(compatBundle.getParcelable("fill_event_history", FillEventHistory.class))
+                .isEqualTo(fillEventHistory);
+    }
+
+    @Test
+    public void testAutofillInlineRequestHint_createCompatBundle_null() {
+        final int sessionId = 6;
+        final int taskId = 7;
+        final Instant requestTimestamp = Instant.ofEpochSecond(500);
+        final ComponentName activityComponent = new ComponentName("test_package", "class");
+        final AutofillId focusedId = new AutofillId(3);
+        final AutofillValue autofillValue = AutofillValue.forText("test");
+        final InlineSuggestionsRequest inlineSuggestionsRequest =
+                new InlineSuggestionsRequest.Builder(List.of(INLINE_PRESENTATION_SPEC)).build();
+
+        final AutofillInlineRequestHint hint =
+                new AutofillInlineRequestHint.Builder(
+                                sessionId,
+                                taskId,
+                                requestTimestamp,
+                                activityComponent,
+                                focusedId,
+                                autofillValue,
+                                inlineSuggestionsRequest,
+                                mFakeBinder)
+                        .build();
+
+        final Bundle compatBundle = hint.createCompatBundle();
+        assertThat(compatBundle.getParcelable("fill_event_history", FillEventHistory.class))
+                .isNull();
     }
 
     private static FillEventHistory getFillEventHistory(AutofillId focusedId, int sessionId) {

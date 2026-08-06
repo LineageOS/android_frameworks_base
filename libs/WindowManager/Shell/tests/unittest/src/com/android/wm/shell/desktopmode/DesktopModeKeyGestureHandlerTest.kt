@@ -625,7 +625,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 wct = any(),
                 transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
                 remoteTransition = anyOrNull(),
-                targetTransition = anyOrNull(),
             )
     }
 
@@ -657,7 +656,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 wct = any(),
                 transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
                 remoteTransition = anyOrNull(),
-                targetTransition = anyOrNull(),
             )
     }
 

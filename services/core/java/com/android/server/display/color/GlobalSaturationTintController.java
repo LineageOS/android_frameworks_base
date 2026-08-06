@@ -32,6 +32,7 @@ final class GlobalSaturationTintController extends TintController {
 
     @Override
     public void setUp(Context context, boolean needsLinear) {
+        Matrix.setIdentityM(mMatrixGlobalSaturation, 0);
     }
 
     @Override

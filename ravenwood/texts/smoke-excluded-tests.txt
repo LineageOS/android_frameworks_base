@@ -1,12 +1,15 @@
 # This file contains tests that we want to skip in "run-ravenwood-tests.sh -s"
 
-# These tests are too slow
-SystemUiRavenTests
+# These tests are too slow to run and/or build
 CtsIcuTestCasesRavenwood
 CarSystemUIRavenTests
+SystemUiRavenTests
 
 # These tests break too often
 PowerStatsTestsRavenwood
 CarServiceHostUnitTest
 CarLibHostUnitTest
 CtsViewTestCasesRavenwood_exp
+
+# Just broken
+CtsVerifierAudioRtsRavenwoodTest

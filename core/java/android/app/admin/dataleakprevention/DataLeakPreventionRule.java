@@ -17,6 +17,7 @@
 package android.app.admin.dataleakprevention;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -194,6 +195,34 @@ public final class DataLeakPreventionRule implements Parcelable {
     }
 
     /**
+     * Resolves the most restrictive rule between two rules.
+     *
+     * <p>The most restrictive rule is selected based on their restrictiveness scores: BLOCK >
+     * REDACT > ALLOW. Within the same verdict, a rule with reporting enabled is considered more
+     * restrictive. On a tie, {@code firstRule} is preferred.
+     *
+     * @param firstRule the first rule to compare
+     * @param secondRule the second rule to compare
+     * @return the most restrictive rule, or {@code null} if both are null
+     */
+    @Hide
+    @Nullable
+    public static DataLeakPreventionRule resolveMostRestrictive(
+            @Nullable DataLeakPreventionRule firstRule,
+            @Nullable DataLeakPreventionRule secondRule) {
+        if (secondRule == null) {
+            return firstRule;
+        }
+        if (firstRule == null) {
+            return secondRule;
+        }
+        return secondRule.getEnforcementAction().getRestrictivenessScore()
+                        > firstRule.getEnforcementAction().getRestrictivenessScore()
+                ? secondRule
+                : firstRule;
+    }
+
+    /**
      * @see Parcelable.Creator
      */
     @NonNull
@@ -293,5 +322,5 @@ public final class DataLeakPreventionRule implements Parcelable {
             return new DataLeakPreventionRule(this);
         }
     }
-    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesSerializer.java)
+    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesSerializer.java)
 }

@@ -49,6 +49,7 @@ rust_ffi_shared {
     prefer_rlib: true,
     rustlibs: [
         "liblibc",
+        "librustix",
         "libprocessgroup_rust",
         "libbinder_rs",
         "memory_budget_service_aidl-rust",
@@ -71,6 +72,7 @@ rust_test {
     edition: "2024",
     rustlibs: [
         "liblibc",
+        "librustix",
         "libprocessgroup_rust",
         "libbinder_rs",
         "memory_budget_service_aidl-rust",

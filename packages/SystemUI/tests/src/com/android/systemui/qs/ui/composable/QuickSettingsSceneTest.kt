@@ -34,6 +34,7 @@ import com.android.systemui.qs.flags.QsSplitInternetTile
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
@@ -54,37 +55,35 @@ class QuickSettingsSceneTest : SysuiTestCase() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun testViewHierarchy() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
+    fun testViewHierarchy() = kosmos.runTest {
+        enableSingleShade()
+        usingMediaInComposeFragment = true
 
-            currentTilesInteractor.setTiles(
-                listOf(TileSpec.create(internetTileName), TileSpec.create("bt"))
-            )
+        currentTilesInteractor.setTiles(
+            listOf(TileSpec.create(internetTileName), TileSpec.create("bt"))
+        )
 
-            testScope.runCurrent()
+        testScope.runCurrent()
 
-            composeTestRule.setContent {
-                PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(quickSettingsScene) {
-                            TestContentScope(currentScene = Scenes.QuickSettings) {
-                                Content(Modifier)
-                            }
-                        }
+        composeTestRule.setContent {
+            PlatformTheme {
+                WithStatusIconContext(tintedIconManagerFactory) {
+                    with(quickSettingsScene) {
+                        TestContentScope(currentScene = Scenes.QuickSettings) { Content(Modifier) }
                     }
                 }
             }
-
-            composeTestRule.waitForIdle()
-
-            // Verify that the brightness slider exists.
-            composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider")).assertExists()
-
-            // Verify that the tiles exist.
-            composeTestRule.onNodeWithTag("element:$internetTileName").assertExists()
-            composeTestRule.onNodeWithTag("element:bt").assertExists()
         }
+
+        composeTestRule.waitForIdle()
+
+        // Verify that the brightness slider exists.
+        composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider")).assertExists()
+
+        // Verify that the tiles exist.
+        composeTestRule.onNodeWithTag("element:$internetTileName").assertExists()
+        composeTestRule.onNodeWithTag("element:bt").assertExists()
+    }
 
     companion object {
         private val internetTileName = if (QsSplitInternetTile.isEnabled) "wifi" else "internet"

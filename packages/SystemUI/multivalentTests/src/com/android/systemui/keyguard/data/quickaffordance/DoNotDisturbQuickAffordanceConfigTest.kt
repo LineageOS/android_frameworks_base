@@ -36,6 +36,7 @@ import com.android.systemui.keyguard.shared.quickaffordance.ActivationState
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.shared.Flags.FLAG_APP_LAUNCH_QUICK_AFFORDANCES
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeZenModeRepository
@@ -88,186 +89,189 @@ class DoNotDisturbQuickAffordanceConfigTest : SysuiTestCase() {
     }
 
     @Test
-    fun dndNotAvailable_pickerStateHidden() =
-        testScope.runTest {
-            deviceProvisioningRepository.setDeviceProvisioned(false)
-            runCurrent()
+    fun dndNotAvailable_pickerStateHidden() = testScope.runTest {
+        deviceProvisioningRepository.setDeviceProvisioned(false)
+        runCurrent()
 
-            val result = underTest.getPickerScreenState()
-            runCurrent()
+        val result = underTest.getPickerScreenState()
+        runCurrent()
 
-            assertEquals(
-                KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice,
-                result,
-            )
-        }
+        assertEquals(KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice, result)
+    }
 
     @Test
-    fun dndAvailable_pickerStateVisible() =
-        testScope.runTest {
-            deviceProvisioningRepository.setDeviceProvisioned(true)
-            runCurrent()
+    @DisableFlags(FLAG_APP_LAUNCH_QUICK_AFFORDANCES)
+    fun dndAvailable_pickerStateVisible_appLaunchQuickAffordances_off() = testScope.runTest {
+        deviceProvisioningRepository.setDeviceProvisioned(true)
+        runCurrent()
 
-            val result = underTest.getPickerScreenState()
-            runCurrent()
+        val result = underTest.getPickerScreenState()
+        runCurrent()
 
-            assertThat(result)
-                .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Default::class.java)
-            val defaultPickerState =
-                result as KeyguardQuickAffordanceConfig.PickerScreenState.Default
-            assertThat(defaultPickerState.configureIntent).isNotNull()
-            assertThat(defaultPickerState.configureIntent?.action)
-                .isEqualTo(Settings.ACTION_ZEN_MODE_SETTINGS)
-        }
-
-    @Test
-    fun onTriggered_dndModeIsNotOff_setToOff() =
-        testScope.runTest {
-            val currentModes by collectLastValue(zenModeRepository.modes)
-
-            zenModeRepository.activateMode(MANUAL_DND)
-            secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, -2)
-            collectLastValue(underTest.lockScreenState)
-            runCurrent()
-
-            val result = underTest.onTriggered(null)
-            runCurrent()
-
-            val dndMode = currentModes!!.single()
-            assertThat(dndMode.isActive).isFalse()
-            assertEquals(KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false), result)
-        }
+        assertThat(result)
+            .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Default::class.java)
+        val defaultPickerState = result as KeyguardQuickAffordanceConfig.PickerScreenState.Default
+        assertThat(defaultPickerState.configureIntent).isNotNull()
+        assertThat(defaultPickerState.configureIntent?.action)
+            .isEqualTo(Settings.ACTION_ZEN_MODE_SETTINGS)
+    }
 
     @Test
-    fun onTriggered_dndModeIsOff_settingFOREVER_setZenWithoutCondition() =
-        testScope.runTest {
-            val currentModes by collectLastValue(zenModeRepository.modes)
+    @EnableFlags(FLAG_APP_LAUNCH_QUICK_AFFORDANCES)
+    fun dndAvailable_pickerStateVisible() = testScope.runTest {
+        deviceProvisioningRepository.setDeviceProvisioned(true)
+        runCurrent()
 
-            secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, ZEN_DURATION_FOREVER)
-            collectLastValue(underTest.lockScreenState)
-            runCurrent()
+        val result = underTest.getPickerScreenState()
+        runCurrent()
 
-            val result = underTest.onTriggered(null)
-            runCurrent()
-
-            val dndMode = currentModes!!.single()
-            assertThat(dndMode.isActive).isTrue()
-            assertThat(zenModeRepository.getModeActiveDuration(dndMode.id)).isNull()
-            assertEquals(KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false), result)
-        }
+        assertThat(result)
+            .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Default::class.java)
+        val defaultPickerState = result as KeyguardQuickAffordanceConfig.PickerScreenState.Default
+        assertThat(defaultPickerState.configureIntent).isNull()
+    }
 
     @Test
-    fun onTriggered_dndModeIsOff_settingNotFOREVERorPROMPT_dndWithDuration() =
-        testScope.runTest {
-            val currentModes by collectLastValue(zenModeRepository.modes)
-            secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, -900)
-            runCurrent()
+    fun onTriggered_dndModeIsNotOff_setToOff() = testScope.runTest {
+        val currentModes by collectLastValue(zenModeRepository.modes)
 
-            val result = underTest.onTriggered(null)
-            runCurrent()
+        zenModeRepository.activateMode(MANUAL_DND)
+        secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, -2)
+        collectLastValue(underTest.lockScreenState)
+        runCurrent()
 
-            assertEquals(KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false), result)
-            val dndMode = currentModes!!.single()
-            assertThat(dndMode.isActive).isTrue()
-            assertThat(zenModeRepository.getModeActiveDuration(dndMode.id))
-                .isEqualTo(Duration.ofMinutes(-900))
-        }
+        val result = underTest.onTriggered(null)
+        runCurrent()
 
-    @Test
-    fun onTriggered_dndModeIsOff_settingIsPROMPT_showDialog() =
-        testScope.runTest {
-            val expandable: Expandable = mock()
-            secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, ZEN_DURATION_PROMPT)
-            whenever(mEnableDndDialogFactory.createDialog()).thenReturn(mock())
-            collectLastValue(underTest.lockScreenState)
-            runCurrent()
-
-            val result = underTest.onTriggered(expandable)
-
-            assertTrue(result is KeyguardQuickAffordanceConfig.OnTriggeredResult.ShowDialog)
-            assertEquals(
-                expandable,
-                (result as KeyguardQuickAffordanceConfig.OnTriggeredResult.ShowDialog).expandable,
-            )
-        }
+        val dndMode = currentModes!!.single()
+        assertThat(dndMode.isActive).isFalse()
+        assertEquals(KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false), result)
+    }
 
     @Test
-    fun lockScreenState_dndAvailableStartsAsTrue_changeToFalse_StateIsHidden() =
-        testScope.runTest {
-            deviceProvisioningRepository.setDeviceProvisioned(true)
-            val valueSnapshot = collectLastValue(underTest.lockScreenState)
-            val secondLastValue = valueSnapshot()
-            runCurrent()
+    fun onTriggered_dndModeIsOff_settingFOREVER_setZenWithoutCondition() = testScope.runTest {
+        val currentModes by collectLastValue(zenModeRepository.modes)
 
-            deviceProvisioningRepository.setDeviceProvisioned(false)
-            runCurrent()
-            val lastValue = valueSnapshot()
+        secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, ZEN_DURATION_FOREVER)
+        collectLastValue(underTest.lockScreenState)
+        runCurrent()
 
-            assertTrue(secondLastValue is KeyguardQuickAffordanceConfig.LockScreenState.Visible)
-            assertTrue(lastValue is KeyguardQuickAffordanceConfig.LockScreenState.Hidden)
-        }
+        val result = underTest.onTriggered(null)
+        runCurrent()
+
+        val dndMode = currentModes!!.single()
+        assertThat(dndMode.isActive).isTrue()
+        assertThat(zenModeRepository.getModeActiveDuration(dndMode.id)).isNull()
+        assertEquals(KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false), result)
+    }
+
+    @Test
+    fun onTriggered_dndModeIsOff_settingNotFOREVERorPROMPT_dndWithDuration() = testScope.runTest {
+        val currentModes by collectLastValue(zenModeRepository.modes)
+        secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, -900)
+        runCurrent()
+
+        val result = underTest.onTriggered(null)
+        runCurrent()
+
+        assertEquals(KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false), result)
+        val dndMode = currentModes!!.single()
+        assertThat(dndMode.isActive).isTrue()
+        assertThat(zenModeRepository.getModeActiveDuration(dndMode.id))
+            .isEqualTo(Duration.ofMinutes(-900))
+    }
+
+    @Test
+    fun onTriggered_dndModeIsOff_settingIsPROMPT_showDialog() = testScope.runTest {
+        val expandable: Expandable = mock()
+        secureSettingsRepository.setInt(Settings.Secure.ZEN_DURATION, ZEN_DURATION_PROMPT)
+        whenever(mEnableDndDialogFactory.createDialog()).thenReturn(mock())
+        collectLastValue(underTest.lockScreenState)
+        runCurrent()
+
+        val result = underTest.onTriggered(expandable)
+
+        assertTrue(result is KeyguardQuickAffordanceConfig.OnTriggeredResult.ShowDialog)
+        assertEquals(
+            expandable,
+            (result as KeyguardQuickAffordanceConfig.OnTriggeredResult.ShowDialog).expandable,
+        )
+    }
+
+    @Test
+    fun lockScreenState_dndAvailableStartsAsTrue_changeToFalse_StateIsHidden() = testScope.runTest {
+        deviceProvisioningRepository.setDeviceProvisioned(true)
+        val valueSnapshot = collectLastValue(underTest.lockScreenState)
+        val secondLastValue = valueSnapshot()
+        runCurrent()
+
+        deviceProvisioningRepository.setDeviceProvisioned(false)
+        runCurrent()
+        val lastValue = valueSnapshot()
+
+        assertTrue(secondLastValue is KeyguardQuickAffordanceConfig.LockScreenState.Visible)
+        assertTrue(lastValue is KeyguardQuickAffordanceConfig.LockScreenState.Hidden)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
-    fun lockScreenState_dndModeStartsAsOff_changeToOn_StateVisible_AVD() =
-        testScope.runTest {
-            val lockScreenState by collectLastValue(underTest.lockScreenState)
+    fun lockScreenState_dndModeStartsAsOff_changeToOn_StateVisible_AVD() = testScope.runTest {
+        val lockScreenState by collectLastValue(underTest.lockScreenState)
 
-            assertThat(lockScreenState)
-                .isEqualTo(
-                    KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                        Icon.Resource(
-                            R.drawable.avd_dnd_to_off,
-                            ContentDescription.Resource(R.string.dnd_is_off),
-                        ),
-                        ActivationState.Inactive,
-                    )
+        assertThat(lockScreenState)
+            .isEqualTo(
+                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                    Icon.Resource(
+                        R.drawable.avd_dnd_to_off,
+                        ContentDescription.Resource(R.string.dnd_is_off),
+                    ),
+                    ActivationState.Inactive,
                 )
+            )
 
-            zenModeRepository.activateMode(MANUAL_DND)
-            runCurrent()
+        zenModeRepository.activateMode(MANUAL_DND)
+        runCurrent()
 
-            assertThat(lockScreenState)
-                .isEqualTo(
-                    KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                        Icon.Resource(
-                            R.drawable.avd_dnd_to_on,
-                            ContentDescription.Resource(R.string.dnd_is_on),
-                        ),
-                        ActivationState.Active,
-                    )
+        assertThat(lockScreenState)
+            .isEqualTo(
+                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                    Icon.Resource(
+                        R.drawable.avd_dnd_to_on,
+                        ContentDescription.Resource(R.string.dnd_is_on),
+                    ),
+                    ActivationState.Active,
                 )
-        }
+            )
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
-    fun lockScreenState_dndModeStartsAsOff_changeToOn_StateVisible() =
-        testScope.runTest {
-            val lockScreenState by collectLastValue(underTest.lockScreenState)
+    fun lockScreenState_dndModeStartsAsOff_changeToOn_StateVisible() = testScope.runTest {
+        val lockScreenState by collectLastValue(underTest.lockScreenState)
 
-            assertThat(lockScreenState)
-                .isEqualTo(
-                    KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                        Icon.Resource(
-                            R.drawable.qs_dnd_icon_off,
-                            ContentDescription.Resource(R.string.dnd_is_off),
-                        ),
-                        ActivationState.Inactive,
-                    )
+        assertThat(lockScreenState)
+            .isEqualTo(
+                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                    Icon.Resource(
+                        R.drawable.qs_dnd_icon_off,
+                        ContentDescription.Resource(R.string.dnd_is_off),
+                    ),
+                    ActivationState.Inactive,
                 )
+            )
 
-            zenModeRepository.activateMode(MANUAL_DND)
-            runCurrent()
+        zenModeRepository.activateMode(MANUAL_DND)
+        runCurrent()
 
-            assertThat(lockScreenState)
-                .isEqualTo(
-                    KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                        Icon.Resource(
-                            R.drawable.qs_dnd_icon_on,
-                            ContentDescription.Resource(R.string.dnd_is_on),
-                        ),
-                        ActivationState.Active,
-                    )
+        assertThat(lockScreenState)
+            .isEqualTo(
+                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                    Icon.Resource(
+                        R.drawable.qs_dnd_icon_on,
+                        ContentDescription.Resource(R.string.dnd_is_on),
+                    ),
+                    ActivationState.Active,
                 )
-        }
+            )
+    }
 }

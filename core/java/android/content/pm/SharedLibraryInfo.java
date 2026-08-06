@@ -452,7 +452,6 @@ public final class SharedLibraryInfo implements Parcelable {
      *
      * @return The list of certificate digests
      */
-    @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER)
     public @NonNull List<String> getCertDigests() {
         if (mCertDigests == null) {
             return Collections.emptyList();

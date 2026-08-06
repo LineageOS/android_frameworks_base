@@ -94,6 +94,7 @@ import android.view.ViewConfiguration;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.media.mediasession.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
@@ -1391,8 +1392,7 @@ public class MediaSessionService extends SystemService implements Monitor {
                 Log.w(TAG, "Failed to add listener", e);
                 mOnMediaKeyEventSessionChangedListeners.remove(cbBinder);
             }
-            if (com.android.media.mediasession.flags.Flags
-                    .pushMediaKeyEventSessionFromServiceOnAdd()) {
+            if (Flags.pushMediaKeyEventSessionFromServiceOnAdd()) {
                 pushAddressedPlayerChangedLocked(listener);
             }
         }

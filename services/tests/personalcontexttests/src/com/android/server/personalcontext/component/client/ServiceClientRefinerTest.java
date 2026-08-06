@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.component.client;
-
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -28,6 +27,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.personalcontext.IOpCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -39,10 +39,9 @@ import android.os.test.FakePermissionEnforcer;
 import android.permission.PermissionManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -150,7 +149,7 @@ public class ServiceClientRefinerTest {
         // Hints are sent to the refiner service.
         assertThat(mIRefiner.mInputHints).hasSize(1);
         final ContextHint refinedHint =
-                mIRefiner.mInputHints.getFirst().getContextHint();
+                HintConversionUtils.toService(mIRefiner.mInputHints.getFirst().getContextHint());
         assertThat(refinedHint).isEqualTo(hint);
 
         // Refiner generates a new hint.
@@ -158,7 +157,10 @@ public class ServiceClientRefinerTest {
         dataBundle.putString("foo", "bar");
         BundleHint bundleHint2 = new BundleHint.Builder().build();
         assertThat(mIRefiner.mIRefineCallback).isNotNull();
-        mIRefiner.mIRefineCallback.onHintsRefined(List.of(new ContextHintWrapper(bundleHint2)));
+        mIRefiner.mIRefineCallback.onHintsRefined(
+                List.of(
+                        new android.app.personalcontext.hint.ContextHintWrapper(
+                                HintConversionUtils.toApp(bundleHint2))));
 
         // Generated hint is delivered back to service.
         assertThat(refinedHints).containsExactly(bundleHint2);
@@ -185,7 +187,7 @@ public class ServiceClientRefinerTest {
         // Hints are sent to the refiner service.
         assertThat(mIRefiner.mInputHints).hasSize(1);
         final ContextHint refinedHint =
-                mIRefiner.mInputHints.getFirst().getContextHint();
+                HintConversionUtils.toService(mIRefiner.mInputHints.getFirst().getContextHint());
         assertThat(refinedHint).isEqualTo(hint);
 
         // Refiner generates a hint.
@@ -194,7 +196,9 @@ public class ServiceClientRefinerTest {
                 SecurityException.class,
                 () ->
                         mIRefiner.mIRefineCallback.onHintsRefined(
-                                List.of(new ContextHintWrapper(hint))));
+                                List.of(
+                                        new android.app.personalcontext.hint.ContextHintWrapper(
+                                                HintConversionUtils.toApp(hint)))));
 
         // Generated hint is NOT provided to the callback because the permissions check failed.
         assertThat(refinedHints).isEmpty();
@@ -248,13 +252,13 @@ public class ServiceClientRefinerTest {
     }
 
     private static class TestIRefiner extends IRefiner.Stub {
-        List<ContextHintWrapper> mInputHints;
+        List<android.app.personalcontext.hint.ContextHintWrapper> mInputHints;
         IRefineCallback mIRefineCallback;
 
         @Override
         public void refine(
                 ParcelUuid componentId,
-                List<ContextHintWrapper> inputHints,
+                List<android.app.personalcontext.hint.ContextHintWrapper> inputHints,
                 IRefineCallback callback,
                 IOpCallback opCallback) {
             mInputHints = inputHints;

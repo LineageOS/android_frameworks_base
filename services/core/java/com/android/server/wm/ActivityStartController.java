@@ -235,10 +235,11 @@ public class ActivityStartController {
 
             // See if we should be showing the platform update setup UI.
             final Intent intent = new Intent(Intent.ACTION_UPGRADE_SETUP);
+            PackageManager.ResolveInfoFlags flags = PackageManager.ResolveInfoFlags.of(
+                    PackageManager.MATCH_SYSTEM_ONLY | PackageManager.GET_META_DATA
+                            | ActivityManagerService.STOCK_PM_FLAGS);
             final List<ResolveInfo> ris =
-                    mService.mContext.getPackageManager().queryIntentActivities(intent,
-                            PackageManager.MATCH_SYSTEM_ONLY | PackageManager.GET_META_DATA
-                                    | ActivityManagerService.STOCK_PM_FLAGS);
+                    mService.mContext.getPackageManager().queryIntentActivities(intent, flags);
             if (!ris.isEmpty()) {
                 final ResolveInfo ri = ris.get(0);
                 String vers = ri.activityInfo.metaData != null
@@ -460,13 +461,12 @@ public class ActivityStartController {
                 // Check if the Intent was redirected
                 if ((intent.getExtendedFlags()
                         & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN) != 0) {
-                    if (ActivityStarter.logAndAbortForIntentRedirect(mService.mContext,
+                    ActivityStarter.logIntentRedirectPrevented(
                             ActivityStarter.INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN,
                             intent, creatorUid, creatorPackage, filterCallingUid,
-                            callingPackage)) {
-                        Slog.d(TAG, "Not allowed to start activity since no intent creator token.");
-                        return START_CANCELED;
-                    }
+                            callingPackage);
+                    Slog.d(TAG, "Not allowed to start activity since no intent creator token.");
+                    return START_CANCELED;
                 }
 
                 if (ActivityManagerService.IntentCreatorToken.isValid(intent)) {
@@ -547,7 +547,7 @@ public class ActivityStartController {
                                 }
                             }
                         } catch (SecurityException securityException) {
-                            ActivityStarter.logAndThrowExceptionForIntentRedirect(mService.mContext,
+                            ActivityStarter.logAndThrowExceptionForIntentRedirect(
                                     ActivityStarter.INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,
                                     intent, creatorUid, creatorPackage, filterCallingUid,
                                     callingPackage, securityException);

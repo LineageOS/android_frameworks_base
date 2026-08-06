@@ -19,6 +19,7 @@ package android.service.personalcontext;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -67,6 +68,13 @@ public final class RenderToken implements Parcelable, Comparable<RenderToken> {
     @TestApi
     public RenderToken(@NonNull UUID rendererComponentId, @Nullable String tag) {
         mId = UUID.randomUUID();
+        mRendererComponentId = requireNonNull(rendererComponentId);
+        mTag = tag;
+    }
+
+    @Hide
+    public RenderToken(@NonNull UUID id, @NonNull UUID rendererComponentId, @Nullable String tag) {
+        mId = requireNonNull(id);
         mRendererComponentId = requireNonNull(rendererComponentId);
         mTag = tag;
     }
@@ -143,5 +151,50 @@ public final class RenderToken implements Parcelable, Comparable<RenderToken> {
     @Override
     public int hashCode() {
         return Objects.hash(mId, mRendererComponentId, mTag);
+    }
+
+    /**
+     * Converts a service-side {@link RenderToken} to its app-side counterpart
+     * {@link android.app.personalcontext.RenderToken}.
+     *
+     * @param token the service-side token to convert, or null
+     * @return the converted app-side token, or null if the input is null
+     */
+    @Hide
+    @Nullable
+    public static android.app.personalcontext.RenderToken toApp(@Nullable RenderToken token) {
+        if (token == null) {
+            return null;
+        }
+        return new android.app.personalcontext.RenderToken(
+                token.getTokenId(), token.getRendererComponentId(), token.getTag());
+    }
+
+    /**
+     * Converts an app-side {@link android.app.personalcontext.RenderToken} to its service-side
+     * counterpart {@link RenderToken}.
+     *
+     * @param token the app-side token to convert, or null
+     * @return the converted service-side token, or null if the input is null
+     */
+    @Hide
+    @Nullable
+    public static RenderToken toService(@Nullable android.app.personalcontext.RenderToken token) {
+        if (token == null) {
+            return null;
+        }
+        return new RenderToken(token.getTokenId(), token.getRendererComponentId(), token.getTag());
+    }
+
+    /**
+     * Converts this service-side {@link RenderToken} instance to its app-side counterpart
+     * {@link android.app.personalcontext.RenderToken}.
+     *
+     * @return a new app-side RenderToken instance with the same tag, ID, and component ID
+     */
+    @Hide
+    @NonNull
+    public android.app.personalcontext.RenderToken toAppPersonalContextPackageRenderToken() {
+        return new android.app.personalcontext.RenderToken(mId, mRendererComponentId, mTag);
     }
 }

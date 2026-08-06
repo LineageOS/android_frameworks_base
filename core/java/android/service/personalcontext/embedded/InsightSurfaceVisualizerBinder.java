@@ -15,16 +15,15 @@
  */
 
 package android.service.personalcontext.embedded;
-
 import android.annotation.Hide;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.util.BinderRequestProcessor;
 import android.content.Context;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
-import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.util.BinderRequestProcessor;
 import android.util.Log;
 import android.view.Display;
 import android.view.SurfaceControlViewHost;
@@ -39,7 +38,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 /**
  * Binder implementation for {@link InsightSurfaceVisualizerService}.
  */
@@ -92,7 +90,7 @@ public final class InsightSurfaceVisualizerBinder extends IInsightSurfaceVisuali
                     final View view = hostInstance.onCreateEmbeddedView(
                             mContext,
                             publishedInsight,
-                            renderToken,
+                            android.service.personalcontext.RenderToken.toService(renderToken),
                             clientInfo);
 
                     final SurfaceInfo existingSurface =

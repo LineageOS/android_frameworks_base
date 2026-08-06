@@ -5110,7 +5110,7 @@ public class ComputerEngine implements Computer {
     @Nullable
     @Override
     public InstrumentationInfo getInstrumentationInfoAsUser(@NonNull ComponentName component,
-            int flags, int userId) {
+            long flags, int userId) {
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
         enforceCrossUserPermission(callingPid, callingUid, userId,
@@ -5133,7 +5133,7 @@ public class ComputerEngine implements Computer {
     @NonNull
     @Override
     public ParceledListSlice<InstrumentationInfo> queryInstrumentationAsUser(
-            @NonNull String targetPackage, int flags, int userId) {
+            @NonNull String targetPackage, long flags, int userId) {
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
         enforceCrossUserPermission(callingPid, callingUid, userId,
@@ -5825,7 +5825,8 @@ public class ComputerEngine implements Computer {
 
     @NonNull
     @Override
-    public List<ApplicationInfo> getPersistentApplications(boolean safeMode, int flags) {
+    public List<ApplicationInfo> getPersistentApplications(boolean safeMode,
+            @PackageManager.ApplicationInfoFlagsBits long flags) {
         final ArrayList<ApplicationInfo> finalList = new ArrayList<>();
 
         final int numPackages = mPackages.size();

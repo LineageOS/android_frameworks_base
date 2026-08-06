@@ -100,7 +100,7 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestRunningTaskInfoBuilder;
 import com.android.wm.shell.TestShellExecutor;
-import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayImeController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -161,7 +161,7 @@ public class SplitTransitionTests extends ShellTestCase {
     private FakeDesktopState mDesktopState;
     @Mock private IActivityTaskManager mActivityTaskManager;
     @Mock private MSDLPlayer mMSDLPlayer;
-    @Mock private BubbleController mBubbleController;
+    @Mock private BubbleHelper mBubbleHelper;
     private final TestShellExecutor mTestShellExecutor = new TestShellExecutor();
     private SplitLayout mSplitLayout;
     private StageTaskListener mMainStage;
@@ -195,14 +195,14 @@ public class SplitTransitionTests extends ShellTestCase {
         mMainStage = spy(new StageTaskListener(mContext, mTaskOrganizer, DEFAULT_DISPLAY, mock(
                 StageTaskListener.StageListenerCallbacks.class), mSyncQueue,
                 mIconProvider, Optional.of(mWindowDecorViewModel), STAGE_TYPE_MAIN,
-                Optional.of(mBubbleController)));
+                Optional.of(mBubbleHelper)));
         mMainStage.onTaskAppeared(
                 new TestRunningTaskInfoBuilder("MainStage").build(),
                 createMockSurface());
         mSideStage = spy(new StageTaskListener(mContext, mTaskOrganizer, DEFAULT_DISPLAY, mock(
                 StageTaskListener.StageListenerCallbacks.class), mSyncQueue,
                 mIconProvider, Optional.of(mWindowDecorViewModel), STAGE_TYPE_SIDE,
-                Optional.of(mBubbleController)));
+                Optional.of(mBubbleHelper)));
         mSideStage.onTaskAppeared(
                 new TestRunningTaskInfoBuilder("SideStage").build(),
                 createMockSurface());

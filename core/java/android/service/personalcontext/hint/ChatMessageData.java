@@ -61,7 +61,8 @@ public final class ChatMessageData implements Parcelable {
         mContextData = contextData;
     }
 
-    private ChatMessageData(
+    @Hide
+    public ChatMessageData(
             @NonNull String text,
             @NonNull String author,
             @NonNull Instant referenceTime,

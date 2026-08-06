@@ -101,7 +101,7 @@ public class MagnificationConnectionImpl extends IMagnificationConnection.Stub {
 
     @Override
     public void removeMagnificationSettingsPanel(int display) {
-        mHandler.post(() -> mMagnification.hideMagnificationSettingsPanel(display));
+        mHandler.post(() -> mMagnification.hideMagnificationPanel(display));
     }
 
     @Override

@@ -20,6 +20,7 @@ package com.android.systemui.shared.quickaffordance.shared.model
 object KeyguardPreviewConstants {
     // Initialization bundle keys
     const val KEY_CLOCK_ID = "clock_id"
+    const val KEY_CLOCK_PROVIDER_URI = "clock_provider_uri"
     const val KEY_CLOCK_STYLE = "clock_style"
     const val KEY_HIDE_CLOCK = "hide_clock"
     const val KEY_HIGHLIGHT_QUICK_AFFORDANCES = "highlight_quick_affordances"
@@ -51,3 +52,5 @@ object KeyguardPreviewConstants {
     const val CLOCK_SIZE_SMALL = "clock_size_small"
     const val DIM_ALPHA = 0.3f
 }
+
+data class SelectedClockInfo(val clockId: String, val providerUri: String)

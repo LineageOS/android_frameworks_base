@@ -60,6 +60,13 @@ class FreeformFallbackTransitionObserver(
      * observer.
      */
     fun onTransitionReady(info: TransitionInfo) {
+        if (info.type == Transitions.TRANSIT_HIDE_AND_REMOVE) {
+            // We explicitly put the to be removed task in freeform mode with the original bounds
+            // out of a desk behind home in this particular type of transition so that the desk can
+            // be properly removed in the same transition. The task is going to be removed after
+            // this transition, so we shouldn't rescue it.
+            return
+        }
         val deskTasksController = desktopTasksControllerLazy.get().orElse(null) ?: return
         val potentialOrphanFreeformChanges = info.potentialOrphanFreeformTasks()
 

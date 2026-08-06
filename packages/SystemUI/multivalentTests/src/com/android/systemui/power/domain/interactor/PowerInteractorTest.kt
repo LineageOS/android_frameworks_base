@@ -43,6 +43,7 @@ import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.phone.ScreenOffAnimationController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.any
@@ -94,24 +95,22 @@ class PowerInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun isInteractive_screenTurnsOff() =
-        testScope.runTest {
-            repository.setInteractive(true)
-            val isInteractive by collectLastValue(underTest.isInteractive)
+    fun isInteractive_screenTurnsOff() = testScope.runTest {
+        repository.setInteractive(true)
+        val isInteractive by collectLastValue(underTest.isInteractive)
 
-            repository.setInteractive(false)
-            assertThat(isInteractive).isFalse()
-        }
+        repository.setInteractive(false)
+        assertThat(isInteractive).isFalse()
+    }
 
     @Test
-    fun isInteractive_becomesInteractive() =
-        testScope.runTest {
-            repository.setInteractive(false)
-            val isInteractive by collectLastValue(underTest.isInteractive)
+    fun isInteractive_becomesInteractive() = testScope.runTest {
+        repository.setInteractive(false)
+        val isInteractive by collectLastValue(underTest.isInteractive)
 
-            repository.setInteractive(true)
-            assertThat(isInteractive).isTrue()
-        }
+        repository.setInteractive(true)
+        assertThat(isInteractive).isTrue()
+    }
 
     @Test
     fun wakeUpIfDozing_notDozing_notWoken() {
@@ -293,6 +292,7 @@ class PowerInteractorTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     fun deviceEnteredOnGoingToSleep_fromUnlockedShade_thenClearedOnNextStartedWakingUp() {
+        kosmos.enableSingleShade()
         // Unlocked and in Shade
         whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(true))
         kosmos.sceneInteractor.setTransitionState(
@@ -429,6 +429,7 @@ class PowerInteractorTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     fun deviceNotEnteredOnGoingToSleep_fromShade_stillNotEntered() {
+        kosmos.enableSingleShade()
         // Unlocked and in Gone
         whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(false))
         kosmos.sceneInteractor.setTransitionState(
@@ -457,24 +458,23 @@ class PowerInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun dozeScreenState() =
-        testScope.runTest {
-            val dozeScreenState by collectLastValue(underTest.dozeScreenState)
-            assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.UNKNOWN)
+    fun dozeScreenState() = testScope.runTest {
+        val dozeScreenState by collectLastValue(underTest.dozeScreenState)
+        assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.UNKNOWN)
 
-            kosmos.dozeInteractor.setDozeScreenState(Display.STATE_OFF)
-            assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.OFF)
+        kosmos.dozeInteractor.setDozeScreenState(Display.STATE_OFF)
+        assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.OFF)
 
-            kosmos.dozeInteractor.setDozeScreenState(Display.STATE_ON)
-            assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.ON)
+        kosmos.dozeInteractor.setDozeScreenState(Display.STATE_ON)
+        assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.ON)
 
-            kosmos.dozeInteractor.setDozeScreenState(Display.STATE_DOZE)
-            assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.DOZE)
+        kosmos.dozeInteractor.setDozeScreenState(Display.STATE_DOZE)
+        assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.DOZE)
 
-            kosmos.dozeInteractor.setDozeScreenState(Display.STATE_DOZE_SUSPEND)
-            assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.DOZE_SUSPEND)
+        kosmos.dozeInteractor.setDozeScreenState(Display.STATE_DOZE_SUSPEND)
+        assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.DOZE_SUSPEND)
 
-            kosmos.dozeInteractor.setDozeScreenState(Display.STATE_ON_SUSPEND)
-            assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.ON_SUSPEND)
-        }
+        kosmos.dozeInteractor.setDozeScreenState(Display.STATE_ON_SUSPEND)
+        assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.ON_SUSPEND)
+    }
 }

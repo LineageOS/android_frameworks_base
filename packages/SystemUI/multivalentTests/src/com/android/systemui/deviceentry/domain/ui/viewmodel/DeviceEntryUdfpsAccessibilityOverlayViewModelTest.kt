@@ -48,6 +48,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -121,113 +122,105 @@ class DeviceEntryUdfpsAccessibilityOverlayViewModelTest(flags: FlagsParameteriza
     }
 
     @Test
-    fun visible() =
-        testScope.runTest {
-            val visible by collectLastValue(underTest.visible)
-            setupVisibleStateOnLockscreen()
-            assertThat(visible).isTrue()
-        }
+    fun visible() = testScope.runTest {
+        val visible by collectLastValue(underTest.visible)
+        setupVisibleStateOnLockscreen()
+        assertThat(visible).isTrue()
+    }
 
     @Test
-    fun touchExplorationNotEnabled_overlayNotVisible() =
-        testScope.runTest {
-            val visible by collectLastValue(underTest.visible)
-            setupVisibleStateOnLockscreen()
-            accessibilityRepository.isTouchExplorationEnabled.value = false
-            assertThat(visible).isFalse()
-        }
+    fun touchExplorationNotEnabled_overlayNotVisible() = testScope.runTest {
+        val visible by collectLastValue(underTest.visible)
+        setupVisibleStateOnLockscreen()
+        accessibilityRepository.isTouchExplorationEnabled.value = false
+        assertThat(visible).isFalse()
+    }
 
     @Test
-    fun deviceEntryFgIconViewModelAod_overlayNotVisible() =
-        testScope.runTest {
-            val visible by collectLastValue(underTest.visible)
-            setupVisibleStateOnLockscreen()
+    fun deviceEntryFgIconViewModelAod_overlayNotVisible() = testScope.runTest {
+        val visible by collectLastValue(underTest.visible)
+        setupVisibleStateOnLockscreen()
 
-            // AOD
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                this,
-            )
-            runCurrent()
-            assertThat(visible).isFalse()
-        }
+        // AOD
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            this,
+        )
+        runCurrent()
+        assertThat(visible).isFalse()
+    }
 
-    fun fpNotRunning_overlayNotVisible() =
-        testScope.runTest {
-            val visible by collectLastValue(underTest.visible)
-            setupVisibleStateOnLockscreen()
-            deviceEntryFingerprintAuthRepository.setIsRunning(false)
-            assertThat(visible).isFalse()
-        }
+    fun fpNotRunning_overlayNotVisible() = testScope.runTest {
+        val visible by collectLastValue(underTest.visible)
+        setupVisibleStateOnLockscreen()
+        deviceEntryFingerprintAuthRepository.setIsRunning(false)
+        assertThat(visible).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
-    fun deviceEntryViewAlpha0_overlayNotVisible() =
-        testScope.runTest {
-            val visible by collectLastValue(underTest.visible)
-            setupVisibleStateOnLockscreen()
-            deviceEntryIconTransition.setDeviceEntryParentViewAlpha(0f)
-            assertThat(visible).isFalse()
-        }
+    fun deviceEntryViewAlpha0_overlayNotVisible() = testScope.runTest {
+        val visible by collectLastValue(underTest.visible)
+        setupVisibleStateOnLockscreen()
+        deviceEntryIconTransition.setDeviceEntryParentViewAlpha(0f)
+        assertThat(visible).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun notLockscreenScene_overlayNotVisible() =
-        testScope.runTest {
-            val visible by collectLastValue(underTest.visible)
-            setupVisibleStateOnLockscreen()
-            kosmos.sceneInteractor.changeScene(Scenes.Shade, "test")
-            assertThat(visible).isFalse()
-        }
+    fun notLockscreenScene_overlayNotVisible() = testScope.runTest {
+        kosmos.enableSingleShade()
+        val visible by collectLastValue(underTest.visible)
+        setupVisibleStateOnLockscreen()
+        kosmos.sceneInteractor.changeScene(Scenes.Shade, "test")
+        assertThat(visible).isFalse()
+    }
 
     @Test
-    fun udfpsDirectionalFeedbackReturnsNull_ifNotListeningForUdfps() =
-        testScope.runTest {
-            setupVisibleStateOnLockscreen()
-            setUdfpsListeningState(false)
-            setupMotionEvent(MotionEvent.ACTION_HOVER_ENTER)
-            runCurrent()
-            assertThat(underTest.getUdfpsDirectionalFeedbackOnHoverEnterOrMove(motionEvent))
-                .isEqualTo(null)
-        }
+    fun udfpsDirectionalFeedbackReturnsNull_ifNotListeningForUdfps() = testScope.runTest {
+        setupVisibleStateOnLockscreen()
+        setUdfpsListeningState(false)
+        setupMotionEvent(MotionEvent.ACTION_HOVER_ENTER)
+        runCurrent()
+        assertThat(underTest.getUdfpsDirectionalFeedbackOnHoverEnterOrMove(motionEvent))
+            .isEqualTo(null)
+    }
 
     @Test
-    fun udfpsDirectionalFeedback_onTouchOutsideSensorArea() =
-        testScope.runTest {
-            setupVisibleStateOnLockscreen()
-            setUdfpsListeningState(true)
-            setupMotionEvent(MotionEvent.ACTION_HOVER_ENTER)
-            runCurrent()
-            assertThat(underTest.getUdfpsDirectionalFeedbackOnHoverEnterOrMove(motionEvent))
-                .isEqualTo("Move left")
+    fun udfpsDirectionalFeedback_onTouchOutsideSensorArea() = testScope.runTest {
+        setupVisibleStateOnLockscreen()
+        setUdfpsListeningState(true)
+        setupMotionEvent(MotionEvent.ACTION_HOVER_ENTER)
+        runCurrent()
+        assertThat(underTest.getUdfpsDirectionalFeedbackOnHoverEnterOrMove(motionEvent))
+            .isEqualTo("Move left")
 
-            setupMotionEvent(MotionEvent.ACTION_HOVER_MOVE)
-            runCurrent()
-            assertThat(underTest.getUdfpsDirectionalFeedbackOnHoverEnterOrMove(motionEvent))
-                .isEqualTo("Move left")
-        }
+        setupMotionEvent(MotionEvent.ACTION_HOVER_MOVE)
+        runCurrent()
+        assertThat(underTest.getUdfpsDirectionalFeedbackOnHoverEnterOrMove(motionEvent))
+            .isEqualTo("Move left")
+    }
 
     @Test
-    fun udfpsDirectionalFeedback_updatesOnUdfpsTouchOutsideSensorArea() =
-        testScope.runTest {
-            var guidanceMessage = "Move left"
-            setupVisibleStateOnLockscreen()
-            setUdfpsListeningState(true)
-            setupMotionEvent(MotionEvent.ACTION_HOVER_ENTER)
-            view.dispatchGenericMotionEvent(motionEvent)
-            runCurrent()
-            assertThat(view.importantForAccessibility).isEqualTo(IMPORTANT_FOR_ACCESSIBILITY_YES)
-            assertThat(view.contentDescription).isEqualTo(getContentDescription(guidanceMessage))
+    fun udfpsDirectionalFeedback_updatesOnUdfpsTouchOutsideSensorArea() = testScope.runTest {
+        var guidanceMessage = "Move left"
+        setupVisibleStateOnLockscreen()
+        setUdfpsListeningState(true)
+        setupMotionEvent(MotionEvent.ACTION_HOVER_ENTER)
+        view.dispatchGenericMotionEvent(motionEvent)
+        runCurrent()
+        assertThat(view.importantForAccessibility).isEqualTo(IMPORTANT_FOR_ACCESSIBILITY_YES)
+        assertThat(view.contentDescription).isEqualTo(getContentDescription(guidanceMessage))
 
-            guidanceMessage = "Move right"
-            setupMotionEvent(MotionEvent.ACTION_HOVER_MOVE)
-            mockTouchOutsideSensorArea(guidanceMessage)
-            view.dispatchGenericMotionEvent(motionEvent)
-            runCurrent()
-            assertThat(view.importantForAccessibility).isEqualTo(IMPORTANT_FOR_ACCESSIBILITY_YES)
-            assertThat(view.contentDescription).isEqualTo(getContentDescription(guidanceMessage))
-        }
+        guidanceMessage = "Move right"
+        setupMotionEvent(MotionEvent.ACTION_HOVER_MOVE)
+        mockTouchOutsideSensorArea(guidanceMessage)
+        view.dispatchGenericMotionEvent(motionEvent)
+        runCurrent()
+        assertThat(view.importantForAccessibility).isEqualTo(IMPORTANT_FOR_ACCESSIBILITY_YES)
+        assertThat(view.contentDescription).isEqualTo(getContentDescription(guidanceMessage))
+    }
 
     private fun TestScope.setUdfpsListeningState(isListening: Boolean) {
         setupUdfpsUtils()

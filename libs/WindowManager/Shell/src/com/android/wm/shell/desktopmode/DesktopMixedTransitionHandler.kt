@@ -56,6 +56,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.MixedTransitionHandler
 import com.android.wm.shell.transition.OneShotRemoteHandler
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.transition.Transitions.TRANSIT_HIDE_AND_REMOVE
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import java.util.Optional
@@ -137,13 +138,19 @@ class DesktopMixedTransitionHandler(
         freeformTaskTransitionHandler.startPipTransition(wct)
 
     /** Starts close transition and handles or delegates desktop task close animation. */
-    override fun startRemoveTransition(wct: WindowContainerTransaction?): IBinder {
+    override fun startRemoveTransition(
+        wct: WindowContainerTransaction?,
+        taskId: Int,
+        useHideAndRemove: Boolean,
+    ): IBinder {
         requireNotNull(wct)
-        return transitions
-            .startTransition(WindowManager.TRANSIT_CLOSE, wct, /* handler= */ this)
-            .also { transition ->
-                pendingMixedTransitions.add(PendingMixedTransition.Close(transition))
-            }
+        val transitType =
+            if (Flags.desktopHideAndRemove() && useHideAndRemove) TRANSIT_HIDE_AND_REMOVE
+            else WindowManager.TRANSIT_CLOSE
+        return transitions.startTransition(transitType, wct, /* handler= */ this).also { transition
+            ->
+            pendingMixedTransitions.add(PendingMixedTransition.Close(transition, taskId))
+        }
     }
 
     /**
@@ -240,6 +247,7 @@ class DesktopMixedTransitionHandler(
         return when (pending) {
             is PendingMixedTransition.Close ->
                 animateCloseTransition(
+                    pending,
                     transition,
                     info,
                     startTransaction,
@@ -379,16 +387,46 @@ class DesktopMixedTransitionHandler(
     }
 
     private fun animateCloseTransition(
+        pending: PendingMixedTransition.Close,
         transition: IBinder,
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: TransitionFinishCallback,
     ): Boolean {
-        val closeChange = findCloseDesktopTaskChange(info)
+        val closeChange =
+            findCloseDesktopTaskChange(info)
+                ?: findHideAndRemoveDesktopTaskChange(info, pending.taskId)
         if (closeChange == null) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "Should have closing desktop task")
             return false
+        }
+        val closeTaskInfo = closeChange.taskInfo
+        val combinedFinishCallback: TransitionFinishCallback
+        if (
+            Flags.desktopHideAndRemove() &&
+                info.type == TRANSIT_HIDE_AND_REMOVE &&
+                closeTaskInfo?.taskId == pending.taskId &&
+                closeChange.mode == WindowManager.TRANSIT_TO_BACK
+        ) {
+            combinedFinishCallback = TransitionFinishCallback { wct ->
+                finishCallback.onTransitionFinished(wct)
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Actually remove task#%d after hiding.",
+                    closeTaskInfo.taskId,
+                )
+                val removalWct = WindowContainerTransaction().removeTask(closeTaskInfo.token)
+                // Actually remove the task here. The task should be invisible already so we don't
+                // care who plays the transition.
+                transitions.startTransition(
+                    WindowManager.TRANSIT_CLOSE,
+                    removalWct,
+                    /* handler= */ null,
+                )
+            }
+        } else {
+            combinedFinishCallback = finishCallback
         }
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
@@ -403,7 +441,7 @@ class DesktopMixedTransitionHandler(
                 info,
                 startTransaction,
                 finishTransaction,
-                finishCallback,
+                combinedFinishCallback,
             )
         }
 
@@ -414,14 +452,18 @@ class DesktopMixedTransitionHandler(
                 info,
                 startTransaction,
                 finishTransaction,
-                finishCallback,
+                combinedFinishCallback,
             )
         }
 
-        val closeChanges = closeDesktopTaskTransitionHandler.getCloseChanges(info.changes)
+        val closeChanges =
+            closeDesktopTaskTransitionHandler.getCloseChanges(info.type, info.changes)
         val hasLeftovers = info.changes.size > closeChanges.size
         val syncedFinishCallback =
-            createFinishCallback(animCount = 1 + (if (hasLeftovers) 1 else 0), finishCallback)
+            createFinishCallback(
+                animCount = 1 + (if (hasLeftovers) 1 else 0),
+                combinedFinishCallback,
+            )
 
         if (
             !closeDesktopTaskTransitionHandler.startAnimation(
@@ -1195,6 +1237,19 @@ class DesktopMixedTransitionHandler(
         }
     }
 
+    private fun findHideAndRemoveDesktopTaskChange(
+        info: TransitionInfo,
+        taskId: Int,
+    ): TransitionInfo.Change? {
+        if (!Flags.desktopHideAndRemove() || info.type != TRANSIT_HIDE_AND_REMOVE) return null
+        return info.changes.firstOrNull { change ->
+            change.mode == WindowManager.TRANSIT_TO_BACK &&
+                !change.hasFlags(TransitionInfo.FLAG_IS_WALLPAPER) &&
+                change.taskInfo?.taskId == taskId &&
+                change.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+        }
+    }
+
     private fun findTaskChange(info: TransitionInfo, taskId: Int): TransitionInfo.Change? =
         info.changes.firstOrNull { change -> change.taskInfo?.taskId == taskId }
 
@@ -1258,7 +1313,8 @@ class DesktopMixedTransitionHandler(
         abstract val transition: IBinder
 
         /** A task is closing. */
-        data class Close(override val transition: IBinder) : PendingMixedTransition()
+        data class Close(override val transition: IBinder, val taskId: Int) :
+            PendingMixedTransition()
 
         /** A task is opening or moving to front. */
         data class Launch(

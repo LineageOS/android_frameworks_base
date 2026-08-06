@@ -1338,7 +1338,7 @@ class RemoteSelectionToolbar(
         return object : LinearLayout(context) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 var widthMeasureSpec = widthMeasureSpec
-                if (isOverflowAnimating()) {
+                if (mainPanelSize != null && isOverflowAnimating()) {
                     // Update widthMeasureSpec to make sure that this view is not clipped
                     // as we offset its coordinates with respect to its parent.
                     widthMeasureSpec =

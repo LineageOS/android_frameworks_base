@@ -39,29 +39,35 @@ class ImeSwitcherMenuContentTest : SysuiTestCase() {
 
     /** Verifies that the settings footer is shown when a settings action is provided. */
     @Test
-    fun withSettingsAction_hasSettingsFooter() =
-        kosmos.runTest {
-            val viewModel = kosmos.imeSwitcherMenuViewModel
-            viewModel.settingsButtonAction.value = {}
+    fun withSettingsAction_hasSettingsFooter() = kosmos.runTest {
+        val viewModel = kosmos.imeSwitcherMenuViewModel
+        viewModel.settingsButtonAction.value = {}
 
-            composeTestRule.setContent {
-                ImeSwitcherMenuContent(viewModelFactory = { viewModel }, dismissAction = {})
-            }
-
-            composeTestRule.onNodeWithTag("settings_footer").assertExists()
+        composeTestRule.setContent {
+            ImeSwitcherMenuContent(
+                viewModelFactory = { viewModel },
+                testTag = "",
+                dismissAction = {},
+            )
         }
+
+        composeTestRule.onNodeWithTag("settings_footer").assertExists()
+    }
 
     /** Verifies that the settings footer is not shown when no settings action is provided. */
     @Test
-    fun withoutSettingsAction_noSettingsFooter() =
-        kosmos.runTest {
-            val viewModel = kosmos.imeSwitcherMenuViewModel
-            viewModel.settingsButtonAction.value = null
+    fun withoutSettingsAction_noSettingsFooter() = kosmos.runTest {
+        val viewModel = kosmos.imeSwitcherMenuViewModel
+        viewModel.settingsButtonAction.value = null
 
-            composeTestRule.setContent {
-                ImeSwitcherMenuContent(viewModelFactory = { viewModel }, dismissAction = {})
-            }
-
-            composeTestRule.onNodeWithTag("settings_footer").assertDoesNotExist()
+        composeTestRule.setContent {
+            ImeSwitcherMenuContent(
+                viewModelFactory = { viewModel },
+                testTag = "",
+                dismissAction = {},
+            )
         }
+
+        composeTestRule.onNodeWithTag("settings_footer").assertDoesNotExist()
+    }
 }

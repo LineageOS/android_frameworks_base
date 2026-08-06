@@ -183,6 +183,16 @@ fn get_watchers_registry() -> &'static WatcherRegistry {
 
 static G_NEXT_WATCHER_ID: Mutex<usize> = Mutex::new(1);
 
+const AID_ISOLATED_START: u32 = 90000;
+const AID_ISOLATED_END: u32 = 99999;
+const AID_USER_OFFSET: u32 = 100000;
+
+fn is_isolated_process() -> bool {
+    let uid = rustix::process::getuid().as_raw();
+    let app_id = uid % AID_USER_OFFSET;
+    (AID_ISOLATED_START..=AID_ISOLATED_END).contains(&app_id)
+}
+
 fn get_cgroup_dir_fd() -> Result<RawFd, MemoryBudgetResult> {
     let fd = processgroup::processgroup::cgroup::get_attribute_path_file_descriptor();
     if fd < 0 { Err(MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET) } else { Ok(fd) }
@@ -330,6 +340,9 @@ pub unsafe extern "C" fn MemoryBudgetManager_getPackageBudgetBytes(
     if budget_bytes.is_null() {
         return MEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT;
     }
+    if is_isolated_process() {
+        return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED;
+    }
     match get_package_budget_bytes() {
         Ok(bb) => {
             // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
@@ -407,6 +420,9 @@ fn get_package_current_usage_bytes() -> Result<i64, c_int> {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn MemoryBudgetManager_getPackageCurrentUsageBytes() -> i64 {
+    if is_isolated_process() {
+        return -(libc::EPERM as i64);
+    }
     match get_package_current_usage_bytes() {
         Ok(val) => val,
         Err(err) => -err as i64,
@@ -437,13 +453,16 @@ pub extern "C" fn MemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
 
 fn get_package_memory_events_fd() -> Result<RawFd, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
-    let path_str = get_user_attribute_path("MemEvents")?;
+    let path_str = get_user_attribute_path("MemEventsLocal")?;
     let file = safe_openat(dir_fd, &path_str)?;
     Ok(file.into_raw_fd())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn MemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
+    if is_isolated_process() {
+        return -libc::EPERM;
+    }
     match get_package_memory_events_fd() {
         Ok(fd) => fd,
         Err(err) => {
@@ -459,7 +478,7 @@ pub extern "C" fn MemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
 fn get_process_memory_events_fd() -> Result<RawFd, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
     let pid = std::process::id() as libc::pid_t;
-    let path_str = get_process_attribute_path("MemEvents", pid)?;
+    let path_str = get_process_attribute_path("MemEventsLocal", pid)?;
     let file = safe_openat(dir_fd, &path_str)?;
     Ok(file.into_raw_fd())
 }
@@ -677,6 +696,11 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         return ptr::null_mut();
     }
     if callback.is_none() {
+        return ptr::null_mut();
+    }
+    if is_isolated_process()
+        && (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0) != 0
+    {
         return ptr::null_mut();
     }
 

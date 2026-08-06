@@ -1363,7 +1363,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     fun useAccordionExpansion_trueForSingleShade() = kosmos.runTest {
         val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
 
-        kosmos.enableSingleShade()
+        enableSingleShade()
         testScope.runCurrent()
 
         assertThat(useAccordionExpansion).isTrue()
@@ -1479,6 +1479,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
     @Test
     fun shouldAnimateLockscreenDisplayConfigChange_IdleScenes() = kosmos.runTest {
+        enableSingleShade()
         val shouldAnimate by collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
 
         kosmos.setSceneTransition(Idle(Scenes.Gone))

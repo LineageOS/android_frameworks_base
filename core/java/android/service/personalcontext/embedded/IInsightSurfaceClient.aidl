@@ -35,5 +35,5 @@ interface IInsightSurfaceClient {
     oneway void onRegistered();
     oneway void onScrollStart(in int axes);
     oneway void onScrollDelta(in float x, in float y);
-    oneway void onScrollStop(in float velocityX, in float velocityY);
+    oneway void onScrollStop(in int axes, in float velocityX, in float velocityY);
 }

@@ -18,13 +18,13 @@ package android.service.personalcontext.embedded;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.app.personalcontext.hint.ContextHint;
 import android.os.RemoteException;
-import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.util.Log;
 import android.widget.RemoteViews;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -72,10 +72,17 @@ public final class InsightVisualizerBinder extends IInsightVisualizer.Stub {
             mSession.close(InsightVisualizerSession.CLOSE_REASON_ERROR);
             return;
         }
-        final Set<ContextHint> currentHints =
-                hintWrappers == null
-                        ? Collections.emptySet()
-                        : ContextHintWrapper.unwrapInto(hintWrappers, new HashSet<>());
+        final Set<ContextHint> currentHints = new HashSet<>();
+        if (hintWrappers != null) {
+            for (ContextHintWrapper wrapper : hintWrappers) {
+                final android.service.personalcontext.hint.ContextHint serviceHint =
+                        wrapper.getContextHint();
+                final ContextHint appHint = HintConversionUtils.toApp(serviceHint);
+                if (appHint != null) {
+                    currentHints.add(appHint);
+                }
+            }
+        }
         final InsightVisualizerClientConfig config = InsightVisualizerClientConfig.from(clientInfo);
         final RemoteViews remoteViews = mSession.createRemoteViewsForHints(currentHints, config);
 

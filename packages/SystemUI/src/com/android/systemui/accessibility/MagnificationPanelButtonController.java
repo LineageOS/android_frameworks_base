@@ -41,7 +41,7 @@ import javax.inject.Inject;
  * </ol>
 
  * The click action will be handled by {@link #mClickListenerDelegate} which opens the
- * {@link WindowMagnificationSettings} panel.
+ * {@link MagnificationPanel} panel.
  */
 @SysUISingleton
 public class MagnificationPanelButtonController implements ClickListener {

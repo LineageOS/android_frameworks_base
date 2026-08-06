@@ -125,6 +125,7 @@ import android.content.pm.PermissionGroupInfo;
 import android.content.pm.PermissionInfo;
 import android.content.pm.SharedLibraryInfo;
 import android.content.pm.Signature;
+import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.pm.VerifierInfo;
 import android.content.pm.parsing.result.ParseResult;
@@ -396,6 +397,47 @@ final class InstallPackageHelper {
                         mUpdateOwnershipHelper.isUpdateOwnershipDenyListProvider(
                                 installSource.mUpdateOwnerPackageName);
 
+                if (android.permission.flags.Flags.registeredAppStore()) {
+                    // Here we handle the registered app store for the package, and the rules:
+                    // 1. If the package already exists, retain existing registered app store
+                    //    values.
+                    // 2. On initial installation, set registered app store if installed by an
+                    //    app with the INSTALL_PACKAGES_AS_REGISTERED_APP_STORE permission.
+                    SignedPackage registeredAppStore = null;
+                    boolean registeredAppStoreClaimedUpdateOwner = false;
+                    if (pkgAlreadyExists) {
+                        registeredAppStore = oldPkgSetting.getInstallSource()
+                                .mRegisteredAppStore;
+                        registeredAppStoreClaimedUpdateOwner = oldPkgSetting.getInstallSource()
+                                .mRegisteredAppStoreClaimedUpdateOwner;
+                    } else {
+                        final Computer snapshot = mPm.snapshotComputer();
+                        final boolean isInstalledByRegisteredAppStore =
+                                snapshot.checkUidPermission(
+                                        android.Manifest.permission
+                                                .INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                                        installSource.mInstallerPackageUid)
+                                        == PackageManager.PERMISSION_GRANTED;
+                        if (isInstalledByRegisteredAppStore
+                                && installSource.mInstallerPackageName != null) {
+                            final PackageSetting installerPs = mPm.mSettings.getPackageLPr(
+                                    installSource.mInstallerPackageName);
+                            if (installerPs != null) {
+                                // Construct SignedPackage using the installer's full signing
+                                // lineage (past signing certificates followed by active signatures,
+                                // ordered from oldest to newest).
+                                registeredAppStore = installerPs.getSignatures().toSignedPackage(
+                                        installSource.mInstallerPackageName);
+                                registeredAppStoreClaimedUpdateOwner = isRequestUpdateOwnership;
+                            }
+                        }
+                    }
+
+                    if (registeredAppStore != null) {
+                        installSource = installSource.setRegisteredAppStore(registeredAppStore,
+                                registeredAppStoreClaimedUpdateOwner);
+                    }
+                }
                 // Here we handle the update owner for the package, and the rules are:
                 // -. Only enabling update ownership enforcement on initial installation if the
                 //    installer has requested.

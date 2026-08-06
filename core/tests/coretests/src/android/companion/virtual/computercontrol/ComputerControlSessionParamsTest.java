@@ -61,8 +61,8 @@ public class ComputerControlSessionParamsTest {
     private static final String NOTIFICATION_CHANNEL_ID = "TEST_CHANNEL_ID";
     private static final int NOTIFICATION_ID = 5;
     private static final String NOTIFICATION_TAG = "TEST_NOTIFICATION_TAG";
-    private static final ComputerControlSessionParams.NotificationParams NOTIFICATION_PARAMS =
-            new ComputerControlSessionParams.NotificationParams.Builder(
+    private static final ComputerControlNotificationParams NOTIFICATION_PARAMS =
+            new ComputerControlNotificationParams.Builder(
                     new Notification.Builder(getApplicationContext(), NOTIFICATION_CHANNEL_ID)
                             .setOngoing(true)
                             .setContentTitle("Hello")
@@ -103,7 +103,7 @@ public class ComputerControlSessionParamsTest {
         assertThat(params.getTargetPackageNames()).containsExactlyElementsIn(TARGET_PACKAGE_NAMES);
         assertThat(params.getPreviewIntent()).isEqualTo(PREVIEW_INTENT);
         assertThat(params.getAppInteractionAttribution()).isEqualTo(APP_INTERACTION_ATTRIBUTION);
-        ComputerControlSessionParams.NotificationParams notificationParams =
+        ComputerControlNotificationParams notificationParams =
                 params.getNotificationParams();
         assertThat(notificationParams.getNotificationId()).isEqualTo(NOTIFICATION_ID);
         assertThat(notificationParams.getNotificationTag()).isEqualTo(NOTIFICATION_TAG);
@@ -295,7 +295,7 @@ public class ComputerControlSessionParamsTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () ->
-                        new ComputerControlSessionParams.NotificationParams.Builder(
+                        new ComputerControlNotificationParams.Builder(
                                 new Notification.Builder(getApplicationContext(),
                                         NOTIFICATION_CHANNEL_ID)
                                         .setSmallIcon(android.R.drawable.sym_def_app_icon)
@@ -308,7 +308,7 @@ public class ComputerControlSessionParamsTest {
         assertThrows(
                 NullPointerException.class,
                 () ->
-                        new ComputerControlSessionParams.NotificationParams.Builder(null,
+                        new ComputerControlNotificationParams.Builder(null,
                                 NOTIFICATION_ID));
     }
 

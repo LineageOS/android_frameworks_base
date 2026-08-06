@@ -50,8 +50,8 @@ public final class MessagesHint extends ContextHint {
     private final String mPackageName;
     private final List<ChatMessageData> mChatMessages;
 
-    /** Creates a new {@link MessagesHint}. */
-    private MessagesHint(
+    @Hide
+    public MessagesHint(
             @NonNull ConstructorParams baseParams,
             @NonNull String packageName,
             @NonNull List<ChatMessageData> chatMessages) {

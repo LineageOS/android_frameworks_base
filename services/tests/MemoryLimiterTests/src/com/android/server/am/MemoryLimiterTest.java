@@ -40,7 +40,7 @@ import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
 import android.content.Context;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -371,7 +371,7 @@ public class MemoryLimiterTest {
         mUid = TestApp.getHelperUid();
         TestApp.ignore(mUid, true);
         TestUtils.resetCgroupFull(mUid);
-        ManifestMemoryBudgets.initialize(MemoryBudget.FEATURE_UNSPECIFIED);
+        ManifestMemoryBudgets.initialize(MemoryBudgetInfo.FEATURE_UNSPECIFIED);
     }
 
     @After
@@ -498,10 +498,10 @@ public class MemoryLimiterTest {
                 final long budgetBg = 45;
                 final long memBg = budgetBg * MB;
 
-                final MemoryBudget[] pkg = {
-                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
-                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
-                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND),
+                    new MemoryBudgetInfo(unused, MemoryBudgetInfo.STATE_PERCEPTIBLE),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND),
                 };
                 ManifestMemoryBudgets manifest =
                         new ManifestMemoryBudgets(null, Arrays.asList(pkg));
@@ -545,10 +545,10 @@ public class MemoryLimiterTest {
                 final long unused = 81;
                 final long budgetBg = 77;
 
-                final MemoryBudget[] pkg = {
-                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
-                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
-                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND),
+                    new MemoryBudgetInfo(unused, MemoryBudgetInfo.STATE_PERCEPTIBLE),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND),
                 };
                 ManifestMemoryBudgets manifest =
                         new ManifestMemoryBudgets(null, Arrays.asList(pkg));
@@ -592,10 +592,10 @@ public class MemoryLimiterTest {
                 final long unused = 81;
                 final long budgetBg = 45;
 
-                final MemoryBudget[] pkg = {
-                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
-                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
-                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND),
+                    new MemoryBudgetInfo(unused, MemoryBudgetInfo.STATE_PERCEPTIBLE),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND),
                 };
                 ManifestMemoryBudgets manifest =
                         new ManifestMemoryBudgets(null, Arrays.asList(pkg));
@@ -717,10 +717,10 @@ public class MemoryLimiterTest {
                 final long unused = 81;
                 final long budgetBg = 77;
 
-                final MemoryBudget[] pkg = {
-                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
-                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
-                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND),
+                    new MemoryBudgetInfo(unused, MemoryBudgetInfo.STATE_PERCEPTIBLE),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND),
                 };
                 ManifestMemoryBudgets manifest =
                         new ManifestMemoryBudgets(null, Arrays.asList(pkg));

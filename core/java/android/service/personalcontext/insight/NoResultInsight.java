@@ -16,13 +16,11 @@
 
 package android.service.personalcontext.insight;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 /**
@@ -32,12 +30,10 @@ import android.service.personalcontext.insight.interaction.AttributionDetails;
  */
 // TODO(b/513263677): make this public
 @Hide
-@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class NoResultInsight extends ContextInsight {
 
-    /** Internal constructor. */
-    @Hide
-    public NoResultInsight(@NonNull ConstructorParams params) {
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    NoResultInsight(@NonNull ConstructorParams params) {
         super(params);
     }
 

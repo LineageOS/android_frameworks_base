@@ -4308,8 +4308,12 @@ public final class ProcessList extends ProcessListInternal
         if (hasActivity) {
             final int N = mLruProcesses.size();
             nextIndex = mLruProcessServiceStart;
+            // Adjust the index boundary check to correctly position service processes below the
+            // client process when there is only one activity process in the LRU list
+            // (i.e. mLruProcessActivityStart == N - 1).
+            final int activityStartLimit = Flags.fixLruPositionWithSingleActivity() ? N : (N - 1);
             if (!app.hasActivitiesOrRecentTasks() && !psr.isTreatLikeActivity()
-                    && mLruProcessActivityStart < (N - 1)) {
+                    && mLruProcessActivityStart < activityStartLimit) {
                 // Process doesn't have activities, but has clients with
                 // activities...  move it up, but below the app that is binding to it.
                 if (DEBUG_LRU) Slog.d(TAG_LRU,

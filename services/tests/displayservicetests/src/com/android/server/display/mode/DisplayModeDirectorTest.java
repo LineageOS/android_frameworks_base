@@ -71,7 +71,6 @@ import android.os.IThermalEventListener;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.Temperature;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
@@ -100,7 +99,6 @@ import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.ModeRequestManager;
 import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThresholdPoint;
 import com.android.server.display.config.RefreshRateData;
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.mode.DisplayModeDirector.BrightnessObserver;
 import com.android.server.display.mode.DisplayModeDirector.DesiredDisplayModeSpecs;
 import com.android.server.display.utils.AmbientFilter;
@@ -140,14 +138,17 @@ public class DisplayModeDirectorTest {
     public static final SetFlagsRule.ClassRule mClassRule = new SetFlagsRule.ClassRule();
     @Rule public final SetFlagsRule mSetFlagsRule = mClassRule.createSetFlagsRule();
     private static final RefreshRateData EMPTY_REFRESH_RATE_DATA = new RefreshRateData(
-            /* defaultRefreshRate= */ 0,
-            /* defaultPeakRefreshRate= */ 0,
-            /* defaultRefreshRateInHbmHdr= */ 0,
-            /* defaultRefreshRateInHbmSunlight= */ 0,
-            /* defaultWorkDurations= */ null,
-            /* lowPowerSupportedModes= */ List.of(),
-            /* lowLightBlockingZoneSupportedModes= */ List.of(),
-            /* lowPowerWorkDurations= */ null);
+            new RefreshRateData.DefaultData(
+                    /* refreshRate= */ 0,
+                    /* peakRefreshRate= */ 0,
+                    /* refreshRateInHbmHdr= */ 0,
+                    /* refreshRateInHbmSunlight= */ 0,
+                    /* workDurations= */ null),
+            new RefreshRateData.LowPowerData(
+                    /* supportedModes= */ List.of(),
+                    /* workDurations= */ null),
+            new RefreshRateData.BlockingZoneData(
+                    /* supportedModes= */ List.of()));
 
     public static Collection<Object[]> getAppRequestedSizeTestCases() {
         var appRequestedSizeTestCases = Arrays.asList(new Object[][] {
@@ -3339,14 +3340,17 @@ public class DisplayModeDirectorTest {
         // Notify that the default display is updated, such that DisplayDeviceConfig has new values
         DisplayDeviceConfig displayDeviceConfig = mock(DisplayDeviceConfig.class);
         RefreshRateData refreshRateData = new RefreshRateData(
-                /* defaultRefreshRate= */ 60,
-                /* defaultPeakRefreshRate= */ 65,
-                /* defaultRefreshRateInHbmHdr= */ 65,
-                /* defaultRefreshRateInHbmSunlight= */ 75,
-                /* defaultWorkDurations= */ null,
-                /* lowPowerSupportedModes= */ List.of(),
-                /* lowLightBlockingZoneSupportedModes= */ List.of(),
-                /* lowPowerWorkDurations= */ null);
+                new RefreshRateData.DefaultData(
+                        /* refreshRate= */ 60,
+                        /* peakRefreshRate= */ 65,
+                        /* refreshRateInHbmHdr= */ 65,
+                        /* refreshRateInHbmSunlight= */ 75,
+                        /* workDurations= */ null),
+                new RefreshRateData.LowPowerData(
+                        /* supportedModes= */ List.of(),
+                        /* workDurations= */ null),
+                new RefreshRateData.BlockingZoneData(
+                        /* supportedModes= */ List.of()));
         List<IdleScreenRefreshRateTimeoutLuxThresholdPoint>
                 idleScreenRefreshRateTimeoutLuxThresholdPoints =
                 List.of(getIdleScreenRefreshRateTimeoutLuxThresholdPoint(0, 1500),
@@ -3865,8 +3869,14 @@ public class DisplayModeDirectorTest {
         WorkDuration workDurations = new WorkDuration(10500000,
                 16600000, 16600000);
         DisplayDeviceConfig ddcMock = mock(DisplayDeviceConfig.class);
-        RefreshRateData rrd = new RefreshRateData(60, 65, 65, 75,
-                /* defaultWorkDurations= */ workDurations, List.of(), List.of(), null);
+        RefreshRateData rrd = new RefreshRateData(
+                new RefreshRateData.DefaultData(60, 65, 65, 75,
+                        /* workDurations= */ workDurations),
+                new RefreshRateData.LowPowerData(
+                        /* supportedModes= */ List.of(),
+                        /* workDurations= */ null),
+                new RefreshRateData.BlockingZoneData(
+                        /* supportedModes= */ List.of()));
         when(ddcMock.getRefreshRateData()).thenReturn(rrd);
         SparseArray<DisplayDeviceConfig> configs = new SparseArray<>();
         configs.put(DISPLAY_ID, ddcMock);

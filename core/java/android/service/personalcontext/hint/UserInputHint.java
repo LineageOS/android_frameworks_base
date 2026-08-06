@@ -45,8 +45,8 @@ public final class UserInputHint extends ContextHint {
     private final UserInputText mUserInputText;
     private final ComponentName mSourceAppActivityComponentName;
 
-    /** Creates a new {@link UserInputHint}. */
-    private UserInputHint(
+    @Hide
+    public UserInputHint(
             @NonNull ConstructorParams baseParams,
             @NonNull UserInputText userInputText,
             @NonNull ComponentName sourceAppActivityComponentName) {

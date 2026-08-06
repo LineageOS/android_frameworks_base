@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025, The Android Open Source Project
+ * Copyright (c) 2026, The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,8 @@
 
 package android.service.personalcontext.refiner;
 
-import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.app.personalcontext.hint.ContextHintWrapper;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 
 /**
  * Callback for IRefiner#refine.

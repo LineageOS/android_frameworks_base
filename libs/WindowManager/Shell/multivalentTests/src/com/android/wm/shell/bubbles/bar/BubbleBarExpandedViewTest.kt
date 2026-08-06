@@ -653,7 +653,10 @@ class BubbleBarExpandedViewTest {
         assertThat(bubbleExpandedView.paddingRight).isEqualTo(borderWidth)
         assertThat(bubbleExpandedView.paddingBottom).isEqualTo(borderWidth)
 
-        val expectedRadius = bubbleExpandedView.restingCornerRadius + borderWidth
+        val borderWidthFloat = context.resources.getDimension(
+            R.dimen.bubble_bar_expanded_view_border_width
+        )
+        val expectedRadius = bubbleExpandedView.restingCornerRadius + borderWidthFloat
         assertThat(bubbleExpandedView.cornerRadius).isEqualTo(expectedRadius)
     }
 

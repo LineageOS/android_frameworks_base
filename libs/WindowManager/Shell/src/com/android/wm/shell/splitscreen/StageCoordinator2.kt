@@ -31,7 +31,7 @@ import com.android.launcher3.icons.IconProvider
 import com.android.wm.shell.RootDisplayAreaOrganizer
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
-import com.android.wm.shell.bubbles.BubbleController
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayImeController
 import com.android.wm.shell.common.DisplayInsetsController
@@ -87,7 +87,7 @@ class StageCoordinator2 : StageCoordinator {
         desktopState: DesktopState?,
         activityTaskManager: IActivityTaskManager?,
         msdlPlayer: MSDLPlayer?,
-        bubbleController: Optional<BubbleController?>?,
+        bubbleHelper: Optional<BubbleHelper?>?,
         packageUpdateController: Optional<PackageUpdateController?>?,
     ) : super(
         context,
@@ -113,7 +113,7 @@ class StageCoordinator2 : StageCoordinator {
         desktopState,
         activityTaskManager,
         msdlPlayer,
-        bubbleController,
+        bubbleHelper,
         packageUpdateController,
     ) {
         mStageOrderOperator =
@@ -125,7 +125,7 @@ class StageCoordinator2 : StageCoordinator {
                 mSyncQueue,
                 iconProvider!!,
                 mWindowDecorViewModel,
-                mBubbleController,
+                mBubbleHelper,
             )
     }
 
@@ -155,7 +155,7 @@ class StageCoordinator2 : StageCoordinator {
         desktopState: DesktopState?,
         activityTaskManager: IActivityTaskManager?,
         msdlPlayer: MSDLPlayer?,
-        bubbleController: Optional<BubbleController?>?,
+        bubbleHelper: Optional<BubbleHelper?>?,
         packageUpdateController: Optional<PackageUpdateController?>?,
     ) : super(
         context,
@@ -183,7 +183,7 @@ class StageCoordinator2 : StageCoordinator {
         desktopState,
         activityTaskManager,
         msdlPlayer,
-        bubbleController,
+        bubbleHelper,
         packageUpdateController,
     )
 

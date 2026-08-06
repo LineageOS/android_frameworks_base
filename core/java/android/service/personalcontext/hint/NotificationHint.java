@@ -35,7 +35,7 @@ public final class NotificationHint extends ContextHint {
 
     /** Creates a new {@link NotificationHint}. */
     @Hide
-    NotificationHint(
+    public NotificationHint(
             @NonNull ConstructorParams baseParams, @NonNull NotificationEvent notificationEvent) {
         super(baseParams);
         mNotificationEvent = notificationEvent;
@@ -74,6 +74,16 @@ public final class NotificationHint extends ContextHint {
     @Override
     Bundle toBundleImpl() {
         return mNotificationEvent.toBundle();
+    }
+
+    /**
+     * Creates a compatibility bundle containing data members that are present in the
+     * service-side class but not the app-side class.
+     */
+    @Hide
+    @NonNull
+    public Bundle createCompatBundle() {
+        return mNotificationEvent.createCompatBundle();
     }
 
     @Hide

@@ -50,10 +50,12 @@ public interface FreeformTaskTransitionStarter {
      * Starts close window transition
      *
      * @param wct the {@link WindowContainerTransaction} that closes the task
+     * @param taskId the ID of the closing task
      *
      * @return the started transition
      */
-    IBinder startRemoveTransition(WindowContainerTransaction wct);
+    IBinder startRemoveTransition(
+            WindowContainerTransaction wct, int taskId, boolean useHideAndRemove);
 
     /**
      * Starts PiP transition

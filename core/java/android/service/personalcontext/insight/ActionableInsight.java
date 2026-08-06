@@ -62,8 +62,9 @@ public final class ActionableInsight extends ContextInsight {
         mDisplayDetails = requireNonNull(displayDetails);
     }
 
-    /** Private constructor. Used by the builder. */
-    private ActionableInsight(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    ActionableInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull InsightActionDetails actionDetails,
             @NonNull InsightDisplayDetails displayDetails) {
@@ -209,6 +210,7 @@ public final class ActionableInsight extends ContextInsight {
          * @param hint the origin {@link ContextHint} to add
          * @deprecated origin hints will be removed in a future version.
          */
+        @Deprecated
         @NonNull
         public Builder addOriginHint(@NonNull PublishedContextHint hint) {
             mBaseBuilder.addOriginHint(requireNonNull(hint));
@@ -222,6 +224,7 @@ public final class ActionableInsight extends ContextInsight {
          * @param token the token to add
          * @deprecated tokens are no longer used.
          */
+        @Deprecated
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(requireNonNull(token));

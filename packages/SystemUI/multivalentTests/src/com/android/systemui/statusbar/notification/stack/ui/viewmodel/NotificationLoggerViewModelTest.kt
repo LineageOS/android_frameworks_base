@@ -32,6 +32,7 @@ import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.data.repository.windowRootViewVisibilityRepository
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.testKosmos
@@ -106,15 +107,15 @@ class NotificationLoggerViewModelTest(flags: FlagsParameterization) : SysuiTestC
 
     @Test
     @EnableSceneContainer
-    fun isLockscreenOrShadeInteractive_deviceAwakeAndShadeIsDisplayed_true() =
-        testScope.runTest {
-            powerInteractor.setAwakeForTest()
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
+    fun isLockscreenOrShadeInteractive_deviceAwakeAndShadeIsDisplayed_true() = testScope.runTest {
+        kosmos.enableSingleShade()
+        powerInteractor.setAwakeForTest()
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
 
-            val actual by collectLastValue(underTest.isLockscreenOrShadeInteractive)
+        val actual by collectLastValue(underTest.isLockscreenOrShadeInteractive)
 
-            assertThat(actual).isTrue()
-        }
+        assertThat(actual).isTrue()
+    }
 
     @Test
     @EnableSceneContainer
@@ -130,90 +131,80 @@ class NotificationLoggerViewModelTest(flags: FlagsParameterization) : SysuiTestC
 
     @Test
     @EnableSceneContainer
-    fun isLockscreenOrShadeInteractive_deviceIsAsleepOnLockscreen_false() =
-        testScope.runTest {
-            powerInteractor.setAsleepForTest()
-            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+    fun isLockscreenOrShadeInteractive_deviceIsAsleepOnLockscreen_false() = testScope.runTest {
+        powerInteractor.setAsleepForTest()
+        kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-            val actual by collectLastValue(underTest.isLockscreenOrShadeInteractive)
+        val actual by collectLastValue(underTest.isLockscreenOrShadeInteractive)
 
-            assertThat(actual).isFalse()
-        }
+        assertThat(actual).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun isLockscreenOrShadeInteractive_deviceActiveAndShadeIsClosed() =
-        testScope.runTest {
-            powerInteractor.setAwakeForTest()
-            kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
+    fun isLockscreenOrShadeInteractive_deviceActiveAndShadeIsClosed() = testScope.runTest {
+        powerInteractor.setAwakeForTest()
+        kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
 
-            val actual by collectLastValue(underTest.isLockscreenOrShadeInteractive)
+        val actual by collectLastValue(underTest.isLockscreenOrShadeInteractive)
 
-            assertThat(actual).isFalse()
-        }
-
-    @Test
-    fun activeNotifications_hasNotifications() =
-        testScope.runTest {
-            activeNotificationListRepository.setActiveNotifs(5)
-
-            val notifs by collectLastValue(underTest.activeNotifications)
-
-            assertThat(notifs).hasSize(5)
-            requireNotNull(notifs).forEachIndexed { i, notif ->
-                assertThat(notif.key).isEqualTo("$i")
-            }
-        }
+        assertThat(actual).isFalse()
+    }
 
     @Test
-    fun activeNotifications_isEmpty() =
-        testScope.runTest {
-            activeNotificationListRepository.setActiveNotifs(0)
+    fun activeNotifications_hasNotifications() = testScope.runTest {
+        activeNotificationListRepository.setActiveNotifs(5)
 
-            val notifications by collectLastValue(underTest.activeNotifications)
+        val notifs by collectLastValue(underTest.activeNotifications)
 
-            assertThat(notifications).isEmpty()
-        }
-
-    @Test
-    fun activeNotificationRanks_hasNotifications() =
-        testScope.runTest {
-            val keys = (0..4).map { "$it" }
-            activeNotificationListRepository.setActiveNotifs(5)
-
-            val rankingsMap by collectLastValue(underTest.activeNotificationRanks)
-
-            assertThat(rankingsMap).hasSize(5)
-            keys.forEachIndexed { rank, key -> assertThat(rankingsMap).containsEntry(key, rank) }
-        }
+        assertThat(notifs).hasSize(5)
+        requireNotNull(notifs).forEachIndexed { i, notif -> assertThat(notif.key).isEqualTo("$i") }
+    }
 
     @Test
-    fun activeNotificationRanks_isEmpty() =
-        testScope.runTest {
-            activeNotificationListRepository.setActiveNotifs(0)
+    fun activeNotifications_isEmpty() = testScope.runTest {
+        activeNotificationListRepository.setActiveNotifs(0)
 
-            val rankingsMap by collectLastValue(underTest.activeNotificationRanks)
+        val notifications by collectLastValue(underTest.activeNotifications)
 
-            assertThat(rankingsMap).isEmpty()
-        }
-
-    @Test
-    fun isOnLockScreen_true() =
-        testScope.runTest {
-            keyguardRepository.setKeyguardShowing(true)
-
-            val isOnLockScreen by collectLastValue(underTest.isOnLockScreen)
-
-            assertThat(isOnLockScreen).isTrue()
-        }
+        assertThat(notifications).isEmpty()
+    }
 
     @Test
-    fun isOnLockScreen_false() =
-        testScope.runTest {
-            keyguardRepository.setKeyguardShowing(false)
+    fun activeNotificationRanks_hasNotifications() = testScope.runTest {
+        val keys = (0..4).map { "$it" }
+        activeNotificationListRepository.setActiveNotifs(5)
 
-            val isOnLockScreen by collectLastValue(underTest.isOnLockScreen)
+        val rankingsMap by collectLastValue(underTest.activeNotificationRanks)
 
-            assertThat(isOnLockScreen).isFalse()
-        }
+        assertThat(rankingsMap).hasSize(5)
+        keys.forEachIndexed { rank, key -> assertThat(rankingsMap).containsEntry(key, rank) }
+    }
+
+    @Test
+    fun activeNotificationRanks_isEmpty() = testScope.runTest {
+        activeNotificationListRepository.setActiveNotifs(0)
+
+        val rankingsMap by collectLastValue(underTest.activeNotificationRanks)
+
+        assertThat(rankingsMap).isEmpty()
+    }
+
+    @Test
+    fun isOnLockScreen_true() = testScope.runTest {
+        keyguardRepository.setKeyguardShowing(true)
+
+        val isOnLockScreen by collectLastValue(underTest.isOnLockScreen)
+
+        assertThat(isOnLockScreen).isTrue()
+    }
+
+    @Test
+    fun isOnLockScreen_false() = testScope.runTest {
+        keyguardRepository.setKeyguardShowing(false)
+
+        val isOnLockScreen by collectLastValue(underTest.isOnLockScreen)
+
+        assertThat(isOnLockScreen).isFalse()
+    }
 }

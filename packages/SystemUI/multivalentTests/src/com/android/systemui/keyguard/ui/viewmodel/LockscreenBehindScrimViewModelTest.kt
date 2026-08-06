@@ -29,6 +29,7 @@ import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
@@ -53,6 +54,7 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
 
     @Test
     fun isVisible_whenTransitioningIntoLockscreen_true() = kosmos.runTest {
+        enableSingleShade()
         sceneInteractor.snapToScene(Scenes.Shade, "")
         assertThat(sceneInteractor.transitionState).isEqualTo(TransitionState.Idle(Scenes.Shade))
         sceneInteractor.startTransitionImmediately(
@@ -71,6 +73,7 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
 
     @Test
     fun isVisible_whenTransitioningAwayFromLockscreen_true() = kosmos.runTest {
+        enableSingleShade()
         sceneInteractor.snapToScene(Scenes.Lockscreen, "")
         assertThat(sceneInteractor.transitionState)
             .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))

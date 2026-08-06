@@ -113,8 +113,8 @@ public final class FastRule {
      * @return true if all criteria match, false otherwise.
      */
     public boolean matches(
-            @NonNull String sourcePackage,
-            @NonNull String destPackage,
+            @Nullable String sourcePackage,
+            @Nullable String destPackage,
             int userAffiliatedState,
             int actionType) {
         return matches(
@@ -141,8 +141,8 @@ public final class FastRule {
      *     matching the destination package, false otherwise.
      */
     public boolean matchesWithExplicitDestination(
-            @NonNull String sourcePackage,
-            @NonNull String destPackage,
+            @Nullable String sourcePackage,
+            @Nullable String destPackage,
             int userAffiliatedState,
             int actionType) {
         return matches(
@@ -160,7 +160,7 @@ public final class FastRule {
      * @param actionType the transfer action type
      * @return true if the criteria matches, false otherwise
      */
-    public boolean matchesSourceAndActionType(@NonNull String sourcePackage, int actionType) {
+    public boolean matchesSourceAndActionType(@Nullable String sourcePackage, int actionType) {
         return matchesSource(sourcePackage) && matchesActionType(actionType);
     }
 
@@ -171,14 +171,14 @@ public final class FastRule {
      * @param userAffiliatedState the user affiliated state
      * @return true if the criteria matches, false otherwise
      */
-    public boolean matchesDestination(@NonNull String destPackage, int userAffiliatedState) {
+    public boolean matchesDestination(@Nullable String destPackage, int userAffiliatedState) {
         return matchesDestination(
                 destPackage, userAffiliatedState, /* requireExplicitDestinationMatch= */ false);
     }
 
     private boolean matches(
-            @NonNull String sourcePackage,
-            @NonNull String destPackage,
+            @Nullable String sourcePackage,
+            @Nullable String destPackage,
             int userAffiliatedState,
             int actionType,
             boolean requireExplicitDestinationMatch) {
@@ -187,8 +187,9 @@ public final class FastRule {
                         destPackage, userAffiliatedState, requireExplicitDestinationMatch);
     }
 
-    private boolean matchesSource(@NonNull String sourcePackage) {
-        return sourcePackages == null || sourcePackages.contains(sourcePackage);
+    private boolean matchesSource(@Nullable String sourcePackage) {
+        return sourcePackages == null
+                || (sourcePackage != null && sourcePackages.contains(sourcePackage));
     }
 
     private boolean matchesActionType(int actionType) {
@@ -204,11 +205,11 @@ public final class FastRule {
      * @return true if the criteria matches, false otherwise
      */
     private boolean matchesDestination(
-            @NonNull String destPackage,
+            @Nullable String destPackage,
             int userAffiliatedState,
             boolean requireExplicitDestinationMatch) {
         // 1. Check Destination Package.
-        if (destPackages != null && !destPackages.contains(destPackage)) {
+        if (destPackages != null && (destPackage == null || !destPackages.contains(destPackage))) {
             // The destination packages of the rule are explicitly set, but the destination package
             // is not in them, no need to perform further check.
             return false;

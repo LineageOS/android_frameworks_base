@@ -4,8 +4,8 @@ import unittest
 
 from ..lint_rules import (
     AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule,
-    ApiManifestNameRule, ApiNoMainDependenciesRule, MainNameRule,
-    MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
+    ApiManifestNameRule, ApiNoImplDependenciesRule, ImplNameRule,
+    ImplManifestNameRule, ImplApiDependencyRule, ImplOtherImplDependencyRule,
     DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule
 )
 import bp
@@ -165,8 +165,8 @@ class TestLintRules(unittest.TestCase):
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_ApiNoMainDependenciesRule_passes(self):
-        rule = ApiNoMainDependenciesRule()
+    def test_ApiNoImplDependenciesRule_passes(self):
+        rule = ApiNoImplDependenciesRule()
         module = Module("java_library", [
             Property("name", String("foo_api")),
             Property("static_libs", List([String("other_api")]))
@@ -174,104 +174,104 @@ class TestLintRules(unittest.TestCase):
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
-    def test_ApiNoMainDependenciesRule_fails(self):
-        rule = ApiNoMainDependenciesRule()
+    def test_ApiNoImplDependenciesRule_fails(self):
+        rule = ApiNoImplDependenciesRule()
         module = Module("java_library", [
             Property("name", String("foo_api")),
-            Property("static_libs", List([String("foo_main")]))
+            Property("static_libs", List([String("foo_impl")]))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_MainNameRule_passes(self):
-        rule = MainNameRule("expected_main_name")
-        module = Module("java_library", [Property("name", String("expected_main_name"))])
+    def test_ImplNameRule_passes(self):
+        rule = ImplNameRule("expected_impl_name")
+        module = Module("java_library", [Property("name", String("expected_impl_name"))])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
-    def test_MainNameRule_fails(self):
-        rule = MainNameRule("expected_main_name")
-        module = Module("java_library", [Property("name", String("wrong_main_name"))])
+    def test_ImplNameRule_fails(self):
+        rule = ImplNameRule("expected_impl_name")
+        module = Module("java_library", [Property("name", String("wrong_impl_name"))])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_MainManifestNameRule_passes(self):
-        rule = MainManifestNameRule()
+    def test_ImplManifestNameRule_passes(self):
+        rule = ImplManifestNameRule()
         module = Module("android_library", [
-            Property("name", String("foo_main")),
+            Property("name", String("foo_impl")),
             Property("manifest", String("AndroidManifest.xml"))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
-    def test_MainManifestNameRule_fails(self):
-        rule = MainManifestNameRule()
+    def test_ImplManifestNameRule_fails(self):
+        rule = ImplManifestNameRule()
         module = Module("android_library", [
-            Property("name", String("foo_main")),
+            Property("name", String("foo_impl")),
             Property("manifest", String("WrongManifest.xml"))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_MainApiDependencyRule_passesNoApi(self):
-        rule = MainApiDependencyRule("foo_api")
+    def test_ImplApiDependencyRule_passesNoApi(self):
+        rule = ImplApiDependencyRule("foo_api")
         module = Module("java_library", [
-            Property("name", String("foo_main")),
+            Property("name", String("foo_impl")),
             Property("static_libs", List([String("foo_api")]))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
-    def test_MainApiDependencyRule_passesWithApi(self):
-        rule = MainApiDependencyRule("foo_api")
+    def test_ImplApiDependencyRule_passesWithApi(self):
+        rule = ImplApiDependencyRule("foo_api")
 
         api_module = Module("java_library", [
             Property("name", String("foo_api")),
         ])
-        main_module = Module("java_library", [
-            Property("name", String("foo_main")),
+        impl_module = Module("java_library", [
+            Property("name", String("foo_impl")),
             Property("static_libs", List([String("fooapi"), String("other_api")]))
         ])
         rule._check_inner(
-            main_module,
-            [api_module, main_module],
+            impl_module,
+            [api_module, impl_module],
             self.collector,
             self.result_factory
         )
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_MainApiDependencyRule_fails(self):
-        rule = MainApiDependencyRule("foo_api")
+    def test_ImplApiDependencyRule_fails(self):
+        rule = ImplApiDependencyRule("foo_api")
 
         api_module = Module("java_library", [
             Property("name", String("foo_api")),
         ])
-        main_module = Module("java_library", [
-            Property("name", String("foo_main")),
+        impl_module = Module("java_library", [
+            Property("name", String("foo_impl")),
             Property("static_libs", List([String("other_api")]))
         ])
         rule._check_inner(
-            main_module,
-            [api_module, main_module],
+            impl_module,
+            [api_module, impl_module],
             self.collector,
             self.result_factory
         )
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_MainOtherMainDependencyRule_passes(self):
-        rule = MainOtherMainDependencyRule()
+    def test_ImplOtherImplDependencyRule_passes(self):
+        rule = ImplOtherImplDependencyRule()
         module = Module("java_library", [
-            Property("name", String("foo_main")),
-            Property("static_libs", List([String("foo_main"), String("foo_api")]))
+            Property("name", String("foo_impl")),
+            Property("static_libs", List([String("foo_impl"), String("foo_api")]))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
-    def test_MainOtherMainDependencyRule_fails(self):
-        rule = MainOtherMainDependencyRule()
+    def test_ImplOtherImplDependencyRule_fails(self):
+        rule = ImplOtherImplDependencyRule()
         module = Module("java_library", [
-            Property("name", String("foo_main")),
-            Property("static_libs", List([String("bar_main")]))
+            Property("name", String("foo_impl")),
+            Property("static_libs", List([String("bar_impl")]))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
@@ -445,7 +445,7 @@ class TestLintRules(unittest.TestCase):
             Module("package", []),
             Module("java_library", [Property("name", String("foo_api"))]),
             Module("java_library", [Property("name", String("foo_apiRes"))]),
-            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_impl"))]),
             Module("java_library", [Property("name", String("foo_res"))]),
             Module("java_library", [Property("name", String("foo_dagger"))]),
             Module("java_library", [Property("name", String("foo_preview"))]),
@@ -460,7 +460,7 @@ class TestLintRules(unittest.TestCase):
         rule = BpOrderRule()
         bp = [
             Module("package", []),
-            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_impl"))]),
         ]
         rule._check_inner(bp, self.collector, self.result_factory)
         self.assertNoErrors()
@@ -474,11 +474,11 @@ class TestLintRules(unittest.TestCase):
         rule._check_inner(bp, self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_BpOrderRule_failsApiMainSwap(self):
+    def test_BpOrderRule_failsApiImplSwap(self):
         rule = BpOrderRule()
         bp = [
             Module("package", []),
-            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_impl"))]),
             Module("java_library", [Property("name", String("foo_api"))]),
         ]
         rule._check_inner(bp, self.collector, self.result_factory)
@@ -488,7 +488,7 @@ class TestLintRules(unittest.TestCase):
         rule = BpOrderRule()
         bp = [
             Module("package", []),
-            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_impl"))]),
             Module("java_library", [Property("name", String("foo_bar"))]),
         ]
         rule._check_inner(bp, self.collector, self.result_factory)
@@ -518,8 +518,8 @@ class TestLintRules(unittest.TestCase):
     def test_BpOrderRule_fix(self):
         rule = BpOrderRule()
         blank_line = BlankLine()
-        comment2 = EndComment("main comment")
-        main_module = Module("java_library", [Property("name", String("foo_main"))])
+        comment2 = EndComment("impl comment")
+        impl_module = Module("java_library", [Property("name", String("foo_impl"))])
         comment3 = EndComment("api comment")
         api_module = Module("java_library", [Property("name", String("foo_api"))])
         unknown_module = Module("java_library", [Property("name", String("foo_unknown"))])
@@ -529,7 +529,7 @@ class TestLintRules(unittest.TestCase):
         bp = [
             blank_line,
             comment2,
-            main_module,
+            impl_module,
             blank_line,
             comment3,
             api_module,
@@ -549,7 +549,7 @@ class TestLintRules(unittest.TestCase):
             api_module,
             blank_line,
             comment2,
-            main_module,
+            impl_module,
             blank_line,
             unknown_module
         ]
@@ -558,7 +558,7 @@ class TestLintRules(unittest.TestCase):
     def test_PropertyOrderRule_passes_correct_order(self):
         rule = PropertyOrderRule()
         module = Module("java_library", [
-            Property("name", String("foo_main")),
+            Property("name", String("foo_impl")),
             Property("defaults", List([])),
             Property("package_name", String("com.android")),
             Property("manifest", String("AndroidManifest.xml")),
@@ -574,7 +574,7 @@ class TestLintRules(unittest.TestCase):
     def test_PropertyOrderRule_fails_incorrect_order(self):
         rule = PropertyOrderRule()
         module = Module("java_library", [
-            Property("name", String("foo_main")),
+            Property("name", String("foo_impl")),
             Property("static_libs", List([])),
             Property("defaults", List([])),
         ])
@@ -584,7 +584,7 @@ class TestLintRules(unittest.TestCase):
     def test_PropertyOrderRule_fails_alphabetical_incorrect(self):
         rule = PropertyOrderRule()
         module = Module("java_library", [
-            Property("name", String("foo_main")),
+            Property("name", String("foo_impl")),
             Property("bbb_custom", String("value")),
             Property("aaa_custom", String("value")),
         ])
@@ -597,7 +597,7 @@ class TestLintRules(unittest.TestCase):
         comment_defaults = EndComment("defaults comment")
         prop_defaults = Property("defaults", List([]))
         comment_name = EndComment("name comment")
-        prop_name = Property("name", String("foo_main"))
+        prop_name = Property("name", String("foo_impl"))
         prop_static_libs = Property("static_libs", List([]))
         prop_custom_b = Property("bbb_custom", String("value"))
         prop_custom_a = Property("aaa_custom", String("value"))
@@ -631,5 +631,5 @@ class TestLintRules(unittest.TestCase):
         ])
         self.assertEqual(fixed, expected)
 
-if __name__ == "__main__":
-    unittest.main()
+if __name__ == "__impl__":
+    unittest.impl()

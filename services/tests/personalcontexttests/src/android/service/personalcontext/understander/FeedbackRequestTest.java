@@ -21,7 +21,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
 
-import android.service.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.understander.FeedbackRequest;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;

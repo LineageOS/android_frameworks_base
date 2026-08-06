@@ -49,6 +49,16 @@ class TouchLogger {
         fun logCachedTouch(viewTag: String, ev: MotionEvent) {
             touchLogger?.logCachedTouch(viewTag, ev)
         }
+
+        @JvmStatic
+        fun logCachedGestureAccepted() {
+            touchLogger?.logCachedGestureAccepted()
+        }
+
+        @JvmStatic
+        fun logCachedGestureCancelled() {
+            touchLogger?.logCachedGestureCancelled()
+        }
     }
 }
 
@@ -80,6 +90,24 @@ private class DispatchTouchLogger(private val buffer: LogBuffer) {
                 long1 = ev.downTime
             },
             { "Touch: CACHED view=$str1, type=${typeToString(int1)}, downtime=$long1" },
+        )
+    }
+
+    fun logCachedGestureAccepted() {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {},
+            { "Status bar root: cached gesture accepted (vertical)" },
+        )
+    }
+
+    fun logCachedGestureCancelled() {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {},
+            { "Status bar root: cached gesture cancelled (horizontal)" },
         )
     }
 

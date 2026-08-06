@@ -1,11 +1,13 @@
 package com.android.systemui.statusbar
 
 import android.app.StatusBarManager.DISABLE2_NOTIFICATION_SHADE
+import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper.RunWithLooper
 import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.ExpandHelper
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
@@ -198,48 +200,42 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    fun testCantDragDownWhenQSExpanded() =
-        testScope.runTest {
-            assertTrue("Can't drag down on keyguard", transitionController.canDragDown())
-            whenever(qS.isFullyCollapsed).thenReturn(false)
-            assertFalse("Can drag down when QS is expanded", transitionController.canDragDown())
-        }
+    fun testCantDragDownWhenQSExpanded() = testScope.runTest {
+        assertTrue("Can't drag down on keyguard", transitionController.canDragDown())
+        whenever(qS.isFullyCollapsed).thenReturn(false)
+        assertFalse("Can drag down when QS is expanded", transitionController.canDragDown())
+    }
 
     @Test
     @EnableSceneContainer
-    fun testCantDragDownOnLockscreen_inFlexiglass() =
-        testScope.runTest {
-            assertFalse("Can drag down on keyguard", transitionController.canDragDown())
-        }
+    fun testCantDragDownOnLockscreen_inFlexiglass() = testScope.runTest {
+        assertFalse("Can drag down on keyguard", transitionController.canDragDown())
+    }
 
     @Test
     @DisableSceneContainer
-    fun testCanDragDownInLockedDownShade() =
-        testScope.runTest {
-            whenever(statusbarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
-            assertFalse("Can drag down in shade locked", transitionController.canDragDown())
-            whenever(nsslController.isInLockedDownShade).thenReturn(true)
-            assertTrue("Can't drag down in locked down shade", transitionController.canDragDown())
-        }
+    fun testCanDragDownInLockedDownShade() = testScope.runTest {
+        whenever(statusbarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
+        assertFalse("Can drag down in shade locked", transitionController.canDragDown())
+        whenever(nsslController.isInLockedDownShade).thenReturn(true)
+        assertTrue("Can't drag down in locked down shade", transitionController.canDragDown())
+    }
 
     @Test
     @EnableSceneContainer
-    fun testCanDragDownOnLockscreen_inFlexiglass_ifLockShadeSensitive() =
-        testScope.runTest {
-            val childView: ExpandableNotificationRow = mock()
-            val mockEntryAdapter: EntryAdapter = mock()
-            whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
-            whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(true))
+    fun testCanDragDownOnLockscreen_inFlexiglass_ifLockShadeSensitive() = testScope.runTest {
+        val childView: ExpandableNotificationRow = mock()
+        val mockEntryAdapter: EntryAdapter = mock()
+        whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
+        whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(true))
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
-            )
-            kosmos.deviceEntryInteractor.tryLockNow("test")
-            kosmos.shadeTestUtil.setShadeExpansion(1f)
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.deviceEntryInteractor.tryLockNow("test")
+        kosmos.shadeTestUtil.setShadeExpansion(1f)
 
-            assertTrue("Can't drag down on keyguard", transitionController.canDragDown(childView))
-        }
+        assertTrue("Can't drag down on keyguard", transitionController.canDragDown(childView))
+    }
 
     @Test
     @EnableSceneContainer
@@ -262,400 +258,367 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun testCanNotDragDownOnLockscreen_inFlexiglass_ifNotSensitive() =
-        testScope.runTest {
-            val childView: ExpandableNotificationRow = mock()
-            val mockEntryAdapter: EntryAdapter = mock()
-            whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
-            whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(false))
+    fun testCanNotDragDownOnLockscreen_inFlexiglass_ifNotSensitive() = testScope.runTest {
+        val childView: ExpandableNotificationRow = mock()
+        val mockEntryAdapter: EntryAdapter = mock()
+        whenever(childView.getEntryAdapter()).thenReturn(mockEntryAdapter)
+        whenever(mockEntryAdapter.isSensitive()).thenReturn(MutableStateFlow(false))
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
-            )
-            kosmos.deviceEntryInteractor.tryLockNow("test")
-            kosmos.shadeTestUtil.setShadeExpansion(1f)
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.deviceEntryInteractor.tryLockNow("test")
+        kosmos.shadeTestUtil.setShadeExpansion(1f)
 
-            assertFalse("Can drag down on keyguard", transitionController.canDragDown(childView))
-        }
+        assertFalse("Can drag down on keyguard", transitionController.canDragDown(childView))
+    }
 
     @Test
     @EnableSceneContainer
-    fun testCanDragDownOnLockscreen_inFlexiglass_initialShadeExpanded() =
-        testScope.runTest {
-            val childView: ExpandableNotificationRow = mock()
-            val expandCallback: ExpandHelper.Callback = mock()
-            transitionController.touchHelper.expandCallback = expandCallback
-            whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
+    fun testCanDragDownOnLockscreen_inFlexiglass_initialShadeExpanded() = testScope.runTest {
+        val childView: ExpandableNotificationRow = mock()
+        val expandCallback: ExpandHelper.Callback = mock()
+        transitionController.touchHelper.expandCallback = expandCallback
+        whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
-            // Set shade expanded and screen locked
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
+        // Set shade expanded and screen locked
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.deviceEntryInteractor.tryLockNow("test")
+        kosmos.shadeTestUtil.setShadeExpansion(1f)
+
+        val startY = 10f
+        val endY = 100f
+        val eventDown: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_DOWN,
+                0f,
+                startY,
+                /* metaState= */ 0,
             )
-            kosmos.deviceEntryInteractor.tryLockNow("test")
-            kosmos.shadeTestUtil.setShadeExpansion(1f)
+        transitionController.touchHelper.onInterceptTouchEvent(eventDown)
 
-            val startY = 10f
-            val endY = 100f
-            val eventDown: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_DOWN,
-                    0f,
-                    startY,
-                    /* metaState= */ 0,
-                )
-            transitionController.touchHelper.onInterceptTouchEvent(eventDown)
-
-            val eventMove: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_MOVE,
-                    0f,
-                    endY,
-                    /* metaState= */ 0,
-                )
-            transitionController.touchHelper.onInterceptTouchEvent(eventMove)
-
-            // Check that initialShadeLockdown is true
-            assertTrue(
-                "Not initially in shade lockdown",
-                transitionController.touchHelper.initialShadeLockdown,
+        val eventMove: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_MOVE,
+                0f,
+                endY,
+                /* metaState= */ 0,
             )
-        }
+        transitionController.touchHelper.onInterceptTouchEvent(eventMove)
+
+        // Check that initialShadeLockdown is true
+        assertTrue(
+            "Not initially in shade lockdown",
+            transitionController.touchHelper.initialShadeLockdown,
+        )
+    }
 
     @Test
     @EnableSceneContainer
-    fun testCanNotDragDownOnLockscreen_inFlexiglass_initialShadeNotExpanded() =
-        testScope.runTest {
-            val childView: ExpandableNotificationRow = mock()
-            val expandCallback: ExpandHelper.Callback = mock()
-            transitionController.touchHelper.expandCallback = expandCallback
-            whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
+    fun testCanNotDragDownOnLockscreen_inFlexiglass_initialShadeNotExpanded() = testScope.runTest {
+        val childView: ExpandableNotificationRow = mock()
+        val expandCallback: ExpandHelper.Callback = mock()
+        transitionController.touchHelper.expandCallback = expandCallback
+        whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
-            // Set shade not expanded and screen locked
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
+        // Set shade not expanded and screen locked
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.deviceEntryInteractor.tryLockNow("test")
+        kosmos.shadeTestUtil.setShadeExpansion(0f)
+
+        val startY = 10f
+        val endY = 100f
+        val eventDown: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_DOWN,
+                0f,
+                startY,
+                /* metaState= */ 0,
             )
-            kosmos.deviceEntryInteractor.tryLockNow("test")
-            kosmos.shadeTestUtil.setShadeExpansion(0f)
+        transitionController.touchHelper.onInterceptTouchEvent(eventDown)
 
-            val startY = 10f
-            val endY = 100f
-            val eventDown: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_DOWN,
-                    0f,
-                    startY,
-                    /* metaState= */ 0,
-                )
-            transitionController.touchHelper.onInterceptTouchEvent(eventDown)
-
-            val eventMove: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_MOVE,
-                    0f,
-                    endY,
-                    /* metaState= */ 0,
-                )
-            transitionController.touchHelper.onInterceptTouchEvent(eventMove)
-            // Check that initialShadeLockdown is false
-            assertFalse(
-                "Initially in shade lockdown",
-                transitionController.touchHelper.initialShadeLockdown,
+        val eventMove: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_MOVE,
+                0f,
+                endY,
+                /* metaState= */ 0,
             )
-        }
+        transitionController.touchHelper.onInterceptTouchEvent(eventMove)
+        // Check that initialShadeLockdown is false
+        assertFalse(
+            "Initially in shade lockdown",
+            transitionController.touchHelper.initialShadeLockdown,
+        )
+    }
 
     @Test
     @EnableSceneContainer
-    fun testCanDragUpOnLockscreen_inFlexiglass() =
-        testScope.runTest {
-            val childView: ExpandableNotificationRow = mock()
-            val expandCallback: ExpandHelper.Callback = mock()
-            transitionController.touchHelper.expandCallback = expandCallback
-            whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
+    fun testCanDragUpOnLockscreen_inFlexiglass() = testScope.runTest {
+        val childView: ExpandableNotificationRow = mock()
+        val expandCallback: ExpandHelper.Callback = mock()
+        transitionController.touchHelper.expandCallback = expandCallback
+        whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.deviceEntryInteractor.tryLockNow("test")
+        kosmos.shadeTestUtil.setShadeExpansion(0f)
+
+        val startY = 100f
+        val endY = 10f
+
+        val eventDown: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_DOWN,
+                0f,
+                startY,
+                /* metaState= */ 0,
             )
-            kosmos.deviceEntryInteractor.tryLockNow("test")
-            kosmos.shadeTestUtil.setShadeExpansion(0f)
 
-            val startY = 100f
-            val endY = 10f
+        transitionController.touchHelper.onInterceptTouchEvent(eventDown)
 
-            val eventDown: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_DOWN,
-                    0f,
-                    startY,
-                    /* metaState= */ 0,
-                )
+        val eventMove: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_MOVE,
+                0f,
+                endY,
+                /* metaState= */ 0,
+            )
+        transitionController.touchHelper.onInterceptTouchEvent(eventMove)
 
-            transitionController.touchHelper.onInterceptTouchEvent(eventDown)
-
-            val eventMove: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_MOVE,
-                    0f,
-                    endY,
-                    /* metaState= */ 0,
-                )
-            transitionController.touchHelper.onInterceptTouchEvent(eventMove)
-
-            assertTrue("Can't drag up on keyguard", transitionController.touchHelper.isDraggingUp)
-        }
+        assertTrue("Can't drag up on keyguard", transitionController.touchHelper.isDraggingUp)
+    }
 
     @Test
     @EnableSceneContainer
-    fun testCanNotDragUpOnLockscreen_inFlexiglass_shadeExpanded() =
-        testScope.runTest {
-            val childView: ExpandableNotificationRow = mock()
-            val expandCallback: ExpandHelper.Callback = mock()
-            transitionController.touchHelper.expandCallback = expandCallback
-            whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
+    fun testCanNotDragUpOnLockscreen_inFlexiglass_shadeExpanded() = testScope.runTest {
+        val childView: ExpandableNotificationRow = mock()
+        val expandCallback: ExpandHelper.Callback = mock()
+        transitionController.touchHelper.expandCallback = expandCallback
+        whenever(expandCallback.getChildAtRawPosition(any(), any())).thenReturn(childView)
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.deviceEntryInteractor.tryLockNow("test")
+        kosmos.shadeTestUtil.setShadeExpansion(1f)
+
+        val startY = 100f
+        val endY = 10f
+
+        val eventDown: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_DOWN,
+                0f,
+                startY,
+                /* metaState= */ 0,
             )
-            kosmos.deviceEntryInteractor.tryLockNow("test")
-            kosmos.shadeTestUtil.setShadeExpansion(1f)
 
-            val startY = 100f
-            val endY = 10f
+        transitionController.touchHelper.onInterceptTouchEvent(eventDown)
 
-            val eventDown: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_DOWN,
-                    0f,
-                    startY,
-                    /* metaState= */ 0,
-                )
-
-            transitionController.touchHelper.onInterceptTouchEvent(eventDown)
-
-            val eventMove: MotionEvent =
-                MotionEvent.obtain(
-                    /* downTime= */ 0,
-                    /* eventTime= */ 0,
-                    MotionEvent.ACTION_MOVE,
-                    0f,
-                    endY,
-                    /* metaState= */ 0,
-                )
-            transitionController.touchHelper.onInterceptTouchEvent(eventMove)
-
-            assertFalse("Can drag up on keyguard", transitionController.touchHelper.isDraggingUp)
-        }
-
-    @Test
-    fun testGoingToLockedShade() =
-        testScope.runTest {
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
-            verify(qS).setListening(true)
-        }
-
-    @Test
-    fun testWakingToShadeLockedWhenDozing() =
-        testScope.runTest {
-            whenever(statusbarStateController.isDozing).thenReturn(true)
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
-            assertTrue("Not waking to shade locked", transitionController.isWakingToShadeLocked)
-        }
-
-    @Test
-    fun testNotWakingToShadeLockedWhenNotDozing() =
-        testScope.runTest {
-            whenever(statusbarStateController.isDozing).thenReturn(false)
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
-            assertFalse(
-                "Waking to shade locked when not dozing",
-                transitionController.isWakingToShadeLocked,
+        val eventMove: MotionEvent =
+            MotionEvent.obtain(
+                /* downTime= */ 0,
+                /* eventTime= */ 0,
+                MotionEvent.ACTION_MOVE,
+                0f,
+                endY,
+                /* metaState= */ 0,
             )
-        }
+        transitionController.touchHelper.onInterceptTouchEvent(eventMove)
+
+        assertFalse("Can drag up on keyguard", transitionController.touchHelper.isDraggingUp)
+    }
 
     @Test
-    fun testGoToLockedShadeOnlyOnKeyguard() =
-        testScope.runTest {
-            whenever(statusbarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
-            transitionController.goToLockedShade(null)
-            whenever(statusbarStateController.state).thenReturn(StatusBarState.SHADE)
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController, never()).setState(anyInt())
-        }
+    fun testGoingToLockedShade() = testScope.runTest {
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
+        verify(qS).setListening(true)
+    }
 
     @Test
-    fun testDontGoWhenShadeDisabled() =
-        testScope.runTest {
-            disableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(disable2 = DISABLE2_NOTIFICATION_SHADE)
-            testScope.runCurrent()
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController, never()).setState(anyInt())
-        }
+    fun testWakingToShadeLockedWhenDozing() = testScope.runTest {
+        whenever(statusbarStateController.isDozing).thenReturn(true)
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
+        assertTrue("Not waking to shade locked", transitionController.isWakingToShadeLocked)
+    }
 
     @Test
-    fun testUserExpandsViewOnGoingToFullShade() =
-        testScope.runTest {
-            assertFalse("Row shouldn't be user expanded yet", row.isUserExpanded)
-            transitionController.goToLockedShade(row)
-            assertTrue("Row wasn't user expanded on drag down", row.isUserExpanded)
-        }
+    fun testNotWakingToShadeLockedWhenNotDozing() = testScope.runTest {
+        whenever(statusbarStateController.isDozing).thenReturn(false)
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
+        assertFalse(
+            "Waking to shade locked when not dozing",
+            transitionController.isWakingToShadeLocked,
+        )
+    }
 
     @Test
-    fun testTriggeringBouncerNoNotificationsOnLockscreen() =
-        testScope.runTest {
-            whenever(lockScreenUserManager.shouldShowLockscreenNotifications()).thenReturn(false)
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController, never()).setState(anyInt())
-            verify(statusbarStateController).setLeaveOpenOnKeyguardHide(true)
-            verify(centralSurfaces).showBouncerWithDimissAndCancelIfKeyguard(nullable(), nullable())
-        }
+    fun testGoToLockedShadeOnlyOnKeyguard() = testScope.runTest {
+        whenever(statusbarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
+        transitionController.goToLockedShade(null)
+        whenever(statusbarStateController.state).thenReturn(StatusBarState.SHADE)
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController, never()).setState(anyInt())
+    }
 
     @Test
-    fun testGoToLockedShadeCreatesQSAnimation() =
-        testScope.runTest {
-            transitionController.goToLockedShade(null)
-            verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
-            verify(shadeLockscreenInteractor).transitionToExpandedShade(anyLong())
-            assertNotNull(transitionController.dragDownAnimator)
-        }
+    fun testDontGoWhenShadeDisabled() = testScope.runTest {
+        disableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(disable2 = DISABLE2_NOTIFICATION_SHADE)
+        testScope.runCurrent()
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController, never()).setState(anyInt())
+    }
 
     @Test
-    fun testGoToLockedShadeDoesntCreateQSAnimation() =
-        testScope.runTest {
-            transitionController.goToLockedShade(null, needsQSAnimation = false)
-            verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
-            verify(shadeLockscreenInteractor).transitionToExpandedShade(anyLong())
-            assertNull(transitionController.dragDownAnimator)
-        }
+    fun testUserExpandsViewOnGoingToFullShade() = testScope.runTest {
+        assertFalse("Row shouldn't be user expanded yet", row.isUserExpanded)
+        transitionController.goToLockedShade(row)
+        assertTrue("Row wasn't user expanded on drag down", row.isUserExpanded)
+    }
 
     @Test
-    fun testGoToLockedShadeAlwaysCreatesQSAnimationInSplitShade() =
-        testScope.runTest {
-            enableSplitShade()
-            transitionController.goToLockedShade(null, needsQSAnimation = true)
-            verify(shadeLockscreenInteractor).transitionToExpandedShade(anyLong())
-            assertNotNull(transitionController.dragDownAnimator)
-        }
+    fun testTriggeringBouncerNoNotificationsOnLockscreen() = testScope.runTest {
+        whenever(lockScreenUserManager.shouldShowLockscreenNotifications()).thenReturn(false)
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController, never()).setState(anyInt())
+        verify(statusbarStateController).setLeaveOpenOnKeyguardHide(true)
+        verify(centralSurfaces).showBouncerWithDimissAndCancelIfKeyguard(nullable(), nullable())
+    }
 
     @Test
-    fun testGoToLockedShadeCancelDoesntLeaveShadeOpenOnKeyguardHide() =
-        testScope.runTest {
-            whenever(lockScreenUserManager.shouldShowLockscreenNotifications()).thenReturn(false)
-            whenever(lockScreenUserManager.isLockscreenPublicMode(any())).thenReturn(true)
-            transitionController.goToLockedShade(null)
-            val captor = argumentCaptor<Runnable>()
-            verify(centralSurfaces)
-                .showBouncerWithDimissAndCancelIfKeyguard(isNull(), captor.capture())
-            captor.value.run()
-            verify(statusbarStateController).setLeaveOpenOnKeyguardHide(false)
-        }
+    fun testGoToLockedShadeCreatesQSAnimation() = testScope.runTest {
+        transitionController.goToLockedShade(null)
+        verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
+        verify(shadeLockscreenInteractor).transitionToExpandedShade(anyLong())
+        assertNotNull(transitionController.dragDownAnimator)
+    }
 
     @Test
-    @DisableSceneContainer
-    fun testDragDownAmountDoesntCallOutInLockedDownShade() =
-        testScope.runTest {
-            whenever(nsslController.isInLockedDownShade).thenReturn(true)
-            transitionController.dragDownAmount = 10f
-            verify(nsslController, never()).setTransitionToFullShadeAmount(anyFloat())
-            verify(mediaHierarchyManager, never()).setTransitionToFullShadeAmount(anyFloat())
-            verify(scrimController, never())
-                .setTransitionToFullShadeProgress(anyFloat(), anyFloat())
-            verify(transitionControllerCallback, never())
-                .setTransitionToFullShadeAmount(anyFloat(), anyBoolean(), anyLong())
-            verify(qsTransitionController, never()).dragDownAmount = anyFloat()
-        }
+    fun testGoToLockedShadeDoesntCreateQSAnimation() = testScope.runTest {
+        transitionController.goToLockedShade(null, needsQSAnimation = false)
+        verify(statusbarStateController).setState(StatusBarState.SHADE_LOCKED)
+        verify(shadeLockscreenInteractor).transitionToExpandedShade(anyLong())
+        assertNull(transitionController.dragDownAnimator)
+    }
 
     @Test
-    @DisableSceneContainer
-    fun testDragDownAmountCallsOut() =
-        testScope.runTest {
-            transitionController.dragDownAmount = 10f
-            verify(nsslController).setTransitionToFullShadeAmount(anyFloat())
-            verify(mediaHierarchyManager).setTransitionToFullShadeAmount(anyFloat())
-            verify(scrimController).setTransitionToFullShadeProgress(anyFloat(), anyFloat())
-            verify(transitionControllerCallback)
-                .setTransitionToFullShadeAmount(anyFloat(), anyBoolean(), anyLong())
-            verify(qsTransitionController).dragDownAmount = 10f
-            verify(depthController).transitionToFullShadeProgress = anyFloat()
-        }
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun testGoToLockedShadeAlwaysCreatesQSAnimationInSplitShade() = testScope.runTest {
+        enableSplitShade()
+        transitionController.goToLockedShade(null, needsQSAnimation = true)
+        verify(shadeLockscreenInteractor).transitionToExpandedShade(anyLong())
+        assertNotNull(transitionController.dragDownAnimator)
+    }
+
+    @Test
+    fun testGoToLockedShadeCancelDoesntLeaveShadeOpenOnKeyguardHide() = testScope.runTest {
+        whenever(lockScreenUserManager.shouldShowLockscreenNotifications()).thenReturn(false)
+        whenever(lockScreenUserManager.isLockscreenPublicMode(any())).thenReturn(true)
+        transitionController.goToLockedShade(null)
+        val captor = argumentCaptor<Runnable>()
+        verify(centralSurfaces).showBouncerWithDimissAndCancelIfKeyguard(isNull(), captor.capture())
+        captor.value.run()
+        verify(statusbarStateController).setLeaveOpenOnKeyguardHide(false)
+    }
 
     @Test
     @DisableSceneContainer
-    fun testDragDownAmount_depthDistanceIsZero_setsProgressToZero() =
-        testScope.runTest {
-            context
-                .getOrCreateTestableResources()
-                .addOverride(R.dimen.lockscreen_shade_depth_controller_transition_distance, 0)
-            configurationController.notifyConfigurationChanged()
-
-            transitionController.dragDownAmount = 10f
-
-            verify(depthController).transitionToFullShadeProgress = 0f
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun testDragDownAmount_depthDistanceNonZero_setsProgressBasedOnDistance() =
-        testScope.runTest {
-            context
-                .getOrCreateTestableResources()
-                .addOverride(R.dimen.lockscreen_shade_depth_controller_transition_distance, 100)
-            configurationController.notifyConfigurationChanged()
-
-            transitionController.dragDownAmount = 10f
-
-            verify(depthController).transitionToFullShadeProgress = 0.1f
-        }
+    fun testDragDownAmountDoesntCallOutInLockedDownShade() = testScope.runTest {
+        whenever(nsslController.isInLockedDownShade).thenReturn(true)
+        transitionController.dragDownAmount = 10f
+        verify(nsslController, never()).setTransitionToFullShadeAmount(anyFloat())
+        verify(mediaHierarchyManager, never()).setTransitionToFullShadeAmount(anyFloat())
+        verify(scrimController, never()).setTransitionToFullShadeProgress(anyFloat(), anyFloat())
+        verify(transitionControllerCallback, never())
+            .setTransitionToFullShadeAmount(anyFloat(), anyBoolean(), anyLong())
+        verify(qsTransitionController, never()).dragDownAmount = anyFloat()
+    }
 
     @Test
     @DisableSceneContainer
-    fun setDragDownAmount_setsValueOnMediaHierarchyManager() =
-        testScope.runTest {
-            transitionController.dragDownAmount = 10f
-
-            verify(mediaHierarchyManager).setTransitionToFullShadeAmount(10f)
-        }
+    fun testDragDownAmountCallsOut() = testScope.runTest {
+        transitionController.dragDownAmount = 10f
+        verify(nsslController).setTransitionToFullShadeAmount(anyFloat())
+        verify(mediaHierarchyManager).setTransitionToFullShadeAmount(anyFloat())
+        verify(scrimController).setTransitionToFullShadeProgress(anyFloat(), anyFloat())
+        verify(transitionControllerCallback)
+            .setTransitionToFullShadeAmount(anyFloat(), anyBoolean(), anyLong())
+        verify(qsTransitionController).dragDownAmount = 10f
+        verify(depthController).transitionToFullShadeProgress = anyFloat()
+    }
 
     @Test
     @DisableSceneContainer
-    fun setDragAmount_setsScrimProgressBasedOnScrimDistance() =
-        testScope.runTest {
-            val distance = 10
-            context.orCreateTestableResources.addOverride(
-                R.dimen.lockscreen_shade_scrim_transition_distance,
-                distance,
+    fun testDragDownAmount_depthDistanceIsZero_setsProgressToZero() = testScope.runTest {
+        context
+            .getOrCreateTestableResources()
+            .addOverride(R.dimen.lockscreen_shade_depth_controller_transition_distance, 0)
+        configurationController.notifyConfigurationChanged()
+
+        transitionController.dragDownAmount = 10f
+
+        verify(depthController).transitionToFullShadeProgress = 0f
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun testDragDownAmount_depthDistanceNonZero_setsProgressBasedOnDistance() = testScope.runTest {
+        context
+            .getOrCreateTestableResources()
+            .addOverride(R.dimen.lockscreen_shade_depth_controller_transition_distance, 100)
+        configurationController.notifyConfigurationChanged()
+
+        transitionController.dragDownAmount = 10f
+
+        verify(depthController).transitionToFullShadeProgress = 0.1f
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun setDragDownAmount_setsValueOnMediaHierarchyManager() = testScope.runTest {
+        transitionController.dragDownAmount = 10f
+
+        verify(mediaHierarchyManager).setTransitionToFullShadeAmount(10f)
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun setDragAmount_setsScrimProgressBasedOnScrimDistance() = testScope.runTest {
+        val distance = 10
+        context.orCreateTestableResources.addOverride(
+            R.dimen.lockscreen_shade_scrim_transition_distance,
+            distance,
+        )
+        configurationController.notifyConfigurationChanged()
+
+        transitionController.dragDownAmount = 5f
+
+        verify(scrimController)
+            .transitionToFullShadeProgress(
+                progress = eq(0.5f),
+                lockScreenNotificationsProgress = anyFloat(),
             )
-            configurationController.notifyConfigurationChanged()
-
-            transitionController.dragDownAmount = 5f
-
-            verify(scrimController)
-                .transitionToFullShadeProgress(
-                    progress = eq(0.5f),
-                    lockScreenNotificationsProgress = anyFloat(),
-                )
-        }
+    }
 
     @Test
     @DisableSceneContainer
@@ -734,41 +697,41 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    fun setDragDownAmount_inSplitShade_setsValueOnMediaHierarchyManager() =
-        testScope.runTest {
-            enableSplitShade()
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun setDragDownAmount_inSplitShade_setsValueOnMediaHierarchyManager() = testScope.runTest {
+        enableSplitShade()
 
-            transitionController.dragDownAmount = 10f
+        transitionController.dragDownAmount = 10f
 
-            verify(mediaHierarchyManager).setTransitionToFullShadeAmount(10f)
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun setDragAmount_notInSplitShade_forwardsToSingleShadeOverScroller() =
-        testScope.runTest {
-            disableSplitShade()
-
-            transitionController.dragDownAmount = 10f
-
-            verify(singleShadeOverScroller).expansionDragDownAmount = 10f
-            verifyNoMoreInteractions(splitShadeOverScroller)
-        }
+        verify(mediaHierarchyManager).setTransitionToFullShadeAmount(10f)
+    }
 
     @Test
     @DisableSceneContainer
-    fun setDragAmount_inSplitShade_forwardsToSplitShadeOverScroller() =
-        testScope.runTest {
-            enableSplitShade()
+    fun setDragAmount_notInSplitShade_forwardsToSingleShadeOverScroller() = testScope.runTest {
+        disableSplitShade()
 
-            transitionController.dragDownAmount = 10f
+        transitionController.dragDownAmount = 10f
 
-            verify(splitShadeOverScroller).expansionDragDownAmount = 10f
-            verifyNoMoreInteractions(singleShadeOverScroller)
-        }
+        verify(singleShadeOverScroller).expansionDragDownAmount = 10f
+        verifyNoMoreInteractions(splitShadeOverScroller)
+    }
 
     @Test
     @DisableSceneContainer
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun setDragAmount_inSplitShade_forwardsToSplitShadeOverScroller() = testScope.runTest {
+        enableSplitShade()
+
+        transitionController.dragDownAmount = 10f
+
+        verify(splitShadeOverScroller).expansionDragDownAmount = 10f
+        verifyNoMoreInteractions(singleShadeOverScroller)
+    }
+
+    @Test
+    @DisableSceneContainer
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun setDragDownAmount_inSplitShade_setsKeyguardStatusBarAlphaBasedOnDistance() =
         testScope.runTest {
             val alphaDistance =
@@ -797,12 +760,11 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun nullQs_canDragDownFromAdapter() =
-        testScope.runTest {
-            transitionController.qS = null
+    fun nullQs_canDragDownFromAdapter() = testScope.runTest {
+        transitionController.qS = null
 
-            assertFalse("Can drag down on keyguard", transitionController.canDragDown())
-        }
+        assertFalse("Can drag down on keyguard", transitionController.canDragDown())
+    }
 
     private fun enableSplitShade() {
         setSplitShadeEnabled(true)

@@ -45,9 +45,9 @@ import java.util.UUID;
 public final class HintInvalidationInsight extends ContextInsight {
     private final PublishedContextHint mInvalidationHint;
 
-    /** Private constructor used by {@link Builder}. */
-    private HintInvalidationInsight(
-            @NonNull ConstructorParams baseParams) {
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    HintInvalidationInsight(@NonNull ConstructorParams baseParams) {
         super(baseParams);
 
         final List<PublishedContextHint> hintList = new ArrayList<>(getOriginHints());

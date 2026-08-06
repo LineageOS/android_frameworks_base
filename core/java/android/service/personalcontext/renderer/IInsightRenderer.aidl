@@ -16,12 +16,12 @@
 
 package android.service.personalcontext.renderer;
 
-import android.os.ParcelUuid;
 import android.app.PendingIntent;
+import android.app.personalcontext.RenderToken;
+import android.os.ParcelUuid;
+import android.app.personalcontext.IOpCallback;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.renderer.IGetFilterCallback;
-import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.IOpCallback;
 
 /** @hide */
 oneway interface IInsightRenderer {

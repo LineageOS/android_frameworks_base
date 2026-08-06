@@ -90,6 +90,14 @@ public abstract class NotificationEvent {
     @NonNull
     abstract Bundle toBundleImpl();
 
+    /**
+     * Creates a compatibility bundle containing data members that are present in the
+     * service-side class but not the app-side class.
+     */
+    @Hide
+    @NonNull
+    public abstract Bundle createCompatBundle();
+
     /** Writes the event data to a {@link Bundle}. */
     @NonNull
     Bundle toBundle() {
@@ -294,6 +302,40 @@ public abstract class NotificationEvent {
             bundle.putParcelable(KEY_NOTIFICATION_DETAILS, mNotificationDetails);
             return bundle;
         }
+
+        /**
+         * Creates a compatibility bundle containing data members that are present in the
+         * service-side class but not the app-side class.
+         */
+        @Hide
+        @NonNull
+        @Override
+        public Bundle createCompatBundle() {
+            final Bundle bundle = new Bundle();
+            bundle.putParcelable(KEY_STATUS_BAR_NOTIFICATION, mStatusBarNotification);
+            bundle.putParcelable(KEY_RANKING_MAP, mRankingMap);
+            return bundle;
+        }
+
+        /**
+         * Extracts the {@link NotificationListenerService.RankingMap} from the compatibility
+         * bundle.
+         */
+        @Hide
+        @Nullable
+        public static NotificationListenerService.RankingMap getRankingMapFromCompatBundle(
+                @NonNull Bundle bundle) {
+            return bundle.getParcelable(
+                    KEY_RANKING_MAP, NotificationListenerService.RankingMap.class);
+        }
+
+        /** Extracts the {@link StatusBarNotification} from the compatibility bundle. */
+        @Hide
+        @Nullable
+        public static StatusBarNotification getStatusBarNotificationFromCompatBundle(
+                @NonNull Bundle bundle) {
+            return bundle.getParcelable(KEY_STATUS_BAR_NOTIFICATION, StatusBarNotification.class);
+        }
     }
 
     /**
@@ -449,6 +491,47 @@ public abstract class NotificationEvent {
             bundle.putInt(KEY_REASON, mReason);
             bundle.putParcelable(KEY_NOTIFICATION_DETAILS, mNotificationDetails);
             return bundle;
+        }
+
+        /**
+         * Creates a compatibility bundle containing data members that are present in the
+         * service-side class but not the app-side class.
+         */
+        @Hide
+        @NonNull
+        @Override
+        public Bundle createCompatBundle() {
+            final Bundle bundle = new Bundle();
+            bundle.putParcelable(KEY_STATUS_BAR_NOTIFICATION, mStatusBarNotification);
+            bundle.putParcelable(KEY_RANKING_MAP, mRankingMap);
+            bundle.putInt(KEY_REASON, mReason);
+            return bundle;
+        }
+
+        /**
+         * Extracts the {@link NotificationListenerService.RankingMap} from the compatibility
+         * bundle.
+         */
+        @Hide
+        @Nullable
+        public static NotificationListenerService.RankingMap getRankingMapFromCompatBundle(
+                @NonNull Bundle bundle) {
+            return bundle.getParcelable(
+                    KEY_RANKING_MAP, NotificationListenerService.RankingMap.class);
+        }
+
+        /** Extracts the {@link StatusBarNotification} from the compatibility bundle. */
+        @Hide
+        @Nullable
+        public static StatusBarNotification getStatusBarNotificationFromCompatBundle(
+                @NonNull Bundle bundle) {
+            return bundle.getParcelable(KEY_STATUS_BAR_NOTIFICATION, StatusBarNotification.class);
+        }
+
+        /** Extracts the cancel reason from the compatibility bundle. */
+        @Hide
+        public static int getReasonFromCompatBundle(@NonNull Bundle bundle) {
+            return bundle.getInt(KEY_REASON, -1);
         }
     }
 }

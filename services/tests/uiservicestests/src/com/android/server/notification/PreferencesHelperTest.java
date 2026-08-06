@@ -177,6 +177,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -282,10 +283,12 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         when(mPm.getApplicationInfoAsUser(eq(PKG_O), anyInt(), anyInt())).thenReturn(upgrade);
         when(mPm.getApplicationInfoAsUser(eq(PKG_P), anyInt(), anyInt())).thenReturn(upgrade);
         when(mPm.getApplicationInfoAsUser(eq(SYSTEM_PKG), anyInt(), anyInt())).thenReturn(upgrade);
+        when(mPm.getApplicationInfoAsUser(eq(mPkg), anyInt(), anyInt())).thenReturn(upgrade);
         when(mPm.getPackageUidAsUser(eq(PKG_N_MR1), anyInt())).thenReturn(UID_N_MR1);
         when(mPm.getPackageUidAsUser(eq(PKG_O), anyInt())).thenReturn(UID_O);
         when(mPm.getPackageUidAsUser(eq(PKG_P), anyInt())).thenReturn(UID_P);
         when(mPm.getPackageUidAsUser(eq(SYSTEM_PKG), anyInt())).thenReturn(SYSTEM_UID);
+        when(mPm.getPackageUidAsUser(eq(mPkg), anyInt())).thenReturn(mUid);
         PackageInfo info = mock(PackageInfo.class);
         info.signatures = new Signature[] {mock(Signature.class)};
         when(mPm.getPackageInfoAsUser(eq(SYSTEM_PKG), anyInt(), anyInt())).thenReturn(info);
@@ -893,6 +896,66 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testReadXml_oldXml_migrates_existingAppGrant() throws Exception {
+        List<UserInfo> users = ImmutableList.of(new UserInfo(mUserId, "user0", 0));
+        PackageInfo pm = new PackageInfo();
+        pm.packageName = mPkg;
+        pm.applicationInfo = new ApplicationInfo();
+        pm.applicationInfo.uid = mUid;
+        List<PackageInfo> packages = ImmutableList.of(pm);
+        when(mPm.getInstalledPackagesAsUser(any(), anyInt())).thenReturn(packages);
+
+        mXmlHelper = new TestPreferencesHelper(getContext(), mPm, mHandler, mMockZenModeHelper,
+                mPermissionHelper, mPermissionManager, mLogger, mAppOpsManager, mUserProfiles,
+                mUgmInternal, /* showReviewPermissionsNotification= */ true, mClock, mNmPrivate);
+
+        String xml = "<ranking version=\"2\">\n"
+                + "<package name=\"" + mPkg + "\" uid=\"" + mUid + "\">\n"
+                + "<channel id=\"idcurr\" name=\"name3\" importance=\"4\" />\n"
+                + "</package>\n"
+                + "</ranking>\n";
+
+        loadByteArrayXml(xml.getBytes(), true, mUserId);
+
+        // test notification permission is migrated
+        ArgumentCaptor<PackagePermission> captor = ArgumentCaptor.forClass(PackagePermission.class);
+        verify(mPermissionHelper).setNotificationPermission(captor.capture());
+        assertThat(captor.getValue().packageName).isEqualTo(mPkg);
+        assertThat(captor.getValue().granted).isTrue();
+        assertThat(captor.getValue().userModifiedSettings).isFalse();
+    }
+
+    @Test
+    public void testReadXml_oldXml_migrates_existingAppGrant_preTApp() throws Exception {
+        List<UserInfo> users = ImmutableList.of(new UserInfo(mUserId, "user0", 0));
+        PackageInfo pm = new PackageInfo();
+        pm.packageName = PKG_O;
+        pm.applicationInfo = new ApplicationInfo();
+        pm.applicationInfo.uid = UID_O;
+        List<PackageInfo> packages = ImmutableList.of(pm);
+        when(mPm.getInstalledPackagesAsUser(any(), anyInt())).thenReturn(packages);
+
+        mXmlHelper = new TestPreferencesHelper(getContext(), mPm, mHandler, mMockZenModeHelper,
+                mPermissionHelper, mPermissionManager, mLogger, mAppOpsManager, mUserProfiles,
+                mUgmInternal, /* showReviewPermissionsNotification= */ true, mClock, mNmPrivate);
+
+        String xml = "<ranking version=\"2\">\n"
+                + "<package name=\"" + PKG_O + "\" uid=\"" + UID_O + "\">\n"
+                + "<channel id=\"idcurr\" name=\"name3\" importance=\"4\" />\n"
+                + "</package>\n"
+                + "</ranking>\n";
+
+        loadByteArrayXml(xml.getBytes(), true, mUserId);
+
+        // test notification permission is migrated
+        ArgumentCaptor<PackagePermission> captor = ArgumentCaptor.forClass(PackagePermission.class);
+        verify(mPermissionHelper).setNotificationPermission(captor.capture());
+        assertThat(captor.getValue().packageName).isEqualTo(PKG_O);
+        assertThat(captor.getValue().granted).isTrue();
+        assertThat(captor.getValue().userModifiedSettings).isFalse();
+    }
+
+    @Test
     public void testReadXml_oldXml_backup_migratesWhenPkgInstalled() throws Exception {
         when(mPm.getPackageUidAsUser("pkg1", mUserId))
                 .thenThrow(new PackageManager.NameNotFoundException("Package pkg1 not found"));
@@ -1170,7 +1233,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         loadByteArrayXml(xml.getBytes(), true, mUserId);
         verify(mPermissionHelper, never()).setNotificationPermission(any());
 
-        doReturn(UserHandle.getUid(mUserId, 1234)).when(mPm).getPackageUidAsUser("something", mUserId);
+        doReturn(UserHandle.getUid(mUserId, 1234)).when(mPm)
+                .getPackageUidAsUser("something", mUserId);
         final ApplicationInfo app = new ApplicationInfo();
         app.targetSdkVersion = Build.VERSION_CODES.N_MR1 + 1;
         when(mPm.getApplicationInfoAsUser(

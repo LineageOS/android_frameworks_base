@@ -207,6 +207,13 @@ public class WindowMagnificationPromptControllerTest {
         }
 
         @Override
+        public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter,
+                String broadcastPermission, Handler scheduler, int flags) {
+            return mSpyContext.registerReceiver(receiver, filter, broadcastPermission, scheduler,
+                    flags);
+        }
+
+        @Override
         public void unregisterReceiver(BroadcastReceiver receiver) {
             mSpyContext.unregisterReceiver(receiver);
         }

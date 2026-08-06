@@ -16,9 +16,11 @@
 
 package com.android.server.job;
 
+import android.annotation.NonNull;
 import android.os.PerfettoCategories;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 
 /**
@@ -75,6 +77,26 @@ public abstract class JobPerfettoTracer {
             long fieldId, String value, long internedTypeId);
 
     /**
+     * Adds repeated int values to the trace event field.
+     *
+     * @param fieldId The ID of the field from {@code
+     *     external/perfetto/protos/perfetto/trace/android/android_track_event.proto}.
+     * @param values The array of int values of the field.
+     * @return this The builder to add more fields to the trace.
+     */
+    public abstract JobPerfettoTracer addIntArrayField(long fieldId, @NonNull int[] values);
+
+    /**
+     * Adds repeated long values to the trace event field.
+     *
+     * @param fieldId The ID of the field from {@code
+     *     external/perfetto/protos/perfetto/trace/android/android_track_event.proto}.
+     * @param values The array of long values of the field.
+     * @return this The builder to add more fields to the trace.
+     */
+    public abstract JobPerfettoTracer addLongArrayField(long fieldId, @NonNull long[] values);
+
+    /**
      * Emits the trace event to the Perfetto buffer.
      */
     public abstract void emit();
@@ -92,31 +114,56 @@ public abstract class JobPerfettoTracer {
 
         @Override
         public JobPerfettoTracer startEvent(String eventName) {
-            mBuilder =
-                    com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(
-                                    PerfettoCategories.JOB_SCHEDULER_CATEGORY,
-                                    eventName)
-                            .beginProto()
-                            .beginNested(JOB_SCHEDULER_JOB_FIELD_ID);
+            mBuilder = PerfettoTrace.instant(
+                            PerfettoCategories.JOB_SCHEDULER_CATEGORY,
+                            eventName)
+                    .beginProto()
+                    .beginNested(JOB_SCHEDULER_JOB_FIELD_ID);
             return this;
         }
 
         @Override
         public JobPerfettoTracer addField(long fieldId, long value) {
-            mBuilder.addField(fieldId, value);
+            if (mBuilder != null) {
+                mBuilder.addField(fieldId, value);
+            }
             return this;
         }
 
         @Override
         public JobPerfettoTracer addFieldWithInterning(
                 long fieldId, String value, long internedTypeId) {
-            mBuilder.addFieldWithInterning(fieldId, value, internedTypeId);
+            if (mBuilder != null) {
+                mBuilder.addFieldWithInterning(fieldId, value, internedTypeId);
+            }
+            return this;
+        }
+
+        @Override
+        public JobPerfettoTracer addIntArrayField(long fieldId, @NonNull int[] values) {
+            if (mBuilder != null && values != null) {
+                for (int val : values) {
+                    mBuilder.addField(fieldId, val);
+                }
+            }
+            return this;
+        }
+
+        @Override
+        public JobPerfettoTracer addLongArrayField(long fieldId, @NonNull long[] values) {
+            if (mBuilder != null && values != null) {
+                for (long val : values) {
+                    mBuilder.addField(fieldId, val);
+                }
+            }
             return this;
         }
 
         @Override
         public void emit() {
-            mBuilder.endNested().endProto().emit();
+            if (mBuilder != null) {
+                mBuilder.endNested().endProto().emit();
+            }
         }
     }
 }

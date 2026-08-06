@@ -18,10 +18,10 @@ package com.android.server.personalcontext;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
+import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
-import android.service.personalcontext.destination.UnknownDestinationSpec;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;

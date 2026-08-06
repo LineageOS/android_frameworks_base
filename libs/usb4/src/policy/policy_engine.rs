@@ -31,8 +31,8 @@ use tokio::runtime::Runtime;
 pub struct PolicyEngine {
     /// The embedded `PciAuthorizer` that handles core logic.
     pub pci_authorizer: PciAuthorizer,
-    /// The embedded `ModeSelector` that handles mode selection logic.
-    pub mode_selector: ModeSelector,
+    /// Optional: The embedded `ModeSelector` that handles mode selection logic.
+    pub mode_selector: Option<ModeSelector>,
     /// Sysfs utils for checking pci tunnel support.
     pub sysfs_utils: SysfsUtils,
     /// The Tokio runtime for the PciAuthorizer's async tasks.
@@ -41,15 +41,23 @@ pub struct PolicyEngine {
 
 impl PolicyEngine {
     /// Create a new PolicyEngine and associated members.
-    pub fn new(enable_usb4_check: bool) -> Self {
+    pub fn new(enable_mode_selector: bool, enable_usb4_check: bool) -> Self {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .thread_name("usb4-policy-system-server")
             .enable_all()
             .build()
             .expect("Failed to create Tokio runtime for PolicyEngine");
-        let (pci_authorizer, mode_selector) = runtime
-            .block_on(async { (PciAuthorizer::default(), ModeSelector::new(enable_usb4_check)) });
+        let (pci_authorizer, mode_selector) = runtime.block_on(async {
+            let pci_authorizer = PciAuthorizer::default();
+            let mode_selector = if enable_mode_selector {
+                Some(ModeSelector::new(enable_usb4_check))
+            } else {
+                None
+            };
+
+            (pci_authorizer, mode_selector)
+        });
         let sysfs_utils = SysfsUtils::default();
 
         Self { pci_authorizer, mode_selector, sysfs_utils, _runtime: runtime }
@@ -64,18 +72,24 @@ impl TunnelControl for PolicyEngine {
     /// Enables or disables the PCI tunneling feature globally.
     fn enable_pci_tunnels(&mut self, enable: bool) {
         self.pci_authorizer.enable_pci_tunnels(enable);
-        self.mode_selector.enable_pci_tunnels(enable);
+        if let Some(mode_selector) = &mut self.mode_selector {
+            mode_selector.enable_pci_tunnels(enable);
+        }
     }
 
     /// Notifies the engine of a screen lock state change.
     fn update_lock_state(&mut self, locked: bool) {
         self.pci_authorizer.update_lock_state(locked);
-        self.mode_selector.update_lock_state(locked);
+        if let Some(mode_selector) = &mut self.mode_selector {
+            mode_selector.update_lock_state(locked);
+        }
     }
 
     /// Notifies the engine of a user login or logout event.
     fn update_logged_in_state(&mut self, logged_in: bool, user_id: UserId) {
         self.pci_authorizer.update_logged_in_state(logged_in, user_id.clone());
-        self.mode_selector.update_logged_in_state(logged_in, user_id);
+        if let Some(mode_selector) = &mut self.mode_selector {
+            mode_selector.update_logged_in_state(logged_in, user_id);
+        }
     }
 }

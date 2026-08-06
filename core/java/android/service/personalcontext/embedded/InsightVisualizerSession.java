@@ -21,10 +21,9 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.hint.ContextHint;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.understander.ContextUnderstanderService;
 import android.service.personalcontext.understander.UnderstandRequest;
 import android.service.personalcontext.understander.UnderstandResult;
@@ -33,6 +32,7 @@ import android.widget.RemoteViews;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Set;
+import java.util.concurrent.Executor;
 
 /**
  * Interface representing an active interactive visualization session with a client application.
@@ -40,7 +40,7 @@ import java.util.Set;
  * <p>When a client app requests a visualization for the first time, {@link
  * ContextUnderstanderService#onUnderstand(UnderstandRequest)} will include an embedded destination
  * ({@link PersonalContextManager#DESTINATION_EMBEDDED}). In response, the understander may return
- * an instance of this class in {@link UnderstandResult#setVisualizerSession} if it wants to
+ * an instance of this class in {@link UnderstandResult.Builder#setVisualizerSession} if it wants to
  * generate visualizations for this client.
  *
  * <p>If a {@link InsightVisualizerSession} is not returned, the client session will be terminated.
@@ -50,8 +50,10 @@ import java.util.Set;
  *
  * <p>This session is live from the time it was created until {@link #close} is called, after which
  * no more visualizations will be requested.
+ *
+ * <p>All calls on this session will be executed on the {@link Executor} configured via {@link
+ * ContextUnderstanderService#setExecutor}, or on the main looper by default.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public interface InsightVisualizerSession extends AutoCloseable {
 

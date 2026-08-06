@@ -478,10 +478,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     topFocusedDisplayId = dc.getDisplayId();
                 }
             } else if (topFocusedDisplayId == INVALID_DISPLAY && dc.mFocusedApp != null) {
-                // The top-most display that has a focused app should still be the top focused
-                // display even when the app window is not ready yet (process not attached or
-                // window not added yet).
-                topFocusedDisplayId = dc.getDisplayId();
+                if (dc.isDefaultDisplay || !mustDefaultDisplayBeOnTop()) {
+                    // The top-most display that has a focused app should still be the top focused
+                    // display even when the app window is not ready yet (process not attached or
+                    // window not added yet).
+                    topFocusedDisplayId = dc.getDisplayId();
+                } else {
+                    Slog.i(TAG, "updateFocusedWindowLocked: " + dc + " may not become top focused");
+                }
             }
         }
         if (topFocusedDisplayId == INVALID_DISPLAY) {
@@ -494,7 +498,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             mWmService.mAccessibilityController.setFocusedDisplay(topFocusedDisplayId);
             mTaskSupervisor.getBackgroundActivityLaunchController()
                     .onFocusedDisplayChanged(topFocusedDisplayId);
-            mHandler.removeMessages(MSG_TOP_FOCUSED_DISPLAY_CHANGED);
+            mWmService.mFocusNotificationController.setFocusedDisplay(topFocusedDisplayId);
             mHandler.obtainMessage(MSG_TOP_FOCUSED_DISPLAY_CHANGED, topFocusedDisplayId, 0)
                     .sendToTarget();
             ProtoLog.d(WM_DEBUG_FOCUS_LIGHT, "New topFocusedDisplayId=%d", topFocusedDisplayId);
@@ -511,6 +515,15 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     boolean isOnTop() {
         // Considered always on top
         return true;
+    }
+
+    @Override
+    void positionChildAt(int position, DisplayContent child, boolean includingParents) {
+        if (mustDefaultDisplayBeOnTop() && position == POSITION_TOP && !child.isDefaultDisplay) {
+            Slog.i(TAG, "positionChildAt: " + child + " may not move to top");
+            return;
+        }
+        super.positionChildAt(position, child, includingParents);
     }
 
     @Override
@@ -1417,18 +1430,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final DisplayContent display = getDisplayContentOrCreate(displayId);
-        final boolean isHsumUser0 = mWmService.mUmInternal.isHeadlessSystemUserMode()
-                && userId == UserHandle.USER_SYSTEM;
-
         final boolean onTop;
-        if (displayId != DEFAULT_DISPLAY && isHsumUser0) {
-            // In HSUM mode during User 0 (login screen), secondary display home launches
-            // should not steal top display focus from DEFAULT_DISPLAY.
+        if (mustDefaultDisplayBeOnTop() && displayId != DEFAULT_DISPLAY) {
+            // Keyguard or HSUM0 app is showing on the default display, don't try to start on top
+            // to avoid stealing keyboard focus.
             onTop = false;
-        } else if (Flags.keyguardDefaultDisplayOnTop()) {
-            // If keyguard is showing on the default display, don't try to start on top - the
-            // primary display keyguard should remain on top to retain keyboard focus.
-            onTop = !mTaskSupervisor.getKeyguardController().isKeyguardShowing(DEFAULT_DISPLAY);
         } else {
             onTop = true;
         }
@@ -1521,7 +1527,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      */
     @VisibleForTesting
     ActivityInfo resolveHomeActivity(int userId, Intent homeIntent) {
-        final int flags = ActivityManagerService.STOCK_PM_FLAGS;
+        final long flags = ActivityManagerService.STOCK_PM_FLAGS;
         final ComponentName comp = homeIntent.getComponent();
         ActivityInfo aInfo = null;
         try {
@@ -3864,6 +3870,23 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         });
 
         return validTaskId[0];
+    }
+
+    /**
+     * Returns true if the default display must currently be on top because keyguard is showing
+     * there. Note that this returns false if keyguard is occluded.
+     */
+    private boolean mustDefaultDisplayBeOnTop() {
+        final boolean isHsumUser0 =
+                mWmService.mUmInternal.isHeadlessSystemUserMode()
+                        && mCurrentUser == UserHandle.USER_SYSTEM;
+        if (isHsumUser0) {
+            // In HSUM mode during User 0 (login screen), the DEFAULT_DISPLAY should remain on top.
+            return true;
+        }
+
+        return Flags.keyguardDefaultDisplayOnTop()
+                && mTaskSupervisor.getKeyguardController().isKeyguardShowing(DEFAULT_DISPLAY);
     }
 
     /**

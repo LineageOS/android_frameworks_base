@@ -47,7 +47,7 @@ import com.android.launcher3.icons.IconProvider;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.DisplayChangeController;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayImeController;
@@ -105,7 +105,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
             RootTaskDisplayAreaOrganizer rootTDAOrganizer,
             RootDisplayAreaOrganizer rootDisplayAreaOrganizer, DesktopState desktopState,
             IActivityTaskManager activityTaskManager, MSDLPlayer msdlPlayer,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             Optional<PackageUpdateController> packageUpdateController) {
         if (FLAG_ENABLE_3_APP_SPLIT) {
             return new StageCoordinator2(context, displayId, syncQueue, taskOrganizer,
@@ -114,7 +114,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
                     launchAdjacentController, windowDecorViewModel, splitState,
                     desktopTasksController, desktopUserRepositories, rootTDAOrganizer,
                     rootDisplayAreaOrganizer, desktopState, activityTaskManager, msdlPlayer,
-                    bubbleController, packageUpdateController);
+                    bubbleHelper, packageUpdateController);
         }
 
         return new StageCoordinator(context, displayId, syncQueue, taskOrganizer,
@@ -123,7 +123,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
                 launchAdjacentController, windowDecorViewModel, splitState,
                 desktopTasksController, desktopUserRepositories, rootTDAOrganizer,
                 rootDisplayAreaOrganizer, desktopState, activityTaskManager, msdlPlayer,
-                bubbleController, packageUpdateController);
+                bubbleHelper, packageUpdateController);
     }
 
     /// ////////////////////////////////////////////////////////////////////////////////////////////

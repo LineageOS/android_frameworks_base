@@ -104,6 +104,7 @@ data class ClassInfo (
     val location: Location,
     val fields: MutableMap<String, FieldInfo> = mutableMapOf(),
     val methods: MutableMap<String, MutableList<MethodInfo>> = mutableMapOf(),
+    val psiClass: PsiClass? = null,
 ) {
     fun add(fi: FieldInfo) {
         fields.put(fi.name, fi)
@@ -394,6 +395,7 @@ class SourceLoader(
             val ci = ClassInfo(
                 clazz.qualifiedName!!,
                 getLocation(clazz) ?: return null,
+                psiClass = clazz,
             )
 
             // Load fields.

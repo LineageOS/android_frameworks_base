@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -49,7 +50,9 @@ public final class AttributionHint extends ContextHint {
                         bundle.getBundle(KEY_INSIGHT))));
     }
 
-    private AttributionHint(
+    /** Public to aid in conversions between service and app package types. */
+    @Hide
+    public AttributionHint(
             @NonNull ConstructorParams baseParams,
             @NonNull ContextInsight insight) {
         super(baseParams);

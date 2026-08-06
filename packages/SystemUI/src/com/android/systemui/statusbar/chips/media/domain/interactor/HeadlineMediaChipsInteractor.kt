@@ -152,6 +152,7 @@ constructor(
             appIconModel = model.appIconModel,
             state = model.state,
             uid = model.uid,
+            contentDescription = model.contentDescription,
         )
 
     private fun BuildScope.activeMediaSession(
@@ -209,6 +210,8 @@ constructor(
         val state: MediaSessionState
         /** @see MediaSessionModel.uid */
         val uid: Int
+        /** @see MediaSessionModel.contentDescription */
+        val contentDescription: String
 
         /** Shows a media heads-up alert. */
         fun showMediaAlert()
@@ -236,6 +239,9 @@ constructor(
 
         override val uid: Int
             get() = session.uid
+
+        override val contentDescription: String
+            get() = session.contentDescription
 
         override fun showMediaAlert() {
             hunEvents.emit(Unit)
@@ -272,4 +278,5 @@ private data class MediaSessionData(
     val appIconModel: MediaAppIconModel,
     val state: MediaSessionState,
     val uid: Int,
+    val contentDescription: String,
 )

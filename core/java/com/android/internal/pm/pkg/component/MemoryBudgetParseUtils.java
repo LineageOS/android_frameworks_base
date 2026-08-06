@@ -17,7 +17,7 @@
 package com.android.internal.pm.pkg.component;
 
 import android.annotation.NonNull;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.parsing.result.ParseInput;
 import android.content.pm.parsing.result.ParseResult;
 import android.content.res.Resources;
@@ -62,7 +62,7 @@ public class MemoryBudgetParseUtils {
     }
 
     @NonNull
-    public static ParseResult<MemoryBudget> parseMemoryBudget(ParseInput input,
+    public static ParseResult<MemoryBudgetInfo> parseMemoryBudget(ParseInput input,
             ParsingPackage pkg, Resources res, XmlResourceParser parser)
             throws IOException, XmlPullParserException {
         // If the element contains unknown attributes from standard or private Android namespaces,
@@ -79,14 +79,14 @@ public class MemoryBudgetParseUtils {
             }
 
             int state = sa.getInt(R.styleable.AndroidManifestMemoryBudget_state,
-                    MemoryBudget.STATE_FOREGROUND);
+                    MemoryBudgetInfo.STATE_FOREGROUND);
             if (state < 0) {
                 return input.error("Invalid memory budget state: " + state);
             }
 
             int feature = sa.getInt(R.styleable.AndroidManifestMemoryBudget_feature,
-                    MemoryBudget.FEATURE_UNSPECIFIED);
-            if (!MemoryBudget.supportedFeature(feature)) {
+                    MemoryBudgetInfo.FEATURE_UNSPECIFIED);
+            if (!MemoryBudgetInfo.supportedFeature(feature)) {
                 // Unknown features are allowed but will not result in a memory budget.
                 return input.success(null);
             }
@@ -105,7 +105,7 @@ public class MemoryBudgetParseUtils {
                         + additionalMbPerDensity);
             }
 
-            return input.success(new MemoryBudget(maxMb, state, feature,
+            return input.success(new MemoryBudgetInfo(maxMb, state, feature,
                     additionalBytesPerDisplayPixel, additionalMbPerDensity));
         } catch (IllegalArgumentException e) {
             // The parameters to the budget are illegal or the total number of budgets in the list

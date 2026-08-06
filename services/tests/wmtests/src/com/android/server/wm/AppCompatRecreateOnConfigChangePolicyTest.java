@@ -32,15 +32,8 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.window.flags.Flags.FLAG_ENABLE_LESS_ACTIVITY_RECREATION_ON_CONFIG_CHANGE;
 
-import static android.content.pm.ActivityInfo.CONFIG_ORIENTATION;
-import static android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE;
-import static android.content.pm.ActivityInfo.FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES;
-import static com.android.window.flags.Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES;
-
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -81,8 +74,8 @@ public class AppCompatRecreateOnConfigChangePolicyTest extends WindowTestsBase {
     public void setUp() throws Exception {
         MockitoAnnotations.openMocks(this);
 
-        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).build();
-        mPolicy = spy(activityRecord.mAppCompatController.getRecreateOnConfigChangePolicy());
+        ActivityRecord activityRecord = new ActivityBuilder(mAtm).build();
+        mPolicy = spy(new AppCompatRecreateOnConfigChangePolicy(activityRecord));
 
         doReturn(mPackageContext).when(mAtm.mContext)
                 .createPackageContextAsUser(anyString(), anyInt(), any(UserHandle.class));
@@ -221,33 +214,5 @@ public class AppCompatRecreateOnConfigChangePolicyTest extends WindowTestsBase {
 
         boolean result = mPolicy.shouldRelaunchLocked(CONFIG_UI_MODE, lastReportedConfig);
         assertEquals(true, result);
-    }
-
-    /**
-     * Verifies that when {@link Flags#FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES} and {@link
-     * ActivityInfo#FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES} are enabled, size-related config changes
-     * (such as {@link ActivityInfo#CONFIG_SMALLEST_SCREEN_SIZE}) pass {@link
-     * AppCompatRecreateOnConfigChangePolicy#shouldRelaunchLocked} and return false for an activity
-     * declaring {@link ActivityInfo#CONFIG_ORIENTATION}.
-     */
-    @Test
-    @EnableFlags(FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
-    @EnableCompatChanges(FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES)
-    public void testShouldRelaunchLocked_sizeConsolidated_suppressesRelaunch() {
-        mPolicy.mActivityRecord.info.configChanges = CONFIG_ORIENTATION;
-
-        boolean result =
-                mPolicy.shouldRelaunchLocked(CONFIG_SMALLEST_SCREEN_SIZE, new Configuration());
-        assertFalse(result);
-    }
-
-    /**
-     * Verifies that {@link
-     * AppCompatRecreateOnConfigChangePolicy#isConsolidateSizeConfigChangesOptOut()} correctly
-     * returns false by default when no manifest opt-out property is declared.
-     */
-    @Test
-    public void testIsConsolidateSizeConfigChangesOptOut_default_returnsFalse() {
-        assertFalse(mPolicy.isConsolidateSizeConfigChangesOptOut());
     }
 }

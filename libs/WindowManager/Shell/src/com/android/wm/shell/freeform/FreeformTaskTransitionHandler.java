@@ -116,7 +116,8 @@ public class FreeformTaskTransitionHandler
     }
 
     @Override
-    public IBinder startRemoveTransition(WindowContainerTransaction wct) {
+    public IBinder startRemoveTransition(
+            WindowContainerTransaction wct, int taskId, boolean useHideAndRemove) {
         final int type = WindowManager.TRANSIT_CLOSE;
         final IBinder transition = mTransitions.startTransition(type, wct, this);
         mPendingTransitionTokens.add(transition);

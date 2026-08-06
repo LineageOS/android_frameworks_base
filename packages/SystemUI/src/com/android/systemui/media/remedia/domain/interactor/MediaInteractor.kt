@@ -358,6 +358,9 @@ constructor(
             override val subtitle: String?
                 get() = dataModel.subtitle
 
+            override val contentDescription: String
+                get() = dataModel.contentDescription
+
             override val isExplicit: Boolean
                 get() = dataModel.isExplicit
 

@@ -48,6 +48,7 @@ import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
+import android.sysprop.UsbProperties;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -295,6 +296,20 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                     }
                 }
             };
+
+    /**
+     * Determine whether feature is enabled.
+     *
+     * @return Checks whether this feature is launched and supported on the current device.
+     */
+    public static boolean isFeatureSupported() {
+        // Supported if:
+        // * enableUsbHostAuthorization: Legacy flag for limited launch is enabled.
+        // * enableHostAuthorization + property: Platform flag and vendor support property is set.
+        return com.android.server.usb.flags.Flags.enableUsbHostAuthorization()
+                || (android.hardware.usb.flags.Flags.enableHostAuthorization()
+                        && UsbProperties.isHostAuthorizationEnabled().orElse(false));
+    }
 
     public UsbAuthManager(Context context, UserManager userManager, UsbHostManager hostManager) {
         mHostManager = hostManager;

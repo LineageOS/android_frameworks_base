@@ -67,10 +67,6 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
 
-        if (Process.isIsolatedUid(callingUid)) {
-            return STATUS_ERROR_PERMISSION_DENIED;
-        }
-
         final long identity = Binder.clearCallingIdentity();
         try {
             mMemoryLimiter.setProcessBudget(callingPid, callingUid, budgetBytes);
@@ -107,10 +103,6 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
     public int clearProcessBudget() {
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
-
-        if (Process.isIsolatedUid(callingUid)) {
-            return STATUS_ERROR_PERMISSION_DENIED;
-        }
 
         final long identity = Binder.clearCallingIdentity();
         try {

@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -56,8 +57,9 @@ public final class PromptInsight extends ContextInsight {
     private final int mCount;
     private final PendingIntent mPromptIntent;
 
-    /** Private constructor used by {@link Builder}. */
-    private PromptInsight(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    PromptInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull InsightDisplayDetails displayDetails,
             int count,

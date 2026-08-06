@@ -15,6 +15,7 @@
  */
 package com.android.systemui.statusbar.policy.dagger
 
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.res.Resources
 import android.hardware.devicestate.DeviceStateManager
@@ -265,6 +266,7 @@ interface StatusBarPolicyModule {
             @Main mainExecutor: Executor,
             @Background bgExecutor: Executor,
             wifiPickerTrackerFactory: WifiPickerTrackerFactory,
+            devicePolicyManager: DevicePolicyManager,
         ): AccessPointControllerImpl {
             val controller =
                 AccessPointControllerImpl(
@@ -274,6 +276,7 @@ interface StatusBarPolicyModule {
                     mainExecutor,
                     bgExecutor,
                     wifiPickerTrackerFactory,
+                    devicePolicyManager,
                 )
             controller.init()
             return controller

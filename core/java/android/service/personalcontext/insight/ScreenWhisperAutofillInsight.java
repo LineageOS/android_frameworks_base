@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -56,9 +57,10 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
                 b.getParcelable(KEY_INSIGHT, ContextInsightWrapper.class).getContextInsight());
     }
 
-    private ScreenWhisperAutofillInsight(
-            @NonNull ConstructorParams baseParams,
-            @NonNull ContextInsight childInsight) {
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    ScreenWhisperAutofillInsight(
+            @NonNull ConstructorParams baseParams, @NonNull ContextInsight childInsight) {
         super(baseParams);
         mChildInsight = childInsight;
     }

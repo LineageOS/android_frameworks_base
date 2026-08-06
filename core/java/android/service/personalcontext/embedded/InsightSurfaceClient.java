@@ -34,6 +34,7 @@ import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.SurfaceControl;
 import android.view.SurfaceControlViewHost;
@@ -172,11 +173,18 @@ public class InsightSurfaceClient implements AutoCloseable {
         /**
          * A nested scroll has stopped on the embedded surface with the given velocity.
          *
+         * <p>May be called multiple times if axes stop independently, but will be called only
+         * once for each axis during a scroll.
+         *
+         * <p>Possible flag values are {@link android.view.View#SCROLL_AXIS_HORIZONTAL} or {@link
+         * android.view.View#SCROLL_AXIS_VERTICAL}.
+         *
+         * @param axes bitmask containing the axes in which the scroll has stopped
          * @param velocityX ending fling velocity in the X direction
          * @param velocityY ending fling velocity in the Y direction
          */
         @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-        default void onScrollStop(float velocityX, float velocityY) {}
+        default void onScrollStop(int axes, float velocityX, float velocityY) {}
     }
 
     @Hide
@@ -840,17 +848,20 @@ public class InsightSurfaceClient implements AutoCloseable {
         }
 
         @Override
-        public void onScrollStop(float velocityX, float velocityY) {
+        public void onScrollStop(int axes, float velocityX, float velocityY) {
             final InsightSurfaceClient client = mClientRef.get();
             if (client == null) {
                 return;
             }
             if (DEBUG) {
-                Log.d(TAG, "onScrollStop [velocityX=" + velocityX
-                        + ", velocityY=" + velocityY + "]");
+                Log.d(
+                        TAG,
+                        TextUtils.formatSimple(
+                                "onScrollStop [axes=%d, [velocityX=%f, velocityY=%f]",
+                                axes, velocityX, velocityY));
             }
             client.executeWithCallbacks(clientCallback ->
-                    clientCallback.onScrollStop(velocityX, velocityY));
+                    clientCallback.onScrollStop(axes, velocityX, velocityY));
         }
     }
 }

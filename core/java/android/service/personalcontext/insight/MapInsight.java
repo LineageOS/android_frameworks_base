@@ -52,9 +52,10 @@ public final class MapInsight extends ContextInsight {
         this(baseParams, extractInsightMapFromBundle(bundle));
     }
 
-    private MapInsight(
-            @NonNull ConstructorParams baseParams,
-            @NonNull Map<String, ContextInsight> insights) {
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    MapInsight(
+            @NonNull ConstructorParams baseParams, @NonNull Map<String, ContextInsight> insights) {
         super(baseParams);
         mInsights = Collections.unmodifiableMap(insights);
     }

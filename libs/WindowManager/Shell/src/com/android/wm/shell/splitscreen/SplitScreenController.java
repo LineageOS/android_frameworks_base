@@ -85,7 +85,7 @@ import com.android.wm.shell.R;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.ClientFullscreenRequestController;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayController;
@@ -240,7 +240,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     private final SplitScreenShellCommandHandler mSplitScreenShellCommandHandler;
     private final DesktopState mDesktopState;
     private final MSDLPlayer mMSDLPlayer;
-    private final Optional<BubbleController> mBubbleController;
+    private final Optional<BubbleHelper> mBubbleHelper;
     private final Optional<ClientFullscreenRequestController> mClientFullscreenRequestController;
     private final Optional<PackageUpdateController> mPackageUpdateController;
     private final InputManager mInputManager;
@@ -285,7 +285,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             DesktopState desktopState,
             IActivityTaskManager activityTaskManager,
             MSDLPlayer msdlPlayer,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             Optional<ClientFullscreenRequestController> clientFullscreenRequestController,
             Optional<PackageUpdateController> packageUpdateController,
             FocusTransitionObserver focusTransitionObserver,
@@ -324,7 +324,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mSplitScreenShellCommandHandler = new SplitScreenShellCommandHandler(this);
         mDesktopState = desktopState;
         mMSDLPlayer = msdlPlayer;
-        mBubbleController = bubbleController;
+        mBubbleHelper = bubbleHelper;
         mClientFullscreenRequestController = clientFullscreenRequestController;
         mPackageUpdateController = packageUpdateController;
         mInputManager = inputManager;
@@ -390,7 +390,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 mMainExecutor, mMainHandler, mRecentTasksOptional, mLaunchAdjacentController,
                 mWindowDecorViewModel, mSplitState, mDesktopTasksController,
                 mDesktopUserRepositories, mRootTDAOrganizer, mRootDisplayAreaOrganizer,
-                mDesktopState, mActivityTaskManager, mMSDLPlayer, mBubbleController,
+                mDesktopState, mActivityTaskManager, mMSDLPlayer, mBubbleHelper,
                 mPackageUpdateController);
     }
 

@@ -16,7 +16,7 @@
 
 package com.android.server.am;
 
-import static com.android.aconfig_new_storage.Flags.enableAconfigdFromMainline;
+
 import static com.android.aconfig_new_storage.Flags.supportImmediateLocalOverrides;
 import static com.android.server.am.Flags.rolloutPixelFaceauth;
 
@@ -242,14 +242,12 @@ public class SettingsToPropertiesMapper {
             }
         }
 
-        if (enableAconfigdFromMainline()) {
-            returns = sendAconfigdRequests("aconfigd_mainline", requests);
-            if (returns != null) {
-                try {
-                    parseAndLogAconfigdReturn(returns);
-                } catch (IOException ioe) {
-                    logErr("failed to parse aconfigd return", ioe);
-                }
+        returns = sendAconfigdRequests("aconfigd_mainline", requests);
+        if (returns != null) {
+            try {
+                parseAndLogAconfigdReturn(returns);
+            } catch (IOException ioe) {
+                logErr("failed to parse aconfigd return", ioe);
             }
         }
     }

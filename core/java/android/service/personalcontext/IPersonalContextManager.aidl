@@ -16,15 +16,15 @@
 
 package android.service.personalcontext;
 
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.ContextHintWrapper;
+import android.app.personalcontext.hint.PublishedContextHintWrapper;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.service.personalcontext.PersonalContextManagerMetadata;
-import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.Token;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;

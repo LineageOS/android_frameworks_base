@@ -17,10 +17,12 @@
 package com.android.wm.shell.compatui.letterbox
 
 import android.content.Context
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import java.util.function.Consumer
 import org.junit.Test
@@ -53,6 +55,19 @@ class LetterboxSurfaceBuilderTest : ShellTestCase() {
             r.checkSetLayerIsInvoked(expected = true)
             r.checkColorSpaceAgnosticIsSet(expected = true, value = true)
             r.checkColorIsSetFromLetterboxConfiguration(expected = true)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_ENABLE_BLUR_WALLPAPER_IN_SHELL)
+    fun `When wallpaper mode is set dark scrim alpha and blur are applied`() {
+        runTestScenario { r ->
+            r.setWallpaperBackgroundMode(scrimAlpha = 0.5f, blurRadius = 40)
+            r.invokeBuilder()
+
+            r.checkAlphaIsSet(expected = true, alpha = 0.5f)
+            r.checkBlurRadiusIsSet(expected = true, radius = 40)
+            r.checkColorIsBlackForScrim(expected = true)
         }
     }
 
@@ -126,6 +141,26 @@ class LetterboxSurfaceBuilderTest : ShellTestCase() {
         fun checkColorIsSetFromLetterboxConfiguration(expected: Boolean) {
             val components = letterboxConfiguration.getBackgroundColorRgbArray()
             verify(tx, expected.asMode()).setColor(anyOrNull(), eq(components))
+        }
+
+        fun setWallpaperBackgroundMode(scrimAlpha: Float, blurRadius: Int) {
+            letterboxConfiguration.setLetterboxBackgroundType(
+                LetterboxConfiguration.LetterboxBackgroundMode.WALLPAPER.id
+            )
+            letterboxConfiguration.setLetterboxBackgroundWallpaperDarkScrimAlpha(scrimAlpha)
+            letterboxConfiguration.setLetterboxBackgroundWallpaperBlurRadiusPx(blurRadius)
+        }
+
+        fun checkAlphaIsSet(expected: Boolean, alpha: Float) {
+            verify(tx, expected.asMode()).setAlpha(anyOrNull(), eq(alpha))
+        }
+
+        fun checkBlurRadiusIsSet(expected: Boolean, radius: Int) {
+            verify(tx, expected.asMode()).setBackgroundBlurRadius(anyOrNull(), eq(radius))
+        }
+
+        fun checkColorIsBlackForScrim(expected: Boolean) {
+            verify(tx, expected.asMode()).setColor(anyOrNull(), eq(floatArrayOf(0f, 0f, 0f)))
         }
     }
 }

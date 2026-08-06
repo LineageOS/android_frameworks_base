@@ -17,7 +17,7 @@
 package com.android.server.pm.test.pkg
 
 import android.content.Intent
-import android.content.pm.MemoryBudget
+import android.content.pm.MemoryBudgetInfo
 import android.content.pm.PackageManager
 import android.content.pm.PathPermission
 import android.content.pm.SharedLibraryInfo
@@ -220,7 +220,7 @@ class PackageStateTest {
         (pkg.processes.values.first() as ParsedProcessImpl).apply {
             deniedPermissions = setOf("deniedPermission")
             putAppClassNameForPackage("package", "className")
-            setMemoryBudgets(listOf(MemoryBudget(100, MemoryBudget.STATE_FOREGROUND)))
+            setMemoryBudgets(listOf(MemoryBudgetInfo(100, MemoryBudgetInfo.STATE_FOREGROUND)))
         }
     }
 

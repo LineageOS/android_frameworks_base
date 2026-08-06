@@ -435,6 +435,9 @@ public class PackageInfoUtils {
             ai.sharedLibraryFiles = null;
             ai.sharedLibraryInfos = null;
         }
+        if ((flags & PackageManager.GET_MEMORY_BUDGETS) == 0) {
+            ai.memoryBudgets = null;
+        }
 
         // CompatibilityMode is global state.
         if (!ParsingPackageUtils.sCompatibilityModeEnabled) {

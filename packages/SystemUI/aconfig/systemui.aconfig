@@ -929,6 +929,14 @@ flag {
 }
 
 flag {
+    name: "global_actions_feedback_activity_screenshot"
+    namespace: "systemui"
+    description: "Gates launching feedback as an activity with passing screenshot URIs "
+        "instead of broadcast dispatch."
+    bug: "538465423"
+}
+
+flag {
     name: "grouped_privacy_chip"
     namespace: "systemui"
     description: "New UI for privacy chips with grouped indicator and caret"

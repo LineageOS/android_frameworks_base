@@ -299,7 +299,7 @@ public class RemoteCallbackListTest {
         final CountDownLatch notificationLatch = new CountDownLatch(1);
         final AtomicInteger unfrozenNotificationCount = new AtomicInteger(0);
 
-        ExecutorService executor = Executors.newSingleThreadExecutor();
+        ExecutorService executor = Executors.newCachedThreadPool();
         try {
             RemoteCallbackList<TestInterface> list =
                     new RemoteCallbackList.Builder<TestInterface>(

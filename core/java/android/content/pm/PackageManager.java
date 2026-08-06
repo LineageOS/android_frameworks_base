@@ -1012,6 +1012,7 @@ public abstract class PackageManager {
             MATCH_DIRECT_BOOT_AWARE,
             MATCH_DIRECT_BOOT_UNAWARE,
             GET_ATTRIBUTIONS_LONG,
+            GET_MEMORY_BUDGETS,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface PackageInfoFlagsBits {}
@@ -1033,6 +1034,7 @@ public abstract class PackageManager {
             MATCH_APEX,
             MATCH_ARCHIVED_PACKAGES,
             GET_APP_LOCK_INFO,
+            GET_MEMORY_BUDGETS,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ApplicationInfoFlagsBits {}
@@ -1494,6 +1496,13 @@ public abstract class PackageManager {
      */
     @FlaggedApi(android.security.Flags.FLAG_APP_LOCK_APIS)
     public static final long GET_APP_LOCK_INFO = 1L << 35;
+
+    /**
+     * {@link ApplicationInfo} flag: return the memory budgets associated with
+     * the application.
+     */
+    @Hide
+    public static final long GET_MEMORY_BUDGETS = 1L << 36;
 
     //-------------------------------------------------------------------------
     // End of GET_ and MATCH_ flags
@@ -6223,6 +6232,19 @@ public abstract class PackageManager {
             @NonNull ApplicationInfoFlags flags) throws NameNotFoundException {
         throw new UnsupportedOperationException(
                 "getApplicationInfo not implemented in subclass");
+    }
+
+    /**
+     * Return the memory budgets for the application described by the given
+     * {@link ApplicationInfo}.
+     *
+     * @param info The {@link ApplicationInfo} of the application to query.
+     */
+    @NonNull
+    @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
+    public List<MemoryBudgetInfo> getMemoryBudgets(@NonNull ApplicationInfo info) {
+        throw new UnsupportedOperationException(
+                "getMemoryBudgets not implemented in subclass");
     }
 
     /**

@@ -53,6 +53,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.Flags;
 import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
+import android.content.pm.SignedPackage;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
@@ -63,7 +64,6 @@ import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -666,7 +666,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_appLockEnabledDefaultStateIsSet() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -676,7 +675,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_writeAppLockEnabledGetsRead() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -687,7 +685,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_appLockEnabledPersistsAfterBoot() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -708,7 +705,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_appLockEnabledStateFalseAfterUninstallAndReinstall() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -735,18 +731,6 @@ public class PackageManagerSettingsTests {
 
         Truth.assertThat(settings.readLPw(computer, createFakeUsers())).isTrue();
         Truth.assertThat(settings.getPackageLPr(PACKAGE_NAME_1).isAppLockEnabled(0)).isFalse();
-    }
-
-    @Test
-    @DisableFlags({android.security.Flags.FLAG_APP_LOCK_APIS})
-    public void testPackageRestrictions_appLockEnabledNotSet_whenFeatureDisabled() {
-        Assume.assumeTrue(shouldTestAppLock(
-                InstrumentationRegistry.getInstrumentation().getContext()));
-        final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
-        packageSetting.modifyUserState(0).setAppLockEnabled(true);
-
-        // Verify that App Lock remains disabled, because the feature flag is disabled
-        Truth.assertThat(packageSetting.getUserStateOrDefault(0).isAppLockEnabled()).isFalse();
     }
 
     @Test
@@ -1588,6 +1572,33 @@ public class PackageManagerSettingsTests {
         assertThat(settings.readLPw(computer, createFakeUsers()), is(true));
         assertThat(settings.getPackageLPr(PACKAGE_NAME_1).getAppMetadataSource(),
                 is(PackageManager.APP_METADATA_SOURCE_INSTALLER));
+    }
+
+    @Test
+    public void testWriteReadRegisteredAppStore() {
+        Settings settings = makeSettings();
+        PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
+        packageSetting.setAppId(Process.FIRST_APPLICATION_UID);
+        packageSetting.setPkg(PackageImpl.forTesting(PACKAGE_NAME_1).hideAsParsed()
+                .setUid(packageSetting.getAppId())
+                .hideAsFinal());
+
+        SignedPackage appStore = SignedPackage.createWithCertificateDigestHistory(
+                "com.example.appstore", List.of(new byte[] { 1, 2, 3 }));
+        InstallSource installSource = new InstallSource.Builder()
+                .setRegisteredAppStore(appStore)
+                .setRegisteredAppStoreClaimedUpdateOwner(true)
+                .build();
+        packageSetting.setInstallSource(installSource);
+        settings.mPackages.put(PACKAGE_NAME_1, packageSetting);
+
+        settings.writeLPr(computer, /*sync=*/true);
+        settings.mPackages.clear();
+
+        assertThat(settings.readLPw(computer, createFakeUsers()), is(true));
+        InstallSource readSource = settings.getPackageLPr(PACKAGE_NAME_1).getInstallSource();
+        assertThat(readSource.mRegisteredAppStore, is(appStore));
+        assertThat(readSource.mRegisteredAppStoreClaimedUpdateOwner, is(true));
     }
 
     @Test

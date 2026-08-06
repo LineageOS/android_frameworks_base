@@ -362,7 +362,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         captor.value.onReceiveRemoteViews(mockRemoteViews)
         executor.runAllReady()
 
-        val action = VisualizerViewAction.Builder(true).build()
+        val action = VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build()
         val intent = VisualizerViewAction.createIntent(action, null)
         val mockPendingIntent = mock(PendingIntent::class.java)
         whenever(mockPendingIntent.intent).thenReturn(intent)

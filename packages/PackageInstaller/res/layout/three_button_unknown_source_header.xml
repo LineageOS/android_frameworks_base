@@ -23,17 +23,19 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:gravity="center_horizontal"
-    android:paddingBottom="@dimen/dialog_inter_element_margin"
     android:visibility="gone">
     <ImageView
         android:id="@+id/three_button_unknown_source_icon"
-        android:layout_width="@dimen/app_snippet_icon_dimen"
-        android:layout_height="@dimen/app_snippet_icon_dimen"
-        android:layout_marginBottom="@dimen/dialog_inter_element_margin"
+        android:layout_width="@dimen/three_button_screen_icon_dimen"
+        android:layout_height="@dimen/three_button_screen_icon_dimen"
+        android:src="@drawable/ic_apps"
+        android:tint="@color/primaryColor"
+        android:layout_marginTop="@dimen/alert_dialog_inner_padding"
         android:scaleType="fitCenter" />
     <TextView
+        style="?attr/textAppearanceInstallerTitle"
         android:id="@+id/three_button_unknown_source_title"
-        style="?android:attr/textAppearanceLarge"
+        android:layout_marginTop="@dimen/dialog_inter_element_margin"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"

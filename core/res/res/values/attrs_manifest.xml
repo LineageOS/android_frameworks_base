@@ -2985,6 +2985,7 @@
          its processes.
          <p>This appears as a child tag of the
          {@link #AndroidManifestApplication application} tag. -->
+    <!-- LINT.IfChange -->
     <declare-styleable name="AndroidManifestMemoryBudget" parent="AndroidManifestApplication">
         <!-- Value of the max memory budget in Megabytes. -->
         <attr name="maxMb" format="integer" />
@@ -3017,6 +3018,7 @@
              density level. -->
         <attr name="additionalMbPerDensity" format="integer" />
     </declare-styleable>
+    <!-- LINT.ThenChange(/core/java/android/content/pm/MemoryBudgetInfo.java) -->
 
 
     <!-- The <code>uses-libraries</code> specifies a shared library that this

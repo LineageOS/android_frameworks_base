@@ -42,6 +42,7 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
@@ -195,15 +196,12 @@ public class A11yMenuOverlayLayout {
         mLayoutParameter = new WindowManager.LayoutParams();
         mLayoutParameter.type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
         mLayoutParameter.format = PixelFormat.TRANSLUCENT;
-        mLayoutParameter.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
-        mLayoutParameter.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
         mLayoutParameter.setTitle(mService.getString(R.string.accessibility_menu_service_name));
     }
 
     private void inflateLayoutAndSetOnTouchListener(ViewGroup view, @UiContext Context uiContext) {
         LayoutInflater inflater = LayoutInflater.from(uiContext);
         inflater.inflate(R.layout.paged_menu, view);
-        view.setOnTouchListener(mService);
     }
 
     /**
@@ -413,12 +411,36 @@ public class A11yMenuOverlayLayout {
         }
 
         @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                boolean isOutside;
+                if (getChildCount() > 0) {
+                    View panel = getChildAt(0);
+                    isOutside = event.getX() < panel.getLeft() || event.getX() >= panel.getRight()
+                            || event.getY() < panel.getTop() || event.getY() >= panel.getBottom();
+                } else {
+                    isOutside = event.getX() < 0 || event.getX() >= getWidth()
+                            || event.getY() < 0 || event.getY() >= getHeight();
+                }
+
+                if (isOutside) {
+                    hideMenu();
+                    return true;
+                }
+            }
+            return super.dispatchTouchEvent(event);
+        }
+
+        @Override
         public boolean dispatchKeyEvent(KeyEvent event) {
             boolean keyCodeMatches = event.getKeyCode() == KeyEvent.KEYCODE_BACK
                     || event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE;
 
-            if (keyCodeMatches && event.getAction() == KeyEvent.ACTION_UP) {
-                return hideMenu();
+            if (keyCodeMatches) {
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    hideMenu();
+                }
+                return true;
             }
             return super.dispatchKeyEvent(event);
         }

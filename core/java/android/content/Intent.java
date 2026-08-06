@@ -4086,8 +4086,11 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p class="note">At present, this intent is only broadcast to listeners with the
      * ACCESS_KEYGUARD_SECURE_STORAGE signature|setup permission.</p>
+     *
+     * <p class="note">This is a protected intent that can only be sent by the system.</p>
      */
     @Hide
+    @BroadcastBehavior(protectedBroadcast = true)
     public static final String ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED =
             "com.android.internal.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED";
 

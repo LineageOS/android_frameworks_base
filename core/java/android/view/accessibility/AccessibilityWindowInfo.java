@@ -95,10 +95,13 @@ public final class AccessibilityWindowInfo implements Parcelable {
      */
     public static final int TYPE_MAGNIFICATION_OVERLAY = 6;
 
-    // TODO(b/516869655): Update documentation to point to getControllingWindow(),
-    // getControlledWindowsCount() and getControlledWindow(int) once they are unflagged.
     /**
      * Window type: A system window that has the function to control an associated window.
+     *
+     * <p>Window associations can be determined using
+     * {@link AccessibilityWindowInfo#getControllingWindow()},
+     * {@link AccessibilityWindowInfo#getControlledWindowsCount()} and
+     * {@link AccessibilityWindowInfo#getControlledWindow(int)}.
      */
     public static final int TYPE_WINDOW_CONTROL = 7;
 

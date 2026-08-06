@@ -21,7 +21,7 @@ import static java.util.Collections.emptySet;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -63,7 +63,7 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
     private boolean useEmbeddedDex;
 
     @NonNull
-    private List<MemoryBudget> memoryBudgets = new ArrayList<>();
+    private List<MemoryBudgetInfo> memoryBudgets = new ArrayList<>();
 
     private boolean singleUser;
 
@@ -111,8 +111,8 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
     /**
      * Adds a process-specific memory budget.
      */
-    public void addMemoryBudget(@NonNull MemoryBudget memoryBudget) {
-        MemoryBudget.addBudget(memoryBudgets, memoryBudget);
+    public void addMemoryBudget(@NonNull MemoryBudgetInfo memoryBudget) {
+        MemoryBudgetInfo.addBudget(memoryBudgets, memoryBudget);
     }
 
 
@@ -143,7 +143,7 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
             @ApplicationInfo.MemtagMode int memtagMode,
             @ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized,
             boolean useEmbeddedDex,
-            @NonNull List<MemoryBudget> memoryBudgets,
+            @NonNull List<MemoryBudgetInfo> memoryBudgets,
             boolean singleUser) {
         this.name = name;
         java.util.Objects.requireNonNull(name);
@@ -201,7 +201,7 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
     }
 
     @DataClass.Generated.Member
-    public @NonNull List<MemoryBudget> getMemoryBudgets() {
+    public @NonNull List<MemoryBudgetInfo> getMemoryBudgets() {
         return memoryBudgets;
     }
 
@@ -259,7 +259,7 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
     }
 
     @DataClass.Generated.Member
-    public @NonNull ParsedProcessImpl setMemoryBudgets(@NonNull List<MemoryBudget> value) {
+    public @NonNull ParsedProcessImpl setMemoryBudgets(@NonNull List<MemoryBudgetInfo> value) {
         memoryBudgets = value;
         java.util.Objects.requireNonNull(memoryBudgets);
         return this;
@@ -314,8 +314,9 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
         int _gwpAsanMode = in.readInt();
         int _memtagMode = in.readInt();
         int _nativeHeapZeroInitialized = in.readInt();
-        List<MemoryBudget> _memoryBudgets = new ArrayList<>();
-        in.readParcelableList(_memoryBudgets, MemoryBudget.class.getClassLoader(), MemoryBudget.class);
+        List<MemoryBudgetInfo> _memoryBudgets = new ArrayList<>();
+        in.readParcelableList(_memoryBudgets,
+                MemoryBudgetInfo.class.getClassLoader(), MemoryBudgetInfo.class);
 
         this.name = _name;
         java.util.Objects.requireNonNull(name);
@@ -352,7 +353,7 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
             time = 1783571647274L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/com/android/internal/pm/pkg/component/ParsedProcessImpl.java",
-            inputSignatures = "private @android.annotation.NonNull java.lang.String name\nprivate @android.annotation.NonNull android.util.ArrayMap<java.lang.String,java.lang.String> appClassNamesByPackage\nprivate @android.annotation.NonNull @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringSet.class) java.util.Set<java.lang.String> deniedPermissions\nprivate @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\nprivate @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\nprivate @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\nprivate  boolean useEmbeddedDex\nprivate @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> memoryBudgets\nprivate  boolean singleUser\npublic  void addStateFrom(com.android.internal.pm.pkg.component.ParsedProcess)\npublic  void putAppClassNameForPackage(java.lang.String,java.lang.String)\npublic  void addMemoryBudget(android.content.pm.MemoryBudget)\nclass ParsedProcessImpl extends java.lang.Object implements [com.android.internal.pm.pkg.component.ParsedProcess, android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=true, genParcelable=true, genAidl=false, genBuilder=false)")
+            inputSignatures = "private @android.annotation.NonNull java.lang.String name\nprivate @android.annotation.NonNull android.util.ArrayMap<java.lang.String,java.lang.String> appClassNamesByPackage\nprivate @android.annotation.NonNull @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringSet.class) java.util.Set<java.lang.String> deniedPermissions\nprivate @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\nprivate @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\nprivate @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\nprivate  boolean useEmbeddedDex\nprivate @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudgetInfo> memoryBudgets\nprivate  boolean singleUser\npublic  void addStateFrom(com.android.internal.pm.pkg.component.ParsedProcess)\npublic  void putAppClassNameForPackage(java.lang.String,java.lang.String)\npublic  void addMemoryBudget(android.content.pm.MemoryBudgetInfo)\nclass ParsedProcessImpl extends java.lang.Object implements [com.android.internal.pm.pkg.component.ParsedProcess, android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=true, genParcelable=true, genAidl=false, genBuilder=false)")
     @Deprecated
     private void __metadata() {}
 

@@ -16,6 +16,9 @@
 
 package com.android.systemui.statusbar.connectivity;
 
+import android.app.admin.DevicePolicyManager;
+import android.app.admin.flags.Flags;
+import android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks;
 import android.content.Context;
 import android.content.Intent;
 import android.os.UserHandle;
@@ -61,6 +64,7 @@ public class AccessPointControllerImpl implements AccessPointController,
     private final UserTracker mUserTracker;
     private final Executor mMainExecutor;
     private final Executor mBgExecutor;
+    private final DevicePolicyManager mDevicePolicyManager;
 
     private boolean mCanConfigWifi = false;
     private boolean mCanConfigMobileData = false;
@@ -79,7 +83,8 @@ public class AccessPointControllerImpl implements AccessPointController,
             UserTracker userTracker,
             Executor mainExecutor,
             Executor bgExecutor,
-            WifiPickerTrackerFactory wifiPickerTrackerFactory
+            WifiPickerTrackerFactory wifiPickerTrackerFactory,
+            DevicePolicyManager devicePolicyManager
     ) {
         mContext = context;
         mUserManager = userManager;
@@ -88,6 +93,7 @@ public class AccessPointControllerImpl implements AccessPointController,
         mMainExecutor = mainExecutor;
         mBgExecutor = bgExecutor;
         mWifiPickerTrackerFactory = wifiPickerTrackerFactory;
+        mDevicePolicyManager = devicePolicyManager;
         mMainExecutor.execute(() -> mLifecycle.setCurrentState(Lifecycle.State.CREATED));
         updateUserRestrictions(mCurrentUser);
     }
@@ -141,8 +147,24 @@ public class AccessPointControllerImpl implements AccessPointController,
 
     @WorkerThread
     private boolean canConfigMobileDataInternal(int userId) {
-        return !mUserManager.hasUserRestriction(UserManager.DISALLOW_CONFIG_MOBILE_NETWORKS,
-                UserHandle.of(userId)) && mUserTracker.getUserInfo().isAdmin();
+        if (!mUserTracker.getUserInfo().isAdmin()) {
+            return false;
+        }
+
+        if (mUserManager.hasUserRestriction(
+                UserManager.DISALLOW_CONFIG_MOBILE_NETWORKS, UserHandle.of(userId))) {
+            return false;
+        }
+
+        if (Flags.policyStreamliningCellularDataUsage() && mDevicePolicyManager != null) {
+            Integer policy = mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                    MobileNetworks.CELLULAR_DATA_USAGE);
+            if (policy != null && policy == MobileNetworks.CELLULAR_DATA_USAGE_DISABLED) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     @Override

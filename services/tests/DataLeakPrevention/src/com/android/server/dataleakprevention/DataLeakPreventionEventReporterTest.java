@@ -24,6 +24,7 @@ import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.app.admin.dataleakprevention.reporting.AppDestination;
 import android.app.admin.dataleakprevention.reporting.AppEntity;
 import android.app.admin.dataleakprevention.reporting.AppSource;
@@ -35,6 +36,9 @@ import android.app.admin.dataleakprevention.reporting.Enforcement;
 import android.app.admin.dataleakprevention.reporting.FileItem;
 import android.app.admin.dataleakprevention.reporting.Payload;
 import android.app.admin.dataleakprevention.reporting.PlainTextItem;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureImagePayload;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureItem;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureVideoPayload;
 import android.app.admin.dataleakprevention.reporting.Source;
 import android.app.admin.dataleakprevention.reporting.TransferAction;
 import android.content.ClipData;
@@ -46,6 +50,7 @@ import android.os.PersistableBundle;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.server.dataleakprevention.DataLeakPreventionEventReporter.MatchedRuleInfoForScreenCaptureReporting;
 
 import org.junit.After;
 import org.junit.Before;
@@ -329,5 +334,158 @@ public class DataLeakPreventionEventReporterTest {
         FileItem fileItem = (FileItem) item;
         assertThat(fileItem).isNotNull();
         assertThat(fileItem.getUri()).isEqualTo(uri);
+    }
+
+    @Test
+    public void testBuildScreenCaptureEvent_screenshot_createsImagePayload() {
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_screen",
+                                new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, true))
+                        .build();
+        MatchedRuleInfoForScreenCaptureReporting matched =
+                new MatchedRuleInfoForScreenCaptureReporting(rule);
+        matched.sourcePackages().add("com.example.source");
+
+        Instant eventTime = Instant.ofEpochMilli(1000);
+        DataLeakPreventionEvent event =
+                DataLeakPreventionEventReporter.buildScreenCaptureEvent(
+                        42,
+                        42,
+                        eventTime,
+                        matched,
+                        "com.example.target",
+                        /* isRecording= */ false,
+                        /* sessionState= */ null);
+
+        assertThat(event).isNotNull();
+        assertThat(event.getTransferAction().getActionType())
+                .isEqualTo(TransferAction.ACTION_TYPE_SCREEN_CAPTURE_IMAGE);
+
+        Payload payload = event.getPayload();
+        assertThat(payload).isInstanceOf(ScreenCaptureImagePayload.class);
+        ScreenCaptureImagePayload imagePayload = (ScreenCaptureImagePayload) payload;
+        List<ScreenCaptureItem> items = imagePayload.getItems();
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0).getPackageName()).isEqualTo("com.example.source");
+        assertThat(items.get(0).isRedacted()).isFalse();
+    }
+
+    @Test
+    public void testBuildScreenCaptureEvent_screenRecord_createsVideoPayload() {
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_screen",
+                                new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, true))
+                        .build();
+        MatchedRuleInfoForScreenCaptureReporting matched =
+                new MatchedRuleInfoForScreenCaptureReporting(rule);
+        matched.sourcePackages().add("com.example.source");
+
+        Instant eventTime = Instant.ofEpochMilli(1000);
+        DataLeakPreventionEvent event =
+                DataLeakPreventionEventReporter.buildScreenCaptureEvent(
+                        42,
+                        42,
+                        eventTime,
+                        matched,
+                        "com.example.target",
+                        /* isRecording= */ true,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
+
+        assertThat(event).isNotNull();
+        assertThat(event.getTransferAction().getActionType())
+                .isEqualTo(TransferAction.ACTION_TYPE_SCREEN_CAPTURE_VIDEO);
+
+        Payload payload = event.getPayload();
+        assertThat(payload).isInstanceOf(ScreenCaptureVideoPayload.class);
+        ScreenCaptureVideoPayload videoPayload = (ScreenCaptureVideoPayload) payload;
+        assertThat(videoPayload.getEventType())
+                .isEqualTo(ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_START);
+        List<ScreenCaptureItem> items = videoPayload.getItems();
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0).getPackageName()).isEqualTo("com.example.source");
+    }
+
+    @Test
+    public void testBuildScreenCaptureEvent_screenRecord_eventTypeMapping() {
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_screen",
+                                new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, true))
+                        .build();
+        MatchedRuleInfoForScreenCaptureReporting matched =
+                new MatchedRuleInfoForScreenCaptureReporting(rule);
+        matched.sourcePackages().add("com.example.source");
+        Instant eventTime = Instant.ofEpochMilli(1000);
+
+        DataLeakPreventionEvent updateEvent =
+                DataLeakPreventionEventReporter.buildScreenCaptureEvent(
+                        42,
+                        42,
+                        eventTime,
+                        matched,
+                        "com.example.target",
+                        /* isRecording= */ true,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_UPDATE);
+        assertThat(((ScreenCaptureVideoPayload) updateEvent.getPayload()).getEventType())
+                .isEqualTo(ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_UPDATE);
+
+        DataLeakPreventionEvent stopEvent =
+                DataLeakPreventionEventReporter.buildScreenCaptureEvent(
+                        42,
+                        42,
+                        eventTime,
+                        matched,
+                        "com.example.target",
+                        /* isRecording= */ true,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_STOP);
+        assertThat(((ScreenCaptureVideoPayload) stopEvent.getPayload()).getEventType())
+                .isEqualTo(ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_STOP);
+    }
+
+    @Test
+    public void testBuildScreenCaptureEvent_withRedactedPackages_marksItemsRedacted() {
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_screen",
+                                new EnforcementAction(EnforcementAction.VERDICT_REDACTED, true))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new android.app.admin.dataleakprevention
+                                                        .TransferAction(
+                                                        android.app.admin.dataleakprevention
+                                                                .TransferAction
+                                                                .ACTION_TYPE_SCREEN_CAPTURE))))
+                        .build();
+        MatchedRuleInfoForScreenCaptureReporting matched =
+                new MatchedRuleInfoForScreenCaptureReporting(rule);
+        matched.sourcePackages().add("com.example.source1");
+        matched.sourcePackages().add("com.example.source2");
+        matched.redactedPackages().add("com.example.source1");
+
+        Instant eventTime = Instant.ofEpochMilli(1000);
+        DataLeakPreventionEvent event =
+                DataLeakPreventionEventReporter.buildScreenCaptureEvent(
+                        42,
+                        42,
+                        eventTime,
+                        matched,
+                        "com.example.target",
+                        /* isRecording= */ false,
+                        /* sessionState= */ null);
+
+        ScreenCaptureImagePayload imagePayload = (ScreenCaptureImagePayload) event.getPayload();
+        List<ScreenCaptureItem> items = imagePayload.getItems();
+        assertThat(items).hasSize(2);
+
+        for (ScreenCaptureItem item : items) {
+            if ("com.example.source1".equals(item.getPackageName())) {
+                assertThat(item.isRedacted()).isTrue();
+            } else if ("com.example.source2".equals(item.getPackageName())) {
+                assertThat(item.isRedacted()).isFalse();
+            }
+        }
     }
 }

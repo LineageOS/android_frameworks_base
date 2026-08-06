@@ -28,18 +28,22 @@ import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictTransport;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
+import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcel;
+import android.os.Process;
 import android.os.UserHandle;
 import android.util.ArraySet;
 import android.util.LruCache;
@@ -53,9 +57,11 @@ import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.FrameworkStatsLog;
+import com.android.internal.util.function.QuintPredicate;
 import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
+import com.android.server.dataleakprevention.DataLeakPreventionEventReporter.MatchedRuleInfoForScreenCaptureReporting;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 import com.android.server.pm.UserManagerInternal;
@@ -68,8 +74,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
@@ -100,6 +108,7 @@ public final class DataLeakPreventionService {
 
     private final Context mContext;
     private final PackageManager mPackageManager;
+    private final PackageManagerInternal mPackageManagerInternal;
 
     @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
     private final Object mLock =
@@ -150,7 +159,29 @@ public final class DataLeakPreventionService {
     DataLeakPreventionService(@NonNull Context context, @NonNull Executor backgroundExecutor) {
         mContext = context;
         mPackageManager = context.getPackageManager();
+        mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mEventReporter = new DataLeakPreventionEventReporter(backgroundExecutor);
+    }
+
+    // TODO: b/539344384 - Replace Bundle options with Parcelable options.
+    public DataLeakPreventionVerdictTransport checkContentUriAccess(
+            Uri uri, int uid, Bundle options) {
+        // TODO: b/539344384 - enforce caller is holding the correct permission.
+        Objects.requireNonNull(uri);
+        if (uid < 0) {
+            throw new IllegalArgumentException("uid must be non-negative");
+        }
+        Objects.requireNonNull(options);
+        // TODO: b/539344384 - run validateClientCapabilities and validateModeFlags
+
+        if (!isContentUri(uri)) {
+            // Instead of throwing an exception to the client app, return an allow verdict if the
+            // URI is not a content URI.
+            return new DataLeakPreventionVerdictTransport(new DataLeakPreventionVerdictAllow());
+        }
+
+        DataLeakPreventionVerdict verdict = checkContentUriAccessInternal(uri, uid, options);
+        return new DataLeakPreventionVerdictTransport(verdict);
     }
 
     private final class DataLeakPreventionManagerInternalImpl
@@ -338,7 +369,8 @@ public final class DataLeakPreventionService {
                 sourceUserIds.add(UserHandle.getUserId(sourceUid));
             }
             if (isScreenCaptureDlpEnabledInternal(sourceUserIds)) {
-                return checkScreenCaptureDlpActionInternal(sourceUids, targetUid);
+                return checkScreenCaptureDlpActionInternal(
+                        sourceUids, targetUid, /* isRecording= */ false, /* sessionState= */ null);
             }
 
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
@@ -384,8 +416,8 @@ public final class DataLeakPreventionService {
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
-            return checkScreenCaptureAction(sourceUids, targetUid);
-            // TODO: b/522112506 - implement logging
+            return checkScreenCaptureDlpActionInternal(
+                    sourceUids, targetUid, /* isRecording= */ true, sessionState);
         }
 
         @Override
@@ -476,6 +508,125 @@ public final class DataLeakPreventionService {
         }
     }
 
+    private DataLeakPreventionVerdict checkContentUriAccessInternal(
+            Uri uri, int uid, Bundle options) {
+        uid = resolveOwnerUidForIsolatedOrSandboxUid(uid);
+        int modeFlags = options.getInt("mode_flags");
+        // The user id of the app that is accessing the URI.
+        int requestingUserId = UserHandle.getUserId(uid);
+        Context requestingUserContext =
+                mContext.createContextAsUser(UserHandle.of(requestingUserId), 0);
+
+        // The user id of the user the URI belongs to.
+        int ownerUserId = ContentProvider.getUserIdFromUri(uri, UserHandle.USER_NULL);
+        Context ownerUserContext;
+        if (ownerUserId == UserHandle.USER_NULL) {
+            // There is no user id encoded in the URI. Use the requesting user id as the
+            // URI user id.
+            ownerUserId = requestingUserId;
+            ownerUserContext = requestingUserContext;
+        } else {
+            // User id is encoded in the URI.
+            ownerUserContext = mContext.createContextAsUser(UserHandle.of(ownerUserId), 0);
+        }
+
+        PackageManager requestingUserPackageManager = requestingUserContext.getPackageManager();
+        String[] requestingAppPackageNames = requestingUserPackageManager.getPackagesForUid(uid);
+
+        if (ArrayUtils.isEmpty(requestingAppPackageNames)) {
+            // There should be at least one package for the uid. If not, then this is probably a
+            // native daemon or process, instead of risking crashing the system, allow the access to
+            // proceed.
+            Slog.w(TAG, "No packages found for uid: " + uid + ", allowing access.");
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        String uriOwnerPackageName = PackageUtils.resolveOwnerPackageName(ownerUserContext, uri);
+
+        if (ownerUserId == requestingUserId
+                && ArrayUtils.contains(requestingAppPackageNames, uriOwnerPackageName)) {
+            // The source package is the same as the destination package (not necessarily the same
+            // application, but system cannot tell due to shared uid), return early to avoid
+            // unnecessary policy evaluation.
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        boolean isRequestingAppSystemComponent =
+                PackageUtils.isSystemUidOrSystemApp(
+                        requestingUserPackageManager, uid, requestingAppPackageNames);
+
+        DataLeakPreventionRule rule = null;
+        // TODO: b/539344384 - Add support for storage matchers, i.e., if requesting app is writing
+        // or reading a file in specific storage, relevant policies should be evaluated. e.g., app X
+        // is trying to read a file in shared storage.
+        // The app is opening the URI for read, data direction: uri (file) -> uid (app)
+        boolean isReadMode = (modeFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0;
+        boolean isWriteMode = (modeFlags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0;
+        for (String requestingAppPackageName : requestingAppPackageNames) {
+            if (isReadMode) {
+                // If the requesting app (as data flow destination, read mode) is a system
+                // component, only policies with explicit destination match are evaluated.
+                DataLeakPreventionRule evaluatedRule =
+                        isRequestingAppSystemComponent
+                                ? evaluateDataLeakPreventionWithExplicitDestination(
+                                        ownerUserId,
+                                        uriOwnerPackageName,
+                                        requestingUserId,
+                                        requestingAppPackageName,
+                                        TransferAction.ACTION_TYPE_DATA_TRANSFER)
+                                : evaluateDataLeakPrevention(
+                                        ownerUserId,
+                                        uriOwnerPackageName,
+                                        requestingUserId,
+                                        requestingAppPackageName,
+                                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                rule = DataLeakPreventionRule.resolveMostRestrictive(rule, evaluatedRule);
+            }
+            if (isWriteMode) {
+                // The app is opening the URI for write, data direction: uid (app) -> uri (file)
+                // Note: for write flow, even system components are subject to wildcard destination
+                // matching.
+                DataLeakPreventionRule evaluatedRule =
+                        evaluateDataLeakPrevention(
+                                requestingUserId,
+                                requestingAppPackageName,
+                                ownerUserId,
+                                uriOwnerPackageName,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                rule = DataLeakPreventionRule.resolveMostRestrictive(rule, evaluatedRule);
+            }
+        }
+
+        if (rule == null) {
+            // There is no rule matched after checking, return allow verdict.
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        if (rule.getEnforcementAction().isReportingEnabled()) {
+            // TODO: b/539344384 - schedule async reporting based on the context and rule.
+        }
+
+        return switch (rule.getEnforcementAction().getVerdict()) {
+            case EnforcementAction.VERDICT_ALLOWED -> new DataLeakPreventionVerdictAllow();
+            case EnforcementAction.VERDICT_BLOCKED -> {
+                if (!options.getBoolean("should_disable_ui")) {
+                    // If client cannot show UI and showing UI is not disabled, schedule to show
+                    // the block UI on behalf of the client.
+                    // TODO: b/539344384 - schedule to show the block UI on behalf of the client.
+                }
+                yield new DataLeakPreventionVerdictBlock();
+            }
+            case EnforcementAction.VERDICT_REDACTED -> {
+                Slog.w(TAG, "Redact verdict is not supported for content URI access.");
+                yield new DataLeakPreventionVerdictAllow();
+            }
+            default -> {
+                throw new UnsupportedOperationException(
+                        "Unsupported verdict: " + rule.getEnforcementAction().getVerdict());
+            }
+        };
+    }
+
     private boolean checkClipboardReadInternal(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
@@ -557,10 +708,16 @@ public final class DataLeakPreventionService {
      *
      * @param sourceUids List of source UIDs.
      * @param targetUid Target UID.
+     * @param isRecording Whether the screen capture is a recording.
+     * @param sessionState State of the screen recording session, if applicable.
      * @return DLP verdict.
      */
     private DataLeakPreventionVerdict checkScreenCaptureDlpActionInternal(
-            @NonNull List<Integer> sourceUids, int targetUid) {
+            @NonNull List<Integer> sourceUids,
+            int targetUid,
+            boolean isRecording,
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        Instant eventTime = Instant.now();
         int targetUserId = UserHandle.getUserId(targetUid);
         String[] targetPackages = mPackageManager.getPackagesForUid(targetUid);
         if (targetPackages == null || targetPackages.length != 1) {
@@ -578,7 +735,11 @@ public final class DataLeakPreventionService {
         }
         String targetPackage = targetPackages[0];
 
+        Map<String, MatchedRuleInfoForScreenCaptureReporting> matchedRulesToReport =
+                new LinkedHashMap<>();
         Set<Integer> redactedUids = new ArraySet<>();
+        boolean isBlocked = false;
+
         for (int sourceUid : sourceUids) {
             int sourceUserId = UserHandle.getUserId(sourceUid);
             if (!isScreenCaptureDlpEnabledInternal(sourceUserId)) {
@@ -587,40 +748,122 @@ public final class DataLeakPreventionService {
             }
             String[] sourcePackages = mPackageManager.getPackagesForUid(sourceUid);
 
-            DataLeakPreventionRule matchedRule = null;
             if (ArrayUtils.isEmpty(sourcePackages)) {
                 // Skips unknown source app, likely happen when the app is uninstalled in the
                 // middle of evaluation.
                 continue;
             }
 
-            for (String sourcePackage : sourcePackages) {
-                matchedRule =
-                        evaluateDataLeakPrevention(
-                                sourceUserId,
-                                sourcePackage,
-                                targetUserId,
-                                targetPackage,
-                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
-                if (matchedRule != null) {
-                    break;
+            DataLeakPreventionRule matchedRule =
+                    evaluateDataLeakPreventionForSourcePackages(
+                            sourceUserId, sourcePackages, targetUserId, targetPackage);
+
+            if (matchedRule == null) {
+                continue;
+            }
+
+            boolean reportingEnabled = matchedRule.getEnforcementAction().isReportingEnabled();
+            MatchedRuleInfoForScreenCaptureReporting matchedRuleToReport = null;
+            if (reportingEnabled) {
+                matchedRuleToReport =
+                        matchedRulesToReport.computeIfAbsent(
+                                matchedRule.getRuleId(),
+                                id -> new MatchedRuleInfoForScreenCaptureReporting(matchedRule));
+                Collections.addAll(matchedRuleToReport.sourcePackages(), sourcePackages);
+            }
+
+            int verdict = matchedRule.getEnforcementAction().getVerdict();
+            if (verdict == EnforcementAction.VERDICT_BLOCKED) {
+                // During an ongoing screen recording session update, redact the source UID
+                // rather than blocking the overall recording session.
+                if (isRecording
+                        && sessionState != null
+                        && sessionState
+                                == ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_UPDATE) {
+                    redactedUids.add(sourceUid);
+                    if (matchedRuleToReport != null) {
+                        Collections.addAll(matchedRuleToReport.redactedPackages(), sourcePackages);
+                    }
+                } else {
+                    isBlocked = true;
+                }
+            } else if (verdict == EnforcementAction.VERDICT_REDACTED) {
+                redactedUids.add(sourceUid);
+                if (matchedRuleToReport != null) {
+                    Collections.addAll(matchedRuleToReport.redactedPackages(), sourcePackages);
                 }
             }
 
-            if (matchedRule != null) {
-                int verdict = matchedRule.getEnforcementAction().getVerdict();
-                if (verdict == EnforcementAction.VERDICT_BLOCKED) {
-                    return new DataLeakPreventionVerdictBlock();
-                } else if (verdict == EnforcementAction.VERDICT_REDACTED) {
-                    redactedUids.add(sourceUid);
-                }
+            // Stop evaluating remaining source UIDs once a BLOCK verdict is encountered
+            // (outside of an ongoing recording session update), as the overall action is blocked.
+            if (isBlocked) {
+                break;
             }
+        } // end of sourceUids evaluation
+
+        final int currentUserId;
+        synchronized (getLockObject()) {
+            currentUserId = mCurrentUserId;
         }
 
+        for (MatchedRuleInfoForScreenCaptureReporting entry : matchedRulesToReport.values()) {
+            reportScreenCaptureEvent(
+                    currentUserId,
+                    targetUserId,
+                    eventTime,
+                    entry,
+                    targetPackage,
+                    isRecording,
+                    sessionState);
+        }
+
+        if (isBlocked) {
+            return new DataLeakPreventionVerdictBlock();
+        }
         if (!redactedUids.isEmpty()) {
             return new DataLeakPreventionVerdictRedact(redactedUids);
         }
         return new DataLeakPreventionVerdictAllow();
+    }
+
+    @Nullable
+    private DataLeakPreventionRule evaluateDataLeakPreventionForSourcePackages(
+            int sourceUserId,
+            @NonNull String[] sourcePackages,
+            int targetUserId,
+            @NonNull String targetPackage) {
+        for (String sourcePackage : sourcePackages) {
+            DataLeakPreventionRule matchedRule =
+                    evaluateDataLeakPrevention(
+                            sourceUserId,
+                            sourcePackage,
+                            targetUserId,
+                            targetPackage,
+                            TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
+            if (matchedRule != null) {
+                return matchedRule;
+            }
+        }
+        return null;
+    }
+
+    private void reportScreenCaptureEvent(
+            int userId,
+            int destUserId,
+            Instant eventTime,
+            @NonNull MatchedRuleInfoForScreenCaptureReporting matchedRuleInfo,
+            @NonNull String targetPackage,
+            boolean isRecording,
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        mEventReporter.buildAndReportEvent(
+                DataLeakPreventionEventReporter.createScreenCaptureEventBuilder(
+                        userId,
+                        destUserId,
+                        eventTime,
+                        matchedRuleInfo,
+                        targetPackage,
+                        isRecording,
+                        sessionState));
     }
 
     /**
@@ -640,11 +883,52 @@ public final class DataLeakPreventionService {
     @Nullable
     DataLeakPreventionRule evaluateDataLeakPrevention(
             int userId,
-            @NonNull String sourcePackage,
+            @Nullable String sourcePackage,
             int destUserId,
-            @NonNull String destPackage,
+            @Nullable String destPackage,
             @TransferAction.ActionType int actionType) {
-        if (userId == destUserId && sourcePackage.equals(destPackage)) {
+        return evaluateDataLeakPreventionInternal(
+                userId, sourcePackage, destUserId, destPackage, actionType, FastRule::matches);
+    }
+
+    /**
+     * Evaluates the given event against the cached policy, requiring an explicit destination match.
+     *
+     * <p>First match wins. The caller should implement their own fallback logic if no rule is
+     * matched.
+     *
+     * @param userId the ID of the user requesting the evaluation
+     * @param sourcePackage the source package name
+     * @param destUserId the destination user ID
+     * @param destPackage the destination package name
+     * @param actionType the transfer action type
+     * @return the matching rule, or null if no match found
+     */
+    @Nullable
+    private DataLeakPreventionRule evaluateDataLeakPreventionWithExplicitDestination(
+            int userId,
+            @Nullable String sourcePackage,
+            int destUserId,
+            @Nullable String destPackage,
+            @TransferAction.ActionType int actionType) {
+        return evaluateDataLeakPreventionInternal(
+                userId,
+                sourcePackage,
+                destUserId,
+                destPackage,
+                actionType,
+                FastRule::matchesWithExplicitDestination);
+    }
+
+    @Nullable
+    private DataLeakPreventionRule evaluateDataLeakPreventionInternal(
+            int userId,
+            @Nullable String sourcePackage,
+            int destUserId,
+            @Nullable String destPackage,
+            @TransferAction.ActionType int actionType,
+            @NonNull QuintPredicate<FastRule, String, String, Integer, Integer> ruleMatcher) {
+        if (userId == destUserId && Objects.equals(sourcePackage, destPackage)) {
             return null;
         }
 
@@ -668,7 +952,8 @@ public final class DataLeakPreventionService {
                 rulesEvaluatedCount++;
                 FastRule rule = activeRules.get(i);
 
-                if (rule.matches(sourcePackage, destPackage, userAffiliatedState, actionType)) {
+                if (ruleMatcher.test(
+                        rule, sourcePackage, destPackage, userAffiliatedState, actionType)) {
                     matchedRule = rule.getOriginalRule();
                     break;
                 }
@@ -868,31 +1153,6 @@ public final class DataLeakPreventionService {
         return DestinationMatcher.USER_AFFILIATED_STATE_OTHER;
     }
 
-    /**
-     * Returns true if the clip data is exempted from data leak prevention.
-     *
-     * <p>Clip data consisting of only plain text data under the size threshold is exempted from
-     * data leak prevention.
-     */
-    private static boolean isClipDataExemptedFromDataLeakPrevention(@NonNull ClipData clipData) {
-        long totalTextSize = 0;
-        for (int i = 0; i < clipData.getItemCount(); i++) {
-            ClipData.Item item = clipData.getItemAt(i);
-            if (isContentUri(item.getUri())
-                    || (item.getIntent() != null && isContentUri(item.getIntent().getData()))) {
-                return false;
-            }
-            if (item.getText() != null) {
-                totalTextSize += item.getText().length();
-            }
-        }
-        return totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES;
-    }
-
-    private static boolean isContentUri(Uri uri) {
-        return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
-    }
-
     @VisibleForTesting
     void initLogging() {
         StatsManager statsManager = mContext.getSystemService(StatsManager.class);
@@ -928,25 +1188,6 @@ public final class DataLeakPreventionService {
             return p.dataSize();
         } finally {
             p.recycle();
-        }
-    }
-
-    private static int toProtoEnforcementAction(@Nullable EnforcementAction enforcementAction) {
-        if (enforcementAction == null) {
-            return FrameworkStatsLog
-                    .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_ALLOW;
-        }
-        switch (enforcementAction.getVerdict()) {
-            case EnforcementAction.VERDICT_ALLOWED:
-            case EnforcementAction.VERDICT_REDACTED:
-                return FrameworkStatsLog
-                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_ALLOW;
-            case EnforcementAction.VERDICT_BLOCKED:
-                return FrameworkStatsLog
-                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_BLOCK;
-            default:
-                return FrameworkStatsLog
-                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_UNKNOWN;
         }
     }
 
@@ -992,5 +1233,70 @@ public final class DataLeakPreventionService {
         mCachedPolicy = Collections.emptyList();
         mPolicySizeBytes = 0;
         mPreEvaluationCache.evictAll();
+    }
+
+    /**
+     * Resolves the owner UID of the given UID or the given UID.
+     *
+     * <p>If the uid is an isolated uid or sdk sandbox uid, get the owner uid for checking.
+     *
+     * @param uid the UID to resolve the owner UID for
+     * @return the owner UID, or the given UID if the uid is not an isolated uid.
+     */
+    private int resolveOwnerUidForIsolatedOrSandboxUid(int uid) {
+        // If the uid is an isolated uid or sdk sandbox uid, get the owner uid for checking.
+        if (Process.isIsolated(uid) || UserHandle.isIsolated(uid)) {
+            int ownerUid = mPackageManagerInternal.getIsolatedUidOwner(uid);
+            if (ownerUid != Process.INVALID_UID) {
+                return ownerUid;
+            }
+        } else if (Process.isSdkSandboxUid(uid)) {
+            return Process.getAppUidForSdkSandboxUid(uid);
+        }
+        return uid;
+    }
+
+    private static int toProtoEnforcementAction(@Nullable EnforcementAction enforcementAction) {
+        if (enforcementAction == null) {
+            return FrameworkStatsLog
+                    .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_ALLOW;
+        }
+        switch (enforcementAction.getVerdict()) {
+            case EnforcementAction.VERDICT_ALLOWED:
+            case EnforcementAction.VERDICT_REDACTED:
+                return FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_ALLOW;
+            case EnforcementAction.VERDICT_BLOCKED:
+                return FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_BLOCK;
+            default:
+                return FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_UNKNOWN;
+        }
+    }
+
+    /**
+     * Returns true if the clip data is exempted from data leak prevention.
+     *
+     * <p>Clip data consisting of only plain text data under the size threshold is exempted from
+     * data leak prevention.
+     */
+    private static boolean isClipDataExemptedFromDataLeakPrevention(@NonNull ClipData clipData) {
+        long totalTextSize = 0;
+        for (int i = 0; i < clipData.getItemCount(); i++) {
+            ClipData.Item item = clipData.getItemAt(i);
+            if (isContentUri(item.getUri())
+                    || (item.getIntent() != null && isContentUri(item.getIntent().getData()))) {
+                return false;
+            }
+            if (item.getText() != null) {
+                totalTextSize += item.getText().length();
+            }
+        }
+        return totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES;
+    }
+
+    private static boolean isContentUri(@Nullable Uri uri) {
+        return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
     }
 }

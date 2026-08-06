@@ -591,7 +591,6 @@ public final class ColorDisplayService extends SystemService {
                 mHandler.sendEmptyMessage(MSG_APPLY_REDUCE_BRIGHT_COLORS);
             }
         }
-
         if (mColorFilterTintController.isAvailable(getContext())) {
             mColorFilterTintController.setUp(getContext(), dtm.needsLinearColorMatrix());
             onColorFilterChanged();
@@ -599,6 +598,10 @@ public final class ColorDisplayService extends SystemService {
             if (mColorFilterTintController.isActivated()) {
                 mHandler.sendEmptyMessage(MSG_APPLY_COLOR_FILTER);
             }
+        }
+
+        if (mGlobalSaturationTintController.isAvailable(getContext())) {
+            mGlobalSaturationTintController.setUp(getContext(), dtm.needsLinearColorMatrix());
         }
     }
 

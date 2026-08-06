@@ -397,7 +397,7 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
      * through the launcher.
      */
     public @NonNull PackageUserStateImpl setAppLockEnabled(boolean enabled) {
-        if (android.security.Flags.appLockApis() && isAppLockEnabled() != enabled) {
+        if (isAppLockEnabled() != enabled) {
             setBoolean(Booleans.APP_LOCK_ENABLED, enabled);
             onChanged();
         }

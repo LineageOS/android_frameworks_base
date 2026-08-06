@@ -51,7 +51,6 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.ArrayUtils;
 import com.android.launcher3.icons.IconProvider;
 import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.SurfaceUtils;
 import com.android.wm.shell.common.SyncTransactionQueue;
@@ -140,13 +139,13 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
             StageListenerCallbacks callbacks, SyncTransactionQueue syncQueue,
             IconProvider iconProvider,
             Optional<WindowDecorViewModel> windowDecorViewModel, int id,
-            Optional<BubbleController> bubbleController) {
+            Optional<BubbleHelper> bubbleHelper) {
         mContext = context;
         mCallbacks = callbacks;
         mSyncQueue = syncQueue;
         mIconProvider = iconProvider;
         mWindowDecorViewModel = windowDecorViewModel;
-        mBubbleHelper = bubbleController.map(BubbleController::getBubbleHelper);
+        mBubbleHelper = bubbleHelper;
         final TaskCreationParams params = new TaskCreationParams.Builder()
                 .setName(stageTypeToString(id).toLowerCase())
                 .setDisplayId(displayId)

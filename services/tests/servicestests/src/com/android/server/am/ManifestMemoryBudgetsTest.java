@@ -16,13 +16,13 @@
 
 package com.android.server.am;
 
-import static android.content.pm.MemoryBudget.FEATURE_AUTOMOTIVE;
-import static android.content.pm.MemoryBudget.FEATURE_LEANBACK;
-import static android.content.pm.MemoryBudget.FEATURE_UNSPECIFIED;
-import static android.content.pm.MemoryBudget.FEATURE_WATCH;
-import static android.content.pm.MemoryBudget.STATE_BACKGROUND;
-import static android.content.pm.MemoryBudget.STATE_FOREGROUND;
-import static android.content.pm.MemoryBudget.STATE_PERCEPTIBLE;
+import static android.content.pm.MemoryBudgetInfo.FEATURE_AUTOMOTIVE;
+import static android.content.pm.MemoryBudgetInfo.FEATURE_LEANBACK;
+import static android.content.pm.MemoryBudgetInfo.FEATURE_UNSPECIFIED;
+import static android.content.pm.MemoryBudgetInfo.FEATURE_WATCH;
+import static android.content.pm.MemoryBudgetInfo.STATE_BACKGROUND;
+import static android.content.pm.MemoryBudgetInfo.STATE_FOREGROUND;
+import static android.content.pm.MemoryBudgetInfo.STATE_PERCEPTIBLE;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ProcessInfo;
 
@@ -60,13 +60,13 @@ public class ManifestMemoryBudgetsTest {
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
     }
 
-    private ApplicationInfo createApplicationInfo(MemoryBudget... budgets) {
+    private ApplicationInfo createApplicationInfo(MemoryBudgetInfo... budgets) {
         ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.memoryBudgets.addAll(Arrays.asList(budgets));
+        appInfo.memoryBudgets = new java.util.ArrayList<>(Arrays.asList(budgets));
         return appInfo;
     }
 
-    private ProcessInfo createProcessInfo(MemoryBudget... budgets) {
+    private ProcessInfo createProcessInfo(MemoryBudgetInfo... budgets) {
         return new ProcessInfo(
                 "proc",
                 null,
@@ -112,15 +112,15 @@ public class ManifestMemoryBudgetsTest {
     public void testStateFiltering() {
         initFeatures();
 
-        MemoryBudget fgBudget = new MemoryBudget(100, STATE_FOREGROUND);
-        MemoryBudget percBudget = new MemoryBudget(200, STATE_PERCEPTIBLE);
-        MemoryBudget bgBudget = new MemoryBudget(300, STATE_BACKGROUND);
+        MemoryBudgetInfo fgBudget = new MemoryBudgetInfo(100, STATE_FOREGROUND);
+        MemoryBudgetInfo percBudget = new MemoryBudgetInfo(200, STATE_PERCEPTIBLE);
+        MemoryBudgetInfo bgBudget = new MemoryBudgetInfo(300, STATE_BACKGROUND);
 
         ApplicationInfo appInfo = createApplicationInfo(fgBudget, percBudget, bgBudget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
         // Request FOREGROUND: should only get FOREGROUND budget
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(fgBudget);
 
         // Request PERCEPTIBLE: should get FOREGROUND and PERCEPTIBLE
@@ -136,11 +136,12 @@ public class ManifestMemoryBudgetsTest {
     public void testFeatureFiltering_noFeature() {
         initFeatures();
 
-        MemoryBudget budget = new MemoryBudget(100, STATE_FOREGROUND, FEATURE_UNSPECIFIED, 0, 0);
+        MemoryBudgetInfo budget = new MemoryBudgetInfo(
+                100, STATE_FOREGROUND, FEATURE_UNSPECIFIED, 0, 0);
         ApplicationInfo appInfo = createApplicationInfo(budget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(budget);
     }
 
@@ -150,19 +151,20 @@ public class ManifestMemoryBudgetsTest {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)).thenReturn(true);
         initFeatures();
 
-        MemoryBudget budget = new MemoryBudget(100, STATE_FOREGROUND, FEATURE_UNSPECIFIED, 0, 0);
+        MemoryBudgetInfo budget = new MemoryBudgetInfo(
+                100, STATE_FOREGROUND, FEATURE_UNSPECIFIED, 0, 0);
         ApplicationInfo appInfo = createApplicationInfo(budget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(budget);
 
     }
 
     @Test
     public void testFeatureFiltering_automotive() {
-        MemoryBudget autoBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo autoBudget =
+                new MemoryBudgetInfo(
                     100,
                     STATE_FOREGROUND,
                     FEATURE_AUTOMOTIVE,
@@ -175,7 +177,7 @@ public class ManifestMemoryBudgetsTest {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)).thenReturn(true);
         initFeatures();
 
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(autoBudget);
 
         // Device does not have automotive
@@ -188,8 +190,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_tv() {
-        MemoryBudget tvBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo tvBudget =
+                new MemoryBudgetInfo(
                     100,
                     STATE_FOREGROUND,
                     FEATURE_LEANBACK,
@@ -201,7 +203,7 @@ public class ManifestMemoryBudgetsTest {
         // Device has TV
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)).thenReturn(true);
         initFeatures();
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(tvBudget);
 
         // Device does not have TV
@@ -213,8 +215,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_watch() {
-        MemoryBudget watchBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo watchBudget =
+                new MemoryBudgetInfo(
                     100,
                     STATE_FOREGROUND,
                     FEATURE_WATCH,
@@ -226,7 +228,7 @@ public class ManifestMemoryBudgetsTest {
         // Device has watch
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
         initFeatures();
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(watchBudget);
 
         // Device does not have watch
@@ -238,8 +240,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_unsupportedFeature() {
-        MemoryBudget unsupportedBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo unsupportedBudget =
+                new MemoryBudgetInfo(
                     100,
                     STATE_FOREGROUND,
                     1001,               // An unsupported feature.
@@ -250,34 +252,34 @@ public class ManifestMemoryBudgetsTest {
 
         // Even if the device might have some features, this unsupported one should be ignored
         initFeatures();
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isNull();
     }
 
     @Test
     public void testStateAndFeatureFilteringCombo() {
-        MemoryBudget autoFgBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo autoFgBudget =
+                new MemoryBudgetInfo(
                     100,
                     STATE_FOREGROUND,
                     FEATURE_AUTOMOTIVE,
                     0,
                     0);
-        MemoryBudget autoBgBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo autoBgBudget =
+                new MemoryBudgetInfo(
                     200,
                     STATE_BACKGROUND,
                     FEATURE_AUTOMOTIVE,
                     0,
                     0);
-        MemoryBudget tvFgBudget =
-                new MemoryBudget(
+        MemoryBudgetInfo tvFgBudget =
+                new MemoryBudgetInfo(
                     300,
                     STATE_FOREGROUND,
                     FEATURE_LEANBACK,
                     0,
                     0);
-        MemoryBudget noFeatureBgBudget = new MemoryBudget(400, STATE_BACKGROUND);
+        MemoryBudgetInfo noFeatureBgBudget = new MemoryBudgetInfo(400, STATE_BACKGROUND);
 
         ApplicationInfo appInfo =
                 createApplicationInfo(autoFgBudget, autoBgBudget, tvFgBudget, noFeatureBgBudget);
@@ -289,7 +291,7 @@ public class ManifestMemoryBudgetsTest {
         initFeatures();
 
         // Request FOREGROUND: should get autoFgBudget.
-        MemoryBudget result = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo result = budgets.getPackageBudget(STATE_FOREGROUND);
         assertThat(result).isEqualTo(autoFgBudget);
 
         // Request BACKGROUND: should get noFeatureBgBudget.
@@ -299,8 +301,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testAppAndProcessBudgetsCombo() {
-        MemoryBudget appBudget = new MemoryBudget(100, STATE_FOREGROUND);
-        MemoryBudget procBudget = new MemoryBudget(200, STATE_FOREGROUND);
+        MemoryBudgetInfo appBudget = new MemoryBudgetInfo(100, STATE_FOREGROUND);
+        MemoryBudgetInfo procBudget = new MemoryBudgetInfo(200, STATE_FOREGROUND);
 
         ApplicationInfo appInfo = createApplicationInfo(appBudget);
         ProcessInfo procInfo = createProcessInfo(procBudget);
@@ -309,8 +311,8 @@ public class ManifestMemoryBudgetsTest {
 
         initFeatures();
 
-        MemoryBudget appResult = budgets.getPackageBudget(STATE_FOREGROUND);
-        MemoryBudget procResult = budgets.getProcessBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo appResult = budgets.getPackageBudget(STATE_FOREGROUND);
+        MemoryBudgetInfo procResult = budgets.getProcessBudget(STATE_FOREGROUND);
 
         assertThat(appResult).isEqualTo(appBudget);
         assertThat(procResult).isEqualTo(procBudget);

@@ -37,6 +37,7 @@ import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -57,174 +58,160 @@ class DeviceEntryBackgroundViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun lockscreenToDozingTransitionChangesBackgroundViewAlphaToZero() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            val alpha by collectLastValue(underTest.alpha)
+    fun lockscreenToDozingTransitionChangesBackgroundViewAlphaToZero() = testScope.runTest {
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        val alpha by collectLastValue(underTest.alpha)
 
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(dozingToLockscreen(0f, STARTED), dozingToLockscreen(0.1f)),
-                testScope,
-            )
-            runCurrent()
-            assertThat(alpha).isEqualTo(1.0f)
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(dozingToLockscreen(0f, STARTED), dozingToLockscreen(0.1f)),
+            testScope,
+        )
+        runCurrent()
+        assertThat(alpha).isEqualTo(1.0f)
 
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(lockscreenToDozing(0f, STARTED)),
-                testScope,
-            )
-            runCurrent()
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(lockscreenToDozing(0f, STARTED)),
+            testScope,
+        )
+        runCurrent()
 
-            assertThat(alpha).isEqualTo(1.0f)
+        assertThat(alpha).isEqualTo(1.0f)
 
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(lockscreenToDozing(1f, FINISHED)),
-                testScope,
-            )
-            runCurrent()
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(lockscreenToDozing(1f, FINISHED)),
+            testScope,
+        )
+        runCurrent()
 
-            assertThat(alpha).isEqualTo(0f)
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
-    fun colorIsCorrect() =
-        testScope.runTest {
-            val color by collectLastValue(underTest.color)
-
-            assertThat(color).isEqualTo(0)
-        }
+        assertThat(alpha).isEqualTo(0f)
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
-    fun useBackground_colorIsCorrect() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
+    fun colorIsCorrect() = testScope.runTest {
+        val color by collectLastValue(underTest.color)
 
-            val expected =
-                getColorAttrDefaultColor(mContext, com.android.internal.R.attr.colorSurface)
-            val color by collectLastValue(underTest.color)
+        assertThat(color).isEqualTo(0)
+    }
 
-            assertThat(color).isEqualTo(expected)
-        }
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
+    fun useBackground_colorIsCorrect() = testScope.runTest {
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+
+        val expected = getColorAttrDefaultColor(mContext, com.android.internal.R.attr.colorSurface)
+        val color by collectLastValue(underTest.color)
+
+        assertThat(color).isEqualTo(expected)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
-    fun useBackgroundAndBlurIsSupported_colorIsCorrect() =
-        testScope.runTest {
-            assumeTrue(isLockscreenBlurEnabled())
+    fun useBackgroundAndBlurIsSupported_colorIsCorrect() = testScope.runTest {
+        assumeTrue(isLockscreenBlurEnabled())
 
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
-            val expected = SurfaceEffectColors.surfaceEffect1(mContext)
-            val color by collectLastValue(underTest.color)
+        val expected = SurfaceEffectColors.surfaceEffect1(mContext)
+        val color by collectLastValue(underTest.color)
 
-            assertThat(color).isEqualTo(expected)
-        }
+        assertThat(color).isEqualTo(expected)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
-    fun useBackgroundAndBlurIsNotSupported_colorIsCorrect() =
-        testScope.runTest {
-            assumeTrue(isLockscreenBlurEnabled())
+    fun useBackgroundAndBlurIsNotSupported_colorIsCorrect() = testScope.runTest {
+        assumeTrue(isLockscreenBlurEnabled())
 
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
 
-            val expected =
-                getColorAttrDefaultColor(mContext, com.android.internal.R.attr.colorSurface)
-            val color by collectLastValue(underTest.color)
+        val expected = getColorAttrDefaultColor(mContext, com.android.internal.R.attr.colorSurface)
+        val color by collectLastValue(underTest.color)
 
-            assertThat(color).isEqualTo(expected)
-        }
+        assertThat(color).isEqualTo(expected)
+    }
 
     @Test
     @EnableSceneContainer
-    fun alpha_emitsWhenToLockscreenEndStateTransitionFinishes() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            val alpha by collectLastValue(underTest.alpha)
+    fun alpha_emitsWhenToLockscreenEndStateTransitionFinishes() = testScope.runTest {
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        val alpha by collectLastValue(underTest.alpha)
 
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.UNDEFINED,
-                to = KeyguardState.LOCKSCREEN,
-                testScope,
-            )
-            runCurrent()
-            assertThat(alpha).isEqualTo(1.0f)
-        }
-
-    @Test
-    @EnableSceneContainer
-    fun alpha_emitsWhenToAodEndStateTransitionFinishes() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            val alpha by collectLastValue(underTest.alpha)
-
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.UNDEFINED,
-                to = KeyguardState.AOD,
-                testScope,
-            )
-            runCurrent()
-            assertThat(alpha).isEqualTo(0f)
-        }
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.UNDEFINED,
+            to = KeyguardState.LOCKSCREEN,
+            testScope,
+        )
+        runCurrent()
+        assertThat(alpha).isEqualTo(1.0f)
+    }
 
     @Test
     @EnableSceneContainer
-    fun alpha_emitsWhenToDozingEndStateTransitionFinishes() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            val alpha by collectLastValue(underTest.alpha)
+    fun alpha_emitsWhenToAodEndStateTransitionFinishes() = testScope.runTest {
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        val alpha by collectLastValue(underTest.alpha)
 
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.UNDEFINED,
-                to = KeyguardState.DOZING,
-                testScope,
-            )
-            runCurrent()
-            assertThat(alpha).isEqualTo(0f)
-        }
-
-    @Test
-    @EnableSceneContainer
-    fun alpha_emitsOneWhenOnCommunalScene() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            kosmos.sceneInteractor.changeScene(toScene = Scenes.Communal, loggingReason = "test")
-            runCurrent()
-
-            val alpha by collectLastValue(underTest.alpha)
-            assertThat(alpha).isEqualTo(1.0f)
-        }
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.UNDEFINED,
+            to = KeyguardState.AOD,
+            testScope,
+        )
+        runCurrent()
+        assertThat(alpha).isEqualTo(0f)
+    }
 
     @Test
     @EnableSceneContainer
-    fun alpha_emitsOneWhenOnShadeScene() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            kosmos.sceneInteractor.changeScene(toScene = Scenes.Shade, loggingReason = "test")
-            runCurrent()
+    fun alpha_emitsWhenToDozingEndStateTransitionFinishes() = testScope.runTest {
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        val alpha by collectLastValue(underTest.alpha)
 
-            val alpha by collectLastValue(underTest.alpha)
-            assertThat(alpha).isEqualTo(1.0f)
-        }
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.UNDEFINED,
+            to = KeyguardState.DOZING,
+            testScope,
+        )
+        runCurrent()
+        assertThat(alpha).isEqualTo(0f)
+    }
 
     @Test
     @EnableSceneContainer
-    fun alpha_emitsOneWhenOnQuickSettingsScene() =
-        testScope.runTest {
-            kosmos.fingerprintPropertyRepository.supportsUdfps()
-            kosmos.sceneInteractor.changeScene(
-                toScene = Scenes.QuickSettings,
-                loggingReason = "test",
-            )
-            runCurrent()
+    fun alpha_emitsOneWhenOnCommunalScene() = testScope.runTest {
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        kosmos.sceneInteractor.changeScene(toScene = Scenes.Communal, loggingReason = "test")
+        runCurrent()
 
-            val alpha by collectLastValue(underTest.alpha)
-            assertThat(alpha).isEqualTo(1.0f)
-        }
+        val alpha by collectLastValue(underTest.alpha)
+        assertThat(alpha).isEqualTo(1.0f)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun alpha_emitsOneWhenOnShadeScene() = testScope.runTest {
+        kosmos.enableSingleShade()
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        kosmos.sceneInteractor.changeScene(toScene = Scenes.Shade, loggingReason = "test")
+        runCurrent()
+
+        val alpha by collectLastValue(underTest.alpha)
+        assertThat(alpha).isEqualTo(1.0f)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun alpha_emitsOneWhenOnQuickSettingsScene() = testScope.runTest {
+        kosmos.enableSingleShade()
+        kosmos.fingerprintPropertyRepository.supportsUdfps()
+        kosmos.sceneInteractor.changeScene(toScene = Scenes.QuickSettings, loggingReason = "test")
+        runCurrent()
+
+        val alpha by collectLastValue(underTest.alpha)
+        assertThat(alpha).isEqualTo(1.0f)
+    }
 
     private fun lockscreenToDozing(value: Float, state: TransitionState = RUNNING): TransitionStep {
         return TransitionStep(

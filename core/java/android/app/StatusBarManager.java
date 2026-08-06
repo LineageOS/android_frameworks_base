@@ -1901,8 +1901,9 @@ public class StatusBarManager {
      * <p>The default state icon and action should be set in the Manifest, using
      * {@link #ACTION_AGENT_TASK_MAIN}.
      *
-     * <p>A {@code null} request will reset the state to the default, defined using
-     * {@link #ACTION_AGENT_TASK_MAIN}.
+     * <p>A {@code null} request will reset the state to the default, as defined using
+     * {@link #ACTION_AGENT_TASK_MAIN}. This will immediately cancel current and pending state icon
+     * animations (see {@link AgentTaskState}) and events (see {@link AgentTaskEvent}).
      *
      * <p>This operation can only be performed for the current user. Trying to set an update for
      * a user that is not the current user will not succeed.

@@ -401,6 +401,21 @@ constructor(
                     )
                 }
             val durationDesc = formatTimeContentDescription(duration)
+            val contentDescription =
+                if (artist.isNullOrBlank()) {
+                    applicationContext.getString(
+                        R.string.controls_media_playing_item_description_no_artist,
+                        song,
+                        app,
+                    )
+                } else {
+                    applicationContext.getString(
+                        R.string.controls_media_playing_item_description,
+                        song,
+                        artist,
+                        app,
+                    )
+                }
             MediaDataModel(
                 instanceId = instanceId,
                 appUid = appUid,
@@ -410,6 +425,7 @@ constructor(
                 background = background,
                 title = song.toString(),
                 subtitle = artist?.toString() ?: null,
+                contentDescription = contentDescription,
                 colorScheme = getScheme(artwork, packageName, userId),
                 notificationActions = actions,
                 notificationActionsCompressed = actionsToShowInCompact,

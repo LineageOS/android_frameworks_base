@@ -280,7 +280,7 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "consolidate_size_config_changes"
-    description: "Feature flag to consolidate size-related config changes to avoid activity relaunch."
-    bug: "527717849"
+    name: "shell_controlled_launch_params"
+    description: "Enables the Shell-controlled launch parameter controller (LaunchParamsControllerV2), allowing Shell to supply ordered rules to Core for evaluation, replacing the legacy modifier chain."
+    bug: "424359358"
 }

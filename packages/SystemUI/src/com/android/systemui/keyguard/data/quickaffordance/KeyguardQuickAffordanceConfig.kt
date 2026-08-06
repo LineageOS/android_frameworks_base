@@ -74,7 +74,10 @@ interface KeyguardQuickAffordanceConfig {
 
         /** The picker shows the item for selecting this affordance as it normally would. */
         data class Default(
-            /** Optional [Intent] to use to start an activity to configure this affordance. */
+            /**
+             * Optional [Intent] to use to start an activity to configure this affordance. If this
+             * is supplied, this quick affordance is no longer "selectable"
+             */
             val configureIntent: Intent? = null,
             /**
              * Optional title for deletion confirmation dialog. All deletion fields must be null or

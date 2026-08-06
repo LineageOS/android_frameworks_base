@@ -46,7 +46,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.pm.UserInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -132,6 +131,7 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.display.data.repository.DisplayWindowPropertiesRepository;
 import com.android.systemui.display.shared.model.DisplayWindowProperties;
+import com.android.systemui.feedback.FeedbackLauncher;
 import com.android.systemui.globalactions.domain.interactor.GlobalActionsInteractor;
 import com.android.systemui.globalactions.shared.model.GlobalActionType;
 import com.android.systemui.globalactions.shared.model.GlobalActionsEvent;
@@ -166,6 +166,7 @@ import dagger.assisted.Assisted;
 import dagger.assisted.AssistedFactory;
 import dagger.assisted.AssistedInject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -267,6 +268,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     @NonNull
     private final PowerManager mPowerManager;
     @NonNull
+    private final FeedbackLauncher mFeedbackLauncher;
+    @NonNull
     private final BroadcastSender mBroadcastSender;
     @NonNull
     private final ActionsDialogLiteDelegate.Factory mDelegateFactory;
@@ -352,22 +355,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         mBackgroundExecutor.execute(
                 () -> {
-                    final List<ResolveInfo> receivers =
-                            mPackageManager.queryBroadcastReceiversAsUser(
-                                    FEEDBACK_INTENT,
-                                    PackageManager.MATCH_DIRECT_BOOT_AWARE
-                                            | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
-                                    mUserTracker.getUserId());
-                    Log.d(TAG, "send feedback receivers: " + receivers);
-
-                    final ComponentName firstReceiver;
-                    if (receivers.isEmpty()) {
-                        firstReceiver = null;
-                    } else {
-                        final ResolveInfo ri = receivers.get(0);
-                        firstReceiver = new ComponentName(ri.activityInfo.packageName,
-                                ri.activityInfo.name);
-                    }
+                    final ComponentName firstReceiver =
+                            mFeedbackLauncher.getFeedbackReceiverComponent();
 
                     if (Objects.equals(mFirstFeedbackReceiver, firstReceiver)) {
                         return;
@@ -419,6 +408,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             @NonNull GlobalActionsInteractor interactor,
             @NonNull Lazy<DisplayWindowPropertiesRepository> displayWindowPropertiesRepository,
             @NonNull PowerManager powerManager,
+            @NonNull FeedbackLauncher feedbackLauncher,
             @NonNull BroadcastSender broadcastSender,
             @ShadeDisplayAware @NonNull EmergencyAffordanceManager emergencyAffordanceManager,
             @ShadeDisplayAware @NonNull ScreenshotHelper screenshotHelper,
@@ -455,6 +445,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mInteractor = interactor;
         mDisplayWindowPropertiesRepositoryLazy = displayWindowPropertiesRepository;
         mPowerManager = powerManager;
+        mFeedbackLauncher = feedbackLauncher;
         mPackageManager = packageManager;
         mDelegateFactory = delegateFactory;
         mShowBlur = isVolumeAndPowerBlurEnabled() && resources.getBoolean(
@@ -544,6 +535,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mRingerModeTracker.getRingerMode().removeObservers(this);
         }
         mHandler.removeCallbacksAndMessages(null);
+        if (Flags.globalActionsFeedbackActivityScreenshot()) {
+            mBackgroundExecutor.execute(
+                    () -> FeedbackLauncher.cleanupStaleScreenshots(
+                            new File(mContext.getCacheDir(),
+                                    FeedbackLauncher.FEEDBACK_SCREENSHOTS_DIR)));
+        }
     }
 
     /**
@@ -1286,11 +1283,21 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Override
         public void onPress() {
             mUiEventLogger.log(GlobalActionsEvent.GA_FEEDBACK_PRESS);
-            final Intent intent =
-                    new Intent(FEEDBACK_INTENT)
-                            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-                            .setComponent(mReceiver);
-            mBroadcastSender.sendBroadcastAsUser(intent, mUserTracker.getUserHandle());
+
+            if (Flags.globalActionsFeedbackActivityScreenshot()) {
+                // Delay screenshot capture until the power menu dismissal animation finishes
+                // (mDialogPressDelay), then dispatch background screenshot processing to
+                // mBackgroundExecutor so it does not block the SystemUI main thread.
+                mHandler.postDelayed(
+                        () -> mFeedbackLauncher.launchFeedback(mReceiver),
+                        mDialogPressDelay);
+            } else {
+                final Intent intent =
+                        new Intent(FEEDBACK_INTENT)
+                                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                                .setComponent(mReceiver);
+                mBroadcastSender.sendBroadcastAsUser(intent, mUserTracker.getUserHandle());
+            }
         }
 
         @Override

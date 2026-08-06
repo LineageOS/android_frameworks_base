@@ -70,6 +70,11 @@ public final class ProcessListTest {
     private static final String TEST_PACKAGE = "com.victim";
     private static final int TEST_UID = 10080;
     private static final int TEST_PID = 12345;
+    private static final String PROCESS_NAME_CLIENT = "client";
+    private static final String PROCESS_NAME_CLIENT1 = "client1";
+    private static final String PROCESS_NAME_CLIENT2 = "client2";
+    private static final String PROCESS_NAME_SERVICE = "service";
+    private static int sNextPid = 20000;
     private MockitoSession mMockingSession;
     private HandlerThread mHandlerThread;
     private ActivityManagerService mAms;
@@ -229,6 +234,153 @@ public final class ProcessListTest {
         appInfo.packageName = TEST_PACKAGE;
         appInfo.uid = TEST_UID;
         setField(app, "info", appInfo);
+
+        return app;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_LRU_POSITION_WITH_SINGLE_ACTIVITY)
+    public void updateLruProcess_singleActivity_flagEnabled() {
+        final ProcessRecord clientApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_CLIENT,
+                        /* hasActivity= */ true, /* hasClientActivities= */ false);
+        final ProcessRecord serviceApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_SERVICE,
+                        /* hasActivity= */ false, /* hasClientActivities= */ true);
+
+        mProcessList.updateLruProcessLocked(clientApp, true, /* client= */ null);
+        mProcessList.updateLruProcessLocked(serviceApp, true, /* client= */ null);
+
+        final ArrayList<ProcessRecord> lruList = mProcessList.getLruProcessesLOSP();
+        // serviceApp should be below clientApp
+        assertThat(lruList).containsExactly(serviceApp, clientApp).inOrder();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_LRU_POSITION_WITH_SINGLE_ACTIVITY)
+    public void updateLruProcess_singleActivity_flagDisabled() {
+        final ProcessRecord clientApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_CLIENT,
+                        /* hasActivity= */ true, /* hasClientActivities= */ false);
+        final ProcessRecord serviceApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_SERVICE,
+                        /* hasActivity= */ false, /* hasClientActivities= */ true);
+
+        mProcessList.updateLruProcessLocked(clientApp, true, /* client= */ null);
+        mProcessList.updateLruProcessLocked(serviceApp, true, /* client= */ null);
+
+        final ArrayList<ProcessRecord> lruList = mProcessList.getLruProcessesLOSP();
+        // serviceApp should be above clientApp (very top)
+        assertThat(lruList).containsExactly(clientApp, serviceApp).inOrder();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_LRU_POSITION_WITH_SINGLE_ACTIVITY)
+    public void updateLruProcess_noActivity_flagEnabled() {
+        final ProcessRecord serviceApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_SERVICE,
+                        /* hasActivity= */ false, /* hasClientActivities= */ true);
+
+        mProcessList.updateLruProcessLocked(serviceApp, true, /* client= */ null);
+
+        final ArrayList<ProcessRecord> lruList = mProcessList.getLruProcessesLOSP();
+        assertThat(lruList).containsExactly(serviceApp);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_LRU_POSITION_WITH_SINGLE_ACTIVITY)
+    public void updateLruProcess_noActivity_flagDisabled() {
+        final ProcessRecord serviceApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_SERVICE,
+                        /* hasActivity= */ false, /* hasClientActivities= */ true);
+
+        mProcessList.updateLruProcessLocked(serviceApp, true, /* client= */ null);
+
+        final ArrayList<ProcessRecord> lruList = mProcessList.getLruProcessesLOSP();
+        assertThat(lruList).containsExactly(serviceApp);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_LRU_POSITION_WITH_SINGLE_ACTIVITY)
+    public void updateLruProcess_multipleActivities_flagEnabled() {
+        final ProcessRecord clientApp1 =
+                createMockProcessRecordForLru(TEST_UID + 1, PROCESS_NAME_CLIENT1,
+                        /* hasActivity= */ true, /* hasClientActivities= */ false);
+        final ProcessRecord clientApp2 =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_CLIENT2,
+                        /* hasActivity= */ true, /* hasClientActivities= */ false);
+        final ProcessRecord serviceApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_SERVICE,
+                        /* hasActivity= */ false, /* hasClientActivities= */ true);
+
+        mProcessList.updateLruProcessLocked(clientApp1, true, /* client= */ null);
+        mProcessList.updateLruProcessLocked(clientApp2, true, /* client= */ null);
+        mProcessList.updateLruProcessLocked(serviceApp, true, /* client= */ null);
+
+        final ArrayList<ProcessRecord> lruList = mProcessList.getLruProcessesLOSP();
+        // serviceApp should be below clientApp2 (but above clientApp1 because clientApp2 is more
+        // recent)
+        assertThat(lruList).containsExactly(clientApp1, serviceApp, clientApp2).inOrder();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_LRU_POSITION_WITH_SINGLE_ACTIVITY)
+    public void updateLruProcess_multipleActivities_flagDisabled() {
+        final ProcessRecord clientApp1 =
+                createMockProcessRecordForLru(TEST_UID + 1, PROCESS_NAME_CLIENT1,
+                        /* hasActivity= */ true, /* hasClientActivities= */ false);
+        final ProcessRecord clientApp2 =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_CLIENT2,
+                        /* hasActivity= */ true, /* hasClientActivities= */ false);
+        final ProcessRecord serviceApp =
+                createMockProcessRecordForLru(TEST_UID, PROCESS_NAME_SERVICE,
+                        /* hasActivity= */ false, /* hasClientActivities= */ true);
+
+        mProcessList.updateLruProcessLocked(clientApp1, true, /* client= */ null);
+        mProcessList.updateLruProcessLocked(clientApp2, true, /* client= */ null);
+        mProcessList.updateLruProcessLocked(serviceApp, true, /* client= */ null);
+
+        final ArrayList<ProcessRecord> lruList = mProcessList.getLruProcessesLOSP();
+        // serviceApp should be below clientApp2 (but above clientApp1 because clientApp2 is more
+        // recent)
+        assertThat(lruList).containsExactly(clientApp1, serviceApp, clientApp2).inOrder();
+    }
+
+    /**
+     * Helper to create a mocked {@link ProcessRecord} configured with service and provider
+     * states needed for verifying LRU updates.
+     *
+     * @param uid The process UID.
+     * @param processName The name of the process.
+     * @param hasActivity Whether the process itself has activities or recent tasks.
+     * @param hasClientActivities Whether this process has clients with active activities.
+     * @return A mocked {@link ProcessRecord} instance.
+     */
+    private ProcessRecord createMockProcessRecordForLru(int uid, String processName,
+            boolean hasActivity, boolean hasClientActivities) {
+        final ProcessRecord app = mock(ProcessRecord.class);
+        doReturn(sNextPid++).when(app).getPid(); // Unique PID
+        doReturn(false).when(app).isPendingStart();
+        doReturn(hasActivity).when(app).hasActivitiesOrRecentTasks();
+        setField(app, "processName", processName);
+
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = TEST_PACKAGE;
+        appInfo.uid = uid;
+        setField(app, "info", appInfo);
+
+        final ProcessServiceRecord psr = mock(ProcessServiceRecord.class);
+        doReturn(hasClientActivities).when(psr).hasClientActivities();
+        doReturn(false).when(psr).isTreatLikeActivity();
+        doReturn(0).when(psr).numberOfConnections();
+        doReturn(0).when(psr).getConnectionGroup();
+        doReturn(0).when(psr).getConnectionImportance();
+        setField(app, "mServices", psr);
+
+        final ProcessProviderRecord ppr = mock(ProcessProviderRecord.class);
+        doReturn(0).when(ppr).numberOfProviderConnections();
+        doReturn(ppr).when(app).getProviders();
+        setField(app, "mProviders", ppr);
 
         return app;
     }

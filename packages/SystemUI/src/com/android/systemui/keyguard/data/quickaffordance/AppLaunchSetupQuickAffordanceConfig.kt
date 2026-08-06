@@ -52,21 +52,11 @@ constructor(
         val maxShortcuts = AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS
         val remaining = maxShortcuts - configuredCount
         return if (remaining > 0) {
-            KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
-                enablementTitle =
-                    context.getString(R.string.app_launch_quick_affordance_setup_enablement_title),
-                enablementExplanation =
-                    context.getString(
-                        R.string.app_launch_quick_affordance_setup_enablement_explanation,
-                        maxShortcuts,
-                        remaining,
-                    ),
-                enablementActionText =
-                    context.getString(R.string.app_launch_quick_affordance_setup_enablement_action),
-                enablementActionIntent =
+            KeyguardQuickAffordanceConfig.PickerScreenState.Default(
+                configureIntent =
                     Intent(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER).apply {
-                        `package` = "com.android.systemui"
-                    },
+                        `package` = SYSTEM_UI_PACKAGE_NAME
+                    }
             )
         } else {
             KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
@@ -85,5 +75,9 @@ constructor(
         expandable: Expandable?
     ): KeyguardQuickAffordanceConfig.OnTriggeredResult {
         return KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(true)
+    }
+
+    companion object {
+        private const val SYSTEM_UI_PACKAGE_NAME = "com.android.systemui"
     }
 }

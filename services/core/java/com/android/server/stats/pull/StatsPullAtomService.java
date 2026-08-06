@@ -5581,7 +5581,8 @@ public class StatsPullAtomService extends SystemService {
                     snapshot.memorySwapInKiloBytes,
                     procStateProto,
                     snapshot.memoryHighCount,
-                    managedProcess.totalProcessDurationMs
+                    managedProcess.totalProcessDurationMs,
+                    managedProcess.currentTimeInStateMs
             ));
         }
         return StatsManager.PULL_SUCCESS;

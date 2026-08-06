@@ -19,7 +19,7 @@ package com.android.internal.pm.pkg.component;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 
@@ -62,7 +62,7 @@ public interface ParsedProcess {
      * Returns the memory budgets for the processn.
      */
     @NonNull
-    List<MemoryBudget> getMemoryBudgets();
+    List<MemoryBudgetInfo> getMemoryBudgets();
 
     boolean isSingleUser();
 }

@@ -29,10 +29,11 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.icons.IconProvider
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.TestRunningTaskInfoBuilder
-import com.android.wm.shell.bubbles.BubbleController
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.shared.split.SplitLaunchRequest
 import com.android.wm.shell.windowdecor.WindowDecorViewModel
+import java.util.Optional
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
@@ -46,7 +47,6 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.stub
-import java.util.Optional
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -59,7 +59,7 @@ class SplitLaunchRequestExecutorTest {
     @Mock lateinit var syncQueue: SyncTransactionQueue
     @Mock lateinit var iconProvider: IconProvider
     @Mock lateinit var windowDecorViewModel: WindowDecorViewModel
-    @Mock lateinit var bubbleController: BubbleController
+    @Mock lateinit var bubbleHelper: BubbleHelper
     @Mock lateinit var context: Context
     @Mock lateinit var surfaceControl: SurfaceControl
 
@@ -76,16 +76,15 @@ class SplitLaunchRequestExecutorTest {
     fun testExecute_simpleBranch_callsCorrectWctMethods() {
         val shortcut = mock(ShortcutInfo::class.java)
         val taskId = 123
-        val request = SplitLaunchRequest.Builder(0)
-            .addLeafByShortcut(0.5f, shortcut)
-            .addLeafByTaskId(0.5f, taskId)
-            .build()
+        val request =
+            SplitLaunchRequest.Builder(0)
+                .addLeafByShortcut(0.5f, shortcut)
+                .addLeafByTaskId(0.5f, taskId)
+                .build()
 
         val stage1 = createMockStageTaskListener()
         val stage2 = createMockStageTaskListener()
-        stageOrderOperator.stub {
-            on { allStages }.thenReturn(mutableListOf(stage1, stage2))
-        }
+        stageOrderOperator.stub { on { allStages }.thenReturn(mutableListOf(stage1, stage2)) }
 
         executor.execute(request, wct)
 
@@ -105,37 +104,32 @@ class SplitLaunchRequestExecutorTest {
 
     @Test
     fun testExecute_tooManyChildren_throwsException() {
-        val request = SplitLaunchRequest.Builder(0)
-            .addLeafByShortcut(0.5f, mock(ShortcutInfo::class.java))
-            .addLeafByTaskId(0.5f, 123)
-            .build()
+        val request =
+            SplitLaunchRequest.Builder(0)
+                .addLeafByShortcut(0.5f, mock(ShortcutInfo::class.java))
+                .addLeafByTaskId(0.5f, 123)
+                .build()
 
         val mockListener = createMockStageTaskListener()
-        stageOrderOperator.stub {
-            on { allStages }.thenReturn(mutableListOf(mockListener))
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            executor.execute(request, wct)
-        }
+        stageOrderOperator.stub { on { allStages }.thenReturn(mutableListOf(mockListener)) }
+        assertThrows(IllegalArgumentException::class.java) { executor.execute(request, wct) }
     }
 
     @Test
     fun testExecute_withNonNullWct_usesProvidedWct() {
         val shortcut = mock(ShortcutInfo::class.java)
         val taskId = 123
-        val request = SplitLaunchRequest.Builder(0)
-            .addLeafByShortcut(0.5f, shortcut)
-            .addLeafByTaskId(0.5f, taskId)
-            .build()
+        val request =
+            SplitLaunchRequest.Builder(0)
+                .addLeafByShortcut(0.5f, shortcut)
+                .addLeafByTaskId(0.5f, taskId)
+                .build()
 
         val stage1 = createMockStageTaskListener()
         val stage2 = createMockStageTaskListener()
-        stageOrderOperator.stub {
-            on { allStages }.thenReturn(mutableListOf(stage1, stage2))
-        }
+        stageOrderOperator.stub { on { allStages }.thenReturn(mutableListOf(stage1, stage2)) }
 
         val newWct = executor.execute(request, null /*wct*/)
-        
         assertNotNull(newWct)
         assertEquals(2, newWct.hierarchyOps.size)
         assertEquals(HIERARCHY_OP_TYPE_START_SHORTCUT, newWct.hierarchyOps[0].type)
@@ -143,17 +137,18 @@ class SplitLaunchRequestExecutorTest {
     }
 
     private fun createMockStageTaskListener(): StageTaskListener {
-        val listener = StageTaskListener(
-            context,
-            taskOrganizer,
-            Display.DEFAULT_DISPLAY,
-            callbacks,
-            syncQueue,
-            iconProvider,
-            Optional.of(windowDecorViewModel),
-            SplitScreen.STAGE_TYPE_UNDEFINED,
-            Optional.of(bubbleController)
-        )
+        val listener =
+            StageTaskListener(
+                context,
+                taskOrganizer,
+                Display.DEFAULT_DISPLAY,
+                callbacks,
+                syncQueue,
+                iconProvider,
+                Optional.of(windowDecorViewModel),
+                SplitScreen.STAGE_TYPE_UNDEFINED,
+                Optional.of(bubbleHelper),
+            )
 
         val rootTaskInfo = TestRunningTaskInfoBuilder().build()
         listener.onTaskAppeared(rootTaskInfo, surfaceControl)

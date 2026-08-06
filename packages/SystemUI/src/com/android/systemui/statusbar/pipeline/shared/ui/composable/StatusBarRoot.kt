@@ -1022,6 +1022,7 @@ fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
                         // Check if we started a vertical swipe. These are forwarded to the shade.
                         if (absDeltaY > touchSlop && absDeltaY > absDeltaX) {
                             isIntercepting = true
+                            TouchLogger.logCachedGestureAccepted()
 
                             // The initial down was consumed, but we are now intercepting a drag.
                             // Re-trigger the down callback to ensure the expansion intent is set.
@@ -1038,6 +1039,7 @@ fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
                             // If horizontal side swipe exceeds touch slop first, abort interception
                             // and release cached events.
                             isAborted = true
+                            TouchLogger.logCachedGestureCancelled()
                             cachedEvents.forEach { it.recycle() }
                             cachedEvents.clear()
                         } else {

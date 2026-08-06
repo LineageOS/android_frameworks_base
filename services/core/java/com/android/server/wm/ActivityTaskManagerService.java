@@ -432,6 +432,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     @SystemServerLock(LockGuard.INDEX_WINDOW)
     final Object mGlobalLockWithoutBoost = mGlobalLock;
     ActivityTaskSupervisor mTaskSupervisor;
+    private LaunchParamsControllerV2 mLaunchParamsControllerV2;
     ActivityClientController mActivityClientController;
     WindowContainerVisibilityHelper mVisibilityHelper;
     RootWindowContainer mRootWindowContainer;
@@ -1048,6 +1049,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         mPendingIntentController = intentController;
         mActivityStateUpdater = processStateController.createActivityStateAsyncUpdater(looper);
         mTaskSupervisor = createTaskSupervisor();
+        if (com.android.window.flags.Flags.shellControlledLaunchParams()) {
+            mLaunchParamsControllerV2 = new LaunchParamsControllerV2(this);
+        }
         mDisplayLaunchPermissionChecker = new DisplayLaunchPermissionChecker(this);
         mActivityClientController = new ActivityClientController(this);
         mVisibilityHelper = new WindowContainerVisibilityHelperImpl(this);
@@ -1389,7 +1393,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         PendingIntentRecord pir = (PendingIntentRecord) target;
 
         if (fillInIntent != null) {
-            mAmInternal.addCreatorToken(fillInIntent, pir.getPackageName());
+            mAmInternal.addCreatorToken(fillInIntent, pir.getPackageName(), true);
         }
 
         synchronized (mGlobalLock) {
@@ -7609,7 +7613,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     return;
                 }
                 final ResolveInfo ri = mContext.getPackageManager()
-                        .resolveActivity(new Intent(Intent.ACTION_FACTORY_TEST), STOCK_PM_FLAGS);
+                        .resolveActivity(new Intent(Intent.ACTION_FACTORY_TEST),
+                                PackageManager.ResolveInfoFlags.of(STOCK_PM_FLAGS));
                 final CharSequence errorMsg;
                 if (ri != null) {
                     final ActivityInfo ai = ri.activityInfo;
@@ -8655,5 +8660,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             sIsPip2ExperimentEnabled = Flags.enablePip2() && (!isTv || Flags.enablePip2OnTv());
         }
         return sIsPip2ExperimentEnabled;
+    }
+
+    LaunchParamsControllerV2 getLaunchParamsControllerV2() {
+        return mLaunchParamsControllerV2;
     }
 }

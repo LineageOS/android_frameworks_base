@@ -41,6 +41,7 @@
 #include <media/DataSource.h>
 #include <media/stagefright/InterfaceUtils.h>
 #include <media/stagefright/MediaErrors.h>
+#include <media/stagefright/MediaMetricsAParcel.h>
 #include <media/stagefright/MetaData.h>
 #include <media/stagefright/NuMediaExtractor.h>
 #include <nativehelper/ScopedLocalRef.h>
@@ -928,9 +929,12 @@ android_media_MediaExtractor_native_getMetrics(JNIEnv * env, jobject thiz)
 
     // build and return the Bundle
     std::unique_ptr<mediametrics::Item> item(mediametrics::Item::create());
-    item->readFromParcel(reply);
+    status_t status = MediaMetricsFromParcel(item.get(), &reply);
+    if (status != OK) {
+        ALOGW("couldn't convert parcel");
+        return (jobject) NULL;
+    }
     jobject mybundle = MediaMetricsJNI::writeMetricsToBundle(env, item.get(), NULL);
-
     return mybundle;
 }
 

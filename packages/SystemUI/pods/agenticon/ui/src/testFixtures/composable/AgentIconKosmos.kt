@@ -20,7 +20,7 @@ import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 
-val Kosmos.agentIconComposer by Kosmos.Fixture {
+val Kosmos.agentIconComposer: AgentIcon by Kosmos.Fixture {
     AgentIconImpl(
         imageLoader = imageLoader,
         uiBackgroundCoroutineContext = backgroundCoroutineContext,

@@ -21,7 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ProcessInfo;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -40,7 +40,8 @@ import java.util.List;
 public final class ManifestMemoryBudgets {
 
     // The feature, if any, that is active on this device.
-    private static volatile @MemoryBudget.Feature int sFeature = MemoryBudget.FEATURE_UNSPECIFIED;
+    private static volatile @MemoryBudgetInfo.Feature int sFeature =
+            MemoryBudgetInfo.FEATURE_UNSPECIFIED;
 
     // Determine the feature that is active on this device.  It may be that none of the supported
     // features are active.  This is not a problem.  Note that this can be called multiple times,
@@ -49,36 +50,36 @@ public final class ManifestMemoryBudgets {
     static void initialize(Context context) {
         PackageManager pm = context.getPackageManager();
         if (pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
-            sFeature = MemoryBudget.FEATURE_AUTOMOTIVE;
+            sFeature = MemoryBudgetInfo.FEATURE_AUTOMOTIVE;
         } else if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
-            sFeature = MemoryBudget.FEATURE_LEANBACK;
+            sFeature = MemoryBudgetInfo.FEATURE_LEANBACK;
         } else if (pm.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
-            sFeature = MemoryBudget.FEATURE_WATCH;
+            sFeature = MemoryBudgetInfo.FEATURE_WATCH;
         } else {
-            sFeature = MemoryBudget.FEATURE_UNSPECIFIED;
+            sFeature = MemoryBudgetInfo.FEATURE_UNSPECIFIED;
         }
     }
 
     // Allow a test to force the local feature to the desired value.
     @VisibleForTesting
-    static void initialize(@MemoryBudget.Feature int feature) {
+    static void initialize(@MemoryBudgetInfo.Feature int feature) {
         sFeature = feature;
     }
 
     // The list of application budgets from the manifest.
     @NonNull
-    private final List<MemoryBudget> mAppBudgets;
+    private final List<MemoryBudgetInfo> mAppBudgets;
 
     // The list of process budgets from the manifest.
     @NonNull
-    private final List<MemoryBudget> mProcBudgets;
+    private final List<MemoryBudgetInfo> mProcBudgets;
 
     /**
      * Directly initialize the memory budget information.
      */
     @VisibleForTesting
-    public ManifestMemoryBudgets(@Nullable List<MemoryBudget> pkg,
-            @Nullable List<MemoryBudget> proc) {
+    public ManifestMemoryBudgets(@Nullable List<MemoryBudgetInfo> pkg,
+            @Nullable List<MemoryBudgetInfo> proc) {
         mAppBudgets = (pkg != null) ? pkg : Collections.emptyList();
         mProcBudgets = (proc != null) ? proc : Collections.emptyList();
     }
@@ -91,20 +92,20 @@ public final class ManifestMemoryBudgets {
     }
 
     /**
-     * Returns the package-level MemoryBudget for the given state.  Currently, this is the last
+     * Returns the package-level MemoryBudgetInfo for the given state.  Currently, this is the last
      * matching budget that was found.
      */
     @Nullable
-    MemoryBudget getPackageBudget(@MemoryBudget.State int state) {
+    MemoryBudgetInfo getPackageBudget(@MemoryBudgetInfo.State int state) {
         return getLastApplicableBudget(mAppBudgets, state);
     }
 
     /**
-     * Returns the process-level MemoryBudget for the given state.  Currently, this is the last
+     * Returns the process-level MemoryBudgetInfo for the given state.  Currently, this is the last
      * matching budget that was found.
      */
     @Nullable
-    MemoryBudget getProcessBudget(@MemoryBudget.State int state) {
+    MemoryBudgetInfo getProcessBudget(@MemoryBudgetInfo.State int state) {
         return getLastApplicableBudget(mProcBudgets, state);
     }
 
@@ -113,17 +114,17 @@ public final class ManifestMemoryBudgets {
      * in the manifest, so the ordering is signicant.
      */
     @Nullable
-    private static MemoryBudget getLastApplicableBudget(List<MemoryBudget> budgets,
-            @MemoryBudget.State int state) {
+    private static MemoryBudgetInfo getLastApplicableBudget(List<MemoryBudgetInfo> budgets,
+            @MemoryBudgetInfo.State int state) {
         for (int i = budgets.size() - 1; i >= 0; i--) {
-            MemoryBudget budget = budgets.get(i);
+            MemoryBudgetInfo budget = budgets.get(i);
             // If this budget is for a less important state, it cannot apply.
-            @MemoryBudget.State int budgetState = budget.getState();
+            @MemoryBudgetInfo.State int budgetState = budget.getState();
             if (budgetState > state) {
                 continue;
             }
             int feature = budget.getFeature();
-            if (feature == MemoryBudget.FEATURE_UNSPECIFIED || feature == sFeature) {
+            if (feature == MemoryBudgetInfo.FEATURE_UNSPECIFIED || feature == sFeature) {
                 return budget;
             }
         }

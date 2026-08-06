@@ -50,8 +50,8 @@ public final class RecentViewHint extends ContextHint {
     private final String mLocusId;
     private final ComponentName mSourceAppActivityComponentName;
 
-    /** Creates a new {@link RecentViewHint}. */
-    private RecentViewHint(
+    @Hide
+    public RecentViewHint(
             @NonNull ConstructorParams baseParams,
             @NonNull List<CapturedText> capturedTexts,
             @NonNull ComponentName sourceAppActivityComponentName,

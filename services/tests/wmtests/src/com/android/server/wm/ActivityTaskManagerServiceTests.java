@@ -44,6 +44,7 @@ import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
 import static com.android.window.flags.Flags.FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX;
 import static com.android.window.flags.Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM;
+import static com.android.window.flags.Flags.FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -2792,5 +2793,11 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         assertThrows(SecurityException.class,
                 () -> mAtm.startVoiceActivity("pkg", null, 0, 0, new Intent(), null, null,
                         null, 0, profilerInfo, null, 0));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS)
+    public void testGetLaunchParamsControllerV2_initialized_returnsController() {
+        assertNotNull(mAtm.getLaunchParamsControllerV2());
     }
 }

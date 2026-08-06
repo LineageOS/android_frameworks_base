@@ -4283,7 +4283,7 @@
   <public type="color" name="system_surface_tint_dark" id="0x010600dd" />
 
   <!-- ===============================================================
-    Resources added in version NEXT of the platform
+    Resources added in version CINNAMON_BUN_2 of the platform
 
     NOTE: After this version of the platform is forked, changes cannot be made to the root
     branch's groups for that release. Only merge changes to the forked platform branch.
@@ -4304,17 +4304,32 @@
     <public name="removed_inlineSuggestion"/>
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
     <public name="actionModeLookUpDrawable"/>
-    <public name="removed_" />
-    <public name="removed_" />
-    <public name="removed_" />
-    <public name="removed_" />
-    <public name="removed_" />
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="maxMb"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="state"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="feature"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="additionalBytesPerDisplayPixel"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="additionalMbPerDensity"/>
   </staging-public-group-final>
 
   <!-- @FlaggedApi(com.android.window.flags.Flags.FLAG_SUPPORT_CUSTOM_DIM_COLOR) -->
   <public type="attr" name="backgroundDimColor" id="0x010106bc" />
   <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
   <public type="attr" name="actionModeLookUpDrawable" id="0x010106bd" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="maxMb" id="0x010106be" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="state" id="0x010106bf" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="feature" id="0x010106c0" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="additionalBytesPerDisplayPixel" id="0x010106c1" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="additionalMbPerDensity" id="0x010106c2" />
 
   <staging-public-group-final type="id" first-id="0x019a0000">
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->

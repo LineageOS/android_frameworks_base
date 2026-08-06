@@ -62,6 +62,7 @@ import com.android.systemui.shade.display.StatusBarTouchShadeDisplayPolicy
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shared.recents.ILauncherProxy
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
@@ -360,6 +361,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun onStatusBarStateChanged_sceneContainerEnabled_notifiesWithPanelExpandedFlag() {
+        kosmos.enableSingleShade()
         val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
         whenever(sceneInteractor.transitionState).thenReturn(TransitionState.Idle(Scenes.Shade))
         verify(statusBarWinController).registerCallback(captor.capture())
@@ -387,6 +389,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun onStatusBarStateChanged_sceneContainerEnabled_idleOnQs_notifiesWithQsExpandedFlag() {
+        kosmos.enableSingleShade()
         val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
         verify(statusBarWinController).registerCallback(captor.capture())
         whenever(sceneInteractor.transitionState)

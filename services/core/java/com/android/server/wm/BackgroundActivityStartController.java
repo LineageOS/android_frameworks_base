@@ -1902,6 +1902,10 @@ public class BackgroundActivityStartController {
     }
 
     @VisibleForTesting void showToast(String toastText) {
+        if (ActivityManager.isRunningInTestHarness()) {
+            Slog.i(TAG, "Suppressing system toast in test harness: " + toastText);
+            return;
+        }
         UiThread.getHandler().post(() -> Toast.makeText(getService().mContext,
                 toastText, Toast.LENGTH_LONG).show());
     }

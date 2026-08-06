@@ -20,9 +20,8 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.app.PendingIntent;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Parcel;
@@ -31,7 +30,6 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
-import android.service.personalcontext.understander.FeedbackRequest;
 import android.service.personalcontext.understander.UnderstandResult;
 import android.widget.RemoteViews;
 
@@ -46,7 +44,6 @@ import java.util.Objects;
  * Actions can be attached to the UI with {@link #attach} or by directly attaching the intent
  * generated from {@link #createIntent} to a view using {@link RemoteViews#setOnClickResponse}.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class VisualizerViewAction implements Parcelable {
     /**
@@ -182,7 +179,7 @@ public final class VisualizerViewAction implements Parcelable {
      *
      * @see Builder#setShouldCloseSessionOnTriggered(boolean)
      */
-    public boolean getShouldCloseSessionOnTriggered() {
+    public boolean shouldCloseSessionOnTriggered() {
         return mShouldCloseSessionOnTriggered;
     }
 
@@ -257,35 +254,21 @@ public final class VisualizerViewAction implements Parcelable {
      * <p>At most one action (egress, attribution, or feedback) can be configured. Any action can
      * also optionally close the session when triggered.
      */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final class Builder {
         private ContextInsight mEgressInsight = null;
         private ContextInsight mAttributionInsight = null;
         private FeedbackRequest mFeedbackRequest = null;
-        private boolean mShouldCloseSessionOnTriggered;
+        private boolean mShouldCloseSessionOnTriggered = false;
 
         /** If true, an action has been set on this builder already. */
         private boolean mActionSet = false;
 
         /**
-         * Creates a new {@link Builder} with the specified session closure behavior.
-         *
-         * @param shouldCloseSessionOnTriggered {@code true} if triggering this action should close
-         *     the visualization session.
-         * @see #setShouldCloseSessionOnTriggered(boolean)
-         */
-        public Builder(boolean shouldCloseSessionOnTriggered) {
-            mShouldCloseSessionOnTriggered = shouldCloseSessionOnTriggered;
-        }
-
-        /**
          * Creates a new {@link Builder} that defaults to not closing the visualization session on
          * trigger.
          */
-        public Builder() {
-            this(false);
-        }
+        public Builder() {}
 
         /**
          * Configures an action to egress an insight to the client app.
@@ -334,8 +317,8 @@ public final class VisualizerViewAction implements Parcelable {
          *
          * <p>The visualization session will use the feedback activity provided in same {@link
          * UnderstandResult} that the session was part of, using {@link
-         * UnderstandResult#setFeedbackActivity}. If a feedback activity was not provided, this
-         * action will not have any effect.
+         * UnderstandResult.Builder#setFeedbackActivity}. If a feedback activity was not provided,
+         * this action will not have any effect.
          *
          * @param feedbackRequest The {@link FeedbackRequest} containing feedback details.
          * @return this {@link Builder} instance.
@@ -361,7 +344,6 @@ public final class VisualizerViewAction implements Parcelable {
          *
          * @return this {@link Builder} instance.
          */
-        @SuppressLint("MissingGetterMatchingBuilder")
         @NonNull
         public Builder setShouldCloseSessionOnTriggered(boolean shouldCloseSessionOnTriggered) {
             mShouldCloseSessionOnTriggered = shouldCloseSessionOnTriggered;

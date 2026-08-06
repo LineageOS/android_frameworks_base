@@ -293,7 +293,7 @@
         errorLine1="                context.getMainThreadHandler(), this);"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="168"
             column="25"/>
     </issue>
@@ -304,7 +304,7 @@
         errorLine1="                mContext.getMainThreadHandler()) {"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="171"
             column="26"/>
     </issue>
@@ -315,7 +315,7 @@
         errorLine1="                mContext.getMainThreadHandler()) {"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="181"
             column="26"/>
     </issue>
@@ -326,7 +326,7 @@
         errorLine1="                mContext.getMainThreadHandler()) {"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="191"
             column="26"/>
     </issue>
@@ -24257,7 +24257,7 @@
         errorLine1="        mSecureSettings.unregisterContentObserverSync(mMagnificationCapabilityObserver);"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="355"
             column="25"/>
     </issue>
@@ -24268,7 +24268,7 @@
         errorLine1="        mSecureSettings.unregisterContentObserverSync(mMagnifyTypingObserver);"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="356"
             column="25"/>
     </issue>
@@ -24279,7 +24279,7 @@
         errorLine1="        mSecureSettings.unregisterContentObserverSync(mMagnifyKeyboardObserver);"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="357"
             column="25"/>
     </issue>
@@ -24290,7 +24290,7 @@
         errorLine1="            mSecureSettings.registerContentObserverForUserSync("
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="421"
             column="29"/>
     </issue>
@@ -24301,7 +24301,7 @@
         errorLine1="            mSecureSettings.registerContentObserverForUserSync("
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="426"
             column="29"/>
     </issue>
@@ -24312,7 +24312,7 @@
         errorLine1="            mSecureSettings.registerContentObserverForUserSync("
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="431"
             column="29"/>
     </issue>
@@ -24807,7 +24807,7 @@
         errorLine1="        mContext.registerReceiver(mScreenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));"
         errorLine2="                 ~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="441"
             column="18"/>
     </issue>
@@ -30513,10 +30513,10 @@
     <issue
         id="ClickableViewAccessibility"
         message="Custom view ``LinearLayout`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="        mSettingView.setOnTouchListener(this::onTouch);"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="        mPanelView.setOnTouchListener(this::onTouch);"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationSettings.java"
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/MagnificationPanel.java"
             line="593"
             column="9"/>
     </issue>

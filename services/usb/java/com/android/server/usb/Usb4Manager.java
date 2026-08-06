@@ -29,6 +29,7 @@ import android.os.AsyncTask;
 import android.os.Environment;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.sysprop.UsbProperties;
 import android.util.ArraySet;
 import android.util.Slog;
 
@@ -110,6 +111,21 @@ public class Usb4Manager {
     }
 
     private Usb4ManagerNative mUsb4ManagerNative;
+
+    /**
+     * Determine whether feature is enabled.
+     *
+     * @return Checks whether this feature is launched and supported on the current device.
+     */
+    public static boolean isFeatureSupported() {
+        // Supported if:
+        // * enableUsb4Tbt: Legacy flag for limited launch is enabled.
+        // * enableUsb4Platform + property: Platform launch flag and vendor support property is set.
+        return com.android.server.usb.flags.Flags.enableUsb4Tbt()
+                        || (android.hardware.usb.flags.Flags.enableUsb4Platform()
+                                && UsbProperties.isUsb4PciAuthorizationEnabled().orElse(false));
+
+    }
 
     @VisibleForTesting
     public Usb4Manager(

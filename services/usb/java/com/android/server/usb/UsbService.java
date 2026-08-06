@@ -251,16 +251,14 @@ public class UsbService extends IUsbManager.Stub {
         mSettingsManager = new UsbSettingsManager(context, this);
         mPermissionManager = new UsbPermissionManager(context, this);
         mAlsaManager = new UsbAlsaManager(context);
-        if (com.android.server.usb.flags.Flags.enableUsb4()
-                || com.android.server.usb.flags.Flags.enableUsb4Tbt()) {
+        if (Usb4Manager.isFeatureSupported()) {
             mUsb4Manager = new Usb4Manager(context, mUserManager);
         }
         final PackageManager pm = mContext.getPackageManager();
         if (pm.hasSystemFeature(PackageManager.FEATURE_USB_HOST)) {
             mHostManager = new UsbHostManager(context, mAlsaManager, mPermissionManager);
         }
-        if (com.android.server.usb.flags.Flags.enableUsbHostAuthorization()
-                && mHostManager != null) {
+        if (UsbAuthManager.isFeatureSupported() && mHostManager != null) {
             mAuthManager = new UsbAuthManager(context, mUserManager, mHostManager);
             mHostManager.setAuthManager(mAuthManager);
         }
@@ -448,9 +446,7 @@ public class UsbService extends IUsbManager.Stub {
             mAuthManager.systemReady();
         }
 
-        if (com.android.server.usb.flags.Flags.enableUsb4()
-                || com.android.server.usb.flags.Flags.enableUsb4Tbt()
-                || com.android.server.usb.flags.Flags.enableUsbHostAuthorization()) {
+        if (mUsb4Manager != null || mAuthManager != null) {
             registerForKeyguardCallbacks();
         }
     }

@@ -21,6 +21,13 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.CatchAllDestinationSpec;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.EmbeddedDestinationSpec;
+import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
+import android.app.personalcontext.destination.NotificationDestinationSpec;
+import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.content.Intent;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
@@ -28,18 +35,12 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.destination.CatchAllDestinationSpec;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.EmbeddedDestinationSpec;
-import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
-import android.service.personalcontext.destination.NotificationDestinationSpec;
-import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.BundleInsight;
@@ -120,7 +121,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                ContextHintWrapper.wrapList(List.of(hint1, hint2)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1, hint2))),
                 List.of(destination),
                 mIUnderstandCallback,
                 opCallback);
@@ -170,11 +171,15 @@ public class ContextUnderstanderServiceTest {
                     @Override
                     public UnderstandResult onUnderstand(UnderstandRequest request) {
                         capturedSessionId[0] = request.getSessionId();
-                        capturedHints.addAll(request.getHints());
-                        return new UnderstandResult(request)
+                        for (android.app.personalcontext.hint.ContextHint appHint
+                                : request.getHints()) {
+                            capturedHints.add(HintConversionUtils.toService(appHint));
+                        }
+                        return new UnderstandResult.Builder(request)
                                 .setResponseForDestination(
                                         Integer.lowestOneBit(request.getDestinations()),
-                                        generatedInsight);
+                                        HintConversionUtils.toApp(generatedInsight))
+                                .build();
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -185,7 +190,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                ContextHintWrapper.wrapList(List.of(hint1, hint2)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1, hint2))),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
                 opCallback);
@@ -241,7 +246,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                ContextHintWrapper.wrapList(List.of(hint1)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1))),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
                 opCallback);
@@ -281,7 +286,7 @@ public class ContextUnderstanderServiceTest {
                     @Override
                     public UnderstandResult onUnderstand(UnderstandRequest request) {
                         capturedSessionId[0] = request.getSessionId();
-                        return new UnderstandResult(request);
+                        return new UnderstandResult.Builder(request).build();
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -292,7 +297,8 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build())),
+                HintConversionUtils.toAppList(
+                        ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build()))),
                 List.of(new ContextDestination(UnknownDestinationSpec.INSTANCE)),
                 mIUnderstandCallback,
                 opCallback);
@@ -339,7 +345,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                ContextHintWrapper.wrapList(List.of(hint1)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1))),
                 List.of(dest1),
                 mIUnderstandCallback,
                 opCallback);
@@ -396,7 +402,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                ContextHintWrapper.wrapList(List.of(hint1)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1))),
                 List.of(dest1),
                 mIUnderstandCallback,
                 opCallback);
@@ -433,11 +439,13 @@ public class ContextUnderstanderServiceTest {
                     @NonNull
                     @Override
                     public UnderstandResult onUnderstand(@NonNull UnderstandRequest request) {
-                        return new UnderstandResult(request)
+                        return new UnderstandResult.Builder(request)
                                 .setResponseForDestination(
                                         dest.getDestinationType(),
-                                        new BundleInsight.Builder().build())
-                                .setVisualizerSession(mockSession);
+                                        HintConversionUtils.toApp(
+                                                new BundleInsight.Builder().build()))
+                                .setVisualizerSession(mockSession)
+                                .build();
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -452,7 +460,8 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 "sessionId",
-                ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build())),
+                HintConversionUtils.toAppList(
+                        ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build()))),
                 List.of(dest, embeddedDest),
                 mIUnderstandCallback,
                 opCallback);

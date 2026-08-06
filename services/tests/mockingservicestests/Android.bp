@@ -486,3 +486,11 @@ test_module_config {
     ],
     include_filters: ["com.android.server.modes"],
 }
+
+test_module_config {
+    name: "FrameworksMockingServicesTests_profcollect",
+    base: "FrameworksMockingServicesTests",
+    team: "trendy_team_llvm_and_toolchains",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.profcollect"],
+}

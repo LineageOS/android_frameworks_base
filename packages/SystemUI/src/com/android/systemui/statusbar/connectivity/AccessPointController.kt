@@ -19,16 +19,16 @@ package com.android.systemui.statusbar.connectivity
 import android.content.Intent
 import android.os.UserManager
 import android.provider.Settings
-
 import com.android.wifitrackerlib.MergedCarrierEntry
 import com.android.wifitrackerlib.WifiEntry
 
 /**
- * Tracks changes in access points.  Allows listening for changes, scanning for new APs,
- * and connecting to new ones.
+ * Tracks changes in access points. Allows listening for changes, scanning for new APs, and
+ * connecting to new ones.
  */
 interface AccessPointController {
     fun addAccessPointCallback(callback: AccessPointCallback)
+
     fun removeAccessPointCallback(callback: AccessPointCallback)
 
     /**
@@ -67,7 +67,7 @@ interface AccessPointController {
 
     /**
      * `true` if the current user does not have the [UserManager.DISALLOW_CONFIG_MOBILE_NETWORKS]
-     * restriction set
+     * restriction set and cellular data usage is not disabled by policy
      */
     fun canConfigMobileData(): Boolean
 
@@ -77,7 +77,7 @@ interface AccessPointController {
          * with a null entry
          *
          * @param accessPoints the list of available access points, including the current connected
-         * one if it exists
+         *   one if it exists
          */
         fun onAccessPointsChanged(accessPoints: List<@JvmSuppressWildcards WifiEntry>)
 
@@ -86,7 +86,7 @@ interface AccessPointController {
          * Implementers should launch the intent in the appropriate context
          *
          * @param settingsIntent an intent for [Settings.ACTION_WIFI_SETTINGS] with
-         * "wifi_start_connect_ssid" set as an extra
+         *   "wifi_start_connect_ssid" set as an extra
          */
         fun onSettingsActivityTriggered(settingsIntent: Intent?)
 

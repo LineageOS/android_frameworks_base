@@ -31,13 +31,18 @@ import android.app.admin.dataleakprevention.reporting.DataTransferPayload;
 import android.app.admin.dataleakprevention.reporting.Destination;
 import android.app.admin.dataleakprevention.reporting.Enforcement;
 import android.app.admin.dataleakprevention.reporting.FileItem;
+import android.app.admin.dataleakprevention.reporting.Payload;
 import android.app.admin.dataleakprevention.reporting.PlainTextItem;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureImagePayload;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureItem;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureVideoPayload;
 import android.app.admin.dataleakprevention.reporting.Source;
 import android.app.admin.dataleakprevention.reporting.TransferAction;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.os.Binder;
 import android.os.PersistableBundle;
+import android.util.ArraySet;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -47,6 +52,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 /** Handles offline background Data Leak Prevention event reporting. */
@@ -158,6 +164,124 @@ final class DataLeakPreventionEventReporter {
                 .setPayload(computeClipDataTransferPayload(clipData, writeEvent))
                 .setEnforcement(computeEnforcement(rule.getEnforcementAction()))
                 .build();
+    }
+
+    /** Creates an event builder for a screen capture event. */
+    static EventBuilder createScreenCaptureEventBuilder(
+            @UserIdInt int userId,
+            @UserIdInt int destUserId,
+            Instant eventTime,
+            @NonNull MatchedRuleInfoForScreenCaptureReporting matchedRuleInfo,
+            @NonNull String targetPackage,
+            boolean isRecording,
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        return () ->
+                buildScreenCaptureEvent(
+                        userId,
+                        destUserId,
+                        eventTime,
+                        matchedRuleInfo,
+                        targetPackage,
+                        isRecording,
+                        sessionState);
+    }
+
+    @VisibleForTesting
+    static DataLeakPreventionEvent buildScreenCaptureEvent(
+            @UserIdInt int userId,
+            @UserIdInt int destUserId,
+            Instant eventTime,
+            @NonNull MatchedRuleInfoForScreenCaptureReporting matchedRuleInfo,
+            @NonNull String targetPackage,
+            boolean isRecording,
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        DataLeakPreventionRule rule = matchedRuleInfo.matchedRule();
+        Set<String> sourcePackages = matchedRuleInfo.sourcePackages();
+        Set<String> redactedSourcePackages = matchedRuleInfo.redactedPackages();
+
+        List<AppEntity> sourceAppEntities = new ArrayList<>();
+        for (String packageName : sourcePackages) {
+            sourceAppEntities.add(new AppEntity(packageName));
+        }
+        Source source = new AppSource(sourceAppEntities);
+        Destination destination =
+                new AppDestination(
+                        new AppEntity(targetPackage),
+                        userId == destUserId
+                                ? Destination.USER_AFFILIATED_STATE_SELF
+                                : Destination.USER_AFFILIATED_STATE_OTHER);
+
+        List<ScreenCaptureItem> items = new ArrayList<>();
+        for (String packageName : sourcePackages) {
+            items.add(
+                    new ScreenCaptureItem.Builder()
+                            .setPackageName(packageName)
+                            .setElementType(ScreenCaptureItem.ELEMENT_TYPE_APP_WINDOW)
+                            .setRedacted(redactedSourcePackages.contains(packageName))
+                            .build());
+        }
+
+        Payload payload;
+        TransferAction transferAction;
+        if (isRecording) {
+            int eventType = getSessionEventType(sessionState);
+
+            // TODO: b/540718666 - Set sessionId when session tracking is available.
+            payload =
+                    new ScreenCaptureVideoPayload.Builder()
+                            .setItems(items)
+                            .setEventType(eventType)
+                            .build();
+            transferAction = new TransferAction(TransferAction.ACTION_TYPE_SCREEN_CAPTURE_VIDEO);
+        } else {
+            payload = new ScreenCaptureImagePayload.Builder().setItems(items).build();
+            transferAction = new TransferAction(TransferAction.ACTION_TYPE_SCREEN_CAPTURE_IMAGE);
+        }
+
+        return new DataLeakPreventionEvent.Builder()
+                .setTimestamp(eventTime)
+                .setUserId(userId)
+                .setRuleId(rule.getRuleId())
+                .setSource(source)
+                .setDestination(destination)
+                .setTransferAction(transferAction)
+                .setPayload(payload)
+                .setEnforcement(computeEnforcement(rule.getEnforcementAction()))
+                .build();
+    }
+
+    private static int getSessionEventType(
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        if (sessionState == null) {
+            return ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_UNSPECIFIED;
+        }
+        return switch (sessionState) {
+            case ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START ->
+                    ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_START;
+            case ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_UPDATE ->
+                    ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_UPDATE;
+            case ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_STOP ->
+                    ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_STOP;
+            default -> ScreenCaptureVideoPayload.SESSION_EVENT_TYPE_UNSPECIFIED;
+        };
+    }
+
+    /**
+     * Holds a matched rule and its associated source packages and redacted packages for screen
+     * capture reporting.
+     *
+     * <p>Note: A BLOCK rule logging event indicates all source apps are blocked (no image
+     * captured). For log events during recording, a BLOCK rule causes redaction as well, which are
+     * logged in {@code redactedPackages}. An ALLOW rule logging event indicates all source apps are
+     * allowed and {@code redactedPackages} will be empty.
+     */
+    record MatchedRuleInfoForScreenCaptureReporting(
+            @NonNull DataLeakPreventionRule matchedRule,
+            Set<String> sourcePackages,
+            Set<String> redactedPackages) {
+        MatchedRuleInfoForScreenCaptureReporting(@NonNull DataLeakPreventionRule matchedRule) {
+            this(matchedRule, new ArraySet<>(), new ArraySet<>());
+        }
     }
 
     private static Enforcement computeEnforcement(@NonNull EnforcementAction action) {

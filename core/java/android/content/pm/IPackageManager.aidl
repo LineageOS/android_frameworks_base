@@ -187,7 +187,7 @@ interface IPackageManager {
      * @return A List<ApplicationInfo> containing one entry for each persistent
      *         application.
      */
-    ParceledListSlice getPersistentApplications(int flags);
+    ParceledListSlice getPersistentApplications(long flags);
 
     ProviderInfo resolveContentProvider(String name, long flags, int userId);
 
@@ -222,10 +222,10 @@ interface IPackageManager {
             String processName, int uid, long flags, String metaDataKey);
 
     InstrumentationInfo getInstrumentationInfoAsUser(
-            in ComponentName className, int flags, int userId);
+            in ComponentName className, long flags, int userId);
 
     ParceledListSlice queryInstrumentationAsUser(
-            String targetPackage, int flags, int userId);
+            String targetPackage, long flags, int userId);
 
     void finishPackageInstall(int token, boolean didLaunch);
 

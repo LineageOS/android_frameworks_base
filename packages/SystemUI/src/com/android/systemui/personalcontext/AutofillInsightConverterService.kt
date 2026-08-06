@@ -18,6 +18,9 @@ package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
 import android.app.Service
+import android.app.personalcontext.builtin.IAutofillInsightConverterService
+import android.app.personalcontext.destination.AugmentedAutofillDestinationSpec
+import android.app.personalcontext.insight.InsightDisplayDetails
 import android.app.slice.Slice
 import android.content.Context
 import android.content.Intent
@@ -26,13 +29,10 @@ import android.os.IBinder
 import android.service.autofill.Dataset
 import android.service.autofill.Field
 import android.service.autofill.InlinePresentation
-import android.service.personalcontext.builtin.IAutofillInsightConverterService
 import android.service.personalcontext.builtin.InlineAutofillData
-import android.service.personalcontext.destination.AugmentedAutofillDestinationSpec
 import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.ContextInsightWrapper
-import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.ListInsight
 import android.text.TextUtils
 import android.util.Log
@@ -61,14 +61,20 @@ constructor(
     private val binder =
         object : IAutofillInsightConverterService.Stub() {
             override fun convert(
-                contextInsightWrapper: ContextInsightWrapper,
+                contextInsightWrapper: android.app.personalcontext.insight.ContextInsightWrapper,
                 inlineAutofillData: InlineAutofillData,
             ) {
                 mainExecutor.execute {
-                    this@AutofillInsightConverterService.convert(
-                        contextInsightWrapper.contextInsight,
-                        inlineAutofillData,
-                    )
+                    val serviceInsight =
+                        android.service.personalcontext.hint.HintConversionUtils.toService(
+                            contextInsightWrapper.contextInsight
+                        )
+                    if (serviceInsight != null) {
+                        this@AutofillInsightConverterService.convert(
+                            serviceInsight,
+                            inlineAutofillData,
+                        )
+                    }
                 }
             }
         }

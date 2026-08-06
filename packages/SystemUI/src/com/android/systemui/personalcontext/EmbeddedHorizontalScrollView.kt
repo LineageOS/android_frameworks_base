@@ -44,6 +44,7 @@ class EmbeddedHorizontalScrollView(
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var isNestedScrollingToClient = false
+    private var activeNestedScrollAxes = SCROLL_AXIS_NONE
     private var lastTouchX = 0f
     private var lastTouchY = 0f
 
@@ -53,6 +54,7 @@ class EmbeddedHorizontalScrollView(
                 lastTouchX = ev.rawX
                 lastTouchY = ev.rawY
                 isNestedScrollingToClient = false
+                activeNestedScrollAxes = SCROLL_AXIS_NONE
             }
 
             MotionEvent.ACTION_MOVE -> {
@@ -72,6 +74,7 @@ class EmbeddedHorizontalScrollView(
                         if (supportsHorizontal) {
                             if (!isNestedScrollingToClient) {
                                 isNestedScrollingToClient = true
+                                activeNestedScrollAxes = SCROLL_AXIS_HORIZONTAL
                                 Log.d(
                                     TAG,
                                     "Horizontal scroll edge reached: dispatching onScrollStart(SCROLL_AXIS_HORIZONTAL)",
@@ -108,6 +111,7 @@ class EmbeddedHorizontalScrollView(
 
                         if (!isNestedScrollingToClient) {
                             isNestedScrollingToClient = true
+                            activeNestedScrollAxes = SCROLL_AXIS_VERTICAL
                             Log.d(
                                 TAG,
                                 "Vertical scroll edge reached: dispatching onScrollStart(SCROLL_AXIS_VERTICAL)",
@@ -143,12 +147,9 @@ class EmbeddedHorizontalScrollView(
             MotionEvent.ACTION_CANCEL -> {
                 if (isNestedScrollingToClient) {
                     isNestedScrollingToClient = false
-                    Log.d(
-                        TAG,
-                        "Touch ended at scroll edge: dispatching onScrollStop(0f, 0f) to clientInfo",
-                    )
+                    Log.d(TAG, "Touch ended at scroll edge: dispatching onScrollStop to clientInfo")
                     try {
-                        clientInfo.onScrollStop(0f, 0f)
+                        clientInfo.onScrollStop(activeNestedScrollAxes, 0f, 0f)
                     } catch (e: Exception) {
                         Log.e(
                             TAG,
@@ -156,6 +157,7 @@ class EmbeddedHorizontalScrollView(
                             e,
                         )
                     }
+                    activeNestedScrollAxes = SCROLL_AXIS_NONE
                 }
             }
         }

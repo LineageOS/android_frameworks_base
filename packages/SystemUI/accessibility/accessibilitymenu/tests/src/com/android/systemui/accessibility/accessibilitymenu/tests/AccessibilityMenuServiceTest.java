@@ -565,6 +565,15 @@ public class AccessibilityMenuServiceTest {
         TestUtils.waitUntil("Escape key should close menu", () -> !isMenuVisible());
     }
 
+    @Test
+    public void onTouchOutside_hidesMenu() throws Throwable {
+        openMenu();
+
+        sUiDevice.click(0, 0);
+
+        TestUtils.waitUntil("Outside touch should close menu", () -> !isMenuVisible());
+    }
+
     private void setUserRestriction(String restriction, boolean isRestricted) throws Throwable {
         final Context context = sInstrumentation.getTargetContext();
         final UserManager userManager = context.getSystemService(UserManager.class);

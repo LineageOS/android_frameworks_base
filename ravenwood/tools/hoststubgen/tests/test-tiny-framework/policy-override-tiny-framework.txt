@@ -1,3 +1,4 @@
+# pta-start
 class com/android/hoststubgen/test/tinyframework/TinyFrameworkForTextPolicy	keep
   field stub	keep # test policy on field
   # field remove	remove # Implicitly remove
@@ -93,7 +94,6 @@ class com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlist
 
 
 # Test for Ravenhelper-PTA's golden test.
-# pta-start
 class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta keep
     method <clinit> keep    # Keep static initializer
     method <init>   keep    # Keep implicit ctor
@@ -104,7 +104,12 @@ class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1 keep
 
 class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2 keep
     method baz   keep
-# pta-end
+
+class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+    method qux   keep
+
+s com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4.quux()V keep
+s com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner.innerMethod()V keep
 
 # For "MoreClasses" in the "exp" package.
 class com.android.hoststubgen.test.tinyframework.exp.ExpC2_WithClassPolicy_keep      keep

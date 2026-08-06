@@ -67,10 +67,9 @@ public final class BundleHint extends ContextHint {
                 requireNonNull(bundle.getBundle(KEY_DATA)));
     }
 
-    private BundleHint(
-            @NonNull ConstructorParams baseParams,
-            @NonNull String typeName,
-            @NonNull Bundle data) {
+    @Hide
+    public BundleHint(
+            @NonNull ConstructorParams baseParams, @NonNull String typeName, @NonNull Bundle data) {
         super(baseParams);
         mDataBundle = data;
         mHintTypeName = typeName;

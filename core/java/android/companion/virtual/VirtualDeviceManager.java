@@ -43,6 +43,7 @@ import android.companion.virtual.camera.VirtualCamera;
 import android.companion.virtual.camera.VirtualCameraConfig;
 import android.companion.virtual.computercontrol.AutomatedPackageListener;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
@@ -83,9 +84,12 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.OutcomeReceiver;
+import android.os.ParcelUuid;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.util.ArraySet;
 import android.util.Log;
 import android.view.Display;
@@ -105,6 +109,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.IntConsumer;
 
@@ -162,6 +167,8 @@ public final class VirtualDeviceManager {
     @Hide
     public static final int COMPUTER_CONTROL_VERSION = Flags.computerControlV6() ? 6
             : Flags.computerControlSupportV5() ? 5 : 4;
+    @Hide
+    public static final int COMPUTER_CONTROL_PERIPHERAL_VERSION = 1;
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
@@ -788,6 +795,31 @@ public final class VirtualDeviceManager {
         try {
             return mService.isPackageTargetableForComputerControlAutomation(
                     packageName, userId, mContext.getAttributionSource());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the peripheral notification for a computer control session.
+     *
+     * @param token The remote device association token, which is passed to
+     * {@link AuthenticationPolicyManager#createCrossDeviceAuthenticationRequest(UUID, Executor, OutcomeReceiver)}
+     * @param params {@link ComputerControlNotificationParams} for the notification
+     */
+    // TODO(b/522271783): Update javadoc once the behavior is implemented.
+    @Hide
+    public void setComputerControlPeripheralNotification(@NonNull UUID token,
+            @NonNull ComputerControlNotificationParams params) {
+        Objects.requireNonNull(token);
+        Objects.requireNonNull(params);
+        if (mService == null) {
+            Log.w(TAG, "Failed to set peripheral notification; no virtual device manager service.");
+            return;
+        }
+        try {
+            mService.setComputerControlPeripheralNotification(new ParcelUuid(token), params,
+                    mContext.getAttributionSource());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

@@ -16,9 +16,9 @@
 
 package com.android.server.personalcontext.component.builtin;
 import android.annotation.Hide;
+import android.app.personalcontext.destination.CatchAllDestinationSpec;
+import android.app.personalcontext.destination.LegacyCatchAllDestinationSpec;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.destination.CatchAllDestinationSpec;
-import android.service.personalcontext.destination.LegacyCatchAllDestinationSpec;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 
@@ -75,7 +75,9 @@ public class CatchAllRenderer implements Renderer {
     @Override
     public void render(
             @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
-        if (!CatchAllDestinationSpec.INSTANCE.validate(params.getInsight())) {
+        if (!CatchAllDestinationSpec.INSTANCE.validate(
+                android.service.personalcontext.insight.InsightConversionUtils.toApp(
+                        params.getInsight()))) {
             Log.w(TAG, "Insight does not match expected structure: " + params.getInsight());
         }
 

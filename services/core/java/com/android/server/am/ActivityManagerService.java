@@ -136,7 +136,6 @@ import static android.provider.Settings.Global.ALWAYS_FINISH_ACTIVITIES;
 import static android.provider.Settings.Global.DEBUG_APP;
 import static android.provider.Settings.Global.WAIT_FOR_DEBUGGER;
 import static android.security.Flags.preventIntentRedirect;
-import static android.security.Flags.preventIntentRedirectCollectNestedKeysOnServerIfNotCollected;
 import static android.server.Flags.enableThemeService;
 import static android.util.FeatureFlagUtils.SETTINGS_ENABLE_MONITOR_PHANTOM_PROCS;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -672,7 +671,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     private static final String SHELL_APP_PACKAGE = "com.android.shell";
 
     // The flags that are set for all calls we make to the package manager.
-    public static final int STOCK_PM_FLAGS = PackageManager.GET_SHARED_LIBRARY_FILES;
+    public static final long STOCK_PM_FLAGS = PackageManager.GET_SHARED_LIBRARY_FILES
+            | PackageManager.GET_MEMORY_BUDGETS;
 
     static final String SYSTEM_USER_HOME_NEEDED = "ro.system_user_home_needed";
 
@@ -2251,9 +2251,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                     /* allowIsolated= */ true);
             ServiceManager.addService("memory_budget", mMemoryBudgetService);
 
+            PackageManager.ApplicationInfoFlags flags =
+                    PackageManager.ApplicationInfoFlags.of(STOCK_PM_FLAGS | MATCH_SYSTEM_ONLY);
             ApplicationInfo info = mContext.getPackageManager().getApplicationInfo(
-                    "android", STOCK_PM_FLAGS | MATCH_SYSTEM_ONLY);
+                    "android", flags);
             mSystemThread.installSystemApplicationInfo(info, getClass().getClassLoader());
+            final IApplicationThread appThread = mSystemThread.getApplicationThread();
 
             synchronized (mGlobalLock) {
                 ProcessRecord app = mProcessList.newProcessRecordLocked(info, info.processName,
@@ -2264,10 +2267,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                         null,
                         new HostingRecord(HostingRecord.HOSTING_TYPE_SYSTEM));
                 app.setPersistent(true);
-                app.setPid(MY_PID);
-                mProcessStateController.setMaxAdj(app, SYSTEM_ADJ);
-                app.makeActive(new ApplicationThreadDeferred(mSystemThread.getApplicationThread()),
-                        mProcessStats);
+                synchronized (mProcLock) {
+                    app.setPid(MY_PID);
+                    mProcessStateController.setMaxAdj(app, SYSTEM_ADJ);
+                    app.makeActive(new ApplicationThreadDeferred(appThread),
+                            mProcessStats);
+                }
                 app.mProfile.addHostingComponentType(HOSTING_COMPONENT_TYPE_SYSTEM);
                 addPidLocked(app);
                 updateLruProcessLocked(app, false, null);
@@ -6683,7 +6688,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (target instanceof PendingIntentRecord) {
             final PendingIntentRecord originalRecord = (PendingIntentRecord) target;
 
-            addCreatorToken(intent, originalRecord.getPackageName());
+            addCreatorToken(intent, originalRecord.getPackageName(), true);
 
             // In multi-display scenarios, there can be background users who execute the
             // PendingIntent. In these scenarios, we don't want to use the foreground user as the
@@ -8123,7 +8128,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
-    void startPersistentApps(int matchFlags) {
+    void startPersistentApps(long matchFlags) {
         if (mFactoryTest == FactoryTest.FACTORY_TEST_LOW_LEVEL) return;
 
         synchronized (mGlobalLock) {
@@ -19845,6 +19850,11 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        public void addCreatorToken(Intent intent, String creatorPackage, boolean alwaysStamp) {
+            ActivityManagerService.this.addCreatorToken(intent, creatorPackage, alwaysStamp);
+        }
+
+        @Override
         public boolean hasServiceBindingOrProviderUse(int uid, int clientUid) {
             synchronized (mGlobalLock) {
                 return hasServiceBindingOrProviderUseLocked(uid, clientUid);
@@ -21776,13 +21786,26 @@ public class ActivityManagerService extends IActivityManager.Stub
      * @param intent The given intent
      */
     public void addCreatorToken(@Nullable Intent intent, String creatorPackage) {
+        addCreatorToken(intent, creatorPackage, false);
+    }
+
+    /**
+     * Add a creator token for all embedded intents (stored as extra) of the given intent.
+     *
+     * @param intent The given intent
+     * @param creatorPackage the package name of the creator app.
+     * @param alwaysStamp if true, always stamp the creator token even if the creator is same as
+     *                    target.
+     */
+    public void addCreatorToken(@Nullable Intent intent, String creatorPackage,
+            boolean alwaysStamp) {
         if (!preventIntentRedirect()) return;
         if (intent == null) return;
 
         int callingUid = Binder.getCallingUid();
         if (((intent.getExtendedFlags() & Intent.EXTENDED_FLAG_NESTED_INTENT_KEYS_COLLECTED) == 0)
                 && intent.getExtras() != null && intent.getExtras().hasIntent()) {
-            Slog.wtf(
+            Slog.w(
                     TAG,
                     "[IntentRedirect Hardening] The intent does not have its nested keys collected"
                         + " as a preparation for creating intent creator tokens. Intent: "
@@ -21791,17 +21814,14 @@ public class ActivityManagerService extends IActivityManager.Stub
                             + creatorPackage);
             FrameworkStatsLog.write(EXTRA_INTENT_KEYS_COLLECTED_ON_SERVER, callingUid);
 
-            if (preventIntentRedirectCollectNestedKeysOnServerIfNotCollected()) {
-                // this flag will be ramped to public.
-                intent.collectExtraIntentKeys(true);
-            }
+            intent.collectExtraIntentKeys(true);
         }
 
         String targetPackage = intent.getComponent() != null
                 ? intent.getComponent().getPackageName()
                 : null;
-        final boolean isCreatorSameAsTarget = creatorPackage != null && creatorPackage.equals(
-                targetPackage);
+        final boolean isCreatorSameAsTarget = !alwaysStamp && creatorPackage != null
+                && creatorPackage.equals(targetPackage);
         final boolean noExtraIntentKeys =
                 intent.getExtraIntentKeys() == null || intent.getExtraIntentKeys().isEmpty();
         final int creatorUid = noExtraIntentKeys ? DEFAULT_INTENT_CREATOR_UID : callingUid;

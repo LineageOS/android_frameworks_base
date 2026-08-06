@@ -25,7 +25,6 @@ import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.companion.virtual.computercontrol.ComputerControlSessionParams.NotificationParams;
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -1239,7 +1238,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @throws IllegalStateException if a notification was already attached.
      *
      * @deprecated with ComputerControl v5, use
-     * {@link ComputerControlSessionParams.Builder#setNotificationParams(NotificationParams)}
+     * {@link ComputerControlSessionParams.Builder#setNotificationParams(ComputerControlNotificationParams)}
      * instead.
      */
     @Deprecated
@@ -1362,11 +1361,11 @@ public final class ComputerControlSession implements AutoCloseable {
                     new ITargetPackagesAdditionCallback.Stub() {
                         @Override
                         public void onTargetPackagesAdditionPending(
-                                @NonNull PendingIntent pendingIntent) {
+                                @NonNull IntentSender intentSender) {
                             Binder.withCleanCallingIdentity(() ->
                                     executor.execute(() ->
                                             callback.onTargetPackagesAdditionPending(
-                                                    pendingIntent.getIntentSender())));
+                                                    intentSender)));
                         }
 
                         @Override
@@ -1774,10 +1773,10 @@ public final class ComputerControlSession implements AutoCloseable {
         }
 
         @Override
-        public void onSessionPending(@NonNull PendingIntent pendingIntent) {
+        public void onSessionPending(@NonNull IntentSender intentSender) {
             Binder.withCleanCallingIdentity(() ->
                     mExecutor.execute(() ->
-                            mCallback.onSessionPending(pendingIntent.getIntentSender())));
+                            mCallback.onSessionPending(intentSender)));
         }
 
         @Override

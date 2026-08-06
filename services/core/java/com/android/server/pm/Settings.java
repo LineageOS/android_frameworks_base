@@ -58,10 +58,14 @@ import android.content.pm.PackagePartitions;
 import android.content.pm.PermissionInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
+import android.content.pm.SignedPackage;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
 import android.content.pm.VerifierDeviceIdentity;
+import android.util.PackageUtils;
+
+import libcore.util.HexEncoding;
 import android.content.pm.overlay.OverlayPaths;
 import android.net.Uri;
 import android.os.Binder;
@@ -3455,6 +3459,23 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         if (installSource.mOriginatingPackageName != null) {
             serializer.attribute(null, "installOriginator", installSource.mOriginatingPackageName);
         }
+        if (installSource.mRegisteredAppStore != null) {
+            serializer.attribute(null, "registeredAppStore",
+                    installSource.mRegisteredAppStore.getPackageName());
+            final List<byte[]> history =
+                    installSource.mRegisteredAppStore.getCertificateDigestHistory();
+            if (history != null && !history.isEmpty()) {
+                final StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < history.size(); i++) {
+                    if (i > 0) sb.append(',');
+                    sb.append(PackageUtils.toHexString(history.get(i)));
+                }
+                serializer.attribute(null, "registeredAppStoreCertDigests", sb.toString());
+            }
+            if (installSource.mRegisteredAppStoreClaimedUpdateOwner) {
+                serializer.attributeBoolean(null, "registeredAppStoreClaimedUpdateOwner", true);
+            }
+        }
         if (pkg.getVolumeUuid() != null) {
             serializer.attribute(null, "volumeUuid", pkg.getVolumeUuid());
         }
@@ -4321,6 +4342,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         String installOriginatingPackageName = null;
         String installInitiatingPackageName = null;
         boolean installInitiatorUninstalled = false;
+        SignedPackage registeredAppStore = null;
+        boolean registeredAppStoreClaimedUpdateOwner = false;
         String volumeUuid = null;
         boolean updateAvailable = false;
         int categoryHint = ApplicationInfo.CATEGORY_UNDEFINED;
@@ -4391,6 +4414,33 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             installOriginatingPackageName = parser.getAttributeValue(null, "installOriginator");
             installInitiatorUninstalled = parser.getAttributeBoolean(null,
                     "installInitiatorUninstalled", false);
+            String registeredAppStorePkgName = parser.getAttributeValue(null,
+                    "registeredAppStore");
+            String registeredAppStoreCertDigestsStr = parser.getAttributeValue(null,
+                    "registeredAppStoreCertDigests");
+            if (registeredAppStoreCertDigestsStr == null) {
+                registeredAppStoreCertDigestsStr = parser.getAttributeValue(null,
+                        "registeredAppStoreCertDigest");
+            }
+            if (registeredAppStorePkgName != null) {
+                List<byte[]> certDigestHistory = null;
+                if (registeredAppStoreCertDigestsStr != null) {
+                    certDigestHistory = new ArrayList<>();
+                    for (String hex : registeredAppStoreCertDigestsStr.split(",")) {
+                        if (!hex.isEmpty()) {
+                            certDigestHistory.add(HexEncoding.decode(hex));
+                        }
+                    }
+                }
+                registeredAppStore = certDigestHistory != null && !certDigestHistory.isEmpty()
+                        ? SignedPackage.createWithCertificateDigestHistory(
+                                registeredAppStorePkgName, certDigestHistory)
+                        : new SignedPackage(registeredAppStorePkgName, (byte[]) null);
+            } else {
+                registeredAppStore = null;
+            }
+            registeredAppStoreClaimedUpdateOwner = parser.getAttributeBoolean(null,
+                    "registeredAppStoreClaimedUpdateOwner", false);
             volumeUuid = parser.getAttributeValue(null, "volumeUuid");
             categoryHint = parser.getAttributeInt(null, "categoryHint",
                     ApplicationInfo.CATEGORY_UNDEFINED);
@@ -4554,6 +4604,10 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                     originalInstallerPackageName, updateOwnerPackageName,
                     installerAttributionTag, packageSource, isOrphaned,
                     installInitiatorUninstalled);
+            if (registeredAppStore != null) {
+                installSource = installSource.setRegisteredAppStore(registeredAppStore,
+                        registeredAppStoreClaimedUpdateOwner);
+            }
             packageSetting.setInstallSource(installSource)
                     .setPccId(pccId)
                     .setVolumeUuid(volumeUuid)

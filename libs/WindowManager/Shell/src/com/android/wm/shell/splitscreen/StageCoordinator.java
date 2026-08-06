@@ -146,7 +146,7 @@ import com.android.wm.shell.R;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayImeController;
@@ -259,7 +259,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private final DesktopState mDesktopState;
     /** A haptics controller that plays haptic effects. */
     private final MSDLPlayer mMSDLPlayer;
-    protected final Optional<BubbleController> mBubbleController;
+    protected final Optional<BubbleHelper> mBubbleHelper;
     private final Optional<PackageUpdateController> mPackageUpdateController;
 
 
@@ -447,7 +447,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             RootTaskDisplayAreaOrganizer rootTDAOrganizer,
             RootDisplayAreaOrganizer rootDisplayAreaOrganizer, DesktopState desktopState,
             IActivityTaskManager activityTaskManager, MSDLPlayer msdlPlayer,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             Optional<PackageUpdateController> packageUpdateController) {
         mContext = context;
         mDisplayId = displayId;
@@ -466,7 +466,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mRootTDAOrganizer = rootTDAOrganizer;
         mDesktopState = desktopState;
         mMSDLPlayer = msdlPlayer;
-        mBubbleController = bubbleController;
+        mBubbleHelper = bubbleHelper;
         mPackageUpdateController = packageUpdateController;
 
         final TaskPropertiesRequest taskProperties = new TaskPropertiesRequest()
@@ -490,7 +490,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 mSyncQueue,
                 iconProvider,
                 mWindowDecorViewModel, STAGE_TYPE_MAIN,
-                bubbleController);
+                bubbleHelper);
         mSideStage = new StageTaskListener(
                 mContext,
                 mTaskOrganizer,
@@ -499,7 +499,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 mSyncQueue,
                 iconProvider,
                 mWindowDecorViewModel, STAGE_TYPE_SIDE,
-                mBubbleController);
+                bubbleHelper);
         mTransitions = transitions;
         mDisplayController = displayController;
         mDisplayImeController = displayImeController;
@@ -539,7 +539,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             RootTaskDisplayAreaOrganizer rootTDAOrganizer,
             RootDisplayAreaOrganizer rootDisplayAreaOrganizer, DesktopState desktopState,
             IActivityTaskManager activityTaskManager, MSDLPlayer msdlPlayer,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             Optional<PackageUpdateController> packageUpdateController) {
         mContext = context;
         mDisplayId = displayId;
@@ -568,7 +568,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mRootTDAOrganizer = rootTDAOrganizer;
         mDesktopState = desktopState;
         mMSDLPlayer = msdlPlayer;
-        mBubbleController = bubbleController;
+        mBubbleHelper = bubbleHelper;
         mPackageUpdateController = packageUpdateController;
 
         mDisplayController.addDisplayWindowListener(this);
@@ -2156,8 +2156,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         // TODO (b/336477473): Disallow enter PiP when launching a task in split by default;
         //                     this might have to be changed as more split-to-pip cujs are defined.
         options.setDisallowEnterPictureInPictureWhileLaunching(true);
-        mBubbleController.ifPresent(bc -> {
-            if (bc.hasBubbles()) {
+        mBubbleHelper.ifPresent(bubbleHelper -> {
+            if (bubbleHelper.hasBubbles()) {
                 // Bubbles are present. Set an empty rect for the launch bounds in case we
                 // are launching an existing bubble task to split. Bubbles sets bounds on the
                 // task level and we need to clear them before a task can enter split screen.

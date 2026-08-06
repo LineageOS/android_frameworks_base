@@ -169,6 +169,7 @@ import com.android.internal.protolog.ProtoLogGroup;
 import com.android.internal.protolog.common.IProtoLogGroup;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.Preconditions;
+import com.android.internal.view.GestureMonitorSpyWindow;
 import com.android.server.DisplayThread;
 import com.android.server.IoThread;
 import com.android.server.LocalServices;
@@ -485,20 +486,6 @@ public class InputManagerService extends IInputManager.Stub
                                            | SW_VIDEOOUT_INSERT_BIT;
     public static final int SW_CAMERA_LENS_COVER_BIT = 1 << SW_CAMERA_LENS_COVER;
     public static final int SW_MUTE_DEVICE_BIT = 1 << SW_MUTE_DEVICE;
-
-    // The following are layer numbers used for z-ordering the input overlay layers on the display.
-    // This is used for ordering layers inside {@code DisplayContent#getInputOverlayLayer()}.
-    //
-    // The layer where gesture monitors are added.
-    public static final int INPUT_OVERLAY_LAYER_GESTURE_MONITOR = 1;
-    // Place the handwriting layer above gesture monitors so that styluses cannot trigger
-    // system gestures (e.g. navigation bar, edge-back, etc) while there is an active
-    // handwriting session.
-    public static final int INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE = 2;
-    // The layer where the pointer event dispatcher is added by WindowManager to get an
-    // uninterrupted stream of all pointer events on each display.
-    public static final int INPUT_OVERLAY_POINTER_EVENT_DISPATCHER = Integer.MAX_VALUE;
-
 
     private final String mVelocityTrackerStrategy;
 
@@ -986,6 +973,8 @@ public class InputManagerService extends IInputManager.Stub
                 throw new IllegalArgumentException(
                         "Could not create gesture monitor surface on display: " + displayId);
             }
+
+            GestureMonitorSpyWindow.configureSurfaceForGestureMonitoring(sc);
 
             final InputChannel inputChannel = createSpyWindowGestureMonitor(
                     monitorToken, name, sc, displayId, pid, uid);

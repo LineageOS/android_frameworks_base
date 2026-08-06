@@ -22,17 +22,22 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WindowingMode
 import android.os.Handler
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.transition.Transitions.TRANSIT_HIDE_AND_REMOVE
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,6 +49,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 /**
  * Test class for [CloseDesktopTaskTransitionHandler]
@@ -59,6 +65,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
     private val closingTaskLeash = mock<SurfaceControl>()
     private val mockHandler = mock<Handler>()
     private val displayController = mock<DisplayController>()
+    private val desksOrganizer = mock<DesksOrganizer>()
 
     private val transactionSupplier =
         mock<TransactionSupplier> { on { get() } doReturn mock<SurfaceControl.Transaction>() }
@@ -75,6 +82,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 transactionSupplier,
                 mockHandler,
                 displayController,
+                desksOrganizer,
             )
     }
 
@@ -156,6 +164,72 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
         verify(startTransaction).show(closingTaskLeash)
         // Verifies that startTransaction is applied to prevent leaks when the transition is handled
         verify(startTransaction).apply()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun startAnimation_hideAndRemoveTransition_flagEnabled_toBackChange_returnsTrue() {
+        val startTransaction =
+            mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
+        val info =
+            createTransitionInfo(
+                type = TRANSIT_HIDE_AND_REMOVE,
+                changeMode = WindowManager.TRANSIT_TO_BACK,
+                task = createTask(WINDOWING_MODE_FREEFORM),
+            )
+        val animates =
+            handler.startAnimation(
+                transition = mock(),
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertTrue("Should animate hide and remove transition for toBack change", animates)
+        verify(startTransaction).apply()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun startAnimation_hideAndRemoveTransition_flagDisabled_toBackChange_returnsFalse() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val info =
+            createTransitionInfo(
+                type = TRANSIT_HIDE_AND_REMOVE,
+                changeMode = WindowManager.TRANSIT_TO_BACK,
+                task = createTask(WINDOWING_MODE_FREEFORM),
+            )
+        val animates =
+            handler.startAnimation(
+                transition = mock(),
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertFalse("Should not animate toBack change when flag is disabled", animates)
+        verify(startTransaction, never()).apply()
+    }
+
+    @Test
+    fun startAnimation_deskChange_doesNotCreateAnimation() {
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+        val info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM))
+        whenever(desksOrganizer.isDeskChange(info.changes[0])).thenReturn(true)
+
+        val animates =
+            handler.startAnimation(
+                transition = mock(),
+                info = info,
+                startTransaction = mock(),
+                finishTransaction = finishTransaction,
+                finishCallback = {},
+            )
+
+        assertFalse("Should not animate desk change", animates)
+        verify(finishTransaction).hide(closingTaskLeash)
     }
 
     private fun createTransitionInfo(

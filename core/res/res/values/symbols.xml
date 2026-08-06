@@ -375,6 +375,7 @@
   <java-symbol type="bool" name="config_checkWallpaperAtBoot" />
   <java-symbol type="bool" name="config_isAgentTaskFeatureSupported" />
   <java-symbol type="bool" name="config_doesAgentTaskFeatureSupportLaunching" />
+  <java-symbol type="bool" name="config_isAgentTaskSettingEnabledDefault" />
   <java-symbol type="string" name="config_wallpaperManagerServiceName" />
   <java-symbol type="string" name="config_inputEventCompatProcessorOverrideClassName" />
   <java-symbol type="string" name="config_defaultHealthConnectApp" />
@@ -904,7 +905,7 @@
   <java-symbol type="string" name="supervision_suspended_app_dialog_title" />
   <java-symbol type="string" name="supervision_suspended_app_time_limits_dialog_message" />
   <java-symbol type="string" name="supervision_suspended_app_time_limits_dialog_button" />
-  <java-symbol type="string" name="supervision_app_time_limit_set_content" />
+  <java-symbol type="string" name="supervision_app_time_limit_set_content_v2" />
   <java-symbol type="string" name="supervision_app_time_limit_warning_title" />
   <java-symbol type="string" name="supervision_app_time_limit_warning_content" />
   <java-symbol type="integer" name="config_turnOffTvToastSuppressionDelayMs" />

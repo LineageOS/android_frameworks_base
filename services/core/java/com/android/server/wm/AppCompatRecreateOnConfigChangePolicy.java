@@ -54,8 +54,6 @@ public class AppCompatRecreateOnConfigChangePolicy {
     @NonNull
     final ActivityRecord mActivityRecord;
 
-    @NonNull private final AppCompatOverrides mAppCompatOverrides;
-
     /**
      * Bitmask to store whether the package has resources for a specific configuration type.
      * If a configuration change occurs that is covered by this mask, recreate the activity.
@@ -67,19 +65,8 @@ public class AppCompatRecreateOnConfigChangePolicy {
      */
     private boolean mResourcesChecked;
 
-    AppCompatRecreateOnConfigChangePolicy(
-            @NonNull ActivityRecord activityRecord,
-            @NonNull AppCompatOverrides appCompatOverrides) {
+    AppCompatRecreateOnConfigChangePolicy(@NonNull ActivityRecord activityRecord) {
         mActivityRecord = activityRecord;
-        mAppCompatOverrides = appCompatOverrides;
-    }
-
-    /**
-     * Returns true if the app explicitly opted out of size config changes consolidation via
-     * manifest property {@link ActivityInfo#PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES}.
-     */
-    boolean isConsolidateSizeConfigChangesOptOut() {
-        return mAppCompatOverrides.getResizeOverrides().isConsolidateSizeConfigChangesOptOut();
     }
 
     /**
@@ -93,8 +80,7 @@ public class AppCompatRecreateOnConfigChangePolicy {
     boolean shouldRelaunchLocked(int changes, Configuration changesConfig) {
         // Bitmask of configuration changes that will be handled by the activity itself. If a
         // configuration change occurs that is covered by this mask, skip relaunching the activity.
-        int skipRelaunchConfigMask = mActivityRecord.getHandledConfigChanges();
-
+        int skipRelaunchConfigMask = mActivityRecord.info.getRealConfigChanged();
         if ((skipRelaunchConfigMask & CONFIG_RESOURCES_UNUSED) != 0) {
             // Don't relaunch any activities that claim they do not use resources at all.
             // If they still do, the onConfigurationChanged() callback will get called to

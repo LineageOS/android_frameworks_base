@@ -17800,6 +17800,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return STATUS_USER_SETUP_COMPLETED;
         }
 
+        // Check that there are no incompatible accounts on the device. Although users that have not
+        // completed setup (above check) should not have any accounts, this can happen in testing
+        // since we can reset the flag that indicates that the user has completed setup. To ensure
+        // that this cannot be used on devices with real user data, we only allow provisioning if
+        // there are no incompatible accounts on any user.
+        if (hasIncompatibleAccountsOnAnyUser()) {
+            return STATUS_ACCOUNTS_NOT_EMPTY;
+        }
+
         return STATUS_OK;
     }
 
@@ -19314,6 +19323,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Nullable
     private volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
+
+    @VisibleForTesting
+    void setHasIncompatibleAccountsForTesting(
+            @Nullable Map<Integer, Boolean> hasIncompatibleAccounts) {
+        mHasIncompatibleAccounts = hasIncompatibleAccounts;
+    }
 
     class CalculateHasIncompatibleAccountsTask extends AsyncTask<
             Void, Void, Map<Integer, Boolean>> {
@@ -22288,30 +22303,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
             onCreateAndProvisionManagedProfileStarted(provisioningParams);
 
-            final Set<String> nonRequiredApps = provisioningParams.isLeaveAllSystemAppsEnabled()
-                    ? Collections.emptySet()
-                    : mOverlayPackagesProvider.getNonRequiredApps(
-                            admin, caller.getUserId(), ACTION_PROVISION_MANAGED_PROFILE);
-            if (nonRequiredApps.isEmpty()) {
-                Slogf.i(LOG_TAG, "No disallowed packages for the managed profile.");
-            } else {
-                for (String packageName : nonRequiredApps) {
-                    Slogf.i(LOG_TAG, "Disallowed package [" + packageName + "]");
-                }
-            }
-            try {
-                userInfo = mUserManagerInternal.createProfileForUserEvenWhenDisallowed(
-                        provisioningParams.getProfileName(),
-                        UserManager.USER_TYPE_PROFILE_MANAGED,
-                        UserInfo.FLAG_DISABLED,
-                        caller.getUserId(),
-                        nonRequiredApps.toArray(new String[nonRequiredApps.size()]),
-                        /* token= */ null,
-                        UserRestrictionsUtils.getDefaultEnabledForManagedProfiles()
-                                .toArray(new String[0]));
-            } catch (UserManager.CheckedUserOperationException e) {
-                userInfo = null;
-            }
+            userInfo = createProfileForUser(provisioningParams, caller.getUserId());
             if (userInfo == null) {
                 throw new ServiceSpecificException(
                         ERROR_PROFILE_CREATION_FAILED,

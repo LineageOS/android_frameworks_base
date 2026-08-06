@@ -63,7 +63,9 @@ public final class BundleInsight extends ContextInsight {
                 requireNonNull(bundle.getBundle(KEY_DATA)));
     }
 
-    private BundleInsight(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    BundleInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull String insightTypeName,
             @NonNull Bundle data) {

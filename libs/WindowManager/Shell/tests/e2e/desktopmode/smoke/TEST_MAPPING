@@ -1,12 +1,4 @@
 {
-  "desktop-presubmit": [
-    {
-      "name": "WMShellSmokeTestsDesktopMode-ProjectedMode"
-    },
-    {
-      "name": "WMShellSmokeTestsDesktopMode-ExtendedMode"
-    }
-  ],
   "wm": [
     {
       "name": "WMShellSmokeTestsDesktopMode-ProjectedMode",

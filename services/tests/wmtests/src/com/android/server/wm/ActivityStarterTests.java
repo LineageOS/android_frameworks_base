@@ -2218,7 +2218,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 argThat(intent -> intent != null && intent.getComponent() != null
                         && HeavyWeightSwitcherActivity.class.getName().equals(
                                 intent.getComponent().getClassName())),
-                any(), anyInt(), anyInt(), anyInt(), anyInt());
+                any(), anyInt(), anyLong(), anyInt(), anyInt());
         mAtm.mAmInternal = mock(ActivityManagerInternal.class);
         doAnswer(invocation -> invocation.getArgument(0))
                 .when(mAtm.mAmInternal).getActivityInfoForUser(any(), anyInt());
@@ -2296,7 +2296,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 argThat(intent -> intent != null && intent.getComponent() != null
                         && HeavyWeightSwitcherActivity.class.getName().equals(
                                 intent.getComponent().getClassName())),
-                any(), anyInt(), anyInt(), anyInt(), anyInt());
+                any(), anyInt(), anyLong(), anyInt(), anyInt());
         mAtm.mAmInternal = mock(ActivityManagerInternal.class);
         doAnswer(invocation -> invocation.getArgument(0))
                 .when(mAtm.mAmInternal).getActivityInfoForUser(any(), anyInt());

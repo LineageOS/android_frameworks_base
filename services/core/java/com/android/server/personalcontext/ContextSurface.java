@@ -17,10 +17,10 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.DestinationSpec;
+import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.DestinationSpec;
-import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 
 import java.util.UUID;
 

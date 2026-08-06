@@ -16,12 +16,14 @@
 
 package com.android.systemui.screencapture.common.data.repository
 
-import androidx.core.graphics.createBitmap
+import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.shared.recents.model.ThumbnailData
 import com.android.systemui.shared.system.activityManagerWrapper
 import com.android.systemui.testKosmosNew
@@ -29,88 +31,83 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.eq
-import org.mockito.kotlin.stub
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class ScreenCaptureThumbnailRepositoryImplTest : SysuiTestCase() {
 
-    private val fakeThumbnail = createBitmap(100, 100)
-
     private val kosmos = testKosmosNew()
+    private val activityManager = kosmos.activityManagerWrapper
+    private val mediaProjectionRepository = kosmos.fakeMediaProjectionRepository
+
+    private val repository =
+        ScreenCaptureThumbnailRepositoryImpl(
+            bgContext = kosmos.testDispatcher,
+            activityManager = activityManager,
+            mediaProjectionRepository = mediaProjectionRepository,
+        )
 
     @Test
-    fun loadThumbnail_returnsNewThumbnail() =
+    fun loadThumbnail_notProjecting_callsTakeTaskThumbnail() {
         kosmos.runTest {
-            // Arrange
-            val thumbnailRepository =
-                ScreenCaptureThumbnailRepositoryImpl(
-                    bgContext = testDispatcher,
-                    activityManager =
-                        activityManagerWrapper.stub {
-                            on { takeTaskThumbnail(any()) } doReturn
-                                ThumbnailData(thumbnail = fakeThumbnail)
-                        },
-                )
+            val taskId = 123
+            val mockBitmap = mock<Bitmap>()
+            val thumbnailData = ThumbnailData(thumbnail = mockBitmap)
+            mediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.NotProjecting
+            whenever(activityManager.takeTaskThumbnail(taskId)).thenReturn(thumbnailData)
 
-            // Act
-            val result = thumbnailRepository.loadThumbnail(123)
+            val result = repository.loadThumbnail(taskId)
 
-            // Assert
-            verify(activityManagerWrapper).takeTaskThumbnail(eq(123))
             assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
+            assertThat(result.getOrNull()).isEqualTo(mockBitmap)
+            verify(activityManager).takeTaskThumbnail(taskId)
+            verify(activityManager, never()).getTaskThumbnail(any(), any())
         }
+    }
 
     @Test
-    fun loadThumbnail_failsToTakeThumbnail_fallsBackToCachedThumbnail() =
+    fun loadThumbnail_notProjecting_takeTaskThumbnailFails_fallsBackToGetTaskThumbnail() {
         kosmos.runTest {
-            // Arrange
-            val thumbnailRepository =
-                ScreenCaptureThumbnailRepositoryImpl(
-                    bgContext = testDispatcher,
-                    activityManager =
-                        activityManagerWrapper.stub {
-                            on { takeTaskThumbnail(any()) } doReturn ThumbnailData(thumbnail = null)
-                            on { getTaskThumbnail(any(), any()) } doReturn
-                                ThumbnailData(thumbnail = fakeThumbnail)
-                        },
-                )
+            val taskId = 123
+            val mockBitmap = mock<Bitmap>()
+            val emptyThumbnailData = ThumbnailData()
+            val fallbackThumbnailData = ThumbnailData(thumbnail = mockBitmap)
+            mediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.NotProjecting
+            whenever(activityManager.takeTaskThumbnail(taskId)).thenReturn(emptyThumbnailData)
+            whenever(activityManager.getTaskThumbnail(taskId, false))
+                .thenReturn(fallbackThumbnailData)
 
-            // Act
-            val result = thumbnailRepository.loadThumbnail(123)
+            val result = repository.loadThumbnail(taskId)
 
-            // Assert
-            verify(activityManagerWrapper).takeTaskThumbnail(eq(123))
-            verify(activityManagerWrapper).getTaskThumbnail(eq(123), eq(false))
             assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
+            assertThat(result.getOrNull()).isEqualTo(mockBitmap)
+            verify(activityManager).takeTaskThumbnail(taskId)
+            verify(activityManager).getTaskThumbnail(taskId, false)
         }
+    }
 
     @Test
-    fun loadThumbnail_failsToTakeThumbnailAndNoCache_returnsFailure() =
+    fun loadThumbnail_isProjecting_bypassesTakeTaskThumbnailAndCallsGetTaskThumbnail() {
         kosmos.runTest {
-            // Arrange
-            val thumbnailRepository =
-                ScreenCaptureThumbnailRepositoryImpl(
-                    bgContext = testDispatcher,
-                    activityManager =
-                        activityManagerWrapper.stub {
-                            on { takeTaskThumbnail(any()) } doReturn ThumbnailData(thumbnail = null)
-                            on { getTaskThumbnail(any(), any()) } doReturn
-                                ThumbnailData(thumbnail = null)
-                        },
-                )
+            val taskId = 123
+            val mockBitmap = mock<Bitmap>()
+            val thumbnailData = ThumbnailData(thumbnail = mockBitmap)
+            mediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.Projecting.EntireScreen(hostPackage = "testPackage")
+            whenever(activityManager.getTaskThumbnail(taskId, false)).thenReturn(thumbnailData)
 
-            // Act
-            val result = thumbnailRepository.loadThumbnail(123)
+            val result = repository.loadThumbnail(taskId)
 
-            // Assert
-            verify(activityManagerWrapper).takeTaskThumbnail(eq(123))
-            verify(activityManagerWrapper).getTaskThumbnail(eq(123), eq(false))
-            assertThat(result.isFailure).isTrue()
+            assertThat(result.isSuccess).isTrue()
+            assertThat(result.getOrNull()).isEqualTo(mockBitmap)
+            verify(activityManager, never()).takeTaskThumbnail(taskId)
+            verify(activityManager).getTaskThumbnail(taskId, false)
         }
+    }
 }

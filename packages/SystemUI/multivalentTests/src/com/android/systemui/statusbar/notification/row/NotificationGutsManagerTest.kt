@@ -74,6 +74,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.UserContextProvider
 import com.android.systemui.shade.ShadeController
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shared.system.activityManagerWrapper
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
@@ -98,6 +99,7 @@ import com.android.systemui.util.mockito.mock
 import com.android.systemui.wmshell.BubblesManager
 import java.util.Optional
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -131,6 +133,7 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4::class)
 @RunWithLooper
+@OptIn(ExperimentalCoroutinesApi::class)
 class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val testNotificationChannel =
         NotificationChannel(
@@ -344,112 +347,109 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    fun testLockscreenShadeVisible_visible_gutsNotClosed() =
-        testScope.runTest {
-            // First, start out lockscreen or shade as not visible
-            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(false)
-            runCurrent()
+    fun testLockscreenShadeVisible_visible_gutsNotClosed() = testScope.runTest {
+        // First, start out lockscreen or shade as not visible
+        windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(false)
+        runCurrent()
 
-            val guts: NotificationGuts = mock()
-            gutsManager.exposedGuts = guts
+        val guts: NotificationGuts = mock()
+        gutsManager.exposedGuts = guts
 
-            // WHEN the lockscreen or shade becomes visible
-            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(true)
-            runCurrent()
+        // WHEN the lockscreen or shade becomes visible
+        windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(true)
+        runCurrent()
 
-            // THEN the guts are not closed
-            verify(guts, never()).removeCallbacks(any())
-            verify(guts, never())
-                .closeControls(anyBoolean(), anyBoolean(), anyInt(), anyInt(), anyBoolean())
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun testLockscreenShadeVisible_notVisible_gutsClosed() =
-        testScope.runTest {
-            // First, start out lockscreen or shade as visible
-            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(true)
-            runCurrent()
-
-            val guts: NotificationGuts = mock()
-            gutsManager.exposedGuts = guts
-
-            // WHEN the lockscreen or shade is no longer visible
-            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(false)
-            runCurrent()
-
-            // THEN the guts are closed
-            verify(guts).removeCallbacks(null)
-            verify(guts)
-                .closeControls(
-                    /* leavebehinds = */ eq(true),
-                    /* controls = */ eq(true),
-                    /* x = */ anyInt(),
-                    /* y = */ anyInt(),
-                    /* force = */ eq(true),
-                )
-        }
-
-    @Test
-    @EnableSceneContainer
-    fun testShadeVisible_notVisible_gutsClosed() =
-        testScope.runTest {
-            // First, start with shade as visible
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
-            runCurrent()
-
-            val guts: NotificationGuts = mock()
-            gutsManager.exposedGuts = guts
-
-            // WHEN the shade is no longer visible
-            kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
-            runCurrent()
-
-            // THEN the guts are closed
-            verify(guts).removeCallbacks(null)
-            verify(guts)
-                .closeControls(
-                    /* leavebehinds = */ eq(true),
-                    /* controls = */ eq(true),
-                    /* x = */ anyInt(),
-                    /* y = */ anyInt(),
-                    /* force = */ eq(true),
-                )
-        }
+        // THEN the guts are not closed
+        verify(guts, never()).removeCallbacks(any())
+        verify(guts, never())
+            .closeControls(anyBoolean(), anyBoolean(), anyInt(), anyInt(), anyBoolean())
+    }
 
     @Test
     @DisableSceneContainer
-    fun testLockscreenShadeVisible_notVisible_listContainerReset() =
-        testScope.runTest {
-            // First, start out lockscreen or shade as visible
-            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(true)
-            runCurrent()
-            clearInvocations(notificationListContainer)
+    fun testLockscreenShadeVisible_notVisible_gutsClosed() = testScope.runTest {
+        // First, start out lockscreen or shade as visible
+        windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(true)
+        runCurrent()
 
-            // WHEN the lockscreen or shade is no longer visible
-            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(false)
-            runCurrent()
+        val guts: NotificationGuts = mock()
+        gutsManager.exposedGuts = guts
 
-            // THEN the list container is reset
-            verify(notificationListContainer).resetExposedMenuView(anyBoolean(), anyBoolean())
-        }
+        // WHEN the lockscreen or shade is no longer visible
+        windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(false)
+        runCurrent()
+
+        // THEN the guts are closed
+        verify(guts).removeCallbacks(null)
+        verify(guts)
+            .closeControls(
+                /* leavebehinds = */ eq(true),
+                /* controls = */ eq(true),
+                /* x = */ anyInt(),
+                /* y = */ anyInt(),
+                /* force = */ eq(true),
+            )
+    }
 
     @Test
     @EnableSceneContainer
-    fun testShadeVisible_notVisible_listContainerReset() =
-        testScope.runTest {
-            // First, start with shade as visible
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
-            runCurrent()
-            clearInvocations(notificationListContainer)
+    fun testShadeVisible_notVisible_gutsClosed() = testScope.runTest {
+        kosmos.enableSingleShade()
+        // First, start with shade as visible
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
+        runCurrent()
 
-            // WHEN the shade is no longer visible
-            kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
-            runCurrent()
+        val guts: NotificationGuts = mock()
+        gutsManager.exposedGuts = guts
 
-            // THEN the list container is reset
-            verify(notificationListContainer).resetExposedMenuView(anyBoolean(), anyBoolean())
-        }
+        // WHEN the shade is no longer visible
+        kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
+        runCurrent()
+
+        // THEN the guts are closed
+        verify(guts).removeCallbacks(null)
+        verify(guts)
+            .closeControls(
+                /* leavebehinds = */ eq(true),
+                /* controls = */ eq(true),
+                /* x = */ anyInt(),
+                /* y = */ anyInt(),
+                /* force = */ eq(true),
+            )
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun testLockscreenShadeVisible_notVisible_listContainerReset() = testScope.runTest {
+        // First, start out lockscreen or shade as visible
+        windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(true)
+        runCurrent()
+        clearInvocations(notificationListContainer)
+
+        // WHEN the lockscreen or shade is no longer visible
+        windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(false)
+        runCurrent()
+
+        // THEN the list container is reset
+        verify(notificationListContainer).resetExposedMenuView(anyBoolean(), anyBoolean())
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun testShadeVisible_notVisible_listContainerReset() = testScope.runTest {
+        kosmos.enableSingleShade()
+        // First, start with shade as visible
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
+        runCurrent()
+        clearInvocations(notificationListContainer)
+
+        // WHEN the shade is no longer visible
+        kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
+        runCurrent()
+
+        // THEN the list container is reset
+        verify(notificationListContainer).resetExposedMenuView(anyBoolean(), anyBoolean())
+    }
 
     @Test
     fun testAppOpsSettingsIntent_camera() {
