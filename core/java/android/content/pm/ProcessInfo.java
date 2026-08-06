@@ -84,7 +84,7 @@ public class ProcessInfo implements Parcelable {
      * The memory budgets specified for this process.
      */
     @NonNull
-    public final List<MemoryBudget> memoryBudgets;
+    public final List<MemoryBudgetInfo> memoryBudgets;
 
     @Deprecated
     public ProcessInfo(@NonNull ProcessInfo orig) {
@@ -102,7 +102,7 @@ public class ProcessInfo implements Parcelable {
      * Return the memory budgets for this process.
      */
     @NonNull
-    public List<MemoryBudget> getMemoryBudgets() {
+    public List<MemoryBudgetInfo> getMemoryBudgets() {
         return Collections.unmodifiableList(memoryBudgets);
     }
 
@@ -152,7 +152,7 @@ public class ProcessInfo implements Parcelable {
             @ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized,
             boolean useEmbeddedDex,
             boolean singleUser,
-            @NonNull List<MemoryBudget> memoryBudgets) {
+            @NonNull List<MemoryBudgetInfo> memoryBudgets) {
         this.name = name;
         java.util.Objects.requireNonNull(name);
         this.deniedPermissions = deniedPermissions;
@@ -208,8 +208,9 @@ public class ProcessInfo implements Parcelable {
         int _gwpAsanMode = in.readInt();
         int _memtagMode = in.readInt();
         int _nativeHeapZeroInitialized = in.readInt();
-        List<MemoryBudget> _memoryBudgets = new ArrayList<>();
-        in.readParcelableList(_memoryBudgets, MemoryBudget.class.getClassLoader(), MemoryBudget.class);
+        List<MemoryBudgetInfo> _memoryBudgets = new ArrayList<>();
+        in.readParcelableList(_memoryBudgets,
+                MemoryBudgetInfo.class.getClassLoader(), MemoryBudgetInfo.class);
 
         this.name = _name;
         java.util.Objects.requireNonNull(name);
@@ -243,7 +244,7 @@ public class ProcessInfo implements Parcelable {
             time = 1783571589939L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/ProcessInfo.java",
-            inputSignatures = "public @android.annotation.NonNull java.lang.String name\npublic @android.annotation.Nullable @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringArraySet.class) android.util.ArraySet<java.lang.String> deniedPermissions\npublic @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\npublic @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\npublic @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\npublic  boolean useEmbeddedDex\npublic  boolean singleUser\npublic final @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> memoryBudgets\npublic @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> getMemoryBudgets()\nclass ProcessInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=false, genParcelable=true, genAidl=false, genBuilder=false)")
+            inputSignatures = "public @android.annotation.NonNull java.lang.String name\npublic @android.annotation.Nullable @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringArraySet.class) android.util.ArraySet<java.lang.String> deniedPermissions\npublic @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\npublic @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\npublic @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\npublic  boolean useEmbeddedDex\npublic  boolean singleUser\npublic final @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudgetInfo> memoryBudgets\npublic @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudgetInfo> getMemoryBudgets()\nclass ProcessInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=false, genParcelable=true, genAidl=false, genBuilder=false)")
     @Deprecated
     private void __metadata() {}
 

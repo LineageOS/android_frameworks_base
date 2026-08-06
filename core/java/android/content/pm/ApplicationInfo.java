@@ -119,7 +119,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * The {@code MemoryLimiter} consumes this list and resolves overlapping budgets.
      */
     @Hide
-    public @Nullable List<MemoryBudget> memoryBudgets;
+    public @Nullable List<MemoryBudgetInfo> memoryBudgets;
 
     /**
      * A style resource identifier (in the package's resources) of the
@@ -2131,8 +2131,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
             this.memoryBudgets = null;
         } else {
             this.memoryBudgets = new ArrayList<>();
-            for (MemoryBudget budget : orig.memoryBudgets) {
-                this.memoryBudgets.add(new MemoryBudget(budget));
+            for (MemoryBudgetInfo budget : orig.memoryBudgets) {
+                this.memoryBudgets.add(new MemoryBudgetInfo(budget));
             }
         }
         theme = orig.theme;
@@ -2454,7 +2454,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         if (mKnownActivityEmbeddingCerts.isEmpty()) {
             mKnownActivityEmbeddingCerts = null;
         }
-        this.memoryBudgets = source.createTypedArrayList(MemoryBudget.CREATOR);
+        this.memoryBudgets = source.createTypedArrayList(MemoryBudgetInfo.CREATOR);
     }
 
     /**

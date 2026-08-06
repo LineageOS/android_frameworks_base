@@ -40,7 +40,7 @@ import android.content.pm.KeySet;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageItemInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PermissionGroupInfo;
 import android.content.pm.PermissionInfo;
@@ -191,7 +191,7 @@ public class MockPackageManager extends PackageManager {
 
     @Override
     @NonNull
-    public List<MemoryBudget> getMemoryBudgets(@NonNull ApplicationInfo info) {
+    public List<MemoryBudgetInfo> getMemoryBudgets(@NonNull ApplicationInfo info) {
         throw new UnsupportedOperationException();
     }
 

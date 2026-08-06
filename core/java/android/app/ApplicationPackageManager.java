@@ -74,7 +74,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInfoList;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageItemInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.PermissionGroupInfo;
@@ -548,7 +548,7 @@ public class ApplicationPackageManager extends PackageManager {
 
     @Override
     @NonNull
-    public List<MemoryBudget> getMemoryBudgets(@NonNull ApplicationInfo info) {
+    public List<MemoryBudgetInfo> getMemoryBudgets(@NonNull ApplicationInfo info) {
         if (info.memoryBudgets != null) {
             return Collections.unmodifiableList(info.memoryBudgets);
         }

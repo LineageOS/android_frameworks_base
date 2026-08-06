@@ -4750,7 +4750,7 @@ HSPLandroid/content/pm/LauncherApps;->logErrorForInvalidProfileAccess(Landroid/o
 HSPLandroid/content/pm/LauncherApps;->maybeUpdateDisabledMessage(Ljava/util/List;)Ljava/util/List;
 HSPLandroid/content/pm/LauncherApps;->registerCallback(Landroid/content/pm/LauncherApps$Callback;)V
 HSPLandroid/content/pm/LauncherApps;->registerCallback(Landroid/content/pm/LauncherApps$Callback;Landroid/os/Handler;)V
-SPLandroid/content/pm/MemoryBudget$1;-><init>()V
+SPLandroid/content/pm/MemoryBudgetInfo$1;-><init>()V
 HSPLandroid/content/pm/ModuleInfo$1;->createFromParcel(Landroid/os/Parcel;)Landroid/content/pm/ModuleInfo;
 HSPLandroid/content/pm/ModuleInfo$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/content/pm/ModuleInfo;-><init>(Landroid/os/Parcel;)V
@@ -25272,8 +25272,8 @@ Landroid/content/pm/LauncherApps-IA;
 Landroid/content/pm/LauncherApps;
 Landroid/content/pm/LauncherUserInfo$1;
 Landroid/content/pm/LauncherUserInfo;
-Landroid/content/pm/MemoryBudget$1;
-Landroid/content/pm/MemoryBudget;
+Landroid/content/pm/MemoryBudgetInfo$1;
+Landroid/content/pm/MemoryBudgetInfo;
 Landroid/content/pm/ModuleInfo$1;
 Landroid/content/pm/ModuleInfo-IA;
 Landroid/content/pm/ModuleInfo;

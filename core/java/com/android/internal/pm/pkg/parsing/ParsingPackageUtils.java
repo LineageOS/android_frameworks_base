@@ -49,7 +49,7 @@ import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
 import android.content.pm.Flags;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.Property;
@@ -2687,10 +2687,10 @@ public class ParsingPackageUtils {
                 return parseProfileable(input, pkg, res, parser);
             case "memory-budget":
                 if (android.app.Flags.memoryBudgetsEnabled()) {
-                    final ParseResult<MemoryBudget> memoryBudgetResult =
+                    final ParseResult<MemoryBudgetInfo> memoryBudgetResult =
                             MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
                     if (memoryBudgetResult.isSuccess()) {
-                        MemoryBudget budget = memoryBudgetResult.getResult();
+                        MemoryBudgetInfo budget = memoryBudgetResult.getResult();
                         if (budget != null) {
                             pkg.addMemoryBudget(budget);
                         }

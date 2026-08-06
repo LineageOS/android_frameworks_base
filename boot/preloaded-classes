@@ -1893,8 +1893,8 @@ android.content.pm.LauncherApps-IA
 android.content.pm.LauncherApps
 android.content.pm.LauncherUserInfo$1
 android.content.pm.LauncherUserInfo
-android.content.pm.MemoryBudget$1
-android.content.pm.MemoryBudget
+android.content.pm.MemoryBudgetInfo$1
+android.content.pm.MemoryBudgetInfo
 android.content.pm.ModuleInfo$1
 android.content.pm.ModuleInfo-IA
 android.content.pm.ModuleInfo

@@ -19,7 +19,7 @@ package com.android.internal.pm.pkg.component;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.parsing.result.ParseInput;
 import android.content.pm.parsing.result.ParseResult;
 import android.content.res.Resources;
@@ -182,11 +182,11 @@ public class ParsedProcessUtils {
                     break;
                 case "memory-budget":
                     if (android.app.Flags.memoryBudgetsEnabled()) {
-                        final ParseResult<MemoryBudget> memoryBudgetResult =
+                        final ParseResult<MemoryBudgetInfo> memoryBudgetResult =
                                 MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
                         result = memoryBudgetResult;
                         if (memoryBudgetResult.isSuccess()) {
-                            MemoryBudget budget = memoryBudgetResult.getResult();
+                            MemoryBudgetInfo budget = memoryBudgetResult.getResult();
                             if (budget != null) {
                                 proc.addMemoryBudget(budget);
                             }

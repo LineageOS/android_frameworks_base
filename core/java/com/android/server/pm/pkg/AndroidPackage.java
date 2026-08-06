@@ -35,7 +35,7 @@ import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
 import android.content.pm.InstrumentationInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PermissionInfo;
@@ -122,7 +122,7 @@ public interface AndroidPackage {
     @Hide
     @Immutable.Ignore
     @NonNull
-    List<MemoryBudget> getMemoryBudgets();
+    List<MemoryBudgetInfo> getMemoryBudgets();
 
     /**
      * @see ApplicationInfo#banner

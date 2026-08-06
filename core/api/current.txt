@@ -15211,7 +15211,7 @@ package android.content.pm {
     field @FlaggedApi("android.multiuser.add_launcher_user_config") public static final String PRIVATE_SPACE_ENTRYPOINT_HIDDEN = "private_space_entrypoint_hidden";
   }
 
-  @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudget implements android.os.Parcelable {
+  @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudgetInfo implements android.os.Parcelable {
     method public int describeContents();
     method public long getAdditionalBytesPerDisplayPixel();
     method public long getAdditionalMbPerDensity();
@@ -15219,7 +15219,7 @@ package android.content.pm {
     method public long getMaxMb();
     method public int getState();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.MemoryBudget> CREATOR;
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.MemoryBudgetInfo> CREATOR;
     field public static final int FEATURE_AUTOMOTIVE = 1; // 0x1
     field public static final int FEATURE_LEANBACK = 2; // 0x2
     field public static final int FEATURE_UNSPECIFIED = 0; // 0x0
@@ -15638,7 +15638,7 @@ package android.content.pm {
     method @Nullable public abstract android.content.Intent getLaunchIntentForPackage(@NonNull String);
     method @NonNull public android.content.IntentSender getLaunchIntentSenderForPackage(@NonNull String);
     method @Nullable public abstract android.content.Intent getLeanbackLaunchIntentForPackage(@NonNull String);
-    method @FlaggedApi("android.app.memory_budgets_enabled") @NonNull public java.util.List<android.content.pm.MemoryBudget> getMemoryBudgets(@NonNull android.content.pm.ApplicationInfo);
+    method @FlaggedApi("android.app.memory_budgets_enabled") @NonNull public java.util.List<android.content.pm.MemoryBudgetInfo> getMemoryBudgets(@NonNull android.content.pm.ApplicationInfo);
     method @NonNull public java.util.Set<String> getMimeGroup(@NonNull String);
     method @NonNull public android.content.pm.ModuleInfo getModuleInfo(@NonNull String, int) throws android.content.pm.PackageManager.NameNotFoundException;
     method @Nullable public abstract String getNameForUid(int);
