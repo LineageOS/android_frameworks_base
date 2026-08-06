@@ -448,8 +448,9 @@ public class InsightSurfaceClientTest {
 
     @Test
     public void testOnScrollStopCallback() throws RemoteException {
+        int axes = View.SCROLL_AXIS_VERTICAL | View.SCROLL_AXIS_HORIZONTAL;
         mClient.register(mExecutor, mClientCallbacks);
-        mClient.getClientInfo().getClient().onScrollStop(100.0f, 200.0f);
-        verify(mClientCallbacks).onScrollStop(100.0f, 200.0f);
+        mClient.getClientInfo().getClient().onScrollStop(axes, 100.0f, 200.0f);
+        verify(mClientCallbacks).onScrollStop(axes, 100.0f, 200.0f);
     }
 }

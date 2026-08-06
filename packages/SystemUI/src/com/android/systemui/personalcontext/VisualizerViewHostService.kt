@@ -306,7 +306,7 @@ constructor(
                                 // TODO(b/497761490): Implement feedback activity launch path.
                                 Log.d(TAG, "Feedback action clicked (TODO: b/497761490)")
                             }
-                            if (action.shouldCloseSessionOnTriggered) {
+                            if (action.shouldCloseSessionOnTriggered()) {
                                 Log.d(TAG, "Dismiss action clicked, closing session $clientId")
                                 mainExecutor.execute {
                                     removeAndCleanUpSession(

@@ -366,13 +366,16 @@ public class InsightSurfaceClientInfoTest {
 
     @Test
     public void testOnScrollStop_doesNotThrow() throws RemoteException {
-        doThrow(new RemoteException("Test Exception")).when(mClient).onScrollStop(50.0f, 100.0f);
+        int axes = View.SCROLL_AXIS_VERTICAL | View.SCROLL_AXIS_HORIZONTAL;
+        doThrow(new RemoteException("Test Exception"))
+                .when(mClient)
+                .onScrollStop(axes, 50.0f, 100.0f);
 
         final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
 
-        clientInfo.onScrollStop(50.0f, 100.0f);
+        clientInfo.onScrollStop(axes, 50.0f, 100.0f);
 
-        verify(mClient).onScrollStop(50.0f, 100.0f);
+        verify(mClient).onScrollStop(axes, 50.0f, 100.0f);
     }
 
     private static InsightSurfaceClientInfo createClientInfo(IInsightSurfaceClient client) {

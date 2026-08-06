@@ -61,13 +61,13 @@ public class VisualizerViewActionTest {
         assertThat(action.getEgressInsight()).isEqualTo(insight);
         assertThat(action.getAttributionInsight()).isNull();
         assertThat(action.getFeedbackRequest()).isNull();
-        assertThat(action.getShouldCloseSessionOnTriggered()).isFalse();
+        assertThat(action.shouldCloseSessionOnTriggered()).isFalse();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
         assertThat(unparceled.getEgressInsight()).isEqualTo(insight);
         assertThat(unparceled.getAttributionInsight()).isNull();
         assertThat(unparceled.getFeedbackRequest()).isNull();
-        assertThat(unparceled.getShouldCloseSessionOnTriggered()).isFalse();
+        assertThat(unparceled.shouldCloseSessionOnTriggered()).isFalse();
     }
 
     @Test
@@ -86,13 +86,13 @@ public class VisualizerViewActionTest {
         assertThat(action.getAttributionInsight()).isEqualTo(insight);
         assertThat(action.getEgressInsight()).isNull();
         assertThat(action.getFeedbackRequest()).isNull();
-        assertThat(action.getShouldCloseSessionOnTriggered()).isFalse();
+        assertThat(action.shouldCloseSessionOnTriggered()).isFalse();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
         assertThat(unparceled.getAttributionInsight()).isEqualTo(insight);
         assertThat(unparceled.getEgressInsight()).isNull();
         assertThat(unparceled.getFeedbackRequest()).isNull();
-        assertThat(unparceled.getShouldCloseSessionOnTriggered()).isFalse();
+        assertThat(unparceled.shouldCloseSessionOnTriggered()).isFalse();
     }
 
     @Test
@@ -117,7 +117,7 @@ public class VisualizerViewActionTest {
                 .isEqualTo(FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
         assertThat(action.getEgressInsight()).isNull();
         assertThat(action.getAttributionInsight()).isNull();
-        assertThat(action.getShouldCloseSessionOnTriggered()).isFalse();
+        assertThat(action.shouldCloseSessionOnTriggered()).isFalse();
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
         assertThat(unparceled.getFeedbackRequest()).isNotNull();
         assertThat(unparceled.getFeedbackRequest().getSource()).isEqualTo(source);
@@ -125,7 +125,7 @@ public class VisualizerViewActionTest {
                 .isEqualTo(FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
         assertThat(unparceled.getEgressInsight()).isNull();
         assertThat(unparceled.getAttributionInsight()).isNull();
-        assertThat(unparceled.getShouldCloseSessionOnTriggered()).isFalse();
+        assertThat(unparceled.shouldCloseSessionOnTriggered()).isFalse();
     }
 
     @Test
@@ -137,16 +137,17 @@ public class VisualizerViewActionTest {
 
     @Test
     public void testDismiss_createsActionAndParcelsCorrectly() {
-        final VisualizerViewAction action = new VisualizerViewAction.Builder(true).build();
+        final VisualizerViewAction action =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
 
-        assertThat(action.getShouldCloseSessionOnTriggered()).isTrue();
+        assertThat(action.shouldCloseSessionOnTriggered()).isTrue();
         assertThat(action.getEgressInsight()).isNull();
         assertThat(action.getAttributionInsight()).isNull();
         assertThat(action.getFeedbackRequest()).isNull();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
         assertThat(unparceled).isNotNull();
-        assertThat(unparceled.getShouldCloseSessionOnTriggered()).isTrue();
+        assertThat(unparceled.shouldCloseSessionOnTriggered()).isTrue();
         assertThat(unparceled.getEgressInsight()).isNull();
         assertThat(unparceled.getAttributionInsight()).isNull();
         assertThat(unparceled.getFeedbackRequest()).isNull();
@@ -157,13 +158,16 @@ public class VisualizerViewActionTest {
         final ContextInsight egressInsight = new BundleInsight.Builder().build();
 
         final VisualizerViewAction action =
-                new VisualizerViewAction.Builder(true).setEgressInsight(egressInsight).build();
+                new VisualizerViewAction.Builder()
+                        .setShouldCloseSessionOnTriggered(true)
+                        .setEgressInsight(egressInsight)
+                        .build();
         assertThat(action.getEgressInsight()).isEqualTo(egressInsight);
-        assertThat(action.getShouldCloseSessionOnTriggered()).isTrue();
+        assertThat(action.shouldCloseSessionOnTriggered()).isTrue();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
         assertThat(unparceled.getEgressInsight()).isEqualTo(egressInsight);
-        assertThat(unparceled.getShouldCloseSessionOnTriggered()).isTrue();
+        assertThat(unparceled.shouldCloseSessionOnTriggered()).isTrue();
     }
 
     @Test
@@ -177,29 +181,21 @@ public class VisualizerViewActionTest {
         final VisualizerViewAction.Builder builderEgress =
                 new VisualizerViewAction.Builder().setEgressInsight(insight);
         assertThrows(
-                IllegalStateException.class,
-                () -> builderEgress.setAttributionInsight(insight));
-        assertThrows(
-                IllegalStateException.class,
-                () -> builderEgress.setFeedbackRequest(request));
+                IllegalStateException.class, () -> builderEgress.setAttributionInsight(insight));
+        assertThrows(IllegalStateException.class, () -> builderEgress.setFeedbackRequest(request));
 
         final VisualizerViewAction.Builder builderAttribution =
                 new VisualizerViewAction.Builder().setAttributionInsight(insight);
         assertThrows(
-                IllegalStateException.class,
-                () -> builderAttribution.setEgressInsight(insight));
+                IllegalStateException.class, () -> builderAttribution.setEgressInsight(insight));
         assertThrows(
-                IllegalStateException.class,
-                () -> builderAttribution.setFeedbackRequest(request));
+                IllegalStateException.class, () -> builderAttribution.setFeedbackRequest(request));
 
         final VisualizerViewAction.Builder builderFeedback =
                 new VisualizerViewAction.Builder().setFeedbackRequest(request);
+        assertThrows(IllegalStateException.class, () -> builderFeedback.setEgressInsight(insight));
         assertThrows(
-                IllegalStateException.class,
-                () -> builderFeedback.setEgressInsight(insight));
-        assertThrows(
-                IllegalStateException.class,
-                () -> builderFeedback.setAttributionInsight(insight));
+                IllegalStateException.class, () -> builderFeedback.setAttributionInsight(insight));
     }
 
     @Test
@@ -212,9 +208,7 @@ public class VisualizerViewActionTest {
 
         final VisualizerViewAction.Builder builderEgress =
                 new VisualizerViewAction.Builder().setEgressInsight(insight);
-        assertThrows(
-                IllegalStateException.class,
-                () -> builderEgress.setEgressInsight(insight));
+        assertThrows(IllegalStateException.class, () -> builderEgress.setEgressInsight(insight));
 
         final VisualizerViewAction.Builder builderAttribution =
                 new VisualizerViewAction.Builder().setAttributionInsight(insight);
@@ -225,15 +219,12 @@ public class VisualizerViewActionTest {
         final VisualizerViewAction.Builder builderFeedback =
                 new VisualizerViewAction.Builder().setFeedbackRequest(request);
         assertThrows(
-                IllegalStateException.class,
-                () -> builderFeedback.setFeedbackRequest(request));
+                IllegalStateException.class, () -> builderFeedback.setFeedbackRequest(request));
     }
 
     @Test
     public void testBuilder_noActions_throwsException() {
         assertThrows(IllegalStateException.class, () -> new VisualizerViewAction.Builder().build());
-        assertThrows(
-                IllegalStateException.class, () -> new VisualizerViewAction.Builder(false).build());
     }
 
     @Test
@@ -241,7 +232,8 @@ public class VisualizerViewActionTest {
         final ContextInsight insight = new BundleInsight.Builder().build();
         final VisualizerViewAction onClick =
                 new VisualizerViewAction.Builder().setEgressInsight(insight).build();
-        final VisualizerViewAction onLongClick = new VisualizerViewAction.Builder(true).build();
+        final VisualizerViewAction onLongClick =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
 
         final Intent intent = VisualizerViewAction.createIntent(onClick, onLongClick);
         assertThat(intent).isNotNull();
@@ -259,7 +251,8 @@ public class VisualizerViewActionTest {
 
     @Test
     public void testCreateIntent_onlyOnClick_createsIntentWithExtra() {
-        final VisualizerViewAction onClick = new VisualizerViewAction.Builder(true).build();
+        final VisualizerViewAction onClick =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
 
         final Intent intent = VisualizerViewAction.createIntent(onClick, null);
         assertThat(
@@ -276,7 +269,8 @@ public class VisualizerViewActionTest {
 
     @Test
     public void testCreateIntent_onlyOnLongClick_createsIntentWithExtra() {
-        final VisualizerViewAction onLongClick = new VisualizerViewAction.Builder(true).build();
+        final VisualizerViewAction onLongClick =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
 
         final Intent intent = VisualizerViewAction.createIntent(null, onLongClick);
         assertThat(
@@ -301,7 +295,8 @@ public class VisualizerViewActionTest {
     @Test
     public void testAttach_setsOnClickPendingIntentOnRemoteViews() {
         final Context context = InstrumentationRegistry.getInstrumentation().getContext();
-        final VisualizerViewAction action = new VisualizerViewAction.Builder(true).build();
+        final VisualizerViewAction action =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
         final int viewId = 12345;
 
         VisualizerViewAction.attach(context, mRemoteViews, viewId, action, null);
@@ -312,7 +307,8 @@ public class VisualizerViewActionTest {
     @Test
     public void testAttach_nullArguments_throwsException() {
         final Context context = InstrumentationRegistry.getInstrumentation().getContext();
-        final VisualizerViewAction action = new VisualizerViewAction.Builder(true).build();
+        final VisualizerViewAction action =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
         final int viewId = 12345;
 
         assertThrows(
