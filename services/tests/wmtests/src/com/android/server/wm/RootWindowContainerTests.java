@@ -2507,4 +2507,157 @@ public class RootWindowContainerTests extends WindowTestsBase {
             mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
         }
     }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testPositionChildAt_keyguard_withFlag_preventsSecondaryDisplayMoveToTop() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(true).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.positionChildAt(
+                WindowContainer.POSITION_TOP, secondDisplay, false /* includingParents */);
+
+        // Verify that DEFAULT_DISPLAY remains on top and secondDisplay was blocked from moving to
+        // top.
+        assertEquals(mDisplayContent, mRootWindowContainer.getTopChild());
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testPositionChildAt_noKeyguard_withFlag_allowsSecondaryDisplayMoveToTop() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.positionChildAt(
+                WindowContainer.POSITION_TOP, secondDisplay, false /* includingParents */);
+
+        // Verify that secondDisplay moved to top when Keyguard is unlocked.
+        assertEquals(secondDisplay, mRootWindowContainer.getTopChild());
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testPositionChildAt_keyguard_noFlag_allowsSecondaryDisplayMoveToTop() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(true).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.positionChildAt(
+                WindowContainer.POSITION_TOP, secondDisplay, false /* includingParents */);
+
+        // Verify that secondDisplay moved to top when the flag is disabled.
+        assertEquals(secondDisplay, mRootWindowContainer.getTopChild());
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testPositionChildAt_noKeyguard_noFlag_allowsSecondaryDisplayMoveToTop() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.positionChildAt(
+                WindowContainer.POSITION_TOP, secondDisplay, false /* includingParents */);
+
+        // Verify that secondDisplay moved to top when the flag is disabled.
+        assertEquals(secondDisplay, mRootWindowContainer.getTopChild());
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testUpdateFocusedWindowLocked_keyguard_withFlag_defaultDisplayRetainsFocus() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+        mDisplayContent.mCurrentFocus = null;
+        mDisplayContent.mFocusedApp = null;
+        secondDisplay.mCurrentFocus = null;
+        secondDisplay.mFocusedApp = mock(ActivityRecord.class);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(true).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        // Verify that the default display remains the top focused display.
+        assertEquals(mDisplayContent, mRootWindowContainer.getTopFocusedDisplayContent());
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testUpdateFocusedWindowLocked_noKeyguard_withFlag_allowsSecondaryDisplayFocus() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+        mDisplayContent.mCurrentFocus = null;
+        mDisplayContent.mFocusedApp = null;
+        secondDisplay.mCurrentFocus = null;
+        secondDisplay.mFocusedApp = mock(ActivityRecord.class);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        // Verify that the secondary display becomes the top focused display when unlocked.
+        assertEquals(secondDisplay, mRootWindowContainer.getTopFocusedDisplayContent());
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testUpdateFocusedWindowLocked_keyguard_noFlag_allowsSecondaryDisplayFocus() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+        mDisplayContent.mCurrentFocus = null;
+        mDisplayContent.mFocusedApp = null;
+        secondDisplay.mCurrentFocus = null;
+        secondDisplay.mFocusedApp = mock(ActivityRecord.class);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(true).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        // Verify that the secondary display becomes the top focused display when flag is disabled.
+        assertEquals(secondDisplay, mRootWindowContainer.getTopFocusedDisplayContent());
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testUpdateFocusedWindowLocked_noKeyguard_noFlag_allowsSecondaryDisplayFocus() {
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+        mDisplayContent.mCurrentFocus = null;
+        mDisplayContent.mFocusedApp = null;
+        secondDisplay.mCurrentFocus = null;
+        secondDisplay.mFocusedApp = mock(ActivityRecord.class);
+
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        // Verify that the secondary display becomes the top focused display when flag is disabled.
+        assertEquals(secondDisplay, mRootWindowContainer.getTopFocusedDisplayContent());
+    }
 }
