@@ -2553,7 +2553,9 @@ public abstract class OomAdjuster {
         onProcessStateChanged(app, prevProcState);
         onProcessOomAdjChanged(app, prevAdj);
     }
-    // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluatePendingAttachingProcessPolicy)
+    // LINT.ThenChange(
+    //     ProcStateController.java:ProcessEdge_evaluatePendingAttachingProcessPolicy|
+    //     CapabilityController.java:evaluateSpecialProcessEdge)
 
     private @OomAdjust int getInitialRawAdjForHostingRecord(String hostingType,
             @OomAdjust int prevAdj) {
