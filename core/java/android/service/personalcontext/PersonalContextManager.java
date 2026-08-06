@@ -662,7 +662,7 @@ public final class PersonalContextManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface OperatingMode { }
 
-    /** @hide */
+    /** Destination types where personal context insights or hints can be routed. */
     @Hide
     @IntDef(
             flag = true,
@@ -756,11 +756,11 @@ public final class PersonalContextManager {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final int DESTINATION_EMBEDDED = 1 << 5;
 
-    /** @hide */
+    /** Destination type for legacy render token. */
     @Hide
     public static final int DESTINATION_LEGACY_RENDER_TOKEN = 1 << 30;
 
-    /** @hide */
+    /** Destination type for legacy catch-all routing. */
     @Hide
     public static final int DESTINATION_LEGACY_CATCH_ALL = 1 << 31;
 
