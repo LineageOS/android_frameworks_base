@@ -18,11 +18,15 @@ package com.android.systemui.screencapture.common.data.repository
 
 import android.graphics.Bitmap
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.mediaprojection.data.repository.MediaProjectionRepository
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.utils.coroutines.flow.mapLatestConflated
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 
 /** Repository for fetching app thumbnails. */
 interface ScreenCaptureThumbnailRepository {
@@ -33,7 +37,8 @@ interface ScreenCaptureThumbnailRepository {
 /**
  * Default implementation of [ScreenCaptureThumbnailRepository].
  *
- * Captures new thumbnail on request, falls back to cached thumbnail if capture fails.
+ * Captures new thumbnail on request (falling back to cached thumbnail if capture fails), or fetches
+ * strictly from the cache if there is an active screen projection to prevent deadlocks.
  */
 @ScreenCaptureUiScope
 class ScreenCaptureThumbnailRepositoryImpl
@@ -41,15 +46,25 @@ class ScreenCaptureThumbnailRepositoryImpl
 constructor(
     @Background private val bgContext: CoroutineContext,
     private val activityManager: ActivityManagerWrapper,
+    private val mediaProjectionRepository: MediaProjectionRepository,
 ) : ScreenCaptureThumbnailRepository {
 
     override suspend fun loadThumbnail(taskId: Int): Result<Bitmap> =
-        withContext(bgContext) {
-            getLatestThumbnail(taskId)?.let { Result.success(it) }
-                ?: Result.failure(IllegalStateException("Could not get thumbnail for task $taskId"))
-        }
+        mediaProjectionRepository.mediaProjectionState
+            .mapLatestConflated { state ->
+                val thumbnail =
+                    if (state is MediaProjectionState.Projecting) {
+                        activityManager.getTaskThumbnail(taskId, false).thumbnail
+                    } else {
+                        activityManager.takeTaskThumbnail(taskId).thumbnail
+                            ?: activityManager.getTaskThumbnail(taskId, false).thumbnail
+                    }
 
-    private fun getLatestThumbnail(taskId: Int): Bitmap? =
-        activityManager.takeTaskThumbnail(taskId).thumbnail
-            ?: activityManager.getTaskThumbnail(taskId, false).thumbnail
+                thumbnail?.let { Result.success(it) }
+                    ?: Result.failure(
+                        IllegalStateException("Could not get thumbnail for task $taskId")
+                    )
+            }
+            .flowOn(bgContext)
+            .first()
 }
