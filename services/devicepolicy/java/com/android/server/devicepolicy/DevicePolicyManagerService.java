@@ -185,7 +185,6 @@ import static android.app.admin.DevicePolicyManager.STATUS_HEADLESS_SINGLE_USER_
 import static android.app.admin.DevicePolicyManager.STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED;
 import static android.app.admin.DevicePolicyManager.STATUS_INCOMPATIBLE_OS_BUILD;
 import static android.app.admin.DevicePolicyManager.STATUS_MANAGED_USERS_NOT_SUPPORTED;
-import static android.app.admin.DevicePolicyManager.STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED;
 import static android.app.admin.DevicePolicyManager.STATUS_NONSYSTEM_USER_EXISTS;
 import static android.app.admin.DevicePolicyManager.STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
 import static android.app.admin.DevicePolicyManager.STATUS_NOT_FULL_USER;
@@ -608,12 +607,13 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Implementation of the device policy APIs.
- */
+/** Implementation of the device policy APIs. */
 @Hide
 public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
-        implements DeviceAdmins.Delegate, PolicyMigrator.Delegate, PolicyHandlerFactory.Delegate {
+        implements DeviceAdmins.Delegate,
+                PolicyMigrator.Delegate,
+                PolicyHandlerFactory.Delegate,
+                ProvisioningPreconditionChecker.Delegate {
 
     protected static final String LOG_TAG = "DevicePolicyManager";
 
@@ -991,6 +991,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private final LockSettingsInternal mLockSettingsInternal;
     private final DeviceAdminServiceController mDeviceAdminServiceController;
     private final OverlayPackagesProvider mOverlayPackagesProvider;
+    private final ProvisioningPreconditionChecker mProvisioningPreconditionChecker;
 
     private final DevicePolicyCacheImpl mPolicyCache = new DevicePolicyCacheImpl();
     private final DeviceStateCache mStateCache = new DeviceStateCache();
@@ -1859,6 +1860,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         mDeviceAdmins = new DeviceAdmins(mLock, mInjector,
                 makeOwners(injector, pathProvider), this);
+        mProvisioningPreconditionChecker =
+                new ProvisioningPreconditionChecker(mContext, mInjector, mDeviceAdmins, this);
 
         if (Flags.policyStreamliningSubscriptions()) {
             mPolicyCallbackManager = new PolicyCallbackManager(mHandler);
@@ -3742,15 +3745,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     /**
-     * Return if a given package has testOnly="true", in which case we'll relax certain rules
-     * for CTS.
+     * Return if a given package has testOnly="true", in which case we'll relax certain rules for
+     * CTS.
      *
-     * DO NOT use this method except in {@link #setActiveAdmin}.  Use {@link #isAdminTestOnlyLocked}
-     * to check wehter an active admin is test-only or not.
+     * <p>DO NOT use this method except in {@link #setActiveAdmin}. Use {@link
+     * #isAdminTestOnlyLocked} to check wehter an active admin is test-only or not.
      *
-     * The system allows this flag to be changed when an app is updated, which is not good
-     * for us.  So we persist the flag in {@link ActiveAdmin} when an admin is first installed,
-     * and used the persisted version in actual checks. (See b/31382361 and b/28928996)
+     * <p>The system allows this flag to be changed when an app is updated, which is not good for
+     * us. So we persist the flag in {@link ActiveAdmin} when an admin is first installed, and used
+     * the persisted version in actual checks. (See b/31382361 and b/28928996)
      */
     private boolean isPackageTestOnly(String packageName, int userHandle) {
         final ApplicationInfo ai;
@@ -17542,13 +17545,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             String action, String packageName, @Nullable ComponentName componentName, int userId) {
         if (ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE.equals(action)) {
             if (Flags.multiUserManagementDeviceProvisioning()) {
-                return checkMultiuserManagedDeviceProvisioningPreCondition(packageName);
+                return mProvisioningPreconditionChecker
+                        .checkMultiuserManagedDeviceProvisioningPreCondition(packageName);
             }
             return STATUS_DEVICE_ADMIN_NOT_SUPPORTED;
         }
         if (DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER.equals(action)) {
             if (Flags.multiUserManagementUserProvisioning()) {
-                return checkMultiuserManagedUserProvisioningPreCondition(packageName, userId);
+                return mProvisioningPreconditionChecker
+                        .checkMultiuserManagedUserProvisioningPreCondition(packageName, userId);
             }
             return STATUS_DEVICE_ADMIN_NOT_SUPPORTED;
         }
@@ -17836,61 +17841,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
     }
 
-    private int checkMultiuserManagedProvisioningPreCondition(@Nullable String packageName) {
-        // Device needs to support multiuser management.
-        if (!isMultiuserManagementEnabledUnchecked()) {
-            return STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED;
-        }
-        // Cannot provision non-HSUM.
-        if (!mInjector.userManagerIsHeadlessSystemUserMode()) {
-            return STATUS_INCOMPATIBLE_OS_BUILD;
-        }
-        // Cannot provision devices with main user.
-        if (mInjector.getUserManagerInternal().isMainUserPermanentAdmin()) {
-            return STATUS_INCOMPATIBLE_OS_BUILD;
-        }
-        // Cannot provision if we cannot switch to headless system user.
-        if (!mInjector
-                .getUserManagerInternal()
-                .getUserInfo(UserHandle.USER_SYSTEM)
-                .supportsSwitchTo()) {
-            return STATUS_INCOMPATIBLE_OS_BUILD;
-        }
-        // Cannot provision if there is a non-default DMRH, unless the package is test only.
-        if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
-                && hasNonDefaultDevicePolicyManagementRoleHolder()
-                && !isPackageTestOnly(packageName)) {
-            return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
-        }
-        // TODO(b/512835404): Can only run on a laptop form factor.
-        return STATUS_OK;
-    }
-
-    private int checkMultiuserManagedDeviceProvisioningPreCondition(@Nullable String packageName) {
-        final int code = checkMultiuserManagedProvisioningPreCondition(packageName);
-        if (code != STATUS_OK) {
-            return code;
-        }
-
-        // There must be no users that have completed setup.
-        int userId = mDeviceAdmins.getUserWithSetupCompleted();
-        if (userId != UserHandle.USER_NULL) {
-            Slogf.d(LOG_TAG, "checkMultiuserManagedDeviceProvisioningPreCondition: User %d has "
-                    + "completed setup", userId);
-            return STATUS_USER_SETUP_COMPLETED;
-        }
-
-        // Check that there are no incompatible accounts on the device. Although users that have not
-        // completed setup (above check) should not have any accounts, this can happen in testing
-        // since we can reset the flag that indicates that the user has completed setup. To ensure
-        // that this cannot be used on devices with real user data, we only allow provisioning if
-        // there are no incompatible accounts on any user.
-        if (hasIncompatibleAccountsOnAnyUser()) {
-            return STATUS_ACCOUNTS_NOT_EMPTY;
-        }
-
-        return STATUS_OK;
-    }
 
     private int checkManagedProfileProvisioningPreCondition(String packageName,
             @UserIdInt int callingUserId) {
@@ -17948,52 +17898,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return STATUS_OK;
     }
 
-    private int checkMultiuserManagedUserProvisioningPreCondition(
-            @Nullable String packageName, @UserIdInt int userId) {
-        final int code = checkMultiuserManagedProvisioningPreCondition(packageName);
-        if (code != STATUS_OK) {
-            return code;
-        }
-
-        // The user is not running, i.e. not the current user.
-        if (!mUserManager.isUserRunning(new UserHandle(userId))) {
-            return STATUS_USER_NOT_RUNNING;
-        }
-
-        // Cannot make the system user a MUM managed user.
-        if (userId == UserHandle.USER_SYSTEM) {
-            return STATUS_SYSTEM_USER;
-        }
-
-        // The device is already set to DO.
-        if (mDeviceAdmins.hasDeviceOwner()) {
-            return STATUS_HAS_DEVICE_OWNER;
-        }
-
-        // User already has PO.
-        if (mDeviceAdmins.hasProfileOwner(userId)) {
-            return STATUS_USER_HAS_PROFILE_OWNER;
-        }
-
-        UserInfo userInfo = mUserManager.getUserInfo(userId);
-
-        // The current user is not a full user.
-        if (!userInfo.isFull()) {
-            return STATUS_NOT_FULL_USER;
-        }
-
-        // The user already has a profile or is a profile.
-        if (mUserManager.getProfileIds(userId, /* enabledOnly= */ false).length > 1) {
-            return STATUS_USER_HAS_PROFILE;
-        }
-
-        // The user has already completed the setup.
-        if (hasUserSetupCompleted(userId)) {
-            return STATUS_USER_SETUP_COMPLETED;
-        }
-
-        return STATUS_OK;
-    }
 
     private void checkIsDeviceOwner(CallerIdentity caller) {
         Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller),
@@ -18006,12 +17910,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         } catch (RemoteException e) {
             return false;
         }
-    }
-
-    private boolean isMultiuserManagementEnabledUnchecked() {
-        final boolean multiUserManagementEnabled = mContext.getResources()
-                .getBoolean(com.android.internal.R.bool.config_enableMultiuserManagement);
-        return multiUserManagementEnabled;
     }
 
     private boolean areSingleUserDeviceManagementModesSupportedUnchecked() {
@@ -19343,7 +19241,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return mDeviceAdmins.isUserAffiliatedWithDevice(userId);
     }
 
-    private boolean hasIncompatibleAccountsOnAnyUser() {
+    @Override
+    public boolean hasIncompatibleAccountsOnAnyUser() {
         if (mHasIncompatibleAccounts == null) {
             // Hasn't loaded for the first time yet - assume the worst
             return true;
@@ -23221,7 +23120,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final long identity = Binder.clearCallingIdentity();
         try {
-            int result = checkMultiuserManagedDeviceProvisioningPreCondition(dcPackageName);
+            int result =
+                    mProvisioningPreconditionChecker
+                            .checkMultiuserManagedDeviceProvisioningPreCondition(dcPackageName);
             if (result != STATUS_OK) {
                 Slogf.d(LOG_TAG, "provisionMultiuserManagedDevice("
                         + dcPackageName
@@ -24054,7 +23955,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * @return true if the given package has testOnly="true" in its manifest. If it does not have
      *     testOnly="true", or it the method cannot check this, return false.
      */
-    private boolean isPackageTestOnly(String packageName) {
+    @Override
+    public boolean isPackageTestOnly(String packageName) {
         final PackageManagerInternal packageManagerInternal = mInjector.getPackageManagerInternal();
         AndroidPackage androidPackage = packageManagerInternal.getPackage(packageName);
 
@@ -24081,7 +23983,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      *
      * @return true, if such an app exists, false, otherwise
      */
-    private boolean hasNonDefaultDevicePolicyManagementRoleHolder() {
+    @Override
+    public boolean hasNonDefaultDevicePolicyManagementRoleHolder() {
         final List<UserPackage> userPackages = getDevicePolicyManagementRoleHolderPackages();
         Set<String> uniquePackages =
                 userPackages
