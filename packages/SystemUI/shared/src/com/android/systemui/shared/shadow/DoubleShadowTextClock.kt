@@ -46,12 +46,13 @@ constructor(
         attrs: AttributeSet? = null,
         defStyleAttr: Int = 0,
         defStyleRes: Int = 0,
-        attributesInput: TypedArray? = null
+        attributesInput: TypedArray? = null,
     ) : this(context, attrs, defStyleAttr, defStyleRes) {
         this.attributesInput = attributesInput
         this.resources = resources
         this.initializeAttributes(attrs, defStyleAttr, defStyleRes)
     }
+
     init {
         initializeAttributes(attrs, defStyleAttr, defStyleRes)
     }
@@ -63,7 +64,7 @@ constructor(
                     attrs,
                     R.styleable.DoubleShadowTextClock,
                     defStyleAttr,
-                    defStyleRes
+                    defStyleRes,
                 )
 
         var resource: Resources = this.resources ?: context.resources
@@ -73,12 +74,12 @@ constructor(
             val keyShadowOffsetX =
                 attributes.getDimensionPixelSize(
                     R.styleable.DoubleShadowTextClock_keyShadowOffsetX,
-                    0
+                    0,
                 )
             val keyShadowOffsetY =
                 attributes.getDimensionPixelSize(
                     R.styleable.DoubleShadowTextClock_keyShadowOffsetY,
-                    0
+                    0,
                 )
             val keyShadowAlpha =
                 attributes.getFloat(R.styleable.DoubleShadowTextClock_keyShadowAlpha, 0f)
@@ -87,22 +88,22 @@ constructor(
                     keyShadowBlur.toFloat(),
                     keyShadowOffsetX.toFloat(),
                     keyShadowOffsetY.toFloat(),
-                    keyShadowAlpha
+                    keyShadowAlpha,
                 )
             val ambientShadowBlur =
                 attributes.getDimensionPixelSize(
                     R.styleable.DoubleShadowTextClock_ambientShadowBlur,
-                    0
+                    0,
                 )
             val ambientShadowOffsetX =
                 attributes.getDimensionPixelSize(
                     R.styleable.DoubleShadowTextClock_ambientShadowOffsetX,
-                    0
+                    0,
                 )
             val ambientShadowOffsetY =
                 attributes.getDimensionPixelSize(
                     R.styleable.DoubleShadowTextClock_ambientShadowOffsetY,
-                    0
+                    0,
                 )
             val ambientShadowAlpha =
                 attributes.getFloat(R.styleable.DoubleShadowTextClock_ambientShadowAlpha, 0f)
@@ -111,14 +112,14 @@ constructor(
                     ambientShadowBlur.toFloat(),
                     ambientShadowOffsetX.toFloat(),
                     ambientShadowOffsetY.toFloat(),
-                    ambientShadowAlpha
+                    ambientShadowAlpha,
                 )
             val removeTextDescent =
                 attributes.getBoolean(R.styleable.DoubleShadowTextClock_removeTextDescent, false)
             val textDescentExtraPadding =
                 attributes.getDimensionPixelSize(
                     R.styleable.DoubleShadowTextClock_textDescentExtraPadding,
-                    0
+                    0,
                 )
             if (removeTextDescent) {
                 val addBottomPaddingToClock =
