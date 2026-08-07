@@ -103,7 +103,9 @@ public class NightDisplayTile extends QSTileImpl<BooleanState> implements
 
     @Override
     public boolean isAvailable() {
-        return ColorDisplayManager.isNightDisplayAvailable(mContext);
+        return ColorDisplayManager.isNightDisplayAvailable(mContext)
+                && !mContext.getResources().getBoolean(
+                        R.bool.config_qsShowNightLightButtonNextToBrightnessSlider);
     }
 
     @Override
