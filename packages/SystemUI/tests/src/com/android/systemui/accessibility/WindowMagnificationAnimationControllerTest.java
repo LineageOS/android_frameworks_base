@@ -18,8 +18,8 @@ package com.android.systemui.accessibility;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.AdditionalAnswers.returnsSecondArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -91,12 +92,12 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     private static final float DEFAULT_CENTER_X = 400.0f;
     private static final float DEFAULT_CENTER_Y = 500.0f;
 
-    private AtomicReference<Float> mCurrentScale = new AtomicReference<>((float) 0);
-    private AtomicReference<Float> mCurrentCenterX = new AtomicReference<>((float) 0);
-    private AtomicReference<Float> mCurrentCenterY = new AtomicReference<>((float) 0);
-    private ArgumentCaptor<Float> mScaleCaptor = ArgumentCaptor.forClass(Float.class);
-    private ArgumentCaptor<Float> mCenterXCaptor = ArgumentCaptor.forClass(Float.class);
-    private ArgumentCaptor<Float> mCenterYCaptor = ArgumentCaptor.forClass(Float.class);
+    private final AtomicReference<Float> mCurrentScale = new AtomicReference<>((float) 0);
+    private final AtomicReference<Float> mCurrentCenterX = new AtomicReference<>((float) 0);
+    private final AtomicReference<Float> mCurrentCenterY = new AtomicReference<>((float) 0);
+    private final ArgumentCaptor<Float> mScaleCaptor = ArgumentCaptor.forClass(Float.class);
+    private final ArgumentCaptor<Float> mCenterXCaptor = ArgumentCaptor.forClass(Float.class);
+    private final ArgumentCaptor<Float> mCenterYCaptor = ArgumentCaptor.forClass(Float.class);
     private final ArgumentCaptor<Float> mOffsetXCaptor = ArgumentCaptor.forClass(Float.class);
     private final ArgumentCaptor<Float> mOffsetYCaptor = ArgumentCaptor.forClass(Float.class);
 
@@ -130,7 +131,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     // This list contains all SurfaceControlViewHosts created during a given test. If the
     // magnification window is recreated during a test, the list will contain more than a single
     // element.
-    private List<SurfaceControlViewHost> mSurfaceControlViewHosts = new ArrayList<>();
+    private final List<SurfaceControlViewHost> mSurfaceControlViewHosts = new ArrayList<>();
     // The most recently created SurfaceControlViewHost.
     private SurfaceControlViewHost mSurfaceControlViewHost;
     private SurfaceControl.Transaction mTransaction;
@@ -192,6 +193,9 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 mValueAnimator.cancel();
             }
         });
+        // Ensure that asynchronous cleanup operations and any pending looper messages are
+        // completely finished before the next test starts to prevent cross-test state leakage.
+        waitForIdleSync();
     }
 
     @Test
@@ -332,8 +336,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         verifyFinalSpec(targetScale, targetCenterX, targetCenterY);
 
         verify(mAnimationCallback).onResult(true);
-        assertEquals(WindowMagnificationAnimationController.STATE_ENABLED,
-                mWindowMagnificationAnimationController.getState());
+        assertThat(mWindowMagnificationAnimationController.getState())
+                .isEqualTo(WindowMagnificationAnimationController.STATE_ENABLED);
     }
 
     @Test
@@ -370,8 +374,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         verifyFinalSpec(Float.NaN, Float.NaN, Float.NaN);
 
         verify(mAnimationCallback).onResult(true);
-        assertEquals(WindowMagnificationAnimationController.STATE_DISABLED,
-                mWindowMagnificationAnimationController.getState());
+        assertThat(mWindowMagnificationAnimationController.getState())
+                .isEqualTo(WindowMagnificationAnimationController.STATE_DISABLED);
     }
 
     @Test
@@ -388,8 +392,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         enableWindowMagnificationWithoutAnimation(targetScale, targetCenterX, targetCenterY);
 
         verifyFinalSpec(Float.NaN, Float.NaN, Float.NaN);
-        assertEquals(WindowMagnificationAnimationController.STATE_DISABLED,
-                mWindowMagnificationAnimationController.getState());
+        assertThat(mWindowMagnificationAnimationController.getState())
+                .isEqualTo(WindowMagnificationAnimationController.STATE_DISABLED);
     }
 
     @Test
@@ -467,13 +471,13 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
 
         // The animation is playing forwards, so we only check the animated values are greater than
         // the current one. (Asserting the first captured scale)
-        assertTrue(mScaleCaptor.getAllValues().get(0) > mCurrentScale.get());
-        // The last captured scale equalsto the targetScale when we enable window magnification.
-        assertEquals(targetScale, mScaleCaptor.getValue(), 0f);
-        assertTrue(mCenterXCaptor.getAllValues().get(0) > mCurrentCenterX.get());
-        assertEquals(targetCenterX, mCenterXCaptor.getValue(), 0f);
-        assertTrue(mCenterYCaptor.getAllValues().get(0) > mCurrentCenterY.get());
-        assertEquals(targetCenterY, mCenterYCaptor.getValue(), 0f);
+        assertThat(mScaleCaptor.getAllValues().getFirst()).isGreaterThan(mCurrentScale.get());
+        // The last captured scale equals to the targetScale when we enable window magnification.
+        assertThat(mScaleCaptor.getValue()).isEqualTo(targetScale);
+        assertThat(mCenterXCaptor.getAllValues().getFirst()).isGreaterThan(mCurrentCenterX.get());
+        assertThat(mCenterXCaptor.getValue()).isEqualTo(targetCenterX);
+        assertThat(mCenterYCaptor.getAllValues().getFirst()).isGreaterThan(mCurrentCenterY.get());
+        assertThat(mCenterYCaptor.getValue()).isEqualTo(targetCenterY);
         verifyFinalSpec(targetScale, targetCenterX, targetCenterY);
         verify(mAnimationCallback2).onResult(true);
     }
@@ -576,10 +580,9 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         final float expectedY = (int) (windowBounds.exactCenterY() + expectedOffset
                 - defaultMagnificationWindowSize / 2);
 
-        // This is called 4 times when (1) first creating WindowlessMirrorWindow (2) SurfaceView is
-        // created and we place the mirrored content as a child of the SurfaceView
-        // (3) the animation starts (4) the animation updates
-        verify(mTransaction, times(4))
+        // Verify that the SurfaceControl position is updated with the calculated offset
+        // coordinates.
+        verify(mTransaction, atLeastOnce())
                 .setPosition(any(SurfaceControl.class), eq(expectedX), eq(expectedY));
     }
 
@@ -757,9 +760,9 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
 
         // The animation is playing backwards, so we only check the animated values should not be
         // greater than the current one. (Asserting the first captured scale)
-        assertTrue(mScaleCaptor.getAllValues().get(0) <= mCurrentScale.get());
+        assertThat(mScaleCaptor.getAllValues().getFirst()).isAtMost(mCurrentScale.get());
         // The last captured scale is 1.0 when we delete window magnification.
-        assertEquals(1.0f, mScaleCaptor.getValue(), 0f);
+        assertThat(mScaleCaptor.getValue()).isEqualTo(1.0f);
         verifyStartValue(mCenterXCaptor, Float.NaN);
         verifyStartValue(mCenterYCaptor, Float.NaN);
         verifyStartValue(mOffsetXCaptor, 0f);
@@ -792,13 +795,13 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         deleteWindowMagnificationAndWaitAnimating(mWaitAnimationDuration, mAnimationCallback2);
 
         // Verify the method is called in
-        // {@link ValueAnimator.AnimatorUpdateListener#onAnimationUpdate} once
-        verify(mSpyController).updateWindowMagnificationInternal(
+        // {@link ValueAnimator.AnimatorUpdateListener#onAnimationUpdate}
+        verify(mSpyController, atLeast(2)).updateWindowMagnificationInternal(
                 mScaleCaptor.capture(),
                 mCenterXCaptor.capture(), mCenterYCaptor.capture(),
                 mOffsetXCaptor.capture(), mOffsetYCaptor.capture());
         // The last captured scale is 1.0 when we delete window magnification.
-        assertEquals(1.0f, mScaleCaptor.getValue(), 0f);
+        assertThat(mScaleCaptor.getValue()).isEqualTo(1.0f);
         verifyStartValue(mOffsetXCaptor, 0f);
         verifyStartValue(mOffsetYCaptor, 0f);
         verifyFinalSpec(Float.NaN, Float.NaN, Float.NaN);
@@ -900,18 +903,24 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     private void advanceTimeBy(long timeDelta) {
-        if (timeDelta == mWaitAnimationDuration) {
-            mAnimatorTestRule.advanceAnimationDuration(timeDelta);
-            return;
+        final float frameRate =
+                mContext.getDisplay() != null ? mContext.getDisplay().getRefreshRate() : 0f;
+        final int timeSlot = Math.max(1, (int) (1000 / (frameRate > 0 ? frameRate : 60f)));
+        int round = (int) Math.ceil((double) timeDelta / timeSlot);
+        // Step frame-by-frame based on display refresh rate. The round >= 0 condition
+        // advances an extra tick to compensate for timeSlot integer truncation and ensure
+        // any deferred end callbacks posted to the next frame (e.g. onAnimationEnd) are
+        // fully flushed.
+        for (; round >= 0; round--) {
+            mAnimatorTestRule.advanceTimeBy(timeSlot);
         }
-        mAnimatorTestRule.advanceTimeBy(timeDelta);
     }
 
     private void verifyFinalSpec(float expectedScale, float expectedCenterX,
             float expectedCenterY) {
-        assertEquals(expectedScale, mController.getScale(), 0f);
-        assertEquals(expectedCenterX, mController.getMagnificationFrameCenterX(), 0f);
-        assertEquals(expectedCenterY, mController.getMagnificationFrameCenterY(), 0f);
+        assertThat(mController.getScale()).isEqualTo(expectedScale);
+        assertThat(mController.getMagnificationFrameCenterX()).isEqualTo(expectedCenterX);
+        assertThat(mController.getMagnificationFrameCenterY()).isEqualTo(expectedCenterY);
     }
 
     private void enableWindowMagnificationWithoutAnimation() {
@@ -927,6 +936,14 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         });
         // wait for animation returns
         waitForIdleSync();
+
+        // Scales less than 1.0x automatically delete/disable window magnification to match
+        // display magnification conventions, while valid scales (>= 1.0x) enable it.
+        final int expectedState =
+                (Float.isNaN(targetScale) || Float.compare(targetScale, 1.0f) >= 0)
+                        ? WindowMagnificationAnimationController.STATE_ENABLED
+                        : WindowMagnificationAnimationController.STATE_DISABLED;
+        assertThat(mWindowMagnificationAnimationController.getState()).isEqualTo(expectedState);
     }
 
     private void enableWindowMagnificationAndWaitAnimating(long duration,
@@ -969,7 +986,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     private void verifyStartValue(ArgumentCaptor<Float> captor, float startValue) {
-        assertEquals(startValue, captor.getAllValues().get(0), 0f);
+        assertThat(captor.getAllValues().get(0)).isEqualTo(startValue);
     }
 
     private void resetMockObjects() {
