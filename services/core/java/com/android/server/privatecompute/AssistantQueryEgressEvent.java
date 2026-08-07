@@ -25,7 +25,9 @@ import android.app.privatecompute.AuditLogDataEntry;
 import android.os.PersistableBundle;
 import android.service.personalcontext.hint.ContextHint;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -122,6 +124,32 @@ final class AssistantQueryEgressEvent extends EgressEvent {
             final String[] serializedHints =
                     EgressValidationUtils.serializeHintsToBase64(mContextHints);
             bundle.putStringArray(AuditLogBundleKeys.HINTS, serializedHints);
+
+            final String mostFrequentTrigger = getMostFrequentPublishingPackage();
+            if (mostFrequentTrigger != null) {
+                bundle.putString(AuditLogBundleKeys.TRIGGER, mostFrequentTrigger);
+            }
         }
+    }
+
+    @Nullable
+    private String getMostFrequentPublishingPackage() {
+        if (mContextHints == null) {
+            return null;
+        }
+        final Map<String, Integer> packageCounts = new HashMap<>();
+        String mostFrequentPublisher = null;
+        int maxCount = 0;
+        for (final ContextHint hint : mContextHints) {
+            final String publishingPackage = hint.getPublishingPackage();
+            if (publishingPackage != null) {
+                final int newCount = packageCounts.merge(publishingPackage, 1, Integer::sum);
+                if (newCount > maxCount) {
+                    maxCount = newCount;
+                    mostFrequentPublisher = publishingPackage;
+                }
+            }
+        }
+        return mostFrequentPublisher;
     }
 }
