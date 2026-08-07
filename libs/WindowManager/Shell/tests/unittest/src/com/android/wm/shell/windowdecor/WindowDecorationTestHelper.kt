@@ -355,12 +355,12 @@ object WindowDecorationTestHelper {
     class TestWindowDecorTaskResourceLoader : WindowDecorTaskResourceLoader {
         override suspend fun getNameAndHeaderIcon(
             taskInfo: RunningTaskInfo
-        ): Pair<CharSequence, Bitmap> = Pair("Test", mock())
+        ): Pair<CharSequence, Bitmap> = Pair("Test ${taskInfo.taskId}", mock())
 
         override fun getNameAndHeaderIcon(
             taskInfo: RunningTaskInfo,
             callback: (CharSequence, Bitmap) -> Unit,
-        ) = callback.invoke("Test", mock())
+        ) = callback.invoke("Test ${taskInfo.taskId}", mock())
 
         override suspend fun getVeilIcon(taskInfo: RunningTaskInfo): Bitmap = mock()
 

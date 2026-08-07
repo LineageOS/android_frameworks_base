@@ -45,6 +45,7 @@ import com.android.wm.shell.windowdecor.TaskFocusStateConsumer
 import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
 import com.android.wm.shell.windowdecor.WindowDecorationInsets
 import com.android.wm.shell.windowdecor.common.CaptionRegionHelper
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import com.android.wm.shell.windowdecor.extension.identityHashCode
@@ -63,6 +64,7 @@ import kotlinx.coroutines.launch
 abstract class CaptionController<T>(
     protected var taskInfo: RunningTaskInfo,
     private val windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
+    protected val taskResourceLoader: WindowDecorTaskResourceLoader,
     protected val taskOrganizer: ShellTaskOrganizer,
     @field:ShellBackgroundThread protected val bgScope: CoroutineScope,
     mainScope: CoroutineScope,
@@ -342,6 +344,9 @@ abstract class CaptionController<T>(
                     )
                     .apply {
                         title = "Caption of Task=$taskId"
+                        taskResourceLoader.getNameAndHeaderIcon(taskInfo) { name, _ ->
+                            title = "Caption of $name"
+                        }
                         setTrustedOverlay()
                         inputFeatures = params.inputFeatures
                     }
