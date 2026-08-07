@@ -49,6 +49,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.UUID;
+
 public class TextClassificationActionRendererTest {
 
     private static final Icon TEST_ICON = Icon.createWithResource("pkg", 123);
@@ -71,7 +73,7 @@ public class TextClassificationActionRendererTest {
     public void testRender_notTextClassificationInsight_noMerge() {
         ContextInsight insight = new BundleInsight.Builder().build();
         final ContextSurface surface = mRenderer.mintSurface("123456", REQUEST);
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         verify(mPersonalContextBridge, never()).merge(any(), any());
     }
@@ -98,7 +100,7 @@ public class TextClassificationActionRendererTest {
                 new TextClassificationInsight(actionDetails, displayDetails);
         final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         ArgumentCaptor<TextClassificationKey> keyCaptor =
                 ArgumentCaptor.forClass(TextClassificationKey.class);
@@ -129,7 +131,7 @@ public class TextClassificationActionRendererTest {
                 new TextClassificationInsight(actionDetails, displayDetails);
         final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         verify(mPersonalContextBridge, never()).merge(any(), any());
     }
@@ -155,7 +157,7 @@ public class TextClassificationActionRendererTest {
                 new TextClassificationInsight(actionDetails, displayDetails);
         ContextSurface invalidSurface = mock(ContextSurface.class);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), invalidSurface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), invalidSurface);
 
         verify(mPersonalContextBridge, never()).merge(any(), any());
     }

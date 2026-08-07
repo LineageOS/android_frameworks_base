@@ -131,7 +131,7 @@ public class EmbeddedInsightRendererTest {
 
         final ContextInsight insight = new BundleInsight.Builder().build();
         mEmbeddedInsightRenderer.render(
-                new InsightRenderParams.Builder(insight).build(),
+                new InsightRenderParams(UUID.randomUUID(), insight, null),
                 new ContextSurface.RenderTokenContextSurface(renderToken));
 
         verify(mVisualizerRegistry).createVisualizationForClient(

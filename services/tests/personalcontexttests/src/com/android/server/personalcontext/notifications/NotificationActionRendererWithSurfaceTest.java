@@ -57,6 +57,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -89,7 +90,7 @@ public class NotificationActionRendererWithSurfaceTest {
         ContextSurface surface = renderer.mintSurface(mSbn);
         NotificationInsight insight = new NotificationInsight.Builder().build();
 
-        renderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        renderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -102,7 +103,8 @@ public class NotificationActionRendererWithSurfaceTest {
                         .addChildInsight(createActionableInsight("Test Title", FAKE_ICON))
                         .build();
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), invalidSurface);
+        mRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), invalidSurface);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -112,7 +114,7 @@ public class NotificationActionRendererWithSurfaceTest {
         ContextSurface surface = mRenderer.mintSurface(mSbn);
         ContextInsight insight = new BundleInsight.Builder().build();
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -125,7 +127,7 @@ public class NotificationActionRendererWithSurfaceTest {
                 new NotificationInsight.Builder().addChildInsight(actionableInsight).build();
         ContextSurface surface = mRenderer.mintSurface(mSbn);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         List<Adjustment> adjustments = captureAdjustments();
         assertThat(adjustments).hasSize(1);
@@ -146,7 +148,7 @@ public class NotificationActionRendererWithSurfaceTest {
                 new NotificationInsight.Builder().addChildInsight(displayInsight).build();
         ContextSurface surface = mRenderer.mintSurface(mSbn);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         List<Adjustment> adjustments = captureAdjustments();
         assertThat(adjustments).hasSize(1);
@@ -170,7 +172,7 @@ public class NotificationActionRendererWithSurfaceTest {
                         .build();
         ContextSurface surface = mRenderer.mintSurface(mSbn);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         List<Adjustment> adjustments = captureAdjustments();
         assertThat(adjustments).hasSize(1);
@@ -192,7 +194,7 @@ public class NotificationActionRendererWithSurfaceTest {
                 new NotificationInsight.Builder().addChildInsight(actionableInsight).build();
         ContextSurface surface = mRenderer.mintSurface(mSbn);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), surface);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -206,7 +208,8 @@ public class NotificationActionRendererWithSurfaceTest {
         }
         ContextSurface surface = mRenderer.mintSurface(mSbn);
 
-        mRenderer.render(new InsightRenderParams.Builder(builder.build()).build(), surface);
+        mRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), builder.build(), null), surface);
 
         List<Adjustment> adjustments = captureAdjustments();
         assertThat(adjustments).hasSize(1);
@@ -222,7 +225,8 @@ public class NotificationActionRendererWithSurfaceTest {
         }
         ContextSurface surface = mRenderer.mintSurface(mSbn);
 
-        mRenderer.render(new InsightRenderParams.Builder(builder.build()).build(), surface);
+        mRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), builder.build(), null), surface);
 
         List<Adjustment> adjustments = captureAdjustments();
         assertThat(adjustments).hasSize(1);

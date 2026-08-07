@@ -87,7 +87,8 @@ public class RendererWorkflowTest {
 
         doReturn(Collections.emptySet()).when(provider).getRenderers();
 
-        final InsightRenderParams params = new InsightRenderParams.Builder(insight).build();
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
         RendererWorkflow.start(
                 provider,
                 params,
@@ -111,7 +112,8 @@ public class RendererWorkflowTest {
 
         doReturn(null).when(provider).getRendererById(any());
 
-        final InsightRenderParams params = new InsightRenderParams.Builder(insight).build();
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
         RendererWorkflow.start(
                 provider,
                 params,
@@ -141,7 +143,8 @@ public class RendererWorkflowTest {
         doReturn(componentId).when(renderer).getComponentId();
         doReturn(renderer).when(provider).getRendererById(eq(componentId));
 
-        final InsightRenderParams params = new InsightRenderParams.Builder(insight).build();
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
         RendererWorkflow.start(
                 provider,
                 List.of(params),
@@ -174,7 +177,8 @@ public class RendererWorkflowTest {
         doReturn(componentId).when(renderer).getComponentId();
         doReturn(renderer).when(provider).getRendererById(eq(componentId));
 
-        final InsightRenderParams params = new InsightRenderParams.Builder(insight).build();
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
         RendererWorkflow.start(
                 provider,
                 params,
@@ -209,9 +213,7 @@ public class RendererWorkflowTest {
         doReturn(renderer).when(provider).getRendererById(eq(componentId));
 
         final InsightRenderParams params =
-                new InsightRenderParams.Builder(insight)
-                        .setFeedbackActivity(feedbackActivity)
-                        .build();
+                new InsightRenderParams(UUID.randomUUID(), insight, feedbackActivity);
         RendererWorkflow.start(
                 provider,
                 params,
@@ -245,8 +247,7 @@ public class RendererWorkflowTest {
         doReturn(renderer).when(provider).getRendererById(eq(componentId));
 
         final InsightRenderParams params =
-                new InsightRenderParams.Builder(visualizer, understanderId)
-                        .build();
+                new InsightRenderParams(understanderId, null, null, visualizer);
         RendererWorkflow.start(provider, params, surface, listener, INLINE_EXECUTOR);
 
         verify(listener).onRendererWorkflowStarted(anyLong(), isNull());

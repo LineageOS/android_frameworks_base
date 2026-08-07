@@ -118,7 +118,7 @@ public class SurfaceEmbeddedInsightRendererTest {
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
         final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
         mRenderer.render(
-                new InsightRenderParams.Builder(mockBinder, UUID.randomUUID()).build(),
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), client.getId(), hints));
 
         verify(mockHostService)
@@ -141,7 +141,7 @@ public class SurfaceEmbeddedInsightRendererTest {
         bindVisualizerViewHost(mockHostService);
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
         mRenderer.render(
-                new InsightRenderParams.Builder(mockBinder, UUID.randomUUID()).build(),
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
         final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
         assertThat(mRenderer.routeHintsToVisualizerSession(clientId, hints)).isTrue();
@@ -167,7 +167,7 @@ public class SurfaceEmbeddedInsightRendererTest {
         bindVisualizerViewHost(mockHostService);
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
         mRenderer.render(
-                new InsightRenderParams.Builder(mockBinder, UUID.randomUUID()).build(),
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
 
         mRenderer.unregisterInsightSurfaceClient(clientId);
