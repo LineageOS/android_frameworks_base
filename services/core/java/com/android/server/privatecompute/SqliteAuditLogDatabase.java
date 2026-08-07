@@ -72,8 +72,10 @@ class SqliteAuditLogDatabase implements AutoCloseable {
 
     static final int JSON_EXPORT_VERSION = 1;
 
-    private static final long RETENTION_MODE_ALL_MILLIS = TimeUnit.HOURS.toMillis(12);
-    private static final long RETENTION_MODE_LIMITED_MILLIS = TimeUnit.HOURS.toMillis(72);
+    @VisibleForTesting
+    static final long RETENTION_MODE_ALL_MILLIS = TimeUnit.HOURS.toMillis(12);
+    @VisibleForTesting
+    static final long RETENTION_MODE_LIMITED_MILLIS = TimeUnit.HOURS.toMillis(72);
 
     static final String KEY_IS_LIMITED_DATA = "is_limited_data";
     private static final String KEY_FEATURE = "feature";
@@ -273,6 +275,8 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             }
 
             SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+            List<String> selectionArgs = new ArrayList<>();
+            String selection = getRetentionSelection(System.currentTimeMillis(), selectionArgs);
             try (Cursor cursor =
                     db.query(
                             SqliteAuditLogSchema.TABLE_NAME,
@@ -283,8 +287,8 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                 SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME,
                                 SqliteAuditLogSchema.COLUMN_DATA_BUNDLE
                             },
-                            null,
-                            null,
+                            selection,
+                            selectionArgs.toArray(new String[0]),
                             null,
                             null,
                             SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " ASC")) {
@@ -353,34 +357,29 @@ class SqliteAuditLogDatabase implements AutoCloseable {
 
             SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
 
-            StringBuilder selection = new StringBuilder();
+            List<String> clauses = new ArrayList<>();
             List<String> selectionArgs = new ArrayList<>();
 
+            clauses.add(getRetentionSelection(System.currentTimeMillis(), selectionArgs));
+
             if (query.getAuditedPackageName() != null) {
-                selection.append(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME).append(" = ?");
+                clauses.add(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME + " = ?");
                 selectionArgs.add(query.getAuditedPackageName());
             }
 
             if (query.hasFeature()) {
-                if (selection.length() > 0) {
-                    selection.append(" AND ");
-                }
-                selection.append(SqliteAuditLogSchema.COLUMN_FEATURE).append(" = ?");
+                clauses.add(SqliteAuditLogSchema.COLUMN_FEATURE + " = ?");
                 selectionArgs.add(String.valueOf(query.getFeature()));
             }
 
             if (query.getPaginationToken() != null) {
                 long lastId = Long.parseLong(query.getPaginationToken());
-                if (selection.length() > 0) {
-                    selection.append(" AND ");
-                }
-                selection.append(SqliteAuditLogSchema.COLUMN_ID).append(" > ?");
+                clauses.add(SqliteAuditLogSchema.COLUMN_ID + " > ?");
                 selectionArgs.add(String.valueOf(lastId));
             }
 
-            String selectionStr = selection.length() > 0 ? selection.toString() : null;
-            String[] selectionArgsArr =
-                    selectionArgs.isEmpty() ? null : selectionArgs.toArray(new String[0]);
+            String selectionStr = String.join(" AND ", clauses);
+            String[] selectionArgsArr = selectionArgs.toArray(new String[0]);
 
             String limit = null;
             if (query.getMaxNumberOfEntries() != Integer.MAX_VALUE) {
@@ -482,15 +481,18 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             }
 
             SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+            List<String> selectionArgs = new ArrayList<>();
+            String selection = getRetentionSelection(System.currentTimeMillis(), selectionArgs);
             try {
-                cursor = db.query(
-                        SqliteAuditLogSchema.TABLE_NAME,
-                        /* columns= */ null,
-                        /* selection= */ null,
-                        /* selectionArgs= */ null,
-                        /* groupBy= */ null,
-                        /* having= */ null,
-                        SqliteAuditLogSchema.COLUMN_ID + " ASC");
+                cursor =
+                        db.query(
+                                SqliteAuditLogSchema.TABLE_NAME,
+                                /* columns= */ null,
+                                /* selection= */ selection,
+                                /* selectionArgs= */ selectionArgs.toArray(new String[0]),
+                                /* groupBy= */ null,
+                                /* having= */ null,
+                                SqliteAuditLogSchema.COLUMN_ID + " ASC");
             } catch (SQLiteException e) {
                 Log.e(TAG, "SQLite error querying audit log database for JSON export", e);
                 throw new IOException(
@@ -755,30 +757,55 @@ class SqliteAuditLogDatabase implements AutoCloseable {
      * for data in "All" mode, {@link #RETENTION_MODE_LIMITED_MILLIS} for data in "Limited" mode).
      */
     @VisibleForTesting
-    void deleteObsoleteData(SQLiteDatabase db) {
-        long now = System.currentTimeMillis();
-        long cutoffAll = now - RETENTION_MODE_ALL_MILLIS;
-        long cutoffLimited = now - RETENTION_MODE_LIMITED_MILLIS;
+    int deleteObsoleteData(SQLiteDatabase db) {
+        List<String> whereArgs = new ArrayList<>();
+        String whereClause =
+                getRetentionClause(/* expired= */ true, System.currentTimeMillis(), whereArgs);
 
-        String whereClause = "(" + SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA + " = ? AND "
-                + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS + " < ?)"
-                + " OR (" + SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA + " = ? AND "
-                + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS + " < ?)";
-
-        String[] whereArgs = new String[] {
-            "0",
-            String.valueOf(cutoffAll),
-            "1",
-            String.valueOf(cutoffLimited)
-        };
-
-        int deletedRows = db.delete(SqliteAuditLogSchema.TABLE_NAME, whereClause, whereArgs);
+        int deletedRows =
+                db.delete(
+                        SqliteAuditLogSchema.TABLE_NAME,
+                        whereClause,
+                        whereArgs.toArray(new String[0]));
         if (deletedRows > 0) {
             Log.d(TAG, "Deleted " + deletedRows + " obsolete audit log entries.");
             synchronized (mLock) {
                 mCachedDbSize = -1;
             }
         }
+        return deletedRows;
+    }
+
+    /**
+     * Builds a SQL WHERE selection string for non-expired rows according to retention policies.
+     */
+    private static String getRetentionSelection(
+            long currentTimeMillis, List<String> selectionArgs) {
+        return getRetentionClause(/* expired= */ false, currentTimeMillis, selectionArgs);
+    }
+
+    private static String getRetentionClause(
+            boolean expired, long currentTimeMillis, List<String> args) {
+        long cutoffAll = currentTimeMillis - RETENTION_MODE_ALL_MILLIS;
+        long cutoffLimited = currentTimeMillis - RETENTION_MODE_LIMITED_MILLIS;
+
+        args.add("0");
+        args.add(String.valueOf(cutoffAll));
+        args.add("1");
+        args.add(String.valueOf(cutoffLimited));
+
+        String op = expired ? " < ?" : " >= ?";
+        return "(("
+                + SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA
+                + " = ? AND "
+                + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS
+                + op
+                + ") OR ("
+                + SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA
+                + " = ? AND "
+                + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS
+                + op
+                + "))";
     }
 
     /** Closes the database helper connection pool. */
