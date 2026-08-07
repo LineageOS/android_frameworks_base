@@ -727,7 +727,7 @@ private fun Card(
                                         )
                                     )
                             }
-                            Spacer(modifier = modifier.then(thumbnailModifier))
+                            Spacer(modifier = thumbnailModifier.fillMaxWidth())
                         }
                     }
                 }
