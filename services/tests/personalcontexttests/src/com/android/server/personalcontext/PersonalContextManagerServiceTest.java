@@ -113,6 +113,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -1267,7 +1268,7 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testSetUnderstanderEnabled_updatesSetting() throws Exception {
+    public void testSetUnderstanderEnabled_updatesSetting() {
         mService.onUserStarting(mUser1);
         mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
         final ComponentName componentName = new ComponentName("test.pkg", "TestService");
@@ -1303,6 +1304,46 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testGetEnabledUnderstanders_flagDisabled_throwsAndReturnsEmpty() {
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.getEnabledUnderstanders(mMetadataUser1));
+
+        final List<ComponentName> serviceResult = mService.getEnabledUnderstanders(USER_ID_1);
+        assertThat(serviceResult).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testGetEnabledUnderstanders_returnsEnabledComponents() {
+        mService.onUserStarting(mUser1);
+        final ComponentName comp1 = new ComponentName("test.pkg1", "Service1");
+        final ComponentName comp2 = new ComponentName("test.pkg2", "Service2");
+        mEnabledUnderstanders.add(
+                new UnderstanderSettings.EnabledUnderstander(
+                        comp1, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
+        mEnabledUnderstanders.add(
+                new UnderstanderSettings.EnabledUnderstander(
+                        comp2, PersonalContextManager.UNDERSTANDER_TYPE_OEM));
+
+        List<ComponentName> result = mBinderService.getEnabledUnderstanders(mMetadataUser1);
+
+        assertThat(result).containsExactly(comp1, comp2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testGetEnabledUnderstanders_noUnderstanders_returnsEmptyList() {
+        mService.onUserStarting(mUser1);
+
+        final List<ComponentName> result =
+                mBinderService.getEnabledUnderstanders(mMetadataUser1);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
     @EnableFlags({
             Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
             Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
@@ -1321,7 +1362,7 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testRequestUnderstanderEnabled_prevEnabled_enablesImmediately() throws Exception {
+    public void testRequestUnderstanderEnabled_prevEnabled_enablesImmediately() {
         mService.onUserStarting(mUser1);
         mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
         final ComponentName componentName = new ComponentName("test.pkg", "TestService");
@@ -1848,6 +1889,18 @@ public class PersonalContextManagerServiceTest {
 
         when(mUnderstanderSettings.getEnabledUnderstanders()).thenAnswer(invocation ->
                 new ArrayList<>(mEnabledUnderstanders));
+
+        when(mUnderstanderSettings.getEnabledUnderstanderComponentNames())
+                .thenAnswer(
+                        invocation -> {
+                            final List<ComponentName> names =
+                                    new ArrayList<>(mEnabledUnderstanders.size());
+                            for (UnderstanderSettings.EnabledUnderstander eu :
+                                    mEnabledUnderstanders) {
+                                names.add(eu.getComponentName());
+                            }
+                            return Collections.unmodifiableList(names);
+                        });
 
         when(mUnderstanderSettings.getPreviouslyEnabledUnderstanders())
                 .thenAnswer(invocation -> new ArrayList<>(mPreviouslyEnabledUnderstanders));

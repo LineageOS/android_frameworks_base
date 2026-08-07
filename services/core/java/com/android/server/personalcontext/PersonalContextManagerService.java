@@ -1339,6 +1339,14 @@ public class PersonalContextManagerService extends SystemService {
                 0, userId) == 1;
     }
 
+    List<ComponentName> getEnabledUnderstanders(int userId) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return Collections.emptyList();
+        }
+        final UnderstanderSettings settings = getSettingsForUser(userId);
+        return settings.getEnabledUnderstanderComponentNames();
+    }
+
     private void setUnderstanderEnabled(
             ComponentName componentName,
             @PersonalContextManager.UnderstanderType int type,
@@ -2269,6 +2277,27 @@ public class PersonalContextManagerService extends SystemService {
                                 value, metadata.getUserId()));
             }
         }
+        @RequiresNoPermission
+        @Override
+        public List<ComponentName> getEnabledUnderstanders(
+                PersonalContextManagerMetadata metadata) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "getEnabledUnderstanders is disabled");
+            }
+            if (Flags.serviceExecutor()) {
+                return executeServiceImplementationForResult(
+                        metadata,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.getEnabledUnderstanders(metadata.getUserId()));
+            } else {
+                verifyMetadata(metadata);
+                return Binder.withCleanCallingIdentity(
+                        () -> getService().getEnabledUnderstanders(metadata.getUserId()));
+            }
+        }
+
         @RequiresNoPermission
         @Override
         public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
