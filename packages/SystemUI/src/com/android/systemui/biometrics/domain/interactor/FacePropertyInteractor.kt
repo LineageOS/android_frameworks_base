@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics.domain.interactor
 
+import android.graphics.Point
 import com.android.systemui.biometrics.data.repository.FacePropertyRepository
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.dagger.SysUISingleton
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.map
 class FacePropertyInteractor @Inject constructor(repository: FacePropertyRepository) {
     /** Face sensor information, null if it is not available. */
     val sensorInfo: StateFlow<FaceSensorInfo?> = repository.sensorInfo
+    val sensorLocation: StateFlow<Point?> = repository.sensorLocation
 
     /** Whether the current face sensor is located on the display, i.e. in a cutout */
     val isSensorLocatedOnDisplay: Flow<Boolean> =
