@@ -518,25 +518,30 @@ private fun OutlinedInputField(
     modifier: Modifier = Modifier,
     contentDescription: String,
 ) {
-    OutlinedTextField(
-        value = "",
-        onValueChange = {},
-        placeholder = if (content == null) placeholder else null,
-        prefix = content,
-        singleLine = true,
-        modifier =
-            modifier.semantics(mergeDescendants = true) {
-                this.contentDescription = contentDescription
-            },
-        trailingIcon = trailingIcon,
-        colors =
-            OutlinedTextFieldDefaults.colors()
-                .copy(
-                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                    unfocusedIndicatorColor = MaterialTheme.colorScheme.outline,
-                    errorIndicatorColor = MaterialTheme.colorScheme.error,
-                ),
-        shape = RoundedCornerShape(50.dp),
-        isError = isError,
-    )
+    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
+        OutlinedTextField(
+            value = "",
+            onValueChange = {},
+            placeholder = if (content == null) placeholder else null,
+            singleLine = true,
+            modifier =
+                Modifier.matchParentSize().semantics(mergeDescendants = true) {
+                    this.contentDescription = contentDescription
+                    this.liveRegion = LiveRegionMode.Polite
+                },
+            trailingIcon = trailingIcon,
+            colors =
+                OutlinedTextFieldDefaults.colors()
+                    .copy(
+                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                        unfocusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                        errorIndicatorColor = MaterialTheme.colorScheme.error,
+                    ),
+            shape = RoundedCornerShape(50.dp),
+            isError = isError,
+        )
+        if (content != null) {
+            Box(modifier = Modifier.padding(start = 16.dp)) { content() }
+        }
+    }
 }
