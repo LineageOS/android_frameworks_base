@@ -16,6 +16,7 @@
 
 package android.service.contentcapture;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -49,6 +50,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -65,15 +69,21 @@ public class ContentCaptureServiceTest {
     }
 
     private IContentCaptureService setMockCallback() throws Exception {
+        return setMockCallback(mService, mMockCallback);
+    }
+
+    private IContentCaptureService setMockCallback(
+            ContentCaptureService service, IContentCaptureServiceCallback callback)
+            throws Exception {
         Intent intent = new Intent(ContentCaptureService.SERVICE_INTERFACE);
-        IBinder binder = mService.onBind(intent);
+        IBinder binder = service.onBind(intent);
         IContentCaptureService serviceInterface = IContentCaptureService.Stub.asInterface(binder);
 
         IBinder mockCallbackBinder = mock(IBinder.class);
-        when(mockCallbackBinder.queryLocalInterface(anyString())).thenReturn(mMockCallback);
+        when(mockCallbackBinder.queryLocalInterface(anyString())).thenReturn(callback);
 
         serviceInterface.onConnected(mockCallbackBinder, false, false);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {});
         return serviceInterface;
     }
 
@@ -96,20 +106,21 @@ public class ContentCaptureServiceTest {
 
     private IContentCaptureDirectManager startSessionAndGetDirectManager(
             IContentCaptureService serviceInterface, int sessionId, int uid) throws Exception {
-        final IBinder[] directBinder = new IBinder[1];
+        CompletableFuture<IBinder> binderFuture = new CompletableFuture<>();
         IResultReceiver receiver = new IResultReceiver.Stub() {
             @Override
             public void send(int resultCode, Bundle resultData) {
-                if (resultData != null) {
-                    directBinder[0] = resultData.getBinder(ContentCaptureSession.EXTRA_BINDER);
-                }
+                binderFuture.complete(
+                        resultData != null
+                                ? resultData.getBinder(ContentCaptureSession.EXTRA_BINDER)
+                                : null);
             }
         };
         ContentCaptureContext context =
                 new ContentCaptureContext.Builder(new LocusId("test")).build();
         serviceInterface.onSessionStarted(context, sessionId, uid, receiver, 0);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-        return IContentCaptureDirectManager.Stub.asInterface(directBinder[0]);
+        IBinder directBinder = binderFuture.get(5, TimeUnit.SECONDS);
+        return IContentCaptureDirectManager.Stub.asInterface(directBinder);
     }
 
     @Test
@@ -125,11 +136,10 @@ public class ContentCaptureServiceTest {
         try (SharedMemory sm = SharedMemory.create("test_small", 16)) {
             ParcelFileDescriptor fd = sm.getFdDup();
             directManager.sendSharedMemory(fd, 16, sessionId);
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         }
 
         directManager.onContentCaptureFrameCommit(sessionId);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {});
 
         verifyNoMoreInteractions(mMockCallback);
     }
@@ -147,11 +157,10 @@ public class ContentCaptureServiceTest {
         try (SharedMemory sm = SharedMemory.create("test_malformed", 32)) {
             ParcelFileDescriptor fd = sm.getFdDup();
             directManager.sendSharedMemory(fd, 32, sessionId);
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         }
 
         directManager.onContentCaptureFrameCommit(sessionId);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {});
 
         verifyNoMoreInteractions(mMockCallback);
     }
@@ -162,38 +171,31 @@ public class ContentCaptureServiceTest {
         int sessionId = 54322;
         int uid = Binder.getCallingUid();
         final int[] callCount = new int[1];
+        CountDownLatch frameLatch = new CountDownLatch(2);
         ContentCaptureService service = new ContentCaptureService() {
             @Override
             public void onContentCaptureFrameAvailable(
                     ContentCaptureSessionId id, SharedContentCaptureFrame frame) {
                 callCount[0]++;
+                frameLatch.countDown();
                 throw new IndexOutOfBoundsException("Untrusted offset out of bounds");
             }
         };
         service.onCreate();
-        Intent intent = new Intent(ContentCaptureService.SERVICE_INTERFACE);
-        IBinder binder = service.onBind(intent);
-        IContentCaptureService serviceInterface = IContentCaptureService.Stub.asInterface(binder);
-        IBinder mockCallbackBinder = mock(IBinder.class);
-        when(mockCallbackBinder.queryLocalInterface(anyString())).thenReturn(mMockCallback);
-        serviceInterface.onConnected(mockCallbackBinder, false, false);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        IContentCaptureService serviceInterface = setMockCallback(service, mMockCallback);
 
         IContentCaptureDirectManager directManager =
                 startSessionAndGetDirectManager(serviceInterface, sessionId, uid);
         try (SharedMemory sm = SharedMemory.create("test_valid", 1024)) {
             ParcelFileDescriptor fd = sm.getFdDup();
             directManager.sendSharedMemory(fd, 1024, sessionId);
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         }
 
         directManager.onContentCaptureFrameCommit(sessionId);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-
         // Second commit attempt should still work without crashing since session is not dropped
         directManager.onContentCaptureFrameCommit(sessionId);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertTrue(callCount[0] >= 1);
+        assertTrue("Timed out waiting for frame callbacks", frameLatch.await(5, TimeUnit.SECONDS));
+        assertEquals(2, callCount[0]);
     }
 }
