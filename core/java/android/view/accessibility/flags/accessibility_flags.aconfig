@@ -176,7 +176,7 @@ flag {
     name: "clear_prefetch_on_clear_cache"
     namespace: "accessibility"
     description: "Clears pending prefetch interactions when clearing accessibility cache."
-    bug: "41359654"
+    bug: "538619875"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
