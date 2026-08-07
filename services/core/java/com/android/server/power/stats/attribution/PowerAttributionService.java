@@ -274,7 +274,7 @@ public class PowerAttributionService extends SystemService {
         return DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw);
     }
 
-    private static final int PROCESS_NAME_COLUMN_WIDTH = 30;
+    private static final int PROCESS_NAME_COLUMN_WIDTH = 80;
 
     static String truncateName(String name, int maxLen) {
         if (name == null) {
@@ -329,10 +329,10 @@ public class PowerAttributionService extends SystemService {
             ipw.println("Total Window   (s): "
                     + String.format("%.3f", (nowNs - mSessionStartTimeNs) / NANOS_PER_SECOND));
             ipw.println("");
-            ipw.println(String.format("%-8s | %-30s | %-15s | %-15s | %-12s", "PID", "Process Name",
-                    "Energy (mWs)", "Duration (s)", "AvgPower (mW)"));
+            ipw.println(String.format("%-6s | %-80s | %-12s | %-12s | %-10s", "PID", "Process Name",
+                    "Energy (mWs)", "Duration (s)", "Power (mW)"));
             ipw.println("--------------------------------------------------------------------------"
-                    + "-----------------------");
+                    + "---------------------------------------------------------------");
             for (int i = 0; i < snapshot.size(); i++) {
                 CpuEnergyAttributionStats stats = snapshot.valueAt(i);
                 if (stats.duration == 0) {
@@ -347,7 +347,7 @@ public class PowerAttributionService extends SystemService {
                 String name = truncateName(stats.name, PROCESS_NAME_COLUMN_WIDTH);
 
                 ipw.println(String.format(Locale.getDefault(),
-                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", pid, name, energyMws,
+                        "%-6d | %-80s | %-12.3f | %-12.3f | %-10.3f", pid, name, energyMws,
                         durationSec, powerMw));
             }
         }
