@@ -596,6 +596,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 Log.w(TAG, "Package " + packageName + " not found for user " + userId);
                 return false;
             }
+            if (!isPccTrustedSystemComponent(logUid, packageName)) {
+                logUid = mPackageManagerInternal.getPccUidForPackage(packageName, 0, userId);
+            }
         }
 
         if (!Process.isPrivateComputeCoreUid(logUid)
