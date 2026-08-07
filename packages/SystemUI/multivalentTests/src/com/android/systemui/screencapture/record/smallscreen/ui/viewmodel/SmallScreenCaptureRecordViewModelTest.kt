@@ -22,7 +22,10 @@ import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParametersFactory
 import com.android.systemui.testKosmosNew
@@ -35,30 +38,204 @@ import org.junit.runner.RunWith
 class SmallScreenCaptureRecordViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
-    private val underTest by lazy { kosmos.smallScreenCaptureRecordViewModelFactory.create() }
-
-    @Test
-    fun onPrimaryButtonTapped_whenNotRecording_logsStartedEvent() =
-        kosmos.runTest {
-            screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
-
-            underTest.onPrimaryButtonTapped()
-
-            // Verify event logged
-            assertThat(uiEventLoggerFake.eventId(0))
-                .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_RECORDING_STARTED.id)
+    private val underTest by lazy {
+        kosmos.smallScreenCaptureRecordViewModelFactory.create().apply {
+            activateIn(kosmos.testScope)
         }
+    }
 
     @Test
-    fun onPrimaryButtonTapped_whenRecording_logsStoppedEvent() =
-        kosmos.runTest {
-            screenRecordingServiceInteractor.startRecording(
-                ScreenRecordingParametersFactory.screenRecordingParameters()
+    fun onPrimaryButtonTapped_whenNotRecording_logsStartedEvent() = kosmos.runTest {
+        screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
+
+        underTest.onPrimaryButtonTapped()
+
+        // Verify event logged
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_RECORDING_STARTED.id)
+    }
+
+    @Test
+    fun onPrimaryButtonTapped_whenRecording_logsStoppedEvent() = kosmos.runTest {
+        screenRecordingServiceInteractor.startRecording(
+            ScreenRecordingParametersFactory.screenRecordingParameters()
+        )
+
+        underTest.onPrimaryButtonTapped()
+
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_RECORDING_STOPPED_TOOLBAR.id)
+    }
+
+    @Test
+    fun getWindowState_whenNotRecording_toolbarAndOverlayShown() = kosmos.runTest {
+        screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
+
+        val windowState =
+            underTest.getWindowState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = true,
+                    shouldShowOverlay = true,
+                )
             )
 
-            underTest.onPrimaryButtonTapped()
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = true,
+                    shouldBackAffectOverlay = true,
+                    isWindowFocusable = true,
+                )
+            )
+    }
 
-            assertThat(uiEventLoggerFake.eventId(0))
-                .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_RECORDING_STOPPED_TOOLBAR.id)
-        }
+    @Test
+    fun getWindowState_whenNotRecording_onlyToolbarShown() = kosmos.runTest {
+        screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
+
+        val windowState =
+            underTest.getWindowState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = true,
+                    shouldShowOverlay = false,
+                )
+            )
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = true,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = true,
+                )
+            )
+    }
+
+    @Test
+    fun getWindowState_whenNotRecording_onlyOverlayShown() = kosmos.runTest {
+        screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
+
+        val windowState =
+            underTest.getWindowState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = false,
+                    shouldShowOverlay = true,
+                )
+            )
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = false,
+                    shouldBackAffectOverlay = true,
+                    isWindowFocusable = true,
+                )
+            )
+    }
+
+    @Test
+    fun getWindowState_whenNotRecording_invisible() = kosmos.runTest {
+        screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
+
+        val windowState = underTest.getWindowState(ScreenCaptureUiDialogVisibilityState.invisible)
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = false,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = true,
+                )
+            )
+    }
+
+    @Test
+    fun getWindowState_whenRecording_toolbarAndOverlayShown() = kosmos.runTest {
+        screenRecordingServiceInteractor.startRecording(
+            ScreenRecordingParametersFactory.screenRecordingParameters()
+        )
+
+        val windowState =
+            underTest.getWindowState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = true,
+                    shouldShowOverlay = true,
+                )
+            )
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = true,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = true,
+                )
+            )
+    }
+
+    @Test
+    fun getWindowState_whenRecording_onlyToolbarShown() = kosmos.runTest {
+        screenRecordingServiceInteractor.startRecording(
+            ScreenRecordingParametersFactory.screenRecordingParameters()
+        )
+
+        val windowState =
+            underTest.getWindowState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = true,
+                    shouldShowOverlay = false,
+                )
+            )
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = true,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = true,
+                )
+            )
+    }
+
+    @Test
+    fun getWindowState_whenRecording_onlyOverlayShown() = kosmos.runTest {
+        screenRecordingServiceInteractor.startRecording(
+            ScreenRecordingParametersFactory.screenRecordingParameters()
+        )
+
+        val windowState =
+            underTest.getWindowState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = false,
+                    shouldShowOverlay = true,
+                )
+            )
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = false,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = false,
+                )
+            )
+    }
+
+    @Test
+    fun getWindowState_whenRecording_invisible() = kosmos.runTest {
+        screenRecordingServiceInteractor.startRecording(
+            ScreenRecordingParametersFactory.screenRecordingParameters()
+        )
+
+        val windowState = underTest.getWindowState(ScreenCaptureUiDialogVisibilityState.invisible)
+
+        assertThat(windowState)
+            .isEqualTo(
+                WindowState(
+                    shouldBackAffectToolbar = false,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = false,
+                )
+            )
+    }
 }
