@@ -274,6 +274,21 @@ public class PowerAttributionService extends SystemService {
         return DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw);
     }
 
+    private static final int PROCESS_NAME_COLUMN_WIDTH = 30;
+
+    static String truncateName(String name, int maxLen) {
+        if (name == null) {
+            return "unknown";
+        }
+        if (name.length() <= maxLen) {
+            return name;
+        }
+        if (maxLen <= 3) {
+            return name.substring(0, maxLen);
+        }
+        return name.substring(0, maxLen - 3) + "...";
+    }
+
     void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (!checkDumpPermission(pw)) {
             return;
@@ -329,7 +344,7 @@ public class PowerAttributionService extends SystemService {
                 double durationSec = stats.duration / NANOS_PER_SECOND;
                 double powerMw = (durationSec > 0) ? (energyMws / durationSec) : 0;
 
-                String name = stats.name != null ? stats.name : "unknown";
+                String name = truncateName(stats.name, PROCESS_NAME_COLUMN_WIDTH);
 
                 ipw.println(String.format(Locale.getDefault(),
                         "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", pid, name, energyMws,
