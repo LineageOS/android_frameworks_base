@@ -426,7 +426,6 @@ public class BiometricManager {
          * @see Authenticators#IDENTITY_CHECK
          */
         @Hide
-        @FlaggedApi(Flags.FLAG_DOUBLE_AUTH)
         int DEVICE_CREDENTIAL_AND_IDENTITY_CHECK = 1 << 17;
     }
 
