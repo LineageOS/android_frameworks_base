@@ -19,8 +19,6 @@ package android.service.personalcontext.insight;
 import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
-
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -57,9 +55,7 @@ public final class InsightConversionUtils {
                 toApp(insight.getBranding()),
                 toApp(insight.getAttributionDetails()),
                 insight.getPublisherComponentId(),
-                insight.getPublishedTime() != null
-                        ? insight.getPublishedTime()
-                        : Instant.ofEpochMilli(0));
+                insight.getPublishedTimestampInternal());
     }
 
     private static ContextInsight.ConstructorParams convertParamsToService(
@@ -86,9 +82,7 @@ public final class InsightConversionUtils {
                 toService(insight.getBranding()),
                 toService(insight.getAttributionDetails()),
                 insight.getPublisherComponentId(),
-                insight.getPublishedTime() != null
-                        ? insight.getPublishedTime()
-                        : Instant.ofEpochMilli(0));
+                insight.getPublishedTimestampInternal());
     }
 
     /** Converts a service ContextInsight to its app version. */

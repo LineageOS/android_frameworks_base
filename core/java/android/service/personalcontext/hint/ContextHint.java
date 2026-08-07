@@ -204,7 +204,7 @@ public abstract class ContextHint {
             @NonNull java.util.Collection<android.service.personalcontext.Token> tokens,
             @NonNull java.time.Instant creationTime,
             @Nullable String publishingPackage,
-            @NonNull java.time.Instant publishedTimestamp,
+            @Nullable java.time.Instant publishedTimestamp,
             @NonNull java.util.Set<ContextHint> attributionHints,
             @NonNull java.util.Set<android.service.personalcontext.RenderToken> renderTokens) {
         return new ConstructorParams(
@@ -307,7 +307,7 @@ public abstract class ContextHint {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Nullable
     public Instant getPublishedTime() {
-        if (mPublishedTimestamp.toEpochMilli() == 0) return null;
+        if (mPublishedTimestamp == null || mPublishedTimestamp.toEpochMilli() == 0) return null;
         return mPublishedTimestamp;
     }
 
@@ -317,7 +317,7 @@ public abstract class ContextHint {
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public long getPublishedTimeMillis() {
-        return mPublishedTimestamp.toEpochMilli();
+        return mPublishedTimestamp == null ? 0 : mPublishedTimestamp.toEpochMilli();
     }
 
     /**

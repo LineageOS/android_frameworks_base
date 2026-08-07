@@ -600,4 +600,100 @@ public class HintConversionUtilsTest {
 
         assertThat(resultAutofillHint.getFillEventHistory()).isNotNull();
     }
+
+    @Test
+    public void testCapturedText_roundTrip_preservesLastSeenNull() {
+        android.app.personalcontext.hint.CapturedText appText =
+                new android.app.personalcontext.hint.CapturedText.Builder()
+                        .setViewNodeText("text")
+                        .setViewNodeDescription("desc")
+                        .setViewId("id")
+                        .setViewNodeBoundingBox(new Rect())
+                        .setResourceId("resource")
+                        .setViewNodeLastUpdated(Instant.ofEpochMilli(12345L))
+                        .setViewNodeLastSeen(null)
+                        .build();
+
+        android.service.personalcontext.hint.CapturedText serviceText =
+                HintConversionUtils.toService(appText);
+        assertThat(serviceText.getViewNodeLastSeen()).isNull();
+
+        android.app.personalcontext.hint.CapturedText roundTripText =
+                HintConversionUtils.toApp(serviceText);
+        assertThat(roundTripText.getViewNodeLastSeen()).isNull();
+        assertThat(roundTripText.getViewNodeLastUpdated()).isEqualTo(Instant.ofEpochMilli(12345L));
+    }
+
+    @Test
+    public void testCapturedText_roundTrip_preservesLastSeenNonNull() {
+        Instant lastSeen = Instant.ofEpochMilli(67890L);
+        android.app.personalcontext.hint.CapturedText appText =
+                new android.app.personalcontext.hint.CapturedText.Builder()
+                        .setViewNodeText("text")
+                        .setViewNodeDescription("desc")
+                        .setViewId("id")
+                        .setViewNodeBoundingBox(new Rect())
+                        .setResourceId("resource")
+                        .setViewNodeLastUpdated(Instant.ofEpochMilli(12345L))
+                        .setViewNodeLastSeen(lastSeen)
+                        .build();
+
+        android.service.personalcontext.hint.CapturedText serviceText =
+                HintConversionUtils.toService(appText);
+        assertThat(serviceText.getViewNodeLastSeen()).isEqualTo(lastSeen);
+
+        android.app.personalcontext.hint.CapturedText roundTripText =
+                HintConversionUtils.toApp(serviceText);
+        assertThat(roundTripText.getViewNodeLastSeen()).isEqualTo(lastSeen);
+        assertThat(roundTripText.getViewNodeLastUpdated()).isEqualTo(Instant.ofEpochMilli(12345L));
+    }
+
+    @Test
+    public void testConversationData_roundTrip_preservesTimestamps() {
+        Instant start = Instant.ofEpochMilli(100L);
+        Instant end = Instant.ofEpochMilli(200L);
+        android.app.personalcontext.hint.ConversationData appData =
+                new android.app.personalcontext.hint.ConversationData(
+                        null,
+                        start,
+                        end,
+                        new ComponentName("pkg", "cls"),
+                        null,
+                        "input",
+                        "title",
+                        false,
+                        false,
+                        false,
+                        java.util.List.of());
+
+        android.service.personalcontext.hint.ConversationData serviceData =
+                HintConversionUtils.toService(appData);
+        assertThat(serviceData.getProcessingStartTimestamp()).isEqualTo(start);
+        assertThat(serviceData.getProcessingEndTimestamp()).isEqualTo(end);
+
+        android.app.personalcontext.hint.ConversationData roundTripData =
+                HintConversionUtils.toApp(serviceData);
+        assertThat(roundTripData.getProcessingStartTimestamp()).isEqualTo(start);
+        assertThat(roundTripData.getProcessingEndTimestamp()).isEqualTo(end);
+    }
+
+    @Test
+    public void testChatMessageData_roundTrip_preservesReferenceTime() {
+        Instant refTime = Instant.ofEpochMilli(500L);
+        android.app.personalcontext.hint.ChatMessageData appMessage =
+                new android.app.personalcontext.hint.ChatMessageData.Builder()
+                        .setText("hello")
+                        .setAuthor("me")
+                        .setReferenceTime(refTime)
+                        .setOutgoingMessage(true)
+                        .build();
+
+        android.service.personalcontext.hint.ChatMessageData serviceMessage =
+                HintConversionUtils.toService(appMessage);
+        assertThat(serviceMessage.getReferenceTime()).isEqualTo(refTime);
+
+        android.app.personalcontext.hint.ChatMessageData roundTripMessage =
+                HintConversionUtils.toApp(serviceMessage);
+        assertThat(roundTripMessage.getReferenceTime()).isEqualTo(refTime);
+    }
 }
