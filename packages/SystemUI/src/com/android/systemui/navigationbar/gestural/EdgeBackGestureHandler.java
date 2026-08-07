@@ -138,7 +138,7 @@ public class EdgeBackGestureHandler {
     private static final int MAX_NUM_LOGGED_PREDICTIONS = 10;
     private static final int MAX_NUM_LOGGED_GESTURES = 10;
 
-    public static final boolean DEBUG_MISSING_GESTURE = android.os.Build.IS_DEBUGGABLE;
+    public static final boolean DEBUG_MISSING_GESTURE = false;
     public static final String DEBUG_MISSING_GESTURE_TAG = "NoBackGesture";
 
     private ISystemGestureExclusionListener mGestureExclusionListener =
