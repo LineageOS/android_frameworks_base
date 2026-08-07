@@ -535,26 +535,18 @@ class MediaOutputMetricLogger(
         private fun getLoggingSuggestionProvider(
             @MediaDevice.SuggestionProvider suggestionProvider: Int?
         ): Int {
+            // Using hardcoded values to fix presubmit build breaks. These would be replaced once
+            // the artifacts are generated for the updated enum.
             if (suggestionProvider == null) {
-                return SysUiStatsLog
-                    .MEDIA_OUTPUT_OP_SWITCH_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED
+                return 0
+                // SUGGESTION_PROVIDER_UNSPECIFIED
             }
 
             return when (suggestionProvider) {
-                SUGGESTION_PROVIDER_UNSPECIFIED ->
-                    SysUiStatsLog.MEDIA_OUTPUT_OP_SWITCH_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED
-                SUGGESTION_PROVIDER_RLP ->
-                    SysUiStatsLog
-                        .MEDIA_OUTPUT_OP_SWITCH_REPORTED__SUGGESTION_PROVIDER__ROUTE_LISTING_PREFERENCE
-
-                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP ->
-                    SysUiStatsLog
-                        .MEDIA_OUTPUT_OP_SWITCH_REPORTED__SUGGESTION_PROVIDER__DEVICE_SUGGESTION_APP
-
-                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER ->
-                    SysUiStatsLog
-                        .MEDIA_OUTPUT_OP_SWITCH_REPORTED__SUGGESTION_PROVIDER__DEVICE_SUGGESTION_OTHER
-
+                SUGGESTION_PROVIDER_UNSPECIFIED -> 0
+                SUGGESTION_PROVIDER_RLP -> 1
+                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP -> 2
+                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER -> 3
                 else ->
                     throw IllegalArgumentException(
                         "Unknown suggestion provider: $suggestionProvider"
