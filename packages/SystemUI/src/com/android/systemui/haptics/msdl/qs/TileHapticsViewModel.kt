@@ -118,7 +118,7 @@ constructor(
         tileAnimationState.value = TileAnimationState.IDLE
     }
 
-    fun onActivityLaunchIntentStarted(willAnimate: Boolean) {
+    fun onActivityLaunchIntentStarted() {
         // Regardless of the animation parameter, we consider the launch successful from a haptics
         // perspective
         tileAnimationState.value = TileAnimationState.ACTIVITY_LAUNCH
