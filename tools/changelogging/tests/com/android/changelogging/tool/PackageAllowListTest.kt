@@ -44,7 +44,8 @@ class PackageAllowListTest {
         )
 
         val allowList = PackageAllowList(listOf("com.package"))
-        assertThat(allowList.check(file)).isTrue()
+        val extracted = InputFilesReader(listOf(file)).files[0]
+        assertThat(allowList.check(extracted)).isTrue()
     }
 
     @Test
@@ -59,7 +60,8 @@ class PackageAllowListTest {
         )
 
         val allowList = PackageAllowList(listOf("com.package"))
-        assertThat(allowList.check(file)).isTrue()
+        val extracted = InputFilesReader(listOf(file)).files[0]
+        assertThat(allowList.check(extracted)).isTrue()
     }
 
     @Test
@@ -74,7 +76,8 @@ class PackageAllowListTest {
         )
 
         val allowList = PackageAllowList(emptyList())
-        assertThat(allowList.check(file)).isTrue()
+        val extracted = InputFilesReader(listOf(file)).files[0]
+        assertThat(allowList.check(extracted)).isTrue()
     }
 
     @Test
@@ -89,7 +92,8 @@ class PackageAllowListTest {
         )
 
         val allowList = PackageAllowList(listOf("com.package"))
-        assertThat(allowList.check(file)).isFalse()
+        val extracted = InputFilesReader(listOf(file)).files[0]
+        assertThat(allowList.check(extracted)).isFalse()
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -109,7 +113,8 @@ class PackageAllowListTest {
         )
 
         val allowList = PackageAllowList(listOf("com.package"))
-        allowList.check(file)
+        val extracted = InputFilesReader(listOf(file)).files[0]
+        allowList.check(extracted)
     }
 
     @Test
@@ -123,6 +128,7 @@ class PackageAllowListTest {
         )
 
         val allowList = PackageAllowList(listOf("com.package"))
-        assertThat(allowList.check(nonJavaFile)).isFalse()
+        val extracted = InputFilesReader(listOf(file)).files[0]
+        assertThat(allowList.check(extracted)).isFalse()
     }
 }

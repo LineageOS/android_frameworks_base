@@ -70,7 +70,7 @@ object ChangeLoggingTool {
     }
 
     private fun runNoopPipeline(reader: InputFilesReader, writer: SrcJarWriter) {
-        reader.files.forEach { file -> writer.write(file.path.path, file.fileOnDisk.readBytes()) }
+        reader.files.forEach { file -> writer.write(file.path, file.fileOnDisk.readBytes()) }
     }
 
     private fun runPipeline(
@@ -81,8 +81,7 @@ object ChangeLoggingTool {
         emitCompanionClasses: Boolean = false,
     ) {
         val allowList = PackageAllowList(allowedPackages)
-        val (filesToInstrument, passthroughFiles) =
-            reader.files.partition { allowList.check(it.fileOnDisk) }
+        val (filesToInstrument, passthroughFiles) = reader.files.partition { allowList.check(it) }
 
         // Find tracked fields/types
         val internalFinder = InternalRawTypeFinder()
@@ -118,19 +117,17 @@ object ChangeLoggingTool {
                 declarationsInjector.inject(psiFile) + mutationInstrumentor.instrument(psiFile)
             val originalCode = javaFile.fileOnDisk.readText()
             val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
-            writer.write(javaFile.path, transformedCode)
+            writer.write(javaFile.path, transformedCode.toByteArray())
         }
 
         if (emitCompanionClasses) {
             companionClassGenerator.generate().forEach { newFile ->
-                writer.write(newFile.path, newFile.content)
+                writer.write(newFile.path, newFile.content.toByteArray())
             }
         }
 
         // Process passthrough files: leave them as they are
-        passthroughFiles.forEach { file ->
-            writer.write(file.path.path, file.fileOnDisk.readBytes())
-        }
+        passthroughFiles.forEach { file -> writer.write(file.path, file.fileOnDisk.readBytes()) }
     }
 
     private fun validateFieldProtos(graph: TrackedGraph) {

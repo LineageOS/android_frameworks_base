@@ -29,15 +29,8 @@ class SrcJarWriter(path: File) : AutoCloseable {
         jarOut = JarOutputStream(FileOutputStream(path))
     }
 
-    fun write(path: File, content: String) {
+    fun write(path: File, content: ByteArray) {
         val entry = ZipEntry(path.toString())
-        jarOut.putNextEntry(entry)
-        jarOut.write(content.toByteArray())
-        jarOut.closeEntry()
-    }
-
-    fun write(path: String, content: ByteArray) {
-        val entry = ZipEntry(path)
         jarOut.putNextEntry(entry)
         jarOut.write(content)
         jarOut.closeEntry()
