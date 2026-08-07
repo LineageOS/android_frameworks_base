@@ -245,6 +245,15 @@ class DesktopHomeScreenPeekController(
             )
             return null
         }
+        if (shellController.isOverviewVisible(displayId)) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: not peeking display %d. Overview is visible",
+                TAG,
+                displayId,
+            )
+            return null
+        }
         val desktopTasks = getVisibleDesktopTasks(displayId)
         if (desktopTasks.isEmpty()) {
             ProtoLog.d(
@@ -441,8 +450,8 @@ class DesktopHomeScreenPeekController(
     /**
      * Returns the collection of target display IDs for peeking.
      *
-     * @param displayId the display where the peek or unpeek action was requested. Defaults
-     *                  to DEFAULT_DISPLAY if not provided.
+     * @param displayId the display where the peek or unpeek action was requested. Defaults to
+     *   DEFAULT_DISPLAY if not provided.
      */
     private fun getTargetDisplayIds(displayId: Int? = null): Collection<Int> {
         val target = displayId ?: DEFAULT_DISPLAY
