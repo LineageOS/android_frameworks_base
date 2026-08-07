@@ -17,9 +17,9 @@
 package com.android.server.security.trusttoken;
 
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_SIGNATURE_INVALID;
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_SUCCESS;
+import static android.security.trusttoken.TrustTokenVerificationResult.FAILURE_CHALLENGE_INCORRECT;
+import static android.security.trusttoken.TrustTokenVerificationResult.FAILURE_SIGNATURE_INVALID;
+import static android.security.trusttoken.TrustTokenVerificationResult.SUCCESS;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
@@ -357,8 +357,9 @@ public final class TrustTokenManagerServiceTest {
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         assertThat(
                         mManager.verifyTrustToken(
-                                new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE))
-                .isEqualTo(VERIFICATION_SUCCESS);
+                                new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE)
+                                .getResultCode())
+                .isEqualTo(SUCCESS);
         VerifyTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome()).isEqualTo(VerifyTrustTokenCalled.Outcome.OUTCOME_SUCCESS);
@@ -375,8 +376,9 @@ public final class TrustTokenManagerServiceTest {
                         mManager.verifyTrustToken(
                                 new TrustToken(TRUST_TOKEN_1),
                                 CHALLENGE_RESPONSE,
-                                "some-other-challenge".getBytes()))
-                .isEqualTo(VERIFICATION_FAILURE_CHALLENGE_INCORRECT);
+                                "some-other-challenge".getBytes())
+                                .getResultCode())
+                .isEqualTo(FAILURE_CHALLENGE_INCORRECT);
         VerifyTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome())
@@ -386,8 +388,9 @@ public final class TrustTokenManagerServiceTest {
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
         assertThat(
                         mManager.verifyTrustToken(
-                                new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE))
-                .isEqualTo(VERIFICATION_FAILURE_SIGNATURE_INVALID);
+                                new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE)
+                                .getResultCode())
+                .isEqualTo(FAILURE_SIGNATURE_INVALID);
         log = getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome())
                 .isEqualTo(VerifyTrustTokenCalled.Outcome.OUTCOME_SIGNATURE_INVALID);
