@@ -325,14 +325,12 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         // already-spied mWm instance and immediately dispose of any returned InputChannel
         // synchronously on the test's main thread.
         doAnswer(invocation -> {
-            final int res = (int) invocation.callRealMethod();
-            final AddWindowResult result = invocation.getArgument(7, AddWindowResult.class);
+            final AddWindowResult result = (AddWindowResult) invocation.callRealMethod();
             if (result != null && result.inputChannel != null) {
                 result.inputChannel.dispose();
             }
-            return res;
-        }).when(mWm).addWindow(any(), any(), any(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(AddWindowResult.class));
+            return result;
+        }).when(mWm).addWindow(any(), any(), any(), anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     /**

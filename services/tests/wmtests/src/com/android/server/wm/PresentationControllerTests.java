@@ -481,9 +481,9 @@ public class PresentationControllerTests extends WindowTestsBase {
 
         final Session session = createTestSession(mAtm, 1234 /* pid */, uid);
         final IWindow clientWindow = new TestIWindow();
-        final int res = addPresentationWindowInner(uid, rearDisplay.getDisplayId(), session,
-                clientWindow);
-        assertEquals(WindowManagerGlobal.ADD_INVALID_DISPLAY, res);
+        final AddWindowResult res = addPresentationWindowInner(uid, rearDisplay.getDisplayId(),
+                session, clientWindow);
+        assertEquals(WindowManagerGlobal.ADD_INVALID_DISPLAY, res.returnCode);
     }
 
     private DisplayContent createRearDisplay(int uid, boolean isPrivate) {
@@ -506,9 +506,9 @@ public class PresentationControllerTests extends WindowTestsBase {
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 isPrivatePresentation ? TYPE_PRIVATE_PRESENTATION : TYPE_PRESENTATION);
         final IWindow clientWindow = new TestIWindow();
-        final int res = mWm.addWindow(session, clientWindow, params, View.VISIBLE, displayId,
-                userId, WindowInsets.Type.defaultVisible(), new AddWindowResult());
-        assertTrue(res >= WindowManagerGlobal.ADD_OKAY);
+        final AddWindowResult result = mWm.addWindow(session, clientWindow, params,
+                View.VISIBLE, displayId, userId, WindowInsets.Type.defaultVisible());
+        assertTrue(result.returnCode >= WindowManagerGlobal.ADD_OKAY);
         final WindowState window = mWm.windowForClient(session, clientWindow);
         window.mHasSurface = true;
         return window;
@@ -517,18 +517,19 @@ public class PresentationControllerTests extends WindowTestsBase {
     private void assertAddPresentationWindowFails(int uid, int displayId) {
         final Session session = createTestSession(mAtm, 1234 /* pid */, uid);
         final IWindow clientWindow = new TestIWindow();
-        final int res = addPresentationWindowInner(uid, displayId, session, clientWindow);
-        assertEquals(WindowManagerGlobal.ADD_INVALID_DISPLAY, res);
+        final AddWindowResult result = addPresentationWindowInner(
+                uid, displayId, session, clientWindow);
+        assertEquals(WindowManagerGlobal.ADD_INVALID_DISPLAY, result.returnCode);
     }
 
-    private int addPresentationWindowInner(int uid, int displayId, Session session,
+    private AddWindowResult addPresentationWindowInner(int uid, int displayId, Session session,
             IWindow clientWindow) {
         final int userId = UserHandle.getUserId(uid);
         doReturn(true).when(mWm.mUmInternal).isUserVisible(eq(userId), eq(displayId));
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.TYPE_PRESENTATION);
         return mWm.addWindow(session, clientWindow, params, View.VISIBLE, displayId, userId,
-                WindowInsets.Type.defaultVisible(), new AddWindowResult());
+                WindowInsets.Type.defaultVisible());
     }
 
     private DisplayContent createPresentationDisplay() {

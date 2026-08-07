@@ -1801,7 +1801,6 @@ public final class ViewRootImpl implements ViewParent,
                     mAttachInfo.mPanelParentWindowToken
                             = panelParentView.getApplicationWindowToken();
                 }
-                int res; /* = WindowManagerImpl.ADD_OKAY; */
 
                 // Schedule the first layout -before- adding to the window
                 // manager, to make sure we do the relayout before receiving
@@ -1827,7 +1826,7 @@ public final class ViewRootImpl implements ViewParent,
                     mWindowAttributes.privateFlags |= PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY;
                 }
 
-                final AddWindowResult addResult = new AddWindowResult();
+                final AddWindowResult addResult;
                 try {
                     mOrigWindowType = mWindowAttributes.type;
                     mAttachInfo.mRecomputeGlobalAttributes = true;
@@ -1837,9 +1836,9 @@ public final class ViewRootImpl implements ViewParent,
                             mInsetsController.isBehaviorControlled());
                     controlInsetsForCompatibility(mWindowAttributes);
 
-                    res = mWindowSession.addToDisplayAsUser(mWindow, mWindowAttributes,
+                    addResult = mWindowSession.addToDisplayAsUser(mWindow, mWindowAttributes,
                             getHostVisibility(), mDisplay.getDisplayId(), userId,
-                            mInsetsController.getRequestedVisibleTypes(), addResult);
+                            mInsetsController.getRequestedVisibleTypes());
                     if ((mWindowAttributes.inputFeatures
                             & WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) != 0) {
                         if (addResult.inputChannel != null) {
@@ -1848,6 +1847,15 @@ public final class ViewRootImpl implements ViewParent,
                         }
                     }
                     inputChannel = addResult.inputChannel;
+                    if (addResult.relayoutResult == null) {
+                        // Compatibility hack. Ideally here, ViewRootImpl should _first_ check
+                        // "returnCode" from WM and not access the rest of the "AddWindowResult"
+                        // object if the 'addToDisplayAsUser' call failed. However, currently the
+                        // check for the "returnCode" happens later in this function. Therefore, to
+                        // prevent NPEs, we just populate WindowRelayoutResult with an empty object
+                        // as a workaround.
+                        addResult.relayoutResult = new WindowRelayoutResult();
+                    }
                     final WindowRelayoutResult relayoutResult = addResult.relayoutResult;
                     mUsesSyncedInsetsAnimationByDefault = relayoutResult.usesSyncedInsetsAnimation;
                     if (mTranslator != null) {
@@ -1912,7 +1920,7 @@ public final class ViewRootImpl implements ViewParent,
                     registerSharedAnimationControllerOnWindow();
                     if (DEBUG_LAYOUT) Log.v(mTag, "Added window " + mWindow);
                 }
-                if (res < WindowManagerGlobal.ADD_OKAY) {
+                if (addResult.returnCode < WindowManagerGlobal.ADD_OKAY) {
                     if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
                         mView = null;
                     }
@@ -1920,7 +1928,7 @@ public final class ViewRootImpl implements ViewParent,
                     mFallbackEventHandler.setView(null);
                     unscheduleTraversals();
                     setAccessibilityFocus(null, null);
-                    switch (res) {
+                    switch (addResult.returnCode) {
                         case WindowManagerGlobal.ADD_BAD_APP_TOKEN:
                         case WindowManagerGlobal.ADD_BAD_SUBWINDOW_TOKEN:
                             throw new WindowManager.BadTokenException(
@@ -1962,7 +1970,7 @@ public final class ViewRootImpl implements ViewParent,
                                     + mWindow + " -- requested userId is not valid");
                     }
                     throw new RuntimeException(
-                            "Unable to add window -- unknown error code " + res);
+                            "Unable to add window -- unknown error code " + addResult.returnCode);
                 }
 
                 if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
@@ -2013,8 +2021,10 @@ public final class ViewRootImpl implements ViewParent,
                 }
 
                 view.assignParent(this);
-                mAddedTouchMode = (res & WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE) != 0;
-                mAppVisible = (res & WindowManagerGlobal.ADD_FLAG_APP_VISIBLE) != 0;
+                mAddedTouchMode =
+                        (addResult.returnCode & WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE) != 0;
+                mAppVisible =
+                        (addResult.returnCode & WindowManagerGlobal.ADD_FLAG_APP_VISIBLE) != 0;
 
                 if (mAccessibilityManager.isEnabled()) {
                     mAccessibilityInteractionConnectionManager.ensureConnection();

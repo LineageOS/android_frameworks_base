@@ -55,12 +55,10 @@ import java.util.List;
  */
 interface IWindowSession {
 
-    int addToDisplay(IWindow window, in WindowManager.LayoutParams attrs,
-            in int viewVisibility, in int layerStackId, int requestedVisibleTypes,
-            out AddWindowResult result);
-    int addToDisplayAsUser(IWindow window, in WindowManager.LayoutParams attrs,
-            in int viewVisibility, in int layerStackId, in int userId, int requestedVisibleTypes,
-            out AddWindowResult result);
+    AddWindowResult addToDisplay(IWindow window, in WindowManager.LayoutParams attrs,
+            in int viewVisibility, in int layerStackId, int requestedVisibleTypes);
+    AddWindowResult addToDisplayAsUser(IWindow window, in WindowManager.LayoutParams attrs,
+            in int viewVisibility, in int layerStackId, in int userId, int requestedVisibleTypes);
 
     /**
      * Removes a clientToken from WMS, which includes unlinking the input channel.

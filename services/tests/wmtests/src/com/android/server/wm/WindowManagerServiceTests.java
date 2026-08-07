@@ -912,8 +912,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         accessibilityParams.token = accessibilityToken;
         final IWindow accessibilityWindow = new TestIWindow();
         mWm.addWindow(session, accessibilityWindow, accessibilityParams, View.VISIBLE,
-                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
+                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
 
         // Generate an activity launch transition
         final ActivityRecord activity = new ActivityBuilder(mAtm)
@@ -932,8 +931,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 new WindowManager.LayoutParams(TYPE_SCREENSHOT);
         final IWindow screenshotWindow = new TestIWindow();
         mWm.addWindow(session, screenshotWindow, screenshotParams, View.VISIBLE, DEFAULT_DISPLAY,
-                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
+                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
 
         final WindowState screenshotWindowState = mWm.windowForClient(session, screenshotWindow);
         assertTrue(player.mLastTransit.isInTransition(screenshotWindowState));
@@ -988,19 +986,17 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         }
 
         mWm.addWindow(session, new TestIWindow(), params, View.VISIBLE, DEFAULT_DISPLAY,
-                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
+                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
 
         verify(mWm.mWindowContextListenerController, never()).registerWindowContainerListener(any(),
                 any(), any(), anyInt(), anyBoolean(), any(), anyBoolean());
 
         // Even if the given display id is INVALID_DISPLAY, the specified params.token should be
         // able to map the corresponding display.
-        final int result = mWm.addWindow(
+        final AddWindowResult result = mWm.addWindow(
                 session, new TestIWindow(), params, View.VISIBLE, INVALID_DISPLAY,
-                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
-        assertThat(result).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
+        assertThat(result.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
 
         assertTrue(parentWin.hasChild());
         assertTrue(parentWin.isAttached());
@@ -1025,10 +1021,9 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final IWindow staleImeWindow = new TestIWindow();
         final Session session = createTestSession(mAtm, 1234 /* pid */, Process.SYSTEM_UID);
 
-        final int result = mWm.addWindow(session, staleImeWindow, params, View.VISIBLE,
-                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
-        assertThat(result).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        final AddWindowResult result = mWm.addWindow(session, staleImeWindow, params, View.VISIBLE,
+                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
+        assertThat(result.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
 
         final WindowState win = mWm.windowForClient(session, staleImeWindow);
         // The display's IME window should not be set to the stale window
@@ -1048,10 +1043,9 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final IWindow activeImeWindow = new TestIWindow();
         final Session session = createTestSession(mAtm, 1234 /* pid */, Process.SYSTEM_UID);
 
-        final int result = mWm.addWindow(session, activeImeWindow, params, View.VISIBLE,
-                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
-        assertThat(result).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        final AddWindowResult result = mWm.addWindow(session, activeImeWindow, params, View.VISIBLE,
+                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
+        assertThat(result.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
 
         final WindowState win = mWm.windowForClient(session, activeImeWindow);
         // The display's IME window should be set to the valid window
@@ -1065,10 +1059,9 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 TYPE_BASE_APPLICATION);
         params.token = activity.token;
-        final AddWindowResult addResult = new AddWindowResult();
-        mWm.addWindow(getTestSession(), new TestIWindow(), params, View.VISIBLE, DEFAULT_DISPLAY,
-                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                addResult);
+        final AddWindowResult addResult = mWm.addWindow(getTestSession(), new TestIWindow(), params,
+                View.VISIBLE, DEFAULT_DISPLAY, UserHandle.USER_SYSTEM,
+                WindowInsets.Type.defaultVisible());
         final WindowRelayoutResult result = addResult.relayoutResult;
         final WindowState window = activity.findMainWindow();
 
@@ -2170,10 +2163,10 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 LayoutParams.TYPE_APPLICATION_OVERLAY);
 
-        int result = mWm.addWindow(session, new TestIWindow(), params, View.VISIBLE, displayId,
-                userId, WindowInsets.Type.defaultVisible(), new AddWindowResult());
+        final AddWindowResult result = mWm.addWindow(session, new TestIWindow(), params,
+                View.VISIBLE, displayId, userId, WindowInsets.Type.defaultVisible());
 
-        assertThat(result).isEqualTo(WindowManagerGlobal.ADD_INVALID_DISPLAY);
+        assertThat(result.returnCode).isEqualTo(WindowManagerGlobal.ADD_INVALID_DISPLAY);
     }
 
     /** Mocks some deps to associate a display content to a specific display id. */
@@ -2692,11 +2685,11 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         doReturn(isPackageLockedByAppLock).when(appLockController).isPackageLockedByAppLockLocked(
                 DEFAULT_COMPONENT_PACKAGE_NAME, TEST_USER_ID_1);
 
-        final int addWindowRes = mWm.addWindow(session, client, params, View.VISIBLE,
-                DEFAULT_DISPLAY, TEST_USER_ID_1, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
+        final AddWindowResult addWindowRes = mWm.addWindow(
+                session, client, params, View.VISIBLE, DEFAULT_DISPLAY, TEST_USER_ID_1,
+                WindowInsets.Type.defaultVisible());
 
-        assertThat(addWindowRes).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(addWindowRes.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
         final WindowState win = mWm.mWindowMap.get(client.asBinder());
         assertThat(win).isNotNull();
         final boolean hideRes = win.hide(true /* doAnimation */, true /* requestAnim */);
@@ -2934,7 +2927,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         doReturn(true).when(mWm.mPmInternal).isSameApp(eq("test1"), eq(uid1), anyInt());
 
         final IWindow client1 = new TestIWindow();
-        final int res1 =
+        final AddWindowResult res1 =
                 mWm.addWindow(
                         session1,
                         client1,
@@ -2942,9 +2935,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                         View.VISIBLE,
                         DEFAULT_DISPLAY,
                         0 /* requestUserId */,
-                        WindowInsets.Type.defaultVisible(),
-                        new AddWindowResult());
-        assertThat(res1).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+                        WindowInsets.Type.defaultVisible());
+        assertThat(res1.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
 
         // Add second window with same token but different UID to bypass the canAddToastWindowForUid
         // check
@@ -2963,7 +2955,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         doReturn(true).when(mWm.mPmInternal).isSameApp(eq("test2"), eq(uid2), anyInt());
 
         final IWindow client2 = new TestIWindow();
-        final int res2 =
+        final AddWindowResult res2 =
                 mWm.addWindow(
                         session2,
                         client2,
@@ -2971,9 +2963,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                         View.VISIBLE,
                         DEFAULT_DISPLAY,
                         0 /* requestUserId */,
-                        WindowInsets.Type.defaultVisible(),
-                        new AddWindowResult());
-        assertThat(res2).isEqualTo(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
+                        WindowInsets.Type.defaultVisible());
+        assertThat(res2.returnCode).isEqualTo(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
     }
 
     /**
@@ -2990,12 +2981,37 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         spyOn(displayPolicy);
         doReturn(WindowManagerGlobal.ADD_PERMISSION_DENIED).when(displayPolicy)
                 .validateAddingWindowLw(eq(params), anyInt(), anyInt());
-        final int result = mWm.addWindow(session, new TestIWindow(), params, View.VISIBLE,
-                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
-        assertThat(result).isEqualTo(WindowManagerGlobal.ADD_PERMISSION_DENIED);
+        final AddWindowResult result = mWm.addWindow(session, new TestIWindow(), params,
+                View.VISIBLE, DEFAULT_DISPLAY, UserHandle.USER_SYSTEM,
+                WindowInsets.Type.defaultVisible());
+        assertThat(result.returnCode).isEqualTo(WindowManagerGlobal.ADD_PERMISSION_DENIED);
 
         assertNull(mDisplayContent.getWindowToken(params.token));
+        // Input channel is not created when window validation fails
+        assertNull(result.inputChannel);
+    }
+
+    /**
+     * Verifies that when addWindow succeeds, an input channel is populated in AddWindowResult
+     * if INPUT_FEATURE_NO_INPUT_CHANNEL is not set.
+     */
+    @Test
+    public void testAddWindow_success_createsInputChannel() {
+        final WindowManager.LayoutParams params =
+                new WindowManager.LayoutParams(TYPE_APPLICATION_OVERLAY);
+        params.token = new Binder();
+        final Session session = createTestSession(mAtm, 1234 /* pid */, Process.SYSTEM_UID);
+
+        final AddWindowResult addWindowResult = mWm.addWindow(session, new TestIWindow(), params,
+                View.VISIBLE, DEFAULT_DISPLAY, UserHandle.USER_SYSTEM,
+                WindowInsets.Type.defaultVisible());
+        assertThat(addWindowResult.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+
+        // Verifies that an input channel was created and returned in result upon successful add
+        assertNotNull(addWindowResult.inputChannel);
+
+        // Clean up input channel to avoid native descriptor leaks
+        addWindowResult.inputChannel.dispose();
     }
 
     @Test
@@ -3011,11 +3027,9 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         // Set the skip flag
         params.inputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
         final IWindow client = new TestIWindow();
-        final AddWindowResult addResult = new AddWindowResult();
-        mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
-                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                addResult);
-        final InputChannel outInputChannel = addResult.inputChannel;
+        final AddWindowResult addResult =
+                mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
+                        UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
         final WindowState win;
         synchronized (mWm.mGlobalLock) {
             win = mWm.windowForClient(session, client);
@@ -3027,9 +3041,9 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 new WindowManager.LayoutParams(TYPE_APPLICATION);
         paramsOther.packageName = "otherTest";
         final IWindow clientOther = new TestIWindow();
-        mWm.addWindow(session, clientOther, paramsOther, View.VISIBLE, DEFAULT_DISPLAY,
-                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
-                new AddWindowResult());
+        final AddWindowResult otherAddResult = mWm.addWindow(session, clientOther, paramsOther,
+                View.VISIBLE, DEFAULT_DISPLAY, UserHandle.USER_SYSTEM,
+                WindowInsets.Type.defaultVisible());
         final WindowState otherWin;
         synchronized (mWm.mGlobalLock) {
             otherWin = mWm.windowForClient(session, clientOther);
@@ -3046,7 +3060,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         // Verify focus did NOT change to 'win'!
         assertThat(mWm.mRoot.getDisplayContent(DEFAULT_DISPLAY).mCurrentFocus).isEqualTo(otherWin);
 
-        outInputChannel.dispose();
+        addResult.inputChannel.dispose();
+        assertThat(otherAddResult.inputChannel).isNull();
     }
 
     @Test
@@ -3079,8 +3094,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
             assertThrows(SecurityException.class, () -> {
                 mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
-                        0 /* requestUserId */, WindowInsets.Type.defaultVisible(),
-                        new AddWindowResult());
+                        0 /* requestUserId */, WindowInsets.Type.defaultVisible());
             });
         }
     }
@@ -3116,8 +3130,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
             assertThrows(SecurityException.class, () -> {
                 mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
-                        0 /* requestUserId */, WindowInsets.Type.defaultVisible(),
-                        new AddWindowResult());
+                        0 /* requestUserId */, WindowInsets.Type.defaultVisible());
             });
         }
     }

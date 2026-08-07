@@ -83,7 +83,6 @@ public class WindowAddRemovePerfTest extends WindowManagerPerfTestBase
     private static class TestWindow extends BaseIWindow {
         final WindowManager.LayoutParams mLayoutParams = new WindowManager.LayoutParams();
         final int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
-        final AddWindowResult mAddWindowResult = new AddWindowResult();
 
         TestWindow() {
             mLayoutParams.setTitle(TestWindow.class.getName());
@@ -97,9 +96,9 @@ public class WindowAddRemovePerfTest extends WindowManagerPerfTestBase
             long elapsedTimeNs = 0;
             while (state.keepRunning(elapsedTimeNs)) {
                 long startTime = SystemClock.elapsedRealtimeNanos();
-                session.addToDisplay(this, mLayoutParams, View.VISIBLE, Display.DEFAULT_DISPLAY,
-                        mRequestedVisibleTypes, mAddWindowResult);
-                final InputChannel inputChannel = mAddWindowResult.inputChannel;
+                final AddWindowResult result = session.addToDisplay(this, mLayoutParams,
+                        View.VISIBLE, Display.DEFAULT_DISPLAY, mRequestedVisibleTypes);
+                final InputChannel inputChannel = result.inputChannel;
                 final long elapsedTimeNsOfAdd = SystemClock.elapsedRealtimeNanos() - startTime;
                 state.addExtraResult("add", elapsedTimeNsOfAdd);
 
