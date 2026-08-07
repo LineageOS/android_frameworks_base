@@ -1023,6 +1023,84 @@ public class RegisteredAppStoreControllerTest {
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
     }
 
+    /**
+     * Verifies that clearRegisteredAppStoreTransitionState with an array of user IDs
+     * clears the cached transition status for all specified users (both gained and lost status).
+     */
+    @Test
+    public void testClearRegisteredAppStoreTransitionState_multipleUserIds_clearsAllSpecifiedUsers(
+            ) {
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        verify(mConnector).addListener(listenerCaptor.capture(), any());
+
+        // Setup:
+        // User 0: Package gains role
+        mockAddRoleHolderSuccess();
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+
+        // User 10: Package loses role (setup initial holder then revoke)
+        List<String> holders10 = new ArrayList<>();
+        holders10.add(ALLOWED_PACKAGE_NAME);
+        when(mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, mUserHandle10))
+                .thenReturn(holders10);
+        doAnswer(invocation -> {
+            Consumer<Boolean> consumer = invocation.getArgument(5);
+            consumer.accept(true);
+            return null;
+        }).when(mRoleManager).removeRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, false);
+
+        // Verify initial transition states prior to clearing
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+
+        // Action: Clear transition state for both User 0 and User 10 simultaneously
+        controller.clearRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, new int[]{0, 10});
+
+        // Assertion: State is cleared for both users
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+    }
+
+    /**
+     * Verifies that when the registeredAppStore flag is disabled,
+     * clearRegisteredAppStoreTransitionState returns early and does not mutate internal state.
+     */
+    @Test
+    public void testClearRegisteredAppStoreTransitionState_flagDisabled_doesNotClearState() {
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+        verify(mConnector).addListener(listenerCaptor.capture(), any());
+
+        // Setup: Package gains transition status for User 0
+        mockAddRoleHolderSuccess();
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+
+        // Action: Disable feature flag and attempt to clear transition state
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        controller.clearRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0);
+
+        // Assertion: Re-enable flag and verify status was NOT cleared
+        ExtendedMockito.doReturn(true).when(Flags::registeredAppStore);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+    }
+
     @Test
     public void testRetryQueryAllowlist_delegatesToConnector() {
         RegisteredAppStoreAllowlistConnector connector =
