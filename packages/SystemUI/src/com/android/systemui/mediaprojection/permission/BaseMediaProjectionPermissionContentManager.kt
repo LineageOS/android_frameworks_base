@@ -17,6 +17,8 @@
 package com.android.systemui.mediaprojection.permission
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -24,6 +26,7 @@ import android.view.ViewStub
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.annotation.LayoutRes
@@ -145,7 +148,8 @@ private class OptionsAdapter(context: Context, private val options: List<ScreenS
         val errorTextView = view.requireViewById<TextView>(android.R.id.text2)
         titleTextView.text = getItem(position)
         errorTextView.text = options[position].spinnerDisabledText
-        if (isEnabled(position)) {
+        val enabled = isEnabled(position)
+        if (enabled) {
             errorTextView.visibility = View.GONE
             titleTextView.isEnabled = true
         } else {
@@ -157,6 +161,35 @@ private class OptionsAdapter(context: Context, private val options: List<ScreenS
             )
             titleTextView.isEnabled = false
         }
+
+        if (parent is ListView) {
+            parent.itemsCanFocus = true
+            // Suppress the generic list selector so it doesn't double-draw over our item
+            // backgrounds
+            parent.selector = ColorDrawable(Color.TRANSPARENT)
+        }
+
+        view.isFocusable = enabled
+        if (enabled) {
+            // When child items are focusable, AbsListView skips default item click and
+            // press handling (!hasExplicitFocusable()). Explicitly attach an OnClickListener
+            // to trigger the touch ripple and forward clicks to ListView.performItemClick.
+            view.setOnClickListener {
+                if (parent is AdapterView<*>) {
+                    parent.performItemClick(view, position, getItemId(position))
+                }
+            }
+        }
+
+        val backgroundDrawable =
+            when {
+                options.size == 1 -> context.getDrawable(R.drawable.settingslib_entry_bg_off)
+                position == 0 -> context.getDrawable(R.drawable.settingslib_entry_bg_off_start)
+                position == options.size - 1 ->
+                    context.getDrawable(R.drawable.settingslib_entry_bg_off_end)
+                else -> context.getDrawable(R.drawable.settingslib_entry_bg_off_middle)
+            }?.mutate()
+        view.background = backgroundDrawable
         return view
     }
 }

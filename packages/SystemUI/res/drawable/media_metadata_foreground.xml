@@ -26,6 +26,7 @@
     <item>
         <com.google.android.material.focus.FocusRingDrawable
             app:focusRingsEnabled="true"
+            app:focusRingsRadius="@dimen/media_output_dialog_corner_radius"
             app:focusRingsOuterStrokeColor="@color/materialColorSecondary"
             app:focusRingsInnerStrokeColor="@color/materialColorOnSecondary">
             <shape android:shape="rectangle">
