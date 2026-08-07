@@ -387,6 +387,7 @@ public class AuthContainerView extends LinearLayout
         if (embeddedBpApi() && mConfig.mPromptInfo.isDelayedAuthEnabled()) {
             mLayout.findViewById(R.id.scrollView).setVisibility(View.GONE);
         }
+        mLayout.setVisibility(View.INVISIBLE);
 
         addView(mLayout);
         mBackgroundView = mLayout.findViewById(R.id.background);
@@ -533,6 +534,12 @@ public class AuthContainerView extends LinearLayout
         mContext.getMainExecutor().execute(() -> {
             mPromptViewModel.setIsAuthenticationDelayed(true);
             mSurfaceView.setAlpha(1.0f);
+            if (embeddedBpApi() && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                View scrollView = mLayout.findViewById(R.id.scrollView);
+                if (scrollView != null) {
+                    scrollView.setVisibility(View.GONE);
+                }
+            }
         });
     }
 
@@ -544,6 +551,12 @@ public class AuthContainerView extends LinearLayout
         mContext.getMainExecutor().execute(() -> {
             mPromptViewModel.setIsAuthenticationDelayed(false);
             mSurfaceView.setAlpha(1.0f);
+            if (embeddedBpApi() && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                View scrollView = mLayout.findViewById(R.id.scrollView);
+                if (scrollView != null) {
+                    scrollView.setVisibility(View.VISIBLE);
+                }
+            }
         });
     }
 
@@ -555,6 +568,12 @@ public class AuthContainerView extends LinearLayout
         mContext.getMainExecutor().execute(() -> {
             mPromptViewModel.setIsAuthenticationDelayed(isDelayed);
             mSurfaceView.setAlpha(1.0f);
+            if (embeddedBpApi() && isDelayed && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                View scrollView = mLayout.findViewById(R.id.scrollView);
+                if (scrollView != null) {
+                    scrollView.setVisibility(View.GONE);
+                }
+            }
         });
     }
 

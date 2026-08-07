@@ -17,7 +17,10 @@
 package com.android.systemui.biometrics.domain.interactor
 
 import android.app.StatusBarManager.SESSION_BIOMETRIC_PROMPT
+import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.Flags.embeddedBpApi
 import android.hardware.biometrics.IIdentityCheckStateListener
 import android.hardware.biometrics.PromptInfo
 import android.util.Log
@@ -38,6 +41,7 @@ import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.WatchRangingState
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.shared.model.isDefaultOrientation
@@ -158,6 +162,7 @@ constructor(
     @Background private val bgScope: CoroutineScope,
     private val sessionTracker: SessionTracker,
     private val biometricPromptLogger: BiometricPromptLogger,
+    @Application private val applicationContext: Context,
 ) : PromptSelectorInteractor {
 
     override val prompt: Flow<BiometricPromptRequest.Biometric?> =
@@ -374,11 +379,18 @@ constructor(
             // TODO(b/330908557): Subscribe to
             // displayStateInteractor.currentRotation.value.isDefaultOrientation() for checking
             // `isLandscape` after removing AuthContainerView.
+            val isLargeScreen =
+                displayStateInteractor.isLargeScreen.value ||
+                    displayStateInteractor.isExtraLargeScreen.value ||
+                    applicationContext.resources.configuration.smallestScreenWidthDp >= 600
+            val isDesktop =
+                applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+            val isEmbedded = embeddedBpApi() && (promptInfo?.isEmbeddedPrompt ?: false)
             kind =
                 if (isLandscape) {
                     val paneType =
                         when {
-                            displayStateInteractor.isLargeScreen.value ->
+                            (!isDesktop && isLargeScreen) || (isDesktop && isEmbedded) ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_LARGE_SCREEN_LANDSCAPE
                             showBpWithoutIconForCredential ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_NO_SENSOR_LANDSCAPE
