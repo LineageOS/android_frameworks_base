@@ -43,17 +43,13 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     @Test
     fun allChipsScenes_deduplicatesItems() {
-        val viewModel = MutableHeadlineViewModelImpl()
+        val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1)) }
         lateinit var underTest: HeadlineCarouselSceneState
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             underTest = rememberHeadlineCarouselSceneState(viewModel)
             Headline(viewModel, underTest)
         }
-
-        // Add chip1
-        viewModel.updateChips(listOf(CHIP_1))
-        advanceFrameAndAwaitIdle()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1)
 
@@ -73,7 +69,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     @Test
     fun allChipsScenes_doesNotRetainUnnecessaryChips() {
-        val viewModel = MutableHeadlineViewModelImpl()
+        val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2)) }
         lateinit var underTest: HeadlineCarouselSceneState
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
@@ -82,8 +78,6 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
         }
 
         // Start with two chips
-        viewModel.updateChips(listOf(CHIP_1, CHIP_2))
-        advanceFrameAndAwaitIdle()
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2).inOrder()
 
         // Remove the second chip, it is not the current scene and shouldn't be retained
@@ -95,7 +89,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     @Test
     fun allChipsScenes_maintainsRetainedOrder() {
-        val viewModel = MutableHeadlineViewModelImpl()
+        val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1)) }
         lateinit var underTest: HeadlineCarouselSceneState
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
@@ -104,8 +98,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
         }
 
         // Start with chip1
-        viewModel.updateChips(listOf(CHIP_1))
-        advanceFrameAndAwaitIdle()
+        assertThat(underTest.allChipsScenes).containsExactly(CHIP_1)
 
         // Swap for chip2, chip2 should be second and chip1 is retained in first position
         viewModel.updateChips(listOf(CHIP_2))
@@ -280,9 +273,10 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
         // Should be on Gone
         assertThat(underTest.state.currentScene).isEqualTo(GoneScene)
 
-        // Show HUN
+        // Hide HUN
         viewModel.updateHasVisibleHun(false)
         advanceFrameAndAwaitIdle()
+        composeTestRule.mainClock.advanceTimeBy(1000L)
 
         // Should move to chip1 because the HUN is gone
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
