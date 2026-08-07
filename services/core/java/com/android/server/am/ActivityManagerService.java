@@ -12972,10 +12972,62 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     final void dumpGraphicsHardwareUsage(FileDescriptor fd, PrintWriter pw, String[] args) {
-        ArrayList<ProcessRecord> procs = collectProcesses(pw, 0, false, args);
+        int targetUserId = UserHandle.USER_ALL;
+        ArrayList<String> innerArgsList = new ArrayList<>();
+
+        if (args != null) {
+            for (int i = 0; i < args.length; i++) {
+                String arg = args[i];
+                if ("--user".equals(arg) || "-u".equals(arg)) {
+                    if (i + 1 < args.length) {
+                        i++;
+                        String user = args[i];
+                        try {
+                            targetUserId = UserHandle.parseUserArg(user);
+                        } catch (IllegalArgumentException e) {
+                            pw.println("Invalid user id: " + user);
+                            return;
+                        }
+                        if (targetUserId == UserHandle.USER_CURRENT) {
+                            targetUserId = mUserController.getCurrentUserId();
+                        }
+                    } else {
+                        pw.println("Error: --user requires a user id, 'current', or 'all'");
+                        return;
+                    }
+                } else if ("-h".equals(arg) || "--help".equals(arg)) {
+                    pw.println("gfxinfo dump options: [-u|--user <USER_ID|current|all>] "
+                            + "[<package> [framestats] [reset]]");
+                    pw.println("  -u|--user: filter processes by user id, 'current', or 'all'");
+                    pw.println("             (default: all).");
+                    pw.println("  <package>: target package or process name to dump");
+                    pw.println("             (dumps all if omitted).");
+                    pw.println("  framestats: dump detailed per-frame timing statistics");
+                    pw.println("              (requires <package>).");
+                    pw.println("  reset: reset frame timing statistics after dumping");
+                    pw.println("         (requires <package>).");
+                    return;
+                } else {
+                    innerArgsList.add(arg);
+                }
+            }
+        }
+
+        String[] innerArgs = innerArgsList.toArray(new String[0]);
+        ArrayList<ProcessRecord> procs = collectProcesses(pw, 0, false, innerArgs);
         if (procs == null) {
-            pw.println("No process found for: " + args[0]);
+            pw.println("No process found for: " + (innerArgs.length > 0 ? innerArgs[0] : ""));
             return;
+        }
+
+        if (targetUserId != UserHandle.USER_ALL) {
+            final int resolvedUserId = targetUserId;
+            procs.removeIf(r -> r.userId != resolvedUserId);
+            if (procs.isEmpty()) {
+                pw.println("No process found for: " + (innerArgs.length > 0 ? innerArgs[0] : "")
+                        + " on user " + resolvedUserId);
+                return;
+            }
         }
 
         long uptime = SystemClock.uptimeMillis();
@@ -12994,7 +13046,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                 isFrozen = r.isFrozen();
             }
             if (thread != null) {
-                pw.println("\n** Graphics info for pid " + pid + " [" + r.processName + "] **");
+                pw.println("\n** Graphics info for pid " + pid + " [" + r.processName + "] (user "
+                        + r.userId + ") **");
                 if (isFrozen) {
                     pw.println("  Skipped: process is frozen");
                     pw.flush();
@@ -13004,7 +13057,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 try {
                     TransferPipe tp = new TransferPipe();
                     try {
-                        thread.dumpGfxInfo(tp.getWriteFd(), args);
+                        thread.dumpGfxInfo(tp.getWriteFd(), innerArgs);
                         tp.go(fd);
                     } finally {
                         tp.kill();
