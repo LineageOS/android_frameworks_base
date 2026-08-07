@@ -251,18 +251,6 @@ public class PowerAttributionService extends SystemService {
             return;
         }
 
-        if (args != null && args.length > 0 && (("--clear".equals(args[0])))) {
-            synchronized (mProcessStats) {
-                // Poll once to clear the BPF map
-                nativePollEnergy();
-
-                mProcessStats.clear();
-                mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
-                pw.println("PowerAttribution energy statistics cleared.");
-            }
-            return;
-        }
-
         // Get snapshot while holding lock, then do processing/formatting
         LongSparseArray<CpuEnergyAttributionStats> snapshot = new LongSparseArray<>();
         synchronized (mProcessStats) {
