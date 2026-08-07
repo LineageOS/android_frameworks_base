@@ -836,3 +836,12 @@ flag {
     bug: "526742491"
 }
 
+flag {
+    name: "transition_timeout_for_non_transient"
+    namespace: "windowing_frontend"
+    description: "Adds a safety timeout for non-transient transitions to prevent stuck transition state"
+    bug: "463392786"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

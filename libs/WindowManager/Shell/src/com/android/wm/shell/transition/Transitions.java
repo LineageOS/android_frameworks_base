@@ -56,6 +56,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.database.ContentObserver;
 import android.graphics.Rect;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -122,6 +123,7 @@ import com.android.wm.shell.transition.tracing.TransitionTracer;
 import dagger.Lazy;
 
 import java.io.PrintWriter;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -167,6 +169,9 @@ public class Transitions implements RemoteCallable<Transitions>,
     public static final boolean ENABLE_SHELL_TRANSITIONS = true;
     public static final boolean SHELL_TRANSITIONS_ROTATION =
             SystemProperties.getBoolean("persist.wm.debug.shell_transit_rotate", false);
+
+    @VisibleForTesting
+    static final int TRANSITION_TIMEOUT_MS = 10000;
 
     /** Transition type for exiting PIP via the Shell, via pressing the expand button. */
     public static final int TRANSIT_EXIT_PIP = TRANSIT_FIRST_CUSTOM + 1;
@@ -291,7 +296,8 @@ public class Transitions implements RemoteCallable<Transitions>,
      * device. This needs to be pretty small because it is an allowance for each queued animation,
      * however it can't be too small since there is some potential IPC involved.
      */
-    private static final int SYNC_ALLOWANCE_MS = 120;
+    @VisibleForTesting
+    static final int SYNC_ALLOWANCE_MS = 120;
 
     /** For testing only. Disables the force-finish timeout on sync. */
     private boolean mDisableForceSync = false;
@@ -322,6 +328,10 @@ public class Transitions implements RemoteCallable<Transitions>,
 
         int getTrack() {
             return mInfo != null ? mInfo.getTrack() : -1;
+        }
+
+        boolean isTransient() {
+            return mInfo != null && (mInfo.getFlags() & WindowManager.TRANSIT_FLAG_IS_RECENTS) != 0;
         }
 
         @Override
@@ -1253,6 +1263,13 @@ public class Transitions implements RemoteCallable<Transitions>,
             setupAnimHierarchy(active.mInfo, active.mStartT);
         }
 
+        if (com.android.window.flags.Flags.transitionTimeoutForNonTransient()
+                && !active.isTransient()) {
+            final WeakReference<ActiveTransition> weakActive = new WeakReference<>(active);
+            mMainExecutor.executeDelayed(
+                    () -> onTransitionTimeout(weakActive), TRANSITION_TIMEOUT_MS);
+        }
+
         // If a handler already chose to run this animation, try delegating to it first.
         if (active.mHandler != null) {
             ProtoLog.v(WM_SHELL_TRANSITIONS, " try firstHandler %s",
@@ -1275,6 +1292,41 @@ public class Transitions implements RemoteCallable<Transitions>,
         active.mHandler = dispatchTransition(token, active.mInfo, active.mStartT,
                 active.mFinishT, (wct) -> onFinish(token, wct), active.mHandler);
     }
+
+    private void onTransitionTimeout(@NonNull WeakReference<ActiveTransition> weakActive) {
+        final ActiveTransition active = weakActive.get();
+        if (active == null) {
+            return;
+        }
+        if (!mKnownTransitions.containsKey(active.mToken)) {
+            return;
+        }
+        final Track track = mTracks.get(active.getTrack());
+        if (track == null || track.mActiveTransition != active) {
+            return;
+        }
+        Log.wtf(TAG, "Transition" + active + " timed out, attempting to interrupt via SLEEP merge");
+
+        if (active.mHandler != null) {
+            final SurfaceControl.Transaction dummyT = new SurfaceControl.Transaction();
+            final TransitionInfo dummyInfo = new TransitionInfo(TRANSIT_SLEEP, 0 /* flags */);
+            active.mHandler.mergeAnimation(new Binder(), dummyInfo, dummyT, dummyT,
+                    active.mToken, (wct) -> {});
+        }
+
+        if (track.mActiveTransition == active) {
+            mMainExecutor.executeDelayed(() -> {
+                if (mKnownTransitions.containsKey(active.mToken)
+                        && track.mActiveTransition == active) {
+                    ProtoLog.e(WM_SHELL_TRANSITIONS, "Forcing transition to finish "
+                            + "after sleep merge timeout: %s", active);
+                    active.mAborted = true;
+                    onFinish(active.mToken, null);
+                }
+            }, SYNC_ALLOWANCE_MS);
+        }
+    }
+
 
     /**
      * Gives every handler (in order) a chance to animate until one consumes the transition.

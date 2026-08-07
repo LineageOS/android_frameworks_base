@@ -35,6 +35,7 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_SLEEP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
+import static android.view.WindowManager.TRANSIT_FLAG_IS_RECENTS;
 import static android.window.TransitionInfo.FLAG_DISPLAY_HAS_ALERT_WINDOWS;
 import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
@@ -44,6 +45,8 @@ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionTypeFromInfo;
+import static com.android.wm.shell.transition.Transitions.SYNC_ALLOWANCE_MS;
+import static com.android.wm.shell.transition.Transitions.TRANSITION_TIMEOUT_MS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -113,6 +116,7 @@ import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
+import com.android.wm.shell.TestTimelineShellExecutor;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -153,7 +157,7 @@ public class ShellTransitionTests extends ShellTestCase {
     private final TransactionPool mTransactionPool = new MockTransactionPool();
     private final Context mContext =
             InstrumentationRegistry.getInstrumentation().getTargetContext();
-    private final TestShellExecutor mMainExecutor = new TestShellExecutor();
+    private final TestTimelineShellExecutor mMainExecutor = new TestTimelineShellExecutor();
     private final ShellExecutor mAnimExecutor = new TestShellExecutor();
     private final TestTransitionHandler mDefaultHandler = new TestTransitionHandler();
     private FocusTransitionObserver mFocusTransitionObserver;
@@ -164,6 +168,8 @@ public class ShellTransitionTests extends ShellTestCase {
 
     @Before
     public void setUp() {
+        mDefaultHandler.mFinishes.clear();
+        mDefaultHandler.mFinishOnSync = true;
         mFocusTransitionObserver = mock(FocusTransitionObserver.class);
         doAnswer(invocation -> new Binder())
                 .when(mOrganizer).startNewTransition(anyInt(), any());
@@ -211,7 +217,7 @@ public class ShellTransitionTests extends ShellTestCase {
                 new StubTransaction());
         assertEquals(1, mDefaultHandler.activeCount());
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken), any());
     }
 
@@ -263,7 +269,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(1, mDefaultHandler.activeCount());
         assertEquals(0, testHandler.activeCount());
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Make a request that will be handled by testhandler but not animated by it.
         RunningTaskInfo mwTaskInfo =
@@ -279,7 +285,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(1, mDefaultHandler.activeCount());
         assertEquals(0, testHandler.activeCount());
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Make a request that will be handled AND animated by testhandler.
         // Add an aggressive handler (doesn't handle but always animates) on top to make sure that
@@ -298,7 +304,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(1, testHandler.activeCount());
         assertEquals(0, topHandler.activeCount());
         testHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
     }
 
     // TODO(b/539907077): Port to Mixpatcher when RemotePlanner is landed
@@ -332,7 +338,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(0, mDefaultHandler.activeCount());
         assertTrue(remoteCalled[0]);
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken), eq(remoteFinishWCT));
     }
 
@@ -584,7 +590,7 @@ public class ShellTransitionTests extends ShellTestCase {
         filter.mRequirements[0].mModes = new int[]{TRANSIT_OPEN, TRANSIT_TO_FRONT};
 
         transitions.registerRemote(new RemoteTransition(testRemote, "Test").setFilter(filter));
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         IBinder transitToken = new Binder();
         transitions.requestStartTransition(transitToken,
@@ -597,7 +603,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(0, mDefaultHandler.activeCount());
         assertTrue(remoteCalled[0]);
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken), any());
     }
 
@@ -654,7 +660,7 @@ public class ShellTransitionTests extends ShellTestCase {
         transitions.registerRemote(new RemoteTransition(testRemote, "Test").setFilter(filter));
         transitions.registerRemoteForTakeover(
                 new RemoteTransition(testTakeoverRemote, "Test").setFilter(filter));
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Takeover should happen when the flag is enabled.
         IBinder transitToken = new Binder();
@@ -667,7 +673,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(0, mDefaultHandler.activeCount());
         assertTrue(takeoverRemoteCalled[0]);
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken), any());
     }
 
@@ -766,7 +772,7 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(mOrganizer, times(0)).finishTransition(eq(transitToken2), any());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         // first transition finished
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken1), any());
         verify(mOrganizer, times(0)).finishTransition(eq(transitToken2), any());
@@ -774,7 +780,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(1, mDefaultHandler.activeCount());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken2), any());
     }
 
@@ -808,7 +814,7 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(mOrganizer, times(0)).finishTransition(eq(transitToken2), any());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         // transition + merged all finished.
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken1), any());
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken2), any());
@@ -890,19 +896,19 @@ public class ShellTransitionTests extends ShellTestCase {
         //           and ready queue: [non-mergable, mergable, mergable, non-mergable]
         // finish the playing one
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         // Now we should have the non-mergable playing now with 2 merged:
         //    active: [playing, merged, merged]   queue: [non-mergable]
         assertEquals(1, mDefaultHandler.activeCount());
         assertEquals(2, mDefaultHandler.mergeCount());
 
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         assertEquals(1, mDefaultHandler.activeCount());
         assertEquals(0, mDefaultHandler.mergeCount());
 
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
     }
 
     @Test
@@ -1104,7 +1110,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(1, mDefaultHandler.activeCount());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         // first transition finished
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken1), any());
         verify(mOrganizer, times(0)).finishTransition(eq(transitToken2), any());
@@ -1117,7 +1123,7 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(runnable3, times(0)).run();
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(mOrganizer, times(1)).finishTransition(eq(transitToken2), any());
 
         // runnable2 and runnable3 are executed after the second transition finishes because there
@@ -1162,7 +1168,7 @@ public class ShellTransitionTests extends ShellTestCase {
         observerOrder.verify(observer).onTransitionStarting(transitToken);
         verify(observer, times(0)).onTransitionFinished(eq(transitToken), anyBoolean());
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(observer).onTransitionFinished(transitToken, false);
     }
 
@@ -1188,7 +1194,7 @@ public class ShellTransitionTests extends ShellTestCase {
         observerOrder.verify(observer).onTransitionStarting(transitToken);
         verify(observer, times(0)).onTransitionFinished(eq(transitToken), anyBoolean());
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(observer).onTransitionFinished(transitToken, false);
     }
 
@@ -1224,14 +1230,14 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(observer, times(0)).onTransitionFinished(eq(transitToken2), anyBoolean());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         // first transition finished
         verify(observer, times(1)).onTransitionFinished(transitToken1, false);
         verify(observer, times(1)).onTransitionStarting(transitToken2);
         verify(observer, times(0)).onTransitionFinished(eq(transitToken2), anyBoolean());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(observer, times(1)).onTransitionFinished(transitToken2, false);
     }
 
@@ -1319,7 +1325,7 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(observer, times(0)).onTransitionFinished(eq(transitToken1), anyBoolean());
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         // transition + merged all finished.
         verify(observer, times(1)).onTransitionFinished(transitToken1, false);
         // Merged transition won't receive any lifecycle calls beyond ready
@@ -1401,12 +1407,12 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(observer, times(0)).onTransitionStarting(transitToken3);
 
         testHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         verify(observer).onTransitionFinished(transitToken1, false);
 
         mDefaultHandler.finishAll();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         InOrder observerOrder = inOrder(observer);
         observerOrder.verify(observer).onTransitionStarting(transitToken2);
@@ -1534,7 +1540,7 @@ public class ShellTransitionTests extends ShellTestCase {
         });
 
         // First transition on the queue should start immediately.
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         verify(observer).onTransitionReady(eq(transitOpen1), any(), any(), any());
         verify(observer).onTransitionStarting(eq(transitOpen1));
 
@@ -1572,7 +1578,7 @@ public class ShellTransitionTests extends ShellTestCase {
         mMainExecutor.execute(() -> {
             mDefaultHandler.finishOne();
         });
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Recents transition SHOULD start, and merge the open transition, which should NOT start.
         verify(observer).onTransitionFinished(eq(transitOpen1), eq(false) /* aborted */);
@@ -1590,7 +1596,7 @@ public class ShellTransitionTests extends ShellTestCase {
                         TRANSIT_SLEEP, null /* trigger */, null /* remote */));
             onTransitionReady(transitions, transitSleep, infoSleep);
         });
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Recents transition should finish itself when it sees the sleep transition coming.
         verify(observer).onTransitionFinished(eq(transitRecents), eq(false));
@@ -1727,7 +1733,7 @@ public class ShellTransitionTests extends ShellTestCase {
 
         // Now finish B and make sure C starts
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Now C and A running in parallel
         assertEquals(1, mDefaultHandler.activeCount());
@@ -1736,7 +1742,7 @@ public class ShellTransitionTests extends ShellTestCase {
 
         // Finish A
         alwaysMergeHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // C still running
         assertEquals(0, alwaysMergeHandler.activeCount());
@@ -1744,7 +1750,7 @@ public class ShellTransitionTests extends ShellTestCase {
         assertFalse(becameIdle[0]);
 
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         assertEquals(0, mDefaultHandler.activeCount());
         assertTrue(becameIdle[0]);
@@ -1812,7 +1818,7 @@ public class ShellTransitionTests extends ShellTestCase {
 
         // Finish A (which is track 0 like the sync).
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Even though the sync is on track 0 and track 0 became idle, it should NOT be started yet
         // because it must wait for everything. Additionally, D/E shouldn't start yet either.
@@ -1822,7 +1828,7 @@ public class ShellTransitionTests extends ShellTestCase {
         // Now finish B and C -- this should then allow the sync to start and D to run (in parallel)
         secondHandler.finishOne();
         secondHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Now the sync and D (on track 1) should be running
         assertEquals(1, mDefaultHandler.activeCount());
@@ -1830,12 +1836,12 @@ public class ShellTransitionTests extends ShellTestCase {
 
         // finish the sync. track 0 still has E
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
         assertEquals(1, mDefaultHandler.activeCount());
 
         mDefaultHandler.finishOne();
         secondHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         assertEquals(0, mDefaultHandler.activeCount());
         assertEquals(0, secondHandler.activeCount());
@@ -1885,14 +1891,14 @@ public class ShellTransitionTests extends ShellTestCase {
 
         // Make the sync ready.
         transitions.onTransitionReady(transitSync, infoSync, mockSCT, mockSCT);
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         // Everything should be forced-finish now except the sync
         assertEquals(1, mDefaultHandler.activeCount());
         assertEquals(0, secondHandler.activeCount());
 
         mDefaultHandler.finishOne();
-        mMainExecutor.flushAll();
+        mMainExecutor.stepTime(0);
 
         assertEquals(0, mDefaultHandler.activeCount());
     }
@@ -2177,6 +2183,179 @@ public class ShellTransitionTests extends ShellTestCase {
 
         verify(startT).setAlpha(eq(openingChange.getLeash()), eq(0.f));
     }
+
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_TIMEOUT_FOR_NON_TRANSIENT)
+    public void testNonTransientTransition_timesOut_finishesOnSleepMerge() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken1 = new Binder("transitOpen");
+        transitions.requestStartTransition(transitToken1,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info1 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(transitToken1, info1, new StubTransaction(),
+                new StubTransaction());
+
+        // verify one transition being played by handler
+        assertEquals(1, mDefaultHandler.activeCount());
+        // verify on observer
+        verify(observer).onTransitionStarting(eq(transitToken1));
+
+        // Queue another transition behind it
+        IBinder transitToken2 = new Binder("transitOpenQueued");
+        transitions.requestStartTransition(transitToken2,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(transitToken2, info2, new StubTransaction(),
+                new StubTransaction());
+
+        // verify the second transition is queued (not running)
+        verify(observer, never()).onTransitionStarting(eq(transitToken2));
+
+        // Step to timeout (10s) -> triggers SLEEP merge interrupt which default handler completes
+        mMainExecutor.stepTime(TRANSITION_TIMEOUT_MS);
+
+        // Verify first transition finished via merge signal (aborted = false)
+        verify(observer).onTransitionFinished(eq(transitToken1), eq(false) /* aborted */);
+        verify(mOrganizer, times(1)).finishTransition(eq(transitToken1), isNull());
+
+        // Verify second transition started playing
+        verify(observer).onTransitionStarting(eq(transitToken2));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_TIMEOUT_FOR_NON_TRANSIENT)
+    public void testNonTransientTransition_timesOut_forceFinishesWhenMergeIgnored() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        // Configure test handler to IGNORE the SLEEP merge signal (simulating a stuck handler)
+        mDefaultHandler.mFinishOnSync = false;
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken1 = new Binder("transitOpen");
+        transitions.requestStartTransition(transitToken1,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info1 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(transitToken1, info1, new StubTransaction(),
+                new StubTransaction());
+
+        assertEquals(1, mDefaultHandler.activeCount());
+        verify(observer).onTransitionStarting(eq(transitToken1));
+
+        // Queue another transition behind it
+        IBinder transitToken2 = new Binder("transitOpenQueued");
+        transitions.requestStartTransition(transitToken2,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(transitToken2, info2, new StubTransaction(),
+                new StubTransaction());
+
+        verify(observer, never()).onTransitionStarting(eq(transitToken2));
+
+        // Step 1: Reach 10s timeout -> sends merge signal, but handler ignores it
+        mMainExecutor.stepTime(TRANSITION_TIMEOUT_MS);
+        verify(observer, never()).onTransitionFinished(eq(transitToken1), anyBoolean());
+
+        // Step 2: Step allowance (SYNC_ALLOWANCE_MS) -> force finish fallback triggers
+        mMainExecutor.stepTime(SYNC_ALLOWANCE_MS);
+
+        // Verify first transition force finished with aborted = true
+        verify(observer).onTransitionFinished(eq(transitToken1), eq(true) /* aborted */);
+        verify(mOrganizer, times(1)).finishTransition(eq(transitToken1), isNull());
+
+        // Verify second transition started playing
+        verify(observer).onTransitionStarting(eq(transitToken2));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_TIMEOUT_FOR_NON_TRANSIENT)
+    public void testTransientTransition_doesNotTimeOut() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        // Start a transient transition
+        IBinder transitRecents = new Binder("transitRecents");
+        TransitionInfo infoRecents = new TransitionInfoBuilder(
+                TRANSIT_TO_FRONT, TRANSIT_FLAG_IS_RECENTS)
+                .addChange(TRANSIT_TO_FRONT).build();
+
+        transitions.requestStartTransition(transitRecents,
+                new TransitionRequestInfo(TRANSIT_TO_FRONT, null /* trigger */, null /* remote */));
+        transitions.onTransitionReady(transitRecents, infoRecents, new StubTransaction(),
+                new StubTransaction());
+
+        // verify one transition playing by handler
+        assertEquals(1, mDefaultHandler.activeCount());
+        // verify on observer
+        verify(observer).onTransitionStarting(eq(transitRecents));
+
+        mMainExecutor.stepTime(TRANSITION_TIMEOUT_MS + SYNC_ALLOWANCE_MS);
+
+        // Verify it was not force-finished
+        verify(observer, never()).onTransitionFinished(eq(transitRecents), anyBoolean());
+        verify(mOrganizer, never()).finishTransition(eq(transitRecents), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_TIMEOUT_FOR_NON_TRANSIENT)
+    public void testNonTransientTransition_finishesNormally_noTimeout() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken = new Binder("transitOpen");
+        transitions.requestStartTransition(transitToken,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(transitToken, info, new StubTransaction(),
+                new StubTransaction());
+
+        // Finish normally without any timeout
+        mDefaultHandler.finishAll();
+        mMainExecutor.stepTime(0);
+
+        // Verify normal finish with aborted = false
+        mMainExecutor.stepTime(TRANSITION_TIMEOUT_MS + SYNC_ALLOWANCE_MS);
+        verify(observer).onTransitionFinished(eq(transitToken), eq(false));
+        verify(mOrganizer, times(1)).finishTransition(eq(transitToken), any());
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.window.flags.Flags.FLAG_TRANSITION_TIMEOUT_FOR_NON_TRANSIENT)
+    public void testNonTransientTransition_flagDisabled_doesNotTimeOut() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken = new Binder("transitOpen");
+        transitions.requestStartTransition(transitToken,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(transitToken, info, new StubTransaction(),
+                new StubTransaction());
+
+        mMainExecutor.stepTime(TRANSITION_TIMEOUT_MS + SYNC_ALLOWANCE_MS);
+
+        // Disabled flag, no force finish
+        verify(observer, never()).onTransitionFinished(eq(transitToken), anyBoolean());
+        verify(mOrganizer, never()).finishTransition(eq(transitToken), any());
+    }
+
 
     class TestTransitionHandler implements Transitions.TransitionHandler {
         ArrayList<Pair<IBinder, Transitions.TransitionFinishCallback>> mFinishes =
