@@ -30,10 +30,12 @@ import android.util.Slog;
 class TaskTrampolineDetector {
     private static final String TAG = "TaskTrampolineDetector";
 
+    private final ActivityTaskSupervisor mSupervisor;
     private final ArrayMap<ActivityMetricsLogger.LaunchingState,
             ActivityMetricsLogger.TransitionInfo> mTrampolineCandidates = new ArrayMap<>();
 
-    TaskTrampolineDetector() {
+    TaskTrampolineDetector(@NonNull ActivityTaskSupervisor supervisor) {
+        mSupervisor = supervisor;
     }
 
     private void trackTrampolineCandidate(
@@ -50,7 +52,9 @@ class TaskTrampolineDetector {
 
     void checkAndTrackCandidate(@NonNull ActivityMetricsLogger.LaunchingState launchingState,
             @Nullable ActivityMetricsLogger.TransitionInfo lastInfo) {
-        if (!Build.isDebuggable() || !com.android.window.flags.Flags.logTaskTrampolines()) {
+        if (!com.android.window.flags.Flags.strictModeTaskTrampoline()
+                && (!Build.isDebuggable()
+                        || !com.android.window.flags.Flags.logTaskTrampolines())) {
             return;
         }
 
@@ -67,7 +71,9 @@ class TaskTrampolineDetector {
 
     void checkTaskTrampoline(@NonNull ActivityRecord lastActivity,
             @NonNull ActivityRecord launchedActivity, boolean canCoalesce) {
-        if (!Build.isDebuggable() || !com.android.window.flags.Flags.logTaskTrampolines()) {
+        if (!com.android.window.flags.Flags.strictModeTaskTrampoline()
+                && (!Build.isDebuggable()
+                        || !com.android.window.flags.Flags.logTaskTrampolines())) {
             return;
         }
 
@@ -85,12 +91,20 @@ class TaskTrampolineDetector {
                     + ". Task changed from " + lastTask + " to " + currentTask
                     + ". Intent flags: 0x" + Integer.toHexString(flags)
                     + ". canCoalesce=" + canCoalesce;
-            if (lastActivity.isNoDisplay()) {
-                Slog.w(TAG, log);
-            } else {
-                Slog.wtf(TAG, log);
+
+            if (Build.isDebuggable() && com.android.window.flags.Flags.logTaskTrampolines()) {
+                if (lastActivity.isNoDisplay()) {
+                    Slog.w(TAG, log);
+                } else {
+                    Slog.wtf(TAG, log);
+                }
+                Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER, "TaskTrampoline", log);
             }
-            Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER, "TaskTrampoline", log);
+
+            if (com.android.window.flags.Flags.strictModeTaskTrampoline()) {
+                mSupervisor.getActivityLaunchStrictModeController()
+                        .notifyTaskTrampolineViolation(lastActivity.getUid(), log);
+            }
         }
     }
 }

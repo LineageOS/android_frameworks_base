@@ -73,6 +73,7 @@ import android.os.strictmode.NonSdkApiUsedViolation;
 import android.os.strictmode.ResourceMismatchViolation;
 import android.os.strictmode.ServiceConnectionLeakedViolation;
 import android.os.strictmode.SqliteObjectLeakedViolation;
+import android.os.strictmode.TaskTrampolineViolation;
 import android.os.strictmode.UnbufferedIoViolation;
 import android.os.strictmode.UnsafeIntentLaunchViolation;
 import android.os.strictmode.UntaggedSocketViolation;
@@ -91,6 +92,7 @@ import android.util.SparseLongArray;
 import android.view.IWindowManager;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.RuntimeInit;
 import com.android.internal.util.FastPrintWriter;
@@ -289,6 +291,7 @@ public final class StrictMode {
             DETECT_VM_UNSAFE_INTENT_LAUNCH,
             DETECT_VM_BACKGROUND_ACTIVITY_LAUNCH_ABORTED,
             DETECT_VM_IMPLICIT_URI_PERMISSION_GRANT,
+            DETECT_VM_TASK_TRAMPOLINE,
             PENALTY_GATHER,
             PENALTY_LOG,
             PENALTY_DIALOG,
@@ -353,7 +356,10 @@ public final class StrictMode {
     private static final int DETECT_VM_IMPLICIT_URI_PERMISSION_GRANT = 1 << 15;
 
     @Hide
-    private static final int DETECT_VM_ALL = 0x0000ffff;
+    private static final int DETECT_VM_TASK_TRAMPOLINE = 1 << 16;
+
+    @Hide
+    private static final int DETECT_VM_ALL = 0x0001ffff;
 
     // Penalty policy: bits 16-31
 
@@ -435,7 +441,9 @@ public final class StrictMode {
     public static final int BINDER_HINT_PROC_STATE_CACHED = 4 << PROC_STATE_SHIFT;
 
     @Hide
-    public static final int PENALTY_ALL = 0xff870000;
+    public static final int PENALTY_ALL = PENALTY_GATHER | PENALTY_LOG | PENALTY_DIALOG
+            | PENALTY_DEATH | PENALTY_FLASH | PENALTY_DROPBOX | PENALTY_DEATH_ON_NETWORK
+            | PENALTY_DEATH_ON_CLEARTEXT_NETWORK | PENALTY_DEATH_ON_FILE_URI_EXPOSURE;
 
     @Hide
     public static final int NETWORK_POLICY_ACCEPT = 0;
@@ -1018,6 +1026,9 @@ public final class StrictMode {
                 if (targetSdk > Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                     detectBlockedBackgroundActivityLaunch();
                 }
+                if (com.android.window.flags.Flags.strictModeTaskTrampoline()) {
+                    detectTaskTrampoline();
+                }
                 if (android.security.Flags.strictModeViolationForImplicitUriGrantsEnabled()
                         && CompatChanges.isChangeEnabled(DETECT_IMPLICIT_URI_PERMISSION_GRANT)) {
                     detectImplicitUriPermissionGrant();
@@ -1288,6 +1299,24 @@ public final class StrictMode {
             @FlaggedApi(Flags.FLAG_BAL_STRICT_MODE_RO)
             public @NonNull Builder ignoreBlockedBackgroundActivityLaunch() {
                 return disable(DETECT_VM_BACKGROUND_ACTIVITY_LAUNCH_ABORTED);
+            }
+
+            /**
+             * Detects when an activity launch is used as a task trampoline.
+             */
+            @SuppressWarnings("BuilderSetStyle")
+            @FlaggedApi(com.android.window.flags.Flags.FLAG_STRICT_MODE_TASK_TRAMPOLINE)
+            public @NonNull Builder detectTaskTrampoline() {
+                return enable(DETECT_VM_TASK_TRAMPOLINE);
+            }
+
+            /**
+             * Permits activity launches to act as task trampolines.
+             */
+            @SuppressWarnings("BuilderSetStyle")
+            @FlaggedApi(com.android.window.flags.Flags.FLAG_STRICT_MODE_TASK_TRAMPOLINE)
+            public @NonNull Builder permitTaskTrampoline() {
+                return disable(DETECT_VM_TASK_TRAMPOLINE);
             }
 
             /**
@@ -2360,7 +2389,8 @@ public final class StrictMode {
                 registerIntentMatchingRestrictionCallback();
             }
 
-            if ((sVmPolicy.mask & DETECT_VM_BACKGROUND_ACTIVITY_LAUNCH_ABORTED) != 0) {
+            if ((sVmPolicy.mask & (DETECT_VM_BACKGROUND_ACTIVITY_LAUNCH_ABORTED
+                    | DETECT_VM_TASK_TRAMPOLINE)) != 0) {
                 registerActivityLaunchStrictModeCallback();
             }
 
@@ -2420,11 +2450,21 @@ public final class StrictMode {
         }
     }
 
-    private static final class ActivityLaunchStrictModeCallback
+    @Hide
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    public static final class ActivityLaunchStrictModeCallback
             extends IActivityLaunchStrictModeCallback.Stub {
+        @Override
         public void onBackgroundActivityLaunchViolation(String message) {
             if (StrictMode.vmBackgroundActivityLaunchEnabled()) {
                 StrictMode.onBackgroundActivityLaunchAborted(message);
+            }
+        }
+
+        @Override
+        public void onTaskTrampolineViolation(String message) {
+            if (StrictMode.vmTaskTrampolineEnabled()) {
+                StrictMode.onTaskTrampolineDetected(message);
             }
         }
     }
@@ -2569,6 +2609,18 @@ public final class StrictMode {
     @Hide
     public static boolean vmBackgroundActivityLaunchEnabled() {
         return (sVmPolicy.mask & DETECT_VM_BACKGROUND_ACTIVITY_LAUNCH_ABORTED) != 0;
+    }
+
+    /**
+     * Note: This method should be used with caution. The value returned by this method is not
+     * guaranteed to be consistent across multiple calls because the value is read from the VM
+     * policy which can be changed by other threads.
+     */
+    @TestApi
+    @Hide
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_STRICT_MODE_TASK_TRAMPOLINE)
+    public static boolean vmTaskTrampolineEnabled() {
+        return (sVmPolicy.mask & DETECT_VM_TASK_TRAMPOLINE) != 0;
     }
 
     /**
@@ -2751,6 +2803,13 @@ public final class StrictMode {
     @Hide
     public static void onBackgroundActivityLaunchAborted(String message) {
         onVmPolicyViolation(new BackgroundActivityLaunchViolation(message));
+    }
+
+    @TestApi
+    @Hide
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_STRICT_MODE_TASK_TRAMPOLINE)
+    public static void onTaskTrampolineDetected(@Nullable String message) {
+        onVmPolicyViolation(new TaskTrampolineViolation(message));
     }
 
     @Hide

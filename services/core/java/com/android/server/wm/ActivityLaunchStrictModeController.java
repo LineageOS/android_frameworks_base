@@ -179,6 +179,24 @@ class ActivityLaunchStrictModeController {
         }
     }
 
+    /**
+     * Notifies registered callbacks for the given UID about a task trampoline strict mode
+     * violation.
+     */
+    void notifyTaskTrampolineViolation(int uid, @NonNull String message) {
+        Map<IBinder, StrictModeCallback> callbacks = getCallbacks(uid);
+        if (callbacks == null) {
+            return;
+        }
+        for (Map.Entry<IBinder, StrictModeCallback> callbackEntry : callbacks.entrySet()) {
+            try {
+                callbackEntry.getValue().callback.onTaskTrampolineViolation(message);
+            } catch (RemoteException e) {
+                unregisterCallback(uid, callbackEntry.getKey());
+            }
+        }
+    }
+
     private Map<String, Integer> createPackageCountMap(
             SparseArray<ArrayMap<IBinder, StrictModeCallback>> callbacks) {
         Map<String, Integer> result = new TreeMap<>();
