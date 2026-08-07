@@ -357,15 +357,13 @@ object BiometricViewBinder {
                             if (isDelayed) {
                                 delayedAuthenticationButton.visibility = View.VISIBLE
                                 val arrowDrawable =
-                                    view.context.getDrawable(R.drawable.arrow_pointing_down)
+                                    view.context.getDrawable(R.drawable.arrow_downward)
                                 delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
+                                    null,
                                     arrowDrawable,
                                     null,
                                     null,
-                                    null,
                                 )
-                                delayedAuthenticationButton.gravity = android.view.Gravity.CENTER
-                                delayedAuthenticationButton.text = ""
                             } else {
                                 delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
                                     null,
