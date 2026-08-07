@@ -22,10 +22,10 @@ import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.understander.UnderstandRequest;
 
 import java.util.Objects;
 
-// TODO(b/513168502): Implement rate limiting
 /**
  * Request object specifically for Assistant Query Egress operations. Binds this request to the
  * {@link AssistantQueryResponse} type.
@@ -96,12 +96,8 @@ public final class AssistantQueryRequest extends EgressRequest<AssistantQueryRes
             return mQueryString;
         }
 
-        // TODO(b/523297495): Update documentation
         /**
          * Returns the session identifier of the hint.
-         *
-         * <p>Session Id is provided by the {@link ContextHint} and represents a unique identifier
-         * for the {@link ContextHint}.
          */
         @NonNull
         public String getSessionId() {
@@ -143,9 +139,11 @@ public final class AssistantQueryRequest extends EgressRequest<AssistantQueryRes
             private final String mQueryString;
             private final String mSessionId;
 
-            // TODO(b/523297495): Update documentation
             /**
              * Creates a new Builder for a Query.
+             *
+             * <p>@param sessionId can be obtained using {@link UnderstandRequest#getSessionId()},
+             * and represents a unique identifier for the session for {@link ContextHint}.
              *
              * @param queryString The raw string of the query.
              * @param sessionId The session identifier of the hint.
