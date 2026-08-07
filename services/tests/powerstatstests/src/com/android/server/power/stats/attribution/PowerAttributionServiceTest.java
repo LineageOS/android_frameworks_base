@@ -343,4 +343,137 @@ public class PowerAttributionServiceTest {
         assertThat(res).isEqualTo(0);
         assertThat(mService.getProcessStatsForTest().size()).isEqualTo(0);
     }
+
+    @Test
+    public void testDump_sortedByEnergyByDefault() {
+        final int pid1 = 1001;
+        final int pid2 = 1002;
+        mService.mEnabled = true;
+        mService.mMockProcessNames.put(pid1, "proc.low.energy");
+        mService.mMockProcessNames.put(pid2, "proc.high.energy");
+
+        // PID 1: Low energy
+        CpuEnergyAttributionStats delta1 = new CpuEnergyAttributionStats();
+        delta1.energy = 1_000_000_000L;
+        delta1.duration = 2_000_000_000L;
+        long key1 = (Integer.toUnsignedLong(pid1) << 32) | 100L;
+        mService.mMockDeltas.put(key1, delta1);
+
+        // PID 2: High energy
+        CpuEnergyAttributionStats delta2 = new CpuEnergyAttributionStats();
+        delta2.energy = 5_000_000_000L;
+        delta2.duration = 2_000_000_000L;
+        long key2 = (Integer.toUnsignedLong(pid2) << 32) | 200L;
+        mService.mMockDeltas.put(key2, delta2);
+
+        mService.pollEnergyDataInternal();
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        PrintWriter pw = new PrintWriter(baos);
+        mService.dump(null, pw, null);
+        pw.flush();
+
+        String output = baos.toString();
+        int idxHigh = output.indexOf("proc.high.energy");
+        int idxLow = output.indexOf("proc.low.energy");
+        assertThat(idxHigh).isGreaterThan(-1);
+        assertThat(idxLow).isGreaterThan(-1);
+        assertThat(idxHigh).isLessThan(idxLow);
+    }
+
+    @Test
+    public void testDump_sortingOptions() {
+        final int pid1 = 1001;
+        final int pid2 = 1002;
+        final int pid3 = 1003;
+        mService.mEnabled = true;
+        mService.mMockProcessNames.put(pid1, "proc.p1");
+        mService.mMockProcessNames.put(pid2, "proc.p2");
+        mService.mMockProcessNames.put(pid3, "proc.p3");
+
+        // p1: 10J, 2s -> 5.0 W
+        CpuEnergyAttributionStats delta1 = new CpuEnergyAttributionStats();
+        delta1.energy = 10_000_000_000L;
+        delta1.duration = 2_000_000_000L;
+        long key1 = (Integer.toUnsignedLong(pid1) << 32) | 100L;
+        mService.mMockDeltas.put(key1, delta1);
+
+        // p2: 2J, 10s -> 0.2 W
+        CpuEnergyAttributionStats delta2 = new CpuEnergyAttributionStats();
+        delta2.energy = 2_000_000_000L;
+        delta2.duration = 10_000_000_000L;
+        long key2 = (Integer.toUnsignedLong(pid2) << 32) | 200L;
+        mService.mMockDeltas.put(key2, delta2);
+
+        // p3: 6J, 1s -> 6.0 W
+        CpuEnergyAttributionStats delta3 = new CpuEnergyAttributionStats();
+        delta3.energy = 6_000_000_000L;
+        delta3.duration = 1_000_000_000L;
+        long key3 = (Integer.toUnsignedLong(pid3) << 32) | 300L;
+        mService.mMockDeltas.put(key3, delta3);
+
+        mService.pollEnergyDataInternal();
+
+        // Sort by Power: p3 (6.0 W) > p1 (5.0 W) > p2 (0.2 W)
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        PrintWriter pw = new PrintWriter(baos);
+        mService.dumpInternal(pw, PowerAttributionService.SortBy.POWER);
+        pw.flush();
+        String output = baos.toString();
+        int idx1 = output.indexOf("proc.p1");
+        int idx2 = output.indexOf("proc.p2");
+        int idx3 = output.indexOf("proc.p3");
+        assertThat(idx3).isLessThan(idx1);
+        assertThat(idx1).isLessThan(idx2);
+
+        // Sort by Duration: p2 (10s) > p1 (2s) > p3 (1s)
+        baos.reset();
+        pw = new PrintWriter(baos);
+        mService.dumpInternal(pw, PowerAttributionService.SortBy.DURATION);
+        pw.flush();
+        output = baos.toString();
+        idx1 = output.indexOf("proc.p1");
+        idx2 = output.indexOf("proc.p2");
+        idx3 = output.indexOf("proc.p3");
+        assertThat(idx2).isLessThan(idx1);
+        assertThat(idx1).isLessThan(idx3);
+
+        // Sort by PID: p1 (1001) < p2 (1002) < p3 (1003)
+        baos.reset();
+        pw = new PrintWriter(baos);
+        mService.dumpInternal(pw, PowerAttributionService.SortBy.PID);
+        pw.flush();
+        output = baos.toString();
+        idx1 = output.indexOf("proc.p1");
+        idx2 = output.indexOf("proc.p2");
+        idx3 = output.indexOf("proc.p3");
+        assertThat(idx1).isLessThan(idx2);
+        assertThat(idx2).isLessThan(idx3);
+    }
+
+    @Test
+    public void testShellCommand_dumpSortOptions() {
+        mService.mEnabled = true;
+        PowerAttributionService.PowerAttributionShellCommand cmd =
+                mService.new PowerAttributionShellCommand();
+
+        long key = (1001L << 32) | 500L;
+        CpuEnergyAttributionStats delta = new CpuEnergyAttributionStats();
+        delta.energy = 5000L;
+        delta.duration = 2000L;
+        mService.mMockDeltas.put(key, delta);
+
+        assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump", "--sort", "power"})).isEqualTo(0);
+        assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump", "-s", "duration"})).isEqualTo(0);
+        assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump", "-s", "pid"})).isEqualTo(0);
+        assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump", "--sort", "energy"})).isEqualTo(0);
+        assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump", "--sort", "invalid"})).isEqualTo(-1);
+        assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump", "--unknown"})).isEqualTo(-1);
+    }
 }

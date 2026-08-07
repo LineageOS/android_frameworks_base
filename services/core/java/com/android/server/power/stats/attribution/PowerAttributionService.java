@@ -44,7 +44,9 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileReader;
 import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -263,6 +265,8 @@ public class PowerAttributionService extends SystemService {
         return name.substring(0, maxLen - 3) + "...";
     }
 
+    enum SortBy { ENERGY, POWER, DURATION, PID }
+
     void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (!checkDumpPermission(pw)) {
             return;
@@ -273,10 +277,10 @@ public class PowerAttributionService extends SystemService {
             return;
         }
 
-        dumpInternal(pw);
+        dumpInternal(pw, SortBy.ENERGY);
     }
 
-    void dumpInternal(PrintWriter pw) {
+    void dumpInternal(PrintWriter pw, SortBy sortBy) {
         // Get snapshot while holding lock, then do processing/formatting
         Map<Long, CpuEnergyAttributionStats> snapshot;
         synchronized (mProcessStats) {
@@ -286,36 +290,70 @@ public class PowerAttributionService extends SystemService {
         IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
         if (snapshot.isEmpty()) {
             ipw.println("No data collected yet.");
-        } else {
-            long nowNs = SystemClock.elapsedRealtimeNanos();
-            ipw.println("PowerAttribution SoC Energy Statistics:");
-            ipw.increaseIndent();
-            ipw.println("Session Start (ns): " + mSessionStartTimeNs);
-            ipw.println("Current Time  (ns): " + nowNs);
-            ipw.println("Total Window   (s): "
-                    + String.format("%.3f", (nowNs - mSessionStartTimeNs) / NANOS_PER_SECOND));
-            ipw.println("");
-            ipw.println(String.format("%-6s | %-80s | %-12s | %-12s | %-10s", "PID", "Process Name",
-                    "Energy (mWs)", "Duration (s)", "Power (mW)"));
-            ipw.println("--------------------------------------------------------------------------"
-                    + "---------------------------------------------------------------");
-            for (Map.Entry<Long, CpuEnergyAttributionStats> entry : snapshot.entrySet()) {
-                CpuEnergyAttributionStats stats = entry.getValue();
-                if (stats.duration == 0) {
-                    continue;
-                }
-                long key = entry.getKey();
-                int pid = (int) (key >>> KEY_PID_SHIFT);
-                double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
-                double durationSec = stats.duration / NANOS_PER_SECOND;
-                double powerMw = (durationSec > 0) ? (energyMws / durationSec) : 0;
+            return;
+        }
 
-                String name = truncateName(stats.name, PROCESS_NAME_COLUMN_WIDTH);
-
-                ipw.println(String.format(Locale.getDefault(),
-                        "%-6d | %-80s | %-12.3f | %-12.3f | %-10.3f", pid, name, energyMws,
-                        durationSec, powerMw));
+        List<Map.Entry<Long, CpuEnergyAttributionStats>> entries = new ArrayList<>();
+        for (Map.Entry<Long, CpuEnergyAttributionStats> entry : snapshot.entrySet()) {
+            if (entry.getValue().duration > 0) {
+                entries.add(entry);
             }
+        }
+
+        if (sortBy != null) {
+            switch (sortBy) {
+                case POWER:
+                    entries.sort((a, b) -> {
+                        double powerA = a.getValue().duration > 0
+                                ? (double) a.getValue().energy / a.getValue().duration
+                                : 0;
+                        double powerB = b.getValue().duration > 0
+                                ? (double) b.getValue().energy / b.getValue().duration
+                                : 0;
+                        return Double.compare(powerB, powerA);
+                    });
+                    break;
+                case DURATION:
+                    entries.sort(
+                            (a, b) -> Long.compare(b.getValue().duration, a.getValue().duration));
+                    break;
+                case PID:
+                    entries.sort((a, b)
+                                         -> Integer.compare((int) (a.getKey() >>> KEY_PID_SHIFT),
+                                                 (int) (b.getKey() >>> KEY_PID_SHIFT)));
+                    break;
+                case ENERGY:
+                default:
+                    entries.sort((a, b) -> Long.compare(b.getValue().energy, a.getValue().energy));
+                    break;
+            }
+        }
+
+        long nowNs = SystemClock.elapsedRealtimeNanos();
+        ipw.println("PowerAttribution SoC Energy Statistics:");
+        ipw.increaseIndent();
+        ipw.println("Session Start (ns): " + mSessionStartTimeNs);
+        ipw.println("Current Time  (ns): " + nowNs);
+        ipw.println("Total Window   (s): "
+                + String.format(
+                        Locale.ROOT, "%.3f", (nowNs - mSessionStartTimeNs) / NANOS_PER_SECOND));
+        ipw.println("");
+        ipw.println(String.format("%-6s | %-80s | %-12s | %-12s | %-10s", "PID", "Process Name",
+                "Energy (mWs)", "Duration (s)", "Power (mW)"));
+        ipw.println("--------------------------------------------------------------------------"
+                + "------------------------------------------------------------------------");
+        for (Map.Entry<Long, CpuEnergyAttributionStats> entry : entries) {
+            long key = entry.getKey();
+            CpuEnergyAttributionStats stats = entry.getValue();
+            int pid = (int) (key >>> KEY_PID_SHIFT);
+            double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
+            double durationSec = stats.duration / NANOS_PER_SECOND;
+            double powerMw = (durationSec > 0) ? (energyMws / durationSec) : 0;
+
+            String name = truncateName(stats.name, PROCESS_NAME_COLUMN_WIDTH);
+
+            ipw.println(String.format(Locale.ROOT, "%-6d | %-80s | %-12.3f | %-12.3f | %-10.3f",
+                    pid, name, energyMws, durationSec, powerMw));
         }
         ipw.decreaseIndent();
     }
@@ -344,11 +382,32 @@ public class PowerAttributionService extends SystemService {
         }
 
         private int runDump() {
+            SortBy sortBy = SortBy.ENERGY;
+            String opt;
+            while ((opt = getNextOption()) != null) {
+                if ("--sort".equals(opt) || "-s".equals(opt)) {
+                    String val = getNextArgRequired().toLowerCase(Locale.ROOT);
+                    switch (val) {
+                        case "power" -> sortBy = SortBy.POWER;
+                        case "duration" -> sortBy = SortBy.DURATION;
+                        case "pid" -> sortBy = SortBy.PID;
+                        case "energy" -> sortBy = SortBy.ENERGY;
+                        default -> {
+                            getErrPrintWriter().println("Unknown sort option: " + val);
+                            return -1;
+                        }
+                    }
+                } else {
+                    getErrPrintWriter().println("Unknown option: " + opt);
+                    return -1;
+                }
+            }
+
             final long token = Binder.clearCallingIdentity();
             try {
                 pollAndScheduleEnergyData();
                 final PrintWriter pw = getOutPrintWriter();
-                dumpInternal(pw);
+                dumpInternal(pw, sortBy);
                 return 0;
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -374,8 +433,9 @@ public class PowerAttributionService extends SystemService {
             pw.println("  help");
             pw.println("    Print this help text.");
             pw.println("");
-            pw.println("  dump");
-            pw.println("    Polls fresh energy data from BPF and dumps statistics.");
+            pw.println("  dump [--sort|-s <energy|power|duration|pid>]");
+            pw.println("    Polls fresh energy data from BPF and dumps statistics (default sort: "
+                    + "energy).");
             pw.println("  reset");
             pw.println("    Clears accumulated energy statistics.");
             pw.println();
