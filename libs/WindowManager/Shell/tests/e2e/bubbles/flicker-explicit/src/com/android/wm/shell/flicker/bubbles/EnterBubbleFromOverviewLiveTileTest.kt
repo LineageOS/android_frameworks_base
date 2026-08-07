@@ -91,6 +91,7 @@ class EnterBubbleFromOverviewLiveTileTest : BubbleFlickerTestBase(), EnterBubble
                 tearDownAfterTransition = {
                     testApp.exit(wmHelper)
                     secondApp.exit(wmHelper)
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, testApp.appName)
                     tapl.goHome()
                 },
             )

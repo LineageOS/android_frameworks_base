@@ -84,7 +84,10 @@ class EnterBubbleViaDragToBubbleBarTrampolineTest(navBar: NavBar) :
                 transition = {
                     launchBubbleViaDragToBubbleBar(runningApp, tapl, wmHelper, trampolineApp)
                 },
-                tearDownAfterTransition = { runningApp.exit(wmHelper) },
+                tearDownAfterTransition = {
+                    runningApp.exit(wmHelper)
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, trampolineApp.appName)
+                },
             )
 
         @Parameters(name = "{0}") @JvmStatic fun data(): List<NavBar> = NavBar.entries

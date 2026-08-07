@@ -333,13 +333,40 @@ object SplitScreenUtils {
     }
 
     fun createShortcutOnHotseatIfNotExist(tapl: LauncherInstrumentation, appName: String) {
-        tapl.workspace.deleteAppIcon(tapl.workspace.getHotseatAppIcon(0))
+        // Check if appName is already present on any hotseat cell
+        val iconsLength = tapl.workspace.getHotseatAppIconCount()
+
+        for (i in 0 until iconsLength) {
+            val hotseatIcon = tapl.workspace.getHotseatAppIcon(i)
+            if (hotseatIcon.appName == appName) {
+                return
+            }
+        }
+
+        // If not present, check if cell 0 is occupied and remove it to make space
+        if (iconsLength > 0) {
+            val hotseatIcon = tapl.workspace.getHotseatAppIcon(0)
+            tapl.workspace.deleteAppIcon(hotseatIcon)
+        }
         val allApps = tapl.workspace.switchToAllApps()
         allApps.freeze()
         try {
             allApps.getAppIcon(appName).dragToHotseat(0)
         } finally {
             allApps.unfreeze()
+        }
+    }
+
+    fun cleanUpShortcutOnHotseat(tapl: LauncherInstrumentation, appName: String) {
+        // Check if appName is already present on any hotseat cell
+        val iconsLength = tapl.workspace.getHotseatAppIconCount()
+
+        for (i in 0 until iconsLength) {
+            val hotseatIcon = tapl.workspace.getHotseatAppIcon(i)
+            if (hotseatIcon?.appName == appName) {
+                tapl.workspace.deleteAppIcon(hotseatIcon)
+                return
+            }
         }
     }
 

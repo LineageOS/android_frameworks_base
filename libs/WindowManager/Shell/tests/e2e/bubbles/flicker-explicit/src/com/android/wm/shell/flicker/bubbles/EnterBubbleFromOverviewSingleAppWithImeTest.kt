@@ -112,6 +112,7 @@ class EnterBubbleFromOverviewSingleAppWithImeTest(navBar: NavBar) :
                 },
                 tearDownAfterTransition = {
                     testApp.exit(wmHelper)
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, testApp.appName)
                     tapl.goHome()
                 },
             )
