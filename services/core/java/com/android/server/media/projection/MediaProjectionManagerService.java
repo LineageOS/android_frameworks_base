@@ -500,6 +500,9 @@ public final class MediaProjectionManagerService extends SystemService
                     // Set recordingOwnerUid for WMS to evaluate recording app targeting
                     // policy control.
                     incomingSession.setRecordingOwnerUid(mProjectionGrant.uid);
+                } else {
+                    Slog.w(TAG, "No MediaProjection to set content recording session");
+                    return false;
                 }
             }
         }
@@ -657,6 +660,8 @@ public final class MediaProjectionManagerService extends SystemService
     @VisibleForTesting
     void setUserReviewGrantedConsentResult(@ReviewGrantedConsentResult int consentResult,
             @Nullable IMediaProjection projection) {
+        ContentRecordingSession session = null;
+
         synchronized (mLock) {
             final boolean consentGranted =
                     consentResult == RECORD_CONTENT_DISPLAY || consentResult == RECORD_CONTENT_TASK
@@ -681,27 +686,17 @@ public final class MediaProjectionManagerService extends SystemService
             switch (consentResult) {
                 case UNKNOWN:
                 case RECORD_CANCEL:
-                    // Pass in null to stop mirroring.
-                    setReviewedConsentSessionLocked(/* session= */ null);
-                    // The grant may now be null if setting the session failed.
-                    if (mProjectionGrant != null) {
-                        // Always stop the projection.
-                        Slog.w(TAG, "Content Recording: Stopped MediaProjection due to user "
-                                + "consent result of CANCEL - "
-                                + "id= " + mProjectionGrant.getVirtualDisplayId());
-                        mProjectionGrant.stop(StopReason.STOP_ERROR);
-                    }
+                    // Stop mirroring.
+                    session = null;
                     break;
                 case RECORD_CONTENT_DISPLAY:
                     // TODO(270118861) The app may have specified a particular id in the virtual
                     //  display config. However - below will always return INVALID since it checks
                     //  that window manager mirroring is not enabled (it is always enabled for MP).
-                    setReviewedConsentSessionLocked(ContentRecordingSession.createDisplaySession(
-                            DEFAULT_DISPLAY));
+                    session = ContentRecordingSession.createDisplaySession(DEFAULT_DISPLAY);
                     break;
                 case RECORD_CONTENT_APP_CONTENT:
-                    setReviewedConsentSessionLocked(
-                            ContentRecordingSession.createAppContentSession());
+                    session = ContentRecordingSession.createAppContentSession();
                     // Explicitly log App Content target; unlike Display/Task, it may not trigger
                     // standard windowing/bounds events that record the target type.
                     mMediaProjectionMetricsLogger.logTargetChanged(mProjectionGrant.uid,
@@ -711,26 +706,26 @@ public final class MediaProjectionManagerService extends SystemService
                     IBinder taskWindowContainerToken =
                             mProjectionGrant.getLaunchCookie() == null ? null
                                     : mProjectionGrant.getLaunchCookie().binder;
-                    setReviewedConsentSessionLocked(
+                    session =
                             ContentRecordingSession.createTaskSession(
-                                    taskWindowContainerToken, mProjectionGrant.mTaskId));
+                                    taskWindowContainerToken, mProjectionGrant.mTaskId);
                     break;
             }
-        }
-    }
-
-    /**
-     * Updates the session after the user has reviewed consent. There must be a current session.
-     *
-     * @param session The new session details, or {@code null} to stop recording.
-     */
-    private void setReviewedConsentSessionLocked(@Nullable ContentRecordingSession session) {
-        if (session != null) {
-            session.setWaitingForConsent(false);
-            session.setVirtualDisplayId(mProjectionGrant.mVirtualDisplayId);
+            if (session != null) {
+                session.setWaitingForConsent(false);
+                session.setVirtualDisplayId(mProjectionGrant.mVirtualDisplayId);
+            } else {
+                // Always stop the projection.
+                Slog.w(TAG, "Content Recording: Stopped MediaProjection due to user "
+                        + "consent result of CANCEL - "
+                        + "id= " + mProjectionGrant.getVirtualDisplayId());
+                mProjectionGrant.stop(StopReason.STOP_ERROR);
+            }
         }
 
         Slog.v(TAG, "Reusing token: Processed consent so set the session " + session);
+
+        // This must be called without mLock held.
         if (!setContentRecordingSession(session)) {
             Slog.e(TAG, "Reusing token: Failed to set session for reused consent, so stop");
             // Do not need to invoke stop; updating the session does it for us.
@@ -1635,6 +1630,8 @@ public final class MediaProjectionManagerService extends SystemService
         @Override
         public void notifyVirtualDisplayCreated(int displayId) {
             notifyVirtualDisplayCreated_enforcePermission();
+            ContentRecordingSession session = null;
+
             synchronized (mLock) {
                 if (mMediaProjectionStopController.isStartForbidden(mProjectionGrant)) {
                     Slog.w(TAG,
@@ -1645,17 +1642,19 @@ public final class MediaProjectionManagerService extends SystemService
                 }
                 mVirtualDisplayId = displayId;
 
+                if (mSession == null || mSession.getVirtualDisplayId() != INVALID_DISPLAY) {
+                    return;
+                }
                 // If prior session was does not have a valid display id, then update the display
                 // so recording can start.
-                if (mSession != null && mSession.getVirtualDisplayId() == INVALID_DISPLAY) {
-                    Slog.v(TAG, "Virtual display now created, so update session with the virtual "
-                            + "display id");
-                    mSession.setVirtualDisplayId(mVirtualDisplayId);
-                    if (!setContentRecordingSession(mSession)) {
-                        Slog.e(TAG, "Failed to set session for virtual display id");
-                        // Do not need to invoke stop; updating the session does it for us.
-                    }
-                }
+                Slog.v(TAG, "Virtual display now created, so update session with the virtual "
+                        + "display id");
+                mSession.setVirtualDisplayId(mVirtualDisplayId);
+                session = mSession;
+            }
+            if (!setContentRecordingSession(session)) {
+                Slog.e(TAG, "Failed to set session for virtual display id");
+                // Do not need to invoke stop; updating the session does it for us.
             }
         }
 
