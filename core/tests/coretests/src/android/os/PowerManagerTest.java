@@ -644,6 +644,42 @@ public class PowerManagerTest {
     }
 
     @Test
+    public void testWakeLockZeroTimeout_nonRefCounted() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testZeroTimeout_nonRefCounted");
+        wl.setReferenceCounted(false);
+
+        // Acquire with 0ms timeout.
+        wl.acquire(0);
+        assertTrue(wl.isHeld());
+
+        // Wait for it to expire.
+        env.advanceTime(0);
+
+        // Verify it was released.
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
+    public void testWakeLockNegativeTimeout_nonRefCounted() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testNegativeTimeout_nonRefCounted");
+        wl.setReferenceCounted(false);
+
+        // Acquire with negative timeout.
+        wl.acquire(-100);
+        assertTrue(wl.isHeld());
+
+        // Wait for it to expire.
+        env.advanceTime(0);
+
+        // Verify it was released.
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
     public void testWakeLockTimeoutReschedule() throws Exception {
         TestWakeLockEnv env = new TestWakeLockEnv();
         PowerManager.WakeLock wl = createTestWakeLock(env,
