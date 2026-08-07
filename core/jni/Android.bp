@@ -418,7 +418,6 @@ cc_defaults_for_libandroid_runtime {
                 "libultrahdr",
                 "libperfetto_c",
                 "libtracing_perfetto",
-                "libperfetto_framework_jni",
                 "libprotolog",
                 "pw_allocator",
             ],
@@ -440,6 +439,7 @@ cc_defaults_for_libandroid_runtime {
             ],
             runtime_libs: [
                 "libidmap2",
+                "libperfetto_framework_jni",
             ],
         },
         android_x86_64: {
