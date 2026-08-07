@@ -2477,7 +2477,7 @@ public abstract class AccessibilityService extends Service {
         if (cache == null) {
             return false;
         }
-        cache.clear();
+        AccessibilityInteractionClient.getInstance(this).clearCache(mConnectionId);
         return true;
     }
 

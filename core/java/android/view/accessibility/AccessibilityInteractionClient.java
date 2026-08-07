@@ -1090,7 +1090,27 @@ public final class AccessibilityInteractionClient
         if (cache == null) {
             return;
         }
+        if (Flags.clearPrefetchOnClearCache()) {
+            clearPrefetchInteractions(connectionId);
+        }
         cache.clear();
+    }
+
+    private void clearPrefetchInteractions(int connectionId) {
+        synchronized (mInstanceLock) {
+            if (mPrefetchInteraction != null
+                    && mPrefetchInteraction.mConnectionId == connectionId) {
+                mPrefetchInteraction = null;
+            }
+            final int activeInteractionCount = mActiveInteractions.size();
+            for (int i = 0; i < activeInteractionCount; i++) {
+                InteractionState state = mActiveInteractions.valueAt(i);
+                if (state.mConnectionId == connectionId) {
+                    state.mPrefetchResult = null;
+                    state.mPrefetchCanceled = true;
+                }
+            }
+        }
     }
 
     /**
@@ -1140,6 +1160,7 @@ public final class AccessibilityInteractionClient
             // Consider prefetch results for this interaction
             // only if the current prefetch interaction is older (or there is none).
             if (setUpForPrefetchResult
+                    && (!Flags.clearPrefetchOnClearCache() || !state.mPrefetchCanceled)
                     && isCurrentPrefetchInteractionOlderLocked(state.mInteractionId)) {
                 if (state.mPrefetchResult != null && !state.mPrefetchResult.isEmpty()) {
                     // It's possible for prefetch results to arrive while we were waiting.
@@ -1270,7 +1291,8 @@ public final class AccessibilityInteractionClient
                 // the prefetch results will also be processed
                 // (but only if the interaction was expecting prefetch results).
                 InteractionState state = mActiveInteractions.get(interactionId);
-                if (state != null) {
+                if (state != null
+                        && (!Flags.clearPrefetchOnClearCache() || !state.mPrefetchCanceled)) {
                     state.mPrefetchResult = List.copyOf(infos);
                 } else if (DEBUG) {
                     // If there's no active interaction corresponding to the id,
@@ -1874,6 +1896,7 @@ public final class AccessibilityInteractionClient
         List<AccessibilityNodeInfo> mPrefetchResult;
         boolean mPerformA11yActionResult;
         boolean mIsCompleted;
+        boolean mPrefetchCanceled;
 
         int mCallingUid = Process.INVALID_UID;
         // call stack for IAccessibilityInteractionConnectionCallback APIs. These callback APIs are
