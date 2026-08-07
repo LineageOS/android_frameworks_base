@@ -289,6 +289,17 @@ public class TrustTokenManagerService extends SystemService {
             }
         }
 
+        @TrustTokenVerificationResult.AttestationLevel
+        private int policyToAttestationLevel(TrustTokenPolicy policy) {
+            return switch (policy) {
+                case TrustTokenPolicy.VERIFIED_DEVICE_STRONG ->
+                        TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG;
+                case TrustTokenPolicy.VERIFIED_DEVICE ->
+                        TrustTokenVerificationResult.ATTESTATION_LEVEL_WEAK;
+                default -> TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET;
+            };
+        }
+
         TrustTokenWithChallenge acquireVerifiedDeviceToken(byte[] challenge) {
             Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "acquireVerifiedDeviceToken");
             try {
@@ -399,6 +410,7 @@ public class TrustTokenManagerService extends SystemService {
                                     .log();
                             return new TrustTokenVerificationResult.Builder()
                                     .setResultCode(SUCCESS)
+                                    .setAttestationLevel(policyToAttestationLevel(policy))
                                     .build();
                         } else {
                             logger.setOutcome(
