@@ -64,11 +64,16 @@ run-ravenwood-tests-wrapper-no-dry() {
 
 # We "inject" into list-ravenwood-tests.sh and use them as the test module names.
 export ALL_TESTS="RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests"
+export HOST_TESTS="hoststubgentest tiny-framework-dump-test tiny-framework-dump-default-keep-test tiny-framework-dump-default-throw-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test"
 
 # We use this function instead of list-ravenwood-tests.sh during this test.
 list_tests() {
     echo "List test options: $*" 1>&2
-    echo "$ALL_TESTS" | tr ' ' '\n'
+    if [[ "$1" == "-T" ]] ; then
+        echo "$HOST_TESTS" | tr ' ' '\n'
+    else
+        echo "$ALL_TESTS" | tr ' ' '\n'
+    fi
 }
 export -f list_tests
 export LIST_TEST_COMMAND=list_tests
@@ -188,6 +193,7 @@ run_all_commands() {
 
     run_test "Ravenrunner" run-ravenwood-tests-wrapper -p
     run_test "Ravenrunner (long option)" run-ravenwood-tests-wrapper --ravenrunner
+    run_test "Presubmit" run-ravenwood-tests-wrapper --presubmit
     run_test "Ravenrunner no build" run-ravenwood-tests-wrapper -p -t
     run_test "Ravenrunner build only" run-ravenwood-tests-wrapper -p -b
     M_FAIL=1 run_test "Ravenrunner build only with build failure" run-ravenwood-tests-wrapper -p -b
