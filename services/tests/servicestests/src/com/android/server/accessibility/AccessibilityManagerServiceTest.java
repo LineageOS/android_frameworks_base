@@ -778,6 +778,7 @@ public class AccessibilityManagerServiceTest {
 
     @Test
     public void testFollowTypingEnabled_defaultEnabledAndThenDisable_propagateToController() {
+        when(mMockMagnificationController.isMagnificationFollowTypingEnabled()).thenReturn(true);
         final AccessibilityUserState userState = mA11yms.mUserStates.get(
                 mA11yms.getCurrentUserIdLocked());
         Settings.Secure.putIntForUser(
@@ -793,6 +794,7 @@ public class AccessibilityManagerServiceTest {
 
     @Test
     public void testFollowKeyboardEnabled_defaultEnabledAndThenDisable_propagateToController() {
+        when(mMockMagnificationController.isMagnificationFollowKeyboardEnabled()).thenReturn(true);
         final AccessibilityUserState userState = mA11yms.mUserStates.get(
                 mA11yms.getCurrentUserIdLocked());
         Settings.Secure.putIntForUser(
@@ -908,7 +910,8 @@ public class AccessibilityManagerServiceTest {
         synchronized (mA11yms.getLock()) {
             final int userId = mA11yms.getCurrentUserIdLocked();
             final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
-            userState.setMagnificationPanelButtonEnabled(false);
+            when(mMockMagnificationController.isMagnificationPanelButtonEnabled())
+                    .thenReturn(false);
 
             Settings.Secure.putIntForUser(
                     mTestableContext.getContentResolver(),
@@ -916,7 +919,7 @@ public class AccessibilityManagerServiceTest {
                     1, userId);
             mA11yms.readMagnificationPanelButtonEnabledLocked(userState);
 
-            assertThat(userState.isMagnificationPanelButtonEnabled()).isTrue();
+            verify(mMockMagnificationController).setMagnificationPanelButtonEnabled(true);
         }
     }
 
@@ -5010,12 +5013,13 @@ public class AccessibilityManagerServiceTest {
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY, initCapability, userId);
             userState.setMagnificationCapabilitiesLocked(initCapability);
             userState.setMagnificationModeLocked(android.view.Display.DEFAULT_DISPLAY, initMode);
-            userState.setMagnificationPanelButtonEnabled(!expectEnabled);
+            when(mMockMagnificationController.isMagnificationPanelButtonEnabled())
+                    .thenReturn(!expectEnabled);
 
             mA11yms.readMagnificationPanelButtonEnabledLocked(userState);
             flushBackgroundThread();
 
-            assertThat(userState.isMagnificationPanelButtonEnabled()).isEqualTo(expectEnabled);
+            verify(mMockMagnificationController).setMagnificationPanelButtonEnabled(expectEnabled);
             assertThat(Settings.Secure.getIntForUser(mTestableContext.getContentResolver(),
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY, 0, userId))
                     .isEqualTo(initMode);

@@ -22,9 +22,6 @@ import static android.accessibilityservice.AccessibilityService.SHOW_MODE_HARD_K
 import static android.accessibilityservice.AccessibilityService.SHOW_MODE_HIDDEN;
 import static android.accessibilityservice.AccessibilityService.SHOW_MODE_IGNORE_HARD_KEYBOARD;
 import static android.content.pm.PackageManager.FEATURE_WINDOW_MAGNIFICATION;
-import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CENTER;
-import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS;
-import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_EDGE;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 import static android.view.accessibility.AccessibilityManager.STATE_FLAG_ACCESSIBILITY_ENABLED;
@@ -231,8 +228,6 @@ public class AccessibilityUserStateTest {
         assertThat(mUserState.getFocusStrokeWidthLocked())
                 .isEqualTo(mFocusStrokeWidthDefaultValue);
         assertThat(mUserState.getFocusColorLocked()).isEqualTo(mFocusColorDefaultValue);
-        assertThat(mUserState.isMagnificationFollowTypingEnabled()).isTrue();
-        assertThat(mUserState.isAlwaysOnMagnificationEnabled()).isFalse();
     }
 
     @Test
@@ -538,51 +533,6 @@ public class AccessibilityUserStateTest {
         // will return full screen mode.
         assertThat(mUserState.getMagnificationModeLocked(TEST_DISPLAY))
                 .isEqualTo(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-    }
-
-    @Test
-    public void setCursorFollowingMode_returnExpectedCursorFollowingMode() {
-        assertThat(mUserState.getMagnificationCursorFollowingMode())
-                .isEqualTo(ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS);
-
-        mUserState.setMagnificationCursorFollowingMode(
-                ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CENTER);
-
-        assertThat(mUserState.getMagnificationCursorFollowingMode())
-                .isEqualTo(ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CENTER);
-
-        mUserState.setMagnificationCursorFollowingMode(
-                ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_EDGE);
-
-        assertThat(mUserState.getMagnificationCursorFollowingMode())
-                .isEqualTo(ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_EDGE);
-    }
-
-    @Test
-    public void setMagnificationFollowTypingEnabled_defaultTrueAndThenDisable_returnFalse() {
-        assertThat(mUserState.isMagnificationFollowTypingEnabled()).isTrue();
-
-        mUserState.setMagnificationFollowTypingEnabled(false);
-
-        assertThat(mUserState.isMagnificationFollowTypingEnabled()).isFalse();
-    }
-
-    @Test
-    public void setAlwaysOnMagnificationEnabled_defaultFalseAndSetTrue_returnTrue() {
-        assertThat(mUserState.isAlwaysOnMagnificationEnabled()).isFalse();
-
-        mUserState.setAlwaysOnMagnificationEnabled(true);
-
-        assertThat(mUserState.isAlwaysOnMagnificationEnabled()).isTrue();
-    }
-
-    @Test
-    public void setMagnificationPanelButtonEnabled_defaultTrueAndSetFalse_returnFalse() {
-        assertThat(mUserState.isMagnificationPanelButtonEnabled()).isTrue();
-
-        mUserState.setMagnificationPanelButtonEnabled(false);
-
-        assertThat(mUserState.isMagnificationPanelButtonEnabled()).isFalse();
     }
 
     @Test

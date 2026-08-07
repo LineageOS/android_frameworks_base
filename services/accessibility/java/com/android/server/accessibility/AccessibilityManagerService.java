@@ -6243,6 +6243,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     String.valueOf(getMagnificationConnectionManager().isConnected()));
             pw.println();
             mMagnificationProcessor.dump(pw, getValidDisplayList());
+            mMagnificationController.dump(pw);
             final int userCount = mUserStates.size();
             for (int i = 0; i < userCount; i++) {
                 mUserStates.valueAt(i).dump(fd, pw, args);
@@ -7199,14 +7200,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
     /**
      * Gets the magnification cursor following mode.
-     *
-     * @return cursor following mode.
      */
     @AccessibilityMagnificationCursorFollowingMode
     public int getMagnificationCursorFollowingMode() {
-        synchronized (mLock) {
-            return getCurrentUserStateLocked().getMagnificationCursorFollowingMode();
-        }
+        return mMagnificationController.getMagnificationCursorFollowingMode();
     }
 
     boolean readMagnificationCursorFollowingMode(AccessibilityUserState userState) {
@@ -7217,10 +7214,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS,
                 userState.mUserId);
         @AccessibilityMagnificationCursorFollowingMode
-        final int userCursorFollowingMode = userState.getMagnificationCursorFollowingMode();
+        final int userCursorFollowingMode =
+                mMagnificationController.getMagnificationCursorFollowingMode();
 
         if (cursorFollowingMode != userCursorFollowingMode) {
-            userState.setMagnificationCursorFollowingMode(cursorFollowingMode);
+            mMagnificationController.setMagnificationCursorFollowingMode(cursorFollowingMode);
             if (mHasInputFilter && mInputFilter != null) {
                 mInputFilter.setCursorFollowingMode(cursorFollowingMode);
             }
@@ -7234,8 +7232,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 mContext.getContentResolver(),
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED,
                 1, userState.mUserId) == 1;
-        if (followTypeEnabled != userState.isMagnificationFollowTypingEnabled()) {
-            userState.setMagnificationFollowTypingEnabled(followTypeEnabled);
+        if (followTypeEnabled != mMagnificationController.isMagnificationFollowTypingEnabled()) {
             mMagnificationController.setMagnificationFollowTypingEnabled(followTypeEnabled);
             return true;
         }
@@ -7247,8 +7244,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 mContext.getContentResolver(),
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_KEYBOARD_ENABLED,
                 1, userState.mUserId) == 1;
-        if (followKeyboardEnabled != userState.isMagnificationFollowKeyboardEnabled()) {
-            userState.setMagnificationFollowKeyboardEnabled(followKeyboardEnabled);
+        if (followKeyboardEnabled
+                != mMagnificationController.isMagnificationFollowKeyboardEnabled()) {
             mMagnificationController.setMagnificationFollowKeyboardEnabled(followKeyboardEnabled);
             return true;
         }
@@ -7266,8 +7263,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
 
         final boolean panelButtonEnabled = (settingValue == 1);
-        if (panelButtonEnabled != userState.isMagnificationPanelButtonEnabled()) {
-            userState.setMagnificationPanelButtonEnabled(panelButtonEnabled);
+        if (panelButtonEnabled != mMagnificationController.isMagnificationPanelButtonEnabled()) {
             mMagnificationController.setMagnificationPanelButtonEnabled(panelButtonEnabled);
             return true;
         }
@@ -7324,8 +7320,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 MagnificationConstants.ALWAYS_ON_SETTINGS_PREFERENCE_DEFAULT_ENABLED,
                 userState.mUserId) == AccessibilityUtils.State.ON;
         final boolean isAlwaysOnEnabled = isAlwaysOnConfigSupported && isAlwaysOnSettingsEnabled;
-        if (isAlwaysOnEnabled != userState.isAlwaysOnMagnificationEnabled()) {
-            userState.setAlwaysOnMagnificationEnabled(isAlwaysOnEnabled);
+        if (isAlwaysOnEnabled != mMagnificationController.isAlwaysOnMagnificationEnabled()) {
             mMagnificationController.setAlwaysOnMagnificationEnabled(isAlwaysOnEnabled);
             return true;
         }

@@ -42,6 +42,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.provider.Settings.Secure.AccessibilityMagnificationCursorFollowingMode;
 import android.util.DisplayMetrics;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -66,6 +67,7 @@ import com.android.server.accessibility.AccessibilityManagerService;
 import com.android.server.accessibility.Flags;
 import com.android.server.wm.WindowManagerInternal;
 
+import java.io.PrintWriter;
 import java.util.concurrent.Executor;
 
 /**
@@ -114,6 +116,12 @@ public class MagnificationController implements MagnificationConnectionManager.C
     private MagnificationConnectionManager mMagnificationConnectionManager;
     private int mMagnificationCapabilities = ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
     private boolean mMagnificationPanelButtonEnabled = true;
+    private boolean mMagnificationFollowTypingEnabled = true;
+    private boolean mMagnificationFollowKeyboardEnabled = true;
+    private boolean mAlwaysOnMagnificationEnabled = false;
+    @AccessibilityMagnificationCursorFollowingMode
+    private int mMagnificationCursorFollowingMode =
+            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS;
     private final MagnificationScaleStepProvider mScaleStepProvider;
     private final MagnificationPanStepProvider mPanStepProvider;
 
@@ -630,12 +638,12 @@ public class MagnificationController implements MagnificationConnectionManager.C
             return;
         }
 
-        if (mMagnificationPanelButtonEnabled == enabled) {
-            return;
-        }
-
-        mMagnificationPanelButtonEnabled = enabled;
         synchronized (mLock) {
+            if (mMagnificationPanelButtonEnabled == enabled) {
+                return;
+            }
+
+            mMagnificationPanelButtonEnabled = enabled;
             for (int i = 0; i < mCurrentMagnificationModeArray.size(); i++) {
                 final int displayId = mCurrentMagnificationModeArray.keyAt(i);
                 final int mode = mCurrentMagnificationModeArray.valueAt(i);
@@ -643,6 +651,35 @@ public class MagnificationController implements MagnificationConnectionManager.C
                     updateMagnificationUIControls(displayId, mode);
                 }
             }
+        }
+    }
+
+    /**
+     * Returns whether the magnification floating panel button is enabled.
+     */
+    public boolean isMagnificationPanelButtonEnabled() {
+        synchronized (mLock) {
+            return mMagnificationPanelButtonEnabled;
+        }
+    }
+
+    /**
+     * Gets the magnification cursor following mode.
+     */
+    @AccessibilityMagnificationCursorFollowingMode
+    public int getMagnificationCursorFollowingMode() {
+        synchronized (mLock) {
+            return mMagnificationCursorFollowingMode;
+        }
+    }
+
+    /**
+     * Sets the magnification cursor following mode.
+     */
+    public void setMagnificationCursorFollowingMode(
+            @AccessibilityMagnificationCursorFollowingMode int mode) {
+        synchronized (mLock) {
+            mMagnificationCursorFollowingMode = mode;
         }
     }
 
@@ -1171,8 +1208,11 @@ public class MagnificationController implements MagnificationConnectionManager.C
      * @param enabled Enable the following typing focus feature
      */
     public void setMagnificationFollowTypingEnabled(boolean enabled) {
-        getMagnificationConnectionManager().setMagnificationFollowTypingEnabled(enabled);
-        getFullScreenMagnificationController().setMagnificationFollowTypingEnabled(enabled);
+        synchronized (mLock) {
+            mMagnificationFollowTypingEnabled = enabled;
+            getMagnificationConnectionManager().setMagnificationFollowTypingEnabled(enabled);
+            getFullScreenMagnificationController().setMagnificationFollowTypingEnabled(enabled);
+        }
     }
 
     /**
@@ -1181,8 +1221,11 @@ public class MagnificationController implements MagnificationConnectionManager.C
      * @param enabled Enable the following keyboard focus feature
      */
     public void setMagnificationFollowKeyboardEnabled(boolean enabled) {
-        getMagnificationConnectionManager().setMagnificationFollowKeyboardEnabled(enabled);
-        getFullScreenMagnificationController().setMagnificationFollowKeyboardEnabled(enabled);
+        synchronized (mLock) {
+            mMagnificationFollowKeyboardEnabled = enabled;
+            getMagnificationConnectionManager().setMagnificationFollowKeyboardEnabled(enabled);
+            getFullScreenMagnificationController().setMagnificationFollowKeyboardEnabled(enabled);
+        }
     }
 
     /**
@@ -1191,12 +1234,65 @@ public class MagnificationController implements MagnificationConnectionManager.C
      * @param enabled Enable the always on magnification feature
      */
     public void setAlwaysOnMagnificationEnabled(boolean enabled) {
-        getFullScreenMagnificationController().setAlwaysOnMagnificationEnabled(enabled);
+        synchronized (mLock) {
+            mAlwaysOnMagnificationEnabled = enabled;
+            getFullScreenMagnificationController().setAlwaysOnMagnificationEnabled(enabled);
+        }
+    }
+
+    /**
+     * Returns whether following typing focus is enabled.
+     */
+    public boolean isMagnificationFollowTypingEnabled() {
+        synchronized (mLock) {
+            return mMagnificationFollowTypingEnabled;
+        }
+    }
+
+    /**
+     * Returns whether following keyboard focus is enabled.
+     */
+    public boolean isMagnificationFollowKeyboardEnabled() {
+        synchronized (mLock) {
+            return mMagnificationFollowKeyboardEnabled;
+        }
+    }
+
+    /**
+     * Returns whether always-on magnification is enabled.
+     */
+    public boolean isAlwaysOnMagnificationEnabled() {
+        synchronized (mLock) {
+            return mAlwaysOnMagnificationEnabled;
+        }
     }
 
     public boolean isAlwaysOnMagnificationConfigSupported() {
         return mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_magnification_always_on_enabled);
+    }
+
+    /**
+     * Dumps the magnification preference states.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("Magnification preferences:{");
+        pw.append("    magnificationCursorFollowingMode=").append(
+                String.valueOf(getMagnificationCursorFollowingMode()));
+        pw.println();
+        pw.append("    magnificationFollowTypingEnabled=").append(
+                String.valueOf(isMagnificationFollowTypingEnabled()));
+        pw.println();
+        pw.append("    magnificationFollowKeyboardEnabled=").append(
+                String.valueOf(isMagnificationFollowKeyboardEnabled()));
+        pw.println();
+        pw.append("    alwaysOnMagnificationEnabled=").append(
+                String.valueOf(isAlwaysOnMagnificationEnabled()));
+        pw.println();
+        pw.append("    magnificationPanelButtonEnabled=").append(
+                String.valueOf(isMagnificationPanelButtonEnabled()));
+        pw.println();
+        pw.println("}");
     }
 
     private DisableMagnificationCallback getDisableMagnificationEndRunnableLocked(

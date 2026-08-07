@@ -49,7 +49,6 @@ import android.content.pm.ResolveInfo;
 import android.os.Binder;
 import android.os.RemoteCallbackList;
 import android.provider.Settings;
-import android.provider.Settings.Secure.AccessibilityMagnificationCursorFollowingMode;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -162,18 +161,6 @@ public class AccessibilityUserState {
     private final SparseIntArray mMagnificationModes = new SparseIntArray();
     // The magnification capabilities used to know magnification mode could be switched.
     private int mMagnificationCapabilities = ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
-    // The magnification cursor following mode.
-    @AccessibilityMagnificationCursorFollowingMode
-    private int mMagnificationCursorFollowingMode =
-            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS;
-    // Whether the following typing focus feature for magnification is enabled.
-    private boolean mMagnificationFollowTypingEnabled = true;
-    // Whether the following keyboard focus feature for magnification is enabled.
-    private boolean mMagnificationFollowKeyboardEnabled = true;
-    // Whether the always on magnification feature is enabled.
-    private boolean mAlwaysOnMagnificationEnabled = false;
-    // Whether to show the magnification floating panel button.
-    private boolean mMagnificationPanelButtonEnabled = true;
 
     /** The stroke width of the focus rectangle in pixels */
     private int mFocusStrokeWidth;
@@ -274,11 +261,6 @@ public class AccessibilityUserState {
         mMagnificationModes.clear();
         mFocusStrokeWidth = mFocusStrokeWidthDefaultValue;
         mFocusColor = mFocusColorDefaultValue;
-        mMagnificationCursorFollowingMode =
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS;
-        mMagnificationFollowTypingEnabled = true;
-        mMagnificationFollowKeyboardEnabled = true;
-        mAlwaysOnMagnificationEnabled = false;
     }
 
     void addServiceLocked(AccessibilityServiceConnection serviceConnection) {
@@ -610,16 +592,6 @@ public class AccessibilityUserState {
                 .append(String.valueOf(mMagnificationCapabilities));
         pw.append(", audioDescriptionByDefaultEnabled=")
                 .append(String.valueOf(mIsAudioDescriptionByDefaultRequested));
-        pw.append(", magnificationCursorFollowingMode=").append(
-                String.valueOf(mMagnificationCursorFollowingMode));
-        pw.append(", magnificationFollowTypingEnabled=")
-                .append(String.valueOf(mMagnificationFollowTypingEnabled));
-        pw.append(", magnificationFollowKeyboardEnabled=")
-                .append(String.valueOf(mMagnificationFollowKeyboardEnabled));
-        pw.append(", alwaysOnMagnificationEnabled=")
-                .append(String.valueOf(mAlwaysOnMagnificationEnabled));
-        pw.append(", magnificationPanelButtonEnabled=")
-                .append(String.valueOf(mMagnificationPanelButtonEnabled));
         pw.append(", textHighContrastEnabled=")
                 .append(String.valueOf(mIsTextHighContrastEnabled));
         pw.append(", mouseKeysEnabled=")
@@ -836,61 +808,6 @@ public class AccessibilityUserState {
      */
     public void setMagnificationCapabilitiesLocked(int capabilities) {
         mMagnificationCapabilities = capabilities;
-    }
-
-    /**
-     * Gets the magnification cursor following mode.
-     * @return magnification cursor following mode
-     *
-     * @see Settings.Secure#ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS
-     * @see Settings.Secure#ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CENTER
-     * @see Settings.Secure#ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_EDGE
-     */
-    @AccessibilityMagnificationCursorFollowingMode
-    public int getMagnificationCursorFollowingMode() {
-        return mMagnificationCursorFollowingMode;
-    }
-
-    /**
-     * Sets the magnification cursor following mode.
-     *
-     * @param mode The magnification cursor following mode.
-     */
-    public void setMagnificationCursorFollowingMode(
-            @AccessibilityMagnificationCursorFollowingMode int mode) {
-        mMagnificationCursorFollowingMode = mode;
-    }
-
-    public void setMagnificationFollowTypingEnabled(boolean enabled) {
-        mMagnificationFollowTypingEnabled = enabled;
-    }
-
-    public boolean isMagnificationFollowTypingEnabled() {
-        return mMagnificationFollowTypingEnabled;
-    }
-
-    public void setMagnificationFollowKeyboardEnabled(boolean enabled) {
-        mMagnificationFollowKeyboardEnabled = enabled;
-    }
-
-    public boolean isMagnificationFollowKeyboardEnabled() {
-        return mMagnificationFollowKeyboardEnabled;
-    }
-
-    public void setAlwaysOnMagnificationEnabled(boolean enabled) {
-        mAlwaysOnMagnificationEnabled = enabled;
-    }
-
-    public boolean isAlwaysOnMagnificationEnabled() {
-        return mAlwaysOnMagnificationEnabled;
-    }
-
-    public void setMagnificationPanelButtonEnabled(boolean enabled) {
-        mMagnificationPanelButtonEnabled = enabled;
-    }
-
-    public boolean isMagnificationPanelButtonEnabled() {
-        return mMagnificationPanelButtonEnabled;
     }
 
     /**
