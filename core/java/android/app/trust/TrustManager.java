@@ -73,8 +73,8 @@ public class TrustManager {
     }
 
     /**
-     * Changes the lock status for the given user. This is only applicable to Managed Profiles,
-     * other users should be handled by Keyguard.
+     * Changes the lock status for the given user. This is applicable only to profiles that have a
+     * separate challenge. Other users are handled by Keyguard.
      *
      * @param userId The id for the user to be locked/unlocked.
      * @param locked The value for that user's locked state.
