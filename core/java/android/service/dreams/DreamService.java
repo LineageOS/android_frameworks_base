@@ -1756,6 +1756,8 @@ public class DreamService extends Service implements Window.Callback {
                     | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR
                     | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                     | WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
+                    // Needed for GPU rendering. Removing it will cause dreams to jank.
+                    | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
                     | (mFullscreen ? WindowManager.LayoutParams.FLAG_FULLSCREEN : 0)
                     | (mScreenBright ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0)
                     );
