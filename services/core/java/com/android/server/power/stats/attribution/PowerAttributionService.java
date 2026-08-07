@@ -19,6 +19,10 @@ package com.android.server.power.stats.attribution;
 import android.bpfprogs.flags.Flags;
 import android.content.Context;
 import android.os.Binder;
+import android.os.Process;
+import android.os.ResultReceiver;
+import android.os.ShellCallback;
+import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.util.LongSparseArray;
@@ -70,7 +74,23 @@ public class PowerAttributionService extends SystemService {
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
             PowerAttributionService.this.dump(fd, pw, args);
         }
+
+        @Override
+        public void onShellCommand(FileDescriptor in, FileDescriptor out, FileDescriptor err,
+                String[] args, ShellCallback callback, ResultReceiver resultReceiver) {
+            if (!isCallerShell()) {
+                Slog.w(TAG, "Only shell is allowed to call power_attribution shell commands");
+                return;
+            }
+            (new PowerAttributionShellCommand())
+                    .exec(this, in, out, err, args, callback, resultReceiver);
+        }
     };
+
+    boolean isCallerShell() {
+        final int callingUid = Binder.getCallingUid();
+        return callingUid == Process.SHELL_UID || callingUid == Process.ROOT_UID;
+    }
 
     public PowerAttributionService(Context context) {
         super(context);
@@ -108,8 +128,19 @@ public class PowerAttributionService extends SystemService {
 
     private void pollAndScheduleEnergyData() {
         pollEnergyDataInternal();
+        BackgroundThread.getHandler().removeCallbacks(this::pollAndScheduleEnergyData);
         BackgroundThread.getHandler().postDelayed(
                 this::pollAndScheduleEnergyData, POLLING_INTERVAL_MS);
+    }
+
+    void clearEnergyStats() {
+        synchronized (mProcessStats) {
+            // Poll once to clear the BPF map
+            nativePollEnergy();
+
+            mProcessStats.clear();
+            mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
+        }
     }
 
     void parseRelatedCpus(int clusterId, String line, int[] cpuToClusterMap) {
@@ -251,18 +282,10 @@ public class PowerAttributionService extends SystemService {
             return;
         }
 
-        if (args != null && args.length > 0 && (("--clear".equals(args[0])))) {
-            synchronized (mProcessStats) {
-                // Poll once to clear the BPF map
-                nativePollEnergy();
+        dumpInternal(pw);
+    }
 
-                mProcessStats.clear();
-                mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
-                pw.println("PowerAttribution energy statistics cleared.");
-            }
-            return;
-        }
-
+    void dumpInternal(PrintWriter pw) {
         // Get snapshot while holding lock, then do processing/formatting
         LongSparseArray<CpuEnergyAttributionStats> snapshot = new LongSparseArray<>();
         synchronized (mProcessStats) {
@@ -309,6 +332,68 @@ public class PowerAttributionService extends SystemService {
             }
         }
         ipw.decreaseIndent();
+    }
+
+    class PowerAttributionShellCommand extends ShellCommand {
+        @Override
+        public int onCommand(String cmd) {
+            if (cmd == null) {
+                return handleDefaultCommands(cmd);
+            }
+
+            final PrintWriter err = getErrPrintWriter();
+            if (!mEnabled) {
+                err.println("PowerAttribution is disabled on this device.");
+                return -1;
+            }
+
+            switch (cmd) {
+                case "dump":
+                    return runDump();
+                case "reset":
+                    return runReset();
+                default:
+                    return handleDefaultCommands(cmd);
+            }
+        }
+
+        private int runDump() {
+            final long token = Binder.clearCallingIdentity();
+            try {
+                pollAndScheduleEnergyData();
+                final PrintWriter pw = getOutPrintWriter();
+                dumpInternal(pw);
+                return 0;
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        private int runReset() {
+            final long token = Binder.clearCallingIdentity();
+            try {
+                clearEnergyStats();
+                final PrintWriter pw = getOutPrintWriter();
+                pw.println("PowerAttribution energy statistics cleared.");
+                return 0;
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        @Override
+        public void onHelp() {
+            final PrintWriter pw = getOutPrintWriter();
+            pw.println("Power attribution (power_attribution) commands:");
+            pw.println("  help");
+            pw.println("    Print this help text.");
+            pw.println("");
+            pw.println("  dump");
+            pw.println("    Polls fresh energy data from BPF and dumps statistics.");
+            pw.println("  reset");
+            pw.println("    Clears accumulated energy statistics.");
+            pw.println();
+        }
     }
 
     @VisibleForTesting
