@@ -3902,7 +3902,7 @@ public class AppOpsManager {
                     ? Manifest.permission.SCENE_UNDERSTANDING_FINE : null)
                 .build(),
         new AppOpInfo.Builder(OP_POST_PROMOTED_NOTIFICATIONS, OPSTR_POST_PROMOTED_NOTIFICATIONS,
-                "POST_PROMOTED_NOTIFICATIONS", AppOpsManager.MODE_ERRORED)
+                "POST_PROMOTED_NOTIFICATIONS", AppOpInfo.PCC_MODE_INHERIT)
                 .setPermission(Manifest.permission.POST_PROMOTED_NOTIFICATIONS)
                 .build(),
         new AppOpInfo.Builder(OP_SYSTEM_APPLICATION_OVERLAY, OPSTR_SYSTEM_APPLICATION_OVERLAY,
