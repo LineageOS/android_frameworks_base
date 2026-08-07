@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <library
+        name="com.android.extensions.computercontrolperipheral"
+        file="/system_ext/framework/com.android.extensions.computercontrolperipheral.jar"/>
+    <feature name="com.android.extensions.computercontrolperipheral" />
+</permissions>
