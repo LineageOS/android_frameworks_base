@@ -240,6 +240,13 @@ flag {
 }
 
 flag {
+    name: "enable_deliqueue_for_all_apps"
+    namespace: "system_performance"
+    description: "Enables DeliQueue (lock-free MessageQueue) for all apps."
+    bug: "543507954"
+}
+
+flag {
     name: "enable_frozen_object_exception"
     namespace: "system_performance"
     description: "Guards the FrozenObjectException class."
