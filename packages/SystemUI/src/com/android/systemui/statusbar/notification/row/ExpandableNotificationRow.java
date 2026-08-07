@@ -3463,6 +3463,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @Override
+    public void setDozing(boolean isDozing) {
+        super.setDozing(isDozing);
+
+        if (mIsSummaryWithChildren) {
+            mChildrenContainer.setDozing(isDozing);
+        }
+    }
+
+    @Override
     public int getHeightWithoutLockscreenConstraints() {
         mIgnoreLockscreenConstraints = true;
         final int height = getIntrinsicHeight();
