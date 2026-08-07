@@ -34,6 +34,7 @@ import com.android.systemui.dump.dumpManager
 import com.android.systemui.flags.BrokenWithSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -68,6 +69,7 @@ import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -1160,6 +1162,22 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
+    fun testOnEntryAdded_cachesVisibleHun() {
+        // GIVEN entry
+        val entry =
+            underTest.createHeadsUpEntry(
+                HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
+            )
+
+        // WHEN the entry is added
+        underTest.onEntryAdded(entry, /* requestedPinnedStatus= */ PinnedStatus.PinnedBySystem)
+
+        // THEN its key is added to the set of visible HUNs
+        assertThat(underTest.visibleHuns.value).contains(entry.key)
+    }
+
+    @Test
     fun testOnEntryRemoved_otherReason_removesFromList() {
         // GIVEN entry is in the list
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
@@ -1171,6 +1189,23 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // THEN it IS removed from the list
         assertThat(underTest.mEntriesToRemoveAfterExpand).doesNotContain(entry.key)
+    }
+
+    @Test
+    @EnableHeadline
+    fun testOnEntryRemoved_removesVisibleHun() {
+        // GIVEN entry is registered in the set of visible HUNs
+        val entry =
+            underTest.createHeadsUpEntry(
+                HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
+            )
+        underTest.visibleHuns.update { it + entry.key }
+
+        // WHEN the entry is removed
+        underTest.onEntryRemoved(entry, /* reason= */ "tests")
+
+        // THEN its key is removed from the set of visible HUNs
+        assertThat(underTest.visibleHuns.value).doesNotContain(entry.key)
     }
 
     @Test

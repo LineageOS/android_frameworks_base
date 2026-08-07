@@ -72,6 +72,12 @@ internal class EvalScopeImpl(networkScope: NetworkScope, deferScope: DeferScope)
     }
 }
 
-private val alwaysImpl = EventsImplCheap {
-    ActivationResult(connection = NodeConnection(AlwaysNode, AlwaysNode), needsEval = true)
+private val alwaysImpl = run {
+    val result =
+        ActivationResult(
+            connection = NodeConnection(AlwaysNode, AlwaysNode),
+            needsEval = true,
+            followUpWork = null,
+        )
+    EventsImplCheap { result }
 }

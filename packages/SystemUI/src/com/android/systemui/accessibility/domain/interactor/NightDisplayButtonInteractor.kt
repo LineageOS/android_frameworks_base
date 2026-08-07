@@ -23,7 +23,6 @@ import com.android.systemui.accessibility.data.model.NightDisplayState
 import com.android.systemui.accessibility.data.repository.NightDisplayRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
@@ -52,9 +51,7 @@ constructor(
             userId ->
             userId != UserHandle.USER_NULL &&
                 isUserSetUp &&
-                context.resources.getBoolean(
-                    R.bool.config_qsShowNightLightButtonNextToBrightnessSlider
-                ) &&
+                nightDisplayRepository.isNightLightButtonNextToSlider &&
                 ColorDisplayManager.isNightDisplayAvailable(context)
         }
 

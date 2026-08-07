@@ -68,12 +68,14 @@ final class AssistantQueryEgressValidationProcessor {
         mBackgroundExecutor = backgroundExecutor;
     }
 
-    private boolean isAuditModeEnabled() {
+    private int getAuditModeStatus() {
         if (Flags.enablePccAuditabilityUpdates()) {
-            return mEgressValidationHelper.mInjector.getAuditModeStatus()
-                    != PccSandboxManager.STATUS_OFF;
+            return mEgressValidationHelper.mInjector.getAuditModeStatus();
+        } else {
+            return mEgressValidationHelper.mInjector.auditModeEnabled()
+                    ? PccSandboxManager.STATUS_ALL
+                    : PccSandboxManager.STATUS_LIMITED;
         }
-        return mEgressValidationHelper.mInjector.auditModeEnabled();
     }
 
     /**
@@ -101,7 +103,7 @@ final class AssistantQueryEgressValidationProcessor {
 
             sessionInfo.setHintCount(sessionInfo.getHintCount() + hints.size());
 
-            if (isAuditModeEnabled()) {
+            if (getAuditModeStatus() == PccSandboxManager.STATUS_ALL) {
                 if (sessionInfo.isFlushedToDb()) {
                     writeOperation = new HintWriteOperation(
                             scopedSessionId, new ArrayList<>(hints));
@@ -199,10 +201,11 @@ final class AssistantQueryEgressValidationProcessor {
                 Log.d(TAG, "Egress success for session " + scopedSessionId
                         + ". Decremented hint count to: " + sessionInfo.getHintCount());
 
-                if (sessionInfo.getHintCount() == 0 && !isAuditModeEnabled()) {
+                if (sessionInfo.getHintCount() == 0
+                        && getAuditModeStatus() != PccSandboxManager.STATUS_ALL) {
                     mActiveSessions.remove(scopedSessionId);
                     Log.d(TAG, "Session key " + scopedSessionId
-                            + " exhausted (0 hints) and audit mode is disabled. "
+                            + " exhausted (0 hints) and hint auditing is not active. "
                             + "Proactively removed from cache.");
                 }
             } else {
@@ -252,7 +255,13 @@ final class AssistantQueryEgressValidationProcessor {
     }
 
     /**
-     * Audits an egress event (request or response).
+     * Audits an egress event (request or response) based on the current audit mode status.
+     *
+     * {@link PccSandboxManager#STATUS_OFF}: No event is logged.
+     * {@link PccSandboxManager#STATUS_LIMITED}: Event details (package name, request/response
+     *       metadata) are logged, but associated hints are excluded.
+     * {@link PccSandboxManager#STATUS_ALL}: Both event details and all associated hints are
+     *       logged.
      */
     @WorkerThread
     private void writeEgressEventToAuditLog(
@@ -262,12 +271,17 @@ final class AssistantQueryEgressValidationProcessor {
             @NonNull final String packageName,
             @NonNull final AssistantQueryRequest request,
             @Nullable final AssistantQueryResponse response) {
-        mBackgroundExecutor.execute(() -> {
-            if (packageName == null || request == null) {
-                Log.w(TAG, "writeEgressEventToAuditLog: Null parameters provided");
-                return;
-            }
+        if (packageName == null || request == null) {
+            Log.w(TAG, "writeEgressEventToAuditLog: Null parameters provided");
+            return;
+        }
 
+        final int auditMode = getAuditModeStatus();
+        if (auditMode == PccSandboxManager.STATUS_OFF) {
+            return;
+        }
+
+        mBackgroundExecutor.execute(() -> {
             final String sessionId = EgressValidationUtils.getSessionId(request);
             if (sessionId == null) {
                 Log.w(TAG, "writeEgressEventToAuditLog: sessionId is null");
@@ -279,7 +293,7 @@ final class AssistantQueryEgressValidationProcessor {
             boolean isFlushedToDb = false;
             List<ContextHint> inMemoryHints = Collections.emptyList();
 
-            if (isAuditModeEnabled()) {
+            if (auditMode == PccSandboxManager.STATUS_ALL) {
                 synchronized (mLock) {
                     final SessionInfo sessionInfo = mActiveSessions.get(scopedSessionId);
                     if (sessionInfo == null) {
@@ -295,7 +309,7 @@ final class AssistantQueryEgressValidationProcessor {
             }
 
             List<ContextHint> hintsToAudit = null;
-            if (isAuditModeEnabled()) {
+            if (auditMode == PccSandboxManager.STATUS_ALL) {
                 if (isFlushedToDb) {
                     final EgressValidationDatabase db = mEgressValidationHelper.getDatabase();
                     if (db != null) {

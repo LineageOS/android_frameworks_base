@@ -99,6 +99,8 @@ sealed interface HeadlineItemContent {
 
         data class TextItem(val text: Text) : TextBasedContent
 
+        data class CountdownItem(val secondsUntilStarted: Long) : TextBasedContent
+
         data class TimerItem(val timer: Content.Timer) : TextBasedContent
 
         data class ShortTimeDelta(

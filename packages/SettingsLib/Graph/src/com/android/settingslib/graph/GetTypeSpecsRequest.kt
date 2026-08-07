@@ -15,9 +15,6 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
  * Request object for querying type specification definitions and their cached or runtime instances.
  *
@@ -30,8 +27,7 @@ import kotlinx.parcelize.Parcelize
  * @property includeDynamicData Whether to include runtime/dynamic type instances and their resolved
  *   values in the response. If `false`, only static type definitions and metadata are returned.
  */
-@Parcelize
 data class GetTypeSpecsRequest(
     val filter: Set<GetTypeSpecsFilter> = GetTypeSpecsFilter.allKeysAllParameters(),
     val includeDynamicData: Boolean = false,
-) : Parcelable
+) 

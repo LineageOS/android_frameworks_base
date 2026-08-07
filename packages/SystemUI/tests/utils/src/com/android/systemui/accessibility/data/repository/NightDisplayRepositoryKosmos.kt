@@ -16,16 +16,25 @@
 
 package com.android.systemui.accessibility.data.repository
 
+import android.content.applicationContext
 import com.android.systemui.accessibility.data.model.NightDisplayState
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import kotlinx.coroutines.flow.flowOf
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 var Kosmos.nightDisplayRepository: NightDisplayRepository by Fixture {
     mock<NightDisplayRepository> {
         on { nightDisplayState(any()) } doReturn flowOf(NightDisplayState())
+        on { isNightLightButtonNextToSlider } doAnswer
+            {
+                applicationContext.resources.getBoolean(
+                    com.android.systemui.res.R.bool
+                        .config_qsShowNightLightButtonNextToBrightnessSlider
+                )
+            }
     }
 }

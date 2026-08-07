@@ -15,12 +15,23 @@
  */
 package com.android.settingslib.graph
 
+/**
+ * Filter used to specify which entities to retrieve in a query.
+ *
+ * A filter can target a specific key, a set of parameter maps for parameterized screens,
+ * or a specific tag.
+ *
+ * @property preferenceKey The key of the preference to filter by, or null to match all.
+ * @property parametersMaps A set of parameter maps to filter instances of parameterized preferences.
+ * @property tag A tag to filter preferences by.
+ */
 data class GetPreferencesFilter(
-	val key: String?,
-	val parameters: Set<Parameters>? = null
-) {
+    val preferenceKey: String?,
+    val parametersMaps: Set<ParametersMap> = emptySet(),
+    val tag: String? = null
+)  {
     companion object {
-        fun keyWithAllParameters(key: String) = GetPreferencesFilter(key)
-        fun allKeysAllParameters() = setOf(GetPreferencesFilter(null, null))
+        fun preferenceWithAllParameters(preferenceKey: String) = GetPreferencesFilter(preferenceKey)
+        fun allPreferences() = setOf(GetPreferencesFilter(null))
     }
 }

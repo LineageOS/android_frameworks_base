@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"言語を変更"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"現在の言語を変更しない"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Wi-Fi を共有"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"ネットワークを追加"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"このネットワークでワイヤレス デバッグを許可しますか？"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"ネットワーク名（SSID）\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nWi‑Fi アドレス（BSSID）\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"このネットワークで常に許可する"</string>
@@ -1084,7 +1083,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"スヌーズ: <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# 時間}=2{# 時間}other{# 時間}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# 分}other{# 分}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"降格メニューを開く"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"降格メニューを開く"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> からの時間的制約のある通知をハイライト表示する"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"バッテリー セーバー"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> ボタン"</string>
@@ -1521,6 +1520,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"現在のメディア セッションは非表示にできません。"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"非表示"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"メディアの設定"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g>（アーティスト名: <xliff:g id="ARTIST_NAME">%2$s</xliff:g>）が <xliff:g id="APP_LABEL">%3$s</xliff:g> で再生中"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> を実行中"</string>
@@ -1557,6 +1558,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"不明なアプリ"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"キャストを停止"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"音声出力ができるデバイスです。"</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"音量"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"表示されるデバイスを増やすには、<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> への権限の許可が必要な場合があります"</string>
@@ -1706,12 +1711,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"アプリ起動ショートカットは %1$d 個まで作成できます。あと %2$d 個のショートカットを作成できます。\n作成済みのアプリ起動ショートカットを長押しすると、設定や削除ができます。"</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"アプリ起動ショートカットの数が上限の %1$d 個に達しました。新しいアプリ起動ショートカットを作成するには、作成済みのショートカットを先に削除してください。\n作成済みのアプリ起動ショートカットを長押しすると、設定や削除ができます。"</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"アプリを選択"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"ショートカットを削除しますか？"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"「%1$s」を削除してもよろしいですか？"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"このショートカットを削除してもよろしいですか？"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"インストール済みのメモアプリでは、ロック画面から既存のメモへのアクセスが許可される場合があります"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"ロック画面上のメモ"</string>
@@ -1966,7 +1968,7 @@
     <string name="av_noise_cancellation" msgid="4893760405892140510">"ノイズ キャンセリング"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"スタジオ品質のマイク"</string>
     <string name="av_directional_audio_isolation" msgid="7848846108565298373">"指向性オーディオ分離"</string>
-    <string name="av_studio_look" msgid="631085505786989852">"スタジオビデオ"</string>
+    <string name="av_studio_look" msgid="631085505786989852">"スタジオビ⁠デ⁠オ"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d 個のエ⁠フ⁠ェ⁠ク⁠ト"</string>
     <string name="av_blur" msgid="405131343487260171">"ぼかし"</string>
     <string name="av_live_captions" msgid="802763867449401889">"自動字幕起こし"</string>

@@ -48,6 +48,7 @@ import com.android.systemui.screencapture.record.smallscreen.shared.model.Detail
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
 import com.android.systemui.screencapture.record.smallscreen.shared.model.currentTargetModel
 import com.android.systemui.screencapture.record.ui.viewmodel.ScreenCaptureRecordParametersViewModel
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
 import com.android.systemui.shared.system.ActivityManagerWrapper
@@ -213,6 +214,24 @@ constructor(
         cameraTooltipsInteractor.tooltip.hydratedStateOf(
             "ScreenCaptureRecordSmallScreenViewModel#tooltip"
         )
+
+    fun getWindowState(targetState: ScreenCaptureUiDialogVisibilityState): WindowState {
+        return with(targetState) {
+            if (isRecording) {
+                WindowState(
+                    shouldBackAffectToolbar = shouldShowToolbar,
+                    shouldBackAffectOverlay = false,
+                    isWindowFocusable = shouldShowToolbar,
+                )
+            } else {
+                WindowState(
+                    shouldBackAffectToolbar = shouldShowToolbar,
+                    shouldBackAffectOverlay = shouldShowOverlay,
+                    isWindowFocusable = true,
+                )
+            }
+        }
+    }
 
     override suspend fun onActivated() {
         coroutineScope {

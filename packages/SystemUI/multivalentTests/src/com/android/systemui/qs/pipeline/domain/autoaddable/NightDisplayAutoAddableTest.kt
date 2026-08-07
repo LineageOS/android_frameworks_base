@@ -20,6 +20,7 @@ import android.hardware.display.NightDisplayListener
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.repository.NightDisplayRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dagger.NightDisplayListenerModule
 import com.android.systemui.qs.pipeline.domain.model.AutoAddSignal
@@ -53,6 +54,7 @@ class NightDisplayAutoAddableTest : SysuiTestCase() {
     @Mock(answer = Answers.RETURNS_SELF)
     private lateinit var nightDisplayListenerBuilder: NightDisplayListenerModule.Builder
     @Mock private lateinit var nightDisplayListener: NightDisplayListener
+    @Mock private lateinit var nightDisplayRepository: NightDisplayRepository
     @Captor private lateinit var callbackCaptor: ArgumentCaptor<NightDisplayListener.Callback>
 
     private lateinit var underTest: NightDisplayAutoAddable
@@ -62,6 +64,7 @@ class NightDisplayAutoAddableTest : SysuiTestCase() {
         MockitoAnnotations.initMocks(this)
 
         whenever(nightDisplayListenerBuilder.build()).thenReturn(nightDisplayListener)
+        whenever(nightDisplayRepository.isNightLightButtonNextToSlider).thenReturn(false)
     }
 
     @Test
@@ -69,6 +72,14 @@ class NightDisplayAutoAddableTest : SysuiTestCase() {
         testWithFeatureAvailability(enabled = false) {
             assertThat(underTest.autoAddTracking).isEqualTo(AutoAddTracking.Disabled)
         }
+
+    @Test
+    fun isNightLightButtonNextToSlider_strategyDisabled() = runTest {
+        whenever(nightDisplayRepository.isNightLightButtonNextToSlider).thenReturn(true)
+        underTest =
+            NightDisplayAutoAddable(nightDisplayListenerBuilder, nightDisplayRepository, context)
+        assertThat(underTest.autoAddTracking).isEqualTo(AutoAddTracking.Disabled)
+    }
 
     @Test
     fun enabled_strategyIfNotAdded() = testWithFeatureAvailability {
@@ -108,13 +119,14 @@ class NightDisplayAutoAddableTest : SysuiTestCase() {
 
     private fun testWithFeatureAvailability(
         enabled: Boolean = true,
-        body: suspend TestScope.() -> TestResult
+        body: suspend TestScope.() -> TestResult,
     ) = runTest {
         context.orCreateTestableResources.addOverride(
             com.android.internal.R.bool.config_nightDisplayAvailable,
-            enabled
+            enabled,
         )
-        underTest = NightDisplayAutoAddable(nightDisplayListenerBuilder, context)
+        underTest =
+            NightDisplayAutoAddable(nightDisplayListenerBuilder, nightDisplayRepository, context)
         body()
     }
 

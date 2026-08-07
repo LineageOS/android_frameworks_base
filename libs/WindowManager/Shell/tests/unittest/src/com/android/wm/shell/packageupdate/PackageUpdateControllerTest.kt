@@ -23,7 +23,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager
@@ -64,7 +63,6 @@ import org.mockito.kotlin.whenever
 /** Tests for [PackageUpdateController] */
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
-@EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
 class PackageUpdateControllerTest : ShellTestCase() {
     private val transitions = mock<Transitions>()
     private val shellTaskOrganizer = mock<ShellTaskOrganizer>()

@@ -491,7 +491,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
 
     @Test
     @DisableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
-    public void testShouldShowImeOnDisplayWithinForceDesktopMode() {
+    public void testImePolicy_explicitFallbackOverridesLegacyDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
         mWm.setForceDesktopModeOnExternalDisplays(true);
 
@@ -514,23 +514,75 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
-    public void testShouldShowImeOnDisplayForDisplayWithEligibleForDesktopMode() {
+    public void testImePolicy_explicitFallbackOverridesDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
 
-        final DisplayContent mockDc = mock(DisplayContent.class);
-        doReturn(mDefaultDisplay.getDisplayId() + 1).when(mockDc).getDisplayId();
-        doReturn(true).when(mockDc).isSystemDecorationsSupported();
-        doReturn(true).when(mockDc).allowContentModeSwitch();
-        doReturn(false).when(mockDc).isPublicSecondaryDisplayWithDesktopModeForceEnabled();
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = Display.DEFAULT_DISPLAY + 11;
+        displayInfo.flags = (Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH | Display.FLAG_TRUSTED);
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo)
+                .setSystemDecorations(true)
+                .build();
+        mWm.mDisplayWindowSettings.setDisplayImePolicy(dc, DISPLAY_IME_POLICY_FALLBACK_DISPLAY);
+        mWm.mRoot.updateDisplayImePolicyCache();
 
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.displayId = mDefaultDisplay.getDisplayId() + 1;
-        displayInfo.uniqueId = "testid";
-        doReturn(displayInfo).when(mockDc).getDisplayInfo();
+        // Both DisplayWindowSettings and WindowManagerInternal#getDisplayImePolicy return
+        // DISPLAY_IME_POLICY_FALLBACK_DISPLAY because an explicit fallback override takes
+        // precedence over desktop-mode eligibility.
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                mWm.mDisplayWindowSettings.getImePolicyLocked(dc));
 
-        assertEquals(
-                DISPLAY_IME_POLICY_LOCAL,
-                mDisplayWindowSettings.getImePolicyLocked(mockDc));
+        final WindowManagerInternal wmInternal = LocalServices.getService(
+                WindowManagerInternal.class);
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    public void testImePolicy_desktopModeEligibleDefaultLocal() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = Display.DEFAULT_DISPLAY + 12;
+        displayInfo.flags = (Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH | Display.FLAG_TRUSTED);
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo)
+                .setSystemDecorations(true)
+                .build();
+        mWm.mRoot.updateDisplayImePolicyCache();
+
+        // A desktop-mode eligible display defaults to local IME policy when no explicit
+        // policy override is set.
+        assertEquals(DISPLAY_IME_POLICY_LOCAL,
+                mWm.mDisplayWindowSettings.getImePolicyLocked(dc));
+
+        final WindowManagerInternal wmInternal = LocalServices.getService(
+                WindowManagerInternal.class);
+        assertEquals(DISPLAY_IME_POLICY_LOCAL,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    public void testImePolicy_desktopModeIneligibleDefaultFallback() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = Display.DEFAULT_DISPLAY + 13;
+        displayInfo.flags = (Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH | Display.FLAG_TRUSTED);
+        // A display ineligible for desktop mode (no system decorations) defaults to fallback IME.
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo)
+                .setSystemDecorations(false)
+                .build();
+        mWm.mRoot.updateDisplayImePolicyCache();
+
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                mWm.mDisplayWindowSettings.getImePolicyLocked(dc));
+
+        final WindowManagerInternal wmInternal = LocalServices.getService(
+                WindowManagerInternal.class);
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
     }
 
     @Test

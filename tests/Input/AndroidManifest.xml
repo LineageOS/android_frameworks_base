@@ -52,6 +52,10 @@
             </intent-filter>
         </activity>
 
+        <service android:name=".RemoteInputDeviceListenerService"
+                 android:process=":remote"
+                 android:exported="true" />
+
     </application>
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
                      android:targetPackage="com.android.test.input"

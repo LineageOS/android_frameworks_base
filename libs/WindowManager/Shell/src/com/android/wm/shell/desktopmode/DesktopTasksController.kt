@@ -23,6 +23,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityOptions
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.AppOpsManager
+import android.app.IActivityTaskManager
 import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.app.TaskInfo
@@ -301,6 +302,7 @@ class DesktopTasksController(
     private val pinnedLayerController: Optional<PinnedLayerController>,
     private val desktopTaskExemptionChangeHandler: Optional<DesktopTaskExemptionChangeHandler> =
         Optional.empty(),
+    private val activityTaskManager: IActivityTaskManager,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -686,6 +688,15 @@ class DesktopTasksController(
             val isHome = taskInfo.activityType == ACTIVITY_TYPE_HOME
             return@filter focused && isNotDesktop && !isHome
         }
+    }
+
+    private fun isInHomeWithoutActiveDesk(
+        displayId: Int,
+        userId: Int,
+    ): Boolean {
+        val repository = userRepositories.getProfile(userId)
+        val activeDeskId = repository.getActiveDeskId(displayId)
+        return activeDeskId == null && getFocusedNonDesktopTasks(displayId, userId).isEmpty()
     }
 
     /**
@@ -3519,7 +3530,12 @@ class DesktopTasksController(
             )
             return null
         }
-        val packageName = componentName?.packageName ?: return null
+        val packageName =
+            componentName?.resolvePackageNameForRememberedBounds(
+                context,
+                activityTaskManager,
+                taskInfo?.userId ?: shellController.currentUserId,
+            ) ?: return null
         // Check if an instance of the package already exits and is visible to the user. If the
         // instance is not visible it is safe to inherit its remembered bounds as no risk of
         // overlap.
@@ -6655,7 +6671,16 @@ class DesktopTasksController(
             }
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(validDisplay)
-        if (activeDeskId == null) {
+        val isFromHome =
+            Flags.enableDeskSwitchKeyboardShortcutsFromHome() &&
+                isInHomeWithoutActiveDesk(validDisplay, userId)
+        val fromDeskId =
+            if (isFromHome) {
+                repository.getDefaultDeskId(validDisplay)
+            } else {
+                activeDeskId
+            }
+        if (fromDeskId == null) {
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "activatePreviousDesk no active desk in display=%d",
@@ -6663,12 +6688,12 @@ class DesktopTasksController(
             )
             return
         }
-        val destinationDeskId = repository.getPreviousDeskId(activeDeskId)
+        val destinationDeskId = repository.getPreviousDeskId(fromDeskId)
         if (destinationDeskId == null) {
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "activatePreviousDesk no previous desk before deskId=%d in display=%d",
-                activeDeskId,
+                fromDeskId,
                 validDisplay,
             )
             return
@@ -6683,9 +6708,10 @@ class DesktopTasksController(
             )
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "activatePreviousDesk from deskId=%d to deskId=%d",
-            activeDeskId,
+            "activatePreviousDesk from deskId=%d to deskId=%d (isFromHome=%b)",
+            fromDeskId,
             destinationDeskId,
+            isFromHome,
         )
 
         val transition =
@@ -6698,12 +6724,20 @@ class DesktopTasksController(
                     wct = wct,
                     isPeeking = true,
                 )
+            } else if (isFromHome) {
+                deskSwitchTransitionHandler.startTransitionFromHome(
+                    wct = wct,
+                    userId = userId,
+                    displayId = validDisplay,
+                    syntheticFromDeskId = fromDeskId,
+                    toDeskId = destinationDeskId,
+                )
             } else {
                 deskSwitchTransitionHandler.startTransition(
                     wct = wct,
                     userId = userId,
-                    displayId = displayId,
-                    fromDeskId = activeDeskId,
+                    displayId = validDisplay,
+                    fromDeskId = fromDeskId,
                     toDeskId = destinationDeskId,
                 )
             }
@@ -6724,7 +6758,16 @@ class DesktopTasksController(
             }
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(validDisplay)
-        if (activeDeskId == null) {
+        val isFromHome =
+            Flags.enableDeskSwitchKeyboardShortcutsFromHome() &&
+                isInHomeWithoutActiveDesk(validDisplay, userId)
+        val fromDeskId =
+            if (isFromHome) {
+                repository.getDefaultDeskId(validDisplay)
+            } else {
+                activeDeskId
+            }
+        if (fromDeskId == null) {
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "activateNextDesk no active desk in display=%d",
@@ -6732,12 +6775,12 @@ class DesktopTasksController(
             )
             return
         }
-        val destinationDeskId = repository.getNextDeskId(activeDeskId)
+        val destinationDeskId = repository.getNextDeskId(fromDeskId)
         if (destinationDeskId == null) {
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "activateNextDesk no next desk before deskId=%d in display=%d",
-                activeDeskId,
+                fromDeskId,
                 validDisplay,
             )
             return
@@ -6752,9 +6795,10 @@ class DesktopTasksController(
             )
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "activateNextDesk from deskId=%d to deskId=%d",
-            activeDeskId,
+            "activateNextDesk from deskId=%d to deskId=%d (isFromHome=%b)",
+            fromDeskId,
             destinationDeskId,
+            isFromHome,
         )
 
         val transition =
@@ -6767,12 +6811,20 @@ class DesktopTasksController(
                     wct = wct,
                     isPeeking = true,
                 )
+            } else if (isFromHome) {
+                deskSwitchTransitionHandler.startTransitionFromHome(
+                    wct = wct,
+                    userId = userId,
+                    displayId = validDisplay,
+                    syntheticFromDeskId = fromDeskId,
+                    toDeskId = destinationDeskId,
+                )
             } else {
                 deskSwitchTransitionHandler.startTransition(
                     wct = wct,
                     userId = userId,
-                    displayId = displayId,
-                    fromDeskId = activeDeskId,
+                    displayId = validDisplay,
+                    fromDeskId = fromDeskId,
                     toDeskId = destinationDeskId,
                 )
             }

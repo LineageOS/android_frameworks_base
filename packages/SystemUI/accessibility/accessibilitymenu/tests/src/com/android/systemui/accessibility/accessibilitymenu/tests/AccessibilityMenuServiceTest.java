@@ -166,6 +166,12 @@ public class AccessibilityMenuServiceTest {
         sUiDevice.pressHome();
     }
 
+    /**
+     * Helper to enable the accessibility menu service.
+     * Note: Under the new shortcut lifecycle (isShortcutRequired == true), the service
+     * is ephemeral and does not persistently stay in the enabled list. It will disable itself
+     * whenever the menu is hidden or if it fails to open (e.g., on a locked screen).
+     */
     private static void enableA11yMenuService(Context context) throws Throwable {
         // Disable all a11yServices if any are active.
         if (!sAccessibilityManager.getEnabledAccessibilityServiceList(
@@ -181,6 +187,14 @@ public class AccessibilityMenuServiceTest {
         // Enable a11yMenu service.
         Settings.Secure.putString(context.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, SERVICE_NAME);
+
+        if (isShortcutRequired() && sKeyguardManager.isKeyguardLocked()) {
+            // When the device is locked, the service will bind, broadcast INTENT_OPEN_BLOCKED,
+            // and immediately disable itself. We must return early because TestUtils.waitUntil
+            // polls getEnabledAccessibilityServiceList at intervals (125ms) that are longer than
+            // the service's ephemeral lifespan (100ms), resulting in incorrect timeouts.
+            return;
+        }
 
         TestUtils.waitUntil("Failed to enable service",
                 TIMEOUT_SERVICE_STATUS_CHANGE_S,

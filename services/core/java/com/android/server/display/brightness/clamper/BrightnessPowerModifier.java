@@ -105,7 +105,8 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
     protected final Handler mHandler;
     protected final BrightnessClamperController.ClamperChangeListener mChangeListener;
 
-    private float mBrightnessCap = PowerManager.BRIGHTNESS_MAX;;
+    private float mBrightnessCap = PowerManager.BRIGHTNESS_MAX;
+    private boolean mThermalCapReleased = false;
     private boolean mApplied = false;
 
 
@@ -215,6 +216,10 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
     @Override
     public void applyStateChange(
             BrightnessClamperController.ModifiersAggregatedState aggregatedState) {
+        if (mThermalCapReleased) {
+            aggregatedState.mThermalCapReleased = true;
+            mThermalCapReleased = false;
+        }
         if (aggregatedState.mMaxBrightness > mBrightnessCap) {
             aggregatedState.mMaxBrightness = mBrightnessCap;
             aggregatedState.mMaxBrightnessReason = BrightnessInfo.BRIGHTNESS_MAX_REASON_POWER_IC;
@@ -309,6 +314,9 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
         }
 
         if (mBrightnessCap != targetBrightnessCap) {
+            if (targetBrightnessCap > mBrightnessCap) {
+                mThermalCapReleased = true;
+            }
             Slog.i(TAG, "Power clamper changing current brightness cap mBrightnessCap: "
                     + mBrightnessCap + " to target brightness cap:" + targetBrightnessCap
                     + " for current screen brightness: " + mCurrentBrightness + "\n"

@@ -2955,6 +2955,34 @@ public final class DisplayPowerControllerTest {
                 eq(targetBrightness), eq(transitionRate), anyBoolean(), anyFloat());
     }
 
+    @Test
+    public void testThermalCapReleased_resetsShortTermModel() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.clamperController.isThermalCapReleased()).thenReturn(true);
+        ((TestInjector) mHolder.injector).mCapturedClamperChangeListener.onChanged();
+        verify(mHolder.automaticBrightnessController).resetShortTermModel();
+        verify(mHolder.automaticBrightnessController).update();
+    }
+
+    @Test
+    public void testThermalCapNotReleased_doesNotResetShortTermModel() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.clamperController.isThermalCapReleased()).thenReturn(false);
+        ((TestInjector) mHolder.injector).mCapturedClamperChangeListener.onChanged();
+        verify(mHolder.automaticBrightnessController, never()).resetShortTermModel();
+    }
+
+    @Test
+    public void testThermalCapReleased_autoBrightnessNotAvailable_doesNotCrash() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID,
+                /* isEnabled= */ true, /* isAutoBrightnessAvailable= */ false);
+        when(mHolder.clamperController.isThermalCapReleased()).thenReturn(true);
+        ((TestInjector) mHolder.injector).mCapturedClamperChangeListener.onChanged();
+    }
+
+
+
+
     /**
      * A class for holding a DisplayPowerController under test and all the mocks specifically
      * related to it.
@@ -3094,6 +3122,8 @@ public final class DisplayPowerControllerTest {
         }
 
 
+        Runnable mCapturedHbmChangeCallback;
+
         @Override
         HighBrightnessModeController getHighBrightnessModeController(Handler handler, int width,
                 int height, IBinder displayToken, String displayUniqueId, float brightnessMin,
@@ -3101,8 +3131,12 @@ public final class DisplayPowerControllerTest {
                 HighBrightnessModeController.HdrBrightnessDeviceConfig hdrBrightnessCfg,
                 Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata,
                 Context context) {
+            mCapturedHbmChangeCallback = hbmChangeCallback;
             return mHighBrightnessModeController;
         }
+
+
+        BrightnessClamperController.ClamperChangeListener mCapturedClamperChangeListener;
 
         @Override
         BrightnessClamperController getBrightnessClamperController(Handler handler,
@@ -3110,6 +3144,7 @@ public final class DisplayPowerControllerTest {
                 DisplayDeviceData data, Context context,
                 SensorManager sensorManager,
                 PluginManager pluginManager, float currentBrightness) {
+            mCapturedClamperChangeListener = clamperChangeListener;
             return mClamperController;
         }
 

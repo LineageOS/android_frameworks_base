@@ -21,7 +21,7 @@ import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.R
 
 /** Any int value. */
-open class AnyInt(private val unitOfMeasurement: String? = null): DirectApiType<Int> {
+open class AnyInt(val unitOfMeasurement: String? = null): DirectApiType<Int> {
 
     override fun getParametersSchema() = KeyParametersSchema.Builder()
         .parameter("unit", "The unit of measurement (if any) such as dB or milliseconds.", type = AnyString)

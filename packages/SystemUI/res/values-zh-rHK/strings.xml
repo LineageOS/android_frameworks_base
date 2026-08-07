@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"變更語言"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"保留目前語言"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"分享 Wi‑Fi"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"新增網絡"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"要在此網絡上允許無線偵錯功能嗎？"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"網絡名稱 (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nWi‑Fi 地址 (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"一律允許在此網絡上執行"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"已延後 <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# 小時}=2{# 小時}other{# 小時}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# 分鐘}other{# 分鐘}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"開啟降級選單"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"開啟降級選單"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"突顯來自「<xliff:g id="APP_NAME">%1$s</xliff:g>」的具時效性通知"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"慳電模式"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> 鍵"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"無法隱藏目前的媒體工作階段。"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"隱藏"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"媒體設定"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"正在透過 <xliff:g id="APP_LABEL">%3$s</xliff:g> 播放 <xliff:g id="ARTIST_NAME">%2$s</xliff:g> 的《<xliff:g id="SONG_NAME">%1$s</xliff:g>》"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」執行中"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"不明應用程式"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"停止投放"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"可用作音訊輸出的裝置"</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"音量"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"如要查看更多裝置，你可能需要向「<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>」授予權限"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"你最多可建立 %1$d 個應用程式啟動捷徑。你還可以建立 %2$d 個捷徑。\n長按現有的應用程式啟動捷徑，即可設定或移除。"</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"你已達到 %1$d 個應用程式啟動捷徑的上限。請先刪除一個現有的應用程式啟動捷徑。\n長按現有的應用程式啟動捷徑，即可設定或移除。"</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"選取應用程式"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"要刪除捷徑嗎？"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"確定要刪除「%1$s」嗎？"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"確定要刪除此捷徑嗎？"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"已安裝的筆記應用程式可能允許在上鎖畫面存取現有筆記"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"確定"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"在上鎖畫面存取筆記"</string>

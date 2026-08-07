@@ -98,13 +98,17 @@ internal class InputNode<A>(
     override fun toString(): String = "${super.toString()}[$nameData]"
 }
 
-internal fun <A> InputNode<A>.activated() = EventsImplCheap { downstream ->
+internal fun <A> InputNode<A>.activated(): EventsImpl<A> {
     val input = this@activated
-    addDownstreamAndActivateIfNeeded(downstream, evalScope = this)
-    ActivationResult(
-        connection = NodeConnection(input, input),
-        needsEval = input.hasCurrentValue(0, evalScope = this),
-    )
+    val connection = NodeConnection(input, input)
+    return EventsImplCheap { downstream ->
+        addDownstreamAndActivateIfNeeded(downstream, evalScope = this)
+        ActivationResult(
+            connection = connection,
+            needsEval = input.hasCurrentValue(0, evalScope = this),
+            followUpWork = null,
+        )
+    }
 }
 
 internal data object AlwaysNode : PushNode<Unit> {

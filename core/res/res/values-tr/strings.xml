@@ -2188,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> uygulaması şu anda kullanılamıyor. Uygulamanın kullanım durumu <xliff:g id="APP_NAME_1">%2$s</xliff:g> tarafından yönetiliyor."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Daha fazla bilgi"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Uygulamanın duraklatmasını kaldır"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Uygulama kilidi"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Ekran kilidi ekle"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ekran kilidiniz PIN, desen veya şifre olabilir. Ekran kilidiyle cihazınızın kilidini açabilir ve kilitli uygulamalara erişebilirsiniz."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Önce ekran kilidi ekleyin"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> kilitli"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> kilitlenemiyor"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Uygulama kilidi kaldırıldı"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasına uygulama kilidi eklenecek"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Uygulama kilidi, <xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasından kaldırılacak"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Bu uygulama, uygulama kilidiyle korunuyor"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Bu uygulama, uygulama kilidiyle korunuyor"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> ve <xliff:g id="APP2">%2$s</xliff:g>, uygulama kilidiyle korunuyor"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> ve <xliff:g id="APP3">%3$s</xliff:g>, uygulama kilidiyle korunuyor"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} ve # uygulama daha uygulama kilidiyle korunuyor}other{{app1}, {app2}, {app3} ve # uygulama daha uygulama kilidiyle korunuyor}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Uygulamaya bu ekranda erişmek için öncelikle diğer cihazınızda kimliğinizi doğrulayın"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasına uygulama kilidi eklensin mi?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Güvenliğiniz için bu uygulamaya PIN\'inizle yalnızca siz erişebilirsiniz."</string>
@@ -2759,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Uygulama Duraklatıldı"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Bugün bu cihazda <xliff:g id="APP_NAME">%1$s</xliff:g> için belirlenen süre sınırına ulaştınız. Bu sınır, anne veya babanız tarafından belirlendi ve yarın sıfırlanıp tekrar başlayacak."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Uygulama sınırlamalarını göster"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="APP_NAME">%2$s</xliff:g> için <xliff:g id="TIME_LIMIT">%1$d</xliff:g> dk. sınırı ayarlandı"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> yakında duraklatılacak"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> dk. kaldı"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Başka cihazlara yayınla"</string>
@@ -2775,16 +2778,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Rahatsız Etmeyin senkronizasyonu"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Rahatsız etmeyin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Yakındaki cihazınızdan senkronize edildi"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazında görevi otomatikleştirme üzerinde çalışılıyor"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g> otomasyonu gerçekleştiriyor"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Görevi durdur"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> adlı cihazın bağlantısı kesildi"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Cihazlar arası ekran otomasyonu"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Senkronize edilen cihazlarınıza kopyalandı"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazından yapıştırdı"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulaması <xliff:g id="DEVICE_NAME">%2$s</xliff:g> kaynağından yapıştırdı"</string>
@@ -2801,12 +2799,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Kayıtlı uygulama mağazaları hakkında "<a href="https://support.google.com/android">"daha fazla bilgi edinin"</a></string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Mağaza şartlarını, politikalarını ve destek bilgilerini göster"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Anladım"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Güvenlik ve gizlilik"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Proaktif Yardım verileri"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktif Yardım açık. Uygulamalarınızdaki veriler, öneriler için <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ile paylaşılıyor"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Tekrar gösterme"</string>
 </resources>

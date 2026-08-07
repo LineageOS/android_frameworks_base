@@ -48,6 +48,12 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
     private int mPlatformType = AudioSystem.PLATFORM_DEFAULT;
 
     private boolean mSetPhoneStateFails = false;
+    private List<AudioDeviceAttributes> mDevicesForAttributes = Collections.emptyList();
+    private AudioService mAudioService = null;
+
+    public void setAudioService(AudioService audioService) {
+        mAudioService = audioService;
+    }
 
     public void configureIsMicrophoneMuted(boolean muted) {
         mIsMicMuted = muted;
@@ -85,6 +91,11 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
             SparseIntArray maxValues) {
         mMinVolumeGroupValues = minValues;
         mMaxVolumeGroupValues = maxValues;
+    }
+
+    /** Configure devices returned by getDevicesForAttributes. */
+    public void configureDevicesForAttributes(List<AudioDeviceAttributes> devices) {
+        mDevicesForAttributes = devices;
     }
 
     //-----------------------------------------------------------------
@@ -234,7 +245,20 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
     @NonNull
     public ArrayList<AudioDeviceAttributes> getDevicesForAttributes(
             @NonNull AudioAttributes attributes, boolean forVolume) {
-        return new ArrayList<>();
+        if (mAudioService != null) {
+            int streamType = AudioAttributes.toLegacyStreamType(attributes);
+            int device = mAudioService.getDeviceForStream(streamType);
+            ArrayList<AudioDeviceAttributes> result = new ArrayList<>();
+            for (AudioDeviceAttributes ada : mDevicesForAttributes) {
+                if (ada.getInternalType() == device) {
+                    result.add(ada);
+                }
+            }
+            if (!result.isEmpty()) {
+                return result;
+            }
+        }
+        return new ArrayList<>(mDevicesForAttributes);
     }
 
     @Override

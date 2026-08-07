@@ -348,6 +348,20 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun peek_overviewVisible_doesNothing() {
+        val initialBounds = Rect(100, 100, 600, 600)
+        val desktopTask = createTask(initialBounds)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+
+        peekController.peek(DEFAULT_DISPLAY)
+
+        verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
+        assertFalse(peekController.isPeeking(DEFAULT_DISPLAY))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun peek_unsupportedDisplayId_doesNothing() {
         // Provide a display ID that does not match the supported display ID
         // (typically DEFAULT_DISPLAY)

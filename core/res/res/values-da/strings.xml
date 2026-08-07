@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Kan tage et screenshot af skærmen."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Preview, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"luk"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"start aktiviteter på loginskærmen"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Giver appen tilladelse til at starte aktiviteter på loginskærmen (et neutralt område, der hoster en dedikeret loginmenu; dette er ikke det samme som låseskærmen eller brugerprofilvælgeren)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"deaktivere eller redigere statuslinje"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Tillader, at appen kan deaktivere statusbjælken eller tilføje og fjerne systemikoner."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"vær statusbjælken"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> er ikke tilgængelig lige nu. Dette administreres af <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Få flere oplysninger"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Afslut pause for app"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Applås"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Tilføj skærmlås"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Din skærmlås kan være en pinkode, et mønster eller en adgangskode. Du skal bruge den til at låse din enhed op og få adgang til låste apps."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Tilføj først en skærmlås"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> er låst"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> kan ikke låses"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Applåsen er fjernet"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Applåsen føjes til <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Applåsen fjernes fra <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Denne app er beskyttet med applås"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Denne app er beskyttet med applås"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> og <xliff:g id="APP2">%2$s</xliff:g> er beskyttet med applås"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> og <xliff:g id="APP3">%3$s</xliff:g> er beskyttet med applås"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} og # anden app er beskyttet med applås}one{{app1}, {app2}, {app3} og # anden app er beskyttet med applås}other{{app1}, {app2}, {app3} og # andre apps er beskyttet med applås}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Hvis du vil tilgå appen via denne skærm, skal du først verificere din identitet på din anden enhed"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Vil du føje applås til <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Af sikkerhedshensyn er det kun dig, der kan få adgang til denne app med din pinkode"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appen er sat på pause"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Du har nået tidsgrænsen for <xliff:g id="APP_NAME">%1$s</xliff:g> i dag på denne enhed. Denne grænse er indstillet af din forælder og nulstilles i morgen."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Se appgrænser"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Der er angivet en grænse på <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min. for <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sættes snart på pause"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> min. tilbage"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Cast til andre"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synkronisering af Forstyr ikke"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Forstyr ikke"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synkroniseret fra din enhed i nærheden"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Arbejder på at automatisere opgaven på <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatiserer <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Stop opgave"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Forbindelsen til <xliff:g id="DEVICE_NAME">%1$s</xliff:g> er afbrudt"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Skærmautomatisering på flere enheder"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopieret til dine synkroniserede enheder"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Indsat fra <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> indsatte fra <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Butiksstatus er ændret"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Denne appbutik er ikke længere registreret hos Android. "<a href="https://support.google.com/android">"Få flere oplysninger"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Husk!"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Denne app har tilladelse til at installere og administrere apps på din enhed."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Hvis du installerer apps fra kilder, du ikke har tillid til, kan det udgøre en risiko for din enhed og dine data. Du kan opdatere din præference i "<annotation id="settings_link">"indstillingerne"</annotation></string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Luk"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Denne app er nu en registreret appbutik"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Denne appbutik er registreret hos Android og kan installere og administrere apps på din enhed"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Alle appanmeldelser, -downloads og -opdateringer administreres af udvikleren, %1$s."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Alle appanmeldelser, -downloads og -opdateringer administreres af udvikleren."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Få flere oplysninger"</a>" om registrerede appbutikker"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Se vilkår, politikker og support for butikken"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sikkerhed og privatliv"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data for Proaktiv hjælp"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktiv hjælp er aktiveret. Data fra dine apps deles med <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> for at give dig forslag"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Vis ikke igen"</string>
 </resources>

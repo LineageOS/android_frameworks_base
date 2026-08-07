@@ -282,8 +282,9 @@ internal class BuildScopeImpl(
                 .init
                 .connect(initScope = stateScope.evalScope)
                 .activate(evalScope = stateScope.evalScope, outputNode)
-                ?.let { (conn, needsEval) ->
+                ?.let { (conn, needsEval, postWork) ->
                     outputNode.upstream = conn
+                    postWork?.invoke()
                     // We're only ever comparing with `null`, which outputNode will never be, so
                     // this is safe to suppress.
                     @Suppress("ATOMIC_REF_WITHOUT_CONSISTENT_IDENTITY")
@@ -405,8 +406,9 @@ internal class BuildScopeImpl(
             newChildBuildScope.deathSignal.init
                 .connect(stateScope.evalScope)
                 .activate(stateScope.evalScope, outputNode)
-                ?.let { (conn, needsEval) ->
+                ?.let { (conn, needsEval, postWork) ->
                     outputNode.upstream = conn
+                    postWork?.invoke()
                     if (needsEval) {
                         outputNode.schedule(0, evalScope = stateScope.evalScope)
                     }

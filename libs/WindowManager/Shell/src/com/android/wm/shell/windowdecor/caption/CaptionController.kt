@@ -417,14 +417,13 @@ abstract class CaptionController<T>(
         val layers = arrayOf<SurfaceControl?>(captionSurface)
         clearExcludeLayerJob()
         if (excludeFromTaskSnapshot) {
-            setExcludeLayerJob =
-                bgScope.launch {
-                    synchronized(taskOrganizer) {
-                        if (layers[0]?.isValid == true) {
-                            taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
-                        }
+            setExcludeLayerJob = bgScope.launch {
+                synchronized(taskOrganizer) {
+                    if (layers[0]?.isValid == true) {
+                        taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
                     }
                 }
+            }
         }
     }
 

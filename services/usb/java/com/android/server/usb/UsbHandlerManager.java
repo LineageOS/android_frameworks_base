@@ -19,6 +19,7 @@ package com.android.server.usb;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityOptions;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -27,8 +28,13 @@ import android.content.pm.ResolveInfo;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
+import android.os.Bundle;
 import android.os.UserHandle;
 import android.util.Slog;
+import android.view.Display;
+
+import com.android.server.LocalServices;
+import com.android.server.wm.WindowManagerInternal;
 
 import java.util.ArrayList;
 
@@ -44,6 +50,39 @@ public class UsbHandlerManager {
 
     UsbHandlerManager(@NonNull Context context) {
         mContext = context;
+    }
+
+    /**
+     * Starts an activity as the given user onto the currently focused display, bypassing
+     * permission checks since it's driven by system hardware events.
+     */
+    @android.annotation.SuppressLint("AndroidFrameworkRequiresPermission")
+    public static void startActivityAsUserInSystem(Context context, Intent intent,
+            UserHandle user) {
+        context.startActivityAsUser(intent, getFocusedDisplayActivityOptionsBundle(), user);
+    }
+
+    /**
+     * Creates an ActivityOptions Bundle targeted at the top focused display for USB dialogs.
+     *
+     * @return A Bundle representing the focused display ActivityOptions, or null if the
+     *         WindowManagerInternal service is unavailable or the focused display is invalid.
+     */
+    @Nullable
+    static Bundle getFocusedDisplayActivityOptionsBundle() {
+        WindowManagerInternal wmi = LocalServices.getService(WindowManagerInternal.class);
+        if (wmi == null) {
+            return null;
+        }
+
+        int displayId = wmi.getTopFocusedDisplayId();
+        if (displayId == Display.INVALID_DISPLAY) {
+            return null;
+        }
+
+        ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(displayId);
+        return options.toBundle();
     }
 
     /**
@@ -66,7 +105,7 @@ public class UsbHandlerManager {
             dialogIntent.putExtra(UsbManager.EXTRA_ACCESSORY, accessory);
             dialogIntent.putExtra("uri", uri);
             try {
-                mContext.startActivityAsUser(dialogIntent, user);
+                UsbHandlerManager.startActivityAsUserInSystem(mContext, dialogIntent, user);
             } catch (ActivityNotFoundException e) {
                 Slog.e(LOG_TAG, "unable to start UsbAccessoryUriActivity");
             }
@@ -100,7 +139,7 @@ public class UsbHandlerManager {
         }
 
         try {
-            mContext.startActivityAsUser(resolverIntent, user);
+            UsbHandlerManager.startActivityAsUserInSystem(mContext, resolverIntent, user);
         } catch (ActivityNotFoundException e) {
             Slog.e(LOG_TAG, "unable to start activity " + resolverIntent, e);
         }
@@ -125,7 +164,7 @@ public class UsbHandlerManager {
         resolverIntent.putExtra(Intent.EXTRA_INTENT, intent);
 
         try {
-            mContext.startActivityAsUser(resolverIntent, user);
+            UsbHandlerManager.startActivityAsUserInSystem(mContext, resolverIntent, user);
         } catch (ActivityNotFoundException e) {
             Slog.e(LOG_TAG, "unable to start activity " + resolverIntent, e);
         }

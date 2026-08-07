@@ -74,7 +74,7 @@ class StateAwareExpandableTest : SysuiTestCase() {
         return baseExpandable.withStateAwareness(
             onDialogDrawingStart = { dialogDrawingStarted = true },
             onDialogDrawingEnd = { dialogDrawingEnded = true },
-            onActivityLaunchIntentStarted = { _ -> activityLaunchIntentStartedCalled = true },
+            onActivityLaunchIntentStarted = { activityLaunchIntentStartedCalled = true },
             onActivityLaunchTransitionStart = { activityLaunchStarted = true },
             onActivityLaunchTransitionEnd = { activityLaunchEnded = true },
         )

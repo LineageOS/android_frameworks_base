@@ -16,7 +16,6 @@
 
 package com.android.server.wm;
 
-import static com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -26,8 +25,6 @@ import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.PersistableBundle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.ArraySet;
 
@@ -79,7 +76,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testAddAndGetPersistentTask_success() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
 
@@ -91,7 +87,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testGetPersistentTask_stateIsRemovedAfterGet() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
 
@@ -107,7 +102,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testGetPersistentTask_packageNotFound() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task taskNotAdded = setUpTask(PKG_2, AFFINITY_1, COMPONENT_1);
@@ -119,7 +113,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testAddAndGet_MultipleTasksSamePackage() {
         final Task task1 = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task task2 = setUpTask(PKG_1, AFFINITY_2, COMPONENT_2);
@@ -138,7 +131,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testAddAndGet_MultiplePackages() {
         final Task task1 = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task task2 = setUpTask(PKG_2, AFFINITY_1, COMPONENT_1);
@@ -155,18 +147,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
-    public void testMethods_WhenFlagIsDisabled() {
-        final Task task1 = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
-        mManager.addPersistentTaskForPackage(PKG_1, task1.mTaskId, mBundle1);
-
-        PersistableBundle result = mManager.getPersistentStateForTask(task1);
-
-        assertThat(result).isNull();
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnPackageUpdateFinished_notifiesController() {
         PackageUpdateOrganizer o = new PackageUpdateOrganizer();
         mWm.mAtmService.mTaskOrganizerController.registerTaskOrganizer(o);
@@ -183,7 +163,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnPackageUpdateFinished_notifiesControllerForAttachedTasksOnly() {
         // Set up an organizer to capture notifications.
         PackageUpdateOrganizer o = new PackageUpdateOrganizer();
@@ -212,7 +191,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_removesPersistentState() {
         final Task task1 = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task task2 = setUpTask(PKG_1, AFFINITY_2, COMPONENT_2);
@@ -228,7 +206,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_movesStateToReplacingTask() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
@@ -243,7 +220,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_movesStateToReplacingTask_nullAffinity() {
         final Task task = setUpTask(PKG_1, null, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_1, null, COMPONENT_1);
@@ -258,7 +234,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_doesNotMoveStateForDifferentNullAffinity() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_1, null, COMPONENT_1); // null affinity
@@ -271,7 +246,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_doesNotMoveStateForDifferentPackage() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_2, AFFINITY_1, COMPONENT_1); // Different pkg
@@ -286,7 +260,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_doesNotMoveStateForDifferentAffinity() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_1, AFFINITY_2, COMPONENT_1); // Different affinity
@@ -299,7 +272,6 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_doesNotMoveStateForDifferentIntent() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_1, AFFINITY_1, COMPONENT_2); // Different intent

@@ -47,127 +47,121 @@ class ImeSwitcherMenuViewModelTest : SysuiTestCase() {
 
     /** Verifies the divider and header logic for a given list of items. */
     @Test
-    fun updateState_dividersAndHeaders() =
-        kosmos.runTest {
-            val items =
-                listOf(
-                    createItem("imeA", "ImeA", subtypeName = "English", subtypeIndex = 0),
-                    createItem("imeA", "ImeA", subtypeName = "French", subtypeIndex = 1),
-                    createItem("imeB", "ImeB", subtypeIndex = 0),
-                    createItem("imeC", "ImeC", subtypeName = "Italian", subtypeIndex = 0),
-                )
-            val model = createModel(items)
+    fun updateState_dividersAndHeaders() = kosmos.runTest {
+        val items =
+            listOf(
+                createItem("imeA", "ImeA", subtypeName = "English", subtypeIndex = 0),
+                createItem("imeA", "ImeA", subtypeName = "French", subtypeIndex = 1),
+                createItem("imeB", "ImeB", subtypeIndex = 0),
+                createItem("imeC", "ImeC", subtypeName = "Italian", subtypeIndex = 0),
+            )
+        val model = createModel(items)
 
-            underTest.updateState(model)
+        underTest.updateState(model)
 
-            val menuItems = underTest.menuItems
-            assertThat(menuItems).hasSize(4)
+        val menuItems = underTest.menuItems
+        assertThat(menuItems).hasSize(4)
 
-            // Header (first in group), no Divider (first group)
-            assertThat(menuItems[0].hasHeader).isTrue()
-            assertThat(menuItems[0].hasDivider).isFalse()
+        // Header (first in group), no Divider (first group)
+        assertThat(menuItems[0].hasHeader).isTrue()
+        assertThat(menuItems[0].hasDivider).isFalse()
 
-            // No Header (not first in group), no Divider
-            assertThat(menuItems[1].hasHeader).isFalse()
-            assertThat(menuItems[1].hasDivider).isFalse()
+        // No Header (not first in group), no Divider
+        assertThat(menuItems[1].hasHeader).isFalse()
+        assertThat(menuItems[1].hasDivider).isFalse()
 
-            // No header (first in group, but single item with no subtype name),
-            // Divider (not first group)
-            assertThat(menuItems[2].hasHeader).isFalse()
-            assertThat(menuItems[2].hasDivider).isTrue()
+        // No header (first in group, but single item with no subtype name),
+        // Divider (not first group)
+        assertThat(menuItems[2].hasHeader).isFalse()
+        assertThat(menuItems[2].hasDivider).isTrue()
 
-            // Header (first in group, single item with subtype name, Divider (not first group)
-            assertThat(menuItems[3].hasHeader).isTrue()
-            assertThat(menuItems[3].hasDivider).isTrue()
-        }
+        // Header (first in group, single item with subtype name, Divider (not first group)
+        assertThat(menuItems[3].hasHeader).isTrue()
+        assertThat(menuItems[3].hasDivider).isTrue()
+    }
 
     /** Verifies that a list of items that only has one group has no header. */
     @Test
-    fun updateState_singleGroup() =
-        kosmos.runTest {
-            val items =
-                listOf(
-                    createItem("imeA", "ImeA", subtypeName = "English", subtypeIndex = 0),
-                    createItem("imeA", "ImeA", subtypeName = "French", subtypeIndex = 1),
-                )
-            val model = createModel(items)
+    fun updateState_singleGroup() = kosmos.runTest {
+        val items =
+            listOf(
+                createItem("imeA", "ImeA", subtypeName = "English", subtypeIndex = 0),
+                createItem("imeA", "ImeA", subtypeName = "French", subtypeIndex = 1),
+            )
+        val model = createModel(items)
 
-            underTest.updateState(model)
+        underTest.updateState(model)
 
-            val menuItems = underTest.menuItems
-            assertThat(menuItems).hasSize(2)
+        val menuItems = underTest.menuItems
+        assertThat(menuItems).hasSize(2)
 
-            // No Header (first in group, but single group), no Divider (first group)
-            assertThat(menuItems[0].hasHeader).isFalse()
-            assertThat(menuItems[0].hasDivider).isFalse()
+        // No Header (first in group, but single group), no Divider (first group)
+        assertThat(menuItems[0].hasHeader).isFalse()
+        assertThat(menuItems[0].hasDivider).isFalse()
 
-            // No Header (not first in group), no Divider
-            assertThat(menuItems[1].hasHeader).isFalse()
-            assertThat(menuItems[1].hasDivider).isFalse()
-        }
+        // No Header (not first in group), no Divider
+        assertThat(menuItems[1].hasHeader).isFalse()
+        assertThat(menuItems[1].hasDivider).isFalse()
+    }
 
     /** Verifies the selected index when a specific subtype index is selected. */
     @Test
-    fun updateState_explicitSelection() =
-        kosmos.runTest {
-            val items =
-                listOf(
-                    createItem("imeA", "ImeA", subtypeName = "English", subtypeIndex = 0),
-                    createItem("imeA", "ImeA", subtypeName = "French", subtypeIndex = 1),
-                )
-            val model = createModel(items, selectedImeId = "imeA", selectedSubtypeIndex = 1)
+    fun updateState_explicitSelection() = kosmos.runTest {
+        val items =
+            listOf(
+                createItem("imeA", "ImeA", subtypeName = "English", subtypeIndex = 0),
+                createItem("imeA", "ImeA", subtypeName = "French", subtypeIndex = 1),
+            )
+        val model = createModel(items, selectedImeId = "imeA", selectedSubtypeIndex = 1)
 
-            underTest.updateState(model)
+        underTest.updateState(model)
 
-            assertThat(underTest.selectedIndex.intValue).isEqualTo(1)
-        }
+        assertThat(underTest.selectedIndex.intValue).isEqualTo(1)
+    }
 
     /**
      * Verifies that the first item of an IME is selected when the selected subtype index is `-1`.
      */
     @Test
-    fun updateState_implicitSelection() =
-        kosmos.runTest {
-            val items =
-                listOf(
-                    createItem("imeA", imeName = "ImeA", subtypeName = "English", subtypeIndex = 0),
-                    createItem("imeB", imeName = "ImeB", subtypeName = "Emoji", subtypeIndex = 0),
-                )
-            // IME A is selected, but index -1 (NOT_A_SUBTYPE_INDEX)
-            val model = createModel(items, selectedImeId = "imeA", selectedSubtypeIndex = -1)
+    fun updateState_implicitSelection() = kosmos.runTest {
+        val items =
+            listOf(
+                createItem("imeA", imeName = "ImeA", subtypeName = "English", subtypeIndex = 0),
+                createItem("imeB", imeName = "ImeB", subtypeName = "Emoji", subtypeIndex = 0),
+            )
+        // IME A is selected, but index -1 (NOT_A_SUBTYPE_INDEX)
+        val model = createModel(items, selectedImeId = "imeA", selectedSubtypeIndex = -1)
 
-            underTest.updateState(model)
+        underTest.updateState(model)
 
-            // Fall back to the first item of IME A
-            assertThat(underTest.selectedIndex.intValue).isEqualTo(0)
-        }
+        // Fall back to the first item of IME A
+        assertThat(underTest.selectedIndex.intValue).isEqualTo(0)
+    }
 
     /**
      * Verifies that onImeAndSubtypeSelected calls into the interactor (and in turn the repository).
      */
     @Test
-    fun onSelection_callsInteractor() =
-        kosmos.runTest {
-            underTest.updateState(createModel(listOf()))
+    fun onSelection_callsInteractor() = kosmos.runTest {
+        underTest.updateState(createModel(listOf()))
 
-            underTest.onImeAndSubtypeSelected("newIme", 2)
+        underTest.onImeAndSubtypeSelected("newIme", 2)
 
-            val calls = repository.imeAndSubtypeSelectedCalls
-            assertThat(calls).hasSize(1)
-            assertThat(calls[0].first).isEqualTo("newIme")
-            assertThat(calls[0].second).isEqualTo(2)
-        }
+        val calls = repository.imeAndSubtypeSelectedCalls
+        assertThat(calls).hasSize(1)
+        assertThat(calls[0].first).isEqualTo("newIme")
+        assertThat(calls[0].second).isEqualTo(2)
+    }
 
     /** Verifies that onVisibilityChanged calls into the interactor (and in turn the repository). */
     @Test
-    fun onVisibilityChanged_callsInteractor() =
-        kosmos.runTest {
-            underTest.onVisibilityChanged(true)
+    fun onVisibilityChanged_callsInteractor() = kosmos.runTest {
+        underTest.onVisibilityChanged(true)
 
-            val calls = repository.visibilityChangedCalls
-            assertThat(calls).hasSize(1)
-            assertThat(calls[0].first).isEqualTo(true)
-        }
+        val calls = repository.visibilityChangedCalls
+        assertThat(calls).hasSize(1)
+        assertThat(calls[0].first).isEqualTo(true)
+    }
 
     private fun createItem(
         imeId: String,

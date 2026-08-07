@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸಿ"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"ಪ್ರಸ್ತುತ ಭಾಷೆಯನ್ನೇ ಇರಿಸಿ"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"ವೈ-ಫೈ ಹಂಚಿಕೊಳ್ಳಿ"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"ನೆಟ್‌ವರ್ಕ್ ಸೇರಿಸಿ"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"ಈ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ವೈರ್‌ಲೆಸ್ ಡೀಬಗ್ ಮಾಡುವಿಕೆಯನ್ನು ಅನುಮತಿಸಬೇಕೆ?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"ನೆಟ್‌ವರ್ಕ್ ಹೆಸರು (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nವೈ-ಫೈ ವಿಳಾಸ (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"ಈ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಅನುಮತಿಸಿ"</string>
@@ -1082,13 +1081,13 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> ಗೆ ಸ್ನೂಜ್ ಮಾಡಲಾಗಿದೆ"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ಗಂಟೆ}=2{# ಗಂಟೆಗಳು}one{# ಗಂಟೆಗಳು}other{# ಗಂಟೆಗಳು}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# ನಿಮಿಷ}one{# ನಿಮಿಷಗಳು}other{# ನಿಮಿಷಗಳು}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ಕೆಳದರ್ಜೆ ಮೆನುವನ್ನು ತೆರೆಯಲು"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"ಪ್ರಾಮುಖ್ಯತೆ ಕಡಿಮೆ ಮಾಡುವ ಮೆನುವನ್ನು ತೆರೆಯಿರಿ"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> ನಿಂದ ಬರುವ ಸಮಯ-ಸೂಕ್ಷ್ಮ ನೋಟಿಫಿಕೇಶನ್‌ಗಳನ್ನು ಹೈಲೈಟ್ ಮಾಡಿ"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ಬ್ಯಾಟರಿ ಸೇವರ್‌‌"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> ಬಟನ್"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"ಹಿಂದೆ"</string>
-    <string name="keyboard_key_brightness_up" msgid="1235009735967325237">"ಬ್ರೈಟ್‌ನೆಸ್ ಅಪ್"</string>
+    <string name="keyboard_key_brightness_up" msgid="1235009735967325237">"ಬ್ರೈಟ್‌ನೆಸ್ ಹೆಚ್ಚಿಸಿ"</string>
     <string name="keyboard_key_brightness_down" msgid="8349888216115897833">"ಬ್ರೈಟ್‌ನೆಸ್ ಡೌನ್"</string>
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"ಸ್ಪೇಸ್"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"ಪ್ರಸ್ತುತ ಮಾಧ್ಯಮ ಸೆಶನ್ ಅನ್ನು ಮರೆಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"ಮರೆಮಾಡಿ"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"ಮಾಧ್ಯಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> ಅವರ <xliff:g id="SONG_NAME">%1$s</xliff:g> ಹಾಡನ್ನು <xliff:g id="APP_LABEL">%3$s</xliff:g> ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡಲಾಗುತ್ತಿದೆ"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> ರಲ್ಲಿ <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> ರನ್ ಆಗುತ್ತಿದೆ"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"ಅಪರಿಚಿತ ಆ್ಯಪ್"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"ಕ್ಯಾಸ್ಟಿಂಗ್ ನಿಲ್ಲಿಸಿ"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ಆಡಿಯೋ ಔಟ್‌ಪುಟ್‌ಗಾಗಿ ಲಭ್ಯವಿರುವ ಸಾಧನಗಳು."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"ವಾಲ್ಯೂಮ್"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"ಹೆಚ್ಚಿನ ಸಾಧನಗಳನ್ನು ನೋಡಲು, ನೀವು <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> ಗೆ ಅನುಮತಿಗಳನ್ನು ನೀಡಬೇಕಾಗಬಹುದು"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"ನೀವು ಗರಿಷ್ಠ %1$d ಆ್ಯಪ್ ಲಾಂಚ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳನ್ನು ರಚಿಸಬಹುದು. ನೀವು ಇನ್ನೂ %2$d ಶಾರ್ಟ್‌ಕಟ್(ಗಳನ್ನು) ರಚಿಸಬಹುದು.\nಕಾನ್ಫಿಗರ್ ಮಾಡಲು ಅಥವಾ ತೆಗೆದುಹಾಕಲು ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಆ್ಯಪ್ ಲಾಂಚ್ ಶಾರ್ಟ್‌ಕಟ್ ಮೇಲೆ ಲಾಂಗ್ ಪ್ರೆಸ್ ಮಾಡಿ."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ನೀವು %1$d ಆ್ಯಪ್ ಲಾಂಚ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳ ಗರಿಷ್ಠ ಮಿತಿಯನ್ನು ತಲುಪಿದ್ದೀರಿ. ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಆ್ಯಪ್ ಲಾಂಚ್ ಶಾರ್ಟ್‌ಕಟ್ ಅನ್ನು ಮೊದಲು ಅಳಿಸಿ.\nಕಾನ್ಫಿಗರ್ ಮಾಡಲು ಅಥವಾ ತೆಗೆದುಹಾಕಲು ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಆ್ಯಪ್ ಲಾಂಚ್ ಶಾರ್ಟ್‌ಕಟ್ ಮೇಲೆ ಲಾಂಗ್ ಪ್ರೆಸ್ ಮಾಡಿ."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ಆ್ಯಪ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"ಶಾರ್ಟ್‌ಕಟ್ ಅಳಿಸಬೇಕೆ?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"\"%1$s\" ಅನ್ನು ಅಳಿಸಲು ನೀವು ಖಚಿತವಾಗಿ ಬಯಸುತ್ತೀರಾ?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ಈ ಶಾರ್ಟ್‌ಕಟ್ ಅನ್ನು ಅಳಿಸಲು ನೀವು ಖಚಿತವಾಗಿ ಬಯಸುತ್ತೀರಾ?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾದ ಟಿಪ್ಪಣಿಗಳ ಆ್ಯಪ್‌ಗಳು ಲಾಕ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಟಿಪ್ಪಣಿಗಳಿಗೆ ಆ್ಯಕ್ಸೆಸ್ ಅನ್ನು ಅನುಮತಿಸಬಹುದು"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ಸರಿ"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"ಲಾಕ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಟಿಪ್ಪಣಿಗಳು"</string>
@@ -1992,9 +1994,9 @@
     <string name="more_options_move" msgid="2226159413422979066">"ಸರಿಸಿ"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"ಎಲ್ಲವನ್ನೂ ತೆಗೆದುಹಾಕಿ"</string>
     <string name="floating_menu_more_options_label" msgid="7859269790323628599">"ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು"</string>
-    <string name="dream_setup_title" msgid="7996530071414508238">"ಸ್ಕ್ರೀನ್‌ ಸೇವರ್‌ ಅನ್ನು ಸೆಟಪ್‌ ಮಾಡಿ"</string>
+    <string name="dream_setup_title" msgid="7996530071414508238">"ಸ್ಕ್ರೀನ್‌ ಸೇವರ್‌ ಅನ್ನು ಸೆಟ್ ಅಪ್ ಮಾಡಿ"</string>
     <string name="dream_setup_button_not_now" msgid="8028385323668620805">"ಈಗ ಬೇಡ"</string>
-    <string name="dream_setup_button_setup" msgid="4755361016017554826">"ಸೆಟಪ್‌ ಮಾಡಿ"</string>
+    <string name="dream_setup_button_setup" msgid="4755361016017554826">"ಸೆಟ್ ಅಪ್ ಮಾಡಿ"</string>
     <string name="ace_attribution_dialog_settings_label" msgid="8898211593287114433">"ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
     <string name="ace_attribution_dialog_title" msgid="5236154464063969824">"ಮ್ಯಾಜಿಕ್‌ ಕ್ಯೂ ಸಲಹೆ(ಗಳು)"</string>
     <string name="ace_attribution_dialog_description" msgid="1431906058759687758">"ಈ ಸಲಹೆಯಲ್ಲಿ ಪರಿಗಣಿಸಲಾದ ಐಟಂಗಳು"</string>

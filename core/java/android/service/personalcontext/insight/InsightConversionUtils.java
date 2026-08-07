@@ -29,8 +29,6 @@ import java.util.Map;
 /**
  * Utility class to convert between android.service.personalcontext.insight and
  * android.app.personalcontext.insight types.
- *
- * @hide
  */
 @Hide
 public final class InsightConversionUtils {

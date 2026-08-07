@@ -26,7 +26,6 @@ import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent.IconItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
@@ -118,11 +117,7 @@ constructor(
                     }
                 }
             }
-            if (HeadlineHunAnimation.isEnabled) {
-                launch {
-                    adapter.hasVisibleHun.collect { delegateViewModel.updateHasVisibleHun(it) }
-                }
-            }
+            launch { adapter.hasVisibleHun.collect { delegateViewModel.updateHasVisibleHun(it) } }
         }
     }
 

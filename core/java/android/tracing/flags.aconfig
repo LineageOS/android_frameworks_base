@@ -49,3 +49,10 @@ flag {
     description: "Always-on IME service (IMS) tracing"
     bug: "470926070"
 }
+
+flag {
+    name: "perfetto_wm_aot"
+    namespace: "windowing_tools"
+    description: "Always-on incremental WindowManager tracing"
+    bug: "512718675"
+}

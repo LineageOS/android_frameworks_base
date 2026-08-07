@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"భాషను మార్చండి"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"ప్రస్తుత భాషను అలా ఉంచండి"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Wi‑Fi షేర్ చేయండి"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"నెట్‌వర్క్ జోడించండి"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"ఈ నెట్‌వర్క్ ద్వారా వైర్‌లెస్ డీబగ్గింగ్‌ను అనుమతించాలా?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"నెట్‌వర్క్ పేరు (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nWi‑Fi అడ్రస్ (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"ఈ నెట్‌వర్క్ నుండి ఎల్లప్పుడూ అనుమతించండి"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> వరకు తాత్కాలికంగా ఆపివేయబడింది"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# గంట}=2{# గంటలు}other{# గంటలు}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# నిమిషం}other{# నిమిషాలు}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"స్థాయి తగ్గింపు మెనూను తెరవడానికి"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"స్థాయి తగ్గింపు మెనూను తెరవండి"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> నుండి టైమ్ సెన్సిటివ్ నోటిఫికేషన్‌లను హైలైట్ చేయండి"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"బ్యాటరీ సేవర్"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"బటన్ <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"ప్రస్తుత మీడియా సెషన్‌ను దాచడం సాధ్యం కాదు."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"దాచండి"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"మీడియా సెట్టింగ్‌లు"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> పాడిన <xliff:g id="SONG_NAME">%1$s</xliff:g> <xliff:g id="APP_LABEL">%3$s</xliff:g> నుండి ప్లే అవుతోంది"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>లో <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> రన్ అవుతోంది"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"తెలియని యాప్"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"ప్రసారాన్ని ఆపివేయండి"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ఆడియో అవుట్‌పుట్ కోసం అందుబాటులో ఉన్న పరికరాలు."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"వాల్యూమ్"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"మరిన్ని డివైజ్‌లను చూడటానికి, మీరు <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> కోసం అనుమతులు ఇవ్వాల్సి రావచ్చు"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"మీరు గరిష్ఠంగా %1$d యాప్ లాంచ్ షార్ట్‌కట్‌లను క్రియేట్ చేయవచ్చు. మీరు మరో %2$d షార్ట్‌కట్(ల)ను క్రియేట్ చేయవచ్చు.\nకాన్ఫిగర్ చేయడానికి లేదా తీసివేయడానికి ఇప్పటికే ఉన్న యాప్ లాంచ్ షార్ట్‌కట్‌పై ఎక్కువసేపు నొక్కి ఉంచండి."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"మీరు %1$d యాప్ లాంచ్ షార్ట్‌కట్‌ల గరిష్ఠ పరిమితిని చేరుకున్నారు. దయచేసి ముందుగా ఇప్పటికే ఉన్న యాప్ లాంచ్ షార్ట్‌కట్‌ను తొలగించండి.\nకాన్ఫిగర్ చేయడానికి లేదా తీసివేయడానికి ఇప్పటికే ఉన్న యాప్ లాంచ్ షార్ట్‌కట్‌పై ఎక్కువసేపు నొక్కి ఉంచండి."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"యాప్‌ను సెలెక్ట్ చేయండి"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"షార్ట్‌కట్‌ను తొలగించాలా?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"మీరు ఖచ్చితంగా “%1$s”ను తొలగించాలనుకుంటున్నారా?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"మీరు ఈ షార్ట్‌కట్‌ను ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ప్రస్తుతం ఉన్న మీ నోట్స్‌ను లాక్ స్క్రీన్‌పై యాక్సెస్ చేయడానికి, ఇన్‌స్టాల్ అయిన నోట్స్ యాప్‌లు అనుమతించే అవకాశం ఉంది"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"సరే"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"లాక్ స్క్రీన్‌పై నోట్స్"</string>

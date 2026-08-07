@@ -62,11 +62,17 @@ public class CounterRotatorHelper {
                     || !TransitionInfo.isIndependent(change, info) || parent == null) {
                 continue;
             }
+            final TransitionInfo.Change parentChange = info.getChange(parent);
+            if (parentChange == null) {
+                // TransitionInfo.isIndependent could be true due to reparenting/lastParent.
+                // But the parent change may have been pruned (e.g. via FLAG_INVISIBLE).
+                continue;
+            }
 
             CounterRotator crot = mRotatorMap.get(parent);
             if (crot == null) {
                 crot = new CounterRotator();
-                crot.setup(startTransaction, info.getChange(parent).getLeash(), rotationDelta,
+                crot.setup(startTransaction, parentChange.getLeash(), rotationDelta,
                         displayW, displayH);
                 final SurfaceControl rotatorSc = crot.getSurface();
                 if (rotatorSc != null) {

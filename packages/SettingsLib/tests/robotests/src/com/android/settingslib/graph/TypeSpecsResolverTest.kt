@@ -117,7 +117,7 @@ class TypeSpecsResolverTest {
         val responses = resolver.resolve(request, CoroutineScope(Dispatchers.Default))
 
         assertThat(responses).hasSize(1)
-        assertThat(responses.first().definition.key).isEqualTo("AnyString")
+        assertThat(responses.first().definition.typeSpecKey).isEqualTo("AnyString")
     }
 
     @Test
@@ -132,7 +132,7 @@ class TypeSpecsResolverTest {
         val responses = resolver.resolve(request, CoroutineScope(Dispatchers.Default))
 
         assertThat(responses).hasSize(1)
-        assertThat(responses.first().definition.key).isEqualTo("AnyBoolean")
+        assertThat(responses.first().definition.typeSpecKey).isEqualTo("AnyBoolean")
     }
 
     @Test
@@ -147,7 +147,7 @@ class TypeSpecsResolverTest {
         val responses = resolver.resolve(request, CoroutineScope(Dispatchers.Default))
 
         assertThat(responses).hasSize(1)
-        assertThat(responses.first().definition.key).isEqualTo("AnyString")
+        assertThat(responses.first().definition.typeSpecKey).isEqualTo("AnyString")
     }
 
     @Test
@@ -176,7 +176,7 @@ class TypeSpecsResolverTest {
         val responses = resolver.resolve(request, CoroutineScope(Dispatchers.Default))
 
         assertThat(responses).hasSize(1)
-        assertThat(responses.first().definition.key).isEqualTo("AnyBoolean")
+        assertThat(responses.first().definition.typeSpecKey).isEqualTo("AnyBoolean")
     }
 
     @Test
@@ -190,7 +190,24 @@ class TypeSpecsResolverTest {
 
         val responses = resolver.resolve(request, CoroutineScope(Dispatchers.Default))
 
-        assertThat(responses.any { it.definition.key == "AnyString" }).isTrue()
-        assertThat(responses.any { it.definition.key == "AnyBoolean" }).isTrue()
+        assertThat(responses.any { it.definition.typeSpecKey == "AnyString" }).isTrue()
+        assertThat(responses.any { it.definition.typeSpecKey == "AnyBoolean" }).isTrue()
+    }
+
+    @Test
+    fun resolve_includeDynamicDataFalse_returnsEmptyInstances() = runBlocking {
+        val resolver = TypeSpecsResolver(context, apiContext)
+
+        val request = GetTypeSpecsRequest(
+            filter = emptySet(),
+            includeDynamicData = false,
+        )
+
+        val responses = resolver.resolve(request, CoroutineScope(Dispatchers.Default))
+
+        assertThat(responses).isNotEmpty()
+        for (state in responses) {
+            assertThat(state.instances).isEmpty()
+        }
     }
 }

@@ -93,7 +93,7 @@ public abstract class InsightRendererService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.personalcontext.renderer.InsightRendererService";
 
-    /** @hide */
+    /** Result codes indicating the status of the rendering process. */
     @Hide
     @IntDef(
             prefix = {"RENDER_RESULT_"},
@@ -115,7 +115,6 @@ public abstract class InsightRendererService extends Service {
 
     /**
      * Render result when the rendering was unimplemented.
-     * @hide
      */
     @Hide
     public static final int RENDER_RESULT_UNIMPLEMENTED = -1;

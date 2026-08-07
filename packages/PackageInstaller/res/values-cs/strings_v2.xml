@@ -19,6 +19,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Vyžadováno oprávnění"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalace byla zablokována"</string>
+    <!-- no translation found for title_three_button_unknown_source (1857617829027501998) -->
+    <skip />
     <string name="title_install_staging" msgid="6207460764383813714">"Probíhá příprava aplikace…"</string>
     <string name="title_install" msgid="6806728682404990326">"Nainstalovat tuto aplikaci?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Probíhá instalace…"</string>
@@ -71,6 +73,14 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Z bezpečnostních důvodů momentálně není dovoleno do televize instalovat neznámé aplikace z tohoto zdroje. Změnit to můžete v Nastavení."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Z bezpečnostních důvodů momentálně není dovoleno do hodinek instalovat neznámé aplikace z tohoto zdroje. Změnit to můžete v Nastavení."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Z bezpečnostních důvodů momentálně není dovoleno do telefonu instalovat neznámé aplikace z tohoto zdroje. Změnit to můžete v Nastavení."</string>
+    <!-- no translation found for message_three_button_unknown_source (8810343065788265443) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (4190660408075339067) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (6156484914420469451) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (3063758169136046431) -->
+    <skip />
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefon a osobní údaje jsou zranitelnější v případě útoku ze strany neznámých aplikací. Instalací této aplikace přijímáte odpovědnost za případné škody na telefonu nebo ztrátu dat, která může být používáním aplikace způsobena."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tablet a osobní údaje jsou zranitelnější v případě útoku ze strany neznámých aplikací. Instalací této aplikace přijímáte odpovědnost za případné škody na tabletu nebo ztrátu dat, která může být používáním aplikace způsobena."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Televize a osobní údaje jsou zranitelnější v případě útoku ze strany neznámých aplikací. Instalací této aplikace přijímáte odpovědnost za případné škody na televizi nebo ztrátu dat, která může být používáním aplikace způsobena."</string>
@@ -137,5 +147,11 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Odinstalovat aktualizace"</string>
     <string name="button_settings" msgid="3837571366246132287">"Nastavení"</string>
     <string name="button_retry" msgid="6736082260813816198">"Zkusit znovu"</string>
+    <!-- no translation found for button_always_allow (3401056283520589832) -->
+    <skip />
+    <!-- no translation found for button_allow_once (3024677838600258707) -->
+    <skip />
+    <!-- no translation found for button_dont_allow (1666555952354189008) -->
+    <skip />
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Klon <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

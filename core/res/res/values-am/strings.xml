@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"የማሳያው ቅጽበታዊ ገፅ እይታን ማንሳት ይችላል።"</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"ቅድመ ዕይታ፣ <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"አሰናብት"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"በመግቢያ ማያ ገጹ ላይ እንቅስቃሴዎችን ያስጀምሩ"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"መተግበሪያው በመግቢያ ማያ ገጹ ላይ እንቅስቃሴዎችን እንዲጀምር ያስችለዋል (የተወሰነ የመግቢያ ምናሌን የሚያስተናግድ ገለልተኛ ቦታ፤ ይህ ከማያ ገጽ ቆልፍ ወይም የተጠቃሚ መቀየሪያ የተለየ ነው)።"</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"የሁኔቴ አሞሌ አቦዝን ወይም ቀይር"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"የስርዓት አዶዎችን ወደ ሁኔታ አሞሌ ላለማስቻል ወይም ለማከል እና ለማስወገድ ለመተግበሪያው ይፈቅዳሉ፡፡"</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"የሁኔታ አሞሌ መሆን"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> አሁን ላይ አይገኝም። በ<xliff:g id="APP_NAME_1">%2$s</xliff:g> የሚተዳደር ነው።"</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"የበለጠ ለመረዳት"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"መተግበሪያን ላፍታ እንዳይቆም አድርግ"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"የመተግበሪያ መቆለፊያ"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"የማያ ገጽ መቆለፊያን አክል"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"የማያ ገጽ መቆለፊያዎ ፒን፣ ሥርዓተ ጥለት ወይም የይለፍ ቃል ሊሆን ይችላል። ይህን ተጠቅመው መሣሪያዎን ይከፍታሉ እና የተቆለፉ መተግበሪያዎችን ይደርሳሉ።"</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"መጀመሪያ፣ ማያ ገጽ መቆለፊያ ያክሉ"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ተቆልፏል"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g>ን መቆለፍ አልተቻለም"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"የመተግበሪያ መቆለፊያ ተወግዷል"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"የመተግበሪያ መቆለፊያ ወደ <xliff:g id="APP_NAME">%1$s</xliff:g> ይታከላል"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"የመተግበሪያ መቆለፊያ ከ<xliff:g id="APP_NAME">%1$s</xliff:g> ይወገዳል"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ይህ መተግበሪያ በመተግበሪያ መቆለፊያ የተጠበቀ ነው"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"ይህ መተግበሪያ በመተግበሪያ መቆለፊያ የተጠበቀ ነው"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> እና <xliff:g id="APP2">%2$s</xliff:g> በመተግበሪያ መቆለፊያ የተጠበቁ ናቸው"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>፣ <xliff:g id="APP2">%2$s</xliff:g> እና <xliff:g id="APP3">%3$s</xliff:g> በመተግበሪያ መቆለፊያ የተጠበቁ ናቸው"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}፣ {app2}፣ {app3} እና # ሌላ መተግበሪያ በመተግበሪያ መቆለፊያ የተጠበቁ ናቸው}one{{app1}፣ {app2}፣ {app3} እና # ሌላ መተግበሪያ በመተግበሪያ መቆለፊያ የተጠበቁ ናቸው}other{{app1}፣ {app2}፣ {app3} እና # ሌሎች መተግበሪያዎች በመተግበሪያ መቆለፊያ የተጠበቁ ናቸው}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"በዚህ ማሳያ ላይ ያለውን መተግበሪያ ለመድረስ መጀመሪያ በሌላኛው መሣሪያዎ ላይ እርስዎ መሆንዎን ያረጋግጡ"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"የመተግበሪያ መቆለፊያ ወደ <xliff:g id="APP_NAME">%1$s</xliff:g> ይታከል?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"ለደኅንነትዎ ሲባል፣ ይህን መተግበሪያ በፒንዎ መድረስ የሚችሉት እርስዎ ብቻ ነዎት"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"መተግበሪያ ባለበት ቆሟል"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"በዚህ መሣሪያ ላይ ዛሬ ለ<xliff:g id="APP_NAME">%1$s</xliff:g> የጊዜ ገደብ ላይ ደርሰዋል። ይህ ገደብ የተቀናበረው በወላጅዎ ነው እና ነገ እንደገና ይጀምራል።"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"የመተግበሪያ ገደቦችን አሳይ"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"ለ<xliff:g id="APP_NAME">%2$s</xliff:g> የ<xliff:g id="TIME_LIMIT">%1$d</xliff:g> ደቂቃ ገደብ ተቀምጧል"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> በቅርቡ ባለበት ይቆማል"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> ደቂቃ ይቀራል"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ወደ ሌሎች Cast አድርግ"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"የአትረብሽ ሥምረት"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"አትረብሽ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"በአቅራቢያዎ ካለ መሣሪያ ላይ ሠምሯል"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ላይ ተግባሩን ራስ-ሰር በማድረግ ላይ በመሥራት ላይ"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> <xliff:g id="APP_LIST">%2$s</xliff:g>ን በራስ-ሰር እየሰራ ነው"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"ተግባር አቁም"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ከ<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ጋር ያለው ግንኙነት ተቋርጧል"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"የመሣሪያ ተሻጋሪ የማያ ገጽ አውቶሜሽን"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ወደ የተሰመሩ መሣሪያዎችዎ ተቀድቷል"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"ከ<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ተለጥፏል"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ከ<xliff:g id="DEVICE_NAME">%2$s</xliff:g> ተለጥፏል"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"የመደብር ሁኔታ ተለውጧል"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ይህ የመተግበሪያ መደብር ከእንግዲህ በAndroid አልተመዘገበም። "<a href="https://support.google.com/android">"የበለጠ ለመረዳት"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ከግምት ውስጥ ያስገቡ"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"ይህ መተግበሪያ በመሣሪያዎ ላይ መተግበሪያዎችን ለመጫን እና ለማስተዳደር ፈቃድ አለው።"</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"መተግበሪያዎችን ካልታመኑ ምንጮች መጫን የእርስዎን መሣሪያ እና ውሂብ ለአደጋ ሊያጋልጥ ይችላል። ምርጫዎን "<annotation id="settings_link">"ቅንብሮች"</annotation>" ውስጥ ማዘመን ይችላሉ"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"ዝጋ"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ይህ መተግበሪያ አሁን የተመዘገበ የመተግበሪያ መደብር ነው"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ይህ የመተግበሪያ መደብር በAndroid ተመዝግቧል እና በመሣሪያዎ ላይ መተግበሪያዎችን መጫን እና ማስተዳደር ይችላል"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ማናቸውም የመተግበሪያ ግምገማዎች፣ ውርዶች እና ዝማኔዎች በገንቢው፣ %1$s ይተዳደራሉ።"</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ማናቸውም የመተግበሪያ ግምገማዎች፣ ውርዶች እና ዝማኔዎች በገንቢው ይተዳደራሉ።"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"ስለተመዘገቡ የመተግበሪያ መደብሮች "<a href="https://support.google.com/android">"የበለጠ ይወቁ"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"የመደብር ደንቦች፣ መመሪያዎች እና ድጋፍን ይመልከቱ"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ገባኝ"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ደኅንነት እና ግላዊነት"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"የንቁ ረዳት ውሂብ"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ንቁ ረዳት በርቷል፣ የአስተያየት ጥቆማዎች ለማግኘት ከመተግበሪያዎችዎ የመጣ ውሂብ ለ<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ይጋራል"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ዳግም አታሳይ"</string>
 </resources>

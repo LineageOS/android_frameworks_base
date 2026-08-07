@@ -17,8 +17,10 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.ActivityTaskManager.INVALID_TASK_ID
+import android.app.IActivityTaskManager
 import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.content.Context
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.IBinder
@@ -46,6 +48,7 @@ import com.android.wm.shell.transition.Transitions
  * other transitions that originate both within and outside shell.
  */
 class DesktopTasksTransitionObserver(
+    private val context: Context,
     private val desktopUserRepositories: DesktopUserRepositories,
     private val transitions: Transitions,
     private val shellTaskOrganizer: ShellTaskOrganizer,
@@ -53,6 +56,7 @@ class DesktopTasksTransitionObserver(
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val displayController: DisplayController,
     private val pinnedLayerController: PinnedLayerController?,
+    private val activityTaskManager: IActivityTaskManager,
 ) {
 
     data class CloseWallpaperTransition(val transition: IBinder, val displayId: Int)
@@ -287,13 +291,16 @@ class DesktopTasksTransitionObserver(
                     if (change.mode == TRANSIT_OPEN && !taskInfo.isResizeable) {
                         val desktopRepository = desktopUserRepositories.getProfile(taskInfo.userId)
                         val packageName =
-                            taskInfo.componentNameForRememberedBounds?.packageName
-                                ?: return@forEachLoop
+                            taskInfo.resolvePackageNameForRememberedBounds(
+                                context,
+                                activityTaskManager,
+                            ) ?: return@forEachLoop
                         desktopRepository.clearRememberedBoundsRatio(packageName)
                         ProtoLog.v(
                             WM_SHELL_DESKTOP_MODE,
-                            "Remembered bounds is cleared as task#%d is unresizable",
+                            "Remembered bounds is cleared as task#%d for package=%s is unresizable",
                             taskInfo.taskId,
+                            packageName,
                         )
                     }
                 }
@@ -357,7 +364,8 @@ class DesktopTasksTransitionObserver(
                     val displayLayout =
                         displayController.getDisplayLayout(taskInfo.displayId) ?: return@forEachLoop
                     val packageName =
-                        taskInfo.componentNameForRememberedBounds?.packageName ?: return@forEachLoop
+                        taskInfo.resolvePackageNameForRememberedBounds(context, activityTaskManager)
+                            ?: return@forEachLoop
                     val stableBounds =
                         Rect().apply { displayLayout.getStableBoundsForDesktopMode(this) }
                     val bounds = taskInfo.configuration.windowConfiguration.bounds

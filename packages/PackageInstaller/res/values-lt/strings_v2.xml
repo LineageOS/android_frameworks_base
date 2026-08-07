@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Reikalingas leidimas"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Diegimas užblokuotas"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Leisti „"<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"“ įdiegti programas?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Programa ruošiama…"</string>
     <string name="title_install" msgid="6806728682404990326">"Įdiegti šią programą?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Įdiegiama…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Saugos sumetimais šiuo metu televizoriuje neleidžiama diegti nežinomų programų iš šio šaltinio. Tai galite pakeisti nustatymuose."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Saugos sumetimais šiuo metu laikrodyje neleidžiama diegti nežinomų programų iš šio šaltinio. Tai galite pakeisti nustatymuose."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Saugos sumetimais šiuo metu telefone neleidžiama diegti nežinomų programų iš šio šaltinio. Tai galite pakeisti nustatymuose."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Įrenginys nesukonfigūruotas diegti programas iš šio šaltinio. Leidus šiam šaltiniui diegti programas, gali kilti pavojus jūsų įrenginiui ir duomenims. Šį leidimą galite valdyti skiltyje „<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>“."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Televizorius nesukonfigūruotas diegti programas iš šio šaltinio. Leidus šiam šaltiniui įdiegti programas, jūsų įrenginiui ir duomenims gali kilti pavojus. Šį leidimą galite valdyti skiltyje „<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>“."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Laikrodis nesukonfigūruotas diegti programas iš šio šaltinio. Leidus šiam šaltiniui įdiegti programas, jūsų įrenginiui ir duomenims gali kilti pavojus. Šį leidimą galite valdyti skiltyje „<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>“."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Planšetinis kompiuteris nesukonfigūruotas diegti programas iš šio šaltinio. Leidus šiam šaltiniui įdiegti programas, jūsų įrenginiui ir duomenims gali kilti pavojus. Šį leidimą galite valdyti skiltyje „<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>“."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefonas ir asmens duomenys labiau pažeidžiami įdiegus nežinomų programų. Įdiegdami šią programą sutinkate, kad patys esate atsakingi už žalą telefonui arba prarastus duomenis dėl šios programos naudojimo."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Planšetinis kompiuteris ir asmens duomenys labiau pažeidžiami įdiegus nežinomų programų. Įdiegdami šią programą sutinkate, kad patys esate atsakingi už žalą planšetiniam kompiuteriui arba prarastus duomenis dėl šios programos naudojimo."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"TV ir asmens duomenys labiau pažeidžiami įdiegus nežinomų programų. Įdiegdami šią programą sutinkate, kad patys esate atsakingi už žalą TV arba prarastus duomenis dėl šios programos naudojimo."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Pašalinti naujinius"</string>
     <string name="button_settings" msgid="3837571366246132287">"Nustatymai"</string>
     <string name="button_retry" msgid="6736082260813816198">"Bandyti dar kartą"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Visada leisti"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Tik šį kartą"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Neleisti"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"„<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>“ kopija"</string>
 </resources>

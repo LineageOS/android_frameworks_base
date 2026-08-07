@@ -128,21 +128,3 @@ fun ValidatedKeyParameters.toProto(): KeyParametersProto = keyParametersProto {
 fun KeyParametersProto.toKeyParameters(schema: KeyParametersSchema): ValidatedKeyParameters {
     return schema.prepare(valuesMap)
 }
-
-
-fun PreferenceValue.toProto() = com.android.settingslib.graph.proto.PreferenceValueProto.newBuilder().apply {
-    when (this@toProto) {
-        is PreferenceValue.Boolean -> booleanValue = value
-        is PreferenceValue.Int -> intValue = value
-        is PreferenceValue.String -> stringValue = value
-    }
-}.build()
-
-fun Int.toSensitivity(): Sensitivity = when (this) {
-    com.android.settingslib.metadata.SensitivityLevel.NO_SENSITIVITY -> Sensitivity.LOW
-    com.android.settingslib.metadata.SensitivityLevel.MUST_PROVIDE_UNDO -> Sensitivity.LOW
-    com.android.settingslib.metadata.SensitivityLevel.REQUIRES_CONFIRMATION -> Sensitivity.MEDIUM
-    com.android.settingslib.metadata.SensitivityLevel.DEEP_LINK_ONLY -> Sensitivity.HIGH
-    com.android.settingslib.metadata.SensitivityLevel.DO_NOT_EXPOSE -> Sensitivity.HIGH
-    else -> Sensitivity.LOW
-}

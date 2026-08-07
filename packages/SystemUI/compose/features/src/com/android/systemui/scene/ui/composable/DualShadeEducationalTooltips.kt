@@ -18,6 +18,7 @@
 
 package com.android.systemui.scene.ui.composable
 
+import android.annotation.SuppressLint
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.booleanResource
@@ -64,7 +65,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
-import com.airbnb.lottie.LottieCompositionFactory
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
@@ -130,6 +130,7 @@ fun DualShadeEducationalTooltips(
     }
 }
 
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 private fun AnchoredTooltip(
     isVisible: Boolean,
@@ -141,15 +142,27 @@ private fun AnchoredTooltip(
     onActionButtonClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
     val tooltipState = rememberTooltipState(initialIsVisible = false, isPersistent = true)
-    val lottieComposition =
-        key(illustrationId, layoutDirection) {
-            illustrationId?.let { rememberLottieComposition(LottieCompositionSpec.RawRes(it)) }
+    // Invalidates the illustration cache when relevant configuration changes.
+    // The dynamic directories currently used:
+    // res/raw (compact portrait),
+    // res/raw-land (compact landscape),
+    // res/raw-land-sw600dp (unfolded foldables in any orientation, or tablets in portrait),
+    // res/raw-land-sw600dp-w1000dp (tablets in landscape).
+    val cacheKey =
+        with(LocalConfiguration.current) {
+            "resId${illustrationId}_or${orientation}_sw${smallestScreenWidthDp}_w$screenWidthDp"
         }
-
-    LaunchedEffect(layoutDirection) { LottieCompositionFactory.clearCache(context) }
+    val lottieComposition =
+        key(cacheKey) {
+            illustrationId?.let { resId ->
+                rememberLottieComposition(
+                    spec = LottieCompositionSpec.RawRes(resId),
+                    cacheKey = cacheKey,
+                )
+            }
+        }
 
     LaunchedEffect(isVisible) {
         if (isVisible) {

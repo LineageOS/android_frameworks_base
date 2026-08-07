@@ -68,7 +68,7 @@ import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor;
 import com.android.systemui.dump.DumpManager;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
@@ -248,7 +248,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                     }
                     mStatusBarStateController.addCallback(
                             mStateListener, SysuiStatusBarStateController.RANK_STACK_SCROLLER);
-                    if (HeadlineHunAnimation.isEnabled()) {
+                    if (StatusBarHeadline.isEnabled()) {
                         mIsLargeScreenJob = mJavaAdapter.alwaysCollectFlow(
                                 mDisplayStateInteractor.isLargeScreen(),
                                 (isLargeScreen) -> mIsLargeScreen = isLargeScreen);
@@ -1087,7 +1087,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * the row's key is already in the list, this is a no-op.
      */
     public void addActiveHun(ExpandableNotificationRow row) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
         mHunExpandables.put(row.getKey(), row.getViewState().getExpandable());
         mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
     }
@@ -1097,7 +1097,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * active HUNs. If the key is not currently in the list, this is a no-op.
      */
     public void removeActiveHun(String key) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
         mHunExpandables.remove(key);
         mHeadsUpNotificationInteractor.removeVisibleHun(key);
         mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
@@ -1120,7 +1120,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * @return true if the origin animation was successfully requested, and false otherwise.
      */
     public boolean performOriginAppearAnimation(ExpandableNotificationRow row) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
 
         Expandable chipExpandable = mChipExpandables.get(row.getKey());
         Expandable hunExpandable = row.getViewState().getExpandable();
@@ -1165,7 +1165,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      */
     public void performOriginDisappearAnimation(
             ExpandableNotificationRow row, Consumer<Boolean> then) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
 
         Expandable chipExpandable = mChipExpandables.get(row.getKey());
         Expandable hunExpandable = row.getViewState().getExpandable();

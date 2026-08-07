@@ -835,8 +835,7 @@ class UsbUserPermissionManager {
                     ComponentName.unflattenFromString(userContext.getResources().getString(
                             com.android.internal.R.string.config_usbPermissionActivity)));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            userContext.startActivityAsUser(intent, mUser);
+            UsbHandlerManager.startActivityAsUserInSystem(userContext, intent, mUser);
         } catch (ActivityNotFoundException e) {
             Slog.e(TAG, "unable to start UsbPermissionActivity");
         } finally {

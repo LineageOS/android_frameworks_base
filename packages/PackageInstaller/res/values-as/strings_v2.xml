@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"অনুমতিৰ প্ৰয়োজন"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ইনষ্টল কৰাটো অৱৰোধ কৰা হৈছে"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"ক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিবনে?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"এপ্‌ সাজু কৰি থকা হৈছে…"</string>
     <string name="title_install" msgid="6806728682404990326">"এই এপ্‌টো ইনষ্টল কৰিবনে?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ইনষ্টল কৰি থকা হৈছে…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"আপোনাৰ সুৰক্ষাৰ বাবে আপোনাৰ টিভিটোক বৰ্তমান এই উৎসটোৰ পৰা অজ্ঞাত এপ্‌ ইনষ্টল কৰাৰ অনুমতি দিয়া হোৱা নাই। আপুনি এইটো ছেটিঙত সলনি কৰিব পাৰে।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"আপোনাৰ সুৰক্ষাৰ বাবে আপোনাৰ ঘড়ীটোক বৰ্তমান এই উৎসটোৰ পৰা অজ্ঞাত এপ্‌ ইনষ্টল কৰাৰ অনুমতি দিয়া হোৱা নাই। আপুনি এইটো ছেটিঙত সলনি কৰিব পাৰে।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"আপোনাৰ সুৰক্ষাৰ বাবে আপোনাৰ ফ’নটোক বৰ্তমান এই উৎসটোৰ পৰা অজ্ঞাত এপ্‌ ইনষ্টল কৰাৰ অনুমতি দিয়া হোৱা নাই। আপুনি এইটো ছেটিঙত সলনি কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"এই উৎসটোৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ আপোনাৰ ডিভাইচটো কনফিগাৰ কৰা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"আপোনাৰ টিভিটো এই উৎসৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ কনফিগাৰ কৰা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"এই উৎসটোৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ আপোনাৰ ঘড়ীটো কনফিগাৰ কৰা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"এই উৎসৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ আপোনাৰ টেবলেট কনফিগাৰ কৰা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"আপোনাৰ ফ’ন আৰু ব্যক্তিগত ডেটা অজ্ঞাত এপৰ আক্ৰমণৰ বলি হোৱাৰ সম্ভাৱনা অধিক। আপুনি এই এপ্‌টো ইনষ্টল কৰি এপ্‌টোৰ ব্যৱহাৰৰ ফলত আপোনাৰ ফ’নত হ’ব পৰা যিকোনো ক্ষতি বা ডেটা ক্ষয়ৰ বাবে আপুনি নিজে দায়ী হ’ব বুলি সন্মতি দিয়ে।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"আপোনাৰ টেবলেট আৰু ব্যক্তিগত ডেটা অজ্ঞাত এপৰ আক্ৰমণৰ বলি হোৱাৰ সম্ভাৱনা অধিক। এই এপ্‌টো ইনষ্টল কৰি আপুনি ইয়াক ব্যৱহাৰ কৰাৰ ফলত আপোনাৰ টেবলেটত হ’ব পৰা যিকোনো ক্ষতি বা ডেটা ক্ষয়ৰ বাবে আপুনি নিজে দায়ী হ’ব বুলি সন্মতি দিয়ে।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"আপোনাৰ টিভি আৰু ব্যক্তিগত ডেটা অজ্ঞাত এপৰ আক্ৰমণৰ বলি হোৱাৰ সম্ভাৱনা অধিক। আপুনি এই এপ্‌টো ইনষ্টল কৰি এপ্‌টোৰ ব্যৱহাৰৰ ফলত আপোনাৰ টিভিত হ’ব পৰা যিকোনো ক্ষতি বা ডেটা ক্ষয়ৰ বাবে আপুনি নিজে দায়ী হ’ব বুলি সন্মতি দিয়ে।"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"আপডে’ট আনইনষ্টল কৰক"</string>
     <string name="button_settings" msgid="3837571366246132287">"ছেটিং"</string>
     <string name="button_retry" msgid="6736082260813816198">"পুনৰ চেষ্টা কৰক"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"সদায় অনুমতি দিয়ক"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"কেৱল এইবাৰৰ বাবে"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"অনুমতি নিদিব"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>ৰ ক্ল’ন"</string>
 </resources>

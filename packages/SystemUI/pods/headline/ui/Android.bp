@@ -48,14 +48,16 @@ android_library {
     ],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.headline.ui_main",
     defaults: ["sysui_main"],
+    package_name: "com.android.systemui.headline.ui",
     static_libs: [
         // go/keep-sorted start
         "PlatformAnimationLib",
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
+        "SystemUI-res",
         "androidx.annotation_annotation",
         "androidx.compose.animation_animation",
         "androidx.compose.animation_animation-core",
@@ -137,13 +139,15 @@ filegroup {
     defaults: ["sysui_fixtureFiles"],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.headline.ui_testlib",
     defaults: ["sysui_testlib"],
+    package_name: "com.android.systemui.headline.ui",
     static_libs: [
         // go/keep-sorted start
         "PlatformAnimationLib",
         "PlatformComposeSceneTransitionLayout",
+        "SystemUI-res",
         "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation-layout",
         "androidx.compose.runtime_runtime",

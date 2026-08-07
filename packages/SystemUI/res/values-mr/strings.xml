@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"भाषा बदला"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"सध्याची भाषा ठेवा"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"वाय-फाय शेअर करा"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"नेटवर्क जोडा"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"या नेटवर्कवर वायरलेस डीबगिंग करण्यासाठी अनुमती द्यायची का?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"नेटवर्कचे नाव (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nवाय-फाय ॲड्रेस (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"या नेटवर्कवर नेहमी अनुमती द्या"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> साठी स्नूझ करा"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# तास}=2{# तास}other{# तास}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# मिनिट}other{# मिनिटे}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"डीमोशन मेनू उघडण्यासाठी"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"डीमोशन मेनू उघडा"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> कडून मिळालेले वेळेनुसार संवेदनशील नोटिफिकेशन हायलाइट करा"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"बॅटरी सेव्हर"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"बटण <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"सध्याचे मीडिया सेशन लपवू शकत नाही."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"लपवा"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"मीडिया सेटिंग्ज"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g> मध्ये <xliff:g id="ARTIST_NAME">%2$s</xliff:g> चे <xliff:g id="SONG_NAME">%1$s</xliff:g> प्ले होत आहे"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> पैकी <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> रन होत आहे"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"अज्ञात अ‍ॅप"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"कास्ट करणे थांबवा"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ऑडिओ आउटपुटसाठी उपलब्ध डिव्हाइस."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"व्हॉल्यूम"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"आणखी डिव्हाइस पाहण्यासाठी, तुम्हाला <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> साठी परवानग्या द्याव्या लागू शकतात"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"तुम्ही कमाल %1$d अ‍ॅप लाँच शॉर्टकट तयार करू शकता. तुम्ही आणखी %2$d शॉर्टकट तयार करू शकता.\nकॉन्फिगर करण्यासाठी किंवा काढून टाकण्यासाठी सद्य ॲप लाँच शॉर्टकटवर प्रेस करून ठेवा."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"तुम्ही अ‍ॅप लाँच शॉर्टकटची कमाल मर्यादा %1$d गाठली आहे. कृपया सर्वप्रथम सद्य अ‍ॅप लाँच शॉर्टकट हटवा.\nकॉन्फिगर करण्यासाठी किंवा काढून टाकण्यासाठी सद्य अ‍ॅप लाँच शॉर्टकटवर प्रेस करून ठेवा."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ॲप निवडा"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"शॉर्टकट हटवायचा?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"तुम्हाला “%1$s” नक्की हटवायचा आहे का?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"तुम्हाला नक्की हे शॉर्टकट हटवायचे आहे का?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"इंस्टॉल केलेली टिपांची अ‍ॅप्स ही लॉक स्क्रीनवरील तुमच्या सद्य टिपांना अ‍ॅक्सेस करण्याची अनुमती देऊ शकतात"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ओके"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"लॉक स्‍क्रीनवरील टिपा"</string>

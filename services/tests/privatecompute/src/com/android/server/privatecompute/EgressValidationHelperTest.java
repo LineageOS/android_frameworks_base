@@ -63,6 +63,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -146,6 +147,14 @@ public class EgressValidationHelperTest {
         return new BundleHint.Builder().setDataBundle(bundle).build();
     }
 
+    private ContextHint createHintWithPublisher(String key, String value, String publisher) {
+        ContextHint hint = createSampleHint(key, value);
+        return hint.attachPublisherInfo(
+                publisher,
+                Collections.emptySet(),
+                Collections.emptySet());
+    }
+
     private List<ContextHint> createSampleHints(int count) {
         List<ContextHint> hints = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -201,7 +210,7 @@ public class EgressValidationHelperTest {
     public void testValidation_exhausted_auditDisabled_removesFromCache() {
         String sessionId = "exhausted_audit_disabled";
 
-        mInjector.setAuditModeEnabled(false);
+        mInjector.setAuditModeStatus(PccSandboxManager.STATUS_OFF);
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
 
@@ -410,6 +419,32 @@ public class EgressValidationHelperTest {
     }
 
     @Test
+    public void testAuditing_withHints_populatesTrigger() throws Exception {
+        String sessionId = "audit_trigger_session";
+
+        List<ContextHint> hints = new ArrayList<>();
+        hints.add(createHintWithPublisher("k1", "v1", "pkg1"));
+        hints.add(createHintWithPublisher("k2", "v2", "pkg2"));
+        hints.add(createHintWithPublisher("k3", "v3", "pkg1"));
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        ArgumentCaptor<PersistableBundle> bundleCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mMockPccManager).writeToAuditLog(
+                bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
+
+        PersistableBundle bundle = bundleCaptor.getValue();
+        assertThat(bundle.getString(AuditLogBundleKeys.TRIGGER)).isEqualTo("pkg1");
+        assertThat(bundle.containsKey(AuditLogBundleKeys.HINTS)).isTrue();
+    }
+
+    @Test
     public void testAuditing_overLimit_auditsFromDb() throws Exception {
         String sessionId = "audit_db_session";
 
@@ -498,10 +533,10 @@ public class EgressValidationHelperTest {
     }
 
     @Test
-    public void testAuditing_auditModeDisabled_auditsWithoutHints() throws Exception {
-        mInjector.setAuditModeEnabled(false);
+    public void testAuditing_auditModeLimited_auditsWithoutHints() throws Exception {
+        mInjector.setAuditModeStatus(PccSandboxManager.STATUS_LIMITED);
 
-        String sessionId = "audit_disabled_session";
+        String sessionId = "audit_limited_session";
 
         List<ContextHint> hints = createSampleHints(5);
         mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
@@ -527,6 +562,26 @@ public class EgressValidationHelperTest {
                 .isEqualTo(TEST_REQUEST_CONTENT);
 
         assertThat(bundle.containsKey(AuditLogBundleKeys.HINTS)).isFalse();
+    }
+
+    @Test
+    public void testAuditing_auditModeOff_doesNotAudit() throws Exception {
+        mInjector.setAuditModeStatus(PccSandboxManager.STATUS_OFF);
+
+        String sessionId = "audit_off_session";
+
+        List<ContextHint> hints = createSampleHints(5);
+        mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+
+        reset(mMockBackgroundExecutor);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        verify(mMockBackgroundExecutor, never()).execute(any());
+        verify(mMockPccManager, never()).writeToAuditLog(any(), any(), anyInt());
     }
 
     @Test
@@ -701,8 +756,11 @@ public class EgressValidationHelperTest {
             mPccManager = pccManager;
         }
 
-        void setAuditModeEnabled(boolean enabled) {
-            mAuditModeEnabled = enabled;
+        private int mAuditModeStatus = PccSandboxManager.STATUS_ALL;
+
+        void setAuditModeStatus(int status) {
+            mAuditModeStatus = status;
+            mAuditModeEnabled = (status == PccSandboxManager.STATUS_ALL);
         }
 
         @Override
@@ -712,7 +770,7 @@ public class EgressValidationHelperTest {
 
         @Override
         int getAuditModeStatus() {
-            return mAuditModeEnabled ? PccSandboxManager.STATUS_ALL : PccSandboxManager.STATUS_OFF;
+            return mAuditModeStatus;
         }
 
         void closeDatabase() {

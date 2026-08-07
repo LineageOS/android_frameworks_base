@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"ಪ್ರದರ್ಶನದ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅನ್ನು ತೆಗೆದುಕೊಳ್ಳಬಲ್ಲದು."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"ಪೂರ್ವವೀಕ್ಷಣೆ, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"ವಜಾಗೊಳಿಸಿ"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"ಲಾಗಿನ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಚಟುವಟಿಕೆಗಳನ್ನು ಪ್ರಾರಂಭಿಸಿ"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"ಲಾಗಿನ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಚಟುವಟಿಕೆಗಳನ್ನು ಪ್ರಾರಂಭಿಸಲು ಆ್ಯಪ್‌ಗೆ ಅನುಮತಿಸುತ್ತದೆ (ಸಮರ್ಪಿತ ಲಾಗಿನ್ ಮೆನುವನ್ನು ಹೋಸ್ಟ್ ಮಾಡುವ ತಟಸ್ಥ ಸ್ಥಳ; ಇದು ಲಾಕ್ ಸ್ಕ್ರೀನ್ ಅಥವಾ ಬಳಕೆದಾರರ ಸ್ವಿಚರ್‌ನಿಂದ ಭಿನ್ನವಾಗಿರುತ್ತದೆ)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"ಸ್ಥಿತಿ ಪಟ್ಟಿಯನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ ಇಲ್ಲವೇ ಮಾರ್ಪಡಿಸಿ"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"ಸ್ಥಿತಿ ಪಟ್ಟಿಯನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲು ಅಥವಾ ಸೇರಿಸಲು ಮತ್ತು ಸಿಸ್ಟಂ ಐಕಾನ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲು ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಅವಕಾಶ ನೀಡುತ್ತದೆ."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"ಸ್ಥಿತಿ ಪಟ್ಟಿಯಾಗಿರಲು"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ಆ್ಯಪ್‌ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ಇದನ್ನು <xliff:g id="APP_NAME_1">%2$s</xliff:g> ನಲ್ಲಿ ನಿರ್ವಹಿಸಲಾಗುತ್ತಿದೆ."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"ಆ್ಯಪ್ ವಿರಾಮ ನಿಲ್ಲಿಸಿ"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"ಆ್ಯಪ್ ಲಾಕ್"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಅನ್ನು ಸೇರಿಸಿ"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"ನೀವು ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಆಗಿ ಪಿನ್, ಪ್ಯಾಟರ್ನ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಬಹುದು. ನಿಮ್ಮ ಸಾಧನವನ್ನು ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಮತ್ತು ಲಾಕ್ ಮಾಡಲಾದ ಆ್ಯಪ್‌ಗಳನ್ನು ಆ್ಯಕ್ಸೆಸ್ ಮಾಡಲು ನೀವು ಇದನ್ನು ಬಳಸಬಹುದು."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ಮೊದಲು, ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಅನ್ನು ಸೇರಿಸಿ"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಅನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಅನ್ನು ಲಾಕ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"ಆ್ಯಪ್ ಲಾಕ್ ಅನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"ಆ್ಯಪ್ ಲಾಕ್ ಅನ್ನು <xliff:g id="APP_NAME">%1$s</xliff:g> ಗೆ ಸೇರಿಸಲಾಗುತ್ತದೆ"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"ಆ್ಯಪ್ ಲಾಕ್ ಅನ್ನು <xliff:g id="APP_NAME">%1$s</xliff:g> ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ಈ ಆ್ಯಪ್‌ ಅನ್ನು ಆ್ಯಪ್‌ ಲಾಕ್‌ನೊಂದಿಗೆ ರಕ್ಷಿಸಲಾಗಿದೆ"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"ಈ ಆ್ಯಪ್ ಅನ್ನು ಆ್ಯಪ್ ಲಾಕ್ ಮೂಲಕ ರಕ್ಷಿಸಲಾಗಿದೆ"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> ಮತ್ತು <xliff:g id="APP2">%2$s</xliff:g> ಆ್ಯಪ್‌ಗಳನ್ನು ಆ್ಯಪ್ ಲಾಕ್ ಮೂಲಕ ರಕ್ಷಿಸಲಾಗಿದೆ"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> ಮತ್ತು <xliff:g id="APP3">%3$s</xliff:g> ಆ್ಯಪ್‌ಗಳನ್ನು ಆ್ಯಪ್ ಲಾಕ್ ಮೂಲಕ ರಕ್ಷಿಸಲಾಗಿದೆ"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} ಮತ್ತು ಇತರ # ಆ್ಯಪ್ ಅನ್ನು ಆ್ಯಪ್ ಲಾಕ್ ಮೂಲಕ ರಕ್ಷಿಸಲಾಗಿದೆ}one{{app1}, {app2}, {app3} ಮತ್ತು ಇತರ # ಆ್ಯಪ್‌ಗಳನ್ನು ಆ್ಯಪ್ ಲಾಕ್ ಮೂಲಕ ರಕ್ಷಿಸಲಾಗಿದೆ}other{{app1}, {app2}, {app3} ಮತ್ತು ಇತರ # ಆ್ಯಪ್‌ಗಳನ್ನು ಆ್ಯಪ್ ಲಾಕ್ ಮೂಲಕ ರಕ್ಷಿಸಲಾಗಿದೆ}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"ಈ ಡಿಸ್‌ಪ್ಲೇಯಲ್ಲಿ ಆ್ಯಪ್ ಅನ್ನು ಆ್ಯಕ್ಸೆಸ್ ಮಾಡಲು, ಮೊದಲು ನಿಮ್ಮ ಇತರ ಸಾಧನದಲ್ಲಿ ಅದು ನೀವೇ ಎಂದು ದೃಢೀಕರಿಸಿ"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಗೆ ಆ್ಯಪ್ ಲಾಕ್ ಅನ್ನು ಸೇರಿಸಬೇಕೇ?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"ನಿಮ್ಮ ಭದ್ರತೆಗಾಗಿ, ನಿಮ್ಮ ಪಿನ್ ಮೂಲಕ ಈ ಆ್ಯಪ್ ಅನ್ನು ನೀವು ಮಾತ್ರ ಆ್ಯಕ್ಸೆಸ್ ಮಾಡಬಹುದು"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ಆ್ಯಪ್ ಅನ್ನು ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ಈ ಸಾಧನದಲ್ಲಿ <xliff:g id="APP_NAME">%1$s</xliff:g> ಗಾಗಿ ಇಂದಿನ ಸಮಯದ ಮಿತಿಯನ್ನು ನೀವು ತಲುಪಿದ್ದೀರಿ. ಈ ಮಿತಿಯನ್ನು ನಿಮ್ಮ ಪೋಷಕರು ಸೆಟ್ ಮಾಡಿದ್ದಾರೆ ಮತ್ತು ನಾಳೆ ಪುನರಾರಂಭವಾಗುತ್ತದೆ."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ಆ್ಯಪ್ ಮಿತಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="APP_NAME">%2$s</xliff:g> ಗೆ ನಿಮಿಷದ ಮಿತಿ <xliff:g id="TIME_LIMIT">%1$d</xliff:g> ಅನ್ನು ಸೆಟ್ ಮಾಡಲಾಗಿದೆ"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಆ್ಯಪ್‌ ಶೀಘ್ರದಲ್ಲೇ ವಿರಾಮಗೊಳ್ಳಲಿದೆ"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> ನಿಮಿಷ ಉಳಿದಿದೆ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ಇತರರಿಗೆ ಬಿತ್ತರಿಸಿ"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"ಅಡಚಣೆ ಮಾಡಬೇಡಿ ಫೀಚರ್ ಅನ್ನು ಸಿಂಕ್ ಮಾಡಿ"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ಅಡಚಣೆ ಮಾಡಬೇಡಿ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ನಿಮ್ಮ ಸಮೀಪದ ಸಾಧನದಿಂದ ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಲ್ಲಿ ಕಾರ್ಯವನ್ನು ಸ್ವಯಂಚಾಲಿತಗೊಳಿಸುವ ಕುರಿತು ಕೆಲಸ ಮಾಡಲಾಗುತ್ತಿದೆ"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g> ಅನ್ನು ಆಟೋಮೇಟ್ ಮಾಡುತ್ತಿದೆ"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"ಕಾರ್ಯವನ್ನು ನಿಲ್ಲಿಸಿ"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಿಂದ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ಕ್ರಾಸ್-ಸಾಧನ ಸ್ಕ್ರೀನ್ ಆಟೋಮೇಷನ್"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ನಿಮ್ಮ ಸಿಂಕ್ ಮಾಡಲಾದ ಸಾಧನಗಳಿಗೆ ಕಾಪಿ ಮಾಡಲಾಗಿದೆ"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಅನ್ನು <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ಸ್ಟೋರ್ ಸ್ಥಿತಿ ಬದಲಾಗಿದೆ"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್ನು ಮುಂದೆ Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗುವುದಿಲ್ಲ. "<a href="https://support.google.com/android">"ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ನೆನಪಿನಲ್ಲಿಡಿ"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆ್ಯಪ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ಮತ್ತು ನಿರ್ವಹಿಸಲು ಈ ಆ್ಯಪ್ ಅನುಮತಿಯನ್ನು ಹೊಂದಿದೆ."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"ನಂಬಲಾಗದ ಮೂಲಗಳಿಂದ ಆ್ಯಪ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡುವುದರಿಂದ ನಿಮ್ಮ ಸಾಧನ ಮತ್ತು ಡೇಟಾ ಅಪಾಯಕ್ಕೆ ಸಿಲುಕಬಹುದು. ನಿಮ್ಮ ಆದ್ಯತೆಯನ್ನು ನೀವು "<annotation id="settings_link">"ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ"</annotation>" ಅಪ್‌ಡೇಟ್ ಮಾಡಬಹುದು"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"ಮುಚ್ಚಿರಿ"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ಈ ಆ್ಯಪ್ ಈಗ ನೋಂದಾಯಿತ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಆಗಿದೆ"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗಿದೆ ಮತ್ತು ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆ್ಯಪ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಬಹುದು ಮತ್ತು ನಿರ್ವಹಿಸಬಹುದು"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ಯಾವುದೇ ಆ್ಯಪ್‌ನ ವಿಮರ್ಶೆಗಳು, ಡೌನ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಅಪ್‌ಡೇಟ್‌ಗಳನ್ನು ಡೆವಲಪರ್, %1$s ನಿರ್ವಹಿಸುತ್ತಾರೆ."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ಯಾವುದೇ ಆ್ಯಪ್‌ನ ವಿಮರ್ಶೆಗಳು, ಡೌನ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಅಪ್‌ಡೇಟ್‌ಗಳನ್ನು ಡೆವಲಪರ್ ನಿರ್ವಹಿಸುತ್ತಾರೆ."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"ನೋಂದಾಯಿತ ಆ್ಯಪ್ ಸ್ಟೋರ್‌ಗಳ ಕುರಿತು "<a href="https://support.google.com/android">"ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"ಸ್ಟೋರ್ ನಿಯಮಗಳು, ನೀತಿಗಳು ಮತ್ತು ಬೆಂಬಲ"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ಅರ್ಥವಾಯಿತು"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ಭದ್ರತೆ ಮತ್ತು ಗೌಪ್ಯತೆ"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಡೇಟಾ"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್‌ ಅಸಿಸ್ಟೆನ್ಸ್‌ ಆನ್ ಆಗಿದೆ, ನಿಮಗೆ ಸಲಹೆಗಳನ್ನು ನೀಡಲು ನಿಮ್ಮ ಆ್ಯಪ್‌ಗಳ ಡೇಟಾವನ್ನು <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ಜೊತೆಗೆ ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ಮತ್ತೊಮ್ಮೆ ತೋರಿಸಬೇಡಿ"</string>
 </resources>

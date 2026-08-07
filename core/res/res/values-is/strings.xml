@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Getur tekið skjámynd af skjánum."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Forskoðun, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"hunsa"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"ræsa virkni á innskráningarskjánum"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Leyfir forritinu að ræsa virkni á innskráningarskjánum (hlutlaust rými sem hýsir sérstaka innskráningarvalmynd; þetta er ekki sami hlutur og lásskjárinn eða notendaskiptirinn)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"slökkva á eða breyta stöðustiku"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Leyfir forriti að slökkva á stöðustikunni eða bæta við og fjarlægja kerfistákn."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"vera stöðustikan"</string>
@@ -2190,17 +2188,24 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> er ekki í boði eins og er. Þessu er stjórnað með <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Nánari upplýsingar"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Halda áfram að nota"</string>
+    <!-- no translation found for app_lock_feature_label (5968670905558721666) -->
+    <skip />
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Bæta skjálás við"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Skjálásinn getur verið PIN-númer, mynstur eða aðgangsorð. Þú notar þetta til að taka tækið úr lás og fá aðgang að forritum sem eru í lás."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Byrjaðu á því að bæta skjálás við"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> er læst"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Ekki er hægt að læsa <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Forritslás fjarlægður"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Forritslás verður settur á <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Forritslás verður tekinn af <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Þetta forrit er varið með forritslás"</string>
+    <!-- no translation found for locked_app_biometric_prompt_desc_one_app (8866403918321403469) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_two_apps (7882184246013717905) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_three_apps (3590677738674355237) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_four_or_more_apps (4843581760325558789) -->
+    <skip />
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Til að fá aðgang að forritinu á þessum skjá skaltu fyrst staðfesta að þetta sért þú í hinu tækinu"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Bæta forritalæsingu við <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Af öryggisástæðum getur aðeins þú opnað þetta forrit með PIN-númerinu þínu"</string>
@@ -2761,7 +2766,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Hlé gert á forriti"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Þú hefur náð tímamörkum fyrir <xliff:g id="APP_NAME">%1$s</xliff:g> í dag í þessu tæki. Foreldri þitt stillti þessi mörk og þau núllstillast á morgun."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Skoða forritsmörk"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="TIME_LIMIT">%1$d</xliff:g> mín. hámark var stillt fyrir <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Hlé verður gert á <xliff:g id="APP_NAME">%1$s</xliff:g> fljótlega"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> mín. eftir"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Varpa í önnur tæki"</string>
@@ -2777,51 +2783,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Samstilla „Ónáðið ekki“"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ónáðið ekki"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Samstillt úr nálægu tæki"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Vinnur að því að gera verkefnið sjálfvirkt í <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> er að gera <xliff:g id="APP_LIST">%2$s</xliff:g> sjálfvirkt"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Stöðva verkefni"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Aftengt frá <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Sjálfvirkni á skjá á milli tækja"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Afritað í samstilltu tækin þín"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Límt úr <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> límt úr <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Staða verslunar breyttist"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Þessi forritaverslun er ekki lengur skráð hjá Android. "<a href="https://support.google.com/android">"Nánar"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Hafðu í huga"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Þetta forrit hefur heimild til að setja upp og stjórna forritum í tækinu þínu."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Uppsetning forrita frá óáreiðanlegum aðilum kann að setja tækið þitt og gögn í hættu. Þú getur breytt valinu í "<annotation id="settings_link">"stillingum"</annotation></string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Loka"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Þessi forritaverslun er nú skráð"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Þessi forritaverslun er skráð hjá Android og getur sett upp og stjórnað forritum í tækinu þínu"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Þróunaraðilinn „%1$s“ stjórnar öllum umsögnum, niðurhali og uppfærslum forritsins."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Þróunaraðilinn stjórnar öllum umsögnum, niðurhali og uppfærslum forritsins"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Nánar"</a>" um skráð forritaverslun"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Skilmálar, reglur og þjónusta verslunar"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ég skil"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Öryggi og persónuvernd"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Gögn úr forvirkri aðstoð"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Kveikt er á forvirkri aðstoð, gögnum úr forritunum þínum er deilt með <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> til að fá tillögur"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ekki sýna aftur"</string>
 </resources>

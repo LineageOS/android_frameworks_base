@@ -37,6 +37,7 @@ import android.security.attestationverification.VerificationToken;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
 import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenVerificationResult;
 import android.security.trusttoken.TrustTokenWithChallenge;
 import android.testing.TestableContext;
 
@@ -128,7 +129,10 @@ public class AttestationVerifierTest {
     @Test
     public void testVerifyAttestation_trustTokenSuccess() throws Exception {
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
-                .thenReturn(TrustTokenManager.VERIFICATION_SUCCESS);
+                .thenReturn(
+                        new TrustTokenVerificationResult.Builder()
+                                .setResultCode(TrustTokenVerificationResult.SUCCESS)
+                                .build());
 
         Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
         boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
@@ -139,7 +143,10 @@ public class AttestationVerifierTest {
     @Test
     public void testVerifyAttestation_trustTokenFailure() throws Exception {
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
-                .thenReturn(TrustTokenManager.VERIFICATION_FAILURE_UNKNOWN);
+                .thenReturn(
+                        new TrustTokenVerificationResult.Builder()
+                                .setResultCode(TrustTokenVerificationResult.FAILURE_UNKNOWN)
+                                .build());
 
         Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
         boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);

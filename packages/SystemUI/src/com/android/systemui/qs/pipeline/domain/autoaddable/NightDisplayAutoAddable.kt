@@ -19,7 +19,7 @@ package com.android.systemui.qs.pipeline.domain.autoaddable
 import android.content.Context
 import android.hardware.display.ColorDisplayManager
 import android.hardware.display.NightDisplayListener
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import com.android.systemui.accessibility.data.repository.NightDisplayRepository
 import com.android.systemui.dagger.NightDisplayListenerModule
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.pipeline.domain.model.AutoAddSignal
@@ -28,6 +28,7 @@ import com.android.systemui.qs.pipeline.domain.model.AutoAddable
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.NightDisplayTile
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -43,10 +44,13 @@ class NightDisplayAutoAddable
 @Inject
 constructor(
     private val nightDisplayListenerBuilder: NightDisplayListenerModule.Builder,
+    nightDisplayRepository: NightDisplayRepository,
     @ShadeDisplayAware context: Context,
 ) : AutoAddable {
 
-    private val enabled = ColorDisplayManager.isNightDisplayAvailable(context)
+    private val enabled =
+        ColorDisplayManager.isNightDisplayAvailable(context) &&
+            !nightDisplayRepository.isNightLightButtonNextToSlider
     private val spec = TileSpec.create(NightDisplayTile.TILE_SPEC)
 
     override fun autoAddSignal(userId: Int): Flow<AutoAddSignal> {

@@ -104,6 +104,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -1336,6 +1337,9 @@ public class MediaSessionService extends SystemService implements Monitor {
         private int mOnMediaKeyListenerUid;
         private IBinder.DeathRecipient mOnMediaKeyListenerDeathRecipient;
 
+        private final SessionManagerImpl.MediaKeyResultReceiverQueue mMediaKeyResultReceiverQueue =
+                new SessionManagerImpl.MediaKeyResultReceiverQueue();
+
         FullUserRecord(int fullUserId) {
             mFullUserId = fullUserId;
             mContentResolver = mContext.createContextAsUser(UserHandle.of(mFullUserId), 0)
@@ -2001,19 +2005,62 @@ public class MediaSessionService extends SystemService implements Monitor {
                                 + "to the global priority session.");
                         return;
                     }
+                    // TODO(b/535927965): Simplify this if/if/else logic when
+                    // enable_media_key_listener_fifo_queue flag is cleaned up.
                     if (!isGlobalPriorityActive) {
-                        if (mCurrentFullUserRecord.mOnMediaKeyListener != null) {
+                        FullUserRecord user = mCurrentFullUserRecord;
+                        if (user.mOnMediaKeyListener != null) {
                             if (DEBUG_KEY_EVENT) {
                                 Log.d(TAG, "Send " + keyEvent + " to the media key listener");
                             }
+                            Runnable drainQueueRunnable =
+                                    Flags.enableMediaKeyListenerFifoQueue()
+                                            ? user.mMediaKeyResultReceiverQueue::drain
+                                            : null;
+                            MediaKeyListenerResultReceiver receiver =
+                                    new MediaKeyListenerResultReceiver(
+                                            packageName,
+                                            pid,
+                                            uid,
+                                            asSystemService,
+                                            keyEvent,
+                                            needWakeLock,
+                                            drainQueueRunnable);
+                            if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                mHandler.post(
+                                        () -> user.mMediaKeyResultReceiverQueue.enqueue(receiver));
+                            }
                             try {
-                                mCurrentFullUserRecord.mOnMediaKeyListener.onMediaKey(keyEvent,
-                                        new MediaKeyListenerResultReceiver(packageName, pid, uid,
-                                                asSystemService, keyEvent, needWakeLock));
+                                user.mOnMediaKeyListener.onMediaKey(keyEvent, receiver);
                                 return;
                             } catch (RemoteException e) {
-                                Log.w(TAG, "Failed to send " + keyEvent
-                                        + " to the media key listener");
+                                Log.w(
+                                        TAG,
+                                        "Failed to send " + keyEvent + " to the media key listener",
+                                        e);
+                                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                    receiver.send(
+                                            MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                            /* resultData= */ null);
+                                    return;
+                                }
+                            } catch (RuntimeException e) {
+                                // TODO(b/535927965): Combine into catch (Exception e) when
+                                // enable_media_key_listener_fifo_queue flag is cleaned up.
+                                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                    Log.w(
+                                            TAG,
+                                            "Failed to send "
+                                                    + keyEvent
+                                                    + " to the media key listener",
+                                            e);
+                                    receiver.send(
+                                            MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                            /* resultData= */ null);
+                                    return;
+                                } else {
+                                    throw e;
+                                }
                             }
                         }
                     }
@@ -2312,6 +2359,9 @@ public class MediaSessionService extends SystemService implements Monitor {
                     user.mOnMediaKeyListener = listener;
                     user.mOnMediaKeyListenerUid = uid;
                     user.mOnMediaKeyListenerDeathRecipient = null;
+                    if (Flags.enableMediaKeyListenerFifoQueue()) {
+                        mHandler.post(user.mMediaKeyResultReceiverQueue::flush);
+                    }
 
                     Log.d(TAG, "The media key listener " + user.mOnMediaKeyListener
                             + " is set by " + getCallingPackageName(uid));
@@ -2323,6 +2373,9 @@ public class MediaSessionService extends SystemService implements Monitor {
                                 synchronized (mLock) {
                                     user.mOnMediaKeyListener = null;
                                     user.mOnMediaKeyListenerDeathRecipient = null;
+                                }
+                                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                    mHandler.post(user.mMediaKeyResultReceiverQueue::flush);
                                 }
                             }
                         };
@@ -2506,9 +2559,11 @@ public class MediaSessionService extends SystemService implements Monitor {
                                     direction = AudioManager.ADJUST_TOGGLE_MUTE;
                                     break;
                             }
+                            boolean useSuggested =
+                                    Flags.useSuggestForControllerActivityHwVolAdjust();
                             record.adjustVolume(packageName, opPackageName, pid, uid,
                                     true /* asSystemService */, direction,
-                                    AudioManager.FLAG_SHOW_UI, false /* useSuggested */);
+                                    AudioManager.FLAG_SHOW_UI, useSuggested);
                             break;
                         }
 
@@ -2516,8 +2571,10 @@ public class MediaSessionService extends SystemService implements Monitor {
                             final int flags =
                                     AudioManager.FLAG_PLAY_SOUND | AudioManager.FLAG_VIBRATE
                                             | AudioManager.FLAG_FROM_KEY;
+                            boolean useSuggested =
+                                    Flags.useSuggestForControllerActivityHwVolAdjust();
                             record.adjustVolume(packageName, opPackageName, pid, uid,
-                                    true /* asSystemService */, 0, flags, false /* useSuggested */);
+                                    true /* asSystemService */, 0, flags, useSuggested);
                         }
                     }
                 }
@@ -3016,11 +3073,19 @@ public class MediaSessionService extends SystemService implements Monitor {
             private final boolean mAsSystemService;
             private final KeyEvent mKeyEvent;
             private final boolean mNeedWakeLock;
+            private final Runnable mDrainQueueRunnable;
             private final Runnable mTimeoutExpiredRunnable;
-            private boolean mHandled;
+            private boolean mIsComplete;
+            private boolean mIsHandledResult;
 
-            private MediaKeyListenerResultReceiver(String packageName, int pid, int uid,
-                    boolean asSystemService, KeyEvent keyEvent, boolean needWakeLock) {
+            private MediaKeyListenerResultReceiver(
+                    String packageName,
+                    int pid,
+                    int uid,
+                    boolean asSystemService,
+                    KeyEvent keyEvent,
+                    boolean needWakeLock,
+                    Runnable drainQueueRunnable) {
                 super(mHandler);
                 mPackageName = packageName;
                 mPid = pid;
@@ -3028,29 +3093,39 @@ public class MediaSessionService extends SystemService implements Monitor {
                 mAsSystemService = asSystemService;
                 mKeyEvent = keyEvent;
                 mNeedWakeLock = needWakeLock;
+                mDrainQueueRunnable = drainQueueRunnable;
                 mTimeoutExpiredRunnable =
                         () -> {
                             Log.d(TAG, "The media key listener timed out for " + mKeyEvent);
-                            dispatchMediaKeyEvent();
+                            onReceiveResult(
+                                    MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                    /* resultData= */ null);
                         };
                 mHandler.postDelayed(mTimeoutExpiredRunnable, MEDIA_KEY_LISTENER_TIMEOUT);
             }
 
             @Override
             protected void onReceiveResult(int resultCode, Bundle resultData) {
-                mHandler.removeCallbacks(mTimeoutExpiredRunnable);
-                if (resultCode == MediaSessionManager.RESULT_MEDIA_KEY_HANDLED) {
-                    mHandled = true;
+                if (mIsComplete) {
                     return;
                 }
-                dispatchMediaKeyEvent();
+                mIsComplete = true;
+                mIsHandledResult = (resultCode == MediaSessionManager.RESULT_MEDIA_KEY_HANDLED);
+                mHandler.removeCallbacks(mTimeoutExpiredRunnable);
+
+                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                    mDrainQueueRunnable.run();
+                } else {
+                    if (!mIsHandledResult) {
+                        dispatchMediaKeyEvent();
+                    }
+                }
             }
 
             private void dispatchMediaKeyEvent() {
-                if (mHandled) {
+                if (mIsHandledResult) {
                     return;
                 }
-                mHandled = true;
                 synchronized (mLock) {
                     if (isGlobalPriorityActiveLocked()) {
                         dispatchMediaKeyEventLocked(mPackageName, mPid, mUid, mAsSystemService,
@@ -3058,6 +3133,36 @@ public class MediaSessionService extends SystemService implements Monitor {
                     } else {
                         mMediaKeyEventHandler.handleMediaKeyEventLocked(mPackageName, mPid, mUid,
                                 mAsSystemService, mKeyEvent, mNeedWakeLock);
+                    }
+                }
+            }
+        }
+
+        private static final class MediaKeyResultReceiverQueue {
+            private final ArrayDeque<MediaKeyListenerResultReceiver> mQueue = new ArrayDeque<>();
+
+            private void enqueue(MediaKeyListenerResultReceiver receiver) {
+                mQueue.add(receiver);
+            }
+
+            private void drain() {
+                for (MediaKeyListenerResultReceiver head = mQueue.peek();
+                        head != null && head.mIsComplete;
+                        head = mQueue.peek()) {
+                    mQueue.poll();
+                    head.dispatchMediaKeyEvent();
+                }
+            }
+
+            private void flush() {
+                while (!mQueue.isEmpty()) {
+                    MediaKeyListenerResultReceiver head = mQueue.peek();
+                    if (head.mIsComplete) {
+                        drain();
+                    } else {
+                        head.onReceiveResult(
+                                MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                /* resultData= */ null);
                     }
                 }
             }

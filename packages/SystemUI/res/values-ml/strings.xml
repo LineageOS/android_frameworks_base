@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"ഭാഷ മാറ്റുക"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"നിലവിലെ ഭാഷ നിലനിർത്തുക"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"വൈഫൈ പങ്കിടുക"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"നെറ്റ്‌വർക്ക് ചേർക്കൂ"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"ഈ നെറ്റ്‌വർക്കിൽ വയർലെസ് ഡീബഗ്ഗിംഗ് അനുവദിക്കണോ?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"നെറ്റ്‌വർക്കിന്റെ പേര് (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nവൈഫൈ വിലാസം (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"ഈ നെറ്റ്‌വർക്കിൽ എപ്പോഴും അനുവദിക്കുക"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> സമയത്തേക്ക് സ്‌നൂസ് ‌ചെയ്‌തു"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# മണിക്കൂർ}=2{# മണിക്കൂർ}other{# മണിക്കൂർ}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# മിനിറ്റ്}other{# മിനിറ്റ്}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ഡിമോഷൻ മെനു തുറക്കാൻ"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"ഡിമോഷൻ മെനു തുറക്കുക"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്നതിൽ നിന്നുള്ള സമയ പരിധിയുള്ള അറിയിപ്പുകൾ ഹൈലൈറ്റ് ചെയ്യുക"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ബാറ്ററി സേവർ"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"ബട്ടൺ <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"നിലവിലെ മീഡിയ സെഷൻ മറയ്ക്കാനാകില്ല."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"മറയ്‌ക്കുക"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"മീഡിയാ ക്രമീകരണം"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> എന്ന ആർട്ടിസ്റ്റിന്റെ <xliff:g id="SONG_NAME">%1$s</xliff:g> എന്ന ഗാനം <xliff:g id="APP_LABEL">%3$s</xliff:g> ആപ്പിൽ പ്ലേ ചെയ്യുന്നു"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>-ൽ <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> റൺ ചെയ്യുന്നു"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"അജ്ഞാതമായ ആപ്പ്"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"കാസ്റ്റ് ചെയ്യുന്നത് നിർത്തുക"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ഓഡിയോ ഔട്ട്‌പുട്ടിന് ലഭ്യമായ ഉപകരണങ്ങൾ."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"വോളിയം"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"കൂടുതൽ ഉപകരണങ്ങൾ കാണാൻ, <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> എന്നതിനുള്ള അനുമതികൾ നിങ്ങൾ അനുവദിക്കേണ്ടി വന്നേക്കാം"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"നിങ്ങൾക്ക് %1$d ആപ്പ് ലോഞ്ച് കുറുക്കുവഴികൾ വരെ സൃഷ്ടിക്കാം. നിങ്ങൾക്ക് %2$d കുറുക്കുവഴി(കൾ) കൂടി സൃഷ്ടിക്കാം.\nകോൺഫിഗർ ചെയ്യാനോ നീക്കം ചെയ്യാനോ നിലവിലുള്ള ആപ്പ് ലോഞ്ച് കുറുക്കുവഴിയിൽ ദീർഘനേരം അമർത്തുക."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ആപ്പ് ലോഞ്ച് കുറുക്കുവഴികളുടെ പരമാവധി പരിധിയായ %1$d-ൽ നിങ്ങൾ എത്തി. ആദ്യം നിലവിലുള്ള ഒരു ആപ്പ് ലോഞ്ച് കുറുക്കുവഴി ഇല്ലാതാക്കുക.\nകോൺഫിഗർ ചെയ്യാനോ നീക്കം ചെയ്യാനോ നിലവിലുള്ള ഒരു ആപ്പ് ലോഞ്ച് കുറുക്കുവഴിയിൽ ദീർഘനേരം അമർത്തുക."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ആപ്പ് തിരഞ്ഞെടുക്കുക"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"കുറുക്കുവഴി ഇല്ലാതാക്കണോ?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"“%1$s” ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ഈ കുറുക്കുവഴി ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ഇൻസ്റ്റാൾ ചെയ്ത കുറിപ്പ് ആപ്പുകൾ, ലോക്ക് സ്ക്രീനിലെ നിങ്ങളുടെ നിലവിലുള്ള കുറിപ്പുകളിലേക്ക് ആക്സസ് അനുവദിച്ചേക്കാം"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ശരി"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"ലോക്ക് സ്ക്രീനിലെ കുറിപ്പുകൾ"</string>

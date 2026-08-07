@@ -30,15 +30,21 @@ android_test {
 
     srcs: [
         "src/**/*.java",
+        "src/**/*.kt",
     ],
 
     static_libs: [
+        "CtsMockInputMethodLib",
         "SimpleImeImsLib",
         "SimpleImeTestingLib",
         "androidx.test.core",
+        "androidx.test.ext.junit",
         "androidx.test.runner",
+        "androidx.test.uiautomator_uiautomator",
         "cts-input-lib",
+        "cts-inputmethod-util",
         "cts-wm-util",
+        "desktop-test-lib",
         "frameworks-base-testutils",
         "truth",
         "ui-trace-collector",
@@ -51,6 +57,7 @@ android_test {
     ],
 
     data: [
+        ":CtsMockInputMethod",
         ":SimpleTestIme",
     ],
 

@@ -27,7 +27,6 @@ import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
 import com.android.internal.annotations.VisibleForTesting
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
@@ -162,7 +161,7 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
                 initialScene = initialScene,
                 prevScene = prevScene,
             )
-        if (HeadlineHunAnimation.isEnabled && newScene != state.currentScene) {
+        if (newScene != state.currentScene) {
             val isCurrentSceneStillValid =
                 newChips.any { it.key.toSceneKey() == state.currentScene } ||
                     newBriefs.any { it.key.toSceneKey() == state.currentScene } ||
@@ -286,7 +285,7 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
             val initialKey = initialScene?.toHeadlineItemKey()
             val hasHunStateChanged = prevHasVisibleHun != newHasVisibleHun
             val isInitialValid =
-                (!HeadlineHunAnimation.isEnabled || !hasHunStateChanged) &&
+                !hasHunStateChanged &&
                     (initialScene == GoneScene ||
                         (initialKey != null &&
                             (briefs.any { it.key == initialKey } ||
@@ -295,9 +294,9 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
             val scene =
                 if (isInitialValid) {
                     initialScene
-                } else if (HeadlineHunAnimation.isEnabled && newHasVisibleHun) {
+                } else if (newHasVisibleHun) {
                     GoneScene
-                } else if (HeadlineHunAnimation.isEnabled && hasHunStateChanged) {
+                } else if (hasHunStateChanged) {
                     // Since this is the result of a HUN disappearing, prioritize the previous scene
                     // (which should match the now closed HUN) instead of defaulting to the first
                     // item.
@@ -312,7 +311,7 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
                         ?: GoneScene
                 }
             val transition =
-                if (HeadlineHunAnimation.isEnabled && hasHunStateChanged) {
+                if (hasHunStateChanged) {
                     HunTransition
                 } else {
                     DefaultTransition

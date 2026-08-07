@@ -946,7 +946,8 @@ public abstract class WMShellModule {
             DesktopHomeScreenPeekTransitionHandler desktopHomeScreenPeekTransitionHandler,
             DesktopScrimController desktopScrimController,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
-            Optional<PinnedLayerController> pinnedLayerController) {
+            Optional<PinnedLayerController> pinnedLayerController,
+            IActivityTaskManager activityTaskManager) {
         return new DesktopTasksController(
                 context,
                 desktopAnimationConfiguration,
@@ -1017,7 +1018,8 @@ public abstract class WMShellModule {
                 desktopScrimController,
                 multiDisplayDragMoveIndicatorController,
                 pinnedLayerController,
-                taskExemptionChangeHandler);
+                taskExemptionChangeHandler,
+                activityTaskManager);
     }
 
     @WMSingleton
@@ -1776,24 +1778,28 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static Optional<DesktopTasksTransitionObserver> provideDesktopTasksTransitionObserver(
+            Context context,
             Optional<DesktopUserRepositories> desktopUserRepositories,
             Transitions transitions,
             ShellTaskOrganizer shellTaskOrganizer,
             Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             DisplayController displayController,
-            Optional<PinnedLayerController> pinnedLayerController) {
+            Optional<PinnedLayerController> pinnedLayerController,
+            IActivityTaskManager activityTaskManager) {
         return desktopUserRepositories.flatMap(
                 repository ->
                         Optional.of(
                                 new DesktopTasksTransitionObserver(
+                                        context,
                                         repository,
                                         transitions,
                                         shellTaskOrganizer,
                                         desktopMixedTransitionHandler.get(),
                                         desktopWallpaperActivityTokenProvider,
                                         displayController,
-                                        pinnedLayerController.orElse(null))));
+                                        pinnedLayerController.orElse(null),
+                                        activityTaskManager)));
     }
     @WMSingleton
     @Provides

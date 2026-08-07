@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Spremeni jezik"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"Obdrži trenutni jezik"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Deli Wi‑Fi"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"Dodaj omrežje"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"Ali dovolite brezžično odpravljanje napak v tem omrežju?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"Ime omrežja (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nNaslov omrežja Wi‑Fi (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"Vedno dovoli v tem omrežju"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Preloženo za <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ura}=2{# uri}one{# ura}two{# uri}few{# ure}other{# ur}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minuta}one{# minuta}two{# minuti}few{# minute}other{# minut}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"za odpiranje menija nižje ravni"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"odpiranje menija za znižanje uvrstitve"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Označevanje časovno občutljivih obvestil iz aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Varčevanje z energijo baterije"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Gumb <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"Trenutne seje predstavnosti ni mogoče skriti."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Skrij"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"Nastavitve predstavnosti"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"Skladba <xliff:g id="SONG_NAME">%1$s</xliff:g> izvajalca <xliff:g id="ARTIST_NAME">%2$s</xliff:g> se predvaja iz aplikacije <xliff:g id="APP_LABEL">%3$s</xliff:g>."</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> od <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> se izvaja"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Neznana aplikacija"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Ustavi predvajanje"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Razpoložljive naprave za zvočni izhod"</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"Glasnost"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g> %%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"Če si želite ogledati več naprav, boste morda morali omogočiti dovoljenja za aplikacijo <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Ustvarite lahko do toliko bližnjic za zagon aplikacij: %1$d. Ustvarite lahko še toliko bližnjic: %2$d.\nČe želite konfigurirati ali odstraniti obstoječo bližnjico za zagon aplikacije, jo pridržite."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Dosegli ste največje dovoljeno število bližnjic za zagon aplikacij (%1$d). Najprej izbrišite obstoječo bližnjico za zagon aplikacije.\nČe želite konfigurirati ali odstraniti obstoječo bližnjico za zagon aplikacije, jo pridržite."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Izberi aplikacijo"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"Želite izbrisati bližnjico?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"Ali ste prepričani, da želite izbrisati aplikacijo »%1$s«?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"Ali ste prepričani, da želite izbrisati to bližnjico?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Nameščene aplikacije za zapiske morda omogočajo dostop do obstoječih zapiskov na zaklenjenem zaslonu"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"V redu"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Zapiski na zaklenjenem zaslonu"</string>

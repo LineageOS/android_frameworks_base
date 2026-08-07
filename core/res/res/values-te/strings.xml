@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"డిస్‌ప్లే యొక్క స్క్రీన్‌షాట్ తీసుకోవచ్చు."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"ప్రివ్యూ, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"విస్మరించండి"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"లాగిన్ స్క్రీన్‌లో యాక్టివిటీలను లాంచ్ చేయండి"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"లాగిన్ స్క్రీన్‌పై యాక్టివిటీలను ప్రారంభించడానికి యాప్‌ను అనుమతిస్తుంది (ప్రత్యేక లాగిన్ మెనూను హోస్ట్ చేసే న్యూట్రల్ స్పేస్; ఇది లాక్ స్క్రీన్ లేదా యూజర్ స్విచ్చర్ నుండి భిన్నంగా ఉంటుంది)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"స్టేటస్‌ బార్‌ను డిజేబుల్ చేయడం లేదా మార్చడం"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"స్టేటస్‌ బార్‌ను డిజేబుల్ చేయడానికి లేదా సిస్టమ్ చిహ్నాలను జోడించడానికి మరియు తీసివేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"స్టేటస్‌ పట్టీగా ఉండటం"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ప్రస్తుతం అందుబాటులో లేదు. ఇది <xliff:g id="APP_NAME_1">%2$s</xliff:g> ద్వారా నిర్వహించబడుతుంది."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"మరింత తెలుసుకోండి"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"యాప్‌పై వున్న పాజ్‌ను తొలగించండి"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"యాప్ లాక్"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"స్క్రీన్ లాక్‌ను జోడించండి"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"మీ స్క్రీన్ లాక్ PIN, ఆకృతి లేదా పాస్‌వర్డ్ కావచ్చు. మీ డివైజ్‌ను అన్‌లాక్ చేయడానికి, లాక్ చేసిన యాప్‌లను యాక్సెస్ చేయడానికి మీరు దీన్ని ఉపయోగిస్తారు."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ముందుగా, స్క్రీన్ లాక్‌ను జోడించండి"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> లాక్ చేయబడింది"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌ను లాక్ చేయడం సాధ్యపడదు"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"యాప్ లాక్‌ను తీసివేశారు"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు యాప్ లాక్ జోడించబడుతుంది"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> నుండి యాప్ లాక్ తీసివేయబడుతుంది"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ఈ యాప్, యాప్ లాక్‌తో సురక్షితం చేయబడింది"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"యాప్ లాక్ ద్వారా ఈ యాప్ భద్రంగా ఉంది"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"యాప్ లాక్‌ ద్వారా <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> భద్రంగా ఉన్నాయి"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"యాప్ లాక్ ద్వారా <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g>, అలాగే <xliff:g id="APP3">%3$s</xliff:g> భద్రంగా ఉన్నాయి"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{యాప్ లాక్ ద్వారా {app1}, {app2}, {app3}, అలాగే మరో # యాప్ భద్రంగా ఉన్నాయి}other{యాప్ లాక్ ద్వారా {app1}, {app2}, {app3}, అలాగే మరో # యాప్‌లు భద్రంగా ఉన్నాయి}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"ఈ డిస్‌ప్లేలో యాప్‌ను యాక్సెస్ చేయడానికి, ముందుగా మీ ఇతర డివైజ్‌లో అది మీరేనని వెరిఫై చేయండి"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు యాప్ లాక్‌ను జోడించాలా?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"మీ సెక్యూరిటీ కోసం, మీ PINతో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"యాప్ పాజ్ చేయబడింది"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ఈ డివైజ్‌లో <xliff:g id="APP_NAME">%1$s</xliff:g> కోసం ఈరోజు కేటాయించిన సమయ పరిమితి ముగిసింది. ఈ పరిమితిని మీ తల్లి/తండ్రి సెట్ చేశారు, రేపు మళ్లీ ప్రారంభమవుతుంది."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"యాప్‌లపై పరిమితులను చూడండి"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="APP_NAME">%2$s</xliff:g> కోసం <xliff:g id="TIME_LIMIT">%1$d</xliff:g> నిమిషాల పరిమితిని సెట్ చేశారు"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> త్వరలో పాజ్ అవుతుంది"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> నిమిషాల సమయం మిగిలి ఉంది"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ఇతరులకు ప్రసారం చేయండి"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'డిస్టర్బ్ చేయవద్దు\' సింక్"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"డిస్టర్బ్ చేయవద్దు"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"మీకు సమీపంలోని డివైజ్ నుండి సింక్ అయింది"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>‌లో టాస్క్‌ను ఆటోమేట్ చేసే పని జరుగుతోంది"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g>‌ను ఆటోమేట్ చేస్తోంది"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"టాస్క్‌ను ఆపివేయండి"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి డిస్‌కనెక్ట్ అయ్యింది"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"క్రాస్-డివైజ్ స్క్రీన్ ఆటోమేషన్"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"సింక్ అయిన మీ డివైజ్‌లకు కాపీ చేయబడింది"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి పేస్ట్ చేయబడింది"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> నుండి <xliff:g id="APP_NAME">%1$s</xliff:g> పేస్ట్ చేయబడింది"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"స్టోర్ స్టేటస్ మారింది"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ఈ యాప్ స్టోర్ ఇకపై Androidతో రిజిస్టర్ అయి ఉండదు. "<a href="https://support.google.com/android">"మరింత తెలుసుకోండి"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"గుర్తుంచుకోండి"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయడానికి, మేనేజ్ చేయడానికి ఈ యాప్‌నకు అనుమతి ఉంది."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"నమ్మదగని సోర్స్‌ల నుండి యాప్‌లను ఇన్‌స్టాల్ చేయడం వల్ల మీ డివైజ్, డేటా ప్రమాదంలో పడే అవకాశం ఉంది. మీరు "<annotation id="settings_link">"సెట్టింగ్‌ల"</annotation>"లో మీ ప్రాధాన్యతను అప్‌డేట్ చేయవచ్చు"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"మూసివేయండి"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ఈ యాప్ ఇప్పుడు రిజిస్టర్ అయిన యాప్ స్టోర్"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ఈ యాప్ స్టోర్ Androidతో రిజిస్టర్ అయింది, మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయగలదు, మేనేజ్ చేయగలదు"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను డెవలపర్, %1$s మేనేజ్ చేస్తారు."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను డెవలపర్ మేనేజ్ చేస్తారు."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"రిజిస్టర్ చేసిన యాప్ స్టోర్‌ల గురించి "<a href="https://support.google.com/android">"మరింత తెలుసుకోండి"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"స్టోర్ నియమాలు, పాలసీలు &amp; సపోర్ట్‌ను చూడండి"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"అర్థమైంది"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"సెక్యూరిటీ &amp; గోప్యత"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ముందస్తు సహాయం డేటా"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ముందస్తు సహాయం ఆన్‌లో ఉంది. సూచనల కోసం మీ యాప్‌ల డేటా <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>‌తో షేర్ అవుతోంది"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"మళ్లీ చూపవద్దు"</string>
 </resources>

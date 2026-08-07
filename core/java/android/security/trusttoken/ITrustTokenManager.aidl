@@ -19,6 +19,7 @@ package android.security.trusttoken;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenIdentitySet;
 import android.security.trusttoken.TrustTokenWithChallenge;
+import android.security.trusttoken.TrustTokenVerificationResult;
 
 /**
  * Interface for the TrustTokenManagerService.
@@ -30,9 +31,9 @@ interface ITrustTokenManager {
     TrustTokenWithChallenge acquireVerifiedDeviceToken(in byte[] challenge);
     TrustTokenIdentitySet acquirePreparedIdentitySet(in byte[] challenge);
     @EnforcePermission("ACQUIRE_VERIFIED_DEVICE_TOKEN")
-    int verifyTrustTokenAndChallenge(in TrustToken token, in byte[] remoteResponse,
+    TrustTokenVerificationResult verifyTrustTokenAndChallenge(in TrustToken token, in byte[] remoteResponse,
             in byte[] expectedChallenge);
-    int[] verifyIdentityTokens(in TrustToken verifiedDeviceToken, in TrustToken[] identityTokens);
+    TrustTokenVerificationResult[] verifyIdentityTokens(in TrustToken verifiedDeviceToken, in TrustToken[] identityTokens);
     void updatePreparedIdentities(in List<String> identities);
     boolean canVerifyTokens();
 }

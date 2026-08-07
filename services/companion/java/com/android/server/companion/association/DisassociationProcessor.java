@@ -17,13 +17,12 @@
 package com.android.server.companion.association;
 
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
-import static android.companion.AssociationRequest.DEVICE_PROFILE_AUTOMOTIVE_PROJECTION;
-
 import static com.android.internal.util.CollectionUtils.any;
 import static com.android.internal.util.CollectionUtils.filter;
 import static com.android.server.companion.utils.PermissionsUtils.PERM_SET_TO_PERMS;
 import static com.android.server.companion.utils.RolesUtils.NLS_PROFILES;
 import static com.android.server.companion.utils.RolesUtils.isRoleInUseByAssociations;
+import static com.android.server.companion.utils.RolesUtils.isRolelessProfile;
 import static com.android.server.companion.utils.RolesUtils.removeRoleHolderForAssociation;
 
 import static java.util.Objects.requireNonNull;
@@ -217,8 +216,8 @@ public class DisassociationProcessor {
 
         // If role is not in use by other associations, revoke the role.
         // Do not need to remove the system role since it was pre-granted by the system.
-        if (!isRoleInUseByOtherAssociations && deviceProfile != null && !deviceProfile.equals(
-                DEVICE_PROFILE_AUTOMOTIVE_PROJECTION)) {
+        if (!isRoleInUseByOtherAssociations && deviceProfile != null
+                && !isRolelessProfile(deviceProfile)) {
             removeRoleHolderForAssociation(mContext, association.getUserId(),
                     association.getPackageName(), association.getDeviceProfile(), (success) -> {
                         if (success) {

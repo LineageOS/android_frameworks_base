@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"必須授予權限"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"安裝受到禁止"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"要允許「"<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"」安裝應用程式嗎？"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"正在準備應用程式…"</string>
     <string name="title_install" msgid="6806728682404990326">"要安裝這個應用程式嗎？"</string>
     <string name="title_installing" msgid="3738380766257176010">"安裝中…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"為了安全起見，電視目前禁止安裝這個來源提供的不明應用程式。如要變更，請前往「設定」。"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"為了安全起見，手錶目前禁止安裝這個來源的不明應用程式。如要變更，請前往「設定」。"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"為了確保安全，目前手機禁止安裝來自此來源的不明應用程式。如要變更，請前往「設定」。"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"裝置未設定為允許安裝這個來源的應用程式。允許這個來源安裝應用程式可能會讓裝置和資料面臨風險。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中管理這項權限。"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"電視未設定為允許安裝這個來源的應用程式。允許這個來源安裝應用程式可能會讓裝置和資料面臨風險。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中管理這項權限。"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"手錶未設定為允許安裝這個來源的應用程式。允許這個來源安裝應用程式可能會讓裝置和資料面臨風險。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中管理這項權限。"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"平板電腦未設定為允許安裝這個來源的應用程式。允許這個來源安裝應用程式可能會讓裝置和資料面臨風險。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中管理這項權限。"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"不明應用程式較有可能攻擊手機及個人資料。安裝此應用程式，即表示你同意為使用過程中可能導致的手機損壞或資料遺失承擔責任。"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"不明應用程式會使平板電腦和個人資料較易遭受攻擊。安裝此應用程式，即表示你同意為使用過程中可能導致的平板電腦損壞或資料遺失承擔責任。"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"不明應用程式會使電視和個人資料較易遭受攻擊。安裝此應用程式，即表示你同意為使用過程中可能導致的電視損壞或資料遺失承擔責任。"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"解除安裝更新"</string>
     <string name="button_settings" msgid="3837571366246132287">"設定"</string>
     <string name="button_retry" msgid="6736082260813816198">"再試一次"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"一律允許"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"僅允許這一次"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"不允許"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"「<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>」副本"</string>
 </resources>

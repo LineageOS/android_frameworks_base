@@ -83,7 +83,7 @@ interface AppContentsViewModel : CaptureCategoryViewModel {
 class AppContentsViewModelImpl
 @AssistedInject
 constructor(
-    appContentInteractor: ScreenCaptureAppContentInteractor,
+    private val appContentInteractor: ScreenCaptureAppContentInteractor,
     private val appContentViewModelFactory: AppContentViewModel.Factory,
     drawableLoaderViewModel: DrawableLoaderViewModel,
     audioSwitchViewModel: AudioSwitchViewModel,
@@ -114,7 +114,13 @@ constructor(
         }
 
     override val items: State<List<ScreenCaptureAppContent>?> = derivedStateOf {
-        appContent.value?.getOrNull()?.contents
+        val contents = appContent.value?.getOrNull()?.contents
+        val activeContentId = appContentInteractor.projectedAppContentId
+        if (activeContentId != null) {
+            contents?.filter { it.contentId != activeContentId }
+        } else {
+            contents
+        }
     }
 
     private val _selectedItemViewModel = mutableStateOf<AppContentViewModel?>(null)

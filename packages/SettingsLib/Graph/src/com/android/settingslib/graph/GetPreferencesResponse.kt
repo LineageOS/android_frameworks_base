@@ -16,12 +16,16 @@
 package com.android.settingslib.graph
 
 /**
- * Response for [PreferencesClient.getPreferences].
+ * Response containing catalyst data returned for a [GetPreferencesRequest].
  *
- * @property preferences the preferences returned by the client.
+ * @property preferences Set of resolved preference states containing metadata and dynamic values.
+ * @property typeSpecs Set of type specification states defined for preferences.
+ * @property preconditions Set of precondition states evaluated for preferences.
+ * @property nextPageToken Token to retrieve the next page of results. If null, there are no more pages.
  */
 data class GetPreferencesResponse(
-    val preferences: Set<PreferenceDefinitionResponse>,
-    val screens: Set<ScreenDefinitionResponse>? = null,
-    val typeSpecs: Set<TypeSpecDefinitionResponse>? = null
-)
+    val preferences: Set<PreferenceState> = emptySet(),
+    val typeSpecs: Set<TypeSpecState> = emptySet(),
+    val preconditions: Set<PreconditionState> = emptySet(),
+    val nextPageToken: String? = null,
+) 

@@ -17,6 +17,9 @@
 package com.android.systemui.integration.compose
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runCurrent
@@ -45,5 +48,31 @@ open class IntegrationTestBase : SysuiTestCase() {
     protected fun runCurrentAndIdle() {
         kosmos.runCurrent()
         composeTestRule.waitForIdle()
+    }
+
+    /**
+     * Asserts that at least one semantics node matching [contentDescription] is currently displayed
+     * on screen.
+     */
+    protected fun assertAtLeastOneNodeIsDisplayed(contentDescription: String) {
+        assertAtLeastOneNodeIsDisplayed(hasContentDescription(contentDescription))
+    }
+
+    /**
+     * Asserts that at least one semantics node matching [matcher] is currently displayed on screen.
+     *
+     * In multi-scene containers (e.g. SceneContainer) and split-region element layouts, multiple
+     * scene layers (such as Lockscreen, Shade, QuickSettings, and Gone) may concurrently mount
+     * status bar headers with identical semantics. While inactive scene nodes remain in the
+     * unmerged semantics tree, this helper locates and verifies the node that is actively laid out
+     * and visible on the active scene.
+     */
+    protected fun assertAtLeastOneNodeIsDisplayed(matcher: SemanticsMatcher) {
+        val nodes = composeTestRule.onAllNodes(matcher)
+        val count = nodes.fetchSemanticsNodes(atLeastOneRootRequired = true).size
+        (0 until count)
+            .map { nodes[it] }
+            .first { runCatching { it.assertIsDisplayed() }.isSuccess }
+            .assertIsDisplayed()
     }
 }

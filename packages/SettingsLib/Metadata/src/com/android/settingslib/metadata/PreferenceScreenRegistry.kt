@@ -18,6 +18,7 @@ package com.android.settingslib.metadata
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.VisibleForTesting
 import android.util.Log
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.ApiContext
@@ -241,6 +242,18 @@ object PreferenceScreenRegistry {
     }
 
     /**
+     * Returns the full preference-to-screen mapping, ensuring eager initialization is completed.
+     */
+    suspend fun getPreferenceToScreenMap(context: Context): Map<String, String> {
+        mutex.withLock {
+            if (!isEagerInitDone.getAndSet(true)) {
+                eagerInitialize(context)
+            }
+            return preferenceToScreenMap
+        }
+    }
+
+    /**
      * Returns the screen key for the given preference key.
      * If the mapping is not found, it triggers eager initialization of all screens.
      */
@@ -270,6 +283,12 @@ object PreferenceScreenRegistry {
                 Log.w(TAG, "Failed to eagerly create screen $screenKey for mapping", e)
             }
         }
+    }
+
+    @VisibleForTesting
+    fun clearForTesting() {
+        preferenceToScreenMap.clear()
+        isEagerInitDone.set(false)
     }
 }
 

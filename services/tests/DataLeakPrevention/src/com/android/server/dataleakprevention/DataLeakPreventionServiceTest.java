@@ -1411,6 +1411,34 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testIsDataLeakPreventionEnabledForUser_noPolicy_returnsFalse() {
+        assertThat(mService.isDataLeakPreventionEnabledForUser(USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void testIsDataLeakPreventionEnabledForUser_managedUser_returnsTrue() {
+        setupDataTransferPolicy(true);
+
+        assertThat(mService.isDataLeakPreventionEnabledForUser(USER_ID_1)).isTrue();
+    }
+
+    @Test
+    public void testIsDataLeakPreventionEnabledForUser_unmanagedUser_returnsFalse() {
+        setupDataTransferPolicy(true);
+
+        assertThat(mService.isDataLeakPreventionEnabledForUser(USER_ID_UNTRUSTED)).isFalse();
+    }
+
+    @Test
+    public void testIsDataLeakPreventionEnabledForUser_clearedPolicy_returnsFalse() {
+        setupDataTransferPolicy(true);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                USER_ID_1, new DataLeakPreventionRules(Collections.emptyList()));
+
+        assertThat(mService.isDataLeakPreventionEnabledForUser(USER_ID_1)).isFalse();
+    }
+
+    @Test
     public void testIsDataTransferDataLeakPreventionEnabled_noPolicy_returnsFalse() {
         assertThat(mInternalService.isDataTransferDataLeakPreventionEnabled(USER_ID_1)).isFalse();
     }

@@ -28,7 +28,6 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.EnableHeadline
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
@@ -623,7 +622,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun testHunExpandables_areUpdated() {
         kosmos.runTest {
             val expandables by collectLastValue(underTest.hunExpandables)
@@ -646,7 +645,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun testVisibleHuns_areUpdated() {
         kosmos.runTest {
             val huns by collectLastValue(underTest.visibleHuns)

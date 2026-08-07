@@ -37,7 +37,7 @@ class E2eTest {
         """
         package com.example;
 
-        import android.annotation.TrackedField;
+        import android.tracing.changelogging.TrackedField;
         import com.android.changelogging.tool.E2eTestProtos;
 
         public class MyClass {

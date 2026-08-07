@@ -312,12 +312,6 @@ flag {
     bug: "347165603"
 }
 
-flag {
-    name: "enable_app_restart_after_update"
-    namespace: "lse_desktop_experience"
-    description: "Enables the app restart after update feature."
-    bug: "448577499"
-}
 
 flag {
     name: "enable_attach_drag_indicator_to_desk"
@@ -412,6 +406,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Moves caption visibility logic to the caption controller implementations. "
     bug: "503763965"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_desk_switch_keyboard_shortcuts_from_home"
+    namespace: "lse_desktop_experience"
+    description: "Allows desk-switch keyboard shortcuts to switch to desks from Home by treating Home as the default desk."
+    bug: "512877069"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -1340,6 +1344,13 @@ flag {
 }
 
 flag {
+    name: "enable_window_repositioning_on_rotation"
+    namespace: "lse_desktop_experience"
+    description: "Enables window to be repositioned and preserve tiled layouts on rotation."
+    bug: "542360542"
+}
+
+flag {
   name: "exclude_caption_insets_opt_out_api"
   namespace: "lse_desktop_experience"
   description: "Allow app developers to opt out from OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS"
@@ -1606,6 +1617,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Re-enables the app handle color animations"
     bug: "441497981"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "remembered_bounds_trampoline_cross_packages_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where remembered bounds are not applied across packages for trampoline activity launches."
+    bug: "517967684"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

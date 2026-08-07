@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"需要权限"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"已禁止安装"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"允许安装来自"<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"的应用吗？"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"正在准备应用…"</string>
     <string name="title_install" msgid="6806728682404990326">"要安装此应用吗？"</string>
     <string name="title_installing" msgid="3738380766257176010">"正在安装…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"出于安全考虑，目前已禁止您的电视安装来自此来源的未知应用。您可以在“设置”中对此进行更改。"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"出于安全考虑，目前已禁止您的手表安装来自此来源的未知应用。您可以在“设置”中对此进行更改。"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"出于安全考虑，目前已禁止您的手机安装来自此来源的未知应用。您可以在“设置”中进行更改。"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"您的设备未配置为允许安装来自此来源的应用。如果允许安装来自此来源的应用，可能会使您的设备和数据面临风险。您可以在“<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>”中控制此权限。"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"您的电视未配置为允许安装来自此来源的应用。如果允许安装来自此来源的应用，可能会使您的设备和数据面临风险。您可以在“<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>”中控制此权限。"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"您的手表未配置为允许安装来自此来源的应用。如果允许安装来自此来源的应用，可能会使您的设备和数据面临风险。您可以在“<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>”中控制此权限。"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"您的平板电脑未配置为允许安装来自此来源的应用。如果允许安装来自此来源的应用，可能会使您的设备和数据面临风险。您可以在“<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>”中控制此权限。"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"您的手机和个人数据更容易受到未知应用的攻击。安装此应用即表示您同意，对于因使用此应用可能导致的任何手机损坏或数据丢失，均由您自行承担责任。"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"您的平板电脑和个人数据更容易受到未知应用的攻击。安装此应用即表示，对于可能因使用此应用而导致的任何平板电脑损坏或数据丢失情况，您同意自行负责。"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"您的电视和个人数据更容易受到未知应用的攻击。安装此应用即表示，对于可能因使用此应用而导致的任何电视损坏或数据丢失情况，您同意自行负责。"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"卸载更新"</string>
     <string name="button_settings" msgid="3837571366246132287">"设置"</string>
     <string name="button_retry" msgid="6736082260813816198">"重试"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"始终允许"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"仅限这一次"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"不允许"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"“<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>”克隆版"</string>
 </resources>

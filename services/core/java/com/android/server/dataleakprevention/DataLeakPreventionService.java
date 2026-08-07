@@ -163,6 +163,13 @@ public final class DataLeakPreventionService {
         mEventReporter = new DataLeakPreventionEventReporter(backgroundExecutor);
     }
 
+    public boolean isDataLeakPreventionEnabledForUser(@UserIdInt int userId) {
+        // TODO: b/539344384 - Enforce caller permission.
+        synchronized (getLockObject()) {
+            return userId == mCurrentUserId && !mCachedPolicy.isEmpty();
+        }
+    }
+
     // TODO: b/539344384 - Replace Bundle options with Parcelable options.
     public DataLeakPreventionVerdictTransport checkContentUriAccess(
             Uri uri, int uid, Bundle options) {
@@ -420,11 +427,10 @@ public final class DataLeakPreventionService {
                     sourceUids, targetUid, /* isRecording= */ true, sessionState);
         }
 
+        // TODO: b/519368323 - Rename to match the public API name.
         @Override
         public boolean isDataTransferDataLeakPreventionEnabled(@UserIdInt int userId) {
-            synchronized (getLockObject()) {
-                return userId == mCurrentUserId;
-            }
+            return isDataLeakPreventionEnabledForUser(userId);
         }
 
         @Override

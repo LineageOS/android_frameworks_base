@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Kan \'n skermkiekie neem."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Voorskou, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"maak toe"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"begin aktiwiteite op die aanmeldskerm"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Laat die app toe om aktiwiteite op die aanmeldskerm te begin (’n neutrale ruimte wat ’n toegewyde aanmeldkieslys huisves; dit verskil van die sluitskerm of gebruikeroorskakelaar)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"deaktiveer of verander statusbalk"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Laat die app toe om die statusbalk te deaktiveer en stelselikone by te voeg of te verwyder."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"wees die statusbalk"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> is nie nou onmiddellik beskikbaar nie. Dit word bestuur deur <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Kom meer te wete"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Hervat app"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Appslot"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Voeg skermslot by"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Jou skermslot kan ’n PIN, patroon of wagwoord wees. Jy sal dit gebruik om jou toestel te ontsluit en toegang tot geslote apps te kry."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Voeg eers ’n skermslot by"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> is gesluit"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Kan nie <xliff:g id="APP_NAME">%1$s</xliff:g> sluit nie"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Appslot is verwyder"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Appslot sal by <xliff:g id="APP_NAME">%1$s</xliff:g> gevoeg word"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Appslot sal vanaf <xliff:g id="APP_NAME">%1$s</xliff:g> verwyder word"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Hierdie app word met appslot beskerm"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Hierdie app word met appslot beskerm"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> en <xliff:g id="APP2">%2$s</xliff:g> word met appslot beskerm"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> en <xliff:g id="APP3">%3$s</xliff:g> word met appslot beskerm"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} en # ander app is met appslot beskerm}other{{app1}, {app2}, {app3} en # ander apps word met appslot beskerm}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Om toegang tot die app op hierdie skerm te kry, moet jy eers op jou ander toestel verifieer dat dit jy is"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Voeg appslot by <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Ter wille van jou sekuriteit kan net jy met jou PIN toegang tot hierdie app kry"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App is onderbreek"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Jy het vandag die tydlimiet vir <xliff:g id="APP_NAME">%1$s</xliff:g> op hierdie toestel bereik. Hierdie limiet is deur jou ouer gestel en sal môre weer begin."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Bekyk applimiete"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="TIME_LIMIT">%1$d</xliff:g> min.-limiet gestel vir <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sal binnekort onderbreek word"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> min. oor"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Saai uit na ander toe"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Moenie Steur Nie-sinkronisering"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Moenie Steur Nie"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Gesinkroniseer vanaf jou toestel in die omtrek"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Werk tans aan die outomatiese uitvoering van die taak op <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> outomatiseer tans <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Stop taak"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Is ontkoppel van <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Kruistoestelskermoutomatisering"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Gekopieer na jou gesinkroniseerde toestelle"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Geplak vanaf <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> het vanaf <xliff:g id="DEVICE_NAME">%2$s</xliff:g> geplak"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Winkelstatus het verander"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Hierdie appwinkel is nie meer by Android geregistreer nie. "<a href="https://support.google.com/android">"Meer inligting"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Hou in gedagte"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Hierdie app het toestemming om apps op jou toestel te installeer en te bestuur."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"As jy apps van onvertroude bronne af installeer, kan dit jou toestel en data in gevaar stel. Jy kan jou voorkeur in "<annotation id="settings_link">"instellings"</annotation>" opdateer"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Maak toe"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Hierdie app is nou ’n geregistreerde appwinkel"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Hierdie appwinkel is by Android geregistreer en kan apps op jou toestel installeer en bestuur"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Enige appresensies, -aflaaie en -opdaterings word deur die ontwikkelaar, %1$s, bestuur."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Enige appresensies, -aflaaie en -opdaterings word deur die ontwikkelaar bestuur."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Kry meer inligting"</a>" oor geregistreerde appwinkels"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Sien winkelbepalings, -beleide en -steundienste"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Het dit"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sekuriteit en privaatheid"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Proaktiewebystanddata"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktiewe bystand is aan; data uit jou apps word met <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> gedeel vir voorstelle"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Moenie weer wys nie"</string>
 </resources>

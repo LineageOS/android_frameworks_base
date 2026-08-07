@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Може да зачува слика од екранот."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Преглед, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"отфрли"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"да стартува активности на екранот за најавување"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Ѝ дозволува на апликацијата да стартува активности на екранот за најавување (неутрален простор што хостира наменско мени за најавување; ова се разликува од заклучениот екран или менувачот на корисници)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"оневозможи или измени статусна лента"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Дозволува апликацијата да ја оневозможи статусната лента или да додава или отстранува системски икони."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"да стане статусна лента"</string>
@@ -2190,17 +2188,24 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Апликацијата <xliff:g id="APP_NAME_0">%1$s</xliff:g> не е достапна во моментов. Со ова управува <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Дознајте повеќе"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Прекини ја паузата"</string>
+    <!-- no translation found for app_lock_feature_label (5968670905558721666) -->
+    <skip />
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Додајте заклучување екран"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Заклучувањето екран може да биде PIN-код, шема или лозинка. Ќе го користите за да го отклучувате уредот и да пристапувате до заклучените апликации."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Прво, додајте заклучување екран"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Апликацијата <xliff:g id="APP_NAME">%1$s</xliff:g> е заклучена"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Не може да се заклучи <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"„Заклучување на апликација“ е отстрането"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Ќе се додаде „Заклучување на апликација“ на <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"„Заклучување на апликација“ ќе се отстрани од <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Апликацијава е заштитена со заклучување на апликацијата"</string>
+    <!-- no translation found for locked_app_biometric_prompt_desc_one_app (8866403918321403469) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_two_apps (7882184246013717905) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_three_apps (3590677738674355237) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_four_or_more_apps (4843581760325558789) -->
+    <skip />
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"За да пристапите до апликацијата на екранов, прво потврдете дека сте вие на другиот уред"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Да се додаде заклучување на апликацијата на <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"За ваша безбедност, само вие може да пристапувате до апликацијава со вашиот PIN"</string>
@@ -2761,7 +2766,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Апликацијата е паузирана"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Го достигна временското ограничување за <xliff:g id="APP_NAME">%1$s</xliff:g> денес на уредов. Ова ограничување го постави твојот родител и ќе се ресетира утре."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Прикажи ги ограничувањата за апликациите"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Поставено е ограничување од <xliff:g id="TIME_LIMIT">%1$d</xliff:g> мин. за <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ќе се паузира наскоро"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Уште <xliff:g id="TIME_LEFT">%1$d</xliff:g> мин."</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Емитувај на други"</string>
@@ -2777,51 +2783,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Синхронизирање на „Не вознемирувај“"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Не вознемирувај"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Синхронизирано од вашиот уред во близина"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Се работи на автоматизирање на задачата на <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> ги автоматизира <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Сопри ја задачата"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Врската со <xliff:g id="DEVICE_NAME">%1$s</xliff:g> е прекината"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Автоматизација на екранот на повеќе уреди"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Копирано на вашите синхронизирани уреди"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Залепено од <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> залепи од <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статусот на продавницата е променет"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Оваа продавница за апликации веќе не е регистрирана со Android. "<a href="https://support.google.com/android">"Дознајте повеќе"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Имајте предвид"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Апликацијава има дозвола да инсталира и да управува со апликациите на вашиот уред."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Инсталирањето апликации од недоверливи извори може да ги изложи уредот и податоците на ризик. Може да го ажурирате вашиот избор во "<annotation id="settings_link">"поставките"</annotation></string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Затвори"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Апликацијава сега е регистрирана продавница за апликации"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Продавницава за апликации е регистрирана со Android и може да инсталира и да управува со апликациите на вашиот уред"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Програмерот, %1$s, управува со сите рецензии, преземања и ажурирања на апликациите."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Програмерот управува со сите рецензии, преземања и ажурирања на апликациите."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Дознајте повеќе"</a>" за регистрираните продавници за апликации"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Погледнете ги условите, правилата и поддршката на продавницата"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Сфатив"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безбедност и приватност"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Податоци од „Проактивна помош“"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"„Проактивна помош“ е вклучена, податоците од вашите апликации се споделуваат со <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> за предлози"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Не прикажувај повторно"</string>
 </resources>

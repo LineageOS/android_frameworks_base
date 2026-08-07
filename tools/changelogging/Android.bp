@@ -36,6 +36,7 @@ java_test_host {
     },
     static_libs: [
         "changelogging-lib",
+        "changelogging-annotations-lib",
         "framework-annotations-lib",
         "junit",
         "kotlin-test",

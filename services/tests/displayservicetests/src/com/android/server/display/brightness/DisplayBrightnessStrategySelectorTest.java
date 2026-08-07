@@ -33,6 +33,8 @@ import android.content.ContextWrapper;
 import android.content.res.Resources;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.PowerManager;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -55,6 +57,7 @@ import com.android.server.display.brightness.strategy.OffloadBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.brightness.strategy.TemporaryBrightnessStrategy;
+import com.android.server.display.feature.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -163,6 +166,8 @@ public final class DisplayBrightnessStrategySelectorTest {
 
     @Rule
     public FakeSettingsProviderRule mSettingsProviderRule = FakeSettingsProvider.rule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void before() {
@@ -324,6 +329,64 @@ public final class DisplayBrightnessStrategySelectorTest {
                                 /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
                                 STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
                                 /* isChargingModeEnabled= */ false)),
+                mOverrideBrightnessStrategy);
+    }
+
+    @Test
+    public void selectStrategySelectsOverrideStrategyWhenAppOverrideActiveAndBypassDisabled() {
+        DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
+                DisplayManagerInternal.DisplayPowerRequest.class);
+        displayPowerRequest.screenBrightnessOverride = Float.NaN;
+        when(mFollowerBrightnessStrategy.getBrightnessToFollow()).thenReturn(Float.NaN);
+        when(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride()).thenReturn(0.4f);
+        assertEquals(mDisplayBrightnessStrategySelector.selectStrategy(
+                        new StrategySelectionRequest(displayPowerRequest, Display.STATE_ON,
+                                /* lastUserSetScreenBrightness= */ 0.1f,
+                                /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
+                                STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
+                                /* isChargingModeEnabled= */ false,
+                                /* isAppOverrideBypassed= */ false)),
+                mOverrideBrightnessStrategy);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BRIGHTNESS_SLIDER_CONSTRAINT_BYPASS)
+    public void selectStrategySkipsOverrideStrategyWhenAppOverrideActiveAndBypassEnabled() {
+        DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
+                DisplayManagerInternal.DisplayPowerRequest.class);
+        displayPowerRequest.screenBrightnessOverride = Float.NaN;
+        when(mFollowerBrightnessStrategy.getBrightnessToFollow()).thenReturn(Float.NaN);
+        when(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride()).thenReturn(0.4f);
+        when(mTemporaryBrightnessStrategy.getTemporaryScreenBrightness()).thenReturn(Float.NaN);
+        when(mOffloadBrightnessStrategy.getOffloadScreenBrightness()).thenReturn(Float.NaN);
+        assertEquals(mDisplayBrightnessStrategySelector.selectStrategy(
+                        new StrategySelectionRequest(displayPowerRequest, Display.STATE_ON,
+                                /* lastUserSetScreenBrightness= */ 0.1f,
+                                /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
+                                STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
+                                /* isChargingModeEnabled= */ false,
+                                /* isAppOverrideBypassed= */ true)),
+                mFallbackBrightnessStrategy);
+        verify(mFallbackBrightnessStrategy).setFallbackReason(
+                BrightnessReason.FALLBACK_REASON_SETTINGS_DISABLED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BRIGHTNESS_SLIDER_CONSTRAINT_BYPASS)
+    public void selectStrategySelectsOverrideStrategyWhenSystemOverrideActiveAndBypassEnabled() {
+        DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
+                DisplayManagerInternal.DisplayPowerRequest.class);
+        displayPowerRequest.screenBrightnessOverride = 0.5f;
+        when(mFollowerBrightnessStrategy.getBrightnessToFollow()).thenReturn(Float.NaN);
+        when(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
+                .thenReturn(Float.NaN);
+        assertEquals(mDisplayBrightnessStrategySelector.selectStrategy(
+                        new StrategySelectionRequest(displayPowerRequest, Display.STATE_ON,
+                                /* lastUserSetScreenBrightness= */ 0.1f,
+                                /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
+                                STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
+                                /* isChargingModeEnabled= */ false,
+                                /* isAppOverrideBypassed= */ true)),
                 mOverrideBrightnessStrategy);
     }
 

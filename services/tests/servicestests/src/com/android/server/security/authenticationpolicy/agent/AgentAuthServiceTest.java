@@ -177,6 +177,8 @@ public class AgentAuthServiceTest {
                 new AssociationInfo.Builder(123, USER_ID, TEST_PACKAGE)
                     .setDisplayName("test-device")
                     .setRemoteAiAgentSupported(true)
+                    .setTrusted(true)
+                    .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                     .setDeviceId(TEST_DEVICE_ID)
                     .build();
         when(mMockCDMService.getAllAssociationsForUser(USER_ID))
@@ -257,6 +259,9 @@ public class AgentAuthServiceTest {
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
+                .setRemoteAiAgentSupported(true)
+                .setTrusted(true)
+                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
                 .build();
         when(mMockCDMService.getAssociationByAssociationToken(anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
@@ -303,6 +308,9 @@ public class AgentAuthServiceTest {
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
+                .setRemoteAiAgentSupported(true)
+                .setTrusted(true)
+                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
                 .build();
         when(mMockCDMService.getAssociationByAssociationToken(anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))

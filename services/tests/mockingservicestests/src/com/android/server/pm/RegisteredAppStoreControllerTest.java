@@ -23,8 +23,11 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -33,6 +36,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.role.RoleManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -44,6 +48,7 @@ import android.content.pm.SigningInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.RemoteCallback;
 import android.os.UserHandle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistResponse;
@@ -140,6 +145,11 @@ public class RegisteredAppStoreControllerTest {
             r.run();
             return true;
         }).when(mHandler).post(any(Runnable.class));
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return true;
+        }).when(mHandler).postDelayed(any(Runnable.class), anyLong());
 
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
 
@@ -413,6 +423,7 @@ public class RegisteredAppStoreControllerTest {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
         controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
 
         InstallRequest request = mock(InstallRequest.class);
         AndroidPackage pkg = mock(AndroidPackage.class);
@@ -459,6 +470,7 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
+        clearInvocations(mRoleManager);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
@@ -497,6 +509,7 @@ public class RegisteredAppStoreControllerTest {
         // mAllowedPackage signature ALLOWLISTED_CERT_DIGEST) to mimic signature mismatch.
         setupMockPackageInfo(ALLOWED_PACKAGE_NAME, MISMATCHED_CERT_DIGEST);
 
+        clearInvocations(mRoleManager);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
 
         verify(mRoleManager, never()).addRoleHolderAsUser(
@@ -521,6 +534,7 @@ public class RegisteredAppStoreControllerTest {
         when(packageState.getSigningDetails()).thenReturn(signingDetails);
         when(mComputer.getPackageStateInternal(eq(ALLOWED_PACKAGE_NAME))).thenReturn(packageState);
 
+        clearInvocations(mRoleManager);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
 
         verify(mRoleManager, never()).addRoleHolderAsUser(
@@ -553,6 +567,7 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
+        clearInvocations(mRoleManager);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
@@ -915,6 +930,7 @@ public class RegisteredAppStoreControllerTest {
     public void testOnUserAdded_flagEnabled_notifiesConnector() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
         controller.onUserAdded(10);
         verify(mConnector).onUserAdded(10);
     }
@@ -923,8 +939,30 @@ public class RegisteredAppStoreControllerTest {
     public void testOnUserRemoved_flagEnabled_notifiesConnectorAndClearsState() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
         controller.onUserRemoved(10);
         verify(mConnector).onUserRemoved(10);
+    }
+
+    @Test
+    public void testOnUserRemoved_notifiesPendingCallbacksWithFailure() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), eq(60000L));
+        runnableCaptor.getValue().run();
+
+        RemoteCallback callback = mock(RemoteCallback.class);
+        doNothing().when(mConnector).retryQueryAllowlist(anyInt());
+        controller.retryQueryAllowlist(0, callback);
+
+        controller.onUserRemoved(0);
+        verify(mConnector).onUserRemoved(0);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT)).isFalse();
     }
 
     @Test
@@ -984,6 +1022,104 @@ public class RegisteredAppStoreControllerTest {
         assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
     }
+
+    @Test
+    public void testRetryQueryAllowlist_delegatesToConnector() {
+        RegisteredAppStoreAllowlistConnector connector =
+                mock(RegisteredAppStoreAllowlistConnector.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, connector, mSnapshotSupplier);
+        RemoteCallback callback = mock(RemoteCallback.class);
+
+        controller.initialize(new int[]{0});
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), eq(60000L));
+        runnableCaptor.getValue().run();
+
+        controller.retryQueryAllowlist(0, callback);
+        verify(connector).retryQueryAllowlist(0);
+    }
+
+    @Test
+    public void testRetryQueryAllowlist_notInitialized_returnsSuccessFalse() {
+        RegisteredAppStoreAllowlistConnector connector =
+                mock(RegisteredAppStoreAllowlistConnector.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, connector, mSnapshotSupplier);
+        RemoteCallback callback = mock(RemoteCallback.class);
+
+        controller.retryQueryAllowlist(0, callback);
+        verify(connector, never()).retryQueryAllowlist(anyInt());
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
+                .isFalse();
+    }
+
+    @Test
+    public void testRetryQueryAllowlist_onQueryComplete_notifiesRemoteCallback() {
+        RegisteredAppStoreAllowlistConnector connector =
+                mock(RegisteredAppStoreAllowlistConnector.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, connector, mSnapshotSupplier);
+
+        controller.initialize(new int[]{0});
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), eq(60000L));
+        runnableCaptor.getValue().run();
+
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        verify(connector).addListener(listenerCaptor.capture(), any());
+        RegisteredAppStoreAllowlistConnector.Listener listener = listenerCaptor.getValue();
+
+        RemoteCallback callback = mock(RemoteCallback.class);
+        controller.retryQueryAllowlist(0, callback);
+
+        listener.onQueryComplete(0, true);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
+                .isTrue();
+    }
+
+    @Test
+    public void testRetryQueryAllowlist_userAll_aggregatesCallbacks() {
+        RegisteredAppStoreAllowlistConnector connector =
+                mock(RegisteredAppStoreAllowlistConnector.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, connector, mSnapshotSupplier);
+
+        controller.initialize(new int[]{0, 10});
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), eq(60000L));
+        runnableCaptor.getValue().run();
+
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        verify(connector).addListener(listenerCaptor.capture(), any());
+        RegisteredAppStoreAllowlistConnector.Listener listener = listenerCaptor.getValue();
+
+        RemoteCallback callback = mock(RemoteCallback.class);
+        controller.retryQueryAllowlist(UserHandle.USER_ALL, callback);
+
+        verify(connector).retryQueryAllowlist(0);
+        verify(connector).retryQueryAllowlist(10);
+
+        // First user query completes - callback should NOT be notified yet.
+        listener.onQueryComplete(0, true);
+        verify(callback, never()).sendResult(any());
+
+        // Second user query completes - callback should now be notified once.
+        listener.onQueryComplete(10, true);
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
+                .isTrue();
+    }
+
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
         return mockSigningDetails(pkg.getCertificateDigest());
     }

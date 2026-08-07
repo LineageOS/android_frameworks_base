@@ -113,6 +113,7 @@ public final class RolesUtils {
     static {
         final Set<String> profiles = new ArraySet<>();
         profiles.add(AssociationRequest.DEVICE_PROFILE_WEARABLE_SENSING);
+        profiles.add(AssociationRequest.DEVICE_PROFILE_AUTOMOTIVE_PROJECTION);
         ROLELESS_DEVICE_PROFILES = Collections.unmodifiableSet(profiles);
     }
 

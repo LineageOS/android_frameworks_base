@@ -22,6 +22,7 @@
         <option name="cleanup-apks" value="true" />
         <option name="install-arg" value="-t" />
         <option name="test-file-name" value="SimpleTestIme.apk" />
+        <option name="test-file-name" value="CtsMockInputMethod.apk" />
         <option name="test-file-name" value="InputMethodIntegrationTests.apk" />
     </target_preparer>
 

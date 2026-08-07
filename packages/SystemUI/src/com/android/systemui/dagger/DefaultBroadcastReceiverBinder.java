@@ -21,6 +21,7 @@ import android.content.BroadcastReceiver;
 import com.android.systemui.GuestResetOrExitSessionReceiver;
 import com.android.systemui.accessibility.extradim.ExtraDimDialogReceiver;
 import com.android.systemui.accessibility.hearingaid.HearingDevicesDialogReceiver;
+import com.android.systemui.feedback.FeedbackReceiver;
 import com.android.systemui.media.dialog.MediaOutputDialogReceiver;
 import com.android.systemui.people.widget.PeopleSpaceWidgetPinnedReceiver;
 import com.android.systemui.people.widget.PeopleSpaceWidgetProvider;
@@ -109,4 +110,13 @@ public abstract class DefaultBroadcastReceiverBinder {
     @ClassKey(ExtraDimDialogReceiver.class)
     public abstract BroadcastReceiver bindExtraDimDialogReceiver(
             ExtraDimDialogReceiver broadcastReceiver);
+
+    /**
+     *
+     */
+    @Binds
+    @IntoMap
+    @ClassKey(FeedbackReceiver.class)
+    public abstract BroadcastReceiver bindFeedbackReceiver(
+            FeedbackReceiver broadcastReceiver);
 }

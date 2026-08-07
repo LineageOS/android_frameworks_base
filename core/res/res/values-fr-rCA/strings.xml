@@ -2191,17 +2191,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"L\'appli <xliff:g id="APP_NAME_0">%1$s</xliff:g> n\'est pas accessible pour le moment. Ceci est géré par <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"En savoir plus"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Réactiver l\'appli"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Verrouillage d\'appli"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Ajouter le verrouillage de l\'écran"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Le verrouillage de votre écran peut être un NIP, un schéma ou un mot de passe. Vous l\'utiliserez pour déverrouiller votre appareil et accéder aux applis verrouillées."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Ajoutez d\'abord un verrouillage de l\'écran"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"L\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> est verrouillée"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Impossible de verrouiller <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Verrouillage d\'appli retiré"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Le verrouillage d\'appli sera ajouté à <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Le verrouillage d\'appli sera retiré de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Cette appli est protégée par le verrouillage d\'appli"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Cette appli est protégée par le verrouillage d\'appli"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> et <xliff:g id="APP2">%2$s</xliff:g> sont protégées par le verrouillage d\'appli"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> et <xliff:g id="APP3">%3$s</xliff:g> sont protégées par le verrouillage d\'appli"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} et # autre appli sont protégées par le verrouillage d\'appli}one{{app1}, {app2}, {app3} et # autre appli sont protégées par le verrouillage d\'appli}many{{app1}, {app2}, {app3} et # d\'autres applis sont protégées par le verrouillage d\'appli}other{{app1}, {app2}, {app3} et # autres applis sont protégées par le verrouillage d\'appli}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Pour accéder à l\'appli sur cet écran, confirmez d\'abord votre identité sur votre autre appareil"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Activer le verrou d\'appli à <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Pour votre sécurité, vous êtes la seule personne à pouvoir accéder à cette appli avec votre NIP"</string>
@@ -2762,7 +2764,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appli en pause"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Tu as atteint la limite de temps pour <xliff:g id="APP_NAME">%1$s</xliff:g> aujourd\'hui sur cet appareil. Cette limite a été définie par ton parent et sera réinitialisée demain."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Afficher les limites d\'appli"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Limite de <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min définie pour <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sera bientôt mise en pause"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Il reste <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Diffuser vers autres appareils"</string>
@@ -2778,16 +2781,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisation des paramètres Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronisé à partir de votre appareil à proximité"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Automatisation de la tâche sur <xliff:g id="DEVICE_NAME">%1$s</xliff:g> en cours…"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatise <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Arrêter la tâche"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Déconnecté de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatisation de l\'écran multiappareil"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copié sur vos appareils synchronisés"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2804,12 +2802,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"En savoir plus"</a>" sur les boutiques d\'applis enregistrées"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Afficher les conditions, les politiques et l\'assistance de la boutique"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sécurité et confidentialité"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Données d\'assistance proactive"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"L\'assistance proactive est activée, et les données de vos applis sont partagées avec <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> pour des suggestions"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne plus afficher"</string>
 </resources>

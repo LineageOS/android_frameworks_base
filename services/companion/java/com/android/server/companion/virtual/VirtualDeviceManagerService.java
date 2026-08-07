@@ -54,7 +54,6 @@ import android.companion.virtual.VirtualDevice;
 import android.companion.virtual.VirtualDevice.DeviceProfile;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
-import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
 import android.companion.virtual.computercontrol.IComputerControlConsentManager;
@@ -79,7 +78,6 @@ import android.os.LocaleList;
 import android.os.Looper;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
-import android.os.ParcelUuid;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -1271,15 +1269,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
             return mComputerControlSessionProcessor.isPackageTargetableForAutomation(
                     targetPackageName, userId, callingUid, callingPackage);
-        }
-
-        @Override // Binder call
-        public void setComputerControlPeripheralNotification(@NonNull ParcelUuid token,
-                @NonNull ComputerControlNotificationParams params,
-                @NonNull AttributionSource attributionSource) {
-            Slog.i(TAG, "setComputerControlPeripheralNotification called");
-            // TODO(b/522271783): Store this till the host device sends a CDM message to post the
-            //  notification and make it non-dismissible.
         }
 
         @Nullable

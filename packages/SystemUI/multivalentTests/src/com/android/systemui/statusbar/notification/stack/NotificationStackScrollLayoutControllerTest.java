@@ -42,7 +42,6 @@ import static org.mockito.Mockito.when;
 
 import android.metrics.LogMaker;
 import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.view.MotionEvent;
 import android.view.ViewTreeObserver;
@@ -65,7 +64,6 @@ import com.android.systemui.dump.DumpManager;
 import com.android.systemui.flags.DisableSceneContainer;
 import com.android.systemui.flags.EnableSceneContainer;
 import com.android.systemui.headline.shared.EnableHeadline;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
@@ -223,7 +221,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void testAttach_viewAlreadyAttached() {
         initController(/* viewIsAttached= */ true);
 
@@ -233,7 +231,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void testAttach_viewAttachedAfterInit() {
         initController(/* viewIsAttached= */ false);
         verify(mConfigurationController, never()).addCallback(
@@ -917,7 +915,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void updatingActiveHuns_updatesTheNotificationStackInteractor() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
@@ -1043,7 +1041,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void performOriginAppearAnimation_failureCleansUpState() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
@@ -1070,7 +1068,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void performOriginDisappearAnimation_failsWithNoChip() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
@@ -1092,7 +1090,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void performOriginDisappearAnimation_triggersTheAnimation() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
@@ -1123,7 +1121,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void performOriginDisappearAnimation_cancellationCleansUpState() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
@@ -1152,7 +1150,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void performOriginDisappearAnimation_failureCleansUpState() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
@@ -1181,7 +1179,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void performOriginDisappearAnimation_directlyExecutesTheFollowup() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);

@@ -1194,6 +1194,31 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    public void testWriteToAuditLogInternal_calledFromSystemServer_targetHasPccUid_returnsTrue() {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+
+        int targetAppUidForUser10 = UserHandle.PER_USER_RANGE * 10 + 1234;
+        int targetPccUidForUser10 = UserHandle.getUid(10, Process.FIRST_PCC_UID + 10);
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(targetAppUidForUser10);
+        when(mPackageManagerInternal.getPccUidForPackage(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(targetPccUidForUser10);
+
+        when(mInternal.isPccTrustedSystemComponent(targetAppUidForUser10, TEST_PACKAGE_NAME))
+                .thenReturn(false);
+        when(mInternal.isPccTrustedSystemComponent(targetPccUidForUser10, TEST_PACKAGE_NAME))
+                .thenReturn(false);
+        injectSyncAuditModeContextForUser(10, mAuditLogDirUser2);
+
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+
+        assertTrue(
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID));
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
     public void testEgressData_validationFails_blocksEgress() throws Exception {
         AssistantQueryRequest mockRequest = createMockRequest(TEST_SESSION_ID, TEST_QUERY_STRING);
@@ -1557,7 +1582,7 @@ public class PccSandboxManagerServiceImplTest {
 
                     @Override
                     int getAuditModeStatus() {
-                        return PccSandboxManager.STATUS_OFF;
+                        return PccSandboxManager.STATUS_LIMITED;
                     }
                 };
         EgressValidationHelper egressHelper =

@@ -16,6 +16,7 @@
 
 package com.android.systemui.accessibility.data.repository
 
+import android.content.Context
 import android.hardware.display.ColorDisplayManager
 import android.hardware.display.NightDisplayListener
 import android.os.UserHandle
@@ -25,6 +26,7 @@ import com.android.systemui.accessibility.data.model.NightDisplayState
 import com.android.systemui.dagger.NightDisplayListenerModule
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.LocationController
 import com.android.systemui.user.utils.UserScopedService
 import com.android.systemui.util.kotlin.isLocationEnabledFlow
@@ -61,8 +63,14 @@ constructor(
     private val nightDisplayListenerBuilder: NightDisplayListenerModule.Builder,
     private val colorDisplayManagerUserScopedService: UserScopedService<ColorDisplayManager>,
     private val locationController: LocationController,
+    @Application private val context: Context,
 ) {
     private val stateFlowUserMap = mutableMapOf<Int, Flow<NightDisplayState>>()
+
+    /** Hide the tile if Night Light button is shown next to the brightness slider. */
+    val isNightLightButtonNextToSlider: Boolean
+        get() =
+            context.resources.getBoolean(R.bool.config_qsShowNightLightButtonNextToBrightnessSlider)
 
     fun nightDisplayState(user: UserHandle): Flow<NightDisplayState> =
         if (user.identifier == UserHandle.USER_NULL) {

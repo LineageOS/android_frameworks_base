@@ -27,7 +27,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(proto = android.protos.WindowStateProto.SIMPLE_FIELD_0)
@@ -70,7 +70,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(proto = android.protos.WindowStateProto.NESTED_FIELD)
@@ -105,7 +105,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import android.annotation.NonNull;
 
             class WindowState {
@@ -154,7 +154,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import com.android.server.wm.OuterClass;
 
             class WindowState {
@@ -191,7 +191,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import java.util.List;
             import java.util.ArrayList;
 
@@ -274,7 +274,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import java.util.List;
 
             class WindowContainer<E extends WindowContainer> {
@@ -311,7 +311,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(isProtoInlined = true)
@@ -347,7 +347,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             interface AnimationSpec {}
 
@@ -394,7 +394,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(isProtoInlined = true, proto = {android.protos.WindowStateProto.SIMPLE_FIELD_0})
@@ -412,7 +412,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             class ClassWithoutParent {}
@@ -468,7 +468,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType(parentProto = android.protos.WindowStateProto.WINDOW_CONTAINER, isParentProtoInlined = true)
             class DerivedClass extends WindowContainer {}
@@ -487,7 +487,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType(parentProto = android.protos.WindowStateProto.WINDOW_CONTAINER)
             class NotADerivedClass {}
@@ -506,7 +506,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType(isParentProtoInlined = true)
             class NotADerivedClass {}
@@ -525,7 +525,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType(entryPointProto = android.protos.ENTRY_POINT, isPolymorphic = false)
             class InvalidPolymorphism {}
@@ -545,7 +545,7 @@ class InternalRawTypeFinderTest : TestBase() {
             package com.android.server.wm;
 
             import static android.protos.WindowStateProto.SIMPLE_PROTO_FIELD_0;
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(proto = SIMPLE_PROTO_FIELD_0)
@@ -580,7 +580,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(isProtoInlined = true)
@@ -616,7 +616,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(isProtoInlined = true)
@@ -637,8 +637,8 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType(entryPointProto = {android.protos.WindowStateProto.ENTRY_WRAP, android.protos.WindowStateProto.ANOTHER_WRAP}, parentProto = {android.protos.WindowStateProto.PARENT_WRAP, android.protos.WindowStateProto.PARENT_FIELD})
             class WindowState extends WindowContainer {
@@ -691,7 +691,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowState {
                 @TrackedField(proto = android.protos.WindowStateProto.SIMPLE_FIELD, transform = TrackedField.Transform.IDENTITY_HASH)
@@ -727,8 +727,8 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             class OuterClass {
@@ -787,7 +787,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import java.util.HashSet;
 
             class WindowState {
@@ -806,7 +806,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import java.util.List;
 
             class MyList<E> implements List<E> {}
@@ -827,7 +827,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import android.util.SparseBooleanArray;
 
             class WindowState {
@@ -846,7 +846,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
             import android.util.SparseBooleanArray;
 
             class MyArray extends SparseBooleanArray {}
@@ -871,7 +871,7 @@ class InternalRawTypeFinderTest : TestBase() {
             """
             package com.android.server.wm;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             class WindowContainer<E extends WindowContainer> {
                 @TrackedField(proto = android.protos.WindowStateProto.FIELD_ID)

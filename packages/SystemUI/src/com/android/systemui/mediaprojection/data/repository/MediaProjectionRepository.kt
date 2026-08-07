@@ -33,6 +33,9 @@ interface MediaProjectionRepository {
     /** Represents the current [MediaProjectionState]. */
     val mediaProjectionState: Flow<MediaProjectionState>
 
+    /** Tracks the currently projected app content ID, if any. */
+    var projectedAppContentId: Int?
+
     /**
      * Emits each time a call ends but media projection is still active and media projection was
      * starting during the call.

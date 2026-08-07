@@ -191,14 +191,14 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
     }
 
     override fun restoreDefaultFocus(): Boolean {
-        if (Flags.blockAutomaticKeyguardAutofocus() && !allowFocusRestoration) {
+        if (Flags.blockAutomaticKeyguardAutofocus() && !isInTouchMode && !allowFocusRestoration) {
             return false
         }
         return super.restoreDefaultFocus()
     }
 
     override fun requestFocus(direction: Int, previouslyFocusedRect: Rect?): Boolean {
-        if (Flags.blockAutomaticKeyguardAutofocus() && !allowFocusRestoration) {
+        if (Flags.blockAutomaticKeyguardAutofocus() && !isInTouchMode && !allowFocusRestoration) {
             return false
         }
         return super.requestFocus(direction, previouslyFocusedRect)
@@ -216,10 +216,10 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
     }
 
     override fun focusableViewAvailable(v: View?) {
-        if (Flags.blockAutomaticKeyguardAutofocus()) {
+        if (Flags.blockAutomaticKeyguardAutofocus() && !isInTouchMode && !allowFocusRestoration) {
             // Do not propagate focusableViewAvailable to parent to prevent the framework from
             // automatically focusing the first available view when lockscreen elements or
-            // notifications become visible.
+            // notifications become visible in non-touch mode.
             return
         }
         super.focusableViewAvailable(v)

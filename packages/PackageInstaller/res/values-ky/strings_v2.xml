@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Уруксат талап кылынат"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Орнотуу бөгөттөлгөн"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" колдонмолорду орното берсинби?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Колдонмо даярдалууда…"</string>
     <string name="title_install" msgid="6806728682404990326">"Бул колдонмо орнотулсунбу?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Орнотулууда…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Коопсуздукту сактоо максатында, азырынча сыналгыңызга бул булактан колдонмолорду орнотууга уруксат жок. Муну параметрлерден өзгөртсөңүз болот."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Коопсуздукту сактоо максатында, азырынча саатыңызда бул булактан белгисиз колдонмолорду орнотууга уруксат жок. Муну параметрлерден өзгөртсөңүз болот."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Коопсуздукту сактоо максатында, азырынча телефонуңузга бул булактан колдонмолорду орнотууга уруксат жок. Муну параметрлерден өзгөртсөңүз болот."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Түзмөгүңүз бул булактан колдонмолорду орнотуу үчүн конфигурацияланган эмес. Бул булакка колдонмолорду орнотууга уруксат берсеңиз, түзмөгүңүз жана маалыматыңыз коркунучта болушу мүмкүн. Бул уруксатты <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> бөлүмүнөн көзөмөлдөй аласыз."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Сыналгыңыз бул булактан колдонмолорду орнотууга конфигурацияланган эмес. Бул булакка колдонмолорду орнотууга уруксат берсеңиз, түзмөгүңүз жана маалыматыңыз коркунучта болушу мүмкүн. Бул уруксатты <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> бөлүмүнөн көзөмөлдөй аласыз."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Саатыңыз бул булактан колдонмолорду орнотууга конфигурацияланган эмес. Бул булакка колдонмолорду орнотууга уруксат берсеңиз, түзмөгүңүз жана маалыматыңыз коркунучта болушу мүмкүн. Бул уруксатты <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> бөлүмүнөн көзөмөлдөй аласыз."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Планшетиңиз бул булактан колдонмолорду орнотууга конфигурацияланган эмес. Бул булакка колдонмолорду орнотууга уруксат берсеңиз, түзмөгүңүз жана маалыматыңыз коркунучта болушу мүмкүн. Бул уруксатты <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> бөлүмүнөн көзөмөлдөй аласыз."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Телефонуңуз жана жеке дайын-даректериңиз белгисиз колдонмолордон зыян тартып калышы мүмкүн. Бул колдонмону орнотуп, аны пайдалануудан улам телефонуңузга кандайдыр бир зыян келтирилсе же дайын-даректериңизди жоготуп алсаңыз, өзүңүз жооптуу болосуз."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Планшетиңиз жана жеке дайын-даректериңиз белгисиз колдонмолордон зыян тартып калышы мүмкүн. Бул колдонмону орнотуп, аны пайдалануудан улам планшетиңизге кандайдыр бир зыян келтирилсе же дайын-даректериңизди жоготуп алсаңыз, өзүңүз жооптуу болосуз."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Сыналгыңыз жана жеке дайын-даректериңиз белгисиз колдонмолордон зыян тартып калышы мүмкүн. Бул колдонмону орнотуп, аны пайдалануудан улам сыналгыңызга кандайдыр бир зыян келтирилсе же дайын-даректериңизди жоготуп алсаңыз, өзүңүз жооптуу болосуз."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Жаңыртууларды чыгарып салуу"</string>
     <string name="button_settings" msgid="3837571366246132287">"Параметрлер"</string>
     <string name="button_retry" msgid="6736082260813816198">"Кайталоо"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Дайыма уруксат берүү"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Ушул жолу гана"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Тыюу салуу"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> клону"</string>
 </resources>

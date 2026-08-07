@@ -146,12 +146,6 @@ public class PackageManagerServiceUtils {
 
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
 
-    // Skip APEX which doesn't have a valid UID
-    public static final Predicate<PackageStateInternal> REMOVE_IF_APEX_PKG =
-            pkgSetting -> pkgSetting.getPkg().isApex();
-    public static final Predicate<PackageStateInternal> REMOVE_IF_NULL_PKG =
-            pkgSetting -> pkgSetting.getPkg() == null;
-
     /**
      * Type used with {@link #canJoinSharedUserId(String, SigningDetails, SharedUserSetting, int)}
      * when the package attempting to join the sharedUserId is a new install.
@@ -1122,19 +1116,6 @@ public class PackageManagerServiceUtils {
             intent.addFlags(Intent.FLAG_DEBUG_LOG_RESOLUTION);
         }
         return intent;
-    }
-
-    public static String arrayToString(int[] array) {
-        StringBuilder stringBuilder = new StringBuilder(128);
-        stringBuilder.append('[');
-        if (array != null) {
-            for (int i = 0; i < array.length; i++) {
-                if (i > 0) stringBuilder.append(", ");
-                stringBuilder.append(array[i]);
-            }
-        }
-        stringBuilder.append(']');
-        return stringBuilder.toString();
     }
 
     /**

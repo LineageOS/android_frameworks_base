@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ਇਜਾਜ਼ਤ ਦੀ ਲੋੜ ਹੈ"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ਸਥਾਪਨਾ ਨੂੰ ਬਲਾਕ ਕੀਤਾ ਗਿਆ"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"ਕੀ "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" ਨੂੰ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਦੇਣੀ ਹੈ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ਐਪ ਨੂੰ ਤਿਆਰ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…"</string>
     <string name="title_install" msgid="6806728682404990326">"ਕੀ ਇਸ ਐਪ ਨੂੰ ਸਥਾਪਤ ਕਰਨਾ ਹੈ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ਸਥਾਪਨਾ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ਤੁਹਾਡੀ ਸੁਰੱਖਿਆ ਲਈ, ਫ਼ਿਲਹਾਲ ਤੁਹਾਡੇ ਟੀਵੀ ਨੂੰ ਇਸ ਸਰੋਤ ਤੋਂ ਅਗਿਆਤ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਜਾ ਕੇ ਬਦਲ ਸਕਦੇ ਹੋ।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ਤੁਹਾਡੀ ਸੁਰੱਖਿਆ ਲਈ, ਫ਼ਿਲਹਾਲ ਤੁਹਾਡੀ ਘੜੀ ਨੂੰ ਇਸ ਸਰੋਤ ਤੋਂ ਅਗਿਆਤ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਜਾ ਕੇ ਬਦਲ ਸਕਦੇ ਹੋ।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ਤੁਹਾਡੀ ਸੁਰੱਖਿਆ ਲਈ, ਫ਼ਿਲਹਾਲ ਤੁਹਾਡੇ ਫ਼ੋਨ ਨੂੰ ਇਸ ਸਰੋਤ ਤੋਂ ਅਗਿਆਤ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਜਾ ਕੇ ਬਦਲ ਸਕਦੇ ਹੋ।"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"ਤੁਹਾਡੇ ਡੀਵਾਈਸ ਦਾ ਇਸ ਸਰੋਤ ਤੋਂ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਲਈ ਸੰਰੂਪਣ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਸ ਸਰੋਤ ਨੂੰ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਦੇਣ ਨਾਲ ਤੁਹਾਡਾ ਡੀਵਾਈਸ ਅਤੇ ਡਾਟਾ ਜੋਖਮ ਵਿੱਚ ਪੈ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ਵਿੱਚ ਇਸ ਇਜਾਜ਼ਤ ਨੂੰ ਕੰਟਰੋਲ ਕਰ ਸਕਦੇ ਹੋ।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"ਤੁਹਾਡੇ ਟੀਵੀ ਦਾ ਇਸ ਸਰੋਤ ਤੋਂ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਲਈ ਸੰਰੂਪਣ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਸ ਸਰੋਤ ਨੂੰ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਦੇਣ ਨਾਲ ਤੁਹਾਡਾ ਡੀਵਾਈਸ ਅਤੇ ਡਾਟਾ ਜੋਖਮ ਵਿੱਚ ਪੈ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ਵਿੱਚ ਇਸ ਇਜਾਜ਼ਤ ਨੂੰ ਕੰਟਰੋਲ ਕਰ ਸਕਦੇ ਹੋ।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"ਤੁਹਾਡੀ ਘੜੀ ਦਾ ਇਸ ਸਰੋਤ ਤੋਂ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਲਈ ਸੰਰੂਪਣ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਸ ਸਰੋਤ ਨੂੰ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਦੇਣ ਨਾਲ ਤੁਹਾਡਾ ਡੀਵਾਈਸ ਅਤੇ ਡਾਟਾ ਜੋਖਮ ਵਿੱਚ ਪੈ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ਵਿੱਚ ਇਸ ਇਜਾਜ਼ਤ ਨੂੰ ਕੰਟਰੋਲ ਕਰ ਸਕਦੇ ਹੋ।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"ਤੁਹਾਡੇ ਟੈਬਲੈੱਟ ਦਾ ਇਸ ਸਰੋਤ ਤੋਂ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਲਈ ਸੰਰੂਪਣ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਸ ਸਰੋਤ ਨੂੰ ਐਪਾਂ ਸਥਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਦੇਣ ਨਾਲ ਤੁਹਾਡਾ ਡੀਵਾਈਸ ਅਤੇ ਡਾਟਾ ਜੋਖਮ ਵਿੱਚ ਪੈ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ਵਿੱਚ ਇਸ ਇਜਾਜ਼ਤ ਨੂੰ ਕੰਟਰੋਲ ਕਰ ਸਕਦੇ ਹੋ।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ਅਗਿਆਤ ਐਪਾਂ ਤੋਂ ਹੋਣ ਵਾਲੇ ਹਮਲਿਆਂ ਕਰਕੇ ਤੁਹਾਡੇ ਫ਼ੋਨ ਅਤੇ ਨਿੱਜੀ ਡਾਟੇ ਨਾਲ ਛੇੜਛਾੜ ਹੋ ਸਕਦੀ ਹੈ। ਇਹ ਐਪ ਸਥਾਪਤ ਕਰ ਕੇ, ਤੁਸੀਂ ਸਹਿਮਤੀ ਦਿੰਦੇ ਹੋ ਕਿ ਆਪਣੇ ਫ਼ੋਨ ਨੂੰ ਹੋਣ ਵਾਲੇ ਕਿਸੇ ਵੀ ਨੁਕਸਾਨ ਜਾਂ ਡਾਟੇ ਦੀ ਹਾਨੀ ਲਈ ਤੁਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਹੋ, ਜੋ ਇਸ ਐਪ ਨੂੰ ਵਰਤਣ ਦੇ ਨਤੀਜੇ ਵਜੋਂ ਹੋ ਸਕਦਾ ਹੈ।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ਅਗਿਆਤ ਐਪਾਂ ਤੋਂ ਹੋਣ ਵਾਲੇ ਹਮਲਿਆਂ ਕਰਕੇ ਤੁਹਾਡੇ ਟੈਬਲੈੱਟ ਅਤੇ ਨਿੱਜੀ ਡਾਟੇ ਨਾਲ ਛੇੜਛਾੜ ਹੋ ਸਕਦੀ ਹੈ। ਇਹ ਐਪ ਸਥਾਪਤ ਕਰ ਕੇ, ਤੁਸੀਂ ਸਹਿਮਤੀ ਦਿੰਦੇ ਹੋ ਕਿ ਆਪਣੇ ਟੈਬਲੈੱਟ ਨੂੰ ਹੋਣ ਵਾਲੇ ਕਿਸੇ ਵੀ ਨੁਕਸਾਨ ਜਾਂ ਡਾਟੇ ਦੀ ਹਾਨੀ ਲਈ ਤੁਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਹੋ, ਜੋ ਇਸ ਐਪ ਨੂੰ ਵਰਤਣ ਦੇ ਨਤੀਜੇ ਵਜੋਂ ਹੋ ਸਕਦਾ ਹੈ।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ਅਗਿਆਤ ਐਪਾਂ ਤੋਂ ਹੋਣ ਵਾਲੇ ਹਮਲਿਆਂ ਕਰਕੇ ਤੁਹਾਡੇ ਟੀਵੀ ਅਤੇ ਨਿੱਜੀ ਡਾਟੇ ਨਾਲ ਛੇੜਛਾੜ ਹੋ ਸਕਦੀ ਹੈ। ਇਹ ਐਪ ਸਥਾਪਤ ਕਰ ਕੇ, ਤੁਸੀਂ ਸਹਿਮਤੀ ਦਿੰਦੇ ਹੋ ਕਿ ਆਪਣੇ ਟੀਵੀ ਨੂੰ ਹੋਣ ਵਾਲੇ ਕਿਸੇ ਵੀ ਨੁਕਸਾਨ ਜਾਂ ਡਾਟੇ ਦੀ ਹਾਨੀ ਲਈ ਤੁਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਹੋ, ਜੋ ਇਸ ਐਪ ਨੂੰ ਵਰਤਣ ਦੇ ਨਤੀਜੇ ਵਜੋਂ ਹੋ ਸਕਦਾ ਹੈ।"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ਅੱਪਡੇਟਾਂ ਨੂੰ ਅਣਸਥਾਪਤ ਕਰੋ"</string>
     <string name="button_settings" msgid="3837571366246132287">"ਸੈਟਿੰਗਾਂ"</string>
     <string name="button_retry" msgid="6736082260813816198">"ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"ਹਮੇਸ਼ਾਂ ਆਗਿਆ ਦਿਓ"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"ਸਿਰਫ਼ ਇਸ ਵਾਰ"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"ਆਗਿਆ ਨਾ ਦਿਓ"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> ਦਾ ਕਲੋਨ"</string>
 </resources>

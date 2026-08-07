@@ -24,6 +24,7 @@ internal fun interface EventsImpl<out A> {
 internal data class ActivationResult<out A>(
     val connection: NodeConnection<A>,
     val needsEval: Boolean,
+    val followUpWork: (() -> Unit)?,
 )
 
 internal inline fun <A> EventsImplCheap(crossinline cheap: CheapNodeSubscribe<A>) =

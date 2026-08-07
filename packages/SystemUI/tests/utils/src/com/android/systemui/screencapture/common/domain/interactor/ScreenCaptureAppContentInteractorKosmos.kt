@@ -19,14 +19,15 @@ package com.android.systemui.screencapture.common.domain.interactor
 import android.content.applicationContext
 import android.os.UserHandle
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 
-var Kosmos.screenCaptureAppContentInteractor by
-    Kosmos.Fixture {
-        ScreenCaptureAppContentInteractor(
-            context = applicationContext,
-            repository = fakeScreenCaptureAppContentRepository,
-            parameters = ScreenCaptureUiParameters.ShareScreen(UserHandle.CURRENT),
-        )
-    }
+var Kosmos.screenCaptureAppContentInteractor by Kosmos.Fixture {
+    ScreenCaptureAppContentInteractor(
+        context = applicationContext,
+        repository = fakeScreenCaptureAppContentRepository,
+        parameters = ScreenCaptureUiParameters.ShareScreen(UserHandle.CURRENT),
+        mediaProjectionRepository = fakeMediaProjectionRepository,
+    )
+}

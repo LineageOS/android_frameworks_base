@@ -48,7 +48,6 @@ cc_test_library {
     ],
     shared_libs: [
         "libandroid",
-        "libandroid_runtime_lazy",
         "libbase",
         "libbinder",
         "liblog",
@@ -71,7 +70,6 @@ cc_test_library {
     ],
     shared_libs: [
         "libandroid",
-        "libandroid_runtime_lazy",
         "libbase",
         "libbinder",
         "liblog",
@@ -95,7 +93,6 @@ cc_test_library {
     ],
     shared_libs: [
         "libandroid",
-        "libandroid_runtime_lazy",
         "libbase",
         "libbinder",
         "liblog",

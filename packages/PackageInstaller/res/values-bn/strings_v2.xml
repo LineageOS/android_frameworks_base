@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"অনুমতি দিতে হবে"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ইনস্টল করার সুবিধা ব্লক করা হয়েছে"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"-কে অ্যাপ ইনস্টল করার অনুমতি দেবেন?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"অ্যাপ রেডি হচ্ছে…"</string>
     <string name="title_install" msgid="6806728682404990326">"এই অ্যাপ ইনস্টল করতে চান?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ইনস্টল করা হচ্ছে…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"আপনার নিরাপত্তার কথা ভেবে, এই সোর্স থেকে বর্তমানে আপনার টিভিতে অজানা অ্যাপ ইনস্টল করা যাবে না। আপনি সেটিংস থেকে এটি পরিবর্তন করতে পারবেন।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"আপনার নিরাপত্তার কথা ভেবে, বর্তমানে এই সোর্স থেকে আপনার স্মার্ট ওয়াচে অজানা অ্যাপ ইনস্টল করা যাবে না। আপনি সেটিংস থেকে এটি পরিবর্তন করতে পারবেন।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"আপনার নিরাপত্তার কথা ভেবে, এই সোর্স থেকে বর্তমানে আপনার ফোনে অজানা অ্যাপ ইনস্টল করা যাবে না। আপনি সেটিংস থেকে এটি পরিবর্তন করতে পারবেন।"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য আপনার ডিভাইস কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য আপনার টিভি কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য আপনার স্মার্টওয়াচ কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য আপনার ট্যাবলেট কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"অজানা অ্যাপ থেকে আপনার ফোন এবং ব্যক্তিগত ডেটায় ঝুঁকির সম্ভাবনা বেশি থাকে। এই অ্যাপ ইনস্টল করার মাধ্যমে আপনি সম্মতি দিচ্ছেন যে এটি ব্যবহার করার পর আপনার ফোন বা ব্যক্তিগত ডেটার কোনও ক্ষতি হলে, তার দায় আপনার।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"অজানা অ্যাপ থেকে আপনার ট্যাবলেট এবং ব্যক্তিগত ডেটায় ঝুঁকির সম্ভাবনা বেশি থাকে। এই অ্যাপ ইনস্টল করার মাধ্যমে আপনি সম্মতি দিচ্ছেন যে এটি ব্যবহার করার পর আপনার ফোন বা ব্যক্তিগত ডেটার কোনও ক্ষতি হলে, তার দায় আপনার।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"অজানা অ্যাপ থেকে আপনার টিভি এবং ব্যক্তিগত ডেটায় ঝুঁকির সম্ভাবনা বেশি থাকে। এই অ্যাপ ইনস্টল করার মাধ্যমে আপনি সম্মতি দিচ্ছেন যে এটি ব্যবহার করার পর আপনার টিভি বা ব্যক্তিগত ডেটার কোনও ক্ষতি হলে, তার দায় আপনার।"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"আপডেট আনইনস্টল করুন"</string>
     <string name="button_settings" msgid="3837571366246132287">"সেটিংস"</string>
     <string name="button_retry" msgid="6736082260813816198">"আবার চেষ্টা করুন"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"সবসময় অনুমতি দিন"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"শুধু এখন"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"অনুমতি দেবেন না"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> ক্লোন"</string>
 </resources>

@@ -2480,6 +2480,30 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         return result;
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public void retryRegisteredAppStoreAllowlist(int userId, @Nullable RemoteCallback callback) {
+        retryRegisteredAppStoreAllowlist_enforcePermission();
+
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
+        mPm.snapshotComputer().enforceCrossUserPermission(
+                callingPid, callingUid, userId, true, false,
+                false /* requirePermissionWhenSameUser */,
+                "retryRegisteredAppStoreAllowlist");
+
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            if (callback != null) {
+                Bundle b = new Bundle();
+                b.putBoolean(Intent.EXTRA_RETURN_RESULT, false);
+                callback.sendResult(b);
+            }
+            return;
+        }
+
+        mRegisteredAppStoreController.retryQueryAllowlist(userId, callback);
+    }
+
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
             int installerUid) {
         int count = 0;

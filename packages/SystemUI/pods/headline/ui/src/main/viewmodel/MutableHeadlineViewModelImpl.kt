@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.android.systemui.animation.Expandable
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -43,7 +42,6 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
     }
 
     override fun updateHasVisibleHun(hasVisibleHun: Boolean) {
-        HeadlineHunAnimation.expectInNewMode()
         this.hasVisibleHun = hasVisibleHun
     }
 

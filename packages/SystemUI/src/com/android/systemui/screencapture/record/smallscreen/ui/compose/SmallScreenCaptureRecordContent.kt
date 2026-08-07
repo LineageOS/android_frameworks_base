@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -119,12 +120,12 @@ import com.android.systemui.screencapture.record.smallscreen.shared.model.Palett
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.CameraBackgroundPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.MarkupColorPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.isBackEnabled
 import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -162,7 +163,14 @@ constructor(
             rememberViewModel("SmallScreenCaptureRecordContent#viewModel") {
                 viewModelFactory.create()
             }
-        SetupWindow(viewModel.state.details.contentDescriptionRes)
+        val windowState =
+            remember(viewModel, visibilityTransition.targetState) {
+                viewModel.getWindowState(visibilityTransition.targetState)
+            }
+        window?.SetupWindow(
+            contentDescriptionRes = viewModel.state.details.contentDescriptionRes,
+            isFocusable = windowState.isWindowFocusable,
+        )
 
         val viewTreeObserver = window?.decorView?.viewTreeObserver
         val toolbarBounds = remember { Region.obtain() }
@@ -181,11 +189,12 @@ constructor(
             }
         }
         var predictiveBackProgress: Float by remember { mutableFloatStateOf(0f) }
-        PredictiveBackHandler { progress: Flow<BackEventCompat> ->
+        PredictiveBackHandler(enabled = windowState.isBackEnabled) { progress: Flow<BackEventCompat>
+            ->
             try {
                 progress.collect { backEvent -> predictiveBackProgress = backEvent.progress }
                 viewModel.dismiss()
-            } catch (_: CancellationException) {
+            } finally {
                 predictiveBackProgress = 0f
             }
         }
@@ -193,7 +202,8 @@ constructor(
         Box(
             contentAlignment = Alignment.TopCenter,
             modifier =
-                Modifier.dim(
+                Modifier.thenIf(!windowState.isBackEnabled) { Modifier.systemGestureExclusion() }
+                    .dim(
                         isVisible =
                             with(visibilityTransition.currentState) {
                                 shouldShowToolbar && !shouldShowOverlay
@@ -230,7 +240,14 @@ constructor(
                                     /* do nothing. Only a corresponding action can dismiss a tooltip */
                                 },
                             )
-                            .graphicsLayer { alpha = 1 - predictiveBackProgress },
+                            .graphicsLayer {
+                                alpha =
+                                    if (windowState.shouldBackAffectOverlay) {
+                                        1 - predictiveBackProgress
+                                    } else {
+                                        1f
+                                    }
+                            },
                 )
             }
 
@@ -254,10 +271,14 @@ constructor(
                     ),
                 modifier =
                     Modifier.fillMaxSize()
-                        .graphicsLayer(
+                        .graphicsLayer {
                             translationY =
-                                -toolbarYAnimationOffset.toFloat() * predictiveBackProgress
-                        )
+                                if (windowState.shouldBackAffectToolbar) {
+                                    -toolbarYAnimationOffset.toFloat() * predictiveBackProgress
+                                } else {
+                                    0f
+                                }
+                        }
                         .zIndex(zIndexNormal),
             ) {
                 Toolbar(
@@ -520,7 +541,15 @@ constructor(
     }
 
     @Composable
-    private fun SetupWindow(@StringRes contentDescriptionRes: Int?) {
+    private fun Window.SetupWindow(@StringRes contentDescriptionRes: Int?, isFocusable: Boolean) {
+        DisposableEffect(this, isFocusable) {
+            if (isFocusable) {
+                clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            } else {
+                addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            }
+            onDispose { /* do nothing */ }
+        }
         val title = stringResource(R.string.screenrecord_title)
         val windowTitle =
             if (contentDescriptionRes == null) {
@@ -528,11 +557,10 @@ constructor(
             } else {
                 "$title. ${stringResource(contentDescriptionRes)}"
             }
-        DisposableEffect(window, windowTitle) {
-            if (window != null) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
-                window.setTitle(windowTitle)
-            }
+        DisposableEffect(this, windowTitle) {
+            addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+            addPrivateFlags(WindowManager.LayoutParams.PRIVATE_FLAG_UNRESTRICTED_GESTURE_EXCLUSION)
+            setTitle(windowTitle)
             onDispose { /* do nothing */ }
         }
     }

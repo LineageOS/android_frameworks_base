@@ -2188,17 +2188,24 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> nuk ofrohet në këtë moment. Kjo menaxhohet nga <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Mëso më shumë"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Anulo pauzën për aplikacionin"</string>
+    <!-- no translation found for app_lock_feature_label (5968670905558721666) -->
+    <skip />
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Shto një kyçje të ekranit"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Kyçja e ekranit mund të jetë një kod PIN, motiv ose fjalëkalim. Do ta përdorësh këtë për të shkyçur pajisjen dhe për t\'u qasur në aplikacionet e kyçura."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Në fillim, shto një kyçje ekrani"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> është kyçur"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> nuk mund të kyçet"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Kyçja e aplikacionit u hoq"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"\"Kyçja e aplikacioneve\" do të shtohet te <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"\"Kyçja e aplikacioneve\" do të hiqet nga <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ky aplikacion është i mbrojtur me kyçjen e aplikacionit"</string>
+    <!-- no translation found for locked_app_biometric_prompt_desc_one_app (8866403918321403469) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_two_apps (7882184246013717905) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_three_apps (3590677738674355237) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_four_or_more_apps (4843581760325558789) -->
+    <skip />
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Për t\'u qasur në aplikacion në këtë ekran, në fillim verifiko që je ti në pajisjen tjetër"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Të shtohet kyçja e aplikacionit për <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Për sigurinë tënde, vetëm ti mund të qasesh në këtë aplikacion me kodin PIN"</string>
@@ -2759,7 +2766,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacioni është vendosur në pauzë"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Ke arritur kufirin kohor për <xliff:g id="APP_NAME">%1$s</xliff:g> sot në këtë pajisje. Ky kufi është caktuar nga prindi yt dhe do të fillojë përsëri nesër."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Shiko kufijtë e aplikacioneve"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"U caktua kufiri për <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min. për <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> do të vendoset në pauzë së shpejti"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Minutat e mbetura: <xliff:g id="TIME_LEFT">%1$d</xliff:g>"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmeto te të tjerët"</string>
@@ -2775,16 +2783,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinkronizimi i modalitetit \"Mos shqetëso\""</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Mos shqetëso"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinkronizuar nga pajisja jote në afërsi"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Po punohet për automatizimin e detyrës në <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> po automatizon aplikacionet <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Ndalo detyrën"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"U shkëput nga <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizimi i ekranit në pajisjet e ndërlidhura"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"U kopjua te pajisjet e tua të sinkronizuara"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"U ngjit nga <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> u ngjit nga <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2801,12 +2804,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Mëso më shumë"</a>" rreth dyqaneve të regjistruara të aplikacioneve"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Shiko kushtet, politikat dhe mbështetjen e dyqanit"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"E kuptova"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Siguria dhe privatësia"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Të dhënat e \"Ndihmës proaktive\""</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"\"Ndihma proaktive\" është aktive. Të dhënat nga aplikacionet e tua ndahen me <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> për sugjerime"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Mos e shfaq më"</string>
 </resources>

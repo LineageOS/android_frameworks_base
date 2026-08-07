@@ -117,15 +117,22 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
-        // In projected mode, if there is no launch display specified and if the source activity is
-        // on a non-freeform display, prioritize the launch source.
-        boolean isSourceAvailableAndInNonFreeformTda =
-                source != null && source.getDisplayArea() != null
+        // Launching an already opened app on external display from internal display scenarios:
+        // Non-freeform TDA + non-freeform source task -> Pull app back to internal display
+        // Non-freeform TDA + freeform source task -> Keep app opened on external display
+        // Freeform TDA + freeform / fullscreen source task -> Keep app opened on external display
+        //
+        // In projected mode internal display (non-freeform TDA + non-freeform source), if there is
+        // no launch display specified and if the source activity is on a non-freeform display,
+        // prioritize the launch source.
+        boolean isSourceAvailableAndInNonFreeformTdaAndNotFreeformTask =
+                source != null && !source.inFreeformWindowingMode()
+                        && source.getDisplayArea() != null
                         && !source.getDisplayArea().inFreeformWindowingMode();
         if (Flags.projectedModeLaunchKeepSourceDisplayBugfix()
                 && LaunchParamsUtil.getPreferredDisplayAreaFromOptions(
                         mAtms, options, log -> {}) == null
-                && isSourceAvailableAndInNonFreeformTda && task != null
+                && isSourceAvailableAndInNonFreeformTdaAndNotFreeformTask && task != null
                 && task.isVisibleRequested()) {
             outParams.mPreferredTaskDisplayArea = LaunchParamsUtil.reRouteForCompatibilityIfNeeded(
                     mAtms, activity, source.getDisplayArea(), this::appendLog);
@@ -242,6 +249,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                     .build();
             if (mDesktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                     exemptionsInfo)) {
+                preserveOptionLaunchBounds(options, display, task, targetActivity);
                 appendLog("activity exempt from desktop, launching in fullscreen");
                 outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                 return RESULT_DONE;
@@ -423,6 +431,32 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return DesktopModeHelper.canInternalDisplayHostDesktops(mContext);
         }
         return display.isEligibleForDesktopMode();
+    }
+
+    /**
+     * Preserves the requested launch bounds from {@link ActivityOptions} into the task's {@link
+     * Task#mLastNonFullscreenBounds} when an activity is forced to launch in fullscreen due to
+     * desktop mode exemption (e.g., trampoline activities).
+     *
+     * <p>This ensures that when a subsequent activity in the same task transitions out of
+     * fullscreen and into freeform (or when the task's windowing mode changes to freeform), the
+     * originally requested launch bounds are restored rather than falling back to default centered
+     * bounds.
+     */
+    private void preserveOptionLaunchBounds(
+            @Nullable ActivityOptions options,
+            @NonNull DisplayContent display,
+            @NonNull Task task,
+            @Nullable ActivityRecord targetActivity) {
+        if (!Flags.rememberedBoundsTrampolineCrossPackagesBugfix()) {
+            return;
+        }
+        final Rect validOptionBounds =
+                DesktopModeBoundsCalculator.validateOptionBounds(
+                        options, display, task, targetActivity);
+        if (validOptionBounds != null && !validOptionBounds.isEmpty()) {
+            task.mLastNonFullscreenBounds = new Rect(validOptionBounds);
+        }
     }
 
     private boolean isRequestingFreeformWindowMode(

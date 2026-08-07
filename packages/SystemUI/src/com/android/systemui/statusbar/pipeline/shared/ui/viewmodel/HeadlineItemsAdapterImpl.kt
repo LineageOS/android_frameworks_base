@@ -24,7 +24,6 @@ import com.android.systemui.common.shared.model.Text
 import com.android.systemui.common.shared.model.copy
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineLog
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
@@ -67,7 +66,6 @@ import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNoti
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
-import java.text.NumberFormat
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -140,14 +138,9 @@ constructor(
             .dumpWhileCollecting("chips")
 
     override val hasVisibleHun: Flow<Boolean> =
-        if (HeadlineHunAnimation.isEnabled) {
-            combine(activeChips, headsUpNotificationInteractor.visibleHuns) {
-                activeChips,
-                visibleHuns ->
-                activeChips.any { it.key.key in visibleHuns }
-            }
-        } else {
-            flowOf(false)
+        combine(activeChips, headsUpNotificationInteractor.visibleHuns) { activeChips, visibleHuns
+            ->
+            activeChips.any { it.key.key in visibleHuns }
         }
 
     private fun BuildScope.isAppVisibleInForeground(chip: MediaChipInteractor): State<Boolean> =
@@ -291,10 +284,7 @@ private fun ColorsModel.toHeadlineIconBackgroundModel(): HeadlineIconBackgroundM
 
 private fun Content.toHeadlineContent(): HeadlineItemContent? =
     when (this) {
-        is Content.Countdown ->
-            TextBasedContent.TextItem(
-                Text.Loaded(NumberFormat.getIntegerInstance().format(secondsUntilStarted))
-            )
+        is Content.Countdown -> TextBasedContent.CountdownItem(secondsUntilStarted)
 
         is Content.ShortTimeDelta -> TextBasedContent.ShortTimeDelta(time, timeSource)
 

@@ -29,28 +29,21 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.IActivityManager;
 import android.app.IUidObserver;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.IntArray;
 
 import androidx.test.filters.SmallTest;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
-import com.android.window.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -71,9 +64,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @SmallTest
 @Presubmit
 public class KillAppBlockerTest {
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
 
     private static final String TEST_PACKAGE_NAME = "com.android.test";
@@ -126,7 +116,6 @@ public class KillAppBlockerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testWaitsForIsolatedUid_andUnblocksWhenGone() throws Exception {
         // 1. Setup mocks
         setupUserIds(TEST_USER_ID);
@@ -209,24 +198,6 @@ public class KillAppBlockerTest {
         waiterThread.join(2000);
         assertTrue("waitAppProcessGone should have unblocked after PCC UID is gone",
                 waitFinished.get());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
-    public void testWaitsForIsolatedUid_flagDisabled_doesNotWait() throws Exception {
-        // 1. Setup mocks
-        setupUserIds(TEST_USER_ID);
-        setupPackageUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_OWNER_UID);
-        // Make sure the owner UID is not considered active, so the call doesn't block.
-        setupUidProcessState(TEST_OWNER_UID, PROCESS_STATE_NONEXISTENT);
-
-        // 2. Call the method directly
-        mKillAppBlocker.register();
-        mKillAppBlocker.waitAppProcessGone(mActivityManagerInternal, mSnapshot,
-                mUserManagerService, TEST_PACKAGE_NAME);
-
-        // 3. Verify that we never tried to get the isolated UIDs
-        verify(mSnapshot, never()).getIsolatedUidsForUid(anyInt());
     }
 
     @Test

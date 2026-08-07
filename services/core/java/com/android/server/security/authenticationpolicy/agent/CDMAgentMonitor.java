@@ -33,6 +33,7 @@ import android.util.Slog;
 import android.os.RemoteException;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import com.android.internal.os.BackgroundThread;
+import com.android.internal.util.ArrayUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -166,7 +167,7 @@ public class CDMAgentMonitor {
 
         final AssociationInfo association =
                 mDeviceManager.getAssociationByDeviceId(mUserId, deviceId);
-        if (association == null) {
+        if (association == null || !isCrossDeviceAgent(association)) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
                     "No companion association found for remote DeviceId");
@@ -185,7 +186,8 @@ public class CDMAgentMonitor {
 
         final AssociationInfo associationInfo =
                 mDeviceManager.getAssociationByAssociationToken(mUserId, associationToken);
-        if (associationInfo == null || associationInfo.getDeviceId() == null) {
+        if (associationInfo == null || associationInfo.getDeviceId() == null
+                || !isCrossDeviceAgent(associationInfo)) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
                     "No companion association found for remote associationToken");
@@ -202,14 +204,8 @@ public class CDMAgentMonitor {
             throws CrossDeviceAuthenticationException {
         Slog.v(TAG, "sendInitiateAuthMessage: assocId=" + associationId);
 
-        AssociationInfo association = null;
-        for (AssociationInfo ai : mDeviceManager.getAllAssociations(mUserId)) {
-             if (ai.getId() == associationId) {
-                 association = ai;
-                 break;
-             }
-        }
-        if (association == null) {
+        final AssociationInfo association = getAssociationById(associationId);
+        if (association == null || !isCrossDeviceAgent(association)) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
                     "No companion association found for ID: " + associationId);
@@ -308,6 +304,12 @@ public class CDMAgentMonitor {
     private void onMessageReceivedCallback(int associationId, byte[] message) {
         Slog.v(TAG, "onMessageReceivedCallback: " + associationId);
 
+        final AssociationInfo association = getAssociationById(associationId);
+        if (!isCrossDeviceAgent(association)) {
+            Slog.w(TAG, "Ignoring received message for non-trusted association: " + associationId);
+            return;
+        }
+
         if (mListener != null) {
             mListener.onMessageReceived(associationId, message);
         }
@@ -389,7 +391,11 @@ public class CDMAgentMonitor {
     }
 
     private boolean isCrossDeviceAgent(AssociationInfo association) {
-        return (association != null) && association.isRemoteAiAgentSupported();
+        return (association != null)
+                && association.isRemoteAiAgentSupported()
+                && association.isTrusted()
+                && ArrayUtils.contains(association.getTrustTypes(),
+                        CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION);
     }
 
     private void postIfNeeded(@NonNull Runnable runnable) {

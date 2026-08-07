@@ -44,50 +44,57 @@ class FacePropertyInteractorTest : SysuiTestCase() {
     private val repository by lazy { kosmos.fakeFacePropertyRepository }
 
     @Test
-    fun sensorInfo_updatesFromRepository() =
-        testScope.runTest {
-            val sensorInfo by collectLastValue(underTest.sensorInfo)
+    fun sensorInfo_updatesFromRepository() = testScope.runTest {
+        val sensorInfo by collectLastValue(underTest.sensorInfo)
 
-            repository.setSensorInfo(FaceSensorInfo(id = 0, strength = SensorStrength.STRONG))
-            runCurrent()
+        repository.setSensorInfo(FaceSensorInfo(id = 0, strength = SensorStrength.STRONG))
+        runCurrent()
 
-            assertThat(sensorInfo?.strength).isEqualTo(SensorStrength.STRONG)
-        }
-
-    @Test
-    fun isSensorLocatedOnDisplay_true_whenLocationIsNotNull() =
-        testScope.runTest {
-            val isSensorLocatedOnDisplay by collectLastValue(underTest.isSensorLocatedOnDisplay)
-
-            repository.setCameraInfo(
-                CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = Point(1, 2))
-            )
-            runCurrent()
-
-            assertThat(isSensorLocatedOnDisplay).isTrue()
-        }
+        assertThat(sensorInfo?.strength).isEqualTo(SensorStrength.STRONG)
+    }
 
     @Test
-    fun isSensorLocatedOnDisplay_false_whenLocationIsNull() =
-        testScope.runTest {
-            val isSensorLocatedOnDisplay by collectLastValue(underTest.isSensorLocatedOnDisplay)
+    fun sensorLocation_updatesFromRepository() = testScope.runTest {
+        val sensorLocation by collectLastValue(underTest.sensorLocation)
 
-            repository.setCameraInfo(
-                CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = null)
-            )
-            runCurrent()
+        val expectedLocation = Point(100, 200)
+        repository.setSensorLocation(expectedLocation)
+        runCurrent()
 
-            assertThat(isSensorLocatedOnDisplay).isFalse()
-        }
+        assertThat(sensorLocation).isEqualTo(expectedLocation)
+    }
 
     @Test
-    fun isSensorLocatedOnDisplay_false_whenCameraInfoIsNull() =
-        testScope.runTest {
-            val isSensorLocatedOnDisplay by collectLastValue(underTest.isSensorLocatedOnDisplay)
+    fun isSensorLocatedOnDisplay_true_whenLocationIsNotNull() = testScope.runTest {
+        val isSensorLocatedOnDisplay by collectLastValue(underTest.isSensorLocatedOnDisplay)
 
-            repository.setCameraInfo(null)
-            runCurrent()
+        repository.setCameraInfo(
+            CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = Point(1, 2))
+        )
+        runCurrent()
 
-            assertThat(isSensorLocatedOnDisplay).isFalse()
-        }
+        assertThat(isSensorLocatedOnDisplay).isTrue()
+    }
+
+    @Test
+    fun isSensorLocatedOnDisplay_false_whenLocationIsNull() = testScope.runTest {
+        val isSensorLocatedOnDisplay by collectLastValue(underTest.isSensorLocatedOnDisplay)
+
+        repository.setCameraInfo(
+            CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = null)
+        )
+        runCurrent()
+
+        assertThat(isSensorLocatedOnDisplay).isFalse()
+    }
+
+    @Test
+    fun isSensorLocatedOnDisplay_false_whenCameraInfoIsNull() = testScope.runTest {
+        val isSensorLocatedOnDisplay by collectLastValue(underTest.isSensorLocatedOnDisplay)
+
+        repository.setCameraInfo(null)
+        runCurrent()
+
+        assertThat(isSensorLocatedOnDisplay).isFalse()
+    }
 }

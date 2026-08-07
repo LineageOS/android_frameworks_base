@@ -1896,6 +1896,10 @@ public class BubbleController implements ConfigurationChangeListener,
         }
         if (entryPoint != null) {
             mLogger.logEntryPoint(isShowingAsBubbleBar(), entryPoint, b.getPackageName());
+            if (entryPoint == EntryPoint.APP_HANDLE_DRAG) {
+                // Dismiss IME when dragging from app handle to prevent a flicker with IME.
+                hideCurrentInputMethod();
+            }
         }
     }
 
