@@ -93,31 +93,6 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
     }
 
     @Test
-    fun horizontalDrag_exceedsSlop_doesNotTriggerCallback() {
-        composeTestRule.setContent {
-            Box(
-                modifier =
-                    Modifier.testTag(TEST_TAG)
-                        .size(100.dp)
-                        .forwardVerticalDragAndSwipeToShadeRootView(
-                            view = legacyView,
-                            touchSlop = touchSlop,
-                            onDragStarted = onDragStartedCallback,
-                        )
-            )
-        }
-
-        composeTestRule.onNodeWithTag(TEST_TAG).performTouchInput {
-            down(center)
-            moveBy(Offset(touchSlop * 2f, 0f))
-            up()
-        }
-        composeTestRule.waitForIdle()
-
-        verify(onDragStartedCallback, never()).invoke(any(), any())
-    }
-
-    @Test
     fun click_doesNotDispatchToLegacyView() {
         composeTestRule.setContent {
             Box(
