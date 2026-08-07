@@ -63,6 +63,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.InternetViewHolder> {
 
     private static final String TAG = "InternetAdapter";
+    @VisibleForTesting
+    static final float DISABLED_ALPHA = 0.38f;
 
     private final InternetDetailsContentController mInternetDetailsContentController;
     private final CoroutineScope mCoroutineScope;
@@ -398,6 +400,16 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
                             mContext.getColor(
                                     com.android.internal.R.color.materialColorOnSurface));
                 }
+            }
+
+            if (com.android.systemui.Flags.qsWifiCommercialNetworking()) {
+                float alpha = wifiEntry.hasAdminRestrictions()
+                        ? DISABLED_ALPHA : 1.0f;
+                mWifiIcon.setAlpha(alpha);
+                mWifiTitleText.setAlpha(alpha);
+                mWifiSummaryText.setAlpha(alpha);
+                mFirstWifiEndIcon.setAlpha(alpha);
+                mSecondWifiEndIcon.setAlpha(alpha);
             }
 
             if (wifiEntry.getConnectedState() != WifiEntry.CONNECTED_STATE_DISCONNECTED) {

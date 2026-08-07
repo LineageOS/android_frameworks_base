@@ -322,6 +322,110 @@ public class InternetAdapterTest extends SysuiTestCase {
         verify(mInternetDetailsContentController).launchWifiDetailsSetting(anyString(), any());
     }
 
+    private InternetAdapter.InternetViewHolder createViewHolder(boolean isInDetailsView) {
+        InternetAdapter adapter = new InternetAdapter(
+                mInternetDetailsContentController,
+                mKosmos.getTestScope(),
+                isInDetailsView,
+                mKosmos.getFakeUserRepository(),
+                mTroubleshootingViewModel);
+        return adapter.onCreateViewHolder(new LinearLayout(mContext), 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    public void onBind_hasAdminRestrictionsInDetailsView_sets38PercentAlpha() {
+        InternetAdapter.InternetViewHolder viewHolder =
+                createViewHolder(true /* isInDetailsView */);
+        when(mWifiEntry.hasAdminRestrictions()).thenReturn(true);
+        when(mInternetDetailsContentController.getWifiDrawable(mWifiEntry))
+                .thenReturn(mWifiDrawable);
+        when(mWifiEntry.getSecurity()).thenReturn(WifiEntry.SECURITY_PSK);
+
+        viewHolder.onBind(mWifiEntry, false /* hasMultipleFullUsers */);
+
+        assertThat(viewHolder.mWifiIcon.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+        assertThat(viewHolder.mWifiTitleText.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+        assertThat(viewHolder.mWifiSummaryText.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+        assertThat(viewHolder.mFirstWifiEndIcon.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    public void onBind_hasAdminRestrictionsNotInDetailsView_sets38PercentAlpha() {
+        InternetAdapter.InternetViewHolder viewHolder =
+                createViewHolder(false /* isInDetailsView */);
+        when(mWifiEntry.hasAdminRestrictions()).thenReturn(true);
+        when(mInternetDetailsContentController.getWifiDrawable(mWifiEntry))
+                .thenReturn(mWifiDrawable);
+        when(mWifiEntry.getSecurity()).thenReturn(WifiEntry.SECURITY_PSK);
+
+        viewHolder.onBind(mWifiEntry, false /* hasMultipleFullUsers */);
+
+        assertThat(viewHolder.mWifiIcon.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+        assertThat(viewHolder.mWifiTitleText.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+        assertThat(viewHolder.mWifiSummaryText.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+        assertThat(viewHolder.mFirstWifiEndIcon.getAlpha())
+                .isEqualTo(InternetAdapter.DISABLED_ALPHA);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    public void onBind_normalWifiInDetailsView_setsFullAlpha() {
+        InternetAdapter.InternetViewHolder viewHolder =
+                createViewHolder(true /* isInDetailsView */);
+        when(mWifiEntry.hasAdminRestrictions()).thenReturn(false);
+        when(mInternetDetailsContentController.getWifiDrawable(mWifiEntry))
+                .thenReturn(mWifiDrawable);
+        when(mWifiEntry.getSecurity()).thenReturn(WifiEntry.SECURITY_PSK);
+
+        viewHolder.onBind(mWifiEntry, false /* hasMultipleFullUsers */);
+
+        assertThat(viewHolder.mWifiIcon.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mWifiTitleText.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mWifiSummaryText.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mFirstWifiEndIcon.getAlpha()).isEqualTo(1.0f);
+    }
+
+    @Test
+    public void onBind_normalWifiNotInDetailsView_setsFullAlpha() {
+        InternetAdapter.InternetViewHolder viewHolder =
+                createViewHolder(false /* isInDetailsView */);
+        when(mWifiEntry.hasAdminRestrictions()).thenReturn(false);
+        when(mInternetDetailsContentController.getWifiDrawable(mWifiEntry))
+                .thenReturn(mWifiDrawable);
+
+        viewHolder.onBind(mWifiEntry, false /* hasMultipleFullUsers */);
+
+        assertThat(viewHolder.mWifiIcon.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mWifiTitleText.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mWifiSummaryText.getAlpha()).isEqualTo(1.0f);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    public void onBind_flagDisabled_hasAdminRestrictions_setsFullAlpha() {
+        InternetAdapter.InternetViewHolder viewHolder =
+                createViewHolder(true /* isInDetailsView */);
+        when(mWifiEntry.hasAdminRestrictions()).thenReturn(true);
+        when(mInternetDetailsContentController.getWifiDrawable(mWifiEntry))
+                .thenReturn(mWifiDrawable);
+
+        viewHolder.onBind(mWifiEntry, false /* hasMultipleFullUsers */);
+
+        assertThat(viewHolder.mWifiIcon.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mWifiTitleText.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mWifiSummaryText.getAlpha()).isEqualTo(1.0f);
+        assertThat(viewHolder.mFirstWifiEndIcon.getAlpha()).isEqualTo(1.0f);
+    }
+
     @Test
     public void viewHolderUpdateEndIcon_wifiConnected_updateGearIcon() {
         when(mInternetWifiEntry.getConnectedState()).thenReturn(
