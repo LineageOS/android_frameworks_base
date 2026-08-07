@@ -17,7 +17,6 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
-import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -143,8 +142,22 @@ public class ContextComponentManager
         return mOperatingModeProvider.hasProperties(properties);
     }
 
-    private void registerUnderstanderComponent(
-            ServiceInfo serviceInfo, boolean allowLegacyUnderstand) {
+    private boolean registerLegacyUnderstanderComponent(ServiceInfo serviceInfo) {
+        return registerUnderstanderComponent(
+                serviceInfo,
+                /* allowLegacyUnderstand= */ true,
+                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                        | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                        | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                        | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
+                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
+                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+    }
+
+    private boolean registerUnderstanderComponent(
+            ServiceInfo serviceInfo,
+            boolean allowLegacyUnderstand,
+            @AccessController.Access int accessFlags) {
         final ComponentName componentName =
                 new ComponentName(serviceInfo.packageName, serviceInfo.name);
         @PersonalContextManager.UnderstanderType int type =
@@ -157,21 +170,17 @@ public class ContextComponentManager
                 break;
             }
         }
-        registerComponent(
+        return registerComponent(
                 serviceInfo,
-                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
-                        | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
-                        | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
-                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                accessFlags,
                 new ServiceClientUnderstander(
                         mContext, mAccessController, UUID.randomUUID(),
                         serviceInfo,
                         mUserHandle,
                         allowLegacyUnderstand,
                         mOperatingModeProvider,
-                        type),
+                        type,
+                        accessFlags),
                 mUnderstanders,
                 serviceInfo.packageName,
                 mUnderstandersByPackage);
@@ -185,27 +194,30 @@ public class ContextComponentManager
                 mUnderstanderSettings.getEnabledUnderstanders();
         for (UnderstanderSettings.EnabledUnderstander enabled : enabledComponents) {
             final ComponentName componentName = enabled.getComponentName();
-            try {
-                if (enabled.getType() == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {
-                    final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
-                    if (roleManager != null) {
-                        final List<String> assistants = roleManager.getRoleHoldersAsUser(
-                                RoleManager.ROLE_ASSISTANT, mUserHandle);
-                        if (!assistants.contains(componentName.getPackageName())) {
-                            Slog.w(TAG, "Understander " + componentName
-                                    + " is of agent type but package is not assistant. "
-                                    + "Skipping registration.");
-                            continue;
-                        }
-                    }
-                }
+            if (enabled.getType() != PersonalContextManager.UNDERSTANDER_TYPE_AGENT
+                    && enabled.getType() != PersonalContextManager.UNDERSTANDER_TYPE_OEM) {
+                Slog.w(TAG, "Unknown understander type: " + enabled.getType()
+                        + " for " + componentName + ". Skipping registration.");
+                continue;
+            }
 
+            try {
                 ServiceInfo serviceInfo = mContext.getPackageManager().getServiceInfo(
                         componentName, PackageManager.GET_META_DATA);
 
-                registerUnderstanderComponent(serviceInfo, /* allowLegacyUnderstand= */ false);
+                @AccessController.Access int accessFlags =
+                        enabled.getType() == PersonalContextManager.UNDERSTANDER_TYPE_AGENT
+                                ? AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
+                                : AccessController.ACCESS_SYSTEM_PACKAGE;
 
-                Slog.i(TAG, "Registered additional understander from setting: " + componentName);
+                if (registerUnderstanderComponent(
+                        serviceInfo, /* allowLegacyUnderstand= */ false, accessFlags)) {
+                    Slog.i(TAG, "Registered additional understander from setting: "
+                            + componentName);
+                } else {
+                    Slog.w(TAG, "Failed to register additional understander: "
+                            + componentName);
+                }
             } catch (PackageManager.NameNotFoundException e) {
                 Slog.w(TAG, "Additional understander service not found: " + componentName, e);
             }
@@ -251,11 +263,12 @@ public class ContextComponentManager
         }
 
         if (Flags.surfaceBasedWorkflows()) {
+
             // Register legacy understanders. With the flag on, even legacy understanders return
             // IUnderstander in onBind.
             for (ServiceInfo serviceInfo :
                     getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
-                registerUnderstanderComponent(serviceInfo, /* allowLegacyUnderstand= */ true);
+                registerLegacyUnderstanderComponent(serviceInfo);
             }
         } else {
             // Register legacy understanders. With the flag off, understanders return IRefinerLegacy
@@ -411,7 +424,7 @@ public class ContextComponentManager
         }
     }
 
-    private <T extends Component> void registerComponent(
+    private <T extends Component> boolean registerComponent(
             ServiceInfo serviceInfo,
             @AccessController.Access int accessFlags,
             @NonNull T component,
@@ -427,7 +440,7 @@ public class ContextComponentManager
                         "Cannot register component (not test only component while in test mode): "
                                 + component);
             }
-            return;
+            return false;
         }
 
         final ComponentName newComponentName =
@@ -440,7 +453,7 @@ public class ContextComponentManager
                     if (Log.isLoggable(TAG, Log.DEBUG)) {
                         Slog.d(TAG, "Component already registered: " + existingName);
                     }
-                    return;
+                    return false;
                 }
             }
         }
@@ -453,7 +466,9 @@ public class ContextComponentManager
                     packageName,
                     componentsByPackage
             );
+            return true;
         }
+        return false;
     }
 
     private <T extends Component> void registerComponent(

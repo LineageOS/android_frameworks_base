@@ -135,7 +135,9 @@ public class ServiceClientUnderstanderTest {
                         mFakeExecutor,
                         mHandler,
                         mOperatingModeProvider,
-                        PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+                        PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                        AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
         mFakeExecutor.runAll();
     }
 
@@ -148,7 +150,10 @@ public class ServiceClientUnderstanderTest {
     @EnableFlags(Flags.FLAG_ENABLE_EGRESS_VALIDATION_FOR_UNDERSTANDER)
     public void testUnderstandWithEgressValidationEnabled() throws Exception {
         when(mAccessController.isClientAllowed(
-                any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
+                any(),
+                eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
+                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION)))
+                .thenReturn(true);
         when(mEgressValidationHelper.startSession()).thenReturn("test-session-id");
         when(mUserHandle.getIdentifier()).thenReturn(0);
 
@@ -190,7 +195,10 @@ public class ServiceClientUnderstanderTest {
     @DisableFlags(Flags.FLAG_ENABLE_EGRESS_VALIDATION_FOR_UNDERSTANDER)
     public void testUnderstandWithEgressValidationDisabled() throws Exception {
         when(mAccessController.isClientAllowed(
-                any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
+                any(),
+                eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
+                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION)))
+                .thenReturn(true);
 
         final BundleHint hint = new BundleHint.Builder().build();
         final ContextDestination destination =
@@ -238,11 +246,16 @@ public class ServiceClientUnderstanderTest {
                         mFakeExecutor,
                         mHandler,
                         mOperatingModeProvider,
-                        PersonalContextManager.UNDERSTANDER_TYPE_OEM);
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM,
+                        AccessController.ACCESS_SYSTEM_PACKAGE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
         mFakeExecutor.runAll();
 
         when(mAccessController.isClientAllowed(
-                any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
+                any(),
+                eq(AccessController.ACCESS_SYSTEM_PACKAGE
+                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION)))
+                .thenReturn(true);
 
         final BundleHint hint = new BundleHint.Builder().build();
         final ContextDestination destination =
@@ -269,6 +282,13 @@ public class ServiceClientUnderstanderTest {
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper, never()).endSession(anyInt(), any());
+    }
+
+    @Test
+    public void testGetAccessFlags() {
+        assertThat(mServiceClientUnderstander.getAccessFlags()).isEqualTo(
+                AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
+                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
     }
 
     private static final class FakeExecutor implements Executor {
