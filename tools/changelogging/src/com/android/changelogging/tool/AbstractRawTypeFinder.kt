@@ -53,9 +53,7 @@ abstract class AbstractRawTypeFinder {
 
     private fun createField(psiField: PsiField): RawType.Field {
         val annotation =
-            psiField.annotations.first {
-                it.qualifiedName.equals("android.annotation.TrackedField")
-            }
+            psiField.annotations.first { it.qualifiedName.equals(Consts.FIELD_ANNOTATION_FQN) }
 
         val isProtoInlined =
             annotation.findAttributeValue("isProtoInlined")?.text?.toBooleanStrict() ?: false
@@ -100,7 +98,7 @@ abstract class AbstractRawTypeFinder {
         val classFqn = requireNotNull(clazz.qualifiedName)
         val parentClassFqn = clazz.getParentClass()?.qualifiedName
         val annotation =
-            clazz.annotations.first { it.qualifiedName.equals("android.annotation.TrackedType") }
+            clazz.annotations.first { it.qualifiedName.equals(Consts.TYPE_ANNOTATION_FQN) }
 
         val isParentProtoInlined =
             annotation.findAttributeValue("isParentProtoInlined")?.text?.toBooleanStrict() ?: false
@@ -192,11 +190,11 @@ abstract class AbstractRawTypeFinder {
     }
 
     private fun PsiClass.hasTrackedTypeAnnotation(): Boolean {
-        return this.annotations.any { it.qualifiedName == "android.annotation.TrackedType" }
+        return this.annotations.any { it.qualifiedName == Consts.TYPE_ANNOTATION_FQN }
     }
 
     private fun PsiField.hasTrackedFieldAnnotation(): Boolean {
-        return this.annotations.any { it.qualifiedName == "android.annotation.TrackedField" }
+        return this.annotations.any { it.qualifiedName == Consts.FIELD_ANNOTATION_FQN }
     }
 
     private fun getCollectionAndElementType(psiType: PsiType): Pair<CollectionType, PsiType> {
@@ -249,10 +247,9 @@ abstract class AbstractRawTypeFinder {
         require(
             resolved != null &&
                 resolved is PsiEnumConstant &&
-                resolved.containingClass?.qualifiedName ==
-                    "android.annotation.TrackedField.Transform"
+                resolved.containingClass?.qualifiedName == Consts.FIELD_TRANSFORM_FQN
         ) {
-            "Transform attribute should be a constant provided by android.annotation.TrackedField.Transform. Found: ${attribute.text}"
+            "Transform attribute should be a constant provided by ${Consts.FIELD_TRANSFORM_FQN}. Found: ${attribute.text}"
         }
 
         return when (resolved.name) {

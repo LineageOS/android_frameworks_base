@@ -20,9 +20,9 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
     companion object {
         val COMMON_FIXTURES =
             mapOf(
-                "android/annotation/TrackedField.java" to
+                "android/tracing/changelogging/TrackedField.java" to
                     """
-                    package android.annotation;
+                    package android.tracing.changelogging;
 
                     import java.lang.annotation.Retention;
                     import java.lang.annotation.Target;
@@ -178,9 +178,9 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                         }
                         """
                             .trimIndent(),
-                    "android/annotation/TrackedType.java" to
+                    "android/tracing/changelogging/TrackedType.java" to
                         """
-                        package android.annotation;
+                        package android.tracing.changelogging;
 
                         import java.lang.annotation.Retention;
                         import java.lang.annotation.Target;
