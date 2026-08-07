@@ -22,7 +22,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -910,7 +909,6 @@ public class RingtoneManager {
      * @return A {@link Ringtone} for the provided params, or null if there's an issue loading the
      * {@link Uri} and there are fallback options available.
      */
-    @FlaggedApi(com.android.media.flags.Flags.FLAG_RELEASE_RINGTONE_AS_API)
     @SystemApi
     public static @Nullable Ringtone getRingtone(@NonNull final Context context,
             @NonNull Uri ringtoneUri,
