@@ -194,12 +194,6 @@ object ShadeHeader {
         const val Root = "shade_header_root"
         const val BatteryTestTag = "battery_meter_composable_view"
     }
-
-    object AgentIcon {
-        @JvmStatic
-        inline val isEnabled
-            get() = Flags.shadeHeaderAgentIcon() && StatusBarAgentIcon.isEnabled
-    }
 }
 
 /** The status bar that appears above the Shade scene */
@@ -224,7 +218,7 @@ fun ContentScope.CollapsedShadeHeader(
 
     val agentIconSceneViewModel =
         viewModel.agentIconSceneViewModelFactory
-            .takeIf { ShadeHeader.AgentIcon.isEnabled }
+            .takeIf { StatusBarAgentIcon.isEnabled }
             ?.let { factory ->
                 rememberViewModel("collapsed_header_agent_icon_scene_viewmodel") {
                     factory.create()
@@ -243,7 +237,7 @@ fun ContentScope.CollapsedShadeHeader(
                     Modifier.padding(horizontal = horizontalPadding)
                         .layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
-                if (ShadeHeader.AgentIcon.isEnabled && agentIconSceneViewModel != null) {
+                if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
                     AgentIcon(
                         viewModel = viewModel,
                         agentIconSceneViewModel = agentIconSceneViewModel,
@@ -345,7 +339,7 @@ fun ContentScope.ExpandedShadeHeader(
 
     val agentIconSceneViewModel =
         viewModel.agentIconSceneViewModelFactory
-            .takeIf { ShadeHeader.AgentIcon.isEnabled }
+            .takeIf { StatusBarAgentIcon.isEnabled }
             ?.let { factory ->
                 rememberViewModel("expanded_header_agent_icon_scene_viewmodel") { factory.create() }
             }
@@ -376,8 +370,7 @@ fun ContentScope.ExpandedShadeHeader(
                         listOf(
                             {
                                 if (
-                                    ShadeHeader.AgentIcon.isEnabled &&
-                                        agentIconSceneViewModel != null
+                                    StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null
                                 ) {
                                     AgentIcon(
                                         viewModel = viewModel,
@@ -481,7 +474,7 @@ fun ContentScope.ExpandedShadeHeader(
                             )
                         }
                     }
-                    if (ShadeHeader.AgentIcon.isEnabled && agentIconSceneViewModel != null) {
+                    if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
                         // We use defaultMinSize + wrapContentSize modifiers instead of
                         // minimumInteractiveComponentSize because of a known issue in which it
                         // could add extra translation: ag/38908383.
