@@ -20,17 +20,22 @@ import android.content.applicationContext
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.TestContentScope
+import com.android.systemui.Flags.FLAG_HEADLINE_UMO
+import com.android.systemui.Flags.FLAG_UMO_HEADS_UP
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
@@ -44,15 +49,29 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipIt
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
+import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
+import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpPlaceholder
 import com.android.systemui.res.R
+import com.android.systemui.scene.SceneHelper.setDeviceEntered
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
+import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
+import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarRoot
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.fakeHeadlineItemsAdapter
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.headlineItemsAdapter
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 import org.robolectric.annotation.LooperMode
 
 @SmallTest
@@ -60,19 +79,20 @@ import org.robolectric.annotation.LooperMode
 @TestableLooper.RunWithLooper
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
-@EnableFlags(StatusBarHeadline.FLAG_NAME)
+@EnableFlags(StatusBarHeadline.FLAG_NAME, FLAG_HEADLINE_UMO, FLAG_UMO_HEADS_UP)
 @SystemUiIntegrationTest
 class StatusBarHeadlineTest : IntegrationTestBase() {
 
     @Before
     fun setUp() {
         kosmos.applicationContext = composeTestRule.activity
-        kosmos.headlineItemsAdapter = kosmos.fakeHeadlineItemsAdapter
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun swipeBetweenChips() = kosmos.runTest {
+        headlineItemsAdapter = fakeHeadlineItemsAdapter
+
         val chipKey1 = "headline_chip_1"
         val chipKey2 = "headline_chip_2"
         val chip1 =
@@ -123,5 +143,59 @@ class StatusBarHeadlineTest : IntegrationTestBase() {
         // Chip 1 is displayed again
         composeTestRule.onNodeWithTag(resIdToTestTag(chipKey1)).assertIsDisplayed()
         composeTestRule.onNodeWithTag(resIdToTestTag(chipKey2)).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun mediaChipOnTap() = kosmos.runTest {
+        setDeviceEntered(true)
+        statusBarNotificationChipsInteractor.start()
+        val placeholderVm = notificationsPlaceholderViewModel.also { it.activateIn(this.testScope) }
+
+        setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+
+        val latestChips by collectLastValue(headlineItemsAdapter.chips)
+        runCurrentAndIdle()
+        assertThat(latestChips).isNotEmpty()
+        val mediaChip = latestChips!!.first()
+
+        composeTestRule.setContent {
+            TestContentScope(modifier = Modifier.fillMaxSize(), currentScene = Scenes.Gone) {
+                Box(Modifier.height(48.dp)) { StatusBarRoot(headlineComposer = headlineComposer) }
+
+                SnoozableHeadsUpPlaceholder(
+                    tag = "Test",
+                    stackScrollView = mock(),
+                    viewModel = placeholderVm,
+                )
+            }
+        }
+
+        // Verify media chip is displayed, HUN is not displayed
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag(mediaChip.key.key.toString()))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag(MEDIA_HUN_TEST_TAG).assertIsNotDisplayed()
+
+        // Click the media chip
+        composeTestRule.onNodeWithTag(resIdToTestTag(mediaChip.key.key.toString())).performClick()
+        composeTestRule.waitForIdle()
+
+        // Reset the visibility override on the expandable container so the card renders
+        val alertingMediaEntry =
+            headsUpNotificationRepository.orderedHeadsUpRows.value.firstOrNull()?.elementKey
+                as? AlertingMediaEntryImpl
+        alertingMediaEntry?.expandable?.resetVisibilityOverrides()
+
+        // Verify media HUN is displayed
+        composeTestRule.onNodeWithTag(MEDIA_HUN_TEST_TAG).assertIsDisplayed()
+
+        // Verify media chip is not displayed
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag(mediaChip.key.key.toString()))
+            .assertIsNotDisplayed()
+    }
+
+    private companion object {
+        const val MEDIA_HUN_TEST_TAG = "com.android.systemui:id/media_carousel"
     }
 }
