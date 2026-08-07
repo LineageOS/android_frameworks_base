@@ -59,6 +59,7 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.reset
 
 private const val KEY = "TEST_KEY"
 private const val OLD_KEY = "RESUME_KEY"
@@ -66,6 +67,8 @@ private const val PACKAGE_NAME = "PKG"
 private const val CLASS_NAME = "CLASS"
 private const val TITLE = "TITLE"
 private const val MEDIA_PREFERENCES = "media_control_prefs"
+
+private const val MEDIA_PREFERENCE_KEY = "browser_components_"
 private const val RESUME_COMPONENTS = "package1/class1:package2/class2:package3/class3"
 
 private fun <T> capture(argumentCaptor: ArgumentCaptor<T>): T = argumentCaptor.capture()
@@ -459,6 +462,56 @@ class MediaResumeListenerTest : SysuiTestCase() {
     }
 
     @Test
+    fun testLoadComponents_corrupted_clearsPreferences() {
+        // Set up shared preferences to have a component with an old lastplayed time
+        val lastPlayed = clock.currentTimeMillis()
+        val componentsString = "package/corrupted_component.S::S/$lastPlayed:"
+        whenever(sharedPrefs.getString(any(), any())).thenReturn(componentsString)
+        reset(sharedPrefsEditor)
+        val resumeListener =
+            MediaResumeListener(
+                mockContext,
+                broadcastDispatcher,
+                userTracker,
+                executor,
+                executor,
+                tunerService,
+                resumeBrowserFactory,
+                dumpManager,
+                clock,
+            )
+        resumeListener.setManager(mediaDataManager)
+        mediaDataManager.addListener(resumeListener)
+
+        // Then we remove the corrupted preferences
+        verify(sharedPrefsEditor).remove(eq(MEDIA_PREFERENCE_KEY + context.userId))
+        verify(sharedPrefsEditor).apply()
+
+        // When we load a component that is not recent
+        val intent = Intent(Intent.ACTION_USER_UNLOCKED)
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, context.userId)
+        resumeListener.userUnlockReceiver.onReceive(mockContext, intent)
+
+        // We do not try to add resume controls
+        verify(resumeBrowser, times(0)).findRecentMedia()
+        verify(mediaDataManager, times(0))
+            .addResumptionControls(anyInt(), any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun testTryUpdateResumptionList_delimiterInComponentName_rejected_resumeBrowserIsNotTested() {
+        // Given an app with a component name containing the ':' delimiter
+        val componentName = ComponentName(PACKAGE_NAME, "corrupted_component.S::S")
+        setUpMbsWithValidResolveInfo(componentName.className)
+        reset(sharedPrefsEditor)
+
+        onMediaDataLoaded(KEY, null, data)
+
+        verify(resumeBrowser, never()).testConnection()
+        verify(sharedPrefsEditor, never()).putString(any(), any())
+    }
+
+    @Test
     fun testOnLoad_hasService_updatesLastPlayed() {
         // Set up browser to return successfully
         val description = MediaDescription.Builder().setTitle(TITLE).build()
@@ -636,14 +689,14 @@ class MediaResumeListenerTest : SysuiTestCase() {
     }
 
     /** Sets up mocks to successfully find a MBS that returns valid media. */
-    private fun setUpMbsWithValidResolveInfo() {
+    private fun setUpMbsWithValidResolveInfo(className: String = CLASS_NAME) {
         val pm = mock(PackageManager::class.java)
         whenever(mockContext.packageManager).thenReturn(pm)
         val resolveInfo = ResolveInfo()
         val serviceInfo = ServiceInfo()
         serviceInfo.packageName = PACKAGE_NAME
         resolveInfo.serviceInfo = serviceInfo
-        resolveInfo.serviceInfo.name = CLASS_NAME
+        resolveInfo.serviceInfo.name = className
         val resumeInfo = listOf(resolveInfo)
         whenever(pm.queryIntentServicesAsUser(any(), anyInt(), anyInt())).thenReturn(resumeInfo)
         whenever(pm.resolveServiceAsUser(any(), anyInt(), anyInt())).thenReturn(resolveInfo)
