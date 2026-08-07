@@ -105,9 +105,9 @@ class MovingRectBlurActivity : SceneActivity() {
                 }
                 properties { _ ->
                     blurRegion = Scene.BlurRegion(
-                        100.0, 1.0,
-                        0.25, 0.25, 0.75, 0.75, 0.0,
-                        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                        100.0f, 1.0f,
+                        0.25f, 0.25f, 0.75f, 0.75f, 0.0f,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                     )
                     blurThrottlingTargetFps = if (this@MovingRectBlurActivity.enableBlurThrottling) 60 else 0
                 }

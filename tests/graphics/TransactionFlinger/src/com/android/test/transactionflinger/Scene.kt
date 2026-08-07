@@ -21,9 +21,11 @@ import android.graphics.ColorSpace
 import android.graphics.HardwareBufferRenderer
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.RenderNode
 import android.hardware.HardwareBuffer
 import android.view.Choreographer
+import android.view.RoundedRectBlurRegion
 import android.view.SurfaceControl
 import java.util.concurrent.CompletableFuture
 
@@ -41,7 +43,7 @@ class Scene {
 
     /** Region behind which to blur */
     var blurRegion = BlurRegion(
-        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f)
 
     var blurThrottlingTargetFps = 0
 
@@ -95,22 +97,28 @@ class Scene {
         }
     }
 
-    private fun getBlurRegion(width: Int, height: Int): FloatArray {
-        return floatArrayOf(
-            blurRegion.blurRadius.toFloat(),
-            blurRegion.alpha.toFloat(),
-            (blurRegion.left * width).toFloat(),
-            (blurRegion.top * height).toFloat(),
-            (blurRegion.right * width).toFloat(),
-            (blurRegion.bottom * height).toFloat(),
-            blurRegion.cornerRadiusTLX.toFloat(),
-            blurRegion.cornerRadiusTLY.toFloat(),
-            blurRegion.cornerRadiusTRX.toFloat(),
-            blurRegion.cornerRadiusTRY.toFloat(),
-            blurRegion.cornerRadiusBLX.toFloat(),
-            blurRegion.cornerRadiusBLY.toFloat(),
-            blurRegion.cornerRadiusBRX.toFloat(),
-            blurRegion.cornerRadiusBRY.toFloat()
+    private fun getBlurRegion(width: Int, height: Int): android.view.BlurRegion {
+        val rect = RectF(
+            blurRegion.left * width,
+            blurRegion.top * height,
+            blurRegion.right * width,
+            blurRegion.bottom * height
+        )
+        val cornerRadii = floatArrayOf(
+            blurRegion.cornerRadiusTLX,
+            blurRegion.cornerRadiusTLY,
+            blurRegion.cornerRadiusTRX,
+            blurRegion.cornerRadiusTRY,
+            blurRegion.cornerRadiusBLX,
+            blurRegion.cornerRadiusBLY,
+            blurRegion.cornerRadiusBRX,
+            blurRegion.cornerRadiusBRY
+        )
+        return RoundedRectBlurRegion(
+            rect,
+            cornerRadii,
+            blurRegion.alpha,
+            blurRegion.blurRadius
         )
     }
 
@@ -141,7 +149,7 @@ class Scene {
                 transaction.setBlurThrottlingTargetFps(surfaceControl, blurThrottlingTargetFps)
                 transaction.setBlurRegions(
                     surfaceControl,
-                    arrayOf(getBlurRegion(parentWidth, parentHeight))
+                    arrayListOf(getBlurRegion(parentWidth, parentHeight))
                 )
                 transaction.setPosition(surfaceControl, physicalX, physicalY)
             }
@@ -200,11 +208,11 @@ class Scene {
     }
 
     data class BlurRegion(
-        val blurRadius: Double, val alpha: Double, val left: Double,
-        val top: Double, val right: Double, val bottom: Double, val cornerRadiusTLX: Double,
-        val cornerRadiusTLY: Double, val cornerRadiusTRX: Double, val cornerRadiusTRY: Double,
-        val cornerRadiusBLX: Double, val cornerRadiusBLY: Double, val cornerRadiusBRX: Double,
-        val cornerRadiusBRY: Double
+        val blurRadius: Float, val alpha: Float, val left: Float,
+        val top: Float, val right: Float, val bottom: Float, val cornerRadiusTLX: Float,
+        val cornerRadiusTLY: Float, val cornerRadiusTRX: Float, val cornerRadiusTRY: Float,
+        val cornerRadiusBLX: Float, val cornerRadiusBLY: Float, val cornerRadiusBRX: Float,
+        val cornerRadiusBRY: Float
     )
 }
 

@@ -86,9 +86,9 @@ class BlurRegionActivity : SceneActivity() {
                 }
                 properties { data ->
                     blurRegion = Scene.BlurRegion(
-                        10.0, 1.0,
-                        0.25, 0.25, 0.75, 0.75, 0.0,
-                        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                        10.0f, 1.0f,
+                        0.25f, 0.25f, 0.75f, 0.75f, 0.0f,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                     )
                 }
             }
