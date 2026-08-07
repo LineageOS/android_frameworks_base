@@ -1441,6 +1441,7 @@ public class DragDropControllerTests extends WindowTestsBase {
 
     @Test
     public void testPerformDrag_accessibilityAction_rejectedWithoutToken() {
+        mTarget.mIsAccessibilityDrag = true;
         // Exploit attempt: Starting an accessibility drag without authorization
         final IBinder dragToken = mTarget.performDrag(TEST_PID, TEST_UID, mWindow.mClient,
                 View.DRAG_FLAG_ACCESSIBILITY_ACTION | View.DRAG_FLAG_GLOBAL,
@@ -1451,6 +1452,7 @@ public class DragDropControllerTests extends WindowTestsBase {
     @Test
     public void testDropForAccessibility_rejectedWithoutToken() {
         spyOn(mTarget);
+        mTarget.mIsAccessibilityDrag = true;
         AccessibilityManager accessibilityManager = Mockito.mock(AccessibilityManager.class);
         when(accessibilityManager.isEnabled()).thenReturn(true);
         doReturn(accessibilityManager).when(mTarget).getAccessibilityManager();
