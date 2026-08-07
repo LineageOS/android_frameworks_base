@@ -16,6 +16,8 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -24,15 +26,18 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.InstrumentationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.UserManager;
+import android.util.ArraySet;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
+import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,13 +54,15 @@ class ComputerControlPackageManager
     private final DevicePolicyManagerInternal mDevicePolicyManagerInternal;
     private final DevicePolicyManager mDevicePolicyManager;
     private final UserManager mUserManager;
+    private final PermissionManagerServiceInterface mPermissionManager;
 
     ComputerControlPackageManager(@NonNull Context context,
             @NonNull ComputerControlAllowlistController allowlistController) {
         this(context, allowlistController,
                 LocalServices.getService(DevicePolicyManagerInternal.class),
                 context.getSystemService(DevicePolicyManager.class),
-                context.getSystemService(UserManager.class));
+                context.getSystemService(UserManager.class),
+                LocalServices.getService(PermissionManagerServiceInterface.class));
     }
 
     @VisibleForTesting
@@ -63,12 +70,14 @@ class ComputerControlPackageManager
             @NonNull ComputerControlAllowlistController allowlistController,
             @NonNull DevicePolicyManagerInternal devicePolicyManagerInternal,
             @NonNull DevicePolicyManager devicePolicyManager,
-            @NonNull UserManager userManager) {
+            @NonNull UserManager userManager,
+            @NonNull PermissionManagerServiceInterface permissionManager) {
         mContext = context;
         mAllowlistController = allowlistController;
         mDevicePolicyManagerInternal = devicePolicyManagerInternal;
         mDevicePolicyManager = devicePolicyManager;
         mUserManager = userManager;
+        mPermissionManager = permissionManager;
     }
 
     @Override
@@ -79,7 +88,7 @@ class ComputerControlPackageManager
             return null;
         }
         final PackageManager pm = getPackageManagerForUser(userId);
-        final List<String> allowed = new ArrayList<>();
+        final ArraySet<String> allowed = new ArraySet<>();
         final List<PackageInfo> packagesHoldingPermission = pm.getPackagesHoldingPermissions(
                 new String[] { android.Manifest.permission.ACCESS_COMPUTER_CONTROL },
                 PackageManager.PackageInfoFlags.of(0));
@@ -89,7 +98,22 @@ class ComputerControlPackageManager
                 allowed.add(pkg.packageName);
             }
         }
-        return allowed;
+        final List<String> superAgentPackages = mAllowlistController.getSuperAgentPackageNames();
+        for (int i = 0; i < superAgentPackages.size(); i++) {
+            String pkgName = superAgentPackages.get(i);
+            if (!allowed.contains(pkgName) && mAllowlistController.isSuperAgent(pkgName, pm)) {
+                allowed.add(pkgName);
+            }
+        }
+        final List<InstrumentationInfo> testPackages = pm.queryInstrumentation(null, 0);
+        for (int i = 0; i < testPackages.size(); i++) {
+            String pkgName = testPackages.get(i).packageName;
+            if (!allowed.contains(pkgName) && isTestAgent(pkgName, userId, pm,
+                    mPermissionManager)) {
+                allowed.add(pkgName);
+            }
+        }
+        return new ArrayList<>(allowed);
     }
 
     @Override
@@ -101,7 +125,10 @@ class ComputerControlPackageManager
             return null;
         }
         final PackageManager pm = getPackageManagerForUser(userId);
-        if (!mAllowlistController.isPackageApprovedToRunAutomation(interactorPackageName, pm)) {
+        final boolean isTestAgent = isTestAgent(interactorPackageName, userId, pm,
+                mPermissionManager);
+        if (!isTestAgent && !mAllowlistController.isPackageApprovedToRunAutomation(
+                interactorPackageName, pm)) {
             return null;
         }
         final boolean isSuperAgent = mAllowlistController.isSuperAgent(interactorPackageName, pm);
@@ -115,7 +142,7 @@ class ComputerControlPackageManager
                 targetable.add(app.packageName);
             } else {
                 if (mAllowlistController.isPackageTargetableForAutomation(app.packageName, pm,
-                        /* isTestAgent= */ false)) {
+                        isTestAgent)) {
                     targetable.add(app.packageName);
                 }
             }
@@ -141,11 +168,17 @@ class ComputerControlPackageManager
         final List<String> targetableInteractors = new ArrayList<>();
         for (int i = 0; i < interactors.size(); i++) {
             String interactorPackageName = interactors.get(i);
-            if (isTargetable || mAllowlistController.isSuperAgent(interactorPackageName, pm)) {
+            final boolean isTestAgent = isTestAgent(interactorPackageName, userId, pm,
+                    mPermissionManager);
+            final boolean isTargetableByAgent =
+                    mAllowlistController.isPackageTargetableForAutomation(targetPackageName, pm,
+                            isTestAgent);
+            if (isTargetableByAgent || mAllowlistController.isSuperAgent(interactorPackageName,
+                    pm)) {
                 targetableInteractors.add(interactorPackageName);
             }
         }
-        // For non-targetable apps in absence of super agent, we should return null
+        // For non-targetable apps in absence of super agent or test agent, we should return null
         if (!isTargetable && targetableInteractors.isEmpty()) {
             return null;
         }
