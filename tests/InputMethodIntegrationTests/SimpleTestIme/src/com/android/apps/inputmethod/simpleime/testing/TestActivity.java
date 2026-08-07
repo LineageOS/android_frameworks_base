@@ -16,10 +16,12 @@
 
 package com.android.apps.inputmethod.simpleime.testing;
 
+import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.os.Bundle;
@@ -113,11 +115,25 @@ public final class TestActivity extends Activity {
      */
     @NonNull
     public static TestActivity startSync(@NonNull Instrumentation instrumentation) {
+        return startSync(instrumentation, DEFAULT_DISPLAY);
+    }
+
+    /**
+     * Start a new test activity with an editor on a specific display and wait for it to begin
+     * running before returning.
+     *
+     * @param instrumentation application instrumentation.
+     * @param displayId launch display id.
+     * @return the newly started activity.
+     */
+    @NonNull
+    public static TestActivity startSync(@NonNull Instrumentation instrumentation, int displayId) {
         final var intent = new Intent()
                 .setAction(Intent.ACTION_MAIN)
                 .setClass(instrumentation.getTargetContext(), TestActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return (TestActivity) instrumentation.startActivitySync(intent);
+        final var options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId);
+        return (TestActivity) instrumentation.startActivitySync(intent, options.toBundle());
     }
 }

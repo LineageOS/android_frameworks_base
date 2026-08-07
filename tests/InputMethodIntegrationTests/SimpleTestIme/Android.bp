@@ -67,5 +67,5 @@ android_library {
     static_libs: [
         "androidx.annotation_annotation",
     ],
-    sdk_version: "current",
+    sdk_version: "test_current",
 }
