@@ -20,7 +20,6 @@ import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.doze.util.BurnInHelperWrapper
 import com.android.systemui.keyguard.domain.interactor.BurnInInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -31,7 +30,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
-import com.android.systemui.shade.shared.model.ShadeMode
+import com.android.systemui.util.kotlin.BooleanFlowOperators.anyOf
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import javax.inject.Inject
 import javax.inject.Named
@@ -42,26 +41,22 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
-import com.android.systemui.shade.domain.interactor.ShadeInteractor
 
 /** View-model for the keyguard indication area view */
 class KeyguardIndicationAreaViewModel
 @Inject
 constructor(
-    private val keyguardInteractor: KeyguardInteractor,
-    private val burnInHelperWrapper: BurnInHelperWrapper,
+    keyguardInteractor: KeyguardInteractor,
     burnInInteractor: BurnInInteractor,
-    @Named(KeyguardQuickAffordancesCombinedViewModelModule.Companion.LOCKSCREEN_INSTANCE)
+    @Named(KeyguardQuickAffordancesCombinedViewModelModule.LOCKSCREEN_INSTANCE)
     shortcutsCombinedViewModel: KeyguardQuickAffordancesCombinedViewModel,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
     communalSceneInteractor: CommunalSceneInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
-    shadeInteractor: ShadeInteractor,
-    @Background private val backgroundDispatcher: CoroutineDispatcher,
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @param:Background private val backgroundDispatcher: CoroutineDispatcher,
+    @param:Main private val mainDispatcher: CoroutineDispatcher,
 ) {
 
     /** Notifies when a new configuration is set */
@@ -69,26 +64,23 @@ constructor(
 
     /** An observable for the visibility value for the indication area view. */
     val visible: Flow<Boolean> =
-        combine(
-                keyguardInteractor.statusBarState,
-                shadeModeInteractor.shadeModeFlow.onStart { emit(shadeModeInteractor.shadeMode) },
+        anyOf(
+                keyguardInteractor.statusBarState.map { state ->
+                    when (state) {
+                        StatusBarState.KEYGUARD -> true
+                        StatusBarState.SHADE_LOCKED ->
+                            !windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+                        else -> false
+                    }
+                },
                 communalSceneInteractor.isCommunalVisible,
-                shadeInteractor.isAnyExpanded,
-            ) { statusBarState, shadeMode, isCommunalVisible, isShadeExpanded ->
-                val hideForDualShadeBlur = (shadeMode == ShadeMode.Dual || shadeMode == ShadeMode.Split) &&
-                    windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported &&
-                    isShadeExpanded
-
-                (statusBarState == StatusBarState.KEYGUARD && !hideForDualShadeBlur) ||
-                (statusBarState == StatusBarState.SHADE_LOCKED && (shadeMode == ShadeMode.Dual || shadeMode == ShadeMode.Split) && !windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported) ||
-                isCommunalVisible
-            }
-        .distinctUntilChanged()
+            )
+            .distinctUntilChanged()
 
     /** An observable for whether the indication area should be padded. */
     val isIndicationAreaPadded: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
-            // Flexiglass handles padding for shortcuts as part of the hierarchy
+            // SceneContainer handles padding for shortcuts as part of the hierarchy
             flowOf(false)
         } else {
             combine(shortcutsCombinedViewModel.startButton, shortcutsCombinedViewModel.endButton) {

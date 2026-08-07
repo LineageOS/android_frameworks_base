@@ -23,11 +23,12 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenEl
 fun TransitionBuilder.lockscreenToSplitShadeTransition(
     transitionDistancePx: Float,
     durationScale: Double = 1.0,
-    isBlurredWallpaperOnShadeSupported: Boolean = false,
+    hideLockscreenContents: Boolean,
 ) {
-    fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
-    if (isBlurredWallpaperOnShadeSupported) {
-        fade(LockscreenElementKeys.Root)
+    if (hideLockscreenContents) {
+        lockscreenFadeOutTransition(durationScale = durationScale)
+    } else {
+        fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
     }
     toSplitShadeTransition(durationScale)
 

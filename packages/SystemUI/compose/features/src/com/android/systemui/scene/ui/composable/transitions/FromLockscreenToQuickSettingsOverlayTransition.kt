@@ -25,11 +25,12 @@ fun TransitionBuilder.lockscreenToQuickSettingsOverlayTransition(
     durationScale: Double = 1.0,
     shadeExpansionMotion: VerticalExpandContainerSpec,
     revealHaptics: ContainerRevealHaptics,
-    isBlurredWallpaperOnShadeSupported: Boolean = false,
+    hideLockscreenContents: Boolean,
 ) {
-    fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
-    if (isBlurredWallpaperOnShadeSupported) {
-        fade(LockscreenElementKeys.Root)
+    if (hideLockscreenContents) {
+        lockscreenFadeOutTransition(durationScale = durationScale)
+    } else {
+        fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
     }
     toQuickSettingsShadeTransition(
         durationScale = durationScale,

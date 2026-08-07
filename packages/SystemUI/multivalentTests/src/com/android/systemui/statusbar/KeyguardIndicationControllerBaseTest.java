@@ -70,11 +70,9 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBiometricSe
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFingerprintAuthInteractor;
 import com.android.systemui.dock.DockManager;
-import com.android.systemui.flags.FakeFeatureFlags;
 import com.android.systemui.keyguard.KeyguardIndication;
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController;
 import com.android.systemui.keyguard.ScreenLifecycle;
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory;
 import com.android.systemui.keyguard.util.IndicationHelper;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.plugins.FalsingManager;
@@ -209,7 +207,6 @@ public class KeyguardIndicationControllerBaseTest extends SysuiTestCase {
     protected WakeLockFake.Builder mWakeLockBuilder;
     protected WakeLockFake mWakeLock;
     protected Instrumentation mInstrumentation;
-    protected FakeFeatureFlags mFlags;
 
     @Before
     public void setUp() throws Exception {
@@ -289,7 +286,6 @@ public class KeyguardIndicationControllerBaseTest extends SysuiTestCase {
             Looper.prepare();
         }
 
-        mFlags = new FakeFeatureFlags();
         mController =
                 new KeyguardIndicationController(
                         mContext,
@@ -320,7 +316,6 @@ public class KeyguardIndicationControllerBaseTest extends SysuiTestCase {
                         mock(BouncerMessageInteractor.class),
                         mIndicationHelper,
                         mDeviceEntryBiometricSettingsInteractor,
-                        KeyguardInteractorFactory.create(mFlags).getKeyguardInteractor(),
                         mBiometricMessageInteractor,
                         mDeviceEntryFingerprintAuthInteractor,
                         mDeviceEntryFaceAuthInteractor,

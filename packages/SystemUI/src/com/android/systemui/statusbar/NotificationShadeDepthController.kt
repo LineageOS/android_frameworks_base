@@ -358,16 +358,15 @@ constructor(
 
     /** Callback that updates the window blur value and is called only once per frame. */
     @VisibleForTesting
-    val updateBlurCallback =
-        Choreographer.FrameCallback {
-            updateScheduled = false
-            val (blur, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
-            val opaque = shouldBlurBeOpaque
-            val blurScale = zoomOutAsScale(zoomOutFromShadeRadius)
-            TrackTracer.instantForGroup("shade", "shade_blur_radius", blur)
-            blurUtils.applyBlur(root.viewRootImpl, blur, opaque, blurScale)
-            onBlurApplied(blur, zoomOutFromShadeRadius)
-        }
+    val updateBlurCallback = Choreographer.FrameCallback {
+        updateScheduled = false
+        val (blur, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
+        val opaque = shouldBlurBeOpaque
+        val blurScale = zoomOutAsScale(zoomOutFromShadeRadius)
+        TrackTracer.instantForGroup("shade", "shade_blur_radius", blur)
+        blurUtils.applyBlur(root.viewRootImpl, blur, opaque, blurScale)
+        onBlurApplied(blur, zoomOutFromShadeRadius)
+    }
 
     private fun onBlurApplied(appliedBlurRadius: Int, zoomOutFromShadeRadius: Float) {
         lastAppliedBlur = appliedBlurRadius
@@ -382,12 +381,11 @@ constructor(
         keyguardInteractor.setZoomOut(zoomOutFromShadeRadius)
     }
 
-    private val applyZoomOutForFrame =
-        Choreographer.FrameCallback {
-            updateScheduled = false
-            val (_, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
-            onZoomOutChanged(zoomOutFromShadeRadius)
-        }
+    private val applyZoomOutForFrame = Choreographer.FrameCallback {
+        updateScheduled = false
+        val (_, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
+        onZoomOutChanged(zoomOutFromShadeRadius)
+    }
 
     /** Animate blurs when unlocking. */
     private val keyguardStateCallback =
