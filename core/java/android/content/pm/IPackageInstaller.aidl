@@ -129,4 +129,7 @@ interface IPackageInstaller {
 
     @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
     List<String> getRegisteredAppStores(int userId);
+
+    @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
+    void retryRegisteredAppStoreAllowlist(int userId, in RemoteCallback callback);
 }

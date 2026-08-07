@@ -46,6 +46,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.StringJoiner;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -54,9 +55,13 @@ import java.util.function.Consumer;
  * if an app is allowlisted as a registered app store and retrieve its associated metadata.
  */
 @Hide
+@SuppressWarnings("GuardedBy")
 public class RegisteredAppStoreAllowlistConnector {
     private static final String TAG = "RegisteredAppStoreAllowlistConnector";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
+
+    private static final long INITIAL_RETRY_DELAY_MS = 60_000L; // 1 minute initial delay on error
+    private static final long MAX_RETRY_DELAY_MS = 3_600_000L; // 1 hour max delay
 
     public interface Listener {
         /**
@@ -69,6 +74,11 @@ public class RegisteredAppStoreAllowlistConnector {
          * Called when the initial query to AllowlistManager is complete.
          */
         default void onInitialQueryComplete(int userId) {}
+
+        /**
+         * Called when any query to AllowlistManager is complete.
+         */
+        default void onQueryComplete(int userId, boolean success) {}
     }
 
     private final Object mLock = new Object();
@@ -87,8 +97,14 @@ public class RegisteredAppStoreAllowlistConnector {
         final AllowlistManager mAllowlistManager;
         final Consumer<AllowlistRequest> mAllowlistListener;
         final Consumer<AllowlistResponse> mResponseConsumer;
+        @GuardedBy("mLock")
         final ArrayMap<String, RegisteredAppStoreRecord> mRegisteredAppStores = new ArrayMap<>();
+        @GuardedBy("mLock")
         boolean mInitialQueryProcessed = false;
+        @GuardedBy("mLock")
+        Runnable mPendingRetryRunnable = null;
+        @GuardedBy("mLock")
+        int mRetryAttempt = 0;
 
         private UserState(int userId, AllowlistManager allowlistManager) {
             mUserId = userId;
@@ -114,16 +130,49 @@ public class RegisteredAppStoreAllowlistConnector {
 
         private Consumer<AllowlistResponse> createResponseConsumer() {
             return response -> {
-                if (response == null
-                        || response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
-                    Slog.w(TAG, "Failed to query AllowlistManager for user " + mUserId + ": "
-                            + (response != null ? response.getStatus() : "null response"));
+                if (response == null) {
+                    Slog.w(TAG, "Failed to query AllowlistManager for user " + mUserId
+                            + ": response is null. Scheduling retry with exponential backoff.");
+                    scheduleRetry(mUserId);
+                    notifyQueryComplete(mUserId, false);
                     return;
                 }
+                final int status = response.getStatus();
+                if (DEBUG) {
+                    Slog.i(TAG, "AllowlistManager response received for user " + mUserId
+                            + ": status=" + status + " (" + responseStatusToString(status)
+                            + ")");
+                }
+                if (status != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
+                    Slog.w(TAG, "Failed to query AllowlistManager for user " + mUserId
+                            + ": response status is " + responseStatusToString(status)
+                            + ". Scheduling retry with exponential backoff.");
+                    scheduleRetry(mUserId);
+                    notifyQueryComplete(mUserId, false);
+                    return;
+                }
+                cancelPendingRetry(mUserId);
                 updateAllowlistedPackages(mUserId, response.getData());
+                notifyQueryComplete(mUserId, true);
             };
         }
     }
+
+    private static String responseStatusToString(int status) {
+        return switch (status) {
+            case AllowlistManager.RESPONSE_STATUS_SUCCESS -> "RESPONSE_STATUS_SUCCESS";
+            case AllowlistManager.RESPONSE_STATUS_ERROR_UNKNOWN ->
+                    "RESPONSE_STATUS_ERROR_UNKNOWN";
+            case AllowlistManager.RESPONSE_STATUS_ERROR_PROVIDER ->
+                    "RESPONSE_STATUS_ERROR_PROVIDER";
+            case AllowlistManager.RESPONSE_STATUS_ERROR_INVALID_REQUEST ->
+                    "RESPONSE_STATUS_ERROR_INVALID_REQUEST";
+            case AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK ->
+                    "RESPONSE_STATUS_ERROR_NETWORK";
+            default -> "UNKNOWN_STATUS_" + status;
+        };
+    }
+
 
     private AllowlistManager getAllowlistManager() {
         try {
@@ -165,19 +214,107 @@ public class RegisteredAppStoreAllowlistConnector {
         UserState userState;
         synchronized (mLock) {
             userState = mUserStates.get(userId);
+            if (userState == null) {
+                return;
+            }
+            mUserStates.remove(userId);
+            if (userState.mPendingRetryRunnable != null) {
+                mHandler.removeCallbacks(userState.mPendingRetryRunnable);
+                userState.mPendingRetryRunnable = null;
+            }
+        }
+        try {
+            userState.mAllowlistManager.removeOnAllowlistChangedListener(
+                    userState.mAllowlistListener);
+        } catch (Exception e) {
+            Slog.w(TAG, "Failed to remove allowlist changed listener for user "
+                    + userId, e);
+        }
+    }
+
+    private void scheduleRetry(int userId) {
+        synchronized (mLock) {
+            UserState userState = mUserStates.get(userId);
+            if (userState == null) {
+                return;
+            }
+            if (userState.mPendingRetryRunnable != null) {
+                mHandler.removeCallbacks(userState.mPendingRetryRunnable);
+            }
+            long delayMs = calculateRetryDelayLocked(userState.mRetryAttempt);
+            userState.mRetryAttempt++;
+            Runnable retryTask = new Runnable() {
+                @Override
+                public void run() {
+                    if (DEBUG) {
+                        Slog.i(TAG, "Executing scheduled retry of AllowlistManager query for user "
+                                + userId);
+                    }
+                    synchronized (mLock) {
+                        if (userState.mPendingRetryRunnable != this) {
+                            return;
+                        }
+                        userState.mPendingRetryRunnable = null;
+                    }
+                    queryAllowlistAsync(userId);
+                }
+            };
+            userState.mPendingRetryRunnable = retryTask;
+            if (DEBUG) {
+                Slog.i(TAG, "Scheduling retry #" + userState.mRetryAttempt
+                        + " of AllowlistManager query for user " + userId + " in " + delayMs
+                        + " ms");
+            }
+            mHandler.postDelayed(userState.mPendingRetryRunnable, delayMs);
+        }
+    }
+
+    private static long calculateRetryDelayLocked(int retryAttempt) {
+        if (retryAttempt <= 0) {
+            return INITIAL_RETRY_DELAY_MS;
+        }
+        int exponent = Math.min(retryAttempt, 30);
+        long delay = INITIAL_RETRY_DELAY_MS * (1L << exponent);
+        if (delay < 0 || delay > MAX_RETRY_DELAY_MS) {
+            return MAX_RETRY_DELAY_MS;
+        }
+        return delay;
+    }
+
+    private void cancelPendingRetry(int userId) {
+        synchronized (mLock) {
+            UserState userState = mUserStates.get(userId);
             if (userState != null) {
-                mUserStates.remove(userId);
+                if (userState.mPendingRetryRunnable != null) {
+                    mHandler.removeCallbacks(userState.mPendingRetryRunnable);
+                    userState.mPendingRetryRunnable = null;
+                    if (DEBUG) Slog.i(TAG, "Cancelled pending retry for user " + userId);
+                }
+                userState.mRetryAttempt = 0;
             }
         }
-        if (userState != null) {
-            try {
-                userState.mAllowlistManager.removeOnAllowlistChangedListener(
-                        userState.mAllowlistListener);
-            } catch (Exception e) {
-                Slog.w(TAG, "Failed to remove allowlist changed listener for user "
-                        + userId, e);
+    }
+
+    /**
+     * Triggers a retry of the allowlist query for the specified user.
+     */
+    public void retryQueryAllowlist(int userId) {
+        boolean needsInitialization;
+        synchronized (mLock) {
+            needsInitialization = !mUserStates.contains(userId);
+        }
+
+        if (needsInitialization) {
+            initializeUserState(userId);
+            synchronized (mLock) {
+                if (mUserStates.contains(userId)) {
+                    return;
+                }
             }
         }
+
+        cancelPendingRetry(userId);
+        mHandler.post(() -> queryAllowlistAsync(userId));
     }
 
     private void initializeUserState(int userId) {
@@ -219,6 +356,8 @@ public class RegisteredAppStoreAllowlistConnector {
         }
         if (userState != null) {
             queryAllowlistAsync(userState);
+        } else {
+            notifyQueryComplete(userId, false);
         }
     }
 
@@ -231,6 +370,20 @@ public class RegisteredAppStoreAllowlistConnector {
         } catch (Exception e) {
             Slog.w(TAG, "Failed to query allowlist asynchronously for user "
                     + userState.mUserId, e);
+            scheduleRetry(userState.mUserId);
+            notifyQueryComplete(userState.mUserId, false);
+        }
+    }
+
+    private void notifyQueryComplete(int userId, boolean success) {
+        ArrayMap<Listener, Executor> listenersCopy;
+        synchronized (mLock) {
+            listenersCopy = new ArrayMap<>(mListeners);
+        }
+        for (int i = 0; i < listenersCopy.size(); i++) {
+            Listener listener = listenersCopy.keyAt(i);
+            Executor executor = listenersCopy.valueAt(i);
+            executor.execute(() -> listener.onQueryComplete(userId, success));
         }
     }
 
@@ -245,7 +398,7 @@ public class RegisteredAppStoreAllowlistConnector {
 
     private void updateAllowlistedPackages(int userId, Bundle responseData) {
         ArrayMap<String, RegisteredAppStoreRecord> newRegisteredAppStores =
-                getNewRecordsFromResponse(responseData);
+                getNewRecordsFromResponse(userId, responseData);
         ArrayMap<Listener, Executor> listenersCopy;
         ArrayList<SignedPackage> added = new ArrayList<>();
         ArrayList<SignedPackage> removed = new ArrayList<>();
@@ -314,7 +467,7 @@ public class RegisteredAppStoreAllowlistConnector {
 
     @NonNull
     private static ArrayMap<String, RegisteredAppStoreRecord> getNewRecordsFromResponse(
-            @NonNull Bundle responseData) {
+            int userId, @NonNull Bundle responseData) {
         List<SignedPackageWithMetadata> allowedPackagesWithMetadata =
                 responseData.getParcelableArrayList(
                         AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
@@ -322,27 +475,55 @@ public class RegisteredAppStoreAllowlistConnector {
 
         ArrayMap<String, RegisteredAppStoreRecord> newRegisteredAppStores = new ArrayMap<>();
 
-        if (allowedPackagesWithMetadata != null) {
-            for (int i = 0; i < allowedPackagesWithMetadata.size(); i++) {
-                SignedPackageWithMetadata pMeta = allowedPackagesWithMetadata.get(i);
-                SignedPackage p = pMeta.getSignedPackage();
-                Bundle pkgMeta = pMeta.getMetadata();
-                if (p == null || pkgMeta == null) {
-                    continue;
-                }
-                String devName = pkgMeta.getString(
-                        AllowlistManager.METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME);
-                String storeUrl = pkgMeta.getString(
-                        AllowlistManager.METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL);
-                if (devName == null || storeUrl == null) {
-                    // Ignore allowlisted packages that do not provide developer name or store URL.
-                    continue;
-                }
-                PackageInstaller.RegisteredAppStoreInfo info =
-                        new PackageInstaller.RegisteredAppStoreInfo(devName, Uri.parse(storeUrl));
-                newRegisteredAppStores.put(
-                        p.getPackageName(), new RegisteredAppStoreRecord(p, info));
+        if (allowedPackagesWithMetadata == null) {
+            Slog.w(TAG, "getNewRecordsFromResponse: RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA "
+                    + "is null in responseData for user " + userId);
+            return newRegisteredAppStores;
+        }
+
+        if (DEBUG) {
+            Slog.i(TAG, "getNewRecordsFromResponse: Received " + allowedPackagesWithMetadata.size()
+                    + " package(s) with metadata from AllowlistManager for user " + userId);
+        }
+
+        for (int i = 0; i < allowedPackagesWithMetadata.size(); i++) {
+            SignedPackageWithMetadata pMeta = allowedPackagesWithMetadata.get(i);
+            if (pMeta == null) {
+                Slog.w(TAG, "getNewRecordsFromResponse: SignedPackageWithMetadata is null at index "
+                        + i + " for user " + userId);
+                continue;
             }
+            SignedPackage p = pMeta.getSignedPackage();
+            Bundle pkgMeta = pMeta.getMetadata();
+            if (p == null || pkgMeta == null) {
+                Slog.w(TAG, "getNewRecordsFromResponse: SignedPackage or metadata is null at index "
+                        + i + " for user " + userId + " (SignedPackage=" + p + ", metadata="
+                        + pkgMeta + ")");
+                continue;
+            }
+            String devName = pkgMeta.getString(
+                    AllowlistManager.METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME);
+            String storeUrl = pkgMeta.getString(
+                    AllowlistManager.METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL);
+            if (devName == null || storeUrl == null) {
+                // Ignore allowlisted packages that do not provide developer name or store URL.
+                Slog.w(TAG, "getNewRecordsFromResponse: Ignoring allowlisted package "
+                        + p.getPackageName() + " for user " + userId
+                        + " due to missing metadata: developerName=" + devName + ", storeUrl="
+                        + storeUrl);
+                continue;
+            }
+            PackageInstaller.RegisteredAppStoreInfo info =
+                    new PackageInstaller.RegisteredAppStoreInfo(devName, Uri.parse(storeUrl));
+            if (DEBUG) {
+                String certDigestStr = p.hasCertificateDigest()
+                        ? PackageUtils.toHexString(p.getCertificateDigest()) : "none";
+                Slog.i(TAG, "getNewRecordsFromResponse: Valid allowlisted record added for user "
+                        + userId + ": " + p.getPackageName() + " [devName=" + devName
+                        + ", storeUrl=" + storeUrl + ", certDigest=" + certDigestStr + "]");
+            }
+            newRegisteredAppStores.put(
+                    p.getPackageName(), new RegisteredAppStoreRecord(p, info));
         }
         return newRegisteredAppStores;
     }
@@ -372,17 +553,18 @@ public class RegisteredAppStoreAllowlistConnector {
         synchronized (mLock) {
             UserState userState = mUserStates.get(userId);
             if (userState == null) {
-                if (DEBUG) {
-                    Slog.i(TAG, "Package " + packageName + " is not in allowlist for user "
-                            + userId + " because there is no allowlist for this user");
-                }
+                Slog.w(TAG, "isAllowlisted: Package " + packageName
+                        + " is NOT allowlisted for user " + userId
+                        + ": UserState not initialized for user");
                 return false;
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             if (record == null) {
                 if (DEBUG) {
-                    Slog.i(TAG, "Package " + packageName + " is not in allowlist for user "
-                            + userId);
+                    Slog.i(TAG, "isAllowlisted: Package " + packageName
+                            + " is NOT in allowlist for user " + userId
+                            + ". Known allowlisted packages for user " + userId + ": "
+                            + userState.mRegisteredAppStores.keySet());
                 }
                 return false;
             }
@@ -391,9 +573,14 @@ public class RegisteredAppStoreAllowlistConnector {
 
         final boolean signatureMatch = matchesSignature(allowlistedPkg, signingDetails,
                 cachedDigests, cachedPastDigests);
-        if (DEBUG) {
-            Slog.i(TAG, "Package " + packageName + " is in allowlist for user " + userId
-                    + ", signature check result: " + (signatureMatch ? "match" : "mismatch"));
+        if (!signatureMatch) {
+            Slog.w(TAG, "isAllowlisted: Package " + packageName
+                    + " is in allowlist for user " + userId + ", but SIGNATURE MISMATCH!");
+        } else {
+            if (DEBUG) {
+                Slog.i(TAG, "isAllowlisted: Package " + packageName
+                        + " IS allowlisted for user " + userId + " with matching signature");
+            }
         }
         return signatureMatch;
     }
@@ -408,10 +595,14 @@ public class RegisteredAppStoreAllowlistConnector {
             @Nullable byte[][] cachedDigests,
             @Nullable byte[][] cachedPastDigests) {
         // In a testing environment, the cert digest can be null. Treat it as a match.
-        if (!signedPackage.hasCertificateDigest()) {
+        final List<byte[]> expectedDigests = signedPackage.getCertificateDigestHistory();
+        if (expectedDigests == null || expectedDigests.isEmpty()) {
+            if (DEBUG) {
+                Slog.i(TAG, "matchesSignature: SignedPackage " + signedPackage.getPackageName()
+                        + " has no certificate digest; treating as match");
+            }
             return true;
         }
-        final byte[] expectedDigest = signedPackage.getCertificateDigest();
 
         // 1. Check mSignatures (active signatures)
         final byte[][] certDigests = cachedDigests != null ? cachedDigests :
@@ -421,8 +612,10 @@ public class RegisteredAppStoreAllowlistConnector {
                         : null);
         if (certDigests != null) {
             for (int i = 0; i < certDigests.length; i++) {
-                if (Arrays.equals(certDigests[i], expectedDigest)) {
-                    return true;
+                for (int j = 0; j < expectedDigests.size(); j++) {
+                    if (Arrays.equals(certDigests[i], expectedDigests.get(j))) {
+                        return true;
+                    }
                 }
             }
         }
@@ -435,12 +628,23 @@ public class RegisteredAppStoreAllowlistConnector {
                         : null);
         if (pastCertDigests != null) {
             for (int i = 0; i < pastCertDigests.length; i++) {
-                if (Arrays.equals(pastCertDigests[i], expectedDigest)) {
-                    return true;
+                for (int j = 0; j < expectedDigests.size(); j++) {
+                    if (Arrays.equals(pastCertDigests[i], expectedDigests.get(j))) {
+                        return true;
+                    }
                 }
             }
         }
 
+        StringJoiner expectedDigestsJoiner = new StringJoiner(", ");
+        for (int i = 0; i < expectedDigests.size(); i++) {
+            expectedDigestsJoiner.add(PackageUtils.toHexString(expectedDigests.get(i)));
+        }
+        Slog.w(TAG, "matchesSignature: Signature mismatch for " + signedPackage.getPackageName()
+                + "! Expected digests: [" + expectedDigestsJoiner + "]"
+                + ", active digests count: " + (certDigests != null ? certDigests.length : 0)
+                + ", past digests count: "
+                + (pastCertDigests != null ? pastCertDigests.length : 0));
         return false;
     }
 
