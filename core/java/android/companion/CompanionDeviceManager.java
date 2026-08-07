@@ -67,7 +67,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.net.MacAddress;
 import android.os.Binder;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
@@ -392,18 +391,6 @@ public final class CompanionDeviceManager {
      * {@link AssociationRequest} was successfully processed and an association was created.
      */
     public static final String EXTRA_ASSOCIATION = "android.companion.extra.ASSOCIATION";
-
-    /**
-     * Key for the decrypted payload in the bundle returned by {@link #decryptPayload(byte[])}.
-     */
-    @Hide
-    public static final String KEY_PAYLOAD = "payload";
-
-    /**
-     * Key for the device ID in the bundle returned by {@link #decryptPayload(byte[])}.
-     */
-    @Hide
-    public static final String KEY_DEVICE_ID = "deviceId";
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
@@ -1030,54 +1017,6 @@ public final class CompanionDeviceManager {
 
         try {
             return mService.getPermissionSyncRequest(associationId);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Encrypts the payload for the given device. To encrypt the payload, the device must be
-     * trusted.
-     *
-     * @param payload the raw data to be encrypted.
-     * @param device the identifier for the destination device.
-     * @return the encrypted payload.
-     * @throws SecurityException if the device is not trusted.
-     * @see AssociationInfo#isTrusted()
-     */
-    @Hide
-    @NonNull public byte[] encryptPayload(@NonNull byte[] payload, @NonNull DeviceId device) {
-        if (mService == null) {
-            Log.w(TAG, "CompanionDeviceManager service is not available.");
-            throw new IllegalStateException("CompanionDeviceManager service is not available.");
-        }
-
-        try {
-            return mService.encryptPayload(payload, device);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Decrypts the payload for a nearby device. The device must be trusted.
-     *
-     * @param payload the encrypted data to be decrypted.
-     * @return a bundle that contains the decrypted payload and the device id that associate with
-     *         this payload.
-     * @throws SecurityException if the device is not trusted.
-     * @see AssociationInfo#isTrusted()
-     */
-    @Hide
-    @NonNull
-    public Bundle decryptPayload(@NonNull byte[] payload) {
-        if (mService == null) {
-            Log.w(TAG, "CompanionDeviceManager service is not available.");
-            throw new IllegalStateException("CompanionDeviceManager service is not available.");
-        }
-
-        try {
-            return mService.decryptPayload(payload);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
