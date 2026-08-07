@@ -449,3 +449,11 @@ flag {
     description: "Gates integration of HSU activities allowlist with DeviceConfig."
     bug: "459539168"
 }
+
+flag {
+    name: "consolidate_cross_user_permission_checks"
+    namespace: "multiuser"
+    description: "Consolidates & modularizes cross-user permission checks in system_server."
+    bug: "542622771"
+}
+
