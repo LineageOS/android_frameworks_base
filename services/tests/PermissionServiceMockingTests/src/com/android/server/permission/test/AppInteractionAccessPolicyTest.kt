@@ -18,7 +18,6 @@
 
 package com.android.server.permission.test
 
-import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
@@ -26,12 +25,8 @@ import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
-import android.app.appfunctions.AppFunctionService
-import android.content.IntentFilter
 import android.os.UserHandle
 import android.util.ArrayMap
-import com.android.internal.pm.pkg.component.ParsedIntentInfo
-import com.android.internal.pm.pkg.component.ParsedService
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutableUserState
@@ -71,13 +66,11 @@ class AppInteractionAccessPolicyTest {
     private fun mockPackageState(
         appId: Int,
         packageName: String,
+        hasAndroidPackage: Boolean = true,
         installedUsers: List<Int> = listOf(USER_ID_0),
-        isInteractor: Boolean = false,
-        isTarget: Boolean = false,
     ): PackageState = mock {
         whenever(this.appId).thenReturn(appId)
         whenever(this.packageName).thenReturn(packageName)
-        whenever(this.androidPackage).thenReturn(null)
         val installedState: PackageUserState = mock { whenever(this.isInstalled).thenReturn(true) }
         val uninstalledState: PackageUserState = mock {
             whenever(this.isInstalled).thenReturn(false)
@@ -88,24 +81,10 @@ class AppInteractionAccessPolicyTest {
         whenever(this.getUserStateOrDefault(Mockito.intThat { !installedUsers.contains(it) }))
             .thenReturn(uninstalledState)
 
-        val androidPackage =
-            if (isInteractor || isTarget) {
-                Mockito.mock(AndroidPackage::class.java)
-            } else {
-                null
-            }
-
-        if (isInteractor) {
-            whenever(androidPackage!!.requestedPermissions).thenReturn(setOf(EXECUTE_APP_FUNCTIONS))
-        }
-        if (isTarget) {
-            val intentFilter =
-                IntentFilter().apply { addAction(AppFunctionService.SERVICE_INTERFACE) }
-            val intent: ParsedIntentInfo = mock {
-                whenever(this.intentFilter).thenReturn(intentFilter)
-            }
-            val service: ParsedService = mock { whenever(this.intents).thenReturn(listOf(intent)) }
-            whenever(androidPackage!!.services).thenReturn(listOf(service))
+        val androidPackage = if (hasAndroidPackage) {
+            Mockito.mock(AndroidPackage::class.java)
+        } else {
+            null
         }
         whenever(this.androidPackage).thenReturn(androidPackage)
     }
@@ -183,9 +162,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testOnPackageInstalled_defaultToNoFlags() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         assertWithMessage("Flags should default to 0")
@@ -195,9 +173,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testGetAccessFlags() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
@@ -214,9 +191,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_invalidFlag_throwsException() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         mutateState {
@@ -239,9 +215,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_provideFlagNotInMask_throwsException() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         mutateState {
@@ -267,9 +242,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_setOpposingFlags_throwsException() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         mutateState {
@@ -309,9 +283,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_setWithoutClearingOpposing_throwsException() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
 
@@ -354,9 +327,8 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_clearSingleOpposing_doesntThrow() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
@@ -377,7 +349,7 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_interactorNotInstalled() {
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(target)
         mutateState {
             with(appInteractionPolicy) {
@@ -393,6 +365,34 @@ class AppInteractionAccessPolicyTest {
         }
 
         assertWithMessage("Flags should not be set for non-installed interactor")
+            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .isEqualTo(0)
+    }
+
+    @Test
+    fun testUpdateAccessFlags_interactorNotInstalledForUser() {
+        val interactor = mockPackageState(
+            INTERACTOR_APP_ID,
+            INTERACTOR_PKG_NAME,
+            installedUsers = listOf(USER_ID_1)
+        )
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        addPackageState(interactor)
+        addPackageState(target)
+        mutateState {
+            with(appInteractionPolicy) {
+                updateAccessFlags(
+                    INTERACTOR_APP_ID,
+                    USER_ID_0,
+                    TARGET_APP_ID,
+                    USER_ID_0,
+                    ACCESS_FLAG_PREGRANTED,
+                    ACCESS_FLAG_PREGRANTED,
+                )
+            }
+        }
+
+        assertWithMessage("Flags should not be set for interactor not installed for the user")
             .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
@@ -420,11 +420,38 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
+    fun testUpdateAccessFlags_targetNotInstalledForUser() {
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(
+            TARGET_APP_ID,
+            TARGET_PKG_NAME,
+            installedUsers = listOf(USER_ID_1)
+        )
+        addPackageState(interactor)
+        addPackageState(target)
+        mutateState {
+            with(appInteractionPolicy) {
+                updateAccessFlags(
+                    INTERACTOR_APP_ID,
+                    USER_ID_0,
+                    TARGET_APP_ID,
+                    USER_ID_0,
+                    ACCESS_FLAG_PREGRANTED,
+                    ACCESS_FLAG_PREGRANTED,
+                )
+            }
+        }
+
+        assertWithMessage("Flags should not be set for target not installed for the user")
+            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .isEqualTo(0)
+    }
+
+    @Test
     fun testUpdateAccessFlags_invalidUser() {
         oldState.mutateUserStatesNoWrite().remove(USER_ID_1)
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         mutateState {
@@ -446,59 +473,9 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testUpdateAccessFlags_invalidTarget() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
-        addPackageState(interactor)
-        addPackageState(target)
-        mutateState {
-            with(appInteractionPolicy) {
-                updateAccessFlags(
-                    INTERACTOR_APP_ID,
-                    USER_ID_0,
-                    TARGET_APP_ID,
-                    USER_ID_0,
-                    ACCESS_FLAG_PREGRANTED,
-                    ACCESS_FLAG_PREGRANTED,
-                )
-            }
-        }
-
-        assertWithMessage("Invalid targets should not have flags set")
-            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
-    }
-
-    @Test
-    fun testUpdateAccessFlags_interactorHasNoPermission() {
-        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        addPackageState(interactor)
-        addPackageState(target)
-        mutateState {
-            with(appInteractionPolicy) {
-                updateAccessFlags(
-                    INTERACTOR_APP_ID,
-                    USER_ID_0,
-                    TARGET_APP_ID,
-                    USER_ID_0,
-                    ACCESS_FLAG_PREGRANTED,
-                    ACCESS_FLAG_PREGRANTED,
-                )
-            }
-        }
-
-        assertWithMessage("Apps without EXECUTE_APP_FUNCTION should not have flags set")
-            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
-    }
-
-    @Test
     fun testUpdateAccessFlags_validFlagsSet() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
 
@@ -527,14 +504,12 @@ class AppInteractionAccessPolicyTest {
             mockPackageState(
                 INTERACTOR_APP_ID,
                 INTERACTOR_PKG_NAME,
-                isInteractor = true,
                 installedUsers = listOf(USER_ID_1),
             )
         val target =
             mockPackageState(
                 TARGET_APP_ID,
                 TARGET_PKG_NAME,
-                isTarget = true,
                 installedUsers = listOf(USER_ID_1),
             )
         addPackageState(interactor)
@@ -601,36 +576,11 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testGetTargetPackageNames_needService() {
-        val notTarget = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        addPackageState(notTarget)
-        addPackageState(target)
-        val targets =
-            with(appInteractionPolicy) { GetStateScope(oldState).getTargetPackageNames(0) }
-        assertWithMessage("Expected target with AppFunctionService to be included in target list")
-            .that(targets)
-            .contains(TARGET_PKG_NAME)
-        assertWithMessage(
-                "Expected target without AppFunctionService not to be included in target list"
-            )
-            .that(targets)
-            .doesNotContain(INTERACTOR_PKG_NAME)
-    }
-
-    @Test
     fun testOnAppIdRemoved_interactorFlagsCleared() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val otherInteractor =
-            mockPackageState(
-                OTHER_INTERACTOR_APP_ID,
-                OTHER_INTERACTOR_PKG_NAME,
-                isInteractor = true,
-            )
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val otherTarget =
-            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val otherInteractor = mockPackageState(OTHER_INTERACTOR_APP_ID, OTHER_INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(otherInteractor)
         addPackageState(target)
@@ -681,17 +631,10 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testOnPackageUninstalled_interactorFlagsCleared() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val otherInteractor =
-            mockPackageState(
-                OTHER_INTERACTOR_APP_ID,
-                OTHER_INTERACTOR_PKG_NAME,
-                isInteractor = true,
-            )
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val otherTarget =
-            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val otherInteractor = mockPackageState(OTHER_INTERACTOR_APP_ID, OTHER_INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(otherInteractor)
         addPackageState(target)
@@ -705,7 +648,6 @@ class AppInteractionAccessPolicyTest {
             mockPackageState(
                 INTERACTOR_APP_ID,
                 INTERACTOR_PKG_NAME,
-                isInteractor = true,
                 installedUsers = listOf(USER_ID_1),
             )
         )
@@ -768,7 +710,6 @@ class AppInteractionAccessPolicyTest {
             mockPackageState(
                 TARGET_APP_ID,
                 TARGET_PKG_NAME,
-                isInteractor = true,
                 installedUsers = listOf(USER_ID_1),
             )
         )
@@ -797,17 +738,10 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testOnPackageRemoved_interactorFlagsCleared() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val otherInteractor =
-            mockPackageState(
-                OTHER_INTERACTOR_APP_ID,
-                OTHER_INTERACTOR_PKG_NAME,
-                isInteractor = true,
-            )
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val otherTarget =
-            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val otherInteractor = mockPackageState(OTHER_INTERACTOR_APP_ID, OTHER_INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(otherInteractor)
         addPackageState(target)
@@ -904,12 +838,10 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testOnPackageAdded_invalidInteractorFlagsRetained() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val notInteractor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = false)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+    fun testOnPackageAdded_interactorFlagsRetained() {
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val notInteractor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
@@ -925,13 +857,11 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testOnPackageAdded_invalidTargetFlagsRetained() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val notTarget = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = false)
-        val otherTarget =
-            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+    fun testOnPackageAdded_targetFlagsRetained() {
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        val notTarget = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         addPackageState(otherTarget)
@@ -960,16 +890,13 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testOnStorageVolumeMounted_trimAccessFlagsChecksUninstalled() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val notTarget = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = false)
+    fun testOnStorageVolumeMounted_packageFullyScanned_trimsUninstalledFlags() {
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, installedUsers = emptyList())
         addPackageState(interactor)
         addPackageState(target)
         setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            addPackageState(notTarget, newState)
             with(appInteractionPolicy) {
                 onStorageVolumeMounted(
                     volumeUuid = "someUuid",
@@ -978,9 +905,49 @@ class AppInteractionAccessPolicyTest {
                 )
             }
         }
-        assertWithMessage(
-                "all flags for a target that is mounted and invalid should be retained"
-            )
+        assertWithMessage("Flags should be trimmed because the target is no longer installed.")
+            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .isEqualTo(0)
+    }
+
+    @Test
+    fun testOnStorageVolumeMounted_packageFullyScanned_retainsInstalledFlags() {
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
+        addPackageState(interactor)
+        addPackageState(target)
+        setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
+        mutateState {
+            with(appInteractionPolicy) {
+                onStorageVolumeMounted(
+                    volumeUuid = "someUuid",
+                    packageNames = listOf(TARGET_PKG_NAME),
+                    isSystemUpdated = false,
+                )
+            }
+        }
+        assertWithMessage("Flags should be retained. Target package found as installed.")
+            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .isEqualTo(ACCESS_FLAG_USER_GRANTED)
+    }
+
+    @Test
+    fun testOnStorageVolumeMounted_packageNotFullyScanned_skipsTrim() {
+        val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, hasAndroidPackage = false)
+        addPackageState(interactor)
+        addPackageState(target)
+        setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
+        mutateState {
+            with(appInteractionPolicy) {
+                onStorageVolumeMounted(
+                    volumeUuid = "someUuid",
+                    packageNames = listOf(TARGET_PKG_NAME),
+                    isSystemUpdated = false,
+                )
+            }
+        }
+        assertWithMessage("Flags should be retained. trim is skipped when androidPackage is null.")
             .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }

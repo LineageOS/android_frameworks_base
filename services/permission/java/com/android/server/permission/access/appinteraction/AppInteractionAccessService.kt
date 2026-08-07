@@ -49,8 +49,8 @@ import android.os.RemoteCallbackList
 import android.os.RemoteException
 import android.os.UserHandle
 import android.permission.flags.Flags.appInteractionAccessControlEnabled
-import android.util.Slog
 import android.util.ArraySet
+import android.util.Slog
 import android.util.SparseArray
 import android.view.Display
 import com.android.server.FgThread
@@ -84,6 +84,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     // Using getters because these local services aren't available until onSystemReady
     private val appFunctionManagerInternal: AppFunctionManagerInternal?
         get() = LocalServices.getService(AppFunctionManagerInternal::class.java)
+
     private val computerControlPackageManager
         get() =
             if (android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
@@ -122,6 +123,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                 ?: return ACCESS_DENIED
         val targetPackageState =
             getFilteredPackageState(targetPackageName, userId, methodName) ?: return ACCESS_DENIED
+
+        if (!isAppInteractionSupported(interactorPackageName, targetPackageName, userId)) {
+            return ACCESS_DENIED
+        }
 
         return service.getState {
             with(policy) {
@@ -249,6 +254,12 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         val targetPackageState =
             getFilteredPackageState(targetPackageName, targetUserId, methodName) ?: return 0
 
+        if (
+            !isAppInteractionSupported(interactorPackageName, targetPackageName, interactorUserId)
+        ) {
+            return 0
+        }
+
         return service.getState {
             with(policy) {
                 getAccessFlags(
@@ -289,6 +300,13 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                 ?: return false
         val targetPackageState =
             getFilteredPackageState(targetPackageName, targetUserId, methodName) ?: return false
+
+        if (
+            !isAppInteractionSupported(interactorPackageName, targetPackageName, interactorUserId)
+        ) {
+            return false
+        }
+
         var changed = true
         service.mutateState {
             with(policy) {
@@ -343,12 +361,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         val interactorPackageState =
             getFilteredPackageState(packageName, userId, methodName) ?: return null
 
-        // TODO(b/527071556): check the AF and CC allowlists
+        val targetPackageNames = getTargetsForInteractor(packageName, userId) ?: return null
 
         return service.getState {
             with(policy) {
                 packageManagerLocal.withFilteredSnapshot().use { snapshot ->
-                    val targetPackageNames = getTargetPackageNames(userId)
                     buildMap {
                         targetPackageNames.forEachIndexed { _, targetPackageName ->
                             val targetPackageState =
@@ -390,7 +407,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         val targetPackageState =
             getFilteredPackageState(packageName, userId, methodName) ?: return null
-        val interactorPackageNames = getInteractorPackageNamesInternal(userId)
+        val interactorPackageNames = getInteractorsForTarget(packageName, userId) ?: return null
 
         return service.getState {
             with(policy) {
@@ -438,20 +455,26 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        // TODO(b/527071556): check the AF and CC allowlists
-
         val interactorPackageState =
             getFilteredPackageState(interactorPackageName, userId, methodName) ?: return null
         val targetPackageState =
             getFilteredPackageState(targetPackageName, userId, methodName) ?: return null
+
+        val isAppFunctionSupported =
+            isAppFunctionSupported(interactorPackageName, targetPackageName, userId)
+        val isComputerControlSupported =
+            isComputerControlSupported(interactorPackageName, targetPackageName, userId)
+        if (!isAppFunctionSupported && !isComputerControlSupported) {
+            return null
+        }
 
         return service.getState {
             with(policy) {
                 AppInteractionAccessInfo(
                     interactorPackageName,
                     targetPackageName,
-                    true, // isAppFunctionSupported
-                    true, // isComputerControlSupported
+                    isAppFunctionSupported,
+                    isComputerControlSupported,
                     getAccessFlags(
                         interactorPackageState.appId,
                         userId,
@@ -588,11 +611,74 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     private fun getInteractorPackageNamesInternal(userId: Int): ArraySet<String> {
         val interactors = arraySetOf<String>()
         appFunctionManagerInternal?.getAgentPackageNames(userId)?.let { interactors.addAll(it) }
-        computerControlPackageManager?.getInteractorPackageNames(userId)
-            ?.let { interactors.addAll(it) }
-
+        computerControlPackageManager?.getInteractorPackageNames(userId)?.let {
+            interactors.addAll(it)
+        }
         return interactors
     }
+
+    private fun getInteractorsForTarget(targetPackageName: String, userId: Int): ArraySet<String>? {
+        val appFunctionInteractors =
+            appFunctionManagerInternal?.getAgentPackageNamesForTarget(targetPackageName, userId)
+        val computerControlInteractors =
+            computerControlPackageManager?.getInteractorPackageNamesForTarget(
+                targetPackageName,
+                userId,
+            )
+        if (appFunctionInteractors == null && computerControlInteractors == null) {
+            return null
+        }
+        return arraySetOf<String>().apply {
+            appFunctionInteractors?.let { addAll(it) }
+            computerControlInteractors?.let { addAll(it) }
+        }
+    }
+
+    private fun getTargetsForInteractor(
+        interactorPackageName: String,
+        userId: Int,
+    ): ArraySet<String>? {
+        val appFunctionTargets =
+            appFunctionManagerInternal?.getTargetPackageNamesForAgent(interactorPackageName, userId)
+        val computerControlTargets =
+            computerControlPackageManager?.getTargetPackageNamesForInteractor(
+                interactorPackageName,
+                userId,
+            )
+        if (appFunctionTargets == null && computerControlTargets == null) {
+            return null
+        }
+        return arraySetOf<String>().apply {
+            appFunctionTargets?.let { addAll(it) }
+            computerControlTargets?.let { addAll(it) }
+        }
+    }
+
+    private fun isAppFunctionSupported(
+        interactorPackageName: String,
+        targetPackageName: String,
+        userId: Int,
+    ): Boolean =
+        appFunctionManagerInternal
+            ?.getTargetPackageNamesForAgent(interactorPackageName, userId)
+            ?.contains(targetPackageName) ?: false
+
+    private fun isComputerControlSupported(
+        interactorPackageName: String,
+        targetPackageName: String,
+        userId: Int,
+    ): Boolean =
+        computerControlPackageManager
+            ?.getTargetPackageNamesForInteractor(interactorPackageName, userId)
+            ?.contains(targetPackageName) ?: false
+
+    private fun isAppInteractionSupported(
+        interactorPackageName: String,
+        targetPackageName: String,
+        userId: Int,
+    ): Boolean =
+        isAppFunctionSupported(interactorPackageName, targetPackageName, userId) ||
+            isComputerControlSupported(interactorPackageName, targetPackageName, userId)
 
     private class OnAccessChangeListeners(looper: Looper) :
         Handler(looper), AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener {
