@@ -16,6 +16,7 @@
 
 package com.android.server.power.stats.attribution;
 
+import android.app.ActivityManagerInternal;
 import android.bpfprogs.flags.Flags;
 import android.content.Context;
 import android.os.Binder;
@@ -34,6 +35,7 @@ import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.ProcStatsUtil;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.IndentingPrintWriter;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
 import java.io.BufferedReader;
@@ -412,16 +414,25 @@ public class PowerAttributionService extends SystemService {
             return "[idle]";
         }
 
-        // Fallback 1: cmdline
-        String cmdline = ProcStatsUtil.readNullSeparatedFile("/proc/" + pid + "/cmdline");
-        if (cmdline != null) {
-            cmdline = cmdline.trim();
-            if (!cmdline.isEmpty()) {
-                return cmdline;
+        // Option 1: canonical package name from Android
+        ActivityManagerInternal ami = LocalServices.getService(ActivityManagerInternal.class);
+        if (ami != null) {
+            String pkgName = ami.getPackageNameByPid(pid);
+            if (pkgName != null && !pkgName.isEmpty()) {
+                return pkgName;
             }
         }
 
-        // Fallback 2: comm (kernel threads)
+        // Option 2: binary name launched in userspace
+        String cmdline = ProcStatsUtil.readNullSeparatedFile("/proc/" + pid + "/cmdline");
+        if (cmdline != null) {
+            String[] parts = cmdline.trim().split("\\s+");
+            if (parts.length > 0 && !parts[0].isEmpty()) {
+                return parts[0];
+            }
+        }
+
+        // Option 3: kernel thread name
         String comm = ProcStatsUtil.readSingleLineProcFile("/proc/" + pid + "/comm");
         if (comm != null) {
             comm = comm.trim();
