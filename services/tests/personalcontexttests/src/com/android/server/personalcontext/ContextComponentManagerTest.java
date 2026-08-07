@@ -287,14 +287,20 @@ public class ContextComponentManagerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
-    public void testRegisterUnderstander() {
+    public void testRegisterNewUnderstander_fromSetting() throws Exception {
+        final ComponentName component =
+                new ComponentName("com.whatever", "TestUnderstanderService");
         final ResolveInfo resolve = createResolveInfo("com.whatever", "TestUnderstanderService",
                 Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
 
-        when(mPackageManager.queryIntentServices(
-                argThat(IntentMatcher.action(ContextUnderstanderService.SERVICE_INTERFACE)),
-                anyInt())).thenReturn(List.of(resolve));
+        when(mUnderstanderSettings.getEnabledUnderstanders())
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        component, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
+
+        when(mPackageManager.getServiceInfo(eq(component), anyInt()))
+                .thenReturn(resolve.serviceInfo);
 
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
 
@@ -311,69 +317,23 @@ public class ContextComponentManagerTest {
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
-    public void testRegisterUnderstanders_additionalFromSetting_ignoresPackageFilter()
-            throws Exception {
-        final String packageName = "com.whatever";
-        final String differentPackageName = "com.different";
-        final String intentServiceName = "IntentUnderstander";
-        final String settingServiceName = "SettingUnderstander";
+    public void testRegisterNewUnderstander_notInSettings_notRegistered() {
+        final ResolveInfo resolve = createResolveInfo("com.whatever", "TestUnderstanderService",
+                Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
 
-        final ComponentName settingComponent = new ComponentName(packageName, settingServiceName);
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextUnderstanderService.SERVICE_INTERFACE)),
+                anyInt())).thenReturn(List.of(resolve));
 
-        when(mUnderstanderSettings.getEnabledUnderstanders())
-                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
-                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
-
-        final ResolveInfo resolveIntent = createResolveInfo(differentPackageName,
-                intentServiceName);
-        final ResolveInfo resolveSetting = createResolveInfo(packageName, settingServiceName);
-
-        when(mPackageManager.queryIntentServices(any(), anyInt()))
-                .thenReturn(List.of(resolveIntent));
-
-        when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
-                .thenReturn(resolveSetting.serviceInfo);
+        when(mUnderstanderSettings.getEnabledUnderstanders()).thenReturn(List.of());
 
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
 
-        final ContextComponentManager manager = new ContextComponentManager(
-                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
-                mUnderstanderSettings);
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
+                mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        manager.registerComponentsForAllPackages();
 
-        manager.registerComponentsForPackage(differentPackageName);
-
-        assertThat(manager.getUnderstanders()).hasSize(2);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
-    public void testRegisterUnderstanders_duplicateInSetting_ignored() throws Exception {
-        final String packageName = "com.whatever";
-        final String serviceName = "UnderstanderService";
-        final ComponentName component = new ComponentName(packageName, serviceName);
-
-        when(mUnderstanderSettings.getEnabledUnderstanders())
-                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
-                        component, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
-
-        final ResolveInfo resolve = createResolveInfo(packageName, serviceName);
-
-        when(mPackageManager.queryIntentServices(any(), anyInt()))
-                .thenReturn(List.of(resolve));
-
-        when(mPackageManager.getServiceInfo(eq(component), anyInt()))
-                .thenReturn(resolve.serviceInfo);
-
-        when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
-
-        final ContextComponentManager manager = new ContextComponentManager(
-                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
-                mUnderstanderSettings);
-
-        manager.registerComponentsForPackage(packageName);
-
-        assertThat(manager.getUnderstanders()).hasSize(1);
+        assertThat(manager.getUnderstanders()).isEmpty();
     }
 
     @Test
