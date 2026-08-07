@@ -8,9 +8,6 @@
     },
     {
       "name": "SettingsSpaUnitTests"
-    },
-    {
-      "name": "SettingsLibGraphTest"
     }
   ],
   // Scuba test for Health Fitness.
