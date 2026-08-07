@@ -48,6 +48,7 @@ import static android.view.WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL;
 import static android.view.accessibility.AccessibilityManager.FlashNotificationReason;
 import static android.view.accessibility.Flags.allowA11yButtonOnLargeScreen;
+import static android.view.accessibility.Flags.enableMagnificationNewSettingsPage;
 
 import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
@@ -7260,7 +7261,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED,
                 -1, userState.mUserId);
 
-        if (Flags.enableMagnificationNewSettingsPage() && (settingValue == -1)) {
+        if (enableMagnificationNewSettingsPage() && (settingValue == -1)) {
             settingValue = initMagnificationPanelButtonSettingLocked(userState);
         }
 
