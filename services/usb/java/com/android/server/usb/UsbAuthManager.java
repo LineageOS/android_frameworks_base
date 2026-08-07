@@ -832,8 +832,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                                             com.android.internal.R.string
                                                     .config_usbAuthorizationActivity)));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-
-            userContext.startActivityAsUser(intent, userHandle);
+            UsbHandlerManager.startActivityAsUserInSystem(userContext, intent, userHandle);
             Slog.d(TAG, "Started alert");
         } catch (ActivityNotFoundException e) {
             Slog.e(TAG, "unable to start UsbAuthorizationActivity");
