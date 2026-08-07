@@ -27,6 +27,7 @@ import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.util.LongSparseArray;
+import android.util.LruCache;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -45,6 +46,7 @@ import java.io.FileReader;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -61,14 +63,13 @@ public class PowerAttributionService extends SystemService {
     public static class CpuEnergyAttributionStats {
         public long duration;
         public long energy;
-        public long lastUpdateMs;
         public String name;
     }
 
     private final Context mContext;
     @GuardedBy("mProcessStats")
-    private final LongSparseArray<CpuEnergyAttributionStats> mProcessStats =
-            new LongSparseArray<>();
+    final LruCache<Long, CpuEnergyAttributionStats> mProcessStats =
+            new LruCache<>(mMaxStatsSize);
     @VisibleForTesting boolean mEnabled = false;
     private long mSessionStartTimeNs = 0;
     private final Binder mService = new Binder() {
@@ -140,7 +141,7 @@ public class PowerAttributionService extends SystemService {
             // Poll once to clear the BPF map
             nativePollEnergy();
 
-            mProcessStats.clear();
+            mProcessStats.evictAll();
             mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
         }
     }
@@ -214,8 +215,6 @@ public class PowerAttributionService extends SystemService {
                     Slog.d(TAG, "Failed to poll deltas from BPF");
                     return;
                 }
-
-                long now = SystemClock.elapsedRealtime();
                 for (int i = 0; i < flattened.length; i += 3) {
                     long key = flattened[i];
                     long energy = flattened[i + 1];
@@ -235,31 +234,6 @@ public class PowerAttributionService extends SystemService {
                         if (!"unknown".equals(resolvedName)) {
                             stats.name = resolvedName;
                         }
-                    }
-                    stats.lastUpdateMs = now;
-                }
-
-                // Need to cap size of mProcessStats so it doesn't perpetually grow
-                int currentSize = mProcessStats.size();
-                if (currentSize > mMaxStatsSize) {
-                    long[] updateTimes = new long[currentSize];
-                    for (int i = 0; i < currentSize; i++) {
-                        updateTimes[i] = mProcessStats.valueAt(i).lastUpdateMs;
-                    }
-                    Arrays.sort(updateTimes);
-
-                    long threshold = updateTimes[currentSize - mMaxStatsSize - 1];
-                    int[] indicesToPrune = new int[currentSize];
-                    int pruneCount = 0;
-                    for (int i = 0; i < currentSize; i++) {
-                        if (mProcessStats.valueAt(i).lastUpdateMs <= threshold) {
-                            indicesToPrune[pruneCount++] = i;
-                        }
-                    }
-
-                    // Remove them all at once to defer LongSparseArray's GC
-                    for (int i = 0; i < pruneCount; i++) {
-                        mProcessStats.removeAt(indicesToPrune[i]);
                     }
                 }
             }
@@ -304,21 +278,13 @@ public class PowerAttributionService extends SystemService {
 
     void dumpInternal(PrintWriter pw) {
         // Get snapshot while holding lock, then do processing/formatting
-        LongSparseArray<CpuEnergyAttributionStats> snapshot = new LongSparseArray<>();
+        Map<Long, CpuEnergyAttributionStats> snapshot;
         synchronized (mProcessStats) {
-            for (int i = 0; i < mProcessStats.size(); i++) {
-                long key = mProcessStats.keyAt(i);
-                CpuEnergyAttributionStats original = mProcessStats.valueAt(i);
-                CpuEnergyAttributionStats copy = new CpuEnergyAttributionStats();
-                copy.energy = original.energy;
-                copy.duration = original.duration;
-                copy.name = original.name;
-                snapshot.put(key, copy);
-            }
+            snapshot = mProcessStats.snapshot();
         }
 
         IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
-        if (snapshot.size() == 0) {
+        if (snapshot.isEmpty()) {
             ipw.println("No data collected yet.");
         } else {
             long nowNs = SystemClock.elapsedRealtimeNanos();
@@ -333,12 +299,12 @@ public class PowerAttributionService extends SystemService {
                     "Energy (mWs)", "Duration (s)", "Power (mW)"));
             ipw.println("--------------------------------------------------------------------------"
                     + "---------------------------------------------------------------");
-            for (int i = 0; i < snapshot.size(); i++) {
-                CpuEnergyAttributionStats stats = snapshot.valueAt(i);
+            for (Map.Entry<Long, CpuEnergyAttributionStats> entry : snapshot.entrySet()) {
+                CpuEnergyAttributionStats stats = entry.getValue();
                 if (stats.duration == 0) {
                     continue;
                 }
-                long key = snapshot.keyAt(i);
+                long key = entry.getKey();
                 int pid = (int) (key >>> KEY_PID_SHIFT);
                 double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
                 double durationSec = stats.duration / NANOS_PER_SECOND;
@@ -417,13 +383,17 @@ public class PowerAttributionService extends SystemService {
     }
 
     @VisibleForTesting
-    LongSparseArray<CpuEnergyAttributionStats> getProcessStatsForTest() {
+    void setMaxStatsSize(int maxStatsSize) {
+        mMaxStatsSize = maxStatsSize;
         synchronized (mProcessStats) {
-            LongSparseArray<CpuEnergyAttributionStats> copy = new LongSparseArray<>();
-            for (int i = 0; i < mProcessStats.size(); i++) {
-                copy.put(mProcessStats.keyAt(i), mProcessStats.valueAt(i));
-            }
-            return copy;
+            mProcessStats.resize(maxStatsSize);
+        }
+    }
+
+    @VisibleForTesting
+    Map<Long, CpuEnergyAttributionStats> getProcessStatsForTest() {
+        synchronized (mProcessStats) {
+            return mProcessStats.snapshot();
         }
     }
 
