@@ -16,8 +16,11 @@
 
 package android.speech;
 
+import static android.speech.flags.Flags.FLAG_DEPRECATE_ON_DEVICE_RECOGNITION_API;
+
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
@@ -42,8 +45,7 @@ import java.util.concurrent.Executor;
 /**
  * This class provides access to the speech recognition service. This service allows access to the
  * speech recognizer. Do not instantiate this class directly, instead, call
- * {@link SpeechRecognizer#createSpeechRecognizer(Context)}, or
- * {@link SpeechRecognizer#createOnDeviceSpeechRecognizer(Context)}. This class's methods must be
+ * {@link SpeechRecognizer#createSpeechRecognizer(Context)}. This class's methods must be
  * invoked only from the main application thread.
  *
  * <p><strong>Important:</strong> the caller MUST invoke {@link #destroy()} on a
@@ -305,12 +307,21 @@ public class SpeechRecognizer {
      *
      * @param context with which on-device {@code SpeechRecognizer} will be created
      * @return {@code true} if on-device recognition is available, {@code false} otherwise
+     * @deprecated Use {@link SpeechRecognizer#createSpeechRecognizer(Context)} with
+     * {@link RecognizerIntent#EXTRA_PREFER_OFFLINE} instead.
      */
+    @FlaggedApi(FLAG_DEPRECATE_ON_DEVICE_RECOGNITION_API)
+    @Deprecated
     public static boolean isOnDeviceRecognitionAvailable(@NonNull Context context) {
         ComponentName componentName =
                 ComponentName.unflattenFromString(
                         context.getString(R.string.config_defaultOnDeviceSpeechRecognitionService));
-        return componentName != null;
+        if (componentName == null) {
+            return false;
+        }
+        List<ResolveInfo> list = context.getPackageManager().queryIntentServices(
+                new Intent(RecognitionService.SERVICE_INTERFACE).setComponent(componentName), 0);
+        return list != null && !list.isEmpty();
     }
 
     /**
@@ -357,8 +368,7 @@ public class SpeechRecognizer {
      * serviceComponent} actually exists and provides
      * {@link RecognitionService#SERVICE_INTERFACE}. Normally you would not use this; call
      * {@link #createSpeechRecognizer(Context)} to use the system default recognition
-     * service instead or {@link #createOnDeviceSpeechRecognizer(Context)} to use on-device
-     * recognition.</p>
+     * service instead.</p>
      *
      * <p>For apps targeting Android 11 (API level 30) interaction with a speech recognition
      * service requires <queries> element to be added to the manifest file:
@@ -400,7 +410,11 @@ public class SpeechRecognizer {
      * @return a new on-device {@code SpeechRecognizer}.
      * @throws UnsupportedOperationException iff {@link #isOnDeviceRecognitionAvailable(Context)}
      *                                       is false
+     * @deprecated Use {@link SpeechRecognizer#createSpeechRecognizer(Context)} with
+     * {@link RecognizerIntent#EXTRA_PREFER_OFFLINE} instead.
      */
+    @FlaggedApi(FLAG_DEPRECATE_ON_DEVICE_RECOGNITION_API)
+    @Deprecated
     @NonNull
     @MainThread
     public static SpeechRecognizer createOnDeviceSpeechRecognizer(@NonNull Context context) {
