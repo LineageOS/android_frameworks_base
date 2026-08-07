@@ -1,0 +1,15 @@
+package {
+    default_team: "trendy_team_windowing_tools",
+}
+
+java_library {
+    name: "changelogging-annotations-lib",
+    srcs: [
+        "TrackedField.java",
+        "TrackedType.java",
+    ],
+    sdk_version: "core_current",
+    libs: ["framework-annotations-lib"],
+    host_supported: true,
+    visibility: ["//visibility:public"],
+}
