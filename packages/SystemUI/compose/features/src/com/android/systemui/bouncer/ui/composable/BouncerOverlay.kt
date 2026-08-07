@@ -30,6 +30,7 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +65,10 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import javax.inject.Inject
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 
 object Bouncer {
     object Elements {
@@ -94,26 +98,37 @@ constructor(
 ) : Overlay {
     override val key = Overlays.Bouncer
 
-    private val actionsViewModel: BouncerUserActionsViewModel by lazy {
-        actionsViewModelFactory.create()
-    }
-
-    override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
+    private val _userActions = MutableStateFlow<Map<UserAction, UserActionResult>>(emptyMap())
+    override val userActions: Flow<Map<UserAction, UserActionResult>> = _userActions
 
     override val alwaysCompose: Boolean = false
 
     override suspend fun activate(): Nothing {
-        actionsViewModel.activate()
+        awaitCancellation()
     }
 
     @Composable
-    override fun ContentScope.Content(modifier: Modifier) =
+    override fun ContentScope.Content(modifier: Modifier) {
+        val actionsViewModel =
+            rememberViewModel(traceName = "actionsViewModel", key = actionsViewModelFactory) {
+                actionsViewModelFactory.create()
+            }
+
+        LaunchedEffect(actionsViewModel) {
+            try {
+                actionsViewModel.actions.collect { _userActions.value = it }
+            } finally {
+                _userActions.value = emptyMap()
+            }
+        }
+
         BouncerOverlay(
             viewModel = rememberViewModel("BouncerOverlay") { contentViewModelFactory.create() },
             dialogFactory = dialogFactory,
             faceAuthRetryButtonViewModelFactory = faceAuthRetryButtonViewModelFactory,
             modifier = modifier.element(Bouncer.Elements.Root),
         )
+    }
 }
 
 @Composable
