@@ -1646,6 +1646,92 @@ NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
 InnerClasses:
   public #x= #x of #x;                  // Nest1=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                  // Nest2=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3.class
+  Compiled from "TinyFrameworkForPta.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 2, attributes: 3
+Constant pool:
+{
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3(com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta);
+    descriptor: (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=2, args_size=2
+         x: aload_0
+         x: invokespecial #x                  // Method java/lang/Object."<init>":()V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3;
+            0       5     1 this$0   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;
+    MethodParameters:
+      Name                           Flags
+      <no name>                      final mandated
+
+  public void qux();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=0, locals=1, args_size=1
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3;
+}
+SourceFile: "TinyFrameworkForPta.java"
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+InnerClasses:
+  public #x= #x of #x;                  // Nest3=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4.class
+  Compiled from "TinyFrameworkForPta.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 2, attributes: 3
+Constant pool:
+{
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4(com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta);
+    descriptor: (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=2, args_size=2
+         x: aload_0
+         x: invokespecial #x                  // Method java/lang/Object."<init>":()V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4;
+            0       5     1 this$0   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;
+    MethodParameters:
+      Name                           Flags
+      <no name>                      final mandated
+
+  public void quux();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=0, locals=1, args_size=1
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4;
+}
+SourceFile: "TinyFrameworkForPta.java"
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+InnerClasses:
+  public #x= #x of #x;                  // Nest4=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta.class
   Compiled from "TinyFrameworkForPta.java"
 public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta
@@ -1693,11 +1779,87 @@ Constant pool:
 }
 SourceFile: "TinyFrameworkForPta.java"
 NestMembers:
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
   com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
   com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2
 InnerClasses:
+  public #x= #x of #x;                  // Nest4=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+  public #x= #x of #x;                  // Nest3=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                  // Nest1=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                 // Nest2=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner.class
+  Compiled from "TinyFrameworkForPtaNested.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 2, attributes: 3
+Constant pool:
+{
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner(com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested);
+    descriptor: (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=2, args_size=2
+         x: aload_0
+         x: invokespecial #x                  // Method java/lang/Object."<init>":()V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner;
+            0       5     1 this$0   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;
+    MethodParameters:
+      Name                           Flags
+      <no name>                      final mandated
+
+  public void innerMethod();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=0, locals=1, args_size=1
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner;
+}
+SourceFile: "TinyFrameworkForPtaNested.java"
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+InnerClasses:
+  public #x= #x of #x;                  // Inner=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested.class
+  Compiled from "TinyFrameworkForPtaNested.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 1, attributes: 3
+Constant pool:
+{
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=1, args_size=1
+         x: aload_0
+         x: invokespecial #x                  // Method java/lang/Object."<init>":()V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;
+}
+SourceFile: "TinyFrameworkForPtaNested.java"
+NestMembers:
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
+InnerClasses:
+  public #x= #x of #x;                  // Inner=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForTextPolicy.class
   Compiled from "TinyFrameworkForTextPolicy.java"
 public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
