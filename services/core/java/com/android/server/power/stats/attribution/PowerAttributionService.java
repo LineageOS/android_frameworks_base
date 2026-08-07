@@ -207,14 +207,14 @@ public class PowerAttributionService extends SystemService {
     void pollEnergyDataInternal() {
         Trace.beginSection("PowerAttributionService#pollEnergyDataInternal");
         try {
-            // Data is flattened into tuple of (key, energy, duration)
-            long[] flattened = nativePollEnergy();
-            if (flattened == null) {
-                Slog.d(TAG, "Failed to poll deltas from BPF");
-                return;
-            }
-
             synchronized (mProcessStats) {
+                // Data is flattened into tuple of (key, energy, duration)
+                long[] flattened = nativePollEnergy();
+                if (flattened == null) {
+                    Slog.d(TAG, "Failed to poll deltas from BPF");
+                    return;
+                }
+
                 long now = SystemClock.elapsedRealtime();
                 for (int i = 0; i < flattened.length; i += 3) {
                     long key = flattened[i];
