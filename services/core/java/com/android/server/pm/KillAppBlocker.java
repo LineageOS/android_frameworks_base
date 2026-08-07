@@ -19,8 +19,6 @@ import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 import static android.content.pm.PackageManager.MATCH_ALL;
 import static android.os.Process.INVALID_UID;
 
-import static com.android.window.flags.Flags.enableAppRestartAfterUpdate;
-
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.IActivityManager;
@@ -144,15 +142,13 @@ final class KillAppBlocker {
                     if (ami.getUidProcessState(uid) != PROCESS_STATE_NONEXISTENT) {
                         ownerUids.add(uid);
                     }
-                    if (enableAppRestartAfterUpdate()) {
-                        // Add isolated UIDs owned by this app UID
-                        IntArray snapshotIsolatedUids = snapshot.getIsolatedUidsForUid(uid);
-                        for (int j = 0; j < snapshotIsolatedUids.size(); j++) {
-                            int isolatedUid = snapshotIsolatedUids.get(j);
-                            if (ami.getUidProcessState(isolatedUid)
-                                    != PROCESS_STATE_NONEXISTENT) {
-                                isolatedUids.add(isolatedUid);
-                            }
+                    // Add isolated UIDs owned by this app UID
+                    IntArray snapshotIsolatedUids = snapshot.getIsolatedUidsForUid(uid);
+                    for (int j = 0; j < snapshotIsolatedUids.size(); j++) {
+                        int isolatedUid = snapshotIsolatedUids.get(j);
+                        if (ami.getUidProcessState(isolatedUid)
+                                != PROCESS_STATE_NONEXISTENT) {
+                            isolatedUids.add(isolatedUid);
                         }
                     }
                 }

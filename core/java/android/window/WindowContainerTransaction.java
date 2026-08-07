@@ -720,10 +720,6 @@ public final class WindowContainerTransaction implements Parcelable {
     public WindowContainerTransaction setHandlePackageUpdateForRootContainer(
             @NonNull WindowContainerToken rootContainer,
             boolean handlePackageUpdate) {
-        // TODO(b/458105923) This should probably only apply to root tasks.
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return this;
-        }
         final Change change = getOrCreateChange(rootContainer.asBinder());
         change.mChangeMask |= Change.CHANGE_HANDLE_PACKAGE_UPDATE;
         change.mHandlePackageUpdate = handlePackageUpdate;
@@ -1676,9 +1672,6 @@ public final class WindowContainerTransaction implements Parcelable {
     @NonNull
     public WindowContainerTransaction continuePackageUpdate(
             @NonNull WindowContainerToken taskContainer) {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return this;
-        }
         mHierarchyOps.add(
                 new HierarchyOp.Builder(HierarchyOp.HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE)
                         .setContainer(taskContainer.asBinder()).build());

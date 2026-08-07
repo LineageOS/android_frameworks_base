@@ -2489,7 +2489,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testContinuePackageUpdateHandled_handlePackageUpdateFalse_doesNothing() {
         final Task task = getTestTask();
         final ActivityRecord activity = task.getTopMostActivity();
@@ -2503,7 +2502,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testContinuePackageUpdateHandled_handlePackageUpdateFalseOnRoot_doesNothing() {
         final Task rootTask = createTask(mDisplayContent);
         final Task leafTask = new TaskBuilder(mSupervisor).setCreateActivity(true).setParentTask(
@@ -2521,7 +2519,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testContinuePackageUpdate_noRootActivity_doesNothing() {
         final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
         task.mHandlePackageUpdate = true;
@@ -2531,7 +2528,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnPackageUpdateHandled_callsContinueTask() {
         final Task task = getTestTask();
         final ActivityRecord activity = task.getTopMostActivity();
@@ -2544,7 +2540,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testContinuePackageUpdate_resumedActivityNotPersistable_callsHandled() {
         final Task task = getTestTask();
         final ActivityRecord activity = task.getTopMostActivity();
@@ -2561,7 +2556,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testContinuePackageUpdate_resumedRootPersistableActivity_callsHandled() {
         final Task task = getTestTask();
         final ActivityRecord activity = task.getTopMostActivity();
@@ -2578,7 +2572,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testContinuePackageUpdate_noProcess_doesNotCallHandled() {
         final Task task = getTestTask();
         final ActivityRecord activity = task.getTopMostActivity();

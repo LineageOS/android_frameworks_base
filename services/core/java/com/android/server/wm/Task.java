@@ -6301,11 +6301,6 @@ class Task extends TaskFragment {
     }
 
     void continuePackageUpdate() {
-        // If the task is not marked to be handled, do nothing.
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return;
-        }
-
         final Task rootTask = getRootTask();
         if (rootTask == null) {
             ProtoLog.w(WM_DEBUG_PACKAGE_UPDATE,
@@ -6313,6 +6308,7 @@ class Task extends TaskFragment {
             return;
         }
 
+        // If the task is not marked to be handled, do nothing.
         if (!getRootTask().mHandlePackageUpdate) {
             ProtoLog.w(WM_DEBUG_PACKAGE_UPDATE,
                     "Root task of %d not registered as handle package update.", mTaskId);
