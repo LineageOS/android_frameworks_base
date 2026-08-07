@@ -26,6 +26,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -66,7 +67,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
-import org.mockito.ArgumentMatchers.anyFloat
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.Mock
@@ -79,6 +79,7 @@ import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -114,12 +115,8 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     private lateinit var desktopState: FakeDesktopState
     private val wctCaptor = argumentCaptor<WindowContainerTransaction>()
 
-    private val transactionSupplier = Supplier {
-        val transaction = mock<SurfaceControl.Transaction>()
-        whenever(transaction.setAlpha(any(), anyFloat())).thenReturn(transaction)
-        whenever(transaction.setFrameTimeline(anyLong())).thenReturn(transaction)
-        transaction
-    }
+    private val mockTransaction = spy(StubTransaction())
+    private val transactionSupplier = Supplier<SurfaceControl.Transaction> { mockTransaction }
 
     private lateinit var springHandler: SpringDragToDesktopTransitionHandler
 
@@ -502,6 +499,18 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
         // Cancel animation should run since it had already started.
         verify(dragAnimator).cancelAnimator()
         assertFalse("Drag should not be in progress after cancelling", springHandler.inProgress)
+    }
+
+    @Test
+    fun cancelDragToDesktop_setsFrameTimelineOnRestoreAnimation() {
+        startDrag(springHandler)
+
+        cancelDragToDesktopTransition(
+            springHandler,
+            DragToDesktopTransitionHandler.CancelState.STANDARD_CANCEL,
+        )
+
+        verify(mockTransaction, atLeastOnce()).setFrameTimeline(anyLong())
     }
 
     @Test
