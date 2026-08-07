@@ -80,6 +80,23 @@ __END_OF_SCRIPT__
 
 #==============================================================================
 
+apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested.java" <<'__END_OF_SCRIPT__'
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested
+21i\
+@android.ravenwood.annotation.RavenwoodKeepPartialClass
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested.Inner
+25i\
+    @android.ravenwood.annotation.RavenwoodKeepPartialClass
+
+# add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner.innerMethod()V
+35i\
+        @android.ravenwood.annotation.RavenwoodKeep
+__END_OF_SCRIPT__
+
+#==============================================================================
+
 apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFrameworkForTextPolicy.java" <<'__END_OF_SCRIPT__'
 
 # add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
@@ -379,6 +396,18 @@ com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest4
 
 # add to annotation allowlist
 $a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested.Inner
+
+# add to annotation allowlist
+$a\
 com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
 
 # add to annotation allowlist
@@ -587,35 +616,38 @@ apply "policy-override-tiny-framework.txt" <<'__END_OF_SCRIPT__'
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4.quux()V
 111s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC2_WithClassPolicy_keep
-114s/^/#[PTA]: /
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner.innerMethod()V
+112s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC3_WithClassPolicy_keepclass
+# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC2_WithClassPolicy_keep
 115s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC2_WithClassPolicy_keep
-127s/^/#[PTA]: /
+# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC3_WithClassPolicy_keepclass
+116s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC3_WithClassPolicy_keepclass
+# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC2_WithClassPolicy_keep
 128s/^/#[PTA]: /
 
+# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC3_WithClassPolicy_keepclass
+129s/^/#[PTA]: /
+
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger
-146s/^/#[PTA]: /
+147s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass
-148s/^/#[PTA]: /
-
-# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
-151s/^/#[PTA]: /
+149s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
 152s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.loggedMethod*
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
 153s/^/#[PTA]: /
 
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.loggedMethod*
+154s/^/#[PTA]: /
+
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.unloggedMethod*
-155s/^/#[PTA]: /
+156s/^/#[PTA]: /
 __END_OF_SCRIPT__
 
 echo "All files updated successfully!"

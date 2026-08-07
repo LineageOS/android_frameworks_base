@@ -593,6 +593,83 @@ com.android.hoststubgen.test.tinyframework
   0
   2
 com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest3
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+  <init>
+  <init>(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 [inner-reason: default-by-options]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest3
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+  qux
+  qux()V
+  1
+  Keep
+  file-override [method - 'keep']
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest4
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+  <init>
+  <init>(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 [inner-reason: default-by-options]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest4
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+  quux
+  quux()V
+  1
+  Keep
+  file-override [method - 'keep']
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPtaNested
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested
+  <init>
+  <init>()V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPtaNested$Inner
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+  <init>
+  <init>(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;)V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPtaNested$Inner
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+  innerMethod
+  innerMethod()V
+  1
+  Keep
+  file-override [method - 'keep']
+  0
+  2
+com.android.hoststubgen.test.tinyframework
   TinyFrameworkForTextPolicy
   0
   com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
