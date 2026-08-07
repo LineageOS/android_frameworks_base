@@ -126,7 +126,12 @@ public class PduParser {
         }
 
         /* parse headers */
-        mHeaders = parseHeaders(mPduDataStream);
+        try {
+            mHeaders = parseHeaders(mPduDataStream);
+        } catch (RuntimeException e) {
+            log("Uncaught exception in parseHeaders: " + e);
+            return null;
+        }
         if (null == mHeaders) {
             // Parse headers failed.
             return null;
@@ -504,7 +509,12 @@ public class PduParser {
                 case PduHeaders.REPLY_CHARGING_DEADLINE:
                 {
                     /* parse Value-length */
-                    parseValueLength(pduDataStream);
+                    try {
+                        parseValueLength(pduDataStream);
+                    } catch (RuntimeException e) {
+                        log("Invalid value length for header field: " + headerField);
+                        return null;
+                    }
 
                     /* Absolute-token or Relative-token */
                     int token = extractByteValue(pduDataStream);
@@ -542,7 +552,12 @@ public class PduParser {
                      * (Address-present-token Encoded-string-value | Insert-address-token)
                      */
                     EncodedStringValue from = null;
-                    parseValueLength(pduDataStream); /* parse value-length */
+                    try {
+                        parseValueLength(pduDataStream); /* parse value-length */
+                    } catch (RuntimeException e) {
+                        log("Invalid value length for header field: " + headerField);
+                        return null;
+                    }
 
                     /* Address-present-token or Insert-address-token */
                     int fromToken = extractByteValue(pduDataStream);
@@ -669,7 +684,12 @@ public class PduParser {
                     /* Previously-sent-by-value =
                      * Value-length Forwarded-count-value Encoded-string-value */
                     /* parse value-length */
-                    parseValueLength(pduDataStream);
+                    try {
+                        parseValueLength(pduDataStream);
+                    } catch (RuntimeException e) {
+                        log("Invalid value length for header field: " + headerField);
+                        return null;
+                    }
 
                     /* parse Forwarded-count-value */
                     try {
@@ -704,7 +724,12 @@ public class PduParser {
                     /* Previously-sent-date-value =
                      * Value-length Forwarded-count-value Date-value */
                     /* parse value-length */
-                    parseValueLength(pduDataStream);
+                    try {
+                        parseValueLength(pduDataStream);
+                    } catch (RuntimeException e) {
+                        log("Invalid value length for header field: " + headerField);
+                        return null;
+                    }
 
                     /* parse Forwarded-count-value */
                     try {
@@ -742,7 +767,12 @@ public class PduParser {
                     }
 
                     /* parse Value-length */
-                    parseValueLength(pduDataStream);
+                    try {
+                        parseValueLength(pduDataStream);
+                    } catch (RuntimeException e) {
+                        log("Invalid value length for header field: " + headerField);
+                        return null;
+                    }
 
                     /* Add-token | Remove-token | Filter-token */
                     extractByteValue(pduDataStream);
@@ -764,7 +794,12 @@ public class PduParser {
                         Log.v(LOG_TAG, "parseHeaders: MBOX_TOTALS: " + headerField);
                     }
                     /* Value-length */
-                    parseValueLength(pduDataStream);
+                    try {
+                        parseValueLength(pduDataStream);
+                    } catch (RuntimeException e) {
+                        log("Invalid value length for header field: " + headerField);
+                        return null;
+                    }
 
                     /* Message-total-token | Size-total-token */
                     extractByteValue(pduDataStream);
@@ -1748,7 +1783,13 @@ public class PduParser {
                          * field correctly
                          */
                         if (mParseContentDisposition) {
-                            int len = parseValueLength(pduDataStream);
+                            int len;
+                            try {
+                                len = parseValueLength(pduDataStream);
+                            } catch (RuntimeException e) {
+                                log("Invalid value length for header: " + header);
+                                return false;
+                            }
                             pduDataStream.mark(1);
                             int thisStartPos = pduDataStream.available();
                             int thisEndPos = 0;
