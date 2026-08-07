@@ -16,11 +16,15 @@
 
 package com.android.server.usb;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -29,7 +33,9 @@ import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbDevice;
+import android.os.Bundle;
 import android.os.UserHandle;
+import android.view.Display;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -50,16 +56,11 @@ import java.util.ArrayList;
 @SmallTest
 public class UsbHandlerManagerTest {
 
-    @Mock
-    private WindowManagerInternal mMockWindowManagerInternal;
-    @Mock
-    private Context mContext;
-    @Mock
-    private Resources mResources;
-    @Mock
-    private UsbAccessory mMockAccessory;
-    @Mock
-    private UsbDevice mMockDevice;
+    @Mock private WindowManagerInternal mMockWindowManagerInternal;
+    @Mock private Context mContext;
+    @Mock private Resources mResources;
+    @Mock private UsbAccessory mMockAccessory;
+    @Mock private UsbDevice mMockDevice;
 
     private UsbHandlerManager mUsbHandlerManager;
 
@@ -116,5 +117,26 @@ public class UsbHandlerManagerTest {
         mUsbHandlerManager.selectUsbHandler(matches, user, intent);
 
         verify(mContext).startActivityAsUser(any(Intent.class), any(), eq(user));
+    }
+
+    @Test
+    public void testGetFocusedDisplayActivityOptionsBundle_validDisplay() {
+        when(mMockWindowManagerInternal.getTopFocusedDisplayId()).thenReturn(2);
+
+        Bundle options = UsbHandlerManager.getFocusedDisplayActivityOptionsBundle();
+
+        assertNotNull(options);
+        ActivityOptions activityOptions = ActivityOptions.fromBundle(options);
+        assertEquals(2, activityOptions.getLaunchDisplayId());
+    }
+
+    @Test
+    public void testGetFocusedDisplayActivityOptionsBundle_invalidDisplay() {
+        when(mMockWindowManagerInternal.getTopFocusedDisplayId())
+                .thenReturn(Display.INVALID_DISPLAY);
+
+        Bundle options = UsbHandlerManager.getFocusedDisplayActivityOptionsBundle();
+
+        assertNull(options);
     }
 }
