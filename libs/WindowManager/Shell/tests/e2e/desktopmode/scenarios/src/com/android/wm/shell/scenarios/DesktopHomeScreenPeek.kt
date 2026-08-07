@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import android.tools.PlatformConsts.DEFAULT_DISPLAY
@@ -25,7 +27,6 @@ import android.tools.traces.ConditionsFactory
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
 import com.android.window.flags.Flags
@@ -45,27 +46,32 @@ abstract class DesktopHomeScreenPeek(
 ) : TestScenarioBase(rotation, navigationMode) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val tapl = LauncherInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
     private val mailApp = MailAppHelper(instrumentation)
-    val testApp = DesktopModeAppHelper(mailApp)
+    private val testApp = DesktopModeAppHelper(mailApp)
 
     @Before
     fun setup() {
         assumeTrue(DesktopState.fromContext(instrumentation.context).canEnterDesktopMode)
-        testApp.enterDesktopMode(wmHelper, device)
+        testApp.launchViaIntent(
+            wmHelper = wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    setLaunchWindowingMode(WINDOWING_MODE_FREEFORM)
+                },
+        )
         testApp.openTasks(wmHelper, numTasks = 3)
     }
 
     @Test
     fun desktopHomeScreenPeek() {
-        peekHomeScreen(wmHelper, device, instrumentation, mailApp, testApp)
+        peekHomeScreen()
     }
 
     @After
     fun teardown() {
-        unpeekHomeScreen(wmHelper, device, instrumentation, mailApp, testApp)
+        unpeekHomeScreen()
         testApp.exit()
     }
 
@@ -74,16 +80,9 @@ abstract class DesktopHomeScreenPeek(
      *
      * Verifies the tasks are translated, and if required the home activity visibility.
      */
-    protected fun peekHomeScreen(
-        wmHelper: WindowManagerStateHelper,
-        device: UiDevice,
-        instrumentation: Instrumentation,
-        mailApp: MailAppHelper,
-        testApp: DesktopModeAppHelper,
-    ) {
+    private fun peekHomeScreen() {
         device.waitForIdle()
         instrumentation.uiAutomation.executeShellCommand("wm shell desktopmode peek")
-        val desktopState = DesktopState.fromContext(instrumentation.context)
         wmHelper
             .StateSyncBuilder()
             .withFreeformApp(mailApp.componentMatcher)
@@ -110,13 +109,7 @@ abstract class DesktopHomeScreenPeek(
      *
      * Verifies if required the home activity visibility.
      */
-    protected fun unpeekHomeScreen(
-        wmHelper: WindowManagerStateHelper,
-        device: UiDevice,
-        instrumentation: Instrumentation,
-        mailApp: MailAppHelper,
-        testApp: DesktopModeAppHelper,
-    ) {
+    private fun unpeekHomeScreen() {
         device.waitForIdle()
         instrumentation.uiAutomation.executeShellCommand("wm shell desktopmode unpeek")
         val desktopState = DesktopState.fromContext(instrumentation.context)
