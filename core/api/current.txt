@@ -9449,7 +9449,9 @@ package android.app.admin {
     field public static final int TAG_OS_SHUTDOWN = 210010; // 0x3345a
     field public static final int TAG_OS_STARTUP = 210009; // 0x33459
     field public static final int TAG_PACKAGE_INSTALLED = 210041; // 0x33479
+    field @FlaggedApi("android.app.admin.flags.package_failure_security_logging_enabled") public static final int TAG_PACKAGE_INSTALL_FAILED = 210050; // 0x33482
     field public static final int TAG_PACKAGE_UNINSTALLED = 210043; // 0x3347b
+    field @FlaggedApi("android.app.admin.flags.package_failure_security_logging_enabled") public static final int TAG_PACKAGE_UNINSTALL_FAILED = 210051; // 0x33483
     field public static final int TAG_PACKAGE_UPDATED = 210042; // 0x3347a
     field public static final int TAG_PASSWORD_CHANGED = 210036; // 0x33474
     field public static final int TAG_PASSWORD_COMPLEXITY_REQUIRED = 210035; // 0x33473
