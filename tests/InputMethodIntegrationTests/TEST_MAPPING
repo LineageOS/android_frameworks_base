@@ -3,5 +3,28 @@
     {
       "name": "InputMethodIntegrationTests"
     }
+  ],
+  "desktop-presubmit": [
+    {
+      "name": "InputMethodIntegrationTests",
+      // TODO(543301724): Fix following tests on desktop.
+      "options": [
+        {
+          "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testShowSoftInputExplicitly_fullScreenMode"
+        },
+        {
+          "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testShowSoftInputImplicitly_fullScreenMode"
+        },
+        {
+          "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testFullScreenMode"
+        },
+        {
+          "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testImeSwitcherMenu_noLanguageSettingsWhenScreenLocked"
+        },
+        {
+          "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testNoNavigationBar_thenImeNoCaptionBar"
+        }
+      ]
+    }
   ]
 }
