@@ -3402,8 +3402,7 @@ public class DisplayModeDirector {
 
         @Override
         public boolean isUserPreferredHdrModeAllowed() {
-            return com.android.window.flags.Flags.enableUserPreferredHdrMode()
-                    && mIsHdrModeSplittingEnabled;
+            return mIsHdrModeSplittingEnabled;
         }
 
         @Override
