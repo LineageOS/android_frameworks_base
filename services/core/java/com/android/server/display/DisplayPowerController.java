@@ -546,13 +546,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         mDozeScaleFactor = resources.getFraction(
                 R.fraction.config_screenAutoBrightnessDozeScaleFactor, 1, 1);
 
-        Runnable modeChangeCallback = () -> {
-            sendUpdatePowerState();
-            postBrightnessChangeRunnable();
-            if (mAutomaticBrightnessController != null) {
-                mAutomaticBrightnessController.update();
-            }
-        };
+        Runnable modeChangeCallback = this::onModeChanged;
+        Runnable clamperChangeCallback = this::onClamperChange;
 
         mHbmController = createHbmControllerLocked(hbmMetadata, modeChangeCallback);
         mHbmController.disableHdrBoost();
@@ -566,7 +561,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         String thermalBrightnessThrottlingDataId =
                 logicalDisplay.getDisplayInfoLocked().thermalBrightnessThrottlingDataId;
         mBrightnessClamperController = mInjector.getBrightnessClamperController(
-                mHandler, modeChangeCallback::run,
+                mHandler, clamperChangeCallback::run,
                 new BrightnessClamperController.DisplayDeviceData(
                         mUniqueDisplayId,
                         thermalBrightnessThrottlingDataId,
@@ -715,6 +710,23 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         mBrightnessClamperController.onUserSwitch();
         sendUpdatePowerState();
     }
+
+    private void onModeChanged() {
+        sendUpdatePowerState();
+        postBrightnessChangeRunnable();
+        if (mAutomaticBrightnessController != null) {
+            mAutomaticBrightnessController.update();
+        }
+    }
+
+    private void onClamperChange() {
+        if (mBrightnessClamperController.isThermalCapReleased()
+                && mAutomaticBrightnessController != null) {
+            mAutomaticBrightnessController.resetShortTermModel();
+        }
+        onModeChanged();
+    }
+
 
     @Nullable
     public ParceledListSlice<AmbientBrightnessDayStats> getAmbientBrightnessStats(

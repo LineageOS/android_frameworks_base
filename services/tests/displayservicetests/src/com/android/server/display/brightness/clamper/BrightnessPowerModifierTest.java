@@ -428,6 +428,65 @@ public class BrightnessPowerModifierTest {
         assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isFalse();
     }
 
+    @Test
+    public void testThermalCapReleasedOnCapIncrease() {
+        onDisplayChanged(List.of(
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_LIGHT, 100f, 0.3f),
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_SEVERE, 10f, 0.1f)
+        ));
+
+        // 1. Enter severe throttling (cap = 0.1)
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_SEVERE);
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(1000f);
+        mTestHandler.flush();
+
+        ModifiersAggregatedState state = new ModifiersAggregatedState();
+        mModifier.applyStateChange(state);
+        assertThat(state.mMaxBrightness).isEqualTo(0.1f);
+        assertThat(state.mThermalCapReleased).isFalse();
+
+        // 2. Transition to light throttling (cap increases 0.1 -> 0.3)
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
+        mTestHandler.flush();
+
+        ModifiersAggregatedState state2 = new ModifiersAggregatedState();
+        mModifier.applyStateChange(state2);
+        assertThat(state2.mMaxBrightness).isEqualTo(0.3f);
+        assertThat(state2.mThermalCapReleased).isTrue();
+
+        // 3. Next cycle without cap increase should reset one-shot flag
+        ModifiersAggregatedState state3 = new ModifiersAggregatedState();
+        mModifier.applyStateChange(state3);
+        assertThat(state3.mThermalCapReleased).isFalse();
+    }
+
+    @Test
+    public void testThermalCapNotReleasedOnCapDecrease() {
+        onDisplayChanged(List.of(
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_LIGHT, 100f, 0.3f),
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_SEVERE, 10f, 0.1f)
+        ));
+
+        // 1. Enter light throttling (cap = 0.3)
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(1000f);
+        mTestHandler.flush();
+
+        ModifiersAggregatedState state = new ModifiersAggregatedState();
+        mModifier.applyStateChange(state);
+        assertThat(state.mMaxBrightness).isEqualTo(0.3f);
+        assertThat(state.mThermalCapReleased).isFalse();
+
+        // 2. Transition to severe throttling (cap decreases 0.3 -> 0.1)
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_SEVERE);
+        mTestHandler.flush();
+
+        ModifiersAggregatedState state2 = new ModifiersAggregatedState();
+        mModifier.applyStateChange(state2);
+        assertThat(state2.mMaxBrightness).isEqualTo(0.1f);
+        assertThat(state2.mThermalCapReleased).isFalse();
+    }
+
     private void onDisplayChanged(List<ThrottlingLevel> throttlingLevels) {
         Map<String, PowerThrottlingData> throttlingLevelsMap = new HashMap<>();
         throttlingLevelsMap.put(DisplayDeviceConfig.DEFAULT_ID,
