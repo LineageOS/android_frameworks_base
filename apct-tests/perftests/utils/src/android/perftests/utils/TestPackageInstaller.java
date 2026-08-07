@@ -23,7 +23,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
-import android.content.res.Resources;
 import android.util.Log;
 
 import org.junit.Assert;
@@ -46,8 +45,6 @@ public class TestPackageInstaller {
     public TestPackageInstaller(Context context) {
         mContext = context;
     }
-
-
 
     /**
      * Installs an APK located at the specified path in the assets directory.
@@ -140,7 +137,14 @@ public class TestPackageInstaller {
         }
 
         Intent getIntentSenderResult() throws InterruptedException {
-            return mIntentSenderResults.take();
+            try {
+                return mIntentSenderResults.take();
+            } finally {
+                try {
+                    mContext.unregisterReceiver(this);
+                } catch (Exception ignored) {
+                }
+            }
         }
     }
 }
