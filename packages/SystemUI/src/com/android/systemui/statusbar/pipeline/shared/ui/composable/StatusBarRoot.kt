@@ -35,6 +35,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -544,51 +545,12 @@ fun StatusBarRoot(
 
         // TODO: b/514310130 - Integrate agenticon as part of a nested STL with headline.
         if (shouldShowAgentIconUi && agentIconViewModel != null) {
-            // To ensure the Status Bar Agent Icon is always composed and maintains the icon's
-            // animation completion status, we use alpha to show/hide the Agent Icon UI instead of
-            // completely removing the composable from the tree.
-            val alpha = if (statusBarViewModel.isAgentIconVisible) 1f else 0f
-            val insetStart =
-                with(LocalDensity.current) {
-                    val insets = statusBarViewModel.contentInsets
-                    if (LocalContext.current.isRtl) {
-                            insets.right
-                        } else {
-                            insets.left
-                        }
-                        .toDp()
-                }
-            WithAdaptiveTint(
-                isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
-                modifier =
-                    Modifier.align(Alignment.CenterStart).graphicsLayer { this.alpha = alpha },
-            ) { tint ->
-                agentIconComposer.Content(
-                    viewModel = agentIconViewModel,
-                    iconColor = tint,
-                    insetStart = insetStart,
-                    onAgentIconWidthChangedForStatusBar =
-                        statusBarViewModel::onAgentIconWidthChanged,
-                    onAgentIconBoundsChangedForExternalApp = { bounds ->
-                        agentIconViewModel.updateAgentStateIconBounds(
-                            displayId = displayId,
-                            bounds = bounds,
-                        )
-                    },
-                    modifier = Modifier,
-                )
-            }
-
-            // Clear the agent icon sizes when this composable is disposed
-            DisposableEffect(agentIconViewModel) {
-                onDispose {
-                    statusBarViewModel.onAgentIconWidthChanged(0.dp)
-                    agentIconViewModel?.updateAgentStateIconBounds(
-                        displayId = displayId,
-                        bounds = null,
-                    )
-                }
-            }
+            AgentIconContent(
+                agentIconViewModel = agentIconViewModel,
+                statusBarViewModel = statusBarViewModel,
+                agentIconComposer = agentIconComposer,
+                displayId = displayId,
+            )
         }
 
         if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
@@ -764,6 +726,55 @@ private fun addStartSideComposable(
             startSideExceptHeadsUp.findViewById(R.id.notification_icon_area)
         )
     startSideExceptHeadsUp.addView(composeView, notificationIconAreaIndex)
+}
+
+@Composable
+private fun BoxScope.AgentIconContent(
+    agentIconViewModel: AgentIconViewModel,
+    statusBarViewModel: HomeStatusBarViewModel,
+    agentIconComposer: AgentIcon,
+    displayId: Int,
+) {
+    // To ensure the Status Bar Agent Icon is always composed and maintains the icon's
+    // animation completion status, we use alpha to show/hide the Agent Icon UI instead of
+    // completely removing the composable from the tree.
+    val alpha = if (statusBarViewModel.isAgentIconVisible) 1f else 0f
+    val insetStart =
+        with(LocalDensity.current) {
+            val insets = statusBarViewModel.contentInsets
+            if (LocalContext.current.isRtl) {
+                    insets.right
+                } else {
+                    insets.left
+                }
+                .toDp()
+        }
+    WithAdaptiveTint(
+        isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
+        modifier = Modifier.align(Alignment.CenterStart).graphicsLayer { this.alpha = alpha },
+    ) { tint ->
+        agentIconComposer.Content(
+            viewModel = agentIconViewModel,
+            iconColor = tint,
+            insetStart = insetStart,
+            onAgentIconWidthChangedForStatusBar = statusBarViewModel::onAgentIconWidthChanged,
+            onAgentIconBoundsChangedForExternalApp = { bounds ->
+                agentIconViewModel.updateAgentStateIconBounds(
+                    displayId = displayId,
+                    bounds = bounds,
+                )
+            },
+            modifier = Modifier,
+        )
+    }
+
+    // Clear the agent icon sizes when this composable is disposed
+    DisposableEffect(agentIconViewModel) {
+        onDispose {
+            statusBarViewModel.onAgentIconWidthChanged(0.dp)
+            agentIconViewModel.updateAgentStateIconBounds(displayId = displayId, bounds = null)
+        }
+    }
 }
 
 @Composable
