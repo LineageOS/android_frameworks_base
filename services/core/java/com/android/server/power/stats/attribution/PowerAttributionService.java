@@ -319,9 +319,12 @@ public class PowerAttributionService extends SystemService {
             ipw.println("--------------------------------------------------------------------------"
                     + "-----------------------");
             for (int i = 0; i < snapshot.size(); i++) {
+                CpuEnergyAttributionStats stats = snapshot.valueAt(i);
+                if (stats.duration == 0) {
+                    continue;
+                }
                 long key = snapshot.keyAt(i);
                 int pid = (int) (key >>> KEY_PID_SHIFT);
-                CpuEnergyAttributionStats stats = snapshot.valueAt(i);
                 double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
                 double durationSec = stats.duration / NANOS_PER_SECOND;
                 double powerMw = (durationSec > 0) ? (energyMws / durationSec) : 0;
