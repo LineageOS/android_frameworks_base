@@ -302,6 +302,14 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    public void testExternalDisplayAutoEnabledWithConfigOverlay() {
+        when(mMockedInjector.isExternalDisplayAutoEnabled()).thenReturn(true);
+        mExternalDisplayPolicy.handleExternalDisplayConnectedLocked(mMockedLogicalDisplay);
+        mExternalDisplayPolicy.onBootCompleted();
+        assertNotAskedUserIfDisplayShouldBeEnabled();
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testOnCriticalTemperature_disallowAndAllowExternalDisplay() throws RemoteException {
         final var thermalListener = registerThermalListener();

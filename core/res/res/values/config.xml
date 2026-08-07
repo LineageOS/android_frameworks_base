@@ -6166,6 +6166,10 @@
          config_externalDisplayPeakRefreshRate and config_externalDisplayPeakWidth are non-zero. -->
     <integer name="config_externalDisplayPeakHeight">0</integer>
 
+    <!-- When true, external displays are automatically enabled on connect without requiring
+         user interaction. This should only be true for devices without built-in displays. -->
+    <bool name="config_external_display_auto_enable">false</bool>
+
     <!-- Enable synchronization of the displays refresh rates by applying the default low refresh
          rate. -->
     <bool name="config_refreshRateSynchronizationEnabled">false</bool>
