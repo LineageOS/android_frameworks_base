@@ -165,6 +165,23 @@ public class LegacyPersonalContextManagerServiceTest {
                 1,
                 USER_ID_1);
 
+        // Set empty list of enabled understanders for each user
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                USER_ID_1);
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                USER_ID_2);
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                UserHandle.USER_SYSTEM);
+
         // Set default per-app setting from resources to disabled.
         mContext.getOrCreateTestableResources()
                 .addOverride(
