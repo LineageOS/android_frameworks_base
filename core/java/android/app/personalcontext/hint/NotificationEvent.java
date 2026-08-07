@@ -222,7 +222,6 @@ public abstract class NotificationEvent {
          * Creates a new {@link NotificationRemovedEvent}.
          *
          * @param notificationDetails details of the notification that was just removed.
-         * @param reason reason code explaining why the notification was removed.
          */
         @Hide
         public NotificationRemovedEvent(
