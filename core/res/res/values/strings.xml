@@ -17,7 +17,8 @@
 ** limitations under the License.
 */
 -->
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Suffix added to a number to signify size in bytes. -->
     <string name="byteShort">B</string>
     <!-- Format string used to add a suffix like "B" to a number
@@ -7413,7 +7414,7 @@
     <string name="supervision_app_time_limit_warning_content"><xliff:g id="time_left" example="5">%1$d</xliff:g> min left</string>
 
     <!-- The label of cast to others button for Share Cast feature.  [CHAR LIMIT=30] -->
-    <string name="media_route_chooser_share_cast_others">Cast to others</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog">Cast to others</string>
 
     <!-- Title of notification when an unsupported RNDIS device is connected. [CHAR LIMIT=50] -->
     <string name="usb_rndis_unsupported_title">USB tethering device will not work</string>

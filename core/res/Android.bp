@@ -236,6 +236,7 @@ android_app {
         "com.android.server.flags.services-aconfig",
         "uilatencystats_flags",
         "android.view.contentcapture.flags-aconfig",
+        "com.android.media.flags.bettertogether-aconfig",
     ],
 }
 
