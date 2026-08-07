@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.PackageManager.FEATURE_PC;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.launcher3.Flags.enableLaterIsLockedCheck;
 import static com.android.window.flags.Flags.trampolineLaunchTaskCleanup;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.desktopmode.DesktopWallpaperActivity.isWallpaperTask;
@@ -254,8 +255,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
         mTaskStackListener.addListener(this);
         mTaskStackTransitionObserver.addTaskStackTransitionObserverListener(this,
                 mMainExecutor);
-        mContext.getSystemService(KeyguardManager.class).addKeyguardLockedStateListener(
-                mMainExecutor, isKeyguardLocked -> notifyRecentTasksChanged());
+        if (!enableLaterIsLockedCheck()) {
+            mContext.getSystemService(KeyguardManager.class).addKeyguardLockedStateListener(
+                    mMainExecutor, isKeyguardLocked -> notifyRecentTasksChanged());
+        }
         mFocusTransitionObserver.setLocalFocusTransitionListener(this, mMainExecutor);
     }
 
