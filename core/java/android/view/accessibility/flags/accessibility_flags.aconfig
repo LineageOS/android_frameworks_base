@@ -347,6 +347,13 @@ flag {
 }
 
 flag {
+    name: "refresh_with_extra_data_async"
+    namespace: "accessibility"
+    description: "Adds async API for adding extra data to an A11y node"
+    bug: "490502811"
+}
+
+flag {
     name: "remove_child_hover_check_for_touch_exploration"
     namespace: "accessibility"
     description: "Remove a check for a hovered child that prevents touch events from being delegated to non-direct descendants"
