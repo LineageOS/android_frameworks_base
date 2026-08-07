@@ -241,7 +241,11 @@ public class GraphicsEnvironment {
         // We have to store these in the class because they are set up before we
         // have access to the Context to properly set up GraphicsEnvironment
         mClassLoader = classLoader;
+	// "searchPaths" contains the normal paths of the APK
+	// (i.e. explicit Vulkan layers)
         mLibrarySearchPaths = searchPaths;
+	// Other than "/data/user/0/<package-name>", "permittedPaths"
+	// contains the "debug paths" (i.e. implicit Vulkan layers)
         mLibraryPermittedPaths = permittedPaths;
     }
 
@@ -363,6 +367,8 @@ public class GraphicsEnvironment {
         // Include the app's lib directory in all cases
         layerPaths += mLibrarySearchPaths;
         setLayerPaths(mClassLoader, layerPaths);
+        setExplicitAndImplicitLayerPaths(mClassLoader, mLibrarySearchPaths,
+					 enabled ? mLibraryPermittedPaths : "");
     }
 
     private static List<String> getGlobalSettingsString(ContentResolver contentResolver,
@@ -1210,6 +1216,8 @@ public class GraphicsEnvironment {
 
     private static native boolean isDebuggable();
     private static native void setLayerPaths(ClassLoader classLoader, String layerPaths);
+    private static native void setExplicitAndImplicitLayerPaths(ClassLoader classLoader,
+            String searchPaths, String permittedPaths);
     private static native void setDebugLayers(String layers);
     private static native void setDebugLayersGLES(String layers);
     private static native void setDriverPathAndSphalLibraries(String path, String sphalLibraries);
