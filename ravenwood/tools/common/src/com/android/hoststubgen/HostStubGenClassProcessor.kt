@@ -189,8 +189,8 @@ open class HostStubGenClassProcessor(
 
     companion object {
         /**
-         * Build the filter, which decides what classes/methods/fields should be put in stub or impl
-         * jars, and "how". (e.g. with substitution?)
+         * Build the filter, which decides what classes/methods/fields should be kept or transformed in the
+         * output jar, and "how". (e.g. with substitution?)
          */
         fun buildFilter(
             options: HostStubGenClassProcessorOptions,

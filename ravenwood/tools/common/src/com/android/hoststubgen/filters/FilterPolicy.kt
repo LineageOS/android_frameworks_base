@@ -94,7 +94,7 @@ enum class FilterPolicy(val policyStringOrPrefix: String) {
     Redirect("redirect"),
 
     /**
-     * Only usable with methods. The item will be kept in the impl jar file, but when called,
+     * Only usable with methods. The item will be kept in the output jar file, but when called,
      * it'll throw.
      *
      * This policy is _not_ considered to be supported.
@@ -102,7 +102,7 @@ enum class FilterPolicy(val policyStringOrPrefix: String) {
     Throw("throw"),
 
     /**
-     * Only usable with methods. The item will be kept in the impl jar file, but when called,
+     * Only usable with methods. The item will be kept in the output jar file, but when called,
      * it'll no-op.
      *
      * This policy is _not_ considered to be supported.

@@ -258,7 +258,7 @@ class AnnotationBasedFilter(
      * We internally handle them as:
      *
      *   foo() -> Substitute
-     *   foo_host() -> Stub, and then rename it to foo().
+     *   foo_host() -> Keep, and then rename it to foo().
      */
     private inner class ClassAnnotations(cn: ClassNode) {
 

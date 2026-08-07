@@ -16,7 +16,7 @@
 package com.android.hoststubgen.filters
 
 /**
- * Base class for "filters", which decides what APIs should go to the stub / impl jars.
+ * Base class for "filters", which decides what APIs should be kept/transformed in the output jar.
  */
 abstract class OutputFilter {
     /**

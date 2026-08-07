@@ -64,7 +64,7 @@ import java.lang.annotation.RetentionPolicy
 const val OPCODE_VERSION = Opcodes.ASM9
 
 /**
- * An adapter that generates the "impl" class file from an input class file.
+ * An adapter that transforms an input class file to generate the output class file.
  */
 class ImplGeneratingAdapter(
     val classes: ClassNodes,
