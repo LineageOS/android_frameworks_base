@@ -17,6 +17,7 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -26,6 +27,7 @@ import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.ImeAppHelper
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -46,12 +48,22 @@ abstract class AppMovesAboveIme(rotation: Rotation = Rotation.ROTATION_0) :
 
     @Before
     fun setup() {
+        assumeFalse(
+            "Skipping test: Physical keyboard detected (IME may be hidden)",
+            hasPhysicalKeyboard(),
+        )
+
         initialShowImeSetting =
             device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
         // Set setting to 1 (force IME shown even with physical keyboard)
         device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
 
         imeApp.launchViaIntent(wmHelper)
+    }
+
+    private fun hasPhysicalKeyboard(): Boolean {
+        val config = instrumentation.targetContext.resources.configuration
+        return config.keyboard == Configuration.KEYBOARD_QWERTY
     }
 
     @Test
