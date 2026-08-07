@@ -1807,9 +1807,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         final IntentSender intentSender = mPendingIntentFactory.createConsentIntentSender(
-                mAppInteractionAccessService,
-                mRequest.ownerContext(), mRequest.ownerUid(), getOwnerPackageName(),
-                new ArrayList<>(packagesToRequest), getOwnerUserId(), mFgThreadExecutor,
+                mAppInteractionAccessService, mRequest.ownerContext(), mRequest.ownerUid(),
+                getOwnerPackageName(), new ArrayList<>(packagesToRequest), getOwnerUserId(),
+                mRequest.crossDeviceAuthenticatedMessage() != null, mFgThreadExecutor,
                 granted -> {
                     if (granted) {
                         addTargetPackages(packagesToRequest, callback);

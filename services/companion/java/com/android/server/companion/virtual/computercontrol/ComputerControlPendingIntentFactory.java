@@ -72,20 +72,30 @@ public interface ComputerControlPendingIntentFactory {
     default IntentSender createConsentIntentSender(
             @Nullable AppInteractionAccessServiceInterface appInteractionAccessService,
             @NonNull Context context, int agentUid, @NonNull String agentPackageName,
-            @NonNull List<String> targetPackages, int userId, @NonNull Executor executor,
-            @NonNull Consumer<Boolean> consentResultCallback) {
+            @NonNull List<String> targetPackages, int userId, boolean hasCrossDeviceAuthMessage,
+            @NonNull Executor executor, @NonNull Consumer<Boolean> consentResultCallback) {
         final boolean useAppInteractionService = appInteractionAccessControlEnabled()
                 && computerControlConsentMigration();
         if (useAppInteractionService) {
             final AppInteractionAccessServiceInterface service =
                     Objects.requireNonNull(appInteractionAccessService);
             int resolvedDisplayId = resolveDisplayId(context, agentUid);
+            // App interaction service adds NEW_TASK flag if we pass "displayId". We need to pass
+            // display ID for cases where agent is on virtual display or in background (i.e. cross
+            // device scenarios), so that consent appears on the main display.
+            // But for other cases where agent app and consent belong to the same display, we
+            // should avoid using "NEW_TASK" for accessibility and talkback reasons, hence passing
+            // "INVALID_DISPLAY".
+            int displayId = hasCrossDeviceAuthMessage ? resolvedDisplayId
+                    : ((resolvedDisplayId == context.getDisplayId())
+                            ? Display.INVALID_DISPLAY
+                            : resolvedDisplayId);
             return Binder.withCleanCallingIdentity(() ->
                     service.createRequestAccessIntentSender(
                             agentPackageName,
                             targetPackages.toArray(new String[0]),
                             userId,
-                            resolvedDisplayId,
+                            displayId,
                             executor,
                             accessResults -> handleAppInteractionAccessResults(
                                     accessResults, consentResultCallback, targetPackages.size())));
