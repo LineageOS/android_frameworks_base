@@ -15,26 +15,28 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
- * Static structural definition and metadata describing a preference or parameter data type specification.
+ * Definition of a Type Spec, specifying its key, type, parameters schema,
+ * restrictions, and access constraints.
  *
- * @property key The globally unique, stable string key identifying this data type.
- * @property parameters Optional [ParametersSchema] defining parameterization rules for this type (e.g.
- *   units of measurement or filter arguments).
- * @property type The underlying [BasicType] (e.g. boolean, integer, or string) used to represent values.
- * @property description Human-readable documentation explaining what the type represents and its valid options.
- * @property finite Whether this type has a finite, enumerable set of valid options.
- * @property preconditions A set of [Precondition] rules dictating when this type specification is valid or available.
+ * @property typeSpecKey The unique identifier key for the type specification.
+ * @property params Optional schema for configuration parameters.
+ * @property type The basic type of the associated values.
+ * @property description A developer-facing description of what this type spec represents.
+ * @property finite Indicates whether the range of possible values for this type is finite.
+ * @property preconditions The set of preconditions that must be met to access or modify values of this type.
+ * @property permissions Optional permission requirements needed to read or write values.
+ * @property intRestrictions Integer range or constraint restrictions, applicable if [type] is numeric.
+ * @property unitOfMeasurement Optional string representing the unit of measurement (e.g., "dB", "ms").
  */
-@Parcelize
 data class TypeSpecDefinition(
-	val key: String,
-	val parameters: ParametersSchema? = null,
-	val type: BasicType,
-	val description: String,
-	val finite: Boolean,
-	val preconditions: Set<Precondition>
-) : Parcelable
+    val typeSpecKey: String,
+    val params: ParametersSchemaMap? = null,
+    val type: BasicType,
+    val description: String,
+    val finite: Boolean,
+    val preconditions: Set<PreconditionRelation>,
+    val permissions: PermissionRequirement? = null,
+    val intRestrictions: IntRestrictions? = null,
+    val unitOfMeasurement: String? = null
+)

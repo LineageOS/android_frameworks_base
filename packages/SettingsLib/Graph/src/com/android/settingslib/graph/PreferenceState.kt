@@ -13,7 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.settingslib.graph
 
-package com.android.settingslib.graph;
-
-parcelable SetPreferencesRequest;
+/**
+ * Represents the state of a preference, mapping its definition to its actual instances.
+ *
+ * @property definition The metadata definition of the preference.
+ * @property instances The set of concrete instances of this preference, or null if not resolved.
+ */
+data class PreferenceState(
+    val definition: PreferenceDefinition,
+    val instances: Set<PreferenceInstance>? = null
+)

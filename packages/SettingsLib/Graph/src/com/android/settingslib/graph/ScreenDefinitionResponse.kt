@@ -16,11 +16,12 @@
 
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+/**
+ * Response object containing a [ScreenDefinition].
+ *
+ * @property definition The definition of the screen.
+ */
 data class ScreenDefinitionResponse(
     val definition: ScreenDefinition,
-    val instances: Set<Screen>? = null,
-) : Parcelable
+)
+ 

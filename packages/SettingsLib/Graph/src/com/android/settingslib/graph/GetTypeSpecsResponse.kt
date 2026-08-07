@@ -13,19 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
- * Response payload returned from a [GetTypeSpecsRequest] query.
+ * Response containing the resolved type specifications matching the request criteria.
  *
- * @property typeSpecs A set of [TypeSpecDefinitionResponse] items representing the resolved static
- *   type definitions and any requested runtime specializations.
+ * @property typeSpecs The set of type specification states that were retrieved.
  */
-@Parcelize
 data class GetTypeSpecsResponse(
-    val typeSpecs: Set<TypeSpecDefinitionResponse>
-) : Parcelable
+    val typeSpecs: Set<TypeSpecState>
+)

@@ -15,11 +15,13 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+/**
+ * Schema definition for a parameter.
+ *
+ * @property purpose A description of the purpose of this parameter.
+ * @property type A reference to the type specification of the parameter's value.
+ */
 data class ParameterSchema(
 	val purpose: String,
-	val type: TypeSpecReference?
-) : Parcelable
+	val type: TypeSpecReference
+)

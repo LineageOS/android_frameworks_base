@@ -16,30 +16,27 @@
 package com.android.settingslib.graph
 
 /**
- * Response for setting preferences.
- *
- * @property results map of preference keys to their set results.
+ * Represents a concrete instance of a precondition check, including the parameters
+ * used, whether it is met (allowed), the reason if it is not met, and its stability level.
  */
-data class SetPreferencesResponse(
-    val results: Map<String, SetResult>
-)
+data class PreconditionInstance(
+    /**
+     * Map of parameter values used for this precondition instance.
+     */
+    val parametersMap: ParametersMap?,
 
-/**
- * Result of setting a preference.
- *
- * @property status the status of the set operation.
- * @property failureReason the reason for failure, if the status is not [Status.SUCCESS].
- */
-data class SetResult(
-    val status: Status,
-    val failureReason: String? = null
-) {
-    /** Status of the set operation. */
-    enum class Status {
-        SUCCESS,
-        FAILURE_UNKNOWN,
-        FAILURE_PRECONDITION_NOT_MET,
-        FAILURE_PERMISSION_DENIED
-    }
-}
+    /**
+     * Whether the precondition is met (allowed) or not.
+     */
+    val allowed: Boolean,
 
+    /**
+     * The reason why the precondition is not allowed, if applicable.
+     */
+    val disallowedReason: String? = null,
+
+    /**
+     * The stability level of this precondition instance.
+     */
+    val stabilityLevel: Int
+) 

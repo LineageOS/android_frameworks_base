@@ -15,12 +15,14 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
-data class EvaluatedPrecondition(
-    val params: Parameters?,
-    val success: Boolean,
-    val failureReason: String? = null
-) : Parcelable
+/**
+ * A pair of a [BasicValue] and an optional user-friendly descriptor (such as a string representation
+ * of the value, or a localized string).
+ *
+ * @property value The underlying basic value.
+ * @property descriptor An optional user-friendly description of the value.
+ */
+data class DescribedValue(
+    val value: BasicValue,
+    val descriptor: String? = null
+)

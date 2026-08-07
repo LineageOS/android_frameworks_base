@@ -15,31 +15,26 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
- * Filtering criteria for querying type specifications in a [GetTypeSpecsRequest].
+ * Filter criteria used when requesting type specifications.
  *
- * All non-null fields in this filter act as restrictive matching criteria.
- *
- * @property key The globally unique identifier key of the target data type specification ([ApiType.getKey])
- *   to resolve (e.g. `CustomEnum:com.android.settings.display.darkmode.DarkThemeMode` or `TimeOfDay`). If `null`, types matching any type spec key are included.
- * @property preferenceKey The preference key ([PreferenceMetadata.key]) whose associated data type specification
- *   should be resolved (e.g. `dark_theme_mode_selector`). If `null`, preferences matching any preference key are included.
- * @property screenKey The preference screen key whose associated preference hierarchy and parameter
- *   schema types should be resolved. If `null`, types across all registered preference screens are searched.
- * @property parameters A set of parameter specialization constraints to filter runtime type instances.
- *   If `null`, all parameter specializations are included.
+ * @property key The unique identifier key for a setting.
+ * @property preferenceKey The preference key associated with the setting.
+ * @property screenKey The screen key where the setting is located.
+ * @property parametersMaps A set of parameter maps to filter by.
  */
-@Parcelize
 data class GetTypeSpecsFilter(
     val key: String? = null,
     val preferenceKey: String? = null,
     val screenKey: String? = null,
-    val parameters: Set<Parameters>? = null
-) : Parcelable {
+    val parametersMaps: Set<ParametersMap>? = null
+)  {
     companion object {
+        /**
+         * Creates a filter that matches all keys and all parameters (i.e., no filtering).
+         *
+         * @return A set containing a single, empty [GetTypeSpecsFilter].
+         */
         fun allKeysAllParameters() = setOf(GetTypeSpecsFilter())
     }
 }

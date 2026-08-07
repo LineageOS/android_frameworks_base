@@ -21,8 +21,10 @@ package {
 android_library {
     name: "SettingsLibPreference-testutils",
     srcs: ["**/*.kt"],
-    static_libs: [
+    libs: [
         "SettingsLibPreference",
+    ],
+    static_libs: [
         "androidx.fragment_fragment-testing",
         "androidx.test.core",
         "androidx.test.ext.junit",

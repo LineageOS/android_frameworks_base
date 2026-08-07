@@ -13,7 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.settingslib.graph
 
-package com.android.settingslib.graph;
-
-parcelable GetScreensResponse;
+data class SetResult(
+    val preferenceKey: String,
+    val status: Int,
+    val failureReason: String? = null
+)  {
+    companion object {
+        const val STATUS_SUCCESS = 0
+        const val STATUS_FAILURE_UNKNOWN = 1
+        const val STATUS_FAILURE_PRECONDITION_NOT_MET = 2
+        const val STATUS_FAILURE_PERMISSION_DENIED = 3
+        const val STATUS_FAILURE_INTERNAL_ERROR = 4
+        const val STATUS_FAILURE_TIMEOUT = 5
+    }
+}

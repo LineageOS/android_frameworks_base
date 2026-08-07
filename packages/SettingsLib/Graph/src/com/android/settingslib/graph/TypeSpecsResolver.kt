@@ -28,16 +28,31 @@ import kotlinx.coroutines.CoroutineScope
 import android.os.Build
 import androidx.annotation.RequiresApi
 
+/**
+ * Resolver responsible for querying and resolving type specifications ([TypeSpecState])
+ * from the preference screens hierarchy based on the provided filters.
+ *
+ * @param context The Android context.
+ * @param apiContext The API context used for querying preference screens and values.
+ */
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
 class TypeSpecsResolver(
     private val context: Context,
     private val apiContext: ApiContext
 ) {
+    /**
+     * Resolves and returns a set of [TypeSpecState]s that match the criteria defined
+     * in the [GetTypeSpecsRequest].
+     *
+     * @param request The request containing the filters to apply when resolving type specifications.
+     * @param scope The coroutine scope used for asynchronous preference operations.
+     * @return A set of [TypeSpecState] objects matching the request.
+     */
     suspend fun resolve(
         request: GetTypeSpecsRequest,
         scope: CoroutineScope
-    ): Set<TypeSpecDefinitionResponse> {
-        val resolvedSpecs = mutableSetOf<TypeSpecDefinitionResponse>()
+    ): Set<TypeSpecState> {
+        val resolvedSpecs = mutableSetOf<TypeSpecState>()
 
         for (filter in request.filter) {
             if (filter.screenKey != null) {
@@ -75,12 +90,16 @@ class TypeSpecsResolver(
             }
         }
 
+        if (!request.includeDynamicData) {
+            return resolvedSpecs.map { it.copy(instances = emptySet()) }.toSet()
+        }
+
         return resolvedSpecs
     }
 
     private suspend fun resolveScreenTypes(
         screenKey: String,
-        outSpecs: MutableSet<TypeSpecDefinitionResponse>,
+        outSpecs: MutableSet<TypeSpecState>,
         scope: CoroutineScope
     ) {
         val screenMetadata = PreferenceScreenRegistry
@@ -97,7 +116,7 @@ class TypeSpecsResolver(
 
     private suspend fun collectScreenTypes(
         node: PreferenceHierarchyNode,
-        outSpecs: MutableSet<TypeSpecDefinitionResponse>
+        outSpecs: MutableSet<TypeSpecState>
     ) {
         if (node is PreferenceHierarchy) {
             node.forEachAsync { child ->
@@ -114,7 +133,7 @@ class TypeSpecsResolver(
     private suspend fun resolveScreenTypesForKey(
         screenKey: String,
         targetKey: String,
-        outSpecs: MutableSet<TypeSpecDefinitionResponse>,
+        outSpecs: MutableSet<TypeSpecState>,
         scope: CoroutineScope
     ) {
         val screenMetadata =
@@ -138,7 +157,7 @@ class TypeSpecsResolver(
     private suspend fun collectScreenTypesForKey(
         node: PreferenceHierarchyNode,
         targetKey: String,
-        outSpecs: MutableSet<TypeSpecDefinitionResponse>
+        outSpecs: MutableSet<TypeSpecState>
     ) {
         if (node is PreferenceHierarchy) {
             node.forEachAsync { child ->
@@ -157,7 +176,7 @@ class TypeSpecsResolver(
     private suspend fun resolvePreferenceTypesForPreferenceKey(
         screenKey: String,
         targetPreferenceKey: String,
-        outSpecs: MutableSet<TypeSpecDefinitionResponse>,
+        outSpecs: MutableSet<TypeSpecState>,
         scope: CoroutineScope
     ) {
         val screenMetadata =
@@ -172,7 +191,7 @@ class TypeSpecsResolver(
     private suspend fun collectPreferenceTypesForPreferenceKey(
         node: PreferenceHierarchyNode,
         targetPreferenceKey: String,
-        outSpecs: MutableSet<TypeSpecDefinitionResponse>
+        outSpecs: MutableSet<TypeSpecState>
     ) {
         if (node is PreferenceHierarchy) {
             node.forEachAsync { child ->

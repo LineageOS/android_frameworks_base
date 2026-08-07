@@ -15,20 +15,17 @@
  */
 package com.android.settingslib.graph
 
-import android.content.Intent
-
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
- * An Intent which allows for parameters to be substituted into extras.
+ * Result containing preference catalyst data.
  *
- * @property intent the base intent.
- * @property parameters a schema where the keys are used as extra keys to store
- *   parameter values in the intent.
+ * @property preferences Set of resolved preference states containing metadata and dynamic values.
+ * @property typeSpecs Set of type specification states defined for preferences.
+ * @property preconditions Set of precondition states evaluated for preferences.
+ * @property nextPageToken Token to retrieve the next page of results. If null, there are no more pages.
  */
-@Parcelize
-data class IntentTemplate(
-	val intent: Intent,
-	val parameters: ParametersSchema? = null
-) : Parcelable
+data class GetPreferencesResult(
+    val preferences: Set<PreferenceState> = emptySet(),
+    val typeSpecs: Set<TypeSpecState> = emptySet(),
+    val preconditions: Set<PreconditionState> = emptySet(),
+    val nextPageToken: String? = null,
+) 

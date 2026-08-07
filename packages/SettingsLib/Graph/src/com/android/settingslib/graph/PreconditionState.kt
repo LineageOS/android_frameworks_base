@@ -13,7 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.settingslib.graph
 
-package com.android.settingslib.graph;
+/**
+ * Represents the state of a precondition, containing its definition schema
+ * and zero or more evaluated instances.
+ */
+data class PreconditionState(
+    /**
+     * The schema definition of the precondition.
+     */
+    val definition: PreconditionDefinition,
 
-parcelable SetPreferenceRequest;
+    /**
+     * The set of evaluated instances for this precondition, or null if not yet evaluated.
+     */
+    val instances: Set<PreconditionInstance>? = null
+) 
