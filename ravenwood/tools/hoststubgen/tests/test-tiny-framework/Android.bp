@@ -230,12 +230,13 @@ genrule {
 // Compare the dump of the jar files to the golden output.
 python_test_host {
     name: "tiny-framework-dump-test",
+    main: "tiny-framework-dump-test.py",
     srcs: [
         "tiny-framework-dump-test.py",
         "tiny_framework_dump_test.py",
     ],
     data: [
-        "golden-output/*.txt",
+        "golden-output/*",
         ":hoststubgen-build-flags",
         ":hoststubgen-test-tiny-framework-pta-output-normalized",
         ":hoststubgen-test-tiny-framework-mm-output-normalized",
@@ -303,12 +304,7 @@ python_test_host {
         "tiny_framework_dump_test.py",
     ],
     data: [
-        "golden-output-keep/00-hoststubgen-build-flags.txt",
-        "golden-output-keep/hoststubgen-test-tiny-framework-host-dump.txt",
-        "golden-output-keep/hoststubgen-test-tiny-framework-orig-dump.txt",
-        "golden-output-keep/hoststubgen-test-tiny-framework-stats.txt",
-        "golden-output-keep/mm-output.sed.txt",
-        "golden-output-keep/pta-output.sed.txt",
+        "golden-output-keep/*",
         ":hoststubgen-build-flags",
         ":hoststubgen-test-tiny-framework-pta-output-normalized",
         ":hoststubgen-test-tiny-framework-mm-output-normalized",
@@ -376,12 +372,7 @@ python_test_host {
         "tiny_framework_dump_test.py",
     ],
     data: [
-        "golden-output-throw/00-hoststubgen-build-flags.txt",
-        "golden-output-throw/hoststubgen-test-tiny-framework-host-dump.txt",
-        "golden-output-throw/hoststubgen-test-tiny-framework-orig-dump.txt",
-        "golden-output-throw/hoststubgen-test-tiny-framework-stats.txt",
-        "golden-output-throw/mm-output.sed.txt",
-        "golden-output-throw/pta-output.sed.txt",
+        "golden-output-throw/*",
         ":hoststubgen-build-flags",
         ":hoststubgen-test-tiny-framework-pta-output-normalized",
         ":hoststubgen-test-tiny-framework-mm-output-normalized",
