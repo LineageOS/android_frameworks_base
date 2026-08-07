@@ -48,10 +48,10 @@ constructor(
                         ?.toString()
                 }
             }
-        return if (appLabel == null) {
-            target.getWarningMessage()
-        } else {
-            target.getWarningMessage(appLabel)
+        return when {
+            appLabel == null -> target.getWarningMessage()
+            parameters.recordingUiParameters.outputUri == null -> target.getWarningMessage(appLabel)
+            else -> target.getWarningMessageWithUri(appLabel)
         }
     }
 
@@ -85,6 +85,31 @@ constructor(
             is RecordDetailsTargetModel.SingleAppNoRecents ->
                 context.getString(
                     R.string.screenrecord_permission_dialog_warning_single_app_with_app,
+                    appLabel,
+                )
+        }
+    }
+
+    private fun RecordDetailsTargetModel.getWarningMessageWithUri(appLabel: String): String {
+        return when (this) {
+            is RecordDetailsTargetModel.EntireScreen ->
+                context.getString(
+                    R.string.screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri,
+                    appLabel,
+                    appLabel,
+                )
+
+            is RecordDetailsTargetModel.SingleApp ->
+                context.getString(
+                    R.string.screenrecord_permission_dialog_warning_single_app_with_app_and_uri,
+                    appLabel,
+                    appLabel,
+                )
+
+            is RecordDetailsTargetModel.SingleAppNoRecents ->
+                context.getString(
+                    R.string.screenrecord_permission_dialog_warning_single_app_with_app_and_uri,
+                    appLabel,
                     appLabel,
                 )
         }
