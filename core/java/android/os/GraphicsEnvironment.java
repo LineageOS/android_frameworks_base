@@ -368,7 +368,10 @@ public class GraphicsEnvironment {
         layerPaths += mLibrarySearchPaths;
         setLayerPaths(mClassLoader, layerPaths);
         setExplicitAndImplicitLayerPaths(mClassLoader, mLibrarySearchPaths,
-					 enabled ? mLibraryPermittedPaths : "");
+                                         // In the rare event that setLayerPaths() sets
+                                         // mLibraryPermittedPaths to null, pass ""
+                                         (!enabled || mLibraryPermittedPaths == null)
+                                         ? "" : mLibraryPermittedPaths);
     }
 
     private static List<String> getGlobalSettingsString(ContentResolver contentResolver,
