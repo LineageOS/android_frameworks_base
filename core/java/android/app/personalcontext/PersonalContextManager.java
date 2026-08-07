@@ -780,6 +780,16 @@ public final class PersonalContextManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface UnderstanderType {}
 
+    /** Converts an {@link UnderstanderType} into a human-readable string. */
+    @Hide
+    public static String understanderTypeToString(@UnderstanderType int type) {
+        return switch (type) {
+            case UNDERSTANDER_TYPE_AGENT -> "AGENT";
+            case UNDERSTANDER_TYPE_OEM -> "OEM";
+            default -> "UNKNOWN";
+        };
+    }
+
     /**
      * Sets the current operating mode
      */
