@@ -2056,6 +2056,11 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             mWMService = mAtm.mWindowManager;
             mAtm.mTaskOrganizerController.registerTaskOrganizer(this);
             mDisplayContent = displayContent;
+            if (StartingSurfaceController.isStartingWindowViaTransitionPlayer()) {
+                final TestTransitionPlayer testPlayer = new TestTransitionPlayer(
+                        mAtm.getTransitionController(), mAtm.mWindowOrganizerController);
+                testPlayer.mController.registerTransitionPlayer(testPlayer, null /* playerProc */);
+            }
         }
 
         @Override
