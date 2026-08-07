@@ -1557,7 +1557,7 @@ public class PccSandboxManagerServiceImplTest {
 
                     @Override
                     int getAuditModeStatus() {
-                        return PccSandboxManager.STATUS_OFF;
+                        return PccSandboxManager.STATUS_LIMITED;
                     }
                 };
         EgressValidationHelper egressHelper =
