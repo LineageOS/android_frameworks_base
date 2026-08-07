@@ -117,15 +117,22 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
-        // In projected mode, if there is no launch display specified and if the source activity is
-        // on a non-freeform display, prioritize the launch source.
-        boolean isSourceAvailableAndInNonFreeformTda =
-                source != null && source.getDisplayArea() != null
+        // Launching an already opened app on external display from internal display scenarios:
+        // Non-freeform TDA + non-freeform source task -> Pull app back to internal display
+        // Non-freeform TDA + freeform source task -> Keep app opened on external display
+        // Freeform TDA + freeform / fullscreen source task -> Keep app opened on external display
+        //
+        // In projected mode internal display (non-freeform TDA + non-freeform source), if there is
+        // no launch display specified and if the source activity is on a non-freeform display,
+        // prioritize the launch source.
+        boolean isSourceAvailableAndInNonFreeformTdaAndNotFreeformTask =
+                source != null && !source.inFreeformWindowingMode()
+                        && source.getDisplayArea() != null
                         && !source.getDisplayArea().inFreeformWindowingMode();
         if (Flags.projectedModeLaunchKeepSourceDisplayBugfix()
                 && LaunchParamsUtil.getPreferredDisplayAreaFromOptions(
                         mAtms, options, log -> {}) == null
-                && isSourceAvailableAndInNonFreeformTda && task != null
+                && isSourceAvailableAndInNonFreeformTdaAndNotFreeformTask && task != null
                 && task.isVisibleRequested()) {
             outParams.mPreferredTaskDisplayArea = LaunchParamsUtil.reRouteForCompatibilityIfNeeded(
                     mAtms, activity, source.getDisplayArea(), this::appendLog);
