@@ -73,6 +73,13 @@ public class TaskConstants {
     public static final int TASK_CHILD_LAYER_WINDOW_DECORATIONS = 4 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
+     * Layer for transition snapshots.
+     */
+    @Hide
+    public static final int TASK_CHILD_LAYER_TRANSITION_SNAPSHOT =
+            4 * TASK_CHILD_LAYER_REGION_SIZE + 5000;
+
+    /**
      * Overlays the task when going into PIP w/ gesture navigation.
      */
     @Hide
@@ -134,6 +141,7 @@ public class TaskConstants {
             TASK_CHILD_LAYER_SETTINGS_DIALOG,
             TASK_CHILD_LAYER_STARTING_WINDOW,
             TASK_CHILD_LAYER_WINDOW_DECORATIONS,
+            TASK_CHILD_LAYER_TRANSITION_SNAPSHOT,
             TASK_CHILD_LAYER_RECENTS_ANIMATION_PIP_OVERLAY,
             TASK_CHILD_LAYER_TASK_OVERLAY,
             TASK_CHILD_LAYER_RESIZE_VEIL,
