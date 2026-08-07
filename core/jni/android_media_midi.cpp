@@ -20,13 +20,11 @@
 
 namespace android { namespace midi {
 //  MidiDevice Fields
-static jobject gMidiDeviceClassGlobalRef = nullptr;     // A GlobalRef for MidiDevice Class
 jfieldID gFidMidiNativeHandle = nullptr;         // MidiDevice.mNativeHandle
 jfieldID gFidMidiDeviceServerBinder = nullptr;   // MidiDevice.mDeviceServerBinder
 jfieldID gFidMidiDeviceInfo = nullptr;           // MidiDevice.mDeviceInfo
 
 //  MidiDeviceInfo Fields
-static jobject gMidiDeviceInfoClassGlobalRef = nullptr; // A GlobalRef for MidiDeviceInfoClass
 jfieldID mFidMidiDeviceId = nullptr;             // MidiDeviceInfo.mId
 }}
 
@@ -34,7 +32,6 @@ using namespace android::midi;
 
 int register_android_media_midi(JNIEnv *env) {
     jclass deviceClass = android::FindClassOrDie(env, "android/media/midi/MidiDevice");
-    gMidiDeviceClassGlobalRef = env->NewGlobalRef(deviceClass);
 
     // MidiDevice Field IDs
     gFidMidiNativeHandle = android::GetFieldIDOrDie(env, deviceClass, "mNativeHandle", "J");
@@ -45,7 +42,6 @@ int register_android_media_midi(JNIEnv *env) {
 
     // MidiDeviceInfo Field IDs
     jclass deviceInfoClass = android::FindClassOrDie(env, "android/media/midi/MidiDeviceInfo");
-    gMidiDeviceInfoClassGlobalRef = env->NewGlobalRef(deviceInfoClass);
     mFidMidiDeviceId = android::GetFieldIDOrDie(env, deviceInfoClass, "mId", "I");
 
     return 0;

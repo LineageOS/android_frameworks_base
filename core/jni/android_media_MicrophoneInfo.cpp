@@ -32,8 +32,6 @@ static struct {
 static jclass gFloatClass;
 static jmethodID gFloatCstor;
 
-static jclass gFloatArrayClass;
-
 static jclass gIntegerClass;
 static jmethodID gIntegerCstor;
 
@@ -146,9 +144,6 @@ int register_android_media_MicrophoneInfo(JNIEnv *env)
     jclass floatClass = FindClassOrDie(env, "java/lang/Float");
     gFloatClass = MakeGlobalRefOrDie(env, floatClass);
     gFloatCstor = GetMethodIDOrDie(env, floatClass, "<init>", "(F)V");
-
-    jclass floatArrayClass = FindClassOrDie(env, "[F");
-    gFloatArrayClass = MakeGlobalRefOrDie(env, floatArrayClass);
 
     jclass integerClass = FindClassOrDie(env, "java/lang/Integer");
     gIntegerClass = MakeGlobalRefOrDie(env, integerClass);
