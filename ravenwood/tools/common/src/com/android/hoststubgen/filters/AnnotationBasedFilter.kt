@@ -137,7 +137,8 @@ class AnnotationBasedFilter(
             in substituteAnnotations -> FilterPolicy.Substitute.withReason(REASON_ANNOTATION)
             in throwAnnotations -> FilterPolicy.Throw.withReason(REASON_ANNOTATION)
             in throwButSupportedAnnotations -> FilterPolicy.Throw.withReason(
-                REASON_ANNOTATION + "(ThrowButSupported)", StatsLabel.Supported)
+                REASON_ANNOTATION + "(ThrowButSupported)", StatsLabel.Supported
+            )
             in removeAnnotations -> FilterPolicy.Remove.withReason(REASON_ANNOTATION)
             in ignoreAnnotations -> FilterPolicy.Ignore.withReason(REASON_ANNOTATION)
             in redirectAnnotations -> FilterPolicy.Redirect.withReason(REASON_ANNOTATION)

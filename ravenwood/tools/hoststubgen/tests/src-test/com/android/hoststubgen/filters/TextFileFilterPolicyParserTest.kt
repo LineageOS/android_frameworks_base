@@ -24,6 +24,8 @@ class TextFileFilterPolicyParserTest {
         val classStartCalls = mutableListOf<String>()
         val classEndCalls = mutableListOf<String>()
         val simpleMethodCalls = mutableListOf<String>()
+        val specialClassLogCalls = mutableListOf<String>()
+        val subclassLogCalls = mutableListOf<String>()
 
         override fun onPackage(name: String, policy: FilterPolicyWithReason) {}
         override fun onPackageLog(packageName: String) {}
@@ -36,9 +38,15 @@ class TextFileFilterPolicyParserTest {
             classEndCalls.add(className)
         }
         override fun onSubClassPolicy(superClassName: String, policy: FilterPolicyWithReason) {}
+        override fun onSubClassLog(superClassName: String) {
+            subclassLogCalls.add(superClassName)
+        }
         override fun onRedirectionClass(fromClassName: String, toClassName: String) {}
         override fun onClassLoadHook(className: String, callback: String) {}
         override fun onSpecialClassPolicy(type: SpecialClass, policy: FilterPolicyWithReason) {}
+        override fun onSpecialClassLog(type: SpecialClass) {
+            specialClassLogCalls.add(type.name)
+        }
         override fun onClassLog(className: String) {}
         override fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason) {}
         override fun onSimpleMethodPolicy(
@@ -123,5 +131,21 @@ class TextFileFilterPolicyParserTest {
             "android.app.ActionBar | foo | (Ljava/lang/String;)V | remove",
             "android.app.ActionBar | bar | * | keep",
         ).inOrder()
+    }
+
+    @Test
+    fun testSpecialAndSubclassLogDirectivesParsing() {
+        val input = """
+            c :aidl log
+            c :sysprops log
+            c *android.view.View log
+        """.trimIndent()
+
+        val parser = TextFileFilterPolicyParser()
+        val processor = TestPolicyProcessor()
+        parser.parse(StringReader(input), "test-input", processor)
+
+        assertThat(processor.specialClassLogCalls).containsExactly("Aidl", "Sysprops").inOrder()
+        assertThat(processor.subclassLogCalls).containsExactly("android.view.View").inOrder()
     }
 }

@@ -642,7 +642,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 
   public com.android.hoststubgen.test.tinyframework.R$Nested();
@@ -664,7 +664,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 
   static {};
@@ -690,7 +690,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 }
 InnerClasses:
@@ -699,7 +699,7 @@ SourceFile: "R.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [special-class: R - \'keepclass\']"
+      reason="class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]"
     )
 NestHost: class com/android/hoststubgen/test/tinyframework/R
 ## Class: com/android/hoststubgen/test/tinyframework/R.class
@@ -2086,22 +2086,17 @@ Constant pool:
          x: ldc           #x                 // String <init>
          x: ldc           #x                 // String ()V
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
-         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental
-        x: ldc           #x                 // String <init>
-        x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
-        x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
-        x: aload_0
+         x: aload_0
         x: invokespecial #x                 // Method java/lang/Object."<init>":()V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental;
+            9       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
-        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: file-override [class - \'experimental\']]"
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: default-by-options]"
         )
 
   public void simple();
@@ -2113,20 +2108,15 @@ Constant pool:
          x: ldc           #x                 // String simple
          x: ldc           #x                 // String ()V
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
-         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental
-        x: ldc           #x                 // String simple
-        x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
-        x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
-        x: return
+         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental;
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
-        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: file-override [class - \'experimental\']]"
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: default-by-options]"
         )
 
   public void keep();
@@ -2202,7 +2192,7 @@ SourceFile: "TinyFrameworkExperimental.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [class - \'experimental\']"
+      reason="default-by-options"
     )
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2.class
   Compiled from "TinyFrameworkForPta.java"
@@ -7536,7 +7526,7 @@ SourceFile: "MoreClasses.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [class - \'exp\']"
+      reason="default-by-options"
     )
   x: #x(#x=s#x)
     android.hosttest.annotation.HostSideTestRedirectionClass(
@@ -8133,7 +8123,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: file-override [package - \'keepclass\']]"
         )
 
   public void packageMethod$original();
@@ -8153,7 +8143,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: file-override [package - \'keepclass\']]"
         )
 
   public void packageMethod();
@@ -8203,7 +8193,7 @@ SourceFile: "TinyFrameworkLoggingPackageClass.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="default-by-options"
+      reason="file-override [package - \'keepclass\']"
     )
 ## Class: com/android/hoststubgen/test/tinyframework/outer/BadAnnot01.class
   Compiled from "BadAnnot01.java"
@@ -10056,7 +10046,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 
   public void foo();
@@ -10076,14 +10066,14 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 }
 SourceFile: "A.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="default-by-options"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
 ## Class: com/android/hoststubgen/test/tinyframework/packagetest/C.class
   Compiled from "C.java"
@@ -10172,7 +10162,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 
   com.android.hoststubgen.test.tinyframework.packagetest.KeepC1_NoannotationNoClassPolicy();
@@ -10194,7 +10184,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 
   public void foo();
@@ -10214,7 +10204,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 
   static {};
@@ -10237,14 +10227,14 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 }
 SourceFile: "MoreClassses.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="default-by-options"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
 ## Class: com/android/hoststubgen/test/tinyframework/packagetest/KeepC2_WithClassPolicy_keep.class
   Compiled from "MoreClassses.java"
@@ -10755,7 +10745,7 @@ SourceFile: "MoreClassses.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [class - \'exp\']"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
   x: #x(#x=s#x)
     android.hosttest.annotation.HostSideTestRedirectionClass(
@@ -10948,7 +10938,7 @@ SourceFile: "MoreClassses.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="default-by-options"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
   x: #x(#x=s#x)
     android.hosttest.annotation.HostSideTestRedirectionClass(
@@ -11064,14 +11054,14 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/sub/A [inner-reason: default-by-options]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/packagetest/sub/A [inner-reason: file-override [package - \'keepclass\'] (#test-package-policy)]"
         )
 }
 SourceFile: "A.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="default-by-options"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
 ## Class: com/android/hoststubgen/test/tinyframework/subclasstest/C1.class
   Compiled from "C1.java"
