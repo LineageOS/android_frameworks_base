@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
@@ -753,6 +754,7 @@ private fun BoxScope.AgentIconContent(
         isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
         modifier = Modifier.align(Alignment.CenterStart).graphicsLayer { this.alpha = alpha },
     ) { tint ->
+        val maxHeight = dimensionResource(R.dimen.status_bar_height)
         agentIconComposer.Content(
             viewModel = agentIconViewModel,
             iconColor = tint,
@@ -764,7 +766,7 @@ private fun BoxScope.AgentIconContent(
                     bounds = bounds,
                 )
             },
-            modifier = Modifier,
+            modifier = Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight),
         )
     }
 
