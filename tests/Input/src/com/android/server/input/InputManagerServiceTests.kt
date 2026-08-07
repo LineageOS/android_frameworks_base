@@ -26,12 +26,14 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.DisplayManagerInternal
 import android.hardware.display.DisplayViewport
 import android.hardware.display.VirtualDisplay
+import android.hardware.input.IInputDevicesChangedListener
 import android.hardware.input.IKeyEventActivityListener
 import android.hardware.input.InputManager
 import android.hardware.input.InputSettings
 import android.hardware.input.KeyGestureEvent
 import android.hardware.input.VirtualMouseConfig
 import android.os.Binder
+import android.os.IBinder
 import android.os.InputEventInjectionSync
 import android.os.PermissionEnforcer
 import android.os.SystemClock
@@ -241,12 +243,16 @@ class InputManagerServiceTests {
         val callback = captor.value
 
         val slateState = mock(DeviceState::class.java)
-        whenever(slateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)).thenReturn(true)
+        whenever(slateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE))
+            .thenReturn(true)
         callback.onDeviceStateChanged(slateState)
         verify(native).setSlateDeviceState(true)
 
         val nonSlateState = mock(DeviceState::class.java)
-        whenever(nonSlateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)).thenReturn(false)
+        whenever(
+                nonSlateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)
+            )
+            .thenReturn(false)
         callback.onDeviceStateChanged(nonSlateState)
         verify(native).setSlateDeviceState(false)
     }
@@ -705,6 +711,42 @@ class InputManagerServiceTests {
         runWithShellPermissionIdentity { service.systemRunning() }
 
         assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_FREEZER_AWARE_INPUT_MANAGER)
+    fun testInputDevicesChanged_multipleEventsWhileFrozen_notifiedOnceOnUnfreeze() {
+        val listener = mock(IInputDevicesChangedListener::class.java)
+        val binder = mock(IBinder::class.java)
+        whenever(listener.asBinder()).thenReturn(binder)
+
+        val callbackCaptor = ArgumentCaptor.forClass(IBinder.FrozenStateChangeCallback::class.java)
+        service.registerInputDevicesChangedListener(listener)
+
+        verify(binder).addFrozenStateChangeCallback(any(), callbackCaptor.capture())
+        val callback = callbackCaptor.value
+
+        // Freeze the listener
+        callback.onFrozenStateChanged(binder, IBinder.FrozenStateChangeCallback.STATE_FROZEN)
+
+        // Trigger multiple device changes while frozen
+        service.notifyInputDevicesChanged(arrayOf<InputDevice>())
+        testLooper.dispatchAll()
+        service.notifyInputDevicesChanged(arrayOf<InputDevice>())
+        testLooper.dispatchAll()
+        service.notifyInputDevicesChanged(arrayOf<InputDevice>())
+        testLooper.dispatchAll()
+
+        // Verify listener was NOT notified while frozen
+        verify(listener, never()).onInputDevicesChanged(any())
+
+        // Unfreeze the listener
+        callback.onFrozenStateChanged(binder, IBinder.FrozenStateChangeCallback.STATE_UNFROZEN)
+
+        testLooper.dispatchAll()
+
+        // Verify listener was notified exactly ONCE with the final state
+        verify(listener, times(1)).onInputDevicesChanged(any())
     }
 
     inner class KeyEventListener(private var listener: () -> Boolean) :
