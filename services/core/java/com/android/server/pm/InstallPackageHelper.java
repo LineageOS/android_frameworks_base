@@ -161,7 +161,6 @@ import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.apk.InitAppScanMetrics;
 
-
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.content.F2fsUtils;
 import com.android.internal.pm.parsing.PackageParser2;
@@ -205,7 +204,6 @@ import java.security.cert.CertificateException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -216,7 +214,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
-
 
 final class InstallPackageHelper {
     // One minute over PM WATCHDOG_TIMEOUT
@@ -4962,8 +4959,12 @@ final class InstallPackageHelper {
         };
     }
 
-    private static boolean hasLauncherEntry(ParsedPackage parsedPackage) {
-        return hasLauncherEntry(parsedPackage.getActivities());
+    static boolean hasLauncherEntry(ParsedPackage parsedPackage) {
+        return parsedPackage != null && hasLauncherEntry(parsedPackage.getActivities());
+    }
+
+    static boolean hasLauncherEntry(AndroidPackage pkg) {
+        return pkg != null && hasLauncherEntry(pkg.getActivities());
     }
 
     /**
@@ -4978,16 +4979,23 @@ final class InstallPackageHelper {
      * @return {@code true} if a launcher entry is found, otherwise {@code false}
      */
     static boolean hasLauncherEntry(List<ParsedActivity> activities) {
-        final HashSet<String> categories = new HashSet<>();
-        categories.add(Intent.CATEGORY_LAUNCHER);
+        if (activities == null) {
+            return false;
+        }
+        final Set<String> categories = Set.of(Intent.CATEGORY_LAUNCHER);
         for (int indexActivity = 0; indexActivity < activities.size(); indexActivity++) {
             final ParsedActivity activity = activities.get(indexActivity);
-            if (!activity.isEnabled() || !activity.isExported()) {
+            if (activity == null || !activity.isEnabled() || !activity.isExported()) {
                 continue;
             }
             final List<ParsedIntentInfo> intents = activity.getIntents();
+            if (intents == null) {
+                continue;
+            }
             for (int indexIntent = 0; indexIntent < intents.size(); indexIntent++) {
-                final IntentFilter intentFilter = intents.get(indexIntent).getIntentFilter();
+                final ParsedIntentInfo intentInfo = intents.get(indexIntent);
+                final IntentFilter intentFilter =
+                        intentInfo != null ? intentInfo.getIntentFilter() : null;
                 if (intentFilter != null && intentFilter.matchCategories(categories) == null) {
                     return true;
                 }
