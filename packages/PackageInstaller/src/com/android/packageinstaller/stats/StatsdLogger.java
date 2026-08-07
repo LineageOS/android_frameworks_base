@@ -51,7 +51,8 @@ public class StatsdLogger {
     /**
      * Logs the reported statistics for package installer activity dialog actions.
      *
-     * <p>Writes the {@code PACKAGE_INSTALLER_ACTIVITY_DIALOG_ACTION_REPORTED} atom to the stats log.
+     * <p>Writes the {@code PACKAGE_INSTALLER_ACTIVITY_DIALOG_ACTION_REPORTED} atom to the stats
+     * log.
      *
      * @param stats The statistics object containing session ID, install stages, and user actions.
      */
