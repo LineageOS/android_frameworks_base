@@ -86,7 +86,7 @@ constructor(
                 val event = cmd.toAgentTaskEvent()
 
                 if (cmd.clear || (state == null && event == null)) {
-                    interactor.clearAllCustomAgentState(reason = "Demo command")
+                    interactor.goBackToDefaultState(reason = "Demo command")
                     logger.d("Clear all agent state")
                 } else if (cmd.contextual && event != null) {
                     backgroundScope.launch {

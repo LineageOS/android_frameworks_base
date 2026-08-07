@@ -44,5 +44,5 @@ class FakeAgentIconInteractor : AgentIconInteractor {
         return false
     }
 
-    override fun clearAllCustomAgentState(reason: String) {}
+    override fun goBackToDefaultState(reason: String) {}
 }

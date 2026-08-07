@@ -17,6 +17,7 @@ package com.android.systemui.agenticon.shared.model
 
 import android.app.PendingIntent
 import android.text.TextUtils
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Represents an agent task update. See [android.agenticon.AgentTaskUpdate].
@@ -34,7 +35,11 @@ data class AgentTaskStateModel(
      * [android.agenticon.AgentTaskState.shouldLoopAnimation].
      */
     val shouldLoopAnimation: Boolean = false,
+    val shouldInterruptPreviousAnimation: Boolean = false,
 )
+
+/** The maximum time we allow for an icon to animate. */
+val MAXIMUM_ICON_ANIMATION = 3.seconds
 
 /** Common interface for task events and contextual events. */
 sealed interface EventModel<T : EventModel<T>> {

@@ -30,7 +30,7 @@ class FakeIconSceneInteractor : IconSceneInteractor {
     override var iconAnimatedAtLeastOnce by mutableStateOf(false)
         private set
 
-    override fun onIconAnimated() {
+    override fun onIconAnimated(forIcon: UntrustedIconModel?) {
         iconAnimatedAtLeastOnce = true
     }
 }

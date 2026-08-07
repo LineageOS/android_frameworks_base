@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.data.repository
 import android.content.res.mainResources
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.user.data.repository.userRepository
@@ -33,7 +34,14 @@ val Kosmos.agentIconRepository by Kosmos.Fixture {
         userRepository,
     )
 }
-val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
+val Kosmos.iconSceneRepository by Kosmos.Fixture {
+    IconSceneRepository(
+            applicationScope = applicationCoroutineScope,
+            mainDispatcher = testDispatcher,
+            logBuffer = agentIconLogger,
+        )
+        .also { it.start() }
+}
 val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
 
 val Kosmos.agentEgressRepository by Kosmos.Fixture { AgentEgressRepository() }

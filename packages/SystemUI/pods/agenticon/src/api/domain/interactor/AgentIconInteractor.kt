@@ -68,10 +68,11 @@ interface AgentIconInteractor {
     suspend fun publishContextualEvent(event: AgentContextualEventModel): Boolean
 
     /**
-     * Clears any current on-demand agent task state/event AND any current contextual event, then
-     * transitions back to the default icon.
+     * Clears any custom task state and whispers received from setAgentTask, and transitions the UI
+     * back to the default state (which could be the default agent icon, or the Gone scene if the
+     * setting is disabled).
      */
-    fun clearAllCustomAgentState(reason: String = "")
+    fun goBackToDefaultState(reason: String = "")
 
     companion object {
         val TASK_WHISPER_DURATION: Duration = 5.seconds

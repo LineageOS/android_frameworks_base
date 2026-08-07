@@ -72,7 +72,7 @@ class IconSceneInteractorTest : SysuiTestCase() {
         iconSceneRepository.setToTaskIcon(taskState)
         assertThat(iconSceneRepository.iconAnimatedAtLeastOnce).isFalse()
 
-        underTest.onIconAnimated()
+        underTest.onIconAnimated(taskState.icon)
 
         assertThat(iconSceneRepository.icon).isEqualTo(testIcon)
     }
