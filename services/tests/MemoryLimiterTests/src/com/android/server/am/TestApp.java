@@ -62,6 +62,9 @@ public class TestApp extends LimiterTarget {
     // real process, but it is the process state that is known to the MemoryLimiter feature.
     @ProcessState int mState = ActivityManager.PROCESS_STATE_NONEXISTENT;
 
+    // The MemoryLimiter that manages this process.
+    MemoryLimiter mService;
+
     // The Limiter assigned to this process.
     MemoryLimiter.Limiter mLimiter;
 
@@ -154,15 +157,9 @@ public class TestApp extends LimiterTarget {
     }
 
     // Attach to the MemoryLimiter.
-    MemoryLimiter.Limiter attach(MemoryLimiter.Controller controller) {
-        mLimiter = controller.newLimiter(mUid, HELPER, mManifest);
-        mLimiter.setPid(mPid);
-        return mLimiter;
-    }
-
-    // Attach to the MemoryLimiter.
-    MemoryLimiter.Limiter attach(MemoryLimiter controller) {
-        mLimiter = controller.newLimiter(mUid, HELPER, mManifest);
+    MemoryLimiter.Limiter attach(MemoryLimiter service) {
+        mService = service;
+        mLimiter = service.newLimiter(mUid, HELPER, mManifest);
         mLimiter.setPid(mPid);
         return mLimiter;
     }
@@ -215,11 +212,21 @@ public class TestApp extends LimiterTarget {
         sContext.sendBroadcast(intent);
     }
 
+    // Configure a budget.  This configures the budget for the process.
+    void setBudget(long budget) {
+        mService.setProcessBudget(mPid, mUid, budget);
+    }
+
+    // Clear a budget.  This removes the budget, if any, that has been previously configured.
+    void clearBudget() {
+        mService.clearProcessBudget(mPid, mUid);
+    }
+
     // Configure a manual limit in the system_server limiter.  This is not to be confused with
     // setting a manual limit in the in-process limiter, which uses a direct API call.  The limit
     // is in units of bytes.
     void setSystemManualLimit(long limit) {
-        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limit));
+        shellCommand(String.format("am memory-limiter manual -p %d %d", getPid(), limit));
     }
 
     // Force-stop the test app package.

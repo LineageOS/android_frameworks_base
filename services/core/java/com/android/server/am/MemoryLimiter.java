@@ -44,6 +44,7 @@ import android.os.Process;
 import android.os.ProfilingServiceHelper;
 import android.os.ProfilingTrigger;
 import android.os.ShellCommand;
+import android.os.SystemClock;
 import android.provider.DeviceConfig;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
@@ -74,11 +75,14 @@ import java.lang.annotation.RetentionPolicy;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -115,6 +119,16 @@ class MemoryLimiter implements AutoCloseable {
     static final int LIMIT_TYPE_ANON_SWAP = 3;
     // LINT.ThenChange(/services/core/jni/com_android_server_am_MemoryLimiter.cpp:limitTypes)
 
+    @IntDef(prefix = "LIMIT_TYPE_", value = {
+        LIMIT_TYPE_UNKNOWN,
+        LIMIT_TYPE_MEMORY,
+        LIMIT_TYPE_SWAP,
+        LIMIT_TYPE_ANON_SWAP
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface LimitType {
+    }
+
     // Well-known memory limits.
     // LINT.IfChange(limitSpecials)
     static final long LIMIT_IS_DISABLED = -1L;         // Disable the limit (set to max in native).
@@ -128,6 +142,9 @@ class MemoryLimiter implements AutoCloseable {
     // The delay between receiving an anon+swap event and killing the process.  Units are
     // milliseconds.  The value is 30s.
     static final long KILL_DELAY_MS = 30 * 1000;
+
+    // Shell commands can spin, waiting for some event.  The default timeout is 15s.
+    static final long SHELL_DEFAULT_SYNC_TIMEOUT = 15 * 1000;
 
     // Two convenient constants.
     private static final long MB = 1024L * 1024;
@@ -155,7 +172,7 @@ class MemoryLimiter implements AutoCloseable {
     /**
      * A convenience function that maps limit types to strings.
      */
-    static String limitTypeToString(int type) {
+    static String limitTypeToString(@LimitType int type) {
         return switch (type) {
             case LIMIT_TYPE_UNKNOWN -> "unknown";
             case LIMIT_TYPE_MEMORY -> "memory.high";
@@ -169,7 +186,7 @@ class MemoryLimiter implements AutoCloseable {
      * A convenience function that maps a limit type to a statsd enum.
      * TODO(495781806) Update the atom types for swap and anon+swap.
      */
-    static int limitTypeToAtom(int type) {
+    static int limitTypeToAtom(@LimitType int type) {
         return switch (type) {
             case LIMIT_TYPE_UNKNOWN ->
                     FrameworkStatsLog.MEMORY_LIMITER_OVER_LIMIT_EVENT__TYPE__UNKNOWN;
@@ -625,6 +642,12 @@ class MemoryLimiter implements AutoCloseable {
         // The controller status, for debug and reports.
         void dump(PrintWriter pw);
 
+        // Block until all previously initiated actions complete.
+        boolean sync(int pid, int uid, long timeoutMs);
+
+        // Clear any dynamic budgets and manual limits on a uid or pid.
+        void reset(int pid, int uid, boolean all);
+
         // Return a new Limiter for this controller.
         Limiter newLimiter(int uid, @Nullable String pkg, @Nullable ManifestMemoryBudgets budgets);
     }
@@ -669,6 +692,15 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         public void dump(PrintWriter pw) {
             pw.println("disabled");
+        }
+
+        @Override
+        public boolean sync(int pid, int uid, long timeoutMs) {
+            return true;
+        }
+
+        @Override
+        public void reset(int pid, int uid, boolean all) {
         }
 
         // The Limiter when the feature is disabled does nothing.
@@ -911,6 +943,9 @@ class MemoryLimiter implements AutoCloseable {
         // The opcode to complete initialization.
         static final int MESSAGE_INIT = 5;
 
+        // The opcode to synchronize a caller.
+        static final int MESSAGE_SYNC = 6;
+
         // This flag indicates that controller initialization has completed.
         @VisibleForTesting
         volatile boolean mInitialized = false;
@@ -978,8 +1013,51 @@ class MemoryLimiter implements AutoCloseable {
                             return e;
                         }
                     }
+                }
+                return null;
+            }
+
+            // Return the limiter matching the pid, without regard to the uid.  This returns null
+            // immediately if the pid is zero, because that would match all uid limiters.  This is
+            // a linear search but it should only be called from CLIs.
+            @Nullable
+            LimiterEnabled get(int pid) {
+                if (pid <= 0) {
+                    // This covers INVALID_PID.
                     return null;
                 }
+                synchronized (this) {
+                    for (LimiterEnabled e : mLimiters.keySet()) {
+                        if (e.mPid == pid) {
+                            return e;
+                        }
+                    }
+                }
+                return null;
+            }
+
+            // Return all limiters matching the UID.
+            @NonNull
+            List<LimiterEnabled> allPids(int uid) {
+                ArrayList<LimiterEnabled> result = new ArrayList<>();
+                if (uid < 0) {
+                    // This covers INVALID_UID.
+                    return result;
+                }
+                synchronized (this) {
+                    for (LimiterEnabled e : mLimiters.keySet()) {
+                        if (e.mUid == uid && e.mPid != 0) {
+                            result.add(e);
+                        }
+                    }
+                }
+                return result;
+            }
+
+            // Return true if the limiter is in the map.  Note that it does not test the uid.
+            // This is a linear search but it should only be called from CLIs.
+            boolean contains(int pid) {
+                return get(pid) != null;
             }
 
             // Return the size of the map, for short dumpsys status.
@@ -1040,6 +1118,7 @@ class MemoryLimiter implements AutoCloseable {
             // uid is not found.
             private LimiterEnabled getLimiter(int uid, @Nullable ManifestMemoryBudgets manifest,
                                               @Nullable LimiterEnabled orig) {
+                checkArgument(uid > 0, "Process uid must be positive");
                 synchronized (mLimiters) {
                     LimiterEnabled limiter = mLimiters.get(uid);
                     if (limiter == null) {
@@ -1056,6 +1135,13 @@ class MemoryLimiter implements AutoCloseable {
             // A convenience function: return a limiter regardless of the manifest.
             private LimiterEnabled getLimiter(int uid) {
                 return getLimiter(uid, null, null);
+            }
+
+            // Test if a uid is present in the map without creating one.
+            private boolean contains(int uid) {
+                synchronized (mLimiters) {
+                    return mLimiters.contains(uid);
+                }
             }
 
             @Override
@@ -1206,6 +1292,12 @@ class MemoryLimiter implements AutoCloseable {
                                 }
                                 mInitialized = true;
                                 Slog.i(TAG, "initialization complete");
+                            }
+
+                            case MESSAGE_SYNC -> {
+                                if (msg.obj instanceof CountDownLatch counter) {
+                                    counter.countDown();
+                                }
                             }
 
                             default ->
@@ -1361,7 +1453,7 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public void setManualLimit(int pid, int uid, long limit) {
-            if (pid != 0) {
+            if (pid > 0) {
                 // Fetch the limiter for the pid.  Throw IllegalArgumentException if the pid is not
                 // found.
                 Limiter limiter = mInjector.limiterForPid(pid);
@@ -1369,21 +1461,23 @@ class MemoryLimiter implements AutoCloseable {
                     throw new IllegalArgumentException("pid " + pid + " not found");
                 }
                 limiter.setManualLimit(limit);
-            } else {
+            }
+            if (uid > 0) {
                 mUidObserver.setManualLimit(uid, limit);
             }
         }
 
         @Override
         public void setBudget(int pid, int uid, long budget) {
-            if (pid != 0) {
+            if (pid > 0) {
                 // Fetch the limiter for the pid.  The limiter could be null if the process has
                 // exited since this method was triggered.
                 Limiter limiter = mInjector.limiterForPid(pid);
                 if (limiter != null) {
                     limiter.setBudget(budget);
                 }
-            } else {
+            }
+            if (uid > 0) {
                 mUidObserver.setBudget(uid, budget);
             }
         }
@@ -1594,6 +1688,70 @@ class MemoryLimiter implements AutoCloseable {
                     dumpLine(pw, line);
                 }
             }
+        }
+
+        // This method blocks until all commands that have been issued prior, have completed.
+        // The timeout is lengthy; this method should only be called from test routines.
+        @Override
+        public boolean sync(int pid, int uid, long timeoutMs) {
+            // The time between samples is 100ms.
+            final long sleep = 100;
+            final long start = SystemClock.uptimeMillis();
+            if (pid != INVALID_PID) {
+                while (!mLimiterMap.contains(pid)) {
+                    SystemClock.sleep(sleep);
+                    if (SystemClock.uptimeMillis() - start >= timeoutMs) {
+                        return false;
+                    }
+                }
+            }
+            if (uid != INVALID_UID) {
+                while (!mUidObserver.contains(uid)) {
+                    SystemClock.sleep(sleep);
+                    if (SystemClock.uptimeMillis() - start >= timeoutMs) {
+                        return false;
+                    }
+                }
+            }
+
+            final CountDownLatch counter = new CountDownLatch(1);
+            sendCommand(MESSAGE_SYNC, INVALID_PID, INVALID_UID, counter);
+            try {
+                // The sync command has been sent.  Wait for the remainder of the timeout or
+                // 100ms, whichever is greater.  The max() function is trying to avoid watching
+                // for a negative delay.
+                long delay = timeoutMs - (SystemClock.uptimeMillis() - start);
+                return counter.await(Math.max(delay, 100), TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Slog.e(TAG, "sync message interrupted");
+                return false;
+            }
+        }
+
+        // This method clears any dynamic budgets and manual limits on a uid or pid.  If the "all"
+        // flag is set then this will find all limiters associated with the uid and reset them.
+        @Override
+        public void reset(int pid, int uid, boolean all) {
+            if (pid != INVALID_PID) {
+                LimiterEnabled e = mLimiterMap.get(pid);
+                if (e != null) {
+                    e.setManualLimit(LIMIT_IS_IGNORED);
+                    e.setBudget(LIMIT_IS_IGNORED);
+                }
+            }
+
+            if (uid != INVALID_UID && mUidObserver.contains(uid)) {
+                mUidObserver.setManualLimit(uid, LIMIT_IS_IGNORED);
+                mUidObserver.setBudget(uid, LIMIT_IS_IGNORED);
+            }
+
+            if (uid != INVALID_UID && all) {
+                for (LimiterEnabled e : mLimiterMap.allPids(uid)) {
+                    e.setManualLimit(LIMIT_IS_IGNORED);
+                    e.setBudget(LIMIT_IS_IGNORED);
+                }
+            }
+
         }
 
         // The object that tracks the state of an individual process.  It is not static.  Methods
@@ -2217,13 +2375,29 @@ class MemoryLimiter implements AutoCloseable {
      * InvalidLimitsException if the override value is illegal.
      */
     @VisibleForTesting
-    void manualLimit(int pid, int uid, long limit) {
+    void setManualLimit(int pid, int uid, long limit) {
         mController.setManualLimit(pid, uid, limit);
     }
 
     @VisibleForTesting
-    void manualLimit(int pid, long limit) {
-        manualLimit(pid, 0, limit);
+    void setManualLimit(int pid, long limit) {
+        setManualLimit(pid, INVALID_UID, limit);
+    }
+
+    /**
+     * Sync command
+     */
+    @VisibleForTesting
+    boolean sync(int pid, int uid, long timeoutMs) {
+        return mController.sync(pid, uid, timeoutMs);
+    }
+
+    /**
+     * Reset command
+     */
+    @VisibleForTesting
+    void reset(int pid, int uid, boolean all) {
+        mController.reset(pid, uid, all);
     }
 
     /**
@@ -2252,7 +2426,7 @@ class MemoryLimiter implements AutoCloseable {
         checkArgument(pid > 0, "Process pid must be positive");
         checkArgument(uid > 0, "Process uid must be positive");
         checkArgument(budget >= 0, "Process budget must be greater than or equal to zero");
-        mController.setBudget(pid, uid, budget);
+        mController.setBudget(pid, INVALID_UID, budget);
     }
 
     /**
@@ -2262,7 +2436,7 @@ class MemoryLimiter implements AutoCloseable {
     void setPackageBudget(int uid, long budget) {
         checkArgument(uid > 0, "Process uid must be positive");
         checkArgument(budget >= 0, "Package budget must be greater than or equal to zero");
-        mController.setBudget(0, uid, budget);
+        mController.setBudget(INVALID_PID, uid, budget);
     }
 
     /**
@@ -2272,7 +2446,7 @@ class MemoryLimiter implements AutoCloseable {
     void clearProcessBudget(int pid, int uid) {
         checkArgument(pid > 0, "Process pid must be positive");
         checkArgument(uid > 0, "Process uid must be positive");
-        mController.setBudget(pid, uid, LIMIT_IS_IGNORED);
+        mController.setBudget(pid, INVALID_UID, LIMIT_IS_IGNORED);
     }
 
     /**
@@ -2282,7 +2456,15 @@ class MemoryLimiter implements AutoCloseable {
      */
     void clearPackageBudget(int uid) {
         checkArgument(uid > 0, "Process uid must be positive");
-        mController.setBudget(0, uid, LIMIT_IS_IGNORED);
+        mController.setBudget(INVALID_PID, uid, LIMIT_IS_IGNORED);
+    }
+
+    /**
+     * Wait for all previous operations to complete.
+     */
+    @VisibleForTesting
+    void sync() {
+        mController.sync(INVALID_PID, INVALID_UID, SHELL_DEFAULT_SYNC_TIMEOUT);
     }
 
     /**
@@ -2422,6 +2604,54 @@ class MemoryLimiter implements AutoCloseable {
         }
     }
 
+    // Parse the standard -p pid/-u uid switch set.  Returns a non-null selector on success and
+    // null on error.
+    record PidUidSelector(int pid, int uid, boolean all) {
+        boolean empty() {
+            return pid == INVALID_PID && uid == INVALID_UID;
+        }
+    }
+
+    private @Nullable PidUidSelector getPidUid(ShellCommand shell, PrintWriter epw) {
+        String opt;
+        int pid = INVALID_PID;
+        int uid = INVALID_UID;
+        boolean all = false;
+        while ((opt = shell.peekNextArg()) != null) {
+            if (opt.equals("-u") || opt.equals("-U")) {
+                shell.getNextArg();
+                all = opt.equals("-U");
+                String uidStr = shell.getNextArgRequired();
+                try {
+                    uid = Integer.parseInt(uidStr);
+                    if (uid < 0) {
+                        epw.println("Invalid UID: \"" + uidStr + "\"");
+                        return null;
+                    }
+                } catch (NumberFormatException e) {
+                    epw.println("Invalid UID: \"" + uidStr + "\"");
+                    return null;
+                }
+            } else if (opt.equals("-p")) {
+                shell.getNextArg();
+                String pidStr = shell.getNextArgRequired();
+                try {
+                    pid = Integer.parseInt(pidStr);
+                    if (pid <= 0) {
+                        epw.println("Invalid PID: \"" + pidStr + "\"");
+                        return null;
+                    }
+                } catch (NumberFormatException e) {
+                    epw.println("Invalid PID: \"" + pidStr + "\"");
+                    return null;
+                }
+            } else {
+                break;
+            }
+        }
+        return new PidUidSelector(pid, uid, all);
+    }
+
     /**
      * Process the 'am memory-limiter' command.  The argument is the ShellCommand that launched
      * this method.  Methods that are not functional on a disabled limiter emit a message but
@@ -2443,8 +2673,6 @@ class MemoryLimiter implements AutoCloseable {
                     String uidString = shell.getNextArgRequired();
                     if (Objects.equals(uidString, "none")) {
                         ignoreUid(MemoryLimiter.ALL_UIDS, false);
-                    } else if (Objects.equals(uidString, "all")) {
-                        ignoreUid(MemoryLimiter.ALL_UIDS, true);
                     } else {
                         try {
                             final int uid = Integer.parseInt(uidString);
@@ -2468,44 +2696,32 @@ class MemoryLimiter implements AutoCloseable {
                         return 0;
                     }
 
-                    int pid = 0;
-                    int uid = 0;
-                    boolean isUidLimit = false;
-                    boolean isPidLimit = false;
-                    String opt;
-                    while ((opt = shell.getNextOption()) != null) {
-                        if (opt.equals("-u")) {
-                            String uidStr = shell.getNextArgRequired();
-                            try {
-                                uid = Integer.parseInt(uidStr);
-                                isUidLimit = true;
-                            } catch (NumberFormatException e) {
-                                epw.println("Invalid UID: \"" + uidStr + "\"");
-                                return -1;
-                            }
-                        } else if (opt.equals("-p")) {
+                    PidUidSelector what = getPidUid(shell, epw);
+                    if (what == null) {
+                        // There was a parse error.
+                        return -1;
+                    }
+                    if (what.empty()) {
+                        if (!Flags.memoryLimiterManualCompatDisable()) {
+                            // Back-compatibility hack: no pid switch.
                             String pidStr = shell.getNextArgRequired();
                             try {
-                                pid = Integer.parseInt(pidStr);
-                                isPidLimit = true;
+                                int pid = Integer.parseInt(pidStr);
+                                if (pid <= 0) {
+                                    epw.println("Invalid PID: \"" + pidStr + "\"");
+                                    return -1;
+                                }
+                                what = new PidUidSelector(pid, INVALID_UID, false);
                             } catch (NumberFormatException e) {
                                 epw.println("Invalid PID: \"" + pidStr + "\"");
                                 return -1;
                             }
                         } else {
-                            epw.println("Error: Unknown option: " + opt);
+                            epw.println("Must specify a target PID or UID");
                             return -1;
                         }
                     }
-                    if (!isUidLimit && !isPidLimit) {
-                        String pidStr = shell.getNextArgRequired();
-                        try {
-                            pid = Integer.parseInt(pidStr);
-                        } catch (NumberFormatException e) {
-                            epw.println("Invalid PID: \"" + pidStr + "\"");
-                            return -1;
-                        }
-                    }
+
                     String limitStr = shell.getNextArgRequired();
                     long limit;
                     if ("none".equals(limitStr)) {
@@ -2517,11 +2733,13 @@ class MemoryLimiter implements AutoCloseable {
                                 epw.println("Invalid limit: \"" + limitStr + "\"");
                                 return -1;
                             }
-                            // Back-compatibility hack: If the value is small enough then assume
-                            // the legacy behavior of default units of MB.
-                            if (limit < LEGACY_MANUAL_LIMIT) {
-                                Slog.i(TAG, "interpreting manual limit " + limit + " as MB");
-                                limit *= MB;
+                            if (!Flags.memoryLimiterManualCompatDisable()) {
+                                // Back-compatibility hack: If the value is small enough then
+                                // assume the legacy behavior of default units of MB.
+                                if (limit < LEGACY_MANUAL_LIMIT) {
+                                    Slog.i(TAG, "interpreting manual limit " + limit + " as MB");
+                                    limit *= MB;
+                                }
                             }
                         } catch (Exception e) {
                             epw.println("Invalid limit: \"" + limitStr + "\"");
@@ -2530,7 +2748,7 @@ class MemoryLimiter implements AutoCloseable {
                     }
 
                     try {
-                        manualLimit(pid, uid, limit);
+                        setManualLimit(what.pid, what.uid, limit);
                     } catch (InvalidLimitsException e) {
                         epw.println("Error: invalid limit: " + e.getMessage());
                         return -1;
@@ -2538,6 +2756,35 @@ class MemoryLimiter implements AutoCloseable {
                         epw.println("Error: invalid arguments: " + e.getMessage());
                         return -1;
                     }
+                }
+
+                // Block until all previously issued commands (either CLI commands or
+                // BudgetManagerService actions) have completed.  This does nothing if the feature
+                // is completely disabled.
+                case "sync" -> {
+                    enforcePermission(service, "memory-limiter sync");
+                    PidUidSelector what = getPidUid(shell, epw);
+                    if (what == null) {
+                        pw.println("fail");
+                        return -1;
+                    }
+                    pw.println(mController.sync(what.pid, what.uid, SHELL_DEFAULT_SYNC_TIMEOUT)
+                            ? "okay" : "fail");
+                }
+
+                // Clear all dynamic budgets and manual limits on a uid or pid.  This has the
+                // option to clear the information on all pids known to the MemoryLimiter with the
+                // same uid.
+                case "reset" -> {
+                    enforcePermission(service, "memory-limiter reset");
+                    PidUidSelector what = getPidUid(shell, epw);
+                    if (what == null) {
+                        return -1;
+                    } else if (what.empty()) {
+                        epw.println("Missing target (PID or UID)");
+                        return -1;
+                    }
+                    mController.reset(what.pid, what.uid, what.all);
                 }
 
                 // This is an internal API meant only to support MemoryLimiter-adjacent CTS tests.
@@ -2600,7 +2847,6 @@ class MemoryLimiter implements AutoCloseable {
                         epw.println("Error: write failed");
                         return -1;
                     }
-                    return 0;
                 }
 
                 case "read-cgroup-file" -> {
@@ -2651,11 +2897,24 @@ class MemoryLimiter implements AutoCloseable {
                         return -1;
                     }
                     pw.println(result);
-                    return 0;
                 }
 
                 case "status" -> {
-                    dump(pw);
+                    if (Objects.equals("version", shell.peekNextArg())) {
+                        // This is a special escape that external applications can use to identify
+                        // the release level of the MemoryLimiter.  The version number is
+                        // informal, but it should increment whenever a test client needs to be
+                        // aware of a behavioral change in the MemoryLimiter.
+                        if (mController.isEnabled()) {
+                            // The new "manual" command is supported.
+                            pw.println("1");
+                        } else {
+                            // The special version for disabled MemoryLimiters.
+                            pw.println("0");
+                        }
+                    } else {
+                        dump(pw);
+                    }
                 }
 
                 case "help" -> {
@@ -2678,19 +2937,27 @@ class MemoryLimiter implements AutoCloseable {
      * Display help for the 'am memory-limiter' shell command.
      */
     static void showHelp(PrintWriter pw) {
-        pw.println("  memory-limiter <SUBCOMMAND>");
-        pw.println("      status: report the status of the limiter.");
-        pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
-        pw.println("          none: resume normal operation for all UIDs.");
-        pw.println("          all: ignore all processes (disable limiting globally).");
-        pw.println("      manual [-u <UID> | [-p] <PID>] <SIZE|none>: set a manual memory limit"
-                + " for a process or a UID.");
-        pw.println("          -u <UID>: apply the limit to all processes in the UID.");
-        pw.println("          -p <PID>: apply the limit to the process with PID.");
-        pw.println("          SIZE: absolute memory limit (integer)."
-                + " May be suffixed with MB or GB.");
-        pw.println("          none: remove the manual limit override.");
-        pw.format("          For back-compat: a SIZE less than %d with no suffix is "
-                + "interpreted as MB.\n", LEGACY_MANUAL_LIMIT);
+        pw.println("memory-limiter <SUBCOMMAND>");
+        final IndentingPrintWriter ipw = new IndentingPrintWriter(pw).increaseIndent();
+
+        ipw.println(
+                """
+                status: report the status of the limiter.
+                ignore <UID|none>: do not configure limits for the UID.
+                    none: resume normal operation for all UIDs.
+                manual <target> <SIZE|none>: set a manual memory limit on the target
+                    SIZE: absolute memory limit integer, may be suffixed with MB or GB.
+                    none: remove the manual limit override.
+                reset <target>:  reset manual and dynamic limits on the target(s).
+                sync [<target>]: wait until all prior operations have completed.
+                    if <target> is specified, wait until the target(s) exist.
+                    outputs "okay" on success and "fail" on timeout.
+
+                Target specifications have the form \"-p <PID> | -u <UID> | -U <UID>\"
+                    -p <PID>: apply the limit to the process with PID.
+                    -u <UID>: apply the limit to the package with UID.
+                    -U <UID>: apply the limit to all processes in the UID.
+                """
+        );
     }
 }
