@@ -760,33 +760,6 @@ public class AuditModeContextTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testSqlite_clearLogStorage_emptiesDatabase() throws Exception {
-        AuditModeContext sqliteContext =
-                new AuditModeContext(
-                        mContext,
-                        UserHandle.getUserId(TEST_UID),
-                        newDirectExecutorService(),
-                        newDirectExecutorService(),
-                        mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
-
-        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
-
-        sqliteContext.clearLogStorage();
-
-        List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
-        assertThat(entries).isEmpty();
-
-        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
-        assertThat(dbFile.exists()).isTrue();
-
-        sqliteContext.stopAuditing();
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testSqlite_deleteAuditLogFilesFlatFiles_onlyDeletesFlatFiles() throws Exception {
 
         AuditModeContext sqliteContext =

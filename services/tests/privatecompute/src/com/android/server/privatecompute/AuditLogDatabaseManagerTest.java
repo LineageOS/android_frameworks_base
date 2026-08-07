@@ -124,6 +124,23 @@ public class AuditLogDatabaseManagerTest {
     }
 
     @Test
+    public void testDeleteNonLimitedDataAndVacuumAsync_deletesNonLimitedData() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean("is_limited_data", false);
+
+        mManager.writeAsync(
+                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, new byte[0], null);
+        mManager.deleteNonLimitedDataAndVacuumAsync(0);
+        mManager.getUserDatabaseHandler(0).execute(latch::countDown);
+
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
+
+        List<AuditLogEntry> entries = mManager.readLogs(0);
+        assertThat(entries).isEmpty();
+    }
+
+    @Test
     public void testRemoveUser_removesHandler() {
         AuditLogDatabaseManager.UserDatabaseHandler handler = mManager.getUserDatabaseHandler(0);
         mManager.removeUser(0);
@@ -167,5 +184,23 @@ public class AuditLogDatabaseManagerTest {
         mManager.removeUser(0);
 
         assertThrows(IllegalStateException.class, () -> handler.getOrCreateDatabase());
+    }
+
+    @Test
+    public void testDeleteNonLimitedDataAndVacuumAsync_noDatabaseFile_doesNothing()
+            throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        mManager.deleteNonLimitedDataAndVacuumAsync(0);
+        mManager.getUserDatabaseHandler(0).execute(latch::countDown);
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(mManager.readLogs(0)).isEmpty();
+    }
+
+    @Test
+    public void testDeleteNonLimitedDataAndVacuumAsync_whenHandlerClosed_dropsTaskSafely()
+            throws Exception {
+        mManager.getUserDatabaseHandler(0);
+        mManager.removeUser(0);
+        mManager.deleteNonLimitedDataAndVacuumAsync(0);
     }
 }

@@ -400,16 +400,4 @@ class AuditModeContext {
         entries.sort(Comparator.comparingLong(entry -> entry.mRealTimeNanos));
         return entries;
     }
-
-    /** Clears all entries from the database. */
-    public void clearLogStorage() {
-        if (mUseSqlite) {
-            // Can only use this if we actually have a database connection.
-            // Do not delete physical SQLite DB files while connection is open.
-            mDatabaseManager.clearAndVacuumAsync(mUserId);
-            mBundleSerializerExecutor.execute(() -> deleteAuditLogFilesFlatFiles(mFolder));
-            return;
-        }
-        mDiskWriterExecutor.execute(() -> deleteAuditLogFilesFlatFiles(mFolder));
-    }
 }
