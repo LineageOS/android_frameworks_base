@@ -125,6 +125,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -217,6 +218,11 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     // Timeout for entering USB request mode.
     // Request is cancelled if host does not configure device within 10 seconds.
     private static final int ACCESSORY_REQUEST_TIMEOUT = 10 * 1000;
+
+    // AOA session ID TTL to prevent tracking a session indefinitely if the user
+    // leaves the accessory plugged in for a long duration.
+    private static final long AOA_SESSION_ID_TTL_MS = 24 * 60 * 60 * 1000L;
+
 
     /**
      * Timeout for receiving USB accessory request
@@ -364,15 +370,17 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             if ("GETPROTOCOL".equals(accessory)) {
                 if (DEBUG) Slog.d(TAG, "got accessory get protocol");
                 mHandler.setAccessoryUEventTime(SystemClock.elapsedRealtime());
-                mHandler.mHandshakeTelemetryLogged = false;
+                handleAccessoryHandshakeTelemetry(AccessoryHandshakeState.GET_PROTOCOL);
                 resetAccessoryHandshakeTimeoutHandler();
             } else if ("SENDSTRING".equals(accessory)) {
                 if (DEBUG) Slog.d(TAG, "got accessory send string");
                 mHandler.sendEmptyMessage(MSG_INCREASE_SENDSTRING_COUNT);
+                handleAccessoryHandshakeTelemetry(AccessoryHandshakeState.SEND_STRING);
                 resetAccessoryHandshakeTimeoutHandler();
             } else if ("START".equals(accessory)) {
                 if (DEBUG) Slog.d(TAG, "got accessory start");
                 mHandler.removeMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT);
+                handleAccessoryHandshakeTelemetry(AccessoryHandshakeState.START);
                 mHandler.setStartAccessoryTrue();
                 startAccessoryMode();
             }
@@ -718,6 +726,55 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         }
     }
 
+    /**
+     * Tracks the state of the active USB AOA handshake.
+     * If accessory mode is already active, this method is a no-op to prevent
+     * duplicate handshake events (re-enumeration) from corrupting telemetry.
+     */
+    private void handleAccessoryHandshakeTelemetry(int state) {
+        long functions = getCurrentFunctions();
+        if ((functions & UsbManager.FUNCTION_ACCESSORY) != 0) {
+            return;
+        }
+
+        synchronized (mHandler.mTelemetryLock) {
+            switch (state) {
+                case AccessoryHandshakeState.GET_PROTOCOL -> {
+                    long currentTime = SystemClock.elapsedRealtime();
+                    if (mHandler.mPhysicalSessionId == 0L
+                            || (currentTime - mHandler.mSessionIdCreationTime)
+                                    > AOA_SESSION_ID_TTL_MS) {
+                        long randomId = ThreadLocalRandom.current().nextLong();
+                        mHandler.mPhysicalSessionId = randomId == 0L ? 1L : randomId;
+                        mHandler.mSessionIdCreationTime = currentTime;
+                    }
+                    mHandler.resetHandshakeTelemetryState();
+                    mHandler.mHandshakeStartTime = currentTime;
+                    mHandler.mHandshakeSessionId = mHandler.mPhysicalSessionId;
+                    mHandler.mHandshakeTimeoutResult =
+                            UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_SEND_STRING;
+                }
+                case AccessoryHandshakeState.SEND_STRING -> {
+                    mHandler.mHandshakeTimeoutResult =
+                            UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_START;
+                    if (mHandler.mHandshakeStartTime == 0L) {
+                        mHandler.mHandshakeStartTime = SystemClock.elapsedRealtime();
+                    }
+                }
+                case AccessoryHandshakeState.START -> {
+                    mHandler.mHandshakeTimeoutResult =
+                            UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_CONFIGURATION;
+                    if (mHandler.mHandshakeStartTime == 0L) {
+                        mHandler.mHandshakeStartTime = SystemClock.elapsedRealtime();
+                    }
+                }
+                default -> {
+                    Slog.w(TAG, "Unknown accessory handshake state: " + state);
+                }
+            }
+        }
+    }
+
     private void startAccessoryMode() {
         if (!mHasUsbAccessory) {
             Slog.d(TAG, "startAccessoryMode: FEATURE_USB_ACCESSORY not supported");
@@ -755,7 +812,6 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         int mask = 0;
         synchronized (mLock) {
             mAccessoryStrings = localStrings;
-            mHandler.mTelemetryAccessoryStrings = localStrings;
 
             // don't start accessory mode if our mandatory strings have not been set
             enableAccessory = (mAccessoryStrings != null
@@ -771,7 +827,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 }
             }
         }
-        mHandler.mHandshakeStringsMask = mask;
+        synchronized (mHandler.mTelemetryLock) {
+            mHandler.mTelemetryAccessoryStrings = localStrings;
+            mHandler.mHandshakeStringsMask = mask;
+        }
 
         long functions = UsbManager.FUNCTION_NONE;
         if (enableAccessory) {
@@ -786,20 +845,8 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     ACCESSORY_HANDSHAKE_TIMEOUT);
             setCurrentFunctions(functions, operationId);
         } else {
-            if (!mHandler.mHandshakeTelemetryLogged) {
-                long duration =
-                        SystemClock.elapsedRealtime() - mHandler.mAccessoryConnectionStartTime;
-                int initiatorType = mHandler.getInitiatorTypeFromStrings(localStrings);
-                FrameworkStatsLog.write(
-                        FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
-                        UsbStatsEnums.HANDSHAKE_RESULT_MISSING_MANDATORY_STRINGS,
-                        mask,
-                        duration,
-                        mEnableAoaUserspaceImplementation,
-                        initiatorType
-                );
-                mHandler.mHandshakeTelemetryLogged = true;
-            }
+            mHandler.writeHandshakeTelemetry(
+                    UsbStatsEnums.HANDSHAKE_RESULT_MISSING_MANDATORY_STRINGS);
         }
     }
 
@@ -896,9 +943,14 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
          * mSendStringCount count the number of receiving uevent send_string
          * mStartAccessory record whether start_accessory is received
          */
+        protected final Object mTelemetryLock = new Object();
         private long mAccessoryConnectionStartTime = 0L;
         private int mSendStringCount = 0;
         private boolean mStartAccessory = false;
+        @GuardedBy("mTelemetryLock")
+        protected int mHandshakeTimeoutResult = UsbStatsEnums.HANDSHAKE_RESULT_UNSPECIFIED;
+        @GuardedBy("mTelemetryLock")
+        protected long mHandshakeStartTime = 0L;
 
         private final Context mContext;
         private final UsbAlsaManager mUsbAlsaManager;
@@ -924,8 +976,17 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         protected int mUsbSpeed;
         protected int mCurrentGadgetHalVersion;
         protected boolean mPendingBootAccessoryHandshakeBroadcast;
-        protected boolean mHandshakeTelemetryLogged;
+        @GuardedBy("mTelemetryLock")
+        protected boolean mHandshakeTelemetryLogged = false;
+        @GuardedBy("mTelemetryLock")
+        protected long mPhysicalSessionId = 0L;
+        @GuardedBy("mTelemetryLock")
+        protected long mSessionIdCreationTime = 0L;
+        @GuardedBy("mTelemetryLock")
+        protected long mHandshakeSessionId = 0L;
+        @GuardedBy("mTelemetryLock")
         protected int mHandshakeStringsMask = 0;
+        @GuardedBy("mTelemetryLock")
         private String[] mTelemetryAccessoryStrings;
         protected boolean mUserUnlockedAfterBoot;
         /**
@@ -1135,22 +1196,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         private void attachAccessory() {
             mUsbDeviceManager.getCurrentSettings().accessoryAttached(mCurrentAccessory);
             removeMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT);
-            broadcastUsbAccessoryHandshake();
 
-            if (!mHandshakeTelemetryLogged) {
-                long duration = SystemClock.elapsedRealtime() - mAccessoryConnectionStartTime;
-                String[] strings = mUsbDeviceManager.getAccessoryStrings();
-                int initiatorType = getInitiatorTypeFromStrings(strings);
-                FrameworkStatsLog.write(
-                        FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
-                        UsbStatsEnums.HANDSHAKE_RESULT_SUCCESS,
-                        mHandshakeStringsMask,
-                        duration,
-                        mUsbDeviceManager.mEnableAoaUserspaceImplementation,
-                        initiatorType
-                );
-                mHandshakeTelemetryLogged = true;
-            }
+            writeHandshakeTelemetry(UsbStatsEnums.HANDSHAKE_RESULT_SUCCESS);
+            resetHandshakeTelemetryState();
+            broadcastUsbAccessoryHandshake();
         }
 
         private void updateCurrentAccessory() {
@@ -1250,19 +1299,43 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
         public void handleHandshakeError(int errorCode) {
             Slog.e(TAG, "Handshake error: " + errorCode);
+            writeHandshakeTelemetry(errorCode);
+        }
 
-            if (!mHandshakeTelemetryLogged) {
-                long duration = SystemClock.elapsedRealtime() - mAccessoryConnectionStartTime;
-                int initiatorType = getInitiatorTypeFromStrings(mTelemetryAccessoryStrings);
+        protected void writeHandshakeTelemetry(int result) {
+            long duration = 0;
+            int mask = 0;
+            int initiatorType = 0;
+            long sessionId = 0;
+            boolean logNeeded = false;
+            String[] strings = mUsbDeviceManager.getAccessoryStrings();
+
+            synchronized (mTelemetryLock) {
+                // To prevent duplicate start
+                boolean hasStarted =
+                        mHandshakeTimeoutResult != UsbStatsEnums.HANDSHAKE_RESULT_UNSPECIFIED;
+                if (hasStarted && result != UsbStatsEnums.HANDSHAKE_RESULT_UNSPECIFIED
+                        && !mHandshakeTelemetryLogged) {
+                    mHandshakeTelemetryLogged = true;
+                    duration = SystemClock.elapsedRealtime() - mHandshakeStartTime;
+                    mask = mHandshakeStringsMask;
+                    initiatorType = getInitiatorTypeFromStrings(
+                            strings != null ? strings : mTelemetryAccessoryStrings);
+                    sessionId = mHandshakeSessionId;
+                    logNeeded = true;
+                }
+            }
+
+            if (logNeeded) {
                 FrameworkStatsLog.write(
                         FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
-                        errorCode,
-                        mHandshakeStringsMask,
+                        result,
+                        mask,
                         duration,
                         mUsbDeviceManager.mEnableAoaUserspaceImplementation,
-                        initiatorType
+                        initiatorType,
+                        sessionId
                 );
-                mHandshakeTelemetryLogged = true;
             }
         }
 
@@ -1541,9 +1614,18 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                                + " mConfigured:" + mConfigured);
                     }
                     if (!mConnected) {
-                        if (!hasMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT)) {
-                            mHandshakeTelemetryLogged = false;
-                            mTelemetryAccessoryStrings = null;
+                        int timeoutResult;
+                        synchronized (mTelemetryLock) {
+                            timeoutResult = mHandshakeTimeoutResult;
+                        }
+                        boolean isTransitionDisconnect =
+                                (timeoutResult == UsbStatsEnums
+                                .HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_CONFIGURATION)
+                                && hasMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT);
+
+                        if (!isTransitionDisconnect) {
+                            writeHandshakeTelemetry(timeoutResult);
+                            resetHandshakeTelemetryState();
                         }
                     }
                     updateUsbNotification(false);
@@ -1578,6 +1660,11 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     UsbPortStatus status = (UsbPortStatus) args.arg2;
 
                     if (status != null) {
+                        if (!status.isConnected()) {
+                            synchronized (mTelemetryLock) {
+                                mPhysicalSessionId = 0L;
+                            }
+                        }
                         mHostConnected = status.getCurrentDataRole() == DATA_ROLE_HOST;
                         mSourcePower = status.getCurrentPowerRole() == POWER_ROLE_SOURCE;
                         mSinkPower = status.getCurrentPowerRole() == POWER_ROLE_SINK;
@@ -1787,15 +1874,14 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 }
                 case MSG_ACCESSORY_HANDSHAKE_TIMEOUT: {
                     Slog.i(TAG, "Accessory handshake timeout");
-                    int result;
-                    if (!mStartAccessory && mSendStringCount == 0) {
-                        result = UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_SEND_STRING;
-                    } else if (!mStartAccessory && mSendStringCount > 0) {
-                        result = UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_START;
-                    } else {
-                        result = UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_CONFIGURATION;
+                    if (!mConnected) {
+                        int timeoutResult;
+                        synchronized (mTelemetryLock) {
+                            timeoutResult = mHandshakeTimeoutResult;
+                        }
+                        writeHandshakeTelemetry(timeoutResult);
+                        resetHandshakeTelemetryState();
                     }
-
                     if (mBootCompleted) {
                         broadcastUsbAccessoryHandshake();
                     } else {
@@ -1803,23 +1889,6 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                                 + "not boot completed yet.");
                         mPendingBootAccessoryHandshakeBroadcast = true;
                     }
-
-                    // Add Telemetry
-                    if (!mHandshakeTelemetryLogged) {
-                        long duration = SystemClock.elapsedRealtime()
-                                - mAccessoryConnectionStartTime;
-                        int initiatorType = getInitiatorTypeFromStrings(mTelemetryAccessoryStrings);
-                        FrameworkStatsLog.write(
-                                FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
-                                result,
-                                mHandshakeStringsMask,
-                                duration,
-                                mUsbDeviceManager.mEnableAoaUserspaceImplementation,
-                                initiatorType
-                        );
-                    }
-                    mHandshakeTelemetryLogged = false;
-                    mTelemetryAccessoryStrings = null;
                     break;
                 }
                 case MSG_INCREASE_SENDSTRING_COUNT: {
@@ -2212,6 +2281,9 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
         public void setAccessoryUEventTime(long accessoryConnectionStartTime) {
             mAccessoryConnectionStartTime = accessoryConnectionStartTime;
+            synchronized (mTelemetryLock) {
+                mHandshakeStartTime = accessoryConnectionStartTime;
+            }
         }
 
         public void setStartAccessoryTrue() {
@@ -2222,6 +2294,17 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             mAccessoryConnectionStartTime = 0L;
             mSendStringCount = 0;
             mStartAccessory = false;
+        }
+
+        public void resetHandshakeTelemetryState() {
+            synchronized (mTelemetryLock) {
+                mHandshakeStringsMask = 0;
+                mTelemetryAccessoryStrings = null;
+                mHandshakeTimeoutResult = UsbStatsEnums.HANDSHAKE_RESULT_UNSPECIFIED;
+                mHandshakeStartTime = 0L;
+                mHandshakeSessionId = 0L;
+                mHandshakeTelemetryLogged = false;
+            }
         }
 
         public abstract void setCurrentUsbFunctionsCb(long functions,
@@ -2905,6 +2988,17 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             if (mCurrentFunctions != functions
                     || !mCurrentFunctionsApplied
                     || forceRestart) {
+                // Log failure if transitioning away from accessory mode without having logged
+                if ((mCurrentFunctions & UsbManager.FUNCTION_ACCESSORY) != 0
+                        && (functions & UsbManager.FUNCTION_ACCESSORY) == 0) {
+                    int timeoutResult;
+                    synchronized (mTelemetryLock) {
+                        timeoutResult = mHandshakeTimeoutResult;
+                    }
+                    writeHandshakeTelemetry(timeoutResult);
+                    resetHandshakeTelemetryState();
+                }
+
                 Slog.i(TAG, "Setting USB config to " + UsbManager.usbFunctionsToString(functions));
                 mCurrentFunctions = functions;
                 mCurrentFunctionsApplied = false;
@@ -3368,15 +3462,17 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         if (state == AccessoryHandshakeState.GET_PROTOCOL) {
             if (DEBUG) Slog.d(TAG, "got accessory get protocol");
             mHandler.setAccessoryUEventTime(SystemClock.elapsedRealtime());
-            mHandler.mHandshakeTelemetryLogged = false;
+            handleAccessoryHandshakeTelemetry(state);
             resetAccessoryHandshakeTimeoutHandler();
         } else if (state == AccessoryHandshakeState.SEND_STRING) {
             if (DEBUG) Slog.d(TAG, "got accessory send string");
             mHandler.sendEmptyMessage(MSG_INCREASE_SENDSTRING_COUNT);
+            handleAccessoryHandshakeTelemetry(state);
             resetAccessoryHandshakeTimeoutHandler();
         } else if (state == AccessoryHandshakeState.START) {
             if (DEBUG) Slog.d(TAG, "got accessory start");
             mHandler.removeMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT);
+            handleAccessoryHandshakeTelemetry(state);
             mHandler.setStartAccessoryTrue();
             startAccessoryMode();
         }
