@@ -1625,7 +1625,7 @@ flag {
     name: "remembered_bounds_trampoline_cross_packages_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes a bug where remembered bounds are not applied across packages for trampoline activity launches."
-    bug: "370653710"
+    bug: "517967684"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
