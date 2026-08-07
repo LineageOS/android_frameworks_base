@@ -1501,7 +1501,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             newDisplay.setDevicePositionLocked(displayLayout.getPosition());
             newDisplay.setLeadDisplayLocked(displayLayout.getLeadDisplayId());
             newDisplay.updateLayoutLimitedRefreshRateLocked(
-                    config.getRefreshRange(displayLayout.getRefreshRateZoneId())
+                    config.getRefreshRateData().profilesData().map()
+                            .get(displayLayout.getRefreshRateZoneId())
             );
             newDisplay.updateThermalRefreshRateThrottling(
                     config.getThermalRefreshRateThrottlingData(

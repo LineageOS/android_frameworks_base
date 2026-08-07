@@ -179,6 +179,9 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mInvalidBrightnessStrategy.getName()).thenReturn("InvalidBrightnessStrategy");
         when(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
                 .thenReturn(PowerManager.BRIGHTNESS_INVALID_FLOAT);
+        when(mDisplayDeviceConfig.getSensorsConfigData())
+                .thenReturn(
+                        com.android.server.display.config.SensorsConfigData.loadDefaultValues());
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
                 mInjector, DISPLAY_ID, mDisplayDeviceConfig);
 
