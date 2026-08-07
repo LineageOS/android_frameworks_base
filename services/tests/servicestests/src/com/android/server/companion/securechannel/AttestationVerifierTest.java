@@ -79,27 +79,25 @@ public class AttestationVerifierTest {
     }
 
     @Test
-    public void testVerifyAttestation_avfSuccess() throws Exception {
+    public void testVerifyAvf_success() throws Exception {
         setupAvfMock(0);
 
-        Attestation attestation = Attestation.forAvf(CERT_CHAIN);
-        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+        boolean result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
 
         assertThat(result).isTrue();
     }
 
     @Test
-    public void testVerifyAttestation_avfFailure() throws Exception {
+    public void testVerifyAvf_failure() throws Exception {
         setupAvfMock(AttestationVerificationManager.FLAG_FAILURE_UNKNOWN);
 
-        Attestation attestation = Attestation.forAvf(CERT_CHAIN);
-        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+        boolean result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
 
         assertThat(result).isFalse();
     }
 
     @Test
-    public void testVerifyAttestation_avfWithFlags() throws Exception {
+    public void testVerifyAvf_withFlags() throws Exception {
         mVerifier = new AttestationVerifier(mContext, FLAG_EXTEND_PATCH_DIFF);
 
         ArgumentCaptor<Bundle> requirementsCaptor = ArgumentCaptor.forClass(Bundle.class);
@@ -119,51 +117,39 @@ public class AttestationVerifierTest {
                         any(),
                         any());
 
-        Attestation attestation = Attestation.forAvf(CERT_CHAIN);
-        mVerifier.verifyAttestation(attestation, CHALLENGE);
+        mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
 
         Bundle requirements = requirementsCaptor.getValue();
         assertThat(requirements.getInt("param_max_patch_level_diff_months")).isEqualTo(24);
     }
 
     @Test
-    public void testVerifyAttestation_trustTokenSuccess() throws Exception {
+    public void testVerifyTrustToken_returnsResultObject() throws Exception {
+        TrustTokenVerificationResult expectedResult =
+                new TrustTokenVerificationResult.Builder()
+                        .setResultCode(TrustTokenVerificationResult.SUCCESS)
+                        .setAttestationLevel(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG)
+                        .build();
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
-                .thenReturn(
-                        new TrustTokenVerificationResult.Builder()
-                                .setResultCode(TrustTokenVerificationResult.SUCCESS)
-                                .build());
+                .thenReturn(expectedResult);
 
-        Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
-        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+        TrustTokenVerificationResult result =
+                mVerifier.verifyTrustToken(TOKEN, RESPONSE, CHALLENGE);
 
-        assertThat(result).isTrue();
+        assertThat(result.getResultCode()).isEqualTo(TrustTokenVerificationResult.SUCCESS);
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG);
     }
 
     @Test
-    public void testVerifyAttestation_trustTokenFailure() throws Exception {
-        when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
-                .thenReturn(
-                        new TrustTokenVerificationResult.Builder()
-                                .setResultCode(TrustTokenVerificationResult.FAILURE_UNKNOWN)
-                                .build());
-
-        Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
-        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
-
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    public void testVerifyAttestation_trustTokenException() throws Exception {
+    public void testVerifyTrustToken_exception() throws Exception {
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
                 .thenThrow(new RuntimeException("Test exception"));
 
-        Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
         assertThrows(
                 SecureChannelException.class,
                 () -> {
-                    mVerifier.verifyAttestation(attestation, CHALLENGE);
+                    mVerifier.verifyTrustToken(TOKEN, RESPONSE, CHALLENGE);
                 });
     }
 

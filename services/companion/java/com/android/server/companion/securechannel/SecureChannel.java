@@ -22,6 +22,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Build;
+import android.security.trusttoken.TrustTokenVerificationResult;
 import android.util.Slog;
 
 import com.google.security.cryptauth.lib.securegcm.ukey2.AlertException;
@@ -91,6 +92,7 @@ public class SecureChannel {
 
     private boolean mVerificationResult = false;
     private boolean mPskVerified;
+    private int mAttestationLevel = TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET;
 
     private final Object mHandshakeLock = new Object();
 
@@ -194,6 +196,15 @@ public class SecureChannel {
     @ProtocolVersion
     int getPeerVersion() {
         return mPeerVersion;
+    }
+
+    /**
+     * Return the attestation level of the remote device.
+     *
+     * @return the attestation level.
+     */
+    public int getAttestationLevel() {
+        return mAttestationLevel;
     }
 
     /**
@@ -661,7 +672,25 @@ public class SecureChannel {
                 constructToken(
                         mRole == Role.INITIATOR ? Role.RESPONDER : Role.INITIATOR,
                         mConnectionContext.getSessionUnique());
-        boolean verified = mVerifier.verifyAttestation(remoteAttestation, remoteChallenge);
+        boolean verified = switch (remoteAttestation.getType()) {
+            case Attestation.TYPE_TRUST_TOKEN -> {
+                TrustTokenVerificationResult result =
+                        mVerifier.verifyTrustToken(
+                                remoteAttestation.getTrustToken(),
+                                remoteAttestation.getChallengeResponse(),
+                                remoteChallenge);
+                if (result.getResultCode() == TrustTokenVerificationResult.SUCCESS) {
+                    mAttestationLevel = result.getAttestationLevel();
+                    yield true;
+                }
+                yield false;
+            }
+            case Attestation.TYPE_AVF ->
+                    mVerifier.verifyAvf(
+                            remoteAttestation.getAvfCertificateChain(), remoteChallenge);
+            default -> throw new SecureChannelException(
+                    "Unknown attestation type: " + remoteAttestation.getType());
+        };
         mVerificationResult = verified;
 
         // Exchange attestation verification result and finish
@@ -739,6 +768,19 @@ public class SecureChannel {
             }
         }
         return 0;
+    }
+
+    @Override
+    public String toString() {
+        return "SecureChannel{"
+                + "mVersion=" + mVersion
+                + ", mPeerVersion=" + mPeerVersion
+                + ", mRole=" + mRole
+                + ", mFlags=" + mFlags
+                + ", mVerificationResult=" + mVerificationResult
+                + ", mPskVerified=" + mPskVerified
+                + ", mAttestationLevel=" + mAttestationLevel
+                + '}';
     }
 
     private enum MessageType {
