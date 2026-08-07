@@ -91,8 +91,8 @@ class ControlViewHolder(
     private val canUseIconPredicate = CanUseIconPredicate(currentUserId)
     private val toggleBackgroundIntensity: Float =
         layout.context.resources.getFraction(R.fraction.controls_toggle_bg_intensity, 1, 1)
-    private var stateAnimator: ValueAnimator? = null
-    private var statusAnimator: Animator? = null
+    @VisibleForTesting internal var stateAnimator: ValueAnimator? = null
+    @VisibleForTesting internal var statusAnimator: Animator? = null
     private val baseLayer: GradientDrawable
     val icon: ImageView = layout.requireViewById(R.id.icon)
     val status: TextView = layout.requireViewById(R.id.status)
@@ -245,6 +245,10 @@ class ControlViewHolder(
         lastChallengeDialog = null
         visibleDialog?.dismiss()
         visibleDialog = null
+        statusAnimator?.cancel()
+        statusAnimator = null
+        stateAnimator?.cancel()
+        stateAnimator = null
     }
 
     fun setErrorStatus() {
