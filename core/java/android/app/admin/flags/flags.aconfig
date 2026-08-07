@@ -1193,3 +1193,10 @@ flag {
   description: "Gates system audit logging for user login attempt events."
   bug: "489599556"
 }
+flag {
+  name: "package_failure_security_logging_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Gates system audit logging for package installation and uninstallation failure events."
+  bug: "489599556"
+}
