@@ -23,6 +23,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityOptions
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.AppOpsManager
+import android.app.IActivityTaskManager
 import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.app.TaskInfo
@@ -301,6 +302,7 @@ class DesktopTasksController(
     private val pinnedLayerController: Optional<PinnedLayerController>,
     private val desktopTaskExemptionChangeHandler: Optional<DesktopTaskExemptionChangeHandler> =
         Optional.empty(),
+    private val activityTaskManager: IActivityTaskManager,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -3528,7 +3530,12 @@ class DesktopTasksController(
             )
             return null
         }
-        val packageName = componentName?.packageName ?: return null
+        val packageName =
+            componentName?.resolvePackageNameForRememberedBounds(
+                context,
+                activityTaskManager,
+                taskInfo?.userId ?: shellController.currentUserId,
+            ) ?: return null
         // Check if an instance of the package already exits and is visible to the user. If the
         // instance is not visible it is safe to inherit its remembered bounds as no risk of
         // overlap.

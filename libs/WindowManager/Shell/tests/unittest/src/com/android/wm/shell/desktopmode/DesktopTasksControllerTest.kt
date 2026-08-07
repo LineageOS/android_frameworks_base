@@ -24,6 +24,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityOptions
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.AppOpsManager
+import android.app.IActivityTaskManager
 import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
@@ -278,6 +279,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock lateinit var transitions: Transitions
     @Mock lateinit var transitionsLeashManager: TransitionLeashManager
     @Mock lateinit var keyguardManager: KeyguardManager
+    @Mock lateinit var mockActivityTaskManager: IActivityTaskManager
     @Mock lateinit var mReturnToDragStartAnimator: ReturnToDragStartAnimator
     @Mock lateinit var desktopMixedTransitionHandler: DesktopMixedTransitionHandler
     @Mock lateinit var exitDesktopTransitionHandler: ExitDesktopTaskTransitionHandler
@@ -415,6 +417,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .getTestablePermissions()
             .setPermission(MANAGE_ACTIVITY_TASKS, PackageManager.PERMISSION_GRANTED)
         shellInit = spy(ShellInit(testExecutor))
+        whenever(mockActivityTaskManager.getDestinationPackage(anyString())).thenAnswer {
+            it.arguments[0] as String
+        }
         whenever(shellController.currentUserId).thenReturn(DEFAULT_USER_ID)
         whenever(shellController.currentUserProfiles)
             .thenReturn(
@@ -674,6 +679,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopScrimController,
             mockIndicatorController,
             Optional.of(pinnedLayerController),
+            activityTaskManager = mockActivityTaskManager,
         )
 
     @After

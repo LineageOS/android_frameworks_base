@@ -242,6 +242,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                     .build();
             if (mDesktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                     exemptionsInfo)) {
+                preserveOptionLaunchBounds(options, display, task, targetActivity);
                 appendLog("activity exempt from desktop, launching in fullscreen");
                 outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                 return RESULT_DONE;
@@ -423,6 +424,32 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return DesktopModeHelper.canInternalDisplayHostDesktops(mContext);
         }
         return display.isEligibleForDesktopMode();
+    }
+
+    /**
+     * Preserves the requested launch bounds from {@link ActivityOptions} into the task's {@link
+     * Task#mLastNonFullscreenBounds} when an activity is forced to launch in fullscreen due to
+     * desktop mode exemption (e.g., trampoline activities).
+     *
+     * <p>This ensures that when a subsequent activity in the same task transitions out of
+     * fullscreen and into freeform (or when the task's windowing mode changes to freeform), the
+     * originally requested launch bounds are restored rather than falling back to default centered
+     * bounds.
+     */
+    private void preserveOptionLaunchBounds(
+            @Nullable ActivityOptions options,
+            @NonNull DisplayContent display,
+            @NonNull Task task,
+            @Nullable ActivityRecord targetActivity) {
+        if (!Flags.rememberedBoundsTrampolineCrossPackagesBugfix()) {
+            return;
+        }
+        final Rect validOptionBounds =
+                DesktopModeBoundsCalculator.validateOptionBounds(
+                        options, display, task, targetActivity);
+        if (validOptionBounds != null && !validOptionBounds.isEmpty()) {
+            task.mLastNonFullscreenBounds = new Rect(validOptionBounds);
+        }
     }
 
     private boolean isRequestingFreeformWindowMode(
