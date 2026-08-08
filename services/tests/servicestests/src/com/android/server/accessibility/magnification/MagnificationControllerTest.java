@@ -20,6 +20,7 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 import static android.util.MathUtils.sqrt;
+import static android.view.accessibility.Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE;
 
 import static com.android.internal.accessibility.common.MagnificationConstants.SCALE_MAX_VALUE;
 import static com.android.internal.accessibility.common.MagnificationConstants.SCALE_MIN_VALUE;
@@ -2029,7 +2030,7 @@ public class MagnificationControllerTest {
                 .disableWindowMagnification(eq(TEST_DISPLAY), eq(false));
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void setMagnificationPanelButtonEnabledFalse_fullScreenMode_removeMagnificationButton()
             throws RemoteException {
@@ -2044,7 +2045,7 @@ public class MagnificationControllerTest {
         verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void setMagnificationPanelButtonEnabledTrue_fullScreenMode_showMagnificationButton()
             throws RemoteException {
@@ -2132,7 +2133,7 @@ public class MagnificationControllerTest {
                 eq(MODE_FULLSCREEN));
     }
 
-    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @DisableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void onTouchInteractionStart_flagOff_fullScreenMode_notShowMagnificationButton() {
         mMagnificationController.setMagnificationCapabilities(
@@ -2147,7 +2148,7 @@ public class MagnificationControllerTest {
         verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void onTouchInteractionStart_flagOn_fullScreenModeAndButtonDisabled_doNotShowButton() {
         mMagnificationController.setMagnificationCapabilities(
@@ -2163,7 +2164,7 @@ public class MagnificationControllerTest {
         verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void onTouchInteractionStart_flagOn_fullScreenModeAndButtonEnabled_showsButton() {
         mMagnificationController.setMagnificationCapabilities(

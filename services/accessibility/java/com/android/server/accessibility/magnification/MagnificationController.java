@@ -23,6 +23,7 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_NONE;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 import static android.util.MathUtils.sqrt;
+import static android.view.accessibility.Flags.enableMagnificationNewSettingsPage;
 
 import static com.android.server.accessibility.AccessibilityManagerService.MAGNIFICATION_GESTURE_HANDLER_ID;
 
@@ -573,7 +574,7 @@ public class MagnificationController implements MagnificationConnectionManager.C
         // We keep ACCESSIBILITY_MAGNIFICATION_MODE_ALL to ensure existing test cases
         // relying on this mode pass. When MODE_ALL is eventually cleaned up/deprecated,
         // these test cases should be cleaned up together.
-        final boolean isMagnificationButtonAllowed = Flags.enableMagnificationNewSettingsPage()
+        final boolean isMagnificationButtonAllowed = enableMagnificationNewSettingsPage()
                 ? (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL
                    || (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN
                        && mMagnificationPanelButtonEnabled))
@@ -612,7 +613,7 @@ public class MagnificationController implements MagnificationConnectionManager.C
      * @param enabled {@code true} to enable the panel button, {@code false} to disable it
      */
     public void setMagnificationPanelButtonEnabled(boolean enabled) {
-        if (!Flags.enableMagnificationNewSettingsPage()) {
+        if (!enableMagnificationNewSettingsPage()) {
             return;
         }
 

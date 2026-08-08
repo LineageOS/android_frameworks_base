@@ -33,6 +33,7 @@ import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL;
 import static android.view.accessibility.Flags.FLAG_ALLOW_A11Y_BUTTON_ON_LARGE_SCREEN;
 import static android.view.accessibility.Flags.FLAG_ENABLE_TRUSTED_ACCESSIBILITY_SERVICE_API;
+import static android.view.accessibility.Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE;
 
 import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME;
@@ -920,7 +921,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     public void testInitMagnificationPanelButtonSettings_capFullscreen_defaultsToFalse() {
         runInitPanelButtonSettingsTest(
                 ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN,
@@ -930,7 +931,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     public void testInitMagnificationPanelButtonSettings_capWindow_defaultsToTrue() {
         runInitPanelButtonSettingsTest(
                 ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -940,7 +941,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     public void testInitMagPanelButtonSettings_capAllModeFullscreen_defaultsTrueAndInherits() {
         runInitPanelButtonSettingsTest(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL,
@@ -950,7 +951,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     public void testInitMagPanelButtonSettings_capAllModeWindow_defaultsTrueAndInherits() {
         runInitPanelButtonSettingsTest(
                 ACCESSIBILITY_MAGNIFICATION_MODE_ALL,

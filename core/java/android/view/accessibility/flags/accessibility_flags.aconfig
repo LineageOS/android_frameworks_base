@@ -239,6 +239,13 @@ flag {
 }
 
 flag {
+    name: "enable_magnification_new_settings_page"
+    namespace: "accessibility"
+    description: "Whether to enable the new magnification settings page."
+    bug: "473708168"
+}
+
+flag {
     name: "enable_trusted_accessibility_service_api"
     namespace: "accessibility"
     description: "API that allows an app to enable its own accessibility service if that service is trusted."
