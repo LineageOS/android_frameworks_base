@@ -37,14 +37,14 @@ import com.android.hoststubgen.visitors.JdkPatchVisitor
 import com.android.hoststubgen.visitors.MethodLoggingWrapperClassVisitor
 import com.android.hoststubgen.visitors.PackageRedirectRemapper
 import com.android.hoststubgen.visitors.jdkPatchClassRemap
+import java.io.PrintWriter
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.Remapper
 import org.objectweb.asm.util.CheckClassAdapter
 import org.objectweb.asm.util.TraceClassVisitor
-import java.io.PrintWriter
-import org.objectweb.asm.commons.Remapper
 
 /**
  * This class implements bytecode transformation of HostStubGen.
@@ -212,13 +212,27 @@ open class HostStubGenClassProcessor(
             // The first filter is for the default policy from the command line options.
             filter = ConstantFilter(options.defaultPolicy.get)
 
+            // Parse the "text based" policy file
+            val builder = if (options.policyOverrideFiles.isNotEmpty()) {
+                val builder = TextFileFilterPolicyBuilder(allClasses)
+                options.policyOverrideFiles.forEach(builder::parse)
+                builder
+            } else {
+                null
+            }
+
+            // Next, build a MultiClassTextPolicyFilter from text policy files.
+            // We put this filter this early because almost all other filters are more
+            // specific than this one.
+            builder?.let { filter = it.createMultiClassTextPolicyFilter(filter) }
+
             // Next, we need a filter that resolves "class-wide" policies.
             // This is used when a member (methods, fields, nested classes) don't get any policies
             // from upper filters. e.g. when a method has no annotations, then this filter will apply
             // the class-wide policy, if any. (if not, we'll fall back to the above filter.)
             filter = ClassWidePolicyPropagatingFilter(allClasses, filter)
 
-            // Next, we build a filter that preserves all native methods by default
+            // Next, we build a filter that preserves all native methods by default.
             filter = KeepNativeFilter(allClasses, filter)
 
             // Inject default hooks from options.
@@ -258,16 +272,15 @@ open class HostStubGenClassProcessor(
                 options.substituteSuffix.get,
                 filter
             )
+            builder?.let {
+                // Add annotation allow filter from the text policy.
+                annotFilter.annotationAllowedMembers = it.createAnnotationAllowedFilter()
+            }
             filter = annotFilter
 
             // Next, "text based" filter, which allows to override policies without touching
             // the target code.
-            if (options.policyOverrideFiles.isNotEmpty()) {
-                val builder = TextFileFilterPolicyBuilder(allClasses, filter)
-                options.policyOverrideFiles.forEach(builder::parse)
-                filter = builder.createOutputFilter()
-                annotFilter.annotationAllowedMembers = builder.annotationAllowedMembersFilter
-            }
+            builder?.let { filter = it.createOutputFilter(filter) }
 
             // Apply the implicit filter.
             filter = ImplicitOutputFilter(errors, allClasses, filter)

@@ -19,10 +19,6 @@ import com.android.hoststubgen.addNonNullElement
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.getDirectOuterClass
 import com.android.hoststubgen.asm.toHumanReadableClassName
-import com.android.hoststubgen.asm.toHumanReadableMethodName
-import com.android.hoststubgen.asm.toJvmClassName
-import com.android.hoststubgen.log
-import com.android.hoststubgen.utils.Trie
 
 // TODO: Validate all input names.
 
@@ -106,46 +102,21 @@ import com.android.hoststubgen.utils.Trie
  *     class C experimental # Mark the entire class as "experimental"
  *       method baz experimental # buz() will be "experimental, not "ignore".
  */
+
+/**
+ * Filter that keeps policies parsed from policy files in memory.
+ */
 class InMemoryOutputFilter(
     private val classes: ClassNodes,
     fallback: OutputFilter,
+    private val policies: Map<String, FilterPolicyWithReason> = emptyMap(),
+    private val renames: Map<String, String> = emptyMap(),
+    private val redirectionClasses: Map<String, String> = emptyMap(),
+    private val classLoadHooks: Map<String, String> = emptyMap(),
+    private val methodCallReplaceSpecs: List<MethodCallReplaceSpec> = emptyList(),
+    private val typeRenameSpecs: List<TypeRenameSpec> = emptyList(),
+    private val methodEnterExitLogs: Set<String> = emptySet(),
 ) : DelegatingFilter(fallback) {
-    private val mPolicies = mutableMapOf<String, FilterPolicyWithReason>()
-    private val mRenames = mutableMapOf<String, String>()
-    private val mRedirectionClasses = mutableMapOf<String, String>()
-    private val mClassLoadHooks = mutableMapOf<String, String>()
-    private val mMethodCallReplaceSpecs = mutableListOf<MethodCallReplaceSpec>()
-    private val mTypeRenameSpecs = mutableListOf<TypeRenameSpec>()
-    private val mPackagePolicies = PackagePolicyTrie()
-    private val mMethodEnterExitLogClasses = mutableSetOf<String>()
-    private val mMethodEnterExitLogMethods = mutableSetOf<String>()
-    private val mPackageLogPolicies = PackageLogTrie()
-
-    // We want to pick the most specific filter for a package name.
-    // Since any package with a matching prefix is a valid match, we can use a prefix tree
-    // to help us find the nearest matching filter.
-    private class PackagePolicyTrie : Trie<String, String, FilterPolicyWithReason>() {
-        // Split package name into individual component
-        override fun splitToComponents(key: String): Iterator<String> {
-            return key.split('.').iterator()
-        }
-    }
-
-    private class PackageLogTrie : Trie<String, String, Boolean>() {
-        override fun splitToComponents(key: String): Iterator<String> {
-            return key.split('.').iterator()
-        }
-    }
-
-    private fun getPackageKey(packageName: String): String {
-        return packageName.toHumanReadableClassName()
-    }
-
-    private fun getPackageKeyFromClass(className: String): String {
-        val clazz = className.toHumanReadableClassName()
-        val idx = clazz.lastIndexOf('.')
-        return if (idx >= 0) clazz.substring(0, idx) else ""
-    }
 
     private fun getClassKey(className: String): String {
         return className.toHumanReadableClassName()
@@ -159,105 +130,16 @@ class InMemoryOutputFilter(
         return getClassKey(className) + "." + methodName + ";" + signature
     }
 
-    private fun checkClass(className: String) {
-        if (classes.findClass(className) == null) {
-            log.d("Unknown class $className")
-        }
-    }
-
-    private fun checkField(className: String, fieldName: String) {
-        if (classes.findField(className, fieldName) == null) {
-            log.w("Unknown field $className.$fieldName")
-        }
-    }
-
-    private fun checkMethod(
-        className: String,
-        methodName: String,
-        descriptor: String
-    ) {
-        if (descriptor == "*") {
-            return
-        }
-        if (classes.findMethod(className, methodName, descriptor) == null) {
-            log.w("Unknown method $className.$methodName$descriptor")
-        }
-    }
-
     override fun getPolicyForClass(className: String): FilterPolicyWithReason {
-        val inMemoryClassPolicy = mPolicies[getClassKey(className)]
-        // If the in-memory policy is set and is _not_ experimental, use it.
-        if (inMemoryClassPolicy != null && !inMemoryClassPolicy.policy.isExperimental) {
-            return inMemoryClassPolicy
-        }
-        // Now, the in-memory class policy is either null or experimental.
+        val policy = policies[getClassKey(className)]
 
-        // If the class is "fully"-supported, use it.
-        val fallback = super.getPolicyForClass(className)
-        if (fallback.policy.isClassFullySupported) {
-            return fallback
-        }
-
-        // Otherwise, if the in-memory class policy is set -- it must be "experimental"
-        // at this point -- use it.
-        if (inMemoryClassPolicy != null) {
-            return inMemoryClassPolicy
-        }
-
-        // Otherwise, if a fallback is not from the default one, use it.
-        if (!fallback.isDefault) {
-            return fallback
-        }
-
-        // Lastly, see if we have a package policy, and if so, use it.
-        val parentPolicy = mPackagePolicies[getPackageKeyFromClass(className)]
-        if (parentPolicy != null) {
-            return parentPolicy
-        }
-
-        // Return whatever returned by fallback. (which should be at this point "Unspecified".)
-        return fallback
-    }
-
-    fun setPolicyForClass(className: String, policy: FilterPolicyWithReason) {
-        checkClass(className)
-        mPolicies[getClassKey(className)] = policy
-    }
-
-    fun setPolicyForPackage(packageName: String, policy: FilterPolicyWithReason) {
-        mPackagePolicies[getPackageKey(packageName)] = policy
-    }
-
-    private fun getMemberPolicy(
-        inMemoryPolicy: FilterPolicyWithReason?,
-        fallbackFetcher: () -> FilterPolicyWithReason,
-        ): FilterPolicyWithReason {
-
-        // Similar to getPolicyForClass().
-        // In-memory-policy should take precedence, but if it's "experimental", it can
-        // override an "unsupported" fallback policy.
-        if (inMemoryPolicy != null && !inMemoryPolicy.policy.isExperimental) {
-            return inMemoryPolicy
-        }
-        val fallback = fallbackFetcher()
-        if (fallback.policy.isSupported) {
-            return fallback
-        }
-        if (inMemoryPolicy != null) {
-            return inMemoryPolicy
-        }
-        return fallback
+        return resolveTextPolicyForClass(policy) { super.getPolicyForClass(className) }
     }
 
     override fun getPolicyForField(className: String, fieldName: String): FilterPolicyWithReason {
-        return getMemberPolicy(mPolicies[getFieldKey(className, fieldName)]) {
-            super.getPolicyForField(className, fieldName)
-        }
-    }
-
-    fun setPolicyForField(className: String, fieldName: String, policy: FilterPolicyWithReason) {
-        checkField(className, fieldName)
-        mPolicies[getFieldKey(className, fieldName)] = policy
+        // Fields do not have experimental policy, so no need for complicated logic
+        return policies[getFieldKey(className, fieldName)]
+            ?: super.getPolicyForField(className, fieldName)
     }
 
     override fun getPolicyForMethod(
@@ -265,62 +147,34 @@ class InMemoryOutputFilter(
         methodName: String,
         descriptor: String,
     ): FilterPolicyWithReason {
-        val policy = mPolicies[getMethodKey(className, methodName, descriptor)]
-            ?: mPolicies[getMethodKey(className, methodName, "*")]
+        val policy = policies[getMethodKey(className, methodName, descriptor)]
+            ?: policies[getMethodKey(className, methodName, "*")]
 
-        return getMemberPolicy(policy) {
+        return resolveTextPolicyForMethod(policy) {
             super.getPolicyForMethod(className, methodName, descriptor)
         }
     }
 
-    fun setPolicyForMethod(
-        className: String,
-        methodName: String,
-        descriptor: String,
-        policy: FilterPolicyWithReason,
-    ) {
-        checkMethod(className, methodName, descriptor)
-        mPolicies[getMethodKey(className, methodName, descriptor)] = policy
-    }
-
     override fun getRenameTo(className: String, methodName: String, descriptor: String): String? {
-        return mRenames[getMethodKey(className, methodName, descriptor)]
-            ?: mRenames[getMethodKey(className, methodName, "*")]
+        return renames[getMethodKey(className, methodName, descriptor)]
+            ?: renames[getMethodKey(className, methodName, "*")]
             ?: super.getRenameTo(className, methodName, descriptor)
     }
 
-    fun setRenameTo(className: String, methodName: String, descriptor: String, toName: String) {
-        checkMethod(className, methodName, descriptor)
-        checkMethod(className, toName, descriptor)
-        mRenames[getMethodKey(className, methodName, descriptor)] = toName
-    }
-
     override fun getRedirectionClass(className: String): String? {
-        return mRedirectionClasses[getClassKey(className)]
+        return redirectionClasses[getClassKey(className)]
             ?: super.getRedirectionClass(className)
-    }
-
-    fun setRedirectionClass(from: String, to: String) {
-        checkClass(from)
-
-        // Redirection classes may be provided from other jars, so we can't do this check.
-        // ensureClassExists(to)
-        mRedirectionClasses[getClassKey(from)] = to.toJvmClassName()
     }
 
     override fun getClassLoadHooks(className: String): List<String> {
         return addNonNullElement(
             super.getClassLoadHooks(className),
-            mClassLoadHooks[getClassKey(className)]
+            classLoadHooks[getClassKey(className)]
         )
     }
 
-    fun setClassLoadHook(className: String, methodName: String) {
-        mClassLoadHooks[getClassKey(className)] = methodName.toHumanReadableMethodName()
-    }
-
     override fun hasAnyMethodCallReplace(): Boolean {
-        return mMethodCallReplaceSpecs.isNotEmpty() || super.hasAnyMethodCallReplace()
+        return methodCallReplaceSpecs.isNotEmpty() || super.hasAnyMethodCallReplace()
     }
 
     override fun getMethodCallReplaceTo(
@@ -329,7 +183,7 @@ class InMemoryOutputFilter(
         descriptor: String,
     ): MethodReplaceTarget? {
         // Maybe use 'Tri' if we end up having too many replacements.
-        mMethodCallReplaceSpecs.forEach {
+        methodCallReplaceSpecs.forEach {
             if (className == it.fromClass &&
                 methodName == it.fromMethod
             ) {
@@ -341,35 +195,13 @@ class InMemoryOutputFilter(
         return super.getMethodCallReplaceTo(className, methodName, descriptor)
     }
 
-    fun setMethodCallReplaceSpec(spec: MethodCallReplaceSpec) {
-        mMethodCallReplaceSpecs.add(spec)
-    }
-
     override fun remapType(className: String): String? {
-        mTypeRenameSpecs.forEach {
+        typeRenameSpecs.forEach {
             if (it.typeInternalNamePattern.matcher(className).matches()) {
                 return it.typeInternalNamePrefix + className
             }
         }
         return super.remapType(className)
-    }
-
-    fun setRemapTypeSpec(spec: TypeRenameSpec) {
-        mTypeRenameSpecs.add(spec)
-    }
-
-    fun setMethodCallEnterExitLogClass(className: String) {
-        checkClass(className)
-        mMethodEnterExitLogClasses.add(getClassKey(className))
-    }
-
-    fun setMethodCallEnterExitLogMethod(className: String, methodName: String, descriptor: String) {
-        checkMethod(className, methodName, descriptor)
-        mMethodEnterExitLogMethods.add(getMethodKey(className, methodName, descriptor))
-    }
-
-    fun setMethodCallEnterExitLogPackage(packageName: String) {
-        mPackageLogPolicies[getPackageKey(packageName)] = true
     }
 
     override fun shouldMethodCallEnterExitLog(
@@ -378,8 +210,8 @@ class InMemoryOutputFilter(
         descriptor: String,
     ): Boolean {
         // 1. Check per-method policy first
-        if (mMethodEnterExitLogMethods.contains(getMethodKey(className, methodName, descriptor)) ||
-            mMethodEnterExitLogMethods.contains(getMethodKey(className, methodName, "*"))
+        if (methodEnterExitLogs.contains(getMethodKey(className, methodName, descriptor)) ||
+            methodEnterExitLogs.contains(getMethodKey(className, methodName, "*"))
         ) {
             return true
         }
@@ -387,19 +219,13 @@ class InMemoryOutputFilter(
         // 2. Check class-wide policy (recursively for outer classes)
         var currentClass: String? = getClassKey(className)
         while (currentClass != null) {
-            if (mMethodEnterExitLogClasses.contains(currentClass)) {
+            if (methodEnterExitLogs.contains(currentClass)) {
                 return true
             }
             currentClass = classes.getDirectOuterClass(currentClass)
         }
 
-        // 3. Check package-wide policy
-        val packageKey = getPackageKeyFromClass(className)
-        if (mPackageLogPolicies[packageKey] == true) {
-            return true
-        }
-
-        // 4. Fallback
+        // 3. Fallback
         return super.shouldMethodCallEnterExitLog(className, methodName, descriptor)
     }
 }

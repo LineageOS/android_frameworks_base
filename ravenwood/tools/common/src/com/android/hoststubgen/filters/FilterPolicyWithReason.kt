@@ -50,8 +50,6 @@ data class FilterPolicyWithReason (
     val policy: FilterPolicy,
     val reason: String = "",
     val statsLabelOverride: StatsLabel? = null,
-    /** Whether the policy is from the default policy */
-    val isDefault: Boolean = false,
 ) {
     /**
      * Return a new [FilterPolicy] with an updated reason, while keeping the original reason
@@ -62,7 +60,6 @@ data class FilterPolicyWithReason (
             policy,
             "$reason [inner-reason: ${this.reason}]",
             statsLabelOverride = statsLabelOverride ?: this.statsLabelOverride,
-            isDefault = false,
         )
     }
 

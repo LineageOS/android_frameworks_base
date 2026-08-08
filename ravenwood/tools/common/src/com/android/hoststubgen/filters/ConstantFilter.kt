@@ -30,8 +30,7 @@ class ConstantFilter(
 
     constructor(policy: FilterPolicy) : this(
         policy.withReason(
-            reason = DEFAULT_POLICY_REASON,
-            isDefault = true
+            reason = DEFAULT_POLICY_REASON
         )
     )
 

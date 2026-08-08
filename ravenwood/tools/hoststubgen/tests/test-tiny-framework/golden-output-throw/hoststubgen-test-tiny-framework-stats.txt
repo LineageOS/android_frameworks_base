@@ -105,7 +105,7 @@ com.android.hoststubgen.test.tinyframework
   <clinit>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - 'keepclass']]
+  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - 'keepclass']]]
   1
   1
 com.android.hoststubgen.test.tinyframework
@@ -116,7 +116,7 @@ com.android.hoststubgen.test.tinyframework
   <init>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - 'keepclass']]
+  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - 'keepclass']]]
   1
   1
 com.android.hoststubgen.test.tinyframework
