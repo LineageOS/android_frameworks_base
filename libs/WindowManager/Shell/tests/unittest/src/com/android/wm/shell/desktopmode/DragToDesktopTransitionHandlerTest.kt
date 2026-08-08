@@ -214,6 +214,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                 /* taskBounds = */ any(),
                 /* startRecents = */ eq(false), // Home already running, so recents isn't needed.
                 /* withRecentsWct = */ anyOrNull(),
+                /* skipHomeRevealAnimation = */ anyBoolean(),
             )
     }
 
@@ -230,6 +231,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                 /* taskBounds = */ any(),
                 /* startRecents = */ eq(false), // Home already running, so recents isn't needed.
                 /* withRecentsWct = */ anyOrNull(),
+                /* skipHomeRevealAnimation = */ anyBoolean(),
             )
     }
 
@@ -421,6 +423,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                     any(),
                     anyBoolean(),
                     anyOrNull(),
+                    anyBoolean(),
                 )
             )
             .thenReturn(true)
@@ -461,6 +464,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                     any(),
                     anyBoolean(),
                     anyOrNull(),
+                    anyBoolean(),
                 )
             )
             .thenReturn(false)
@@ -521,6 +525,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                 /* taskBounds = */ any(),
                 /* startRecents = */ eq(false), // Home already running, so recents isn't needed.
                 /* withRecentsWct = */ anyOrNull(),
+                /* skipHomeRevealAnimation = */ anyBoolean(),
             )
     }
 
@@ -562,6 +567,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                 /* taskBounds = */ any(),
                 /* startRecents = */ eq(false), // Home already running, so recents isn't needed.
                 /* withRecentsWct = */ anyOrNull(),
+                /* skipHomeRevealAnimation = */ anyBoolean(),
             )
     }
 
