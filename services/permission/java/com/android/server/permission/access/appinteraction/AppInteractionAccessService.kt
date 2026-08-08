@@ -161,7 +161,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                 val newFlags =
                     when (result) {
                         REQUEST_ACCESS_RESULT_ALLOWED -> ACCESS_FLAG_USER_GRANTED
-                        REQUEST_ACCESS_RESULT_ONE_TIME -> ACCESS_FLAG_ONE_TIME
+                        REQUEST_ACCESS_RESULT_ONE_TIME -> oldFlags or ACCESS_FLAG_ONE_TIME
                         REQUEST_ACCESS_RESULT_DENIED -> {
                             if (oldFlags.hasBits(ACCESS_FLAG_USER_REVOKED)) {
                                 ACCESS_FLAG_USER_REVOKED or ACCESS_FLAG_UNREQUESTABLE
@@ -176,7 +176,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                     userId,
                     targetPackageName,
                     userId,
-                    ACCESS_FLAG_MASK_USER or ACCESS_FLAG_UNREQUESTABLE,
+                    ACCESS_FLAG_MASK_USER or ACCESS_FLAG_ONE_TIME or ACCESS_FLAG_UNREQUESTABLE,
                     newFlags,
                 )
             }
