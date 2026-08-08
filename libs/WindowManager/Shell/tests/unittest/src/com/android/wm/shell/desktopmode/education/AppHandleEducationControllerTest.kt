@@ -56,7 +56,6 @@ import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -113,7 +112,10 @@ class AppHandleEducationControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION,
+        com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP,
+    )
     fun init_appHandleVisible_shouldCallShowEducationTooltipAndMarkAsViewed() =
         testScope.runTest {
             // App handle is visible. Should show education tooltip.
@@ -132,8 +134,11 @@ class AppHandleEducationControllerTest : ShellTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
-    fun init_appHandleEducationVisible_afterDelayTooltipShouldBeDismissed() =
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION,
+        com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP,
+    )
+    fun init_appHandleEducationVisible_afterDelayTooltipShouldNotBeDismissed() =
         testScope.runTest {
             // App handle is visible. Should show education tooltip.
             setShouldShowDesktopModeEducation(true)
@@ -142,10 +147,10 @@ class AppHandleEducationControllerTest : ShellTestCase() {
             // Wait for first tooltip to showup.
             waitForBufferDelay()
 
-            // Wait until tooltip gets dismissed
+            // Wait until tooltip visible duration passes
             waitForBufferDelay(TOOLTIP_VISIBLE_DURATION_MILLIS + 1000L)
 
-            verify(mockTooltipController, times(1)).hideEducationTooltip()
+            verify(mockTooltipController, never()).hideEducationTooltip()
         }
 
     @Test
@@ -241,7 +246,10 @@ class AppHandleEducationControllerTest : ShellTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
+    @DisableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION,
+        com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP
+    )
     fun init_flagDisabled_shouldNotCallShowEducationTooltip() =
         testScope.runTest {
             // App handle visible but education aconfig flag disabled, should not show education
@@ -300,7 +308,7 @@ class AppHandleEducationControllerTest : ShellTestCase() {
             setShouldShowDesktopModeEducation(true)
 
             // Simulate app handle visible.
-            testCaptionStateFlow.value = createAppHandleState(isHandleMenuExpanded = false)
+            testCaptionStateFlow.value = createAppHandleState()
             // Wait for first tooltip to showup.
             waitForBufferDelay()
 
@@ -346,7 +354,10 @@ class AppHandleEducationControllerTest : ShellTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION,
+        com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP,
+    )
     fun overridePrerequisite_appHandleHintViewedAlready_shouldCallShowEducationTooltip() =
         testScope.runTest {
             // App handle is visible but app handle hint has been viewed before.
@@ -368,7 +379,10 @@ class AppHandleEducationControllerTest : ShellTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION,
+        com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP,
+    )
     fun clickAppHandleHint_openHandleMenuCallbackInvoked() =
         testScope.runTest {
             // App handle is visible. Should show education tooltip.
@@ -384,7 +398,7 @@ class AppHandleEducationControllerTest : ShellTestCase() {
             // Wait for first tooltip to showup.
             waitForBufferDelay()
 
-            verify(mockTooltipController, atLeastOnce())
+            verify(mockTooltipController, times(1))
                 .showEducationTooltip(educationConfigCaptor.capture(), any())
             educationConfigCaptor.lastValue.onEducationClickAction.invoke()
 
@@ -408,7 +422,7 @@ class AppHandleEducationControllerTest : ShellTestCase() {
             // Wait for first tooltip to showup.
             waitForBufferDelay()
 
-            verify(mockTooltipController, atLeastOnce())
+            verify(mockTooltipController, times(1))
                 .showEducationTooltip(educationConfigCaptor.capture(), any())
             educationConfigCaptor.lastValue.onEducationClickAction.invoke()
 
@@ -433,7 +447,7 @@ class AppHandleEducationControllerTest : ShellTestCase() {
             // Wait for first tooltip to showup.
             waitForBufferDelay()
 
-            verify(mockTooltipController, atLeastOnce())
+            verify(mockTooltipController, times(1))
                 .showEducationTooltip(educationConfigCaptor.capture(), any())
             educationConfigCaptor.lastValue.onEducationClickAction.invoke()
 
@@ -458,6 +472,8 @@ class AppHandleEducationControllerTest : ShellTestCase() {
         whenever(mockEducationFilter.shouldShowDesktopModeEducation(any<CaptionState.AppHandle>()))
             .thenReturn(shouldShowDesktopModeEducation)
         whenever(mockEducationFilter.shouldShowDesktopModeEducation(any<CaptionState.AppHeader>()))
+            .thenReturn(shouldShowDesktopModeEducation)
+        whenever(mockEducationFilter.shouldShowAppHandleEducation())
             .thenReturn(shouldShowDesktopModeEducation)
     }
 

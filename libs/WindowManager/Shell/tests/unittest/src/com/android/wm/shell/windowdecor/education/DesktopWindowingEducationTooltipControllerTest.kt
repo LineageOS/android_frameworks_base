@@ -50,6 +50,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -106,6 +107,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = anyInt(),
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
+                ignoreCutouts = eq(true),
             )
         val tooltipTextView =
             tooltipViewArgumentCaptor.lastValue.findViewById<TextView>(R.id.tooltip_text)
@@ -129,6 +131,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = anyInt(),
                 flags = anyInt(),
                 view = anyOrNull(),
+                ignoreCutouts = eq(true),
             )
         assertThat(taskIdArgumentCaptor.lastValue).isEqualTo(123)
     }
@@ -157,6 +160,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = anyInt(),
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
+                ignoreCutouts = eq(true),
             )
         val expectedTooltipX = initialTooltipX - tooltipWidthArgumentCaptor.lastValue / 2
         assertThat(tooltipXArgumentCaptor.lastValue).isEqualTo(expectedTooltipX)
@@ -186,6 +190,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = tooltipHeightArgumentCaptor.capture(),
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
+                ignoreCutouts = eq(true),
             )
         val expectedTooltipY = initialTooltipY - tooltipHeightArgumentCaptor.lastValue / 2
         assertThat(tooltipYArgumentCaptor.lastValue).isEqualTo(expectedTooltipY)
@@ -207,6 +212,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = anyInt(),
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
+                ignoreCutouts = eq(true),
             )
         val motionEvent =
             MotionEvent.obtain(
@@ -238,6 +244,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = anyInt(),
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
+                ignoreCutouts = eq(true),
             )
         tooltipViewArgumentCaptor.lastValue.performClick()
 
@@ -248,6 +255,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
     fun showEducationTooltip_displayRotationChanged_hidesTooltip() {
         whenever(
                 mockViewContainerFactory.create(
+                    any(),
                     any(),
                     any(),
                     any(),
@@ -296,6 +304,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 height = anyInt(),
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
+                ignoreCutouts = eq(true),
             )
         val tooltipTextView =
             tooltipViewArgumentCaptor.lastValue.findViewById<TextView>(R.id.tooltip_text)

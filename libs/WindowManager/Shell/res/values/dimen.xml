@@ -719,7 +719,9 @@
     <dimen name="desktop_mode_header_open_menu_button_margin_start">16dp</dimen>
 
     <!-- The padding added to all sides of windowing education tooltip -->
-    <dimen name="desktop_windowing_education_tooltip_padding">8dp</dimen>
+    <dimen name="desktop_windowing_education_tooltip_padding">16dp</dimen>
+    <!-- The spacing between education tooltip and application handle -->
+    <dimen name="application_handle_education_tooltip_spacing">4dp</dimen>
 
     <!-- The acceptable area ratio of fg icon area/bg icon area, i.e. (72 x 72) / (108 x 108) -->
     <item type="dimen" format="float" name="splash_icon_enlarge_foreground_threshold">0.44</item>

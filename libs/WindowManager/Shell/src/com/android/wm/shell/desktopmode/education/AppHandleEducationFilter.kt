@@ -45,6 +45,18 @@ class AppHandleEducationFilter(
         shouldShowDesktopModeEducation(captionState.runningTaskInfo)
 
     /**
+     * Returns true if conditions to show app handle education are met, returns false otherwise.
+     *
+     * If [FORCE_SHOW_DESKTOP_MODE_EDUCATION] is true, this method will always return true.
+     */
+    fun shouldShowAppHandleEducation(): Boolean {
+        if (FORCE_SHOW_DESKTOP_MODE_EDUCATION) return true
+        // TODO (b/532654855) fix issue with incorrect returned value from isOtherEducationShowing
+        return isUserSetupComplete()
+        // && appHandleEducationFilter.isOtherEducationShowing()
+    }
+
+    /**
      * Returns true if conditions to show app handle, enter desktop mode and exit desktop mode
      * education are met based on the app info and usage, returns false otherwise.
      *
@@ -72,6 +84,9 @@ class AppHandleEducationFilter(
     // TODO: b/350953004 - Add checks based on App compat
     // TODO: b/350951797 - Add checks based on PKT tips education
     private fun isOtherEducationShowing(): Boolean = isTaskbarEducationShowing()
+
+    private fun isUserSetupComplete(): Boolean =
+        Secure.getInt(context.contentResolver, Secure.USER_SETUP_COMPLETE, 0) != 0
 
     private fun isTaskbarEducationShowing(): Boolean =
         Secure.getInt(context.contentResolver, Secure.LAUNCHER_TASKBAR_EDUCATION_SHOWING, 0) == 1

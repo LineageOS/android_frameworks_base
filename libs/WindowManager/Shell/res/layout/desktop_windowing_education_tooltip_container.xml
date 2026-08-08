@@ -27,8 +27,8 @@
         android:id="@+id/tooltip_icon"
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:layout_margin="8dp"
         android:layout_gravity="center_vertical"
+        android:layout_marginEnd="16dp"
         android:src="@drawable/app_handle_education_tooltip_icon" />
 
     <TextView
@@ -36,10 +36,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:layout_marginHorizontal="8dp"
         android:lineHeight="20dp"
         android:maxWidth="220dp"
-        android:textColor="@android:color/system_on_tertiary_container_light"
         android:textFontWeight="500"
-        android:textSize="14sp" />
+        android:textAppearance="@android:style/TextAppearance.DeviceDefault"
+        android:textColor="@android:color/system_on_tertiary_fixed" />
 </LinearLayout>

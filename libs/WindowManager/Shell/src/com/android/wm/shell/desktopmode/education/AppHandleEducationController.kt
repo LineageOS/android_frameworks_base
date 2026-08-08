@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode.education
 
 import android.annotation.DimenRes
 import android.annotation.StringRes
+import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Point
@@ -73,33 +74,41 @@ class AppHandleEducationController(
         context.getColor(com.android.internal.R.color.materialColorOnTertiaryFixed)
     private val tertiaryFixedColor =
         context.getColor(com.android.internal.R.color.materialColorTertiaryFixed)
+    private fun isEduFeatureEnabled() =
+        desktopState.canEnterDesktopMode && Flags.enableDesktopWindowingAppHandleEducation()
+
+    private fun isAppHandleEduFeatureEnabled() =
+        desktopState.canEnterDesktopMode && com.android.wm.shell.Flags.enableAppHandleEduPopup()
 
     init {
-        runIfEducationFeatureEnabled {
-            // Coroutine block for the first hint that appears on a full-screen app's app handle to
+        runIfAppHandleEducationFeatureEnabled {
+            // Coroutine block for the hint that appears on a full-screen app's app handle to
             // encourage users to open the app handle menu.
             applicationCoroutineScope.launch {
-                if (isAppHandleHintViewed()) return@launch
+                if (isAppHandleHintViewed()) {
+                    return@launch
+                }
                 windowDecorCaptionRepository.captionStateFlow
-                    .debounce(APP_HANDLE_EDUCATION_DELAY_MILLIS)
                     .filter { captionState ->
                         captionState is CaptionState.AppHandle &&
                             !captionState.isHandleMenuExpanded &&
                             isCaptionFocused(captionState) &&
-                            !isAppHandleHintViewed() &&
-                            appHandleEducationFilter.shouldShowDesktopModeEducation(captionState)
+                            appHandleEducationFilter.shouldShowAppHandleEducation() &&
+                            captionState.runningTaskInfo.windowingMode !=
+                                WINDOWING_MODE_MULTI_WINDOW
                     }
-                    .take(1)
+                    .debounce(SHARED_APP_HANDLE_EDUCATION_DELAY_MILLIS)
+                    .filter { !isAppHandleHintViewed() }
+                    .take(if (UNLIMITED_EDUCATION) Int.MAX_VALUE else 1)
                     .flowOn(backgroundDispatcher)
                     .collectLatest { captionState ->
-                        showEducation(captionState)
                         appHandleEducationDatastoreRepository
                             .updateAppHandleHintViewedTimestampMillis(true)
-                        delay(TOOLTIP_VISIBLE_DURATION_MILLIS)
-                        windowingEducationViewController.hideEducationTooltip()
+                        showEducation(captionState)
                     }
             }
-
+        }
+        runIfEducationFeatureEnabled {
             // Coroutine block for the hint that appears when an app handle is expanded to
             // encourage users to enter desktop mode.
             applicationCoroutineScope.launch {
@@ -113,7 +122,7 @@ class AppHandleEducationController(
                             !isEnterDesktopModeHintViewed() &&
                             appHandleEducationFilter.shouldShowDesktopModeEducation(captionState)
                     }
-                    .take(1)
+                    .take(if (UNLIMITED_EDUCATION) Int.MAX_VALUE else 1)
                     .flowOn(backgroundDispatcher)
                     .collectLatest { captionState ->
                         showWindowingImageButtonTooltip(captionState as CaptionState.AppHandle)
@@ -137,7 +146,7 @@ class AppHandleEducationController(
                             !isExitDesktopModeHintViewed() &&
                             appHandleEducationFilter.shouldShowDesktopModeEducation(captionState)
                     }
-                    .take(1)
+                    .take(if (UNLIMITED_EDUCATION) Int.MAX_VALUE else 1)
                     .flowOn(backgroundDispatcher)
                     .collectLatest { captionState ->
                         showExitWindowingTooltip(captionState as CaptionState.AppHeader)
@@ -172,8 +181,11 @@ class AppHandleEducationController(
     }
 
     private inline fun runIfEducationFeatureEnabled(block: () -> Unit) {
-        if (desktopState.canEnterDesktopMode && Flags.enableDesktopWindowingAppHandleEducation())
-            block()
+        if (isEduFeatureEnabled()) block()
+    }
+
+    private inline fun runIfAppHandleEducationFeatureEnabled(block: () -> Unit) {
+        if (isAppHandleEduFeatureEnabled()) block()
     }
 
     private fun isCaptionFocused(captionState: CaptionState) = captionState.isFocused
@@ -181,8 +193,15 @@ class AppHandleEducationController(
     private fun showEducation(captionState: CaptionState) {
         val appHandleBounds = (captionState as CaptionState.AppHandle).globalAppHandleBounds
         val taskInfo = captionState.runningTaskInfo
+        val tooltipSpacing =
+            context.resources.getDimensionPixelSize(
+                R.dimen.application_handle_education_tooltip_spacing
+            )
         val tooltipGlobalCoordinates =
-            Point(appHandleBounds.left + appHandleBounds.width() / 2, appHandleBounds.bottom)
+            Point(
+                appHandleBounds.left + appHandleBounds.width() / 2,
+                appHandleBounds.bottom + tooltipSpacing,
+            )
         // Populate information important to inflate app handle education tooltip.
         val appHandleTooltipConfig =
             TooltipEducationViewConfig(
@@ -387,6 +406,13 @@ class AppHandleEducationController(
         val APP_HANDLE_EDUCATION_DELAY_MILLIS: Long
             get() = SystemProperties.getLong("persist.windowing_app_handle_education_delay", 3000L)
 
+        val SHARED_APP_HANDLE_EDUCATION_DELAY_MILLIS: Long
+            get() =
+                SystemProperties.getLong(
+                    "persist.windowing_shared_app_handle_education_delay",
+                    500L,
+                )
+
         val ENTER_DESKTOP_MODE_EDUCATION_DELAY_MILLIS: Long
             get() =
                 SystemProperties.getLong(
@@ -403,5 +429,8 @@ class AppHandleEducationController(
                     "persist.windowing_force_show_desktop_mode_education",
                     false,
                 )
+
+        val UNLIMITED_EDUCATION: Boolean
+            get() = SystemProperties.getBoolean("persist.unlimited_education", false)
     }
 }
