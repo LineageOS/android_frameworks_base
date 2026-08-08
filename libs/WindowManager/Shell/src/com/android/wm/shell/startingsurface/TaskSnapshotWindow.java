@@ -113,16 +113,16 @@ public class TaskSnapshotWindow {
 
         try {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#addToDisplay");
-            final AddWindowResult addResult = new AddWindowResult();
-            final int res = snapshotSurface.mSession.addToDisplay(snapshotSurface.mWindow,
-                    layoutParams, View.GONE, displayId, info.requestedVisibleTypes, addResult);
+            final AddWindowResult addResult = snapshotSurface.mSession.addToDisplay(
+                    snapshotSurface.mWindow, layoutParams, View.GONE, displayId,
+                    info.requestedVisibleTypes);
             if (addResult.inputChannel != null) {
                 throw new IllegalStateException(
                         "Window requested no input channel but server returned one");
             }
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-            if (res < WindowManagerGlobal.ADD_OKAY) {
-                Slog.w(TAG, "Failed to add snapshot starting window res=" + res);
+            if (addResult.returnCode < WindowManagerGlobal.ADD_OKAY) {
+                Slog.w(TAG, "Failed to add snapshot starting window res=" + addResult.returnCode);
                 return null;
             }
         } catch (RemoteException e) {

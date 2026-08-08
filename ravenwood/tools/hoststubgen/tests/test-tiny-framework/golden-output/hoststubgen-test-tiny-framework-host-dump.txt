@@ -594,7 +594,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 
   public com.android.hoststubgen.test.tinyframework.R$Nested();
@@ -616,7 +616,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 
   static {};
@@ -642,7 +642,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 }
 InnerClasses:
@@ -651,7 +651,7 @@ SourceFile: "R.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [special-class: R - \'keepclass\']"
+      reason="class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]"
     )
 NestHost: class com/android/hoststubgen/test/tinyframework/R
 ## Class: com/android/hoststubgen/test/tinyframework/R.class
@@ -8381,7 +8381,7 @@ SourceFile: "MoreClassses.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [class - \'exp\']"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
   x: #x(#x=s#x)
     android.hosttest.annotation.HostSideTestRedirectionClass(

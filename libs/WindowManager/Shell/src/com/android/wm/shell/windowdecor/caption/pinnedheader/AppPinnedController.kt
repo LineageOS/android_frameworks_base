@@ -56,7 +56,7 @@ class AppPinnedController(
     private val onGenericMotionEventListener: View.OnGenericMotionListener,
     private val gestureInterceptor: WindowDecorLinearLayout.GestureInterceptor,
     private val windowDecorationActions: WindowDecorationActions,
-    private val taskResourceLoader: WindowDecorTaskResourceLoader,
+    taskResourceLoader: WindowDecorTaskResourceLoader,
     taskOrganizer: ShellTaskOrganizer,
     @ShellMainThread mainScope: CoroutineScope,
     @ShellMainThreadImmediate mainScopeImmediate: CoroutineScope,
@@ -66,6 +66,7 @@ class AppPinnedController(
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
         windowDecorViewHostSupplier,
+        taskResourceLoader,
         taskOrganizer,
         bgScope,
         mainScope,

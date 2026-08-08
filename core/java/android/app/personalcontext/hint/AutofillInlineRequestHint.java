@@ -263,6 +263,15 @@ public class AutofillInlineRequestHint extends ContextHint {
     }
 
     /**
+     * Returns the timestamp of the request.
+     */
+    @Hide
+    @NonNull
+    public java.time.Instant getRequestTimestamp() {
+        return java.time.Instant.ofEpochMilli(mRequestTimestampMillis);
+    }
+
+    /**
      * Returns the component name of the activity involved in autofill.
      */
     @NonNull

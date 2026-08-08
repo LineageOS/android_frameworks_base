@@ -89,4 +89,4 @@ class TestWithGoldenOutput(unittest.TestCase):
 
 def main(golden_dir):
     TestWithGoldenOutput.golden_dir = golden_dir
-    unittest.main(verbosity=2)
+    unittest.main(module=__name__, verbosity=2)

@@ -1052,25 +1052,6 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
-        public byte[] encryptPayload(@NonNull byte[] payload, @NonNull DeviceId device) {
-            // TODO: Return the original payload for now will update the logic once CDM trust flow
-            // is ready.
-            enforceCallerIsSystem();
-            return payload;
-        }
-
-        @Override
-        public Bundle decryptPayload(@NonNull byte[] payload) {
-            // TODO: Return the original payload for now will update the logic once CDM trust flow
-            // is ready.
-            enforceCallerIsSystem();
-            Bundle bundle = new Bundle();
-            bundle.putByteArray(android.companion.CompanionDeviceManager.KEY_PAYLOAD, payload);
-            bundle.putParcelable(android.companion.CompanionDeviceManager.KEY_DEVICE_ID, null);
-            return bundle;
-        }
-
-        @Override
         public void requestDeviceTrustPairing(int associationId,
                 android.companion.OutOfBandPairingRequest requestOobPairing,
                 int[] trustTypes, ITrustPairingCallback callback) {

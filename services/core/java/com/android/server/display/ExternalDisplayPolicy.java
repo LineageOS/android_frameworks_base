@@ -89,6 +89,8 @@ class ExternalDisplayPolicy {
 
         @NonNull
         ExternalDisplayStatsService getExternalDisplayStatsService();
+
+        boolean isExternalDisplayAutoEnabled();
     }
 
     @NonNull
@@ -286,6 +288,7 @@ class ExternalDisplayPolicy {
     private boolean shouldAutoEnable(LogicalDisplay logicalDisplay) {
         return ((Build.IS_ENG || Build.IS_USERDEBUG)
                 && SystemProperties.getBoolean(ENABLE_ON_CONNECT, false))
+                || mInjector.isExternalDisplayAutoEnabled()
                 || mLogicalDisplayMapper.isEnabledInLayoutLocked(logicalDisplay);
     }
 

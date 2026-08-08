@@ -206,6 +206,7 @@ public class ComputerControlExtensions {
                         .setAppInteractionAttribution(params.getAppInteractionAttribution())
                         .setNotificationParams(systemNotificationParams)
                         .setRemoteDeviceAuthToken(params.getRemoteDeviceAuthToken())
+                        .setDisplayId(params.getContext().getDisplayId())
                         .build();
 
         var sessionCallback =

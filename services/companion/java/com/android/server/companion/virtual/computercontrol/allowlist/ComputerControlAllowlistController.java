@@ -55,6 +55,7 @@ import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -490,6 +491,17 @@ public final class ComputerControlAllowlistController {
             return false;
         }
         return mSuperAgentPackages.anyMatch(packageName, signingDetails);
+    }
+
+    /**
+     * Returns the list of configured super agent package names for debuggable builds.
+     */
+    @NonNull
+    public List<String> getSuperAgentPackageNames() {
+        if (!mBuildIsDebuggable) {
+            return Collections.emptyList();
+        }
+        return mSuperAgentPackages.getPackageNames();
     }
 
     private boolean fetchBackendValue(

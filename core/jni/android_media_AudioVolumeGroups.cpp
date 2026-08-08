@@ -51,7 +51,6 @@ static struct {
 } gAudioVolumeGroupFields;
 
 static jclass gArrayListClass;
-static jmethodID gArrayListCstor;
 static struct {
     jmethodID    add;
     jmethodID    toArray;
@@ -166,7 +165,6 @@ int register_android_media_AudioVolumeGroups(JNIEnv *env)
 {
     jclass arrayListClass = FindClassOrDie(env, "java/util/ArrayList");
     gArrayListClass = MakeGlobalRefOrDie(env, arrayListClass);
-    gArrayListCstor = GetMethodIDOrDie(env, arrayListClass, "<init>", "()V");
     gArrayListMethods.add = GetMethodIDOrDie(env, arrayListClass, "add", "(Ljava/lang/Object;)Z");
     gArrayListMethods.toArray = GetMethodIDOrDie(env, arrayListClass,
                                                  "toArray", "()[Ljava/lang/Object;");

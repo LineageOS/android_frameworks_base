@@ -12555,7 +12555,7 @@ public class NotificationManagerService extends SystemService {
      * from both lists. Do not call this method while iterating over either list.
      */
     @GuardedBy("mNotificationLock")
-    private boolean removeFromNotificationListsLocked(NotificationRecord r) {
+    boolean removeFromNotificationListsLocked(NotificationRecord r) {
         // Remove from both lists, either list could have a separate Record for what is
         // effectively the same notification.
         boolean wasPosted = false;
@@ -13663,19 +13663,12 @@ public class NotificationManagerService extends SystemService {
     private void postNotificationsWhenExitLockDownMode(int userId) {
         synchronized (mNotificationLock) {
             int numNotifications = mNotificationList.size();
-            // Set the delay to spread out the burst of notifications.
-            long delay = 0;
             for (int i = 0; i < numNotifications; i++) {
                 NotificationRecord rec = mNotificationList.get(i);
                 if (rec.getUser().getIdentifier() != userId) {
                     continue;
                 }
-                mHandler.postDelayed(() -> {
-                    synchronized (mNotificationLock) {
-                        mListeners.notifyPostedLocked(rec, rec);
-                    }
-                }, delay);
-                delay += 20;
+                mListeners.notifyPostedLocked(rec, rec);
             }
         }
     }

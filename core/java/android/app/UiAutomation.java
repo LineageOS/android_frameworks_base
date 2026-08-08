@@ -527,7 +527,7 @@ public final class UiAutomation {
         if (cache == null) {
             return false;
         }
-        cache.clear();
+        AccessibilityInteractionClient.getInstance().clearCache(connectionId);
         return true;
     }
 

@@ -273,6 +273,9 @@ final class DeletePackageHelper {
         }
 
         if (res) {
+            if (!info.mIsUpdate && info.mRemovedUsers != null) {
+                mPm.clearRegisteredAppStoreTransitionState(packageName, info.mRemovedUsers);
+            }
             final boolean killApp = (deleteFlags & PackageManager.DELETE_DONT_KILL_APP) == 0;
             final boolean isArchived = (deleteFlags & PackageManager.DELETE_ARCHIVE) != 0;
             mBroadcastHelper.sendPackageRemovedBroadcasts(info, mPm, killApp,

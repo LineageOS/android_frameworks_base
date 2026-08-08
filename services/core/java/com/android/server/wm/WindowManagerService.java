@@ -1705,18 +1705,20 @@ public class WindowManagerService extends IWindowManager.Stub
         }
     }
 
-    public int addWindow(Session session, IWindow client, LayoutParams attrs, int viewVisibility,
-            int displayId, int requestUserId, @InsetsType int requestedVisibleTypes,
-            AddWindowResult result) {
-        result.relayoutResult = new WindowRelayoutResult();
-        result.relayoutResult.activeControls.set(null, false /* copyControls */);
+    /**
+     * Attach the provided window to the WindowManager's hierarchy.
+     */
+    public AddWindowResult addWindow(Session session, IWindow client, LayoutParams attrs,
+            int viewVisibility, int displayId, int requestUserId,
+            @InsetsType int requestedVisibleTypes) {
+        final AddWindowResult result;
         int[] appOp = new int[1];
         final boolean isRoundedCornerOverlay = (attrs.privateFlags
                 & PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY) != 0;
-        int res = mPolicy.checkAddPermission(attrs.type, isRoundedCornerOverlay, attrs.packageName,
-                appOp, displayId);
-        if (res != ADD_OKAY) {
-            return res;
+        final int permissionCheckReturnCode = mPolicy.checkAddPermission(
+                attrs.type, isRoundedCornerOverlay, attrs.packageName, appOp, displayId);
+        if (permissionCheckReturnCode != ADD_OKAY) {
+            return errorAddWindowResult(permissionCheckReturnCode);
         }
 
         WindowState parentWindow = null;
@@ -1732,7 +1734,7 @@ public class WindowManagerService extends IWindowManager.Stub
             if (session.isClientDead()) {
                 ProtoLog.w(WM_ERROR, "Attempted to add window with a client %s "
                         + "that is dead. Aborting.", session);
-                return WindowManagerGlobal.ADD_APP_EXITING;
+                return errorAddWindowResult(WindowManagerGlobal.ADD_APP_EXITING);
             }
 
             if (type >= FIRST_SUB_WINDOW && type <= LAST_SUB_WINDOW) {
@@ -1740,13 +1742,13 @@ public class WindowManagerService extends IWindowManager.Stub
                 if (parentWindow == null) {
                     ProtoLog.w(WM_ERROR, "Attempted to add window with token that is not a window: "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_SUBWINDOW_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_SUBWINDOW_TOKEN);
                 }
                 if (parentWindow.mAttrs.type >= FIRST_SUB_WINDOW
                         && parentWindow.mAttrs.type <= LAST_SUB_WINDOW) {
                     ProtoLog.w(WM_ERROR, "Attempted to add window with token that is a sub-window: "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_SUBWINDOW_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_SUBWINDOW_TOKEN);
                 }
             }
             // Update whether the session should be able to add system application overlays for any
@@ -1762,19 +1764,19 @@ public class WindowManagerService extends IWindowManager.Stub
             if (displayContent == null) {
                 ProtoLog.w(WM_ERROR, "Attempted to add window to a display that does "
                         + "not exist: %d. Aborting.", displayId);
-                return WindowManagerGlobal.ADD_INVALID_DISPLAY;
+                return errorAddWindowResult(WindowManagerGlobal.ADD_INVALID_DISPLAY);
             }
             if (!displayContent.hasAccess(session.mUid)) {
                 ProtoLog.w(WM_ERROR,
                         "Attempted to add window to a display for which the application "
                                 + "does not have access: %d.  Aborting.",
                         displayContent.getDisplayId());
-                return WindowManagerGlobal.ADD_INVALID_DISPLAY;
+                return errorAddWindowResult(WindowManagerGlobal.ADD_INVALID_DISPLAY);
             }
 
             if (mWindowMap.containsKey(client.asBinder())) {
                 ProtoLog.w(WM_ERROR, "Window %s is already added", client);
-                return WindowManagerGlobal.ADD_DUPLICATE_ADD;
+                return errorAddWindowResult(WindowManagerGlobal.ADD_DUPLICATE_ADD);
             }
 
             if (type == TYPE_PRIVATE_PRESENTATION
@@ -1783,7 +1785,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 ProtoLog.w(WM_ERROR,
                         "Attempted to add private presentation window to a non-private display.  "
                                 + "Aborting.");
-                return WindowManagerGlobal.ADD_PERMISSION_DENIED;
+                return errorAddWindowResult(WindowManagerGlobal.ADD_PERMISSION_DENIED);
             }
 
             if (type == TYPE_PRESENTATION
@@ -1792,7 +1794,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 ProtoLog.w(WM_ERROR,
                         "Attempted to add presentation window to a non-suitable display.  "
                                 + "Aborting.");
-                return WindowManagerGlobal.ADD_INVALID_DISPLAY;
+                return errorAddWindowResult(WindowManagerGlobal.ADD_INVALID_DISPLAY);
             }
 
             int userId = UserHandle.getUserId(session.mUid);
@@ -1803,7 +1805,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 } catch (Exception exp) {
                     ProtoLog.w(WM_ERROR, "Trying to add window with invalid user=%d",
                             requestUserId);
-                    return WindowManagerGlobal.ADD_INVALID_USER;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_INVALID_USER);
                 }
                 // It's fine to use this userId
                 userId = requestUserId;
@@ -1827,7 +1829,7 @@ public class WindowManagerService extends IWindowManager.Stub
             if (token == null) {
                 if (!unprivilegedAppCanCreateTokenWith(parentWindow, callingUid, type,
                         rootType, attrs.token, attrs.packageName)) {
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
                 if (hasParent) {
                     // Use existing parent window token for child windows.
@@ -1860,47 +1862,47 @@ public class WindowManagerService extends IWindowManager.Stub
                 if (activity == null) {
                     ProtoLog.w(WM_ERROR, "Attempted to add window with non-application token "
                             + ".%s Aborting.", token);
-                    return WindowManagerGlobal.ADD_NOT_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_NOT_APP_TOKEN);
                 } else if (activity.getParent() == null) {
                     ProtoLog.w(WM_ERROR, "Attempted to add window with exiting application token "
                             + ".%s Aborting.", token);
-                    return WindowManagerGlobal.ADD_APP_EXITING;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_APP_EXITING);
                 } else if (type == TYPE_APPLICATION_STARTING) {
                     if (activity.mStartingWindow != null) {
                         ProtoLog.w(WM_ERROR, "Attempted to add starting window to "
                                 + "token with already existing starting window");
-                        return WindowManagerGlobal.ADD_DUPLICATE_ADD;
+                        return errorAddWindowResult(WindowManagerGlobal.ADD_DUPLICATE_ADD);
                     }
                     if (activity.mStartingData == null) {
                         ProtoLog.w(WM_ERROR, "Attempted to add starting window to "
                                 + "token but already cleaned");
-                        return WindowManagerGlobal.ADD_DUPLICATE_ADD;
+                        return errorAddWindowResult(WindowManagerGlobal.ADD_DUPLICATE_ADD);
                     }
                 }
             } else if (rootType == TYPE_INPUT_METHOD) {
                 if (token.windowType != TYPE_INPUT_METHOD) {
                     ProtoLog.w(WM_ERROR, "Attempted to add input method window with bad token "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
             } else if (rootType == TYPE_VOICE_INTERACTION) {
                 if (token.windowType != TYPE_VOICE_INTERACTION) {
                     ProtoLog.w(WM_ERROR, "Attempted to add voice interaction window with bad token "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
             } else if (rootType == TYPE_WALLPAPER) {
                 if (token.windowType != TYPE_WALLPAPER) {
                     ProtoLog.w(WM_ERROR, "Attempted to add wallpaper window with bad token "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
             } else if (rootType == TYPE_ACCESSIBILITY_OVERLAY) {
                 if (token.windowType != TYPE_ACCESSIBILITY_OVERLAY) {
                     ProtoLog.w(WM_ERROR,
                             "Attempted to add Accessibility overlay window with bad token "
                                     + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
             } else if (type == TYPE_TOAST) {
                 // Apps targeting SDK above N MR1 cannot arbitrary add toast windows.
@@ -1909,13 +1911,13 @@ public class WindowManagerService extends IWindowManager.Stub
                 if (addToastWindowRequiresToken && token.windowType != TYPE_TOAST) {
                     ProtoLog.w(WM_ERROR, "Attempted to add a toast window with bad token "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
             } else if (type == TYPE_QS_DIALOG) {
                 if (token.windowType != TYPE_QS_DIALOG) {
                     ProtoLog.w(WM_ERROR, "Attempted to add QS dialog window with bad token "
                             + "%s.  Aborting.", attrs.token);
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
             } else if (token.asActivityRecord() != null) {
                 ProtoLog.w(WM_ERROR, "Non-null activity for system window of rootType=%d",
@@ -1948,12 +1950,13 @@ public class WindowManagerService extends IWindowManager.Stub
                         RenderingPrioritizationPolicy.SYSTEM_WINDOW_PRIORITY_LOW_OFFSET;
             }
 
-            res = displayPolicy.validateAddingWindowLw(attrs, callingPid, callingUid);
-            if (res < ADD_OKAY) {
+            final int validationReturnCode =
+                    displayPolicy.validateAddingWindowLw(attrs, callingPid, callingUid);
+            if (validationReturnCode < ADD_OKAY) {
                 if (addedNewWindowToken) {
                     token.removeIfPossible();
                 }
-                return res;
+                return errorAddWindowResult(validationReturnCode);
             }
 
             // If adding a toast requires a token for this app we always schedule hiding
@@ -1972,7 +1975,7 @@ public class WindowManagerService extends IWindowManager.Stub
                     if (addedNewWindowToken) {
                         token.removeIfPossible();
                     }
-                    return WindowManagerGlobal.ADD_DUPLICATE_ADD;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_DUPLICATE_ADD);
                 }
                 // Because a WindowToken of TYPE_TOAST only allows one toast window, block the
                 // addition of any other toast window to this token.
@@ -1981,7 +1984,7 @@ public class WindowManagerService extends IWindowManager.Stub
                     if (addedNewWindowToken) {
                         token.removeIfPossible();
                     }
-                    return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
+                    return errorAddWindowResult(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
                 }
                 // Make sure this happens before we moved focus as one can make the
                 // toast focusable to force it not being hidden after the timeout.
@@ -2019,7 +2022,7 @@ public class WindowManagerService extends IWindowManager.Stub
                         if (addedNewWindowToken) {
                             token.removeIfPossible();
                         }
-                        return WindowManagerGlobal.ADD_INVALID_TYPE;
+                        return errorAddWindowResult(WindowManagerGlobal.ADD_INVALID_TYPE);
                     }
                 } else {
                     mWindowContextListenerController.updateContainerForWindowContextListener(
@@ -2068,8 +2071,8 @@ public class WindowManagerService extends IWindowManager.Stub
                     newlyCreatedTransition = chain.getTransition();
                 }
                 chain.collect(win.mToken);
-                res |= addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
-                        callingUid, result);
+                result = addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
+                        callingUid);
                 // A presentation hides all activities behind on the same display.
                 win.mDisplayContent.ensureActivitiesVisible(/*starting=*/ null,
                         /*notifyClients=*/ true);
@@ -2084,22 +2087,23 @@ public class WindowManagerService extends IWindowManager.Stub
                             null /* remoteTransition */, null /* displayChange */);
                 }
             } else {
-                res |= addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
-                        callingUid, result);
+                result = addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
+                        callingUid);
             }
         }
 
         Binder.restoreCallingIdentity(origId);
 
-        return res;
+        return result;
     }
 
-    private int addWindowInner(@NonNull WindowState win, @NonNull DisplayPolicy displayPolicy,
-            @NonNull ActivityRecord activity, @NonNull DisplayContent displayContent,
-            @NonNull IWindow client, @NonNull LayoutParams attrs, int uid,
-            @NonNull AddWindowResult result) {
+    private AddWindowResult addWindowInner(@NonNull WindowState win,
+            @NonNull DisplayPolicy displayPolicy, @NonNull ActivityRecord activity,
+            @NonNull DisplayContent displayContent, @NonNull IWindow client,
+            @NonNull LayoutParams attrs, int uid) {
+        final AddWindowResult result = new AddWindowResult();
+        result.relayoutResult = new WindowRelayoutResult();
         result.relayoutResult.usesSyncedInsetsAnimation = win.isSyncedInsetsAnimationEnabled();
-        int res = 0;
         final int type = attrs.type;
         boolean imMayMove = true;
 
@@ -2157,10 +2161,10 @@ public class WindowManagerService extends IWindowManager.Stub
         winAnimator.mEnteringAnimation = true;
 
         if (displayContent.isInTouchMode()) {
-            res |= WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE;
+            result.returnCode |= WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE;
         }
         if (win.mActivityRecord == null || win.mActivityRecord.isClientVisible()) {
-            res |= WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+            result.returnCode |= WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
         }
 
         displayContent.getInputMonitor().setUpdateInputWindowsNeededLw();
@@ -2235,7 +2239,7 @@ public class WindowManagerService extends IWindowManager.Stub
                     + " id=" + result.relayoutResult.syncSeqId);
         }
 
-        if (res >= ADD_OKAY && win.isPresentation()) {
+        if (result.returnCode >= ADD_OKAY && win.isPresentation()) {
             mPresentationController.onPresentationAdded(win, uid);
         }
 
@@ -2245,7 +2249,13 @@ public class WindowManagerService extends IWindowManager.Stub
             result.inputChannel = win.openInputChannel();
         }
 
-        return res;
+        return result;
+    }
+
+    private static AddWindowResult errorAddWindowResult(int returnCode) {
+        final AddWindowResult result = new AddWindowResult();
+        result.returnCode = returnCode;
+        return result;
     }
 
     private boolean unprivilegedAppCanCreateTokenWith(WindowState parentWindow,

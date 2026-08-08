@@ -130,7 +130,7 @@ class AppToWebEducationController(
         val taskInfo: RunningTaskInfo
         when (captionState) {
             is CaptionState.AppHandle -> {
-                val appHandleBounds = captionState.globalAppHandleBounds
+                val appHandleBounds = captionState.globalAppHandleTouchBounds
                 val educationWidth =
                     loadDimensionPixelSize(R.dimen.desktop_windowing_education_promo_width)
                 educationGlobalCoordinates =

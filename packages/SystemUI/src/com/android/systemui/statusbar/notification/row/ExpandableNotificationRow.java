@@ -5413,9 +5413,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (!super.usesTransparentBackground()) {
             return false;
         }
-        // If it's a HUN unlocked, or lockscreen with face auth bypass, it should be opaque.
+        // If it's a HUN unlocked, or lockscreen with face auth bypass, or is dozing, it should be
+        // opaque.
         if (mustStayOnScreen() && (!isLockscreenBlurForNotificationsEnabled() || !mOnKeyguard
-                || mBypassController.isBypassEnabled())) {
+                || mBypassController.isBypassEnabled() || isDozing())) {
             return false;
         }
         // If it's a child notification, and its parent is opaque, it should be opaque.

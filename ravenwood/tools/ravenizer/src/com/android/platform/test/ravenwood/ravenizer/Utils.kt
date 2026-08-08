@@ -24,7 +24,6 @@ import com.android.hoststubgen.asm.isAbstract
 import com.android.hoststubgen.asm.isPublic
 import com.android.hoststubgen.asm.startsWithAny
 import com.android.hoststubgen.asm.toHumanReadableClassName
-import com.android.hoststubgen.filters.isRClass
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.objectweb.asm.Type
@@ -138,10 +137,7 @@ fun String.isRavenwoodClass(): Boolean {
  * Classes that should never be modified.
  */
 fun String.shouldBypass(): Boolean {
-    if (this.isRavenwoodClass() || this.isRClass()) {
-        return true
-    }
-    return this.startsWithAny(
+    return this.isRavenwoodClass() || this.startsWithAny(
         "java/", // just in case...
         "javax/",
         "junit/",

@@ -15834,7 +15834,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertFalse(mStrongAuthTracker.isInLockDownMode(0));
 
         // the notifyPostedLocked function is called twice.
-        verify(mWorkerHandler, times(2)).postDelayed(any(Runnable.class), anyLong());
+        verify(mListeners, times(2)).notifyRemovedLocked(any(), captor.capture(), any());
     }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
@@ -15870,7 +15870,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertFalse(mStrongAuthTracker.isInLockDownMode(0));
 
         // the notifyPostedLocked function is called twice.
-        verify(mWorkerHandler, times(2)).postDelayed(any(Runnable.class), anyLong());
+        verify(mListeners, times(2)).notifyRemovedLocked(any(), captor.capture(), any());
     }
 
     @Test
@@ -23040,5 +23040,63 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         NotificationRecord posted = mService.getNotificationRecord(r.getKey());
         assertThat(posted.getImportance()).isEqualTo(IMPORTANCE_HIGH);
+    }
+
+    @Test
+    public void testPostNotificationsWhenExitLockDownMode_rankingMapMissingKey()
+            throws Exception {
+        NotificationRecord nr = new NotificationRecord(mContext,
+                generateSbn(mPkg, mUid, 9, mUserId), mTestNotificationChannel);
+        mService.addNotification(nr);
+
+        // Enter lockdown mode
+        mStrongAuthTracker.setGetStrongAuthForUserReturnValue(
+                STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN);
+        mStrongAuthTracker.onStrongAuthRequiredChanged(mUserId);
+        assertTrue(mStrongAuthTracker.isInLockDownMode(mUserId));
+
+        Mockito.clearInvocations(mWorkerHandler);
+
+        // Simulate listener notification dispatch on mListeners without calling real methods
+        // on the inner class mock (which would NPE due to null NotificationManagerService.this)
+        Mockito.doAnswer(invocation -> {
+            NotificationRecord r = invocation.getArgument(0);
+            synchronized (mService.mNotificationLock) {
+                if (mService.isInLockDownMode(r.getUser().getIdentifier())) {
+                    return null;
+                }
+                NotificationRankingUpdate update = mService.makeRankingUpdateLocked(mListenerInfo);
+                mListener.onNotificationPosted(r.getSbn(), update, 0L);
+            }
+            return null;
+        }).when(mListeners).notifyPostedLocked(any(), any());
+
+        // Exit lockdown mode - posts delayed runnable to mHandler
+        mStrongAuthTracker.setGetStrongAuthForUserReturnValue(mUserId);
+        mStrongAuthTracker.onStrongAuthRequiredChanged(mUserId);
+        assertFalse(mStrongAuthTracker.isInLockDownMode(mUserId));
+
+        // Simulate nr being canceled/removed ~  lockdown mode exiting
+        synchronized (mService.mNotificationLock) {
+            mService.removeFromNotificationListsLocked(nr);
+        }
+
+        // Verify that onNotificationPosted was sent to the listener for nr,
+        // and check whether the accompanying RankingMap contains nr's key.
+        ArgumentCaptor<StatusBarNotification> sbnCaptor =
+                ArgumentCaptor.forClass(StatusBarNotification.class);
+        ArgumentCaptor<NotificationRankingUpdate> updateCaptor =
+                ArgumentCaptor.forClass(NotificationRankingUpdate.class);
+        verify(mListener).onNotificationPosted(sbnCaptor.capture(), updateCaptor.capture(),
+                anyLong());
+
+        StatusBarNotification postedSbn = sbnCaptor.getValue();
+        NotificationRankingUpdate rankingUpdate = updateCaptor.getValue();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+
+        assertTrue("RankingMap in onNotificationPosted should contain the SBN's key",
+                rankingUpdate.getRankingMap().getRanking(postedSbn.getKey(), ranking));
+
+        verify(mWorkerHandler, never()).post(any());
     }
 }

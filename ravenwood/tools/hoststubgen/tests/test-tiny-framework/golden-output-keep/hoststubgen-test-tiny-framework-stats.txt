@@ -105,7 +105,7 @@ com.android.hoststubgen.test.tinyframework
   <clinit>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - 'keepclass']]
+  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - 'keepclass']]]
   1
   1
 com.android.hoststubgen.test.tinyframework
@@ -116,7 +116,7 @@ com.android.hoststubgen.test.tinyframework
   <init>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - 'keepclass']]
+  class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - 'keepclass']]]
   1
   1
 com.android.hoststubgen.test.tinyframework
@@ -455,11 +455,11 @@ com.android.hoststubgen.test.tinyframework
   com.android.hoststubgen.test.tinyframework.TinyFrameworkExperimental
   <init>
   <init>()V
-  0
-  Experimental
-  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: file-override [class - 'experimental']]
-  0
-  0
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: default-by-options]
+  1
+  1
 com.android.hoststubgen.test.tinyframework
   TinyFrameworkExperimental
   0
@@ -499,11 +499,11 @@ com.android.hoststubgen.test.tinyframework
   com.android.hoststubgen.test.tinyframework.TinyFrameworkExperimental
   simple
   simple()V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: default-by-options]
   0
-  Experimental
-  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental [inner-reason: file-override [class - 'experimental']]
-  0
-  0
+  2
 com.android.hoststubgen.test.tinyframework
   TinyFrameworkExperimental
   0
@@ -587,6 +587,83 @@ com.android.hoststubgen.test.tinyframework
   com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2
   baz
   baz()V
+  1
+  Keep
+  file-override [method - 'keep']
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest3
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+  <init>
+  <init>(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 [inner-reason: default-by-options]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest3
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+  qux
+  qux()V
+  1
+  Keep
+  file-override [method - 'keep']
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest4
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+  <init>
+  <init>(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 [inner-reason: default-by-options]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPta$Nest4
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+  quux
+  quux()V
+  1
+  Keep
+  file-override [method - 'keep']
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPtaNested
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested
+  <init>
+  <init>()V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPtaNested$Inner
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+  <init>
+  <init>(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;)V
+  1
+  Keep
+  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]]
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkForPtaNested$Inner
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+  innerMethod
+  innerMethod()V
   1
   Keep
   file-override [method - 'keep']
@@ -2074,7 +2151,7 @@ com.android.hoststubgen.test.tinyframework.logtest
   <init>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: file-override [package - 'keepclass']]
   1
   1
 com.android.hoststubgen.test.tinyframework.logtest
@@ -2085,7 +2162,7 @@ com.android.hoststubgen.test.tinyframework.logtest
   packageMethod()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: file-override [package - 'keepclass']]
   0
   2
 com.android.hoststubgen.test.tinyframework.outer
@@ -2481,7 +2558,7 @@ com.android.hoststubgen.test.tinyframework.packagetest
   <init>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: file-override [package - 'keepclass'] (#test-package-policy)]
   1
   1
 com.android.hoststubgen.test.tinyframework.packagetest
@@ -2492,7 +2569,7 @@ com.android.hoststubgen.test.tinyframework.packagetest
   foo()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/A [inner-reason: file-override [package - 'keepclass'] (#test-package-policy)]
   0
   2
 com.android.hoststubgen.test.tinyframework.packagetest
@@ -2525,7 +2602,7 @@ com.android.hoststubgen.test.tinyframework.packagetest
   <clinit>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - 'keepclass'] (#test-package-policy)]
   1
   1
 com.android.hoststubgen.test.tinyframework.packagetest
@@ -2536,7 +2613,7 @@ com.android.hoststubgen.test.tinyframework.packagetest
   <init>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - 'keepclass'] (#test-package-policy)]
   1
   1
 com.android.hoststubgen.test.tinyframework.packagetest
@@ -2547,7 +2624,7 @@ com.android.hoststubgen.test.tinyframework.packagetest
   foo()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/KeepC1_NoannotationNoClassPolicy [inner-reason: file-override [package - 'keepclass'] (#test-package-policy)]
   0
   2
 com.android.hoststubgen.test.tinyframework.packagetest
@@ -2855,7 +2932,7 @@ com.android.hoststubgen.test.tinyframework.packagetest.sub
   <init>()V
   1
   Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/sub/A [inner-reason: default-by-options]
+  class-wide in com/android/hoststubgen/test/tinyframework/packagetest/sub/A [inner-reason: file-override [package - 'keepclass'] (#test-package-policy)]
   1
   1
 com.android.hoststubgen.test.tinyframework.subclasstest

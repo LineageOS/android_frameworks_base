@@ -211,7 +211,7 @@ public final class MemoryBudgetInfo implements Parcelable {
      * Returns the memory limit (in MiB) that this {@code MemoryBudgetInfo} represents.
      * @return The memory limit (in MiB) that this {@code MemoryBudgetInfo} represents.
      */
-    public long getMaxMb() {
+    public @IntRange(from = 1, to = MAX_MAXMB) long getMaxMb() {
         return mMaxMb;
     }
 
@@ -236,7 +236,8 @@ public final class MemoryBudgetInfo implements Parcelable {
      * be raised by.
      * @return The additionalBytesPerDisplayPixel attribute.
      */
-    public long getAdditionalBytesPerDisplayPixel() {
+    public @IntRange(from = 0, to = MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL)
+            long getAdditionalBytesPerDisplayPixel() {
         return mAdditionalBytesPerDisplayPixel;
     }
 
@@ -246,7 +247,8 @@ public final class MemoryBudgetInfo implements Parcelable {
      * calculating the additional memory is (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... }).
      * @return The additionalMbPerDensity attribute.
      */
-    public long getAdditionalMbPerDensity() {
+    public @IntRange(from = 0, to = MAX_ADDITIONAL_MB_PER_DENSITY)
+            long getAdditionalMbPerDensity() {
         return mAdditionalMbPerDensity;
     }
 

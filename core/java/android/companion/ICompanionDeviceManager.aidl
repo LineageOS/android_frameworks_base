@@ -41,8 +41,6 @@ import android.companion.DeviceId;
 import android.companion.OutOfBandPairingRequest;
 
 
-import android.os.Bundle;
-
 /**
  * Interface for communication with the core companion device manager service.
  *
@@ -216,10 +214,6 @@ interface ICompanionDeviceManager {
 
     @EnforcePermission("MANAGE_COMPANION_DEVICES")
     boolean isDevicePresent(in int associationId);
-
-    byte[] encryptPayload(in byte[] payload, in DeviceId device);
-
-    Bundle decryptPayload(in byte[] payload);
 
     void requestDeviceTrustPairing(int associationId,
         in OutOfBandPairingRequest requestOobPairing, in int[] trustTypes,

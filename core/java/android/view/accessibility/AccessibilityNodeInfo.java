@@ -117,8 +117,6 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     private static final String TAG = "AccessibilityNodeInfo";
 
-    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG) && Build.IS_DEBUGGABLE;
-
     @Hide
     public static final int UNDEFINED_CONNECTION_ID = -1;
 
@@ -5055,6 +5053,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         if (mExpandedState != DEFAULT.mExpandedState) {
             nonDefaultFields |= bitAt(fieldIndex);
         }
+        fieldIndex++;
 
         int totalFields = fieldIndex;
         parcel.writeLong(nonDefaultFields);
@@ -5250,8 +5249,7 @@ public class AccessibilityNodeInfo implements Parcelable {
             parcel.writeInt(mExpandedState);
         }
 
-        if (DEBUG) {
-            fieldIndex--;
+        if (Build.IS_DEBUGGABLE) {
             if (totalFields != fieldIndex) {
                 throw new IllegalStateException("Number of fields mismatch: " + totalFields
                         + " vs " + fieldIndex);
@@ -5799,7 +5797,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         StringBuilder builder = new StringBuilder();
         builder.append(super.toString());
 
-        if (DEBUG) {
+        if (Build.IS_DEBUGGABLE) {
             builder.append("; sourceNodeId: 0x").append(Long.toHexString(mSourceNodeId));
             builder.append("; windowId: 0x").append(Long.toHexString(mWindowId));
             builder.append("; embeddingHostWindowId: 0x")
@@ -9008,8 +9006,7 @@ public class AccessibilityNodeInfo implements Parcelable {
             if (isBitSet(nonDefaultFields, fieldIndex++)) parcel.writeInt(mBackgroundColor);
             if (isBitSet(nonDefaultFields, fieldIndex++)) parcel.writeFloat(mAlpha);
 
-            if (DEBUG) {
-                fieldIndex--;
+            if (Build.IS_DEBUGGABLE) {
                 if (totalFields != fieldIndex) {
                     throw new IllegalStateException(
                             "Number of fields mismatch: " + totalFields + " vs " + fieldIndex);

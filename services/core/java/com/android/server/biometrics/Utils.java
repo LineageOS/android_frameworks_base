@@ -51,7 +51,6 @@ import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricPrompt.AuthenticationResultType;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricService;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorProperties;
@@ -280,18 +279,10 @@ public class Utils {
 
         // Check if any of the non-biometric and non-credential bits are set. If so, this is
         // invalid.
-        int testBits;
-
-        if (Flags.doubleAuth()) {
-            testBits = ~(Authenticators.DEVICE_CREDENTIAL
-                    | Authenticators.BIOMETRIC_MIN_STRENGTH
-                    | Authenticators.IDENTITY_CHECK
-                    | Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK);
-        } else {
-            testBits = ~(Authenticators.DEVICE_CREDENTIAL
-                    | Authenticators.BIOMETRIC_MIN_STRENGTH
-                    | Authenticators.IDENTITY_CHECK);
-        }
+        int testBits = ~(Authenticators.DEVICE_CREDENTIAL
+                | Authenticators.BIOMETRIC_MIN_STRENGTH
+                | Authenticators.IDENTITY_CHECK
+                | Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK);
 
         if ((authenticators & testBits) != 0) {
             Slog.e(BiometricService.TAG, "Non-biometric, non-credential bits found."
@@ -310,12 +301,10 @@ public class Utils {
         } else if (biometricBits == Authenticators.BIOMETRIC_WEAK) {
             return true;
         } else if (isMandatoryBiometricsRequested(authenticators)) {
-            //TODO(b/347123256): Update CTS test
             context.enforceCallingOrSelfPermission(SET_BIOMETRIC_DIALOG_ADVANCED,
                     "Must have SET_BIOMETRIC_DIALOG_ADVANCED permission");
             return true;
-        } else if (Flags.doubleAuth()
-                && authenticators == Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK) {
+        } else if (authenticators == Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK) {
             context.enforceCallingOrSelfPermission(USE_BIOMETRIC_INTERNAL,
                     "Must have USE_BIOMETRIC_INTERNAL permission");
             return true;

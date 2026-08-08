@@ -19,6 +19,7 @@ package com.android.server.power.stats.attribution;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
+import android.os.Binder;
 import android.util.LongSparseArray;
 
 import androidx.test.InstrumentationRegistry;
@@ -35,6 +36,7 @@ import org.junit.runner.RunWith;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -334,5 +336,28 @@ public class PowerAttributionServiceTest {
         assertThat(stats.get(key3)).isNotNull();
         assertThat(stats.get(key4)).isNotNull();
         assertThat(stats.get(key5)).isNotNull();
+    }
+
+    @Test
+    public void testShellCommand_dumpAndReset() {
+        mService.mEnabled = true;
+        PowerAttributionService.PowerAttributionShellCommand cmd =
+                mService.new PowerAttributionShellCommand();
+
+        long key = (1001L << 32) | 500L;
+        CpuEnergyAttributionStats delta = new CpuEnergyAttributionStats();
+        delta.energy = 5000L;
+        delta.duration = 2000L;
+        mService.mMockDeltas.put(key, delta);
+
+        int res = cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"dump"});
+        assertThat(res).isEqualTo(0);
+        assertThat(mService.getProcessStatsForTest().size()).isEqualTo(1);
+
+        res = cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[] {"reset"});
+        assertThat(res).isEqualTo(0);
+        assertThat(mService.getProcessStatsForTest().size()).isEqualTo(0);
     }
 }

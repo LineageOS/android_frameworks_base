@@ -259,10 +259,8 @@ enum class FilterPolicy(val policyStringOrPrefix: String) {
      */
     fun withReason(
         reason: String,
-        statsLabelOverride: StatsLabel? = null,
-        isDefault: Boolean = false
+        statsLabelOverride: StatsLabel? = null
     ): FilterPolicyWithReason {
-        return FilterPolicyWithReason(this, reason, statsLabelOverride = statsLabelOverride,
-            isDefault = isDefault)
+        return FilterPolicyWithReason(this, reason, statsLabelOverride = statsLabelOverride)
     }
 }

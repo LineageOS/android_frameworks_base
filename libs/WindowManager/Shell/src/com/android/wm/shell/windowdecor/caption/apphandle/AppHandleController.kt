@@ -86,7 +86,6 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
-import com.android.wm.shell.windowdecor.extension.isVisible
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -102,7 +101,7 @@ class AppHandleController(
     private val userContext: Context,
     private val transitions: Transitions,
     private val displayController: DisplayController,
-    private val taskResourceLoader: WindowDecorTaskResourceLoader,
+    taskResourceLoader: WindowDecorTaskResourceLoader,
     private val splitScreenController: SplitScreenController,
     taskOrganizer: ShellTaskOrganizer,
     private val taskSurface: SurfaceControl,
@@ -140,6 +139,7 @@ class AppHandleController(
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
         windowDecorViewHostSupplier,
+        taskResourceLoader,
         taskOrganizer,
         bgScope,
         mainScope,
@@ -253,6 +253,7 @@ class AppHandleController(
             CaptionState.AppHandle(
                 runningTaskInfo = taskInfo,
                 isHandleMenuExpanded = isHandleMenuActive,
+                globalAppHandleTouchBounds = getCurrentAppHandleTouchBounds(captionLayoutResult),
                 globalAppHandleBounds = getCurrentAppHandleBounds(captionLayoutResult),
                 appHandleIdentifier = getAppHandleIdentifier(captionLayoutResult),
                 isFocused = hasGlobalFocus,
@@ -265,7 +266,7 @@ class AppHandleController(
         captionLayoutResult: CaptionRelayoutResult
     ): AppHandleIdentifier =
         AppHandleIdentifier(
-            getCurrentAppHandleBounds(captionLayoutResult),
+            getCurrentAppHandleTouchBounds(captionLayoutResult),
             taskInfo.displayId,
             taskInfo.taskId,
             getAppHandleIdentifierWindowingMode(),
@@ -284,8 +285,8 @@ class AppHandleController(
             AppHandleWindowingMode.APP_HANDLE_WINDOWING_MODE_FULLSCREEN
         }
 
-    /** Returns the current bounds relative to the parent task. */
-    private fun getCurrentAppHandleBounds(captionLayoutResult: CaptionRelayoutResult): Rect {
+    /** Returns the current touch bounds relative to the parent task. */
+    private fun getCurrentAppHandleTouchBounds(captionLayoutResult: CaptionRelayoutResult): Rect {
         val bounds =
             Rect(
                 captionLayoutResult.captionX,
@@ -309,6 +310,22 @@ class AppHandleController(
                 bounds.offset(/* dx= */ 0, bottomStageBounds.top)
             }
         }
+        return bounds
+    }
+
+    /** Returns the current view visual bounds relative to the parent task. */
+    private fun getCurrentAppHandleBounds(captionLayoutResult: CaptionRelayoutResult): Rect {
+        val appHandleBounds = getCurrentAppHandleTouchBounds(captionLayoutResult)
+        val appHandleHeight = appHandleBounds.height()
+        val pillHeight =
+            decorWindowContext.resources.getDimensionPixelSize(R.dimen.app_handle_height)
+        val bounds =
+            Rect(
+                appHandleBounds.left,
+                appHandleBounds.top + (appHandleHeight - pillHeight) / 2,
+                appHandleBounds.right,
+                appHandleBounds.bottom - (appHandleHeight - pillHeight) / 2,
+            )
         return bounds
     }
 

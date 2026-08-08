@@ -7324,20 +7324,28 @@ public class NotificationStackScrollLayout
                 return;
             }
 
-            float expansion = mAmbientState.getExpansionFraction();
-            if (mAmbientState.isDozing()) {
-                mSectionOverlay.hide(/* animated= */ true);
-            } else if (expansion <= 0.7f) {
-                // If the shade is more than a third collapsed, the overlay should disappear
-                // if it hasn't already.
+            NotificationSection section = mSectionsManager.getSection(mSectionOverlay.getBucket());
+            if (section == null) {
+                Log.w(
+                        TAG,
+                        "Section associated with overlay was not found! Is the bucket "
+                                + mSectionOverlay.getBucket()
+                                + " valid?");
                 mSectionOverlay.hide(/* animated= */ false);
-            } else if (expansion < 1f) {
+                return;
+            }
+
+            boolean hasVisibleItems = section.getFirstVisibleChild() != null;
+            float expansion = mAmbientState.getExpansionFraction();
+            if (expansion <= 0.7f || !hasVisibleItems) {
+                // If the shade is more than a third collapsed or section has no visible items,
+                // the overlay should disappear if it hasn't already.
+                mSectionOverlay.hide(/* animated= */ false);
+            } else if (expansion < 1f || mAmbientState.isDozing()) {
+                // If we're just starting to collapse the shade, or going to AOD, animate out.
                 mSectionOverlay.hide(/* animated= */ true);
             } else if (!mSwipeHelper.isSwiping()) {
-                // TODO(b/517167992): Adjust the lifecycle of the animated drawable. It's currently
-                //  possible to call show on the overlay but not actually draw it (because the
-                //  section has no notifications), which will "play" the animation even if the
-                //  drawable isn't actually visible.
+                // TODO(b/540384426): Improve the timing of the glow re-appearance after swipes.
                 mSectionOverlay.show(/* animated= */ true);
             }
 
@@ -7346,20 +7354,9 @@ public class NotificationStackScrollLayout
                 return;
             }
 
-            NotificationSection section = mSectionsManager.getSection(mSectionOverlay.getBucket());
-            if (section == null) {
-                Log.w(
-                        TAG,
-                        "Section associated with overlay was not found! Is the bucket "
-                                + mSectionOverlay.getBucket()
-                                + " valid?");
-                return;
-            }
-
             if (drawSectionOverlay(canvas, section)) return;
 
-            // If we should be showing but didn't draw anything above, perhaps there are no more
-            // notifications in the section so we should update the overlay state.
+            Log.w(TAG, "Overlay section should be shown, but it wasn't drawn");
             mSectionOverlay.hide(/* animated= */ false);
         }
     }

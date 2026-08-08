@@ -2,6 +2,16 @@ package: "com.android.server.am"
 container: "system"
 
 flag {
+    name: "memory_limiter_manual_compat_disable"
+    namespace: "system_performance"
+    description: "Disable back-compat for the manual cli."
+    bug: "527492989"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "memory_limiter_limit_stack"
     namespace: "system_performance"
     description: "The memory limiter manages a stack of limits per process."

@@ -231,7 +231,7 @@ public final class ComputerControlSessionProcessor {
                 : null;
         mComputerControlPackageManager = new ComputerControlPackageManager(context,
                 allowlistController, mDevicePolicyManagerInternal, mDevicePolicyManager,
-                mUserManager);
+                mUserManager, mPermissionManager);
         mDisplayConfig = ComputerControlDisplayConfig.loadFromResources(context);
     }
 
@@ -491,9 +491,9 @@ public final class ComputerControlSessionProcessor {
         }
 
         final IntentSender intentSender = mPendingIntentFactory.createConsentIntentSender(
-                mAppInteractionAccessService,
-                request.ownerContext(), request.ownerUid(), request.ownerPackageName(),
-                targetPackagesForConsentRequest, request.ownerUserId(), mHandler::post,
+                mAppInteractionAccessService, request.ownerContext(), request.ownerUid(),
+                request.ownerPackageName(), targetPackagesForConsentRequest, request.ownerUserId(),
+                request.crossDeviceAuthenticatedMessage() != null, mHandler::post,
                 granted -> {
                     if (granted) {
                         Slog.i(TAG, "All target packages approved by user, creating session");

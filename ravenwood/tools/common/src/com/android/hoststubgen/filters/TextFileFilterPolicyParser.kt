@@ -19,17 +19,19 @@ import com.android.hoststubgen.ParseException
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.splitWithLastPeriod
 import com.android.hoststubgen.asm.toHumanReadableClassName
+import com.android.hoststubgen.asm.toHumanReadableMethodName
 import com.android.hoststubgen.asm.toJvmClassName
 import com.android.hoststubgen.getInlineComment
 import com.android.hoststubgen.log
 import com.android.hoststubgen.normalizeTextLine
 import com.android.hoststubgen.utils.FileOrResource
+import com.android.hoststubgen.utils.Trie
 import com.android.hoststubgen.whitespaceRegex
-import org.objectweb.asm.tree.ClassNode
 import java.io.BufferedReader
 import java.io.PrintWriter
 import java.io.Reader
 import java.util.regex.Pattern
+import org.objectweb.asm.tree.ClassNode
 
 /**
  * Print a class node as a "keep" policy.
@@ -82,6 +84,16 @@ data class TypeRenameSpec(
     val typeInternalNamePrefix: String,
 )
 
+// We want to pick the most specific instance for a package name.
+// Since any package with a matching prefix is a valid match, we can use a prefix tree
+// to help us find the nearest matching instance.
+class PackageTrie<T> : Trie<String, String, T>() {
+    // Split package name into individual component
+    override fun splitToComponents(key: String): Iterator<String> {
+        return key.split('.').iterator()
+    }
+}
+
 /**
  * This receives [TextFileFilterPolicyBuilder] parsing result.
  */
@@ -100,12 +112,15 @@ interface PolicyFileProcessor {
     fun onClassStart(className: String, explicitClassStart: Boolean)
     fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason)
     fun onClassEnd(className: String)
-
-    fun onSubClassPolicy(superClassName: String, policy: FilterPolicyWithReason)
+    fun onClassLog(className: String)
     fun onRedirectionClass(fromClassName: String, toClassName: String)
     fun onClassLoadHook(className: String, callback: String)
+
+    /** "multi-class" directive. */
+    fun onSubClassPolicy(superClassName: String, policy: FilterPolicyWithReason)
+    fun onSubClassLog(superClassName: String) {}
     fun onSpecialClassPolicy(type: SpecialClass, policy: FilterPolicyWithReason)
-    fun onClassLog(className: String)
+    fun onSpecialClassLog(type: SpecialClass) {}
 
     /** "field" directive. */
     fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason)
@@ -137,34 +152,126 @@ interface PolicyFileProcessor {
     )
 }
 
+/**
+ * We do not want exp policies to override supported policies defined in an inner
+ * filter layer. This is some special logic to deal with it.
+ */
+fun resolveTextPolicyWithSpecialExpLogic(
+    textPolicy: FilterPolicyWithReason?,
+    fallbackFetcher: () -> FilterPolicyWithReason,
+    isSupportedPredicate: (FilterPolicyWithReason) -> Boolean,
+): FilterPolicyWithReason {
+    // If there is no text policy, directly return the fallback
+    if (textPolicy == null) return fallbackFetcher()
+
+    // If the text policy is _not_ experimental, use it directly.
+    if (textPolicy.policy != FilterPolicy.ExperimentalClass &&
+        textPolicy.policy != FilterPolicy.Experimental) {
+        return textPolicy
+    }
+
+    // If the fallback policy is supported, choose it over the text policy.
+    val fallback = fallbackFetcher()
+    if (isSupportedPredicate(fallback)) {
+        return fallback
+    }
+
+    // Otherwise, the text policy must be "experimental" -- use it.
+    return textPolicy
+}
+
+fun resolveTextPolicyForClass(
+    textPolicy: FilterPolicyWithReason?,
+    fallbackFetcher: () -> FilterPolicyWithReason,
+): FilterPolicyWithReason {
+    return resolveTextPolicyWithSpecialExpLogic(
+        textPolicy,
+        fallbackFetcher
+    ) { it.policy.isClassFullySupported }
+}
+
+fun resolveTextPolicyForMethod(
+    textPolicy: FilterPolicyWithReason?,
+    fallbackFetcher: () -> FilterPolicyWithReason,
+): FilterPolicyWithReason {
+    return resolveTextPolicyWithSpecialExpLogic(
+        textPolicy,
+        fallbackFetcher
+    ) { it.policy.isSupported }
+}
+
 class TextFileFilterPolicyBuilder(
     private val classes: ClassNodes,
-    fallback: OutputFilter
 ) {
     private val parser = TextFileFilterPolicyParser()
 
-    private val subclassFilter = SubclassFilter(classes, fallback)
-    private val imf = InMemoryOutputFilter(classes, subclassFilter)
+    private val annotationAllowedPolicy = FilterPolicy.AnnotationAllowed.withReason("text-policy")
+
+    // State for ClassGroupFilter
     private var aidlPolicy: FilterPolicyWithReason? = null
+    private var aidlLog: Boolean = false
     private var featureFlagsPolicy: FilterPolicyWithReason? = null
+    private var featureFlagsLog: Boolean = false
     private var syspropsPolicy: FilterPolicyWithReason? = null
+    private var syspropsLog: Boolean = false
     private var rFilePolicy: FilterPolicyWithReason? = null
+    private var rFileLog: Boolean = false
+    private val subclassPolicies = mutableMapOf<String, FilterPolicyWithReason>()
+    private val subclassLogPolicies = mutableSetOf<String>()
 
-    /**
-     * Fields for a filter chain used for "partial allowlisting", which are used by
-     * [AnnotationBasedFilter].
-     */
-    private val annotationAllowedInMemoryFilter: InMemoryOutputFilter
-    val annotationAllowedMembersFilter: OutputFilter
-        get() = annotationAllowedInMemoryFilter
+    // State for primary InMemoryOutputFilter
+    private val policies = mutableMapOf<String, FilterPolicyWithReason>()
+    private val packagePolicies = PackageTrie<FilterPolicyWithReason>()
+    private val renames = mutableMapOf<String, String>()
+    private val redirectionClasses = mutableMapOf<String, String>()
+    private val classLoadHooks = mutableMapOf<String, String>()
+    private val methodCallReplaceSpecs = mutableListOf<MethodCallReplaceSpec>()
+    private val typeRenameSpecs = mutableListOf<TypeRenameSpec>()
+    private val methodEnterExitLogs = mutableSetOf<String>()
+    private val packageLogPolicies = PackageTrie<Boolean>()
 
-    private val annotationAllowedPolicy = FilterPolicy.AnnotationAllowed.withReason(
-        "text-policy")
+    // State for annotationAllowedInMemoryFilter
+    private val annotationAllowedPolicies = mutableMapOf<String, FilterPolicyWithReason>()
 
-    init {
-        // Create a filter that checks "partial allowlisting".
-        val filter = ConstantFilter(FilterPolicy.Remove.withReason("default disallowed"))
-        annotationAllowedInMemoryFilter = InMemoryOutputFilter(classes, filter)
+    private fun getPackageKey(packageName: String): String {
+        return packageName.toHumanReadableClassName()
+    }
+
+    private fun getClassKey(className: String): String {
+        return className.toHumanReadableClassName()
+    }
+
+    private fun getFieldKey(className: String, fieldName: String): String {
+        return getClassKey(className) + "." + fieldName
+    }
+
+    private fun getMethodKey(className: String, methodName: String, signature: String): String {
+        return getClassKey(className) + "." + methodName + ";" + signature
+    }
+
+    private fun checkClass(className: String) {
+        if (classes.findClass(className) == null) {
+            log.d("Unknown class $className")
+        }
+    }
+
+    private fun checkField(className: String, fieldName: String) {
+        if (classes.findField(className, fieldName) == null) {
+            log.w("Unknown field $className.$fieldName")
+        }
+    }
+
+    private fun checkMethod(
+        className: String,
+        methodName: String,
+        descriptor: String
+    ) {
+        if (descriptor == "*") {
+            return
+        }
+        if (classes.findMethod(className, methodName, descriptor) == null) {
+            log.w("Unknown method $className.$methodName$descriptor")
+        }
     }
 
     /**
@@ -180,28 +287,72 @@ class TextFileFilterPolicyBuilder(
     /**
      * Generate the resulting [OutputFilter].
      */
-    fun createOutputFilter(): OutputFilter {
-        // Wrap the in-memory-filter with AHF.
-        return AndroidHeuristicsFilter(
-            classes, aidlPolicy, featureFlagsPolicy, syspropsPolicy, rFilePolicy, imf
+    fun createOutputFilter(fallback: OutputFilter): OutputFilter {
+        return InMemoryOutputFilter(
+            classes = classes,
+            fallback = fallback,
+            policies = policies,
+            renames = renames,
+            redirectionClasses = redirectionClasses,
+            classLoadHooks = classLoadHooks,
+            methodCallReplaceSpecs = methodCallReplaceSpecs,
+            typeRenameSpecs = typeRenameSpecs,
+            methodEnterExitLogs = methodEnterExitLogs,
+        )
+    }
+
+    fun createMultiClassTextPolicyFilter(fallback: OutputFilter): OutputFilter {
+        val filters = mutableListOf<MultiClassFilter>()
+
+        // 1. Special Class Filters
+        if (aidlPolicy != null || aidlLog) {
+            filters.add(AidlClassFilter(classes, aidlPolicy, aidlLog))
+        }
+        if (featureFlagsPolicy != null || featureFlagsLog) {
+            filters.add(FeatureFlagsClassFilter(featureFlagsPolicy, featureFlagsLog))
+        }
+        if (syspropsPolicy != null || syspropsLog) {
+            filters.add(SyspropsClassFilter(syspropsPolicy, syspropsLog))
+        }
+        if (rFilePolicy != null || rFileLog) {
+            filters.add(RFileClassFilter(rFilePolicy, rFileLog))
+        }
+
+        // 2. Package Filter (uses PackageTrie internally)
+        filters.add(PackageClassFilter(packagePolicies, packageLogPolicies))
+
+        // 3. Subclass Filter
+        if (subclassPolicies.isNotEmpty() || subclassLogPolicies.isNotEmpty()) {
+            filters.add(SubclassFilter(classes, subclassPolicies, subclassLogPolicies))
+        }
+
+        return MultiClassTextPolicyFilter(fallback, filters)
+    }
+
+    fun createAnnotationAllowedFilter(): OutputFilter {
+        return InMemoryOutputFilter(
+            classes,
+            ConstantFilter(FilterPolicy.Remove.withReason("default disallowed")),
+            policies = annotationAllowedPolicies,
         )
     }
 
     private inner class Processor : PolicyFileProcessor {
         override fun onPackage(name: String, policy: FilterPolicyWithReason) {
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                throw ParseException("${FilterPolicy.AnnotationAllowed.policyStringOrPrefix}" +
+                throw ParseException(
+                    FilterPolicy.AnnotationAllowed.policyStringOrPrefix +
                         " on `package` isn't supported yet.")
             }
-            imf.setPolicyForPackage(name, policy)
+            packagePolicies[getPackageKey(name)] = policy
         }
 
         override fun onPackageLog(packageName: String) {
-            imf.setMethodCallEnterExitLogPackage(packageName)
+            packageLogPolicies[getPackageKey(packageName)] = true
         }
 
         override fun onRename(pattern: Pattern, prefix: String) {
-            imf.setRemapTypeSpec(TypeRenameSpec(pattern, prefix))
+            typeRenameSpecs.add(TypeRenameSpec(pattern, prefix))
         }
 
         override fun onClassStart(className: String, explicitClassStart: Boolean) {
@@ -211,32 +362,34 @@ class TextFileFilterPolicyBuilder(
         }
 
         override fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason) {
+            checkClass(className)
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                annotationAllowedInMemoryFilter.setPolicyForClass(
-                    className, annotationAllowedPolicy)
+                annotationAllowedPolicies[getClassKey(className)] = annotationAllowedPolicy
                 return
             }
-            imf.setPolicyForClass(className, policy)
+            policies[getClassKey(className)] = policy
         }
 
         override fun onSubClassPolicy(
             superClassName: String,
             policy: FilterPolicyWithReason,
-            ) {
+        ) {
             log.v("class extends $superClassName")
-            subclassFilter.addPolicy(superClassName, policy)
+            subclassPolicies[superClassName.toJvmClassName()] = policy
         }
 
         override fun onRedirectionClass(fromClassName: String, toClassName: String) {
-            imf.setRedirectionClass(fromClassName, toClassName)
+            checkClass(fromClassName)
+            redirectionClasses[getClassKey(fromClassName)] = toClassName.toJvmClassName()
         }
 
         override fun onClassLoadHook(className: String, callback: String) {
-            imf.setClassLoadHook(className, callback)
+            classLoadHooks[getClassKey(className)] = callback.toHumanReadableMethodName()
         }
 
         override fun onClassLog(className: String) {
-            imf.setMethodCallEnterExitLogClass(className)
+            checkClass(className)
+            methodEnterExitLogs.add(getClassKey(className))
         }
 
         override fun onSpecialClassPolicy(
@@ -265,8 +418,25 @@ class TextFileFilterPolicyBuilder(
             }
         }
 
+        override fun onSpecialClassLog(type: SpecialClass) {
+            log.v("class special log $type")
+            when (type) {
+                SpecialClass.NotSpecial -> {}
+                SpecialClass.Aidl -> aidlLog = true
+                SpecialClass.FeatureFlags -> featureFlagsLog = true
+                SpecialClass.Sysprops -> syspropsLog = true
+                SpecialClass.RFile -> rFileLog = true
+            }
+        }
+
+        override fun onSubClassLog(superClassName: String) {
+            log.v("subclass log $superClassName")
+            subclassLogPolicies.add(superClassName)
+        }
+
         override fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason) {
-            imf.setPolicyForField(className, fieldName, policy)
+            checkField(className, fieldName)
+            policies[getFieldKey(className, fieldName)] = policy
         }
 
         override fun onSimpleMethodPolicy(
@@ -275,12 +445,13 @@ class TextFileFilterPolicyBuilder(
             methodDesc: String,
             policy: FilterPolicyWithReason,
         ) {
+            checkMethod(className, methodName, methodDesc)
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                annotationAllowedInMemoryFilter.setPolicyForMethod(
-                    className, methodName, methodDesc, annotationAllowedPolicy)
+                annotationAllowedPolicies[getMethodKey(className, methodName, methodDesc)] =
+                    annotationAllowedPolicy
                 return
             }
-            imf.setPolicyForMethod(className, methodName, methodDesc, policy)
+            policies[getMethodKey(className, methodName, methodDesc)] = policy
         }
 
         override fun onMethodInClassReplace(
@@ -290,18 +461,16 @@ class TextFileFilterPolicyBuilder(
             targetName: String,
             policy: FilterPolicyWithReason,
         ) {
-            imf.setPolicyForMethod(className, methodName, methodDesc, policy)
+            checkMethod(className, methodName, methodDesc)
+            policies[getMethodKey(className, methodName, methodDesc)] = policy
 
             // Make sure to keep the target method.
-            imf.setPolicyForMethod(
-                className,
-                targetName,
-                methodDesc,
-                FilterPolicy.Keep.withReason(
-                    "in-class-replace-target - ${policy.reason}")
-            )
+            checkMethod(className, targetName, methodDesc)
+            policies[getMethodKey(className, targetName, methodDesc)] =
+                FilterPolicy.Keep.withReason("in-class-replace-target - ${policy.reason}")
+
             // Set up the rename.
-            imf.setRenameTo(className, targetName, methodDesc, methodName)
+            renames[getMethodKey(className, targetName, methodDesc)] = methodName
         }
 
         override fun onMethodOutClassReplace(
@@ -311,10 +480,12 @@ class TextFileFilterPolicyBuilder(
             replaceSpec: MethodCallReplaceSpec,
         ) {
             // Keep the source method, because the target method may call it.
-            imf.setPolicyForMethod(className, methodName, methodDesc,
+            checkMethod(className, methodName, methodDesc)
+            policies[getMethodKey(className, methodName, methodDesc)] =
                 FilterPolicy.Keep.withReason(
-                    reason("out-class-replace-from", parser.currentInlineComment)))
-            imf.setMethodCallReplaceSpec(replaceSpec)
+                    reason("out-class-replace-from", parser.currentInlineComment)
+                )
+            methodCallReplaceSpecs.add(replaceSpec)
         }
 
         override fun onMethodLog(
@@ -322,7 +493,8 @@ class TextFileFilterPolicyBuilder(
             methodName: String,
             descriptor: String,
         ) {
-            imf.setMethodCallEnterExitLogMethod(className, methodName, descriptor)
+            checkMethod(className, methodName, descriptor)
+            methodEnterExitLogs.add(getMethodKey(className, methodName, descriptor))
         }
     }
 }
@@ -536,7 +708,8 @@ class TextFileFilterPolicyParser {
                 "Package can't have policy '$rawPolicy' (parsed as $policy)")
         }
         processor.onPackage(name, policy.withReason(
-            reason("package - '$rawPolicy'", currentInlineComment)))
+            reason("package - '$rawPolicy'", currentInlineComment)
+        ))
     }
 
     private fun parseClass(fields: Array<String>, explicitClassStart: Boolean = true) {
@@ -580,15 +753,23 @@ class TextFileFilterPolicyParser {
             processor.onClassStart(className, explicitClassStart)
             processor.onClassLoadHook(className, callback)
         } else if (rawPolicy.lowercase() == "log") {
-            if (classType != SpecialClass.NotSpecial) {
-                throw ParseException("Special class can't have a log policy")
+            when (classType) {
+                SpecialClass.NotSpecial -> {
+                    if (superClass == null) {
+                        currentClassName = className
+                        processor.onClassStart(className, explicitClassStart)
+                        processor.onClassLog(className)
+                    } else {
+                        processor.onSubClassLog(superClass)
+                    }
+                }
+                SpecialClass.Aidl,
+                SpecialClass.FeatureFlags,
+                SpecialClass.Sysprops,
+                SpecialClass.RFile -> {
+                    processor.onSpecialClassLog(classType)
+                }
             }
-            if (superClass != null) {
-                throw ParseException("Subclass directive does not support 'log' policy")
-            }
-            currentClassName = className
-            processor.onClassStart(className, explicitClassStart)
-            processor.onClassLog(className)
         } else {
             // Special case: if it's a class directive with no policy, then it encloses
             // members, but we don't apply any policy to the class itself.
@@ -616,12 +797,14 @@ class TextFileFilterPolicyParser {
                         processor.onClassStart(className, explicitClassStart)
                         processor.onSimpleClassPolicy(className,
                             policy.withReason(
-                                reason("class - '$rawPolicy'", currentInlineComment)))
+                                reason("class - '$rawPolicy'", currentInlineComment)
+                            ))
                     } else {
                         processor.onSubClassPolicy(
                             superClass,
                             policy.withReason(
-                                reason("subclass of $superClass - '$rawPolicy'", currentInlineComment)),
+                                reason("subclass of $superClass - '$rawPolicy'", currentInlineComment)
+                            ),
                         )
                     }
                 }
@@ -698,7 +881,8 @@ class TextFileFilterPolicyParser {
         // TODO: Duplicate check, etc
         processor.onField(currentClassName!!, name,
             policy.withReason(
-                reason("field - '$rawPolicy'", currentInlineComment)))
+                reason("field - '$rawPolicy'", currentInlineComment)
+            ))
     }
 
     private fun parseMethod(fields: Array<String>) {
@@ -739,7 +923,8 @@ class TextFileFilterPolicyParser {
         val className = currentClassName!!
 
         val policyWithReason = policy.withReason(
-            reason("method - '$rawPolicy'", currentInlineComment))
+            reason("method - '$rawPolicy'", currentInlineComment)
+        )
         if (policy != FilterPolicy.Substitute) {
             processor.onSimpleMethodPolicy(className, methodName, signature, policyWithReason)
         } else {

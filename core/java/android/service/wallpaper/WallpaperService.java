@@ -1350,10 +1350,11 @@ public abstract class WallpaperService extends Service {
                         mLayout.setTitle(WallpaperService.this.getClass().getName());
                         mLayout.windowAnimations =
                                 com.android.internal.R.style.Animation_Wallpaper;
-                        final AddWindowResult addResult = new AddWindowResult();
-                        if (mSession.addToDisplay(mWindow, mLayout, View.VISIBLE,
-                                mDisplay.getDisplayId(), WindowInsets.Type.defaultVisible(),
-                                addResult) < WindowManagerGlobal.ADD_OKAY) {
+
+                        final AddWindowResult addResult = mSession.addToDisplay(
+                                mWindow, mLayout, View.VISIBLE, mDisplay.getDisplayId(),
+                                WindowInsets.Type.defaultVisible());
+                        if (addResult.returnCode < WindowManagerGlobal.ADD_OKAY) {
                             Log.w(TAG, "Failed to add window while updating wallpaper surface.");
                             return;
                         }

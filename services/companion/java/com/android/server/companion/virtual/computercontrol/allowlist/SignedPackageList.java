@@ -22,6 +22,8 @@ import android.content.pm.SigningDetails;
 
 import com.android.internal.annotations.GuardedBy;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /** Represents an allowlist/denylist of package names and signatures. */
@@ -51,6 +53,14 @@ class SignedPackageList {
     void setSignedPackages(SignedPackages signedPackages) {
         synchronized (mLock) {
             mSignedPackages = signedPackages;
+        }
+    }
+
+    @NonNull
+    List<String> getPackageNames() {
+        synchronized (mLock) {
+            return mSignedPackages != null ? mSignedPackages.getPackageNames()
+                    : Collections.emptyList();
         }
     }
 

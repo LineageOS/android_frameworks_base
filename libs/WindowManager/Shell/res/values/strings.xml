@@ -220,7 +220,7 @@
     <string name="camera_compat_dismiss_button_description">No camera issues? Tap to dismiss.</string>
 
     <!-- App handle education tooltip text for tooltip pointing to app handle -->
-    <string name="windowing_app_handle_education_tooltip">The app menu can be found here</string>
+    <string name="windowing_app_handle_education_tooltip">Tap handle to access menu and display options</string>
 
     <!-- App handle education tooltip text for tooltip pointing to windowing image button -->
     <string name="windowing_desktop_mode_image_button_education_tooltip">Enter desktop windowing to open multiple apps together</string>

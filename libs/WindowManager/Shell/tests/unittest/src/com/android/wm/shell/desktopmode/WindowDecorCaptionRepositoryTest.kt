@@ -64,7 +64,7 @@ class WindowDecorCaptionRepositoryTest : ShellTestCase() {
             CaptionState.AppHandle(
                 runningTaskInfo = taskInfo,
                 isHandleMenuExpanded = false,
-                globalAppHandleBounds =
+                globalAppHandleTouchBounds =
                     Rect(/* left= */ 0, /* top= */ 1, /* right= */ 2, /* bottom= */ 3),
                 appHandleIdentifier = createHandleIdentifier(taskInfo.taskId),
                 isFocused = true,

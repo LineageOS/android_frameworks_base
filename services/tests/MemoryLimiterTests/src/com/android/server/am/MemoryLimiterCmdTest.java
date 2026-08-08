@@ -16,6 +16,9 @@
 
 package com.android.server.am;
 
+import static android.os.Process.INVALID_PID;
+import static android.os.Process.INVALID_UID;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertFalse;
@@ -41,8 +44,9 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 
 /**
- * The tests in this class check aspects of MemoryLimiter that do not require a test process.  This
- * currently tests shell commands and bounds checking.
+ * The tests in this class check aspects of MemoryLimiter that do not require a test process.
+ * This currently tests shell command parsing and bounds checking.  Command behavior is tested in
+ * MemoryLimiterTest.
  *
  * Build/Install/Run:
  *   atest MemoryLimiterCmdTest
@@ -89,6 +93,10 @@ public class MemoryLimiterCmdTest {
         @Override
         public void onHelp() {
         }
+        // Return the output string.
+        String out() {
+            return mOutString.toString();
+        }
     }
 
     // A class to test the manual command
@@ -119,10 +127,10 @@ public class MemoryLimiterCmdTest {
             mService.close();
         }
 
-        boolean mUsePidSwitch = false;
+        boolean mLegacyMode = false;
 
-        void usePidSwitch(boolean pidSwitch) {
-            mUsePidSwitch = pidSwitch;
+        void legacyMode(boolean enable) {
+            mLegacyMode = enable;
         }
 
         boolean manual(String args) {
@@ -142,10 +150,10 @@ public class MemoryLimiterCmdTest {
                 throw new IllegalArgumentException("exactly one of pid and uid must be non-null");
             }
             if (pid != null) {
-                if (mUsePidSwitch) {
-                    return manual(String.format("-p %d %s", pid, limit));
-                } else {
+                if (mLegacyMode) {
                     return manual(String.format("%d %s", pid, limit));
+                } else {
+                    return manual(String.format("-p %d %s", pid, limit));
                 }
             } else {
                 return manual(String.format("-u %d %s", uid, limit));
@@ -158,6 +166,8 @@ public class MemoryLimiterCmdTest {
         }
 
         void expect(int pid, int uid, long limit) {
+            if (pid == 0) pid = INVALID_PID;
+            if (uid == 0) uid = INVALID_UID;
             assertThat(mRequest).isEqualTo(new Request(pid, uid, limit));
         }
 
@@ -176,6 +186,9 @@ public class MemoryLimiterCmdTest {
             final int uid = 10101;
 
             long limit = 10;
+
+            // Disable legacy mode
+            tester.legacyMode(false);
 
             assertTrue(tester.manual(pid, null, "%dMB", limit));
             tester.expect(pid, 0, limit * MB);
@@ -206,9 +219,6 @@ public class MemoryLimiterCmdTest {
             assertFalse(tester.manual("1000"));
             tester.expectNull();
 
-            // Use the new -p switch.
-            tester.usePidSwitch(true);
-
             assertTrue(tester.manual(pid, null, "%dMB", limit));
             tester.expect(pid, 0, limit * MB);
 
@@ -237,14 +247,20 @@ public class MemoryLimiterCmdTest {
             tester.expect(0, uid, MemoryLimiter.LIMIT_IS_IGNORED);
 
             // Quick tests around the back-compat limit.
-            tester.usePidSwitch(false);
-            limit = MemoryLimiter.LEGACY_MANUAL_LIMIT;
-            assertTrue(tester.manual(pid, null, "%d", limit));
-            tester.expect(pid, 0, limit);
+            if (Flags.memoryLimiterManualCompatDisable()) {
+                try {
+                    tester.legacyMode(true);
+                    limit = MemoryLimiter.LEGACY_MANUAL_LIMIT;
+                    assertTrue(tester.manual(pid, null, "%d", limit));
+                    tester.expect(pid, 0, limit);
 
-            limit = MemoryLimiter.LEGACY_MANUAL_LIMIT - 1;
-            assertTrue(tester.manual(pid, null, "%d", limit));
-            tester.expect(pid, 0, limit * MB);
+                    limit = MemoryLimiter.LEGACY_MANUAL_LIMIT - 1;
+                    assertTrue(tester.manual(pid, null, "%d", limit));
+                    tester.expect(pid, 0, limit * MB);
+                } finally {
+                    tester.legacyMode(false);
+                }
+            }
         }
     }
 
@@ -311,11 +327,121 @@ public class MemoryLimiterCmdTest {
             assertTrue(tester.ignore("none"));
             tester.expect(MemoryLimiter.ALL_UIDS, false);
 
-            assertTrue(tester.ignore("all"));
-            tester.expect(MemoryLimiter.ALL_UIDS, true);
-
             assertFalse(tester.ignore("1010x1"));
             tester.expectNull();
+        }
+    }
+
+    // A class to test the sync and reset commands
+    static class SyncCommandTester implements AutoCloseable {
+        // The MemoryLimiter service that will parse commands.
+        final MemoryLimiter mService;
+
+        // A single sync request and a single reset request.
+        private record Sync(int pid, int uid) {}
+        private record Reset(int pid, int uid, boolean all) {}
+
+        // The last sync and/or reset requests.
+        Sync mSync;
+        Reset mReset;
+
+        SyncCommandTester() {
+            mService = new MemoryLimiter(new MemoryLimiter.ControllerDisabled() {
+                @Override
+                public boolean isEnabled() {
+                    return true;
+                }
+
+                @Override
+                public boolean sync(int pid, int uid, long timeoutMs) {
+                    // Do not capture the timeout.  The timeout is not configurable.
+                    mSync = new Sync(pid, uid);
+                    // The return here is irrelevant, as this code is only testing parsing.
+                    return true;
+                }
+
+                @Override
+                public void reset(int pid, int uid, boolean all) {
+                    mReset = new Reset(pid, uid, all);
+                }});
+        }
+
+        public void close() throws Exception {
+            mService.close();
+        }
+
+        // Send a command and return the status.
+        boolean cmd(String msg) {
+            mSync = null;
+            mReset = null;
+
+            TestCommand parser = new TestCommand(msg);
+            int result = mService.shellCommand(null, parser);
+            return result == 0;
+        }
+
+        // Expect a sync message.
+        void expectSync(int pid, int uid) {
+            assertThat(mSync).isEqualTo(new Sync(pid, uid));
+        }
+
+        // Expect a reset message.
+        void expectReset(int pid, int uid, boolean all) {
+            assertThat(mReset).isEqualTo(new Reset(pid, uid, all));
+        }
+    }
+
+    /**
+     * This test focuses on the "ignore" shell command parsing, including error conditions.
+     */
+    @Test
+    public void testSyncReset() throws Exception {
+        try (SyncCommandTester tester = new SyncCommandTester()) {
+
+            // Run the sync command.
+
+            assertTrue(tester.cmd("sync"));
+            tester.expectSync(INVALID_PID, INVALID_UID);
+
+            assertTrue(tester.cmd("sync -p 30"));
+            tester.expectSync(30, INVALID_UID);
+
+            assertTrue(tester.cmd("sync -p 30 -u 70"));
+            tester.expectSync(30, 70);
+
+            assertTrue(tester.cmd("sync -p 30 -U 70"));
+            tester.expectSync(30, 70);
+
+            assertTrue(tester.cmd("sync -U 70"));
+            tester.expectSync(INVALID_PID, 70);
+
+            // Now run the reset command.
+
+            // The command must specify a pid, a uid, or both.
+            assertFalse(tester.cmd("reset"));
+
+            assertTrue(tester.cmd("reset -p 37"));
+            tester.expectReset(37, INVALID_UID, false);
+
+            assertTrue(tester.cmd("reset -u 10101"));
+            tester.expectReset(INVALID_PID, 10101, false);
+
+            assertTrue(tester.cmd("reset -U 10101"));
+            tester.expectReset(INVALID_PID, 10101, true);
+
+            assertTrue(tester.cmd("reset -p 37 -U 10202"));
+            tester.expectReset(37, 10202, true);
+        }
+    }
+
+    @Test
+    public void testVersionMessage() throws Exception {
+        try (MemoryLimiter service = new MemoryLimiter(new MemoryLimiter.ControllerDisabled())) {
+            String cmd = "status version";
+            TestCommand parser = new TestCommand(cmd);
+            assertThat(service.shellCommand(null, parser)).isEqualTo(0);
+            // This is testing the disabled version number, which is 0.
+            assertThat(parser.out().trim()).isEqualTo("0");
         }
     }
 

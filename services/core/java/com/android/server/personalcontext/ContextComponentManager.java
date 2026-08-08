@@ -251,12 +251,6 @@ public class ContextComponentManager
         }
 
         if (Flags.surfaceBasedWorkflows()) {
-            // Register OEM/Agent understanders.
-            for (ServiceInfo serviceInfo :
-                    getServiceInfo(ContextUnderstanderService.SERVICE_INTERFACE, packageName)) {
-                registerUnderstanderComponent(serviceInfo, /* allowLegacyUnderstand= */ true);
-            }
-
             // Register legacy understanders. With the flag on, even legacy understanders return
             // IUnderstander in onBind.
             for (ServiceInfo serviceInfo :

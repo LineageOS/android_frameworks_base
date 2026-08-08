@@ -18,9 +18,6 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Rect
-import com.android.wm.shell.desktopmode.CaptionState.AppHandle
-import com.android.wm.shell.desktopmode.CaptionState.AppHeader
-import com.android.wm.shell.desktopmode.CaptionState.NoCaption
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,12 +58,15 @@ class WindowDecorCaptionRepository {
 sealed class CaptionState {
     abstract val isFocused: Boolean
 
-    data class AppHandle(
+    data class AppHandle
+    @JvmOverloads
+    constructor(
         val runningTaskInfo: RunningTaskInfo,
         val isHandleMenuExpanded: Boolean,
-        val globalAppHandleBounds: Rect,
+        val globalAppHandleTouchBounds: Rect,
         val appHandleIdentifier: AppHandleIdentifier,
         override val isFocused: Boolean,
+        val globalAppHandleBounds: Rect = globalAppHandleTouchBounds,
     ) : CaptionState()
 
     data class AppHeader(

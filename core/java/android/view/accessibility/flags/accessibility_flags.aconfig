@@ -173,6 +173,16 @@ flag {
 }
 
 flag {
+    name: "clear_prefetch_on_clear_cache"
+    namespace: "accessibility"
+    description: "Clears pending prefetch interactions when clearing accessibility cache."
+    bug: "538619875"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "collection_info_item_counts"
     namespace: "accessibility"
     is_exported: true
@@ -226,6 +236,13 @@ flag {
     is_exported: true
     description: "Makes AccessibilityWindowInfo#refresh public for window state checks"
     bug: "405371739"
+}
+
+flag {
+    name: "enable_magnification_new_settings_page"
+    namespace: "accessibility"
+    description: "Whether to enable the new magnification settings page."
+    bug: "473708168"
 }
 
 flag {

@@ -117,7 +117,7 @@ class FullscreenHeaderController(
     windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
     private val userContext: Context,
     private val displayController: DisplayController,
-    private val taskResourceLoader: WindowDecorTaskResourceLoader,
+    taskResourceLoader: WindowDecorTaskResourceLoader,
     private val splitScreenController: SplitScreenController,
     private val desktopUserRepositories: DesktopUserRepositories,
     private val transitions: Transitions,
@@ -163,6 +163,7 @@ class FullscreenHeaderController(
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
         windowDecorViewHostSupplier,
+        taskResourceLoader,
         taskOrganizer,
         bgScope,
         mainScope,

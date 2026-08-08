@@ -642,7 +642,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 
   public com.android.hoststubgen.test.tinyframework.R$Nested();
@@ -664,7 +664,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 
   static {};
@@ -690,7 +690,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: file-override [special-class: R - \'keepclass\']]"
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/R$Nested [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]]"
         )
 }
 InnerClasses:
@@ -699,7 +699,7 @@ SourceFile: "R.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [special-class: R - \'keepclass\']"
+      reason="class-wide in com/android/hoststubgen/test/tinyframework/R [inner-reason: file-override [special-class: R - \'keepclass\']]"
     )
 NestHost: class com/android/hoststubgen/test/tinyframework/R
 ## Class: com/android/hoststubgen/test/tinyframework/R.class
@@ -2335,6 +2335,148 @@ RuntimeVisibleAnnotations:
       reason="file-override [class - \'keep\']"
     )
 NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3.class
+  Compiled from "TinyFrameworkForPta.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 3, attributes: 4
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3(com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta);
+    descriptor: (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=2, args_size=2
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException
+        x: dup
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException."<init>":()V
+        x: athrow
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsThrow(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 [inner-reason: default-by-options]"
+        )
+    MethodParameters:
+      Name                           Flags
+      <no name>                      final mandated
+
+  public void qux();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
+         x: ldc           #x                 // String qux
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="file-override [method - \'keep\']"
+        )
+}
+InnerClasses:
+  public #x= #x of #x;                  // Nest3=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+SourceFile: "TinyFrameworkForPta.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="default-by-options"
+    )
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4.class
+  Compiled from "TinyFrameworkForPta.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 3, attributes: 4
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4(com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta);
+    descriptor: (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=2, args_size=2
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException
+        x: dup
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException."<init>":()V
+        x: athrow
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsThrow(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 [inner-reason: default-by-options]"
+        )
+    MethodParameters:
+      Name                           Flags
+      <no name>                      final mandated
+
+  public void quux();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+         x: ldc           #x                 // String quux
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="file-override [method - \'keep\']"
+        )
+}
+InnerClasses:
+  public #x= #x of #x;                  // Nest4=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+SourceFile: "TinyFrameworkForPta.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="default-by-options"
+    )
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta.class
   Compiled from "TinyFrameworkForPta.java"
 public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta
@@ -2410,6 +2552,8 @@ Constant pool:
         )
 }
 InnerClasses:
+  public #x= #x of #x;                  // Nest4=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+  public #x= #x of #x;                  // Nest3=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                  // Nest1=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                 // Nest2=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
 SourceFile: "TinyFrameworkForPta.java"
@@ -2419,8 +2563,130 @@ RuntimeVisibleAnnotations:
       reason="file-override [class - \'keep\']"
     )
 NestMembers:
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
   com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
   com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner.class
+  Compiled from "TinyFrameworkForPtaNested.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 3, attributes: 4
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested$Inner(com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested);
+    descriptor: (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=2, args_size=2
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String (Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException
+        x: dup
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException."<init>":()V
+        x: athrow
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsThrow(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]]"
+        )
+    MethodParameters:
+      Name                           Flags
+      <no name>                      final mandated
+
+  public void innerMethod();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
+         x: ldc           #x                 // String innerMethod
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="file-override [method - \'keep\']"
+        )
+}
+InnerClasses:
+  public #x= #x of #x;                  // Inner=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+SourceFile: "TinyFrameworkForPtaNested.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]"
+    )
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested.class
+  Compiled from "TinyFrameworkForPtaNested.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 2, attributes: 4
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkForPtaNested();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException
+        x: dup
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkUnsupportedApiException."<init>":()V
+        x: athrow
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsThrow(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested [inner-reason: default-by-options]"
+        )
+}
+InnerClasses:
+  public #x= #x of #x;                  // Inner=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested
+SourceFile: "TinyFrameworkForPtaNested.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="default-by-options"
+    )
+NestMembers:
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPtaNested$Inner
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForTextPolicy.class
   Compiled from "TinyFrameworkForTextPolicy.java"
 public class com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
@@ -10345,7 +10611,7 @@ SourceFile: "MoreClassses.java"
 RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-      reason="file-override [class - \'exp\']"
+      reason="file-override [package - \'keepclass\'] (#test-package-policy)"
     )
   x: #x(#x=s#x)
     android.hosttest.annotation.HostSideTestRedirectionClass(

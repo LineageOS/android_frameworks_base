@@ -40,7 +40,7 @@ fun createAppHandleState(
     CaptionState.AppHandle(
         runningTaskInfo = runningTaskInfo,
         isHandleMenuExpanded = isHandleMenuExpanded,
-        globalAppHandleBounds = globalAppHandleBounds,
+        globalAppHandleTouchBounds = globalAppHandleBounds,
         appHandleIdentifier = appHandleIdentifier,
         isFocused = isFocused,
     )
