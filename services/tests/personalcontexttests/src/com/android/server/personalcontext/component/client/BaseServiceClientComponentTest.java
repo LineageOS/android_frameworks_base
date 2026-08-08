@@ -534,6 +534,27 @@ public class BaseServiceClientComponentTest {
         verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_UNBIND_ON_UNREGISTER)
+    public void testRelease_unbindOnUnregisterEnabled_notBound_doesNotUnbind() {
+        final TestServiceClientComponent component = createComponent();
+
+        component.release();
+
+        verify(mContext, never()).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNBIND_ON_UNREGISTER)
+    public void testRelease_unbindOnUnregisterEnabled_isBound_unbinds() {
+        final TestServiceClientComponent component = createComponent();
+        connectToService(component);
+
+        component.release();
+
+        verify(mContext).unbindService(any());
+    }
+
     private ServiceConnection connectToService(TestServiceClientComponent component) {
         component.runOp();
         mFakeExecutor.runAll();
