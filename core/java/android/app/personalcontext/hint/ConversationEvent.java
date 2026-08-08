@@ -333,9 +333,10 @@ public abstract class ConversationEvent {
          * Creates a new {@link ConversationEnterEvent}.
          *
          * @param conversationSessionId the session ID of the conversation
-         * @param clientEventTimestamp the timestamp of the event being created in the ACE client.
-         * @param timestamp the timestamp when the Device Intelligence detected the conversation was
-         *     entered
+         * @param clientEventTimestampMillis the timestamp of the event being
+         *     created in the ACE client.
+         * @param timestampMillis the timestamp when the Device Intelligence
+         *     detected the conversation was entered
          */
         public ConversationEnterEvent(
                 @NonNull String conversationSessionId,
@@ -432,9 +433,10 @@ public abstract class ConversationEvent {
          * Creates a new {@link ConversationExitEvent}.
          *
          * @param conversationSessionId the session ID of the conversation
-         * @param clientEventTimestamp the timestamp of the event being created in the ACE client
-         * @param timestamp the timestamp when the Device Intelligence detected the conversation was
-         *     exited
+         * @param clientEventTimestampMillis the timestamp of the event being
+         *     created in the ACE client
+         * @param timestampMillis the timestamp when the Device Intelligence
+         *     detected the conversation was exited
          */
         public ConversationExitEvent(
                 @NonNull String conversationSessionId,
@@ -539,9 +541,10 @@ public abstract class ConversationEvent {
          * Creates a new {@link ConversationProcessingEvent}.
          *
          * @param conversationSessionId the session ID of the conversation
-         * @param clientEventTimestamp the timestamp of the event being created in the ACE client
-         * @param timestamp the timestamp when the Device Intelligence detected the conversation was
-         *     being processed
+         * @param clientEventTimestampMillis the timestamp of the event being
+         *     created in the ACE client
+         * @param timestampMillis the timestamp when the Device Intelligence
+         *     detected the conversation was being processed
          * @param messageAutofillId the autofill id of the message being processed
          */
         public ConversationProcessingEvent(
@@ -684,9 +687,10 @@ public abstract class ConversationEvent {
          * Creates a new {@link ConversationUpdateEvent}.
          *
          * @param conversationSessionId the session ID of the conversation
-         * @param clientEventTimestamp the timestamp of the event being created in the ACE client.
-         * @param timestamp the timestamp when the Device Intelligence detected the conversation was
-         *     updated
+         * @param clientEventTimestampMillis the timestamp of the event being
+         *     created in the ACE client.
+         * @param timestampMillis the timestamp when the Device Intelligence
+         *     detected the conversation was updated
          * @param conversationData the data of the conversation
          */
         public ConversationUpdateEvent(
