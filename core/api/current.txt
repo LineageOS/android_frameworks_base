@@ -15213,10 +15213,10 @@ package android.content.pm {
 
   @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudgetInfo implements android.os.Parcelable {
     method public int describeContents();
-    method public long getAdditionalBytesPerDisplayPixel();
-    method public long getAdditionalMbPerDensity();
+    method @IntRange(from=0, to=4096L) public long getAdditionalBytesPerDisplayPixel();
+    method @IntRange(from=0, to=4096L) public long getAdditionalMbPerDensity();
     method public int getFeature();
-    method public long getMaxMb();
+    method @IntRange(from=1, to=1048576L) public long getMaxMb();
     method public int getState();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.MemoryBudgetInfo> CREATOR;
