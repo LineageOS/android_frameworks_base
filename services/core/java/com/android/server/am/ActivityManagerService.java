@@ -3925,10 +3925,9 @@ public class ActivityManagerService extends IActivityManager.Stub
      *
      * @param packageName the name of the package to match uid against.
      * @param callingUid the uid of the caller.
-     * @param throwException throw exception if the uid does not match
      * @throws SecurityException if the calling uid doesn't match uid of the package.
      */
-    private void enforceCallingPackage(String packageName, int callingUid, boolean throwException) {
+    private void enforceCallingPackage(String packageName, int callingUid) {
         if (packageName == null) {
             throw new IllegalArgumentException("callingPackage cannot be null");
         }
@@ -3946,13 +3945,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         final PackageManagerInternal pmi = getPackageManagerInternal();
         boolean isSameApp = pmi.isSameApp(packageName, /*flags*/ 0, callingUid, userId);
         if (!isSameApp) {
-            final SecurityException e =
-                    new SecurityException(packageName + " does not belong to uid " + callingUid);
-            if (throwException) {
-                throw e;
-            } else {
-                Slog.wtf(TAG, e);
-            }
+            throw new SecurityException(packageName + " does not belong to uid " + callingUid);
         }
     }
 
@@ -15067,8 +15060,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             throws TransactionTooLargeException {
         enforceNotIsolatedCaller("startService");
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
-        enforceCallingPackage(callingPackage, Binder.getCallingUid(),
-                com.android.server.am.Flags.serviceCheckCallingPkg());
+        enforceCallingPackage(callingPackage, Binder.getCallingUid());
         addCreatorToken(service, callingPackage);
         if (service != null) {
             // Refuse possible leaked file descriptors
@@ -15162,8 +15154,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public IBinder peekService(Intent service, String resolvedType, String callingPackage) {
         enforceNotIsolatedCaller("peekService");
-        enforceCallingPackage(callingPackage, Binder.getCallingUid(),
-                com.android.server.am.Flags.serviceCheckCallingPkg());
+        enforceCallingPackage(callingPackage, Binder.getCallingUid());
         // Refuse possible leaked file descriptors
         if (service != null && service.hasFileDescriptors() == true) {
             throw new IllegalArgumentException("File descriptors passed in Intent");
@@ -15414,8 +15405,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
-        enforceCallingPackage(callingPackage, callingUid,
-                com.android.server.am.Flags.serviceCheckCallingPkg());
+        enforceCallingPackage(callingPackage, callingUid);
 
         if (service != null) {
             // Refuse possible leaked file descriptors
@@ -15744,7 +15734,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     public void backupAgentCreated(
             String agentPackageName, IBinder agent, @CanBeCURRENT @UserIdInt int userId) {
         final int callingUid = Binder.getCallingUid();
-        enforceCallingPackage(agentPackageName, callingUid, /* throwException= */ true);
+        enforceCallingPackage(agentPackageName, callingUid);
 
         // Resolve the target user id and enforce permissions.
         userId = mUserController.handleIncomingUser(Binder.getCallingPid(), callingUid,
