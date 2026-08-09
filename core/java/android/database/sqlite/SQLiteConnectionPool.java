@@ -193,7 +193,7 @@ public final class SQLiteConnectionPool implements Closeable {
     @Override
     protected void finalize() throws Throwable {
         try {
-            dispose(true);
+            dispose(true, false);
         } finally {
             super.finalize();
         }
@@ -248,10 +248,14 @@ public final class SQLiteConnectionPool implements Closeable {
      * @throws IllegalStateException if the pool has been closed.
      */
     public void close() {
-        dispose(false);
+        dispose(false, false);
     }
 
-    private void dispose(boolean finalized) {
+    void close(boolean force) {
+        dispose(false, force);
+    }
+
+    private void dispose(boolean finalized, boolean force) {
         if (mCloseGuard != null) {
             if (finalized) {
                 mCloseGuard.warnIfOpen();
@@ -259,13 +263,15 @@ public final class SQLiteConnectionPool implements Closeable {
             mCloseGuard.close();
         }
 
+        // We only close connections when not finalized.
+        // When finalized is true, the pool is being GC'ed, which implies there are no active
+        // connections (otherwise they would hold strong references to the pool and prevent it
+        // from being GC'ed). Therefore, we don't need to close connections during finalization.
         if (!finalized) {
-            // Close all connections.  We don't need (or want) to do this
-            // when finalized because we don't know what state the connections
-            // themselves will be in.  The finalizer is really just here for CloseGuard.
-            // The connections will take care of themselves when their own finalizers run.
             synchronized (mLock) {
-                throwIfClosedLocked();
+                if (!mIsOpen) {
+                    return;
+                }
 
                 mIsOpen = false;
                 mClosedBy = new Exception("SQLiteConnectionPool.close()").fillInStackTrace();
@@ -274,13 +280,31 @@ public final class SQLiteConnectionPool implements Closeable {
 
                 final int pendingCount = mAcquiredConnections.size();
                 if (pendingCount != 0) {
-                    Log.i(TAG, "The connection pool for " + mConfiguration.label
-                            + " has been closed but there are still "
-                            + pendingCount + " connections in use.  They will be closed "
-                            + "as they are released back to the pool.");
+                    if (force) {
+                        Log.i(TAG, "The connection pool for " + mConfiguration.label
+                                + " has been closed. Force closing " + pendingCount
+                                + " active connections.");
+                        closeAcquiredConnectionsLocked();
+                    } else {
+                        Log.i(TAG, "The connection pool for " + mConfiguration.label
+                                + " has been closed but there are still "
+                                + pendingCount + " connections in use.  They will be closed "
+                                + "as they are released back to the pool.");
+                    }
                 }
 
                 wakeConnectionWaitersLocked();
+            }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void closeAcquiredConnectionsLocked() {
+        if (!mAcquiredConnections.isEmpty()) {
+            ArrayList<SQLiteConnection> connectionsToClose =
+                    new ArrayList<>(mAcquiredConnections.keySet());
+            for (SQLiteConnection connection : connectionsToClose) {
+                closeConnectionAndLogExceptionsLocked(connection);
             }
         }
     }

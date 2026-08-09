@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -33,6 +34,11 @@ import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Printer;
+import android.system.Os;
+import android.system.ErrnoException;
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -790,5 +796,97 @@ public class SQLiteDatabaseTest {
             db.execSQL("CREATE TABLE t1 (i int);");
             db.execSQL("INSERT INTO t1 (i) VALUES (1);");
         }).get();
+    }
+
+    /**
+     * Regression test for b/451655502.
+     * Verifies that when a SQLiteDatabase is garbage collected with active transactions,
+     * its connection pool is force-closed and FDs are not leaked.
+     */
+    @Test
+    @SmallTest
+    public void testDatabaseLeakClosesPool() throws Exception {
+        File dbFile = new File(mContext.getDir("leak_test", Context.MODE_PRIVATE), "leak.db");
+        if (dbFile.exists()) {
+            dbFile.delete();
+        }
+        try {
+            SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(dbFile.getPath(), null);
+            // Begin transaction to acquire a connection and keep it busy
+            db.beginTransaction();
+            db.execSQL("CREATE TABLE t1 (i int);");
+
+            assertTrue("Database file should be open", isFileOpen(dbFile));
+
+            ReferenceQueue<SQLiteDatabase> queue = new ReferenceQueue<>();
+            WeakReference<SQLiteDatabase> dbRef = new WeakReference<>(db, queue);
+            db = null;
+
+            // Force GC and wait for it to be enqueued.
+            // We loop and run GC to encourage the JVM.
+            // We use queue.remove(100) to wait up to 100ms for GC to happen.
+            // This is not a blind sleep; it returns immediately when GC occurs.
+            Reference<? extends SQLiteDatabase> releasedRef = null;
+            for (int i = 0; i < 50; i++) { // Try for up to 5 seconds
+                System.gc();
+                System.runFinalization();
+                releasedRef = queue.remove(100);
+                if (releasedRef != null) {
+                    break;
+                }
+            }
+
+            assertNotNull("Database should have been GCed", releasedRef);
+            assertNull("Database reference should be null", dbRef.get());
+
+            // Wait a bit for the Cleaner thread to run the cleanup action.
+            // Since Cleaner runs on a separate thread, there might be a small race.
+            // We poll isFileOpen with Thread.yield() to give cleaner thread CPU time.
+            long limit = System.currentTimeMillis() + 1000; // 1s timeout for cleaner
+            while (isFileOpen(dbFile) && System.currentTimeMillis() < limit) {
+                Thread.yield();
+            }
+
+            // If the leak exists, the file should STILL be open.
+            assertFalse("Database file should be closed after GC", isFileOpen(dbFile));
+        } finally {
+            SQLiteDatabase.deleteDatabase(dbFile);
+        }
+    }
+
+    private boolean isFileOpen(File file) {
+        try {
+            String canonicalPath = file.getCanonicalPath();
+            File fdDir = new File("/proc/self/fd");
+            File[] fds = fdDir.listFiles();
+            if (fds == null) {
+                android.util.Log.d(TAG, "No FDs found in /proc/self/fd");
+                return false;
+            }
+            android.util.Log.d(TAG, "Looking for canonical file: " + canonicalPath);
+            for (File fd : fds) {
+                try {
+                    String target = Os.readlink(fd.getPath());
+                    if (target.endsWith(" (deleted)")) {
+                        target = target.substring(0, target.length() - " (deleted)".length());
+                    }
+                    if (target.startsWith("/")) {
+                        String targetCanonical = new File(target).getCanonicalPath();
+                        android.util.Log.d(TAG, "Open FD " + fd.getName() + " -> " + target
+                                + " (canonical: " + targetCanonical + ")");
+                        if (canonicalPath.equals(targetCanonical)) {
+                            return true;
+                        }
+                    } else {
+                        android.util.Log.d(TAG, "Open FD " + fd.getName() + " -> " + target);
+                    }
+                } catch (Exception e) {
+                    // Ignore bad FDs
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.e(TAG, "Error checking FDs", e);
+        }
+        return false;
     }
 }
