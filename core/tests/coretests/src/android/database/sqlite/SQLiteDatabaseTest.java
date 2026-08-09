@@ -33,6 +33,7 @@ import android.database.DefaultDatabaseErrorHandler;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.util.Log;
 import android.util.Printer;
 import android.system.Os;
 import android.system.ErrnoException;
@@ -752,8 +753,7 @@ public class SQLiteDatabaseTest {
         // the pool for db1 should be unreachable and thus GC'ed.
         int poolGcCount = awaitGc(mPoolRef);
 
-        android.util.Log.i("SQLiteLeakTest",
-                "GC count for DB: " + dbGcCount + ", Pool: " + poolGcCount);
+        Log.i("SQLiteLeakTest", "GC count for DB: " + dbGcCount + ", Pool: " + poolGcCount);
 
         assertThat(mDbRef.get()).isNull();
         assertThat(mPoolRef.get()).isNull();
@@ -860,10 +860,10 @@ public class SQLiteDatabaseTest {
             File fdDir = new File("/proc/self/fd");
             File[] fds = fdDir.listFiles();
             if (fds == null) {
-                android.util.Log.d(TAG, "No FDs found in /proc/self/fd");
+                Log.d(TAG, "No FDs found in /proc/self/fd");
                 return false;
             }
-            android.util.Log.d(TAG, "Looking for canonical file: " + canonicalPath);
+            Log.d(TAG, "Looking for canonical file: " + canonicalPath);
             for (File fd : fds) {
                 try {
                     String target = Os.readlink(fd.getPath());
@@ -872,20 +872,20 @@ public class SQLiteDatabaseTest {
                     }
                     if (target.startsWith("/")) {
                         String targetCanonical = new File(target).getCanonicalPath();
-                        android.util.Log.d(TAG, "Open FD " + fd.getName() + " -> " + target
+                        Log.d(TAG, "Open FD " + fd.getName() + " -> " + target
                                 + " (canonical: " + targetCanonical + ")");
                         if (canonicalPath.equals(targetCanonical)) {
                             return true;
                         }
                     } else {
-                        android.util.Log.d(TAG, "Open FD " + fd.getName() + " -> " + target);
+                        Log.d(TAG, "Open FD " + fd.getName() + " -> " + target);
                     }
                 } catch (Exception e) {
                     // Ignore bad FDs
                 }
             }
         } catch (Exception e) {
-            android.util.Log.e(TAG, "Error checking FDs", e);
+            Log.e(TAG, "Error checking FDs", e);
         }
         return false;
     }
