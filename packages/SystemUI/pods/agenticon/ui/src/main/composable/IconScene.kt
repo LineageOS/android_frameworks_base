@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.AnimationDrawable
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.compose.foundation.Image
@@ -248,8 +249,8 @@ private fun rememberIconDrawablePainter(
                         view = view,
                         viewModel = viewModel,
                     )
-            } else if (loadedDrawable != null && viewModel.iconAnimatedAtLeastOnce) {
-                // No-op
+            } else if (loadedDrawable is Animatable && viewModel.iconAnimatedAtLeastOnce) {
+                loadedDrawable.jumpToLastFrame()
             }
             onDispose { animatedIconJob?.cancel() }
         }
@@ -297,6 +298,30 @@ private fun startAnimatedIconJob(
         } finally {
             viewModel.onIconAnimated(targetIcon)
             loadedDrawable.stop()
+        }
+    }
+}
+
+/** Advances an [Animatable] drawable to its last frame. */
+private fun Animatable.jumpToLastFrame() {
+    when (this) {
+        is AnimationDrawable -> {
+            stop()
+            // Select the last frame directly (calling start() would reset to frame 0 and start the
+            // animation loop).
+            if (numberOfFrames > 0) {
+                selectDrawable(numberOfFrames - 1)
+            }
+        }
+        is AnimatedVectorDrawable -> {
+            forceAnimationOnUI()
+            // start() initializes the animator so stop() can end it at the final frame.
+            start()
+            stop()
+        }
+        else -> {
+            start()
+            stop()
         }
     }
 }
