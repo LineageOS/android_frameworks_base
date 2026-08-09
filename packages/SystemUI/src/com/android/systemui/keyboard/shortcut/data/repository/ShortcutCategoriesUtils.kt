@@ -231,7 +231,7 @@ constructor(
         if (modifierLabel != null) {
             return ShortcutKey.Text(modifierLabel(context))
         }
-        Log.wtf("TAG", "Couldn't find label or icon for modifier $modifierMask")
+        Log.wtf(TAG, "Couldn't find label or icon for modifier $modifierMask")
         return null
     }
 
@@ -262,6 +262,14 @@ constructor(
         if (displayLabelCharacter.code != 0) {
             return ShortcutKey.Text(displayLabelCharacter.toString())
         }
+        val keyCodeLabel = KeyEvent.keyCodeToString(keyCode)
+        if (keyCodeLabel.startsWith("KEYCODE_")) {
+            val label = keyCodeLabel.removePrefix("KEYCODE_")
+            if (label.length == 1 && label[0].isLetterOrDigit()) {
+                return ShortcutKey.Text(label)
+            }
+        }
+
         Log.w(TAG, "Couldn't find label or icon for key: $keyCode")
         return null
     }
