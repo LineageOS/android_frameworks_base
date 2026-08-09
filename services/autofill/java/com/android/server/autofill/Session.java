@@ -143,8 +143,6 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-
-import com.google.errorprone.annotations.FormatMethod;
 import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
 import android.os.Parcel;
@@ -213,6 +211,8 @@ import com.android.server.autofill.ui.InlineFillUi;
 import com.android.server.autofill.ui.PendingUi;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
+
+import com.google.errorprone.annotations.FormatMethod;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -541,10 +541,10 @@ final class Session
     @NonNull final AutofillInlineSessionController mInlineSessionController;
 
     /** Receiver of assist data from the app's {@link Activity}. */
-    private final AssistDataReceiverImpl mAssistReceiver = new AssistDataReceiverImpl();
+    private final AssistDataReceiverImpl mAssistReceiver;
 
     /** Receiver of assist data for pcc purpose */
-    private final PccAssistDataReceiverImpl mPccAssistReceiver = new PccAssistDataReceiverImpl();
+    private final PccAssistDataReceiverImpl mPccAssistReceiver;
 
     private final ClassificationState mClassificationState = new ClassificationState();
 
@@ -752,7 +752,14 @@ final class Session
      * TODO(b/151867668): improve how asynchronous data dependencies are handled, without using
      * CountDownLatch.
      */
-    final class AssistDataReceiverImpl extends IAssistDataReceiver.Stub {
+    static final class AssistDataReceiverImpl extends IAssistDataReceiver.Stub {
+
+        private final WeakReference<Session> mSession;
+
+        AssistDataReceiverImpl(WeakReference<Session> session) {
+            mSession = session;
+        }
+
         @GuardedBy("mLock")
         private boolean mWaitForInlineRequest;
 
@@ -782,24 +789,30 @@ final class Session
             return null;
         }
 
+        @SuppressWarnings("GuardedBy")
         void handleInlineSuggestionRequest(
                 InlineSuggestionsRequest inlineSuggestionsRequest, ViewState viewState) {
+            final Session session = mSession.get();
+            if (session == null) {
+                return;
+            }
             if (sVerbose) {
                 Slog.v(TAG, "handleInlineSuggestionRequest(): inline suggestion request received");
             }
-            synchronized (mLock) {
+            synchronized (session.mLock) {
                 if (!mWaitForInlineRequest || mPendingInlineSuggestionsRequest != null) {
                     return;
                 }
                 mWaitForInlineRequest = inlineSuggestionsRequest != null;
                 mPendingInlineSuggestionsRequest = inlineSuggestionsRequest;
-                maybeRequestFillLocked();
+                maybeRequestFillLocked(session);
                 viewState.resetState(ViewState.STATE_PENDING_CREATE_INLINE_REQUEST);
             }
         }
 
         @GuardedBy("mLock")
-        void maybeRequestFillLocked() {
+        @SuppressWarnings("GuardedBy")
+        void maybeRequestFillLocked(Session session) {
             if (mPendingFillRequest == null) {
                 if (sVerbose) {
                     Slog.v(
@@ -809,7 +822,7 @@ final class Session
                 }
                 return;
             }
-            mFieldClassificationIdSnapshot = sIdCounterForPcc.get();
+            session.mFieldClassificationIdSnapshot = sIdCounterForPcc.get();
 
             if (mWaitForInlineRequest) {
                 if (mPendingInlineSuggestionsRequest == null) {
@@ -850,25 +863,23 @@ final class Session
             if (sDebug) {
                 Slog.d(TAG, "maybeRequestFillLocked(): sending fill request");
             }
-            if (shouldRequestSecondaryProvider(mPendingFillRequest.getFlags())
-                    && mSecondaryProviderHandler != null) {
+            if (session.shouldRequestSecondaryProvider(mPendingFillRequest.getFlags())
+                    && session.mSecondaryProviderHandler != null) {
                 Slog.v(TAG, "Requesting fill response to secondary provider.");
-                if (!mIsPrimaryCredential) {
-                    mPendingFillRequest =
-                            addCredentialManagerDataToClientState(
-                                    mPendingFillRequest, mPendingInlineSuggestionsRequest, id);
+                if (!session.mIsPrimaryCredential) {
+                    mPendingFillRequest = session.addCredentialManagerDataToClientState(
+                            mPendingFillRequest, mPendingInlineSuggestionsRequest, session.id);
                 }
-                mSecondaryProviderHandler.onFillRequest(
-                        mPendingFillRequest, mPendingFillRequest.getFlags(), mClient.asBinder());
-            } else if (mRemoteFillService != null) {
-                if (mIsPrimaryCredential) {
-                    mPendingFillRequest =
-                            addCredentialManagerDataToClientState(
-                                    mPendingFillRequest, mPendingInlineSuggestionsRequest, id);
-                    mRemoteFillService.onFillCredentialRequest(
-                            mPendingFillRequest, mClient.asBinder());
+                session.mSecondaryProviderHandler.onFillRequest(mPendingFillRequest,
+                        mPendingFillRequest.getFlags(), session.mClient.asBinder());
+            } else if (session.mRemoteFillService != null) {
+                if (session.mIsPrimaryCredential) {
+                    mPendingFillRequest = session.addCredentialManagerDataToClientState(
+                            mPendingFillRequest, mPendingInlineSuggestionsRequest, session.id);
+                    session.mRemoteFillService.onFillCredentialRequest(mPendingFillRequest,
+                            session.mClient.asBinder());
                 } else {
-                    mRemoteFillService.onFillRequest(mPendingFillRequest);
+                    session.mRemoteFillService.onFillRequest(mPendingFillRequest);
                 }
             }
             mPendingInlineSuggestionsRequest = null;
@@ -876,26 +887,31 @@ final class Session
             mPendingFillRequest = null;
 
             final long fillRequestSentRelativeTimestamp =
-                    SystemClock.elapsedRealtime() - mLatencyBaseTime;
-            mPresentationStatsEventLogger.maybeSetFillRequestSentTimestampMs(
+                    SystemClock.elapsedRealtime() - session.mLatencyBaseTime;
+            session.mPresentationStatsEventLogger.maybeSetFillRequestSentTimestampMs(
                     (int) (fillRequestSentRelativeTimestamp));
-            mFillRequestEventLogger.maybeSetLatencyFillRequestSentMillis(
+            session.mFillRequestEventLogger.maybeSetLatencyFillRequestSentMillis(
                     (int) (fillRequestSentRelativeTimestamp));
-            mFillRequestEventLogger.logAndEndEvent();
+            session.mFillRequestEventLogger.logAndEndEvent();
         }
 
+        @SuppressWarnings("GuardedBy")
         @Override
         public void onHandleAssistData(Bundle resultData) throws RemoteException {
-            if (mRemoteFillService == null) {
-                wtf(
+            final Session session = mSession.get();
+            if (session == null) {
+                return;
+            }
+            if (session.mRemoteFillService == null) {
+                session.wtf(
                         null,
                         "onHandleAssistData() called without a remote service. "
                                 + "mForAugmentedAutofillOnly: %s",
-                        mSessionFlags.mAugmentedAutofillOnly);
+                        session.mSessionFlags.mAugmentedAutofillOnly);
                 return;
             }
             // Keeps to prevent it is cleared on multiple threads.
-            final AutofillId currentViewId = mCurrentViewId;
+            final AutofillId currentViewId = session.mCurrentViewId;
             if (currentViewId == null) {
                 Slog.w(TAG, "No current view id - session might have finished");
                 return;
@@ -922,7 +938,7 @@ final class Session
             }
 
             final FillRequest request;
-            synchronized (mLock) {
+            synchronized (session.mLock) {
                 // TODO(b/35708678): Must fetch the data so it's available later on handleSave(),
                 // even if if the activity is gone by then, but structure .ensureData() gives a
                 // ONE_WAY warning because system_service could block on app calls. We need to
@@ -931,7 +947,7 @@ final class Session
                 try {
                     structure.ensureDataForAutofill();
                 } catch (RuntimeException e) {
-                    wtf(
+                    session.wtf(
                             e,
                             "Exception lazy loading assist structure for %s: %s",
                             structure.getActivityComponent(),
@@ -942,39 +958,39 @@ final class Session
                 final List<AutofillId> ids =
                         Helper.getAutofillIds(structure, /* autofillableOnly= */ false);
                 for (int i = 0; i < ids.size(); i++) {
-                    ids.get(i).setSessionId(Session.this.id);
+                    ids.get(i).setSessionId(session.id);
                 }
 
                 // Flags used to start the session.
                 int flags = structure.getFlags();
 
-                if (mCompatMode) {
+                if (session.mCompatMode) {
                     // Sanitize URL bar, if needed
                     final String[] urlBarIds =
-                            mService.getUrlBarResourceIdsForCompatMode(
-                                    mComponentName.getPackageName());
+                            session.mService.getUrlBarResourceIdsForCompatMode(
+                                    session.mComponentName.getPackageName());
                     if (sDebug) {
                         Slog.d(TAG, "url_bars in compat mode: " + Arrays.toString(urlBarIds));
                     }
                     if (urlBarIds != null) {
-                        mUrlBar = Helper.sanitizeUrlBar(structure, urlBarIds);
-                        if (mUrlBar != null) {
-                            final AutofillId urlBarId = mUrlBar.getAutofillId();
+                        session.mUrlBar = Helper.sanitizeUrlBar(structure, urlBarIds);
+                        if (session.mUrlBar != null) {
+                            final AutofillId urlBarId = session.mUrlBar.getAutofillId();
                             if (sDebug) {
                                 Slog.d(
                                         TAG,
                                         "Setting urlBar as id="
                                                 + urlBarId
                                                 + " and domain "
-                                                + mUrlBar.getWebDomain());
+                                                + session.mUrlBar.getWebDomain());
                             }
                             final ViewState viewState =
                                     new ViewState(
                                             urlBarId,
-                                            Session.this,
+                                            session,
                                             ViewState.STATE_URL_BAR,
-                                            mIsPrimaryCredential);
-                            mViewStates.put(urlBarId, viewState);
+                                            session.mIsPrimaryCredential);
+                            session.mViewStates.put(urlBarId, viewState);
                         }
                     }
                     flags |= FillRequest.FLAG_COMPATIBILITY_MODE_REQUEST;
@@ -985,53 +1001,48 @@ final class Session
                 }
 
                 AutofillNoiseInjector autofillNoiseInjector = null;
-                if (stringRebuildApi() && mNoiseInjectionMasterSeed != null) {
+                if (stringRebuildApi() && session.mNoiseInjectionMasterSeed != null) {
                     autofillNoiseInjector = new AutofillNoiseInjector(
-                            mNoiseInjectionMasterSeed, structure.getActivityComponent(), userId);
+                            session.mNoiseInjectionMasterSeed, structure.getActivityComponent(),
+                            session.userId);
                 }
                 structure.sanitizeForParceling(true, autofillNoiseInjector);
 
-                if (mContexts == null) {
-                    mContexts = new ArrayList<>(1);
+                if (session.mContexts == null) {
+                    session.mContexts = new ArrayList<>(1);
                 }
-                mContexts.add(new FillContext(requestId, structure, currentViewId));
+                session.mContexts.add(new FillContext(requestId, structure, currentViewId));
 
-                cancelCurrentRequestLocked();
+                session.cancelCurrentRequestLocked();
 
-                final int numContexts = mContexts.size();
+                final int numContexts = session.mContexts.size();
                 for (int i = 0; i < numContexts; i++) {
-                    fillContextWithAllowedValuesLocked(mContexts.get(i), flags);
+                    session.fillContextWithAllowedValuesLocked(session.mContexts.get(i), flags);
                 }
 
-                final List<FillContext> contexts =
-                        mergePreviousSessionLocked(/* forSave= */ false);
-                final List<String> hints = getTypeHintsForProvider();
+                final List<FillContext> contexts = session.mergePreviousSessionLocked(/* forSave= */
+                        false);
+                final List<String> hints = session.getTypeHintsForProvider();
 
-                Bundle sendBackClientState = mClientState;
-                if (Flags.multipleFillHistory()
-                        && mRequestId.isSecondaryProvider(requestId)) {
-                    sendBackClientState = mClientStateForSecondary;
+                Bundle sendBackClientState = session.mClientState;
+                if (Flags.multipleFillHistory() && RequestId.isSecondaryProvider(requestId)) {
+                    sendBackClientState = session.mClientStateForSecondary;
                 }
 
-                mDelayedFillPendingIntent = createPendingIntent(requestId);
-                request =
-                        new FillRequest(
-                                requestId,
-                                contexts,
-                                hints,
-                                sendBackClientState,
-                                flags,
-                                /* inlineSuggestionsRequest= */ null,
-                                /* delayedFillIntentSender= */ mDelayedFillPendingIntent == null
-                                        ? null
-                                        : mDelayedFillPendingIntent.getIntentSender());
+                session.mDelayedFillPendingIntent = session.createPendingIntent(requestId);
+                request = new FillRequest(requestId, contexts, hints, sendBackClientState, flags,
+                        /* inlineSuggestionsRequest= */ null,
+                        /* delayedFillIntentSender= */
+                        session.mDelayedFillPendingIntent == null ? null
+                                : session.mDelayedFillPendingIntent.getIntentSender());
 
                 mPendingFillRequest = request;
-                maybeRequestFillLocked();
+                maybeRequestFillLocked(session);
             }
 
-            if (mActivityToken != null) {
-                mService.sendActivityAssistDataToContentCapture(mActivityToken, resultData);
+            if (session.mActivityToken != null) {
+                session.mService.sendActivityAssistDataToContentCapture(session.mActivityToken,
+                        resultData);
             }
         }
 
@@ -1042,15 +1053,19 @@ final class Session
 
         @GuardedBy("mLock")
         void processDelayedFillLocked(int requestId, FillResponse response) {
+            final Session session = mSession.get();
+            if (session == null) {
+                return;
+            }
             if (mLastFillRequest != null && requestId == mLastFillRequest.getId()) {
                 Slog.v(
                         TAG,
                         "processDelayedFillLocked: "
                                 + "calling onFillRequestSuccess with new response");
-                onFillRequestSuccess(
+                session.onFillRequestSuccess(
                         requestId,
                         response,
-                        mService.getServicePackageName(),
+                        session.mService.getServicePackageName(),
                         mLastFillRequest.getFlags());
             }
         }
@@ -1102,30 +1117,21 @@ final class Session
     }
 
     /** Assist Data Receiver for PCC */
-    private final class PccAssistDataReceiverImpl extends IAssistDataReceiver.Stub {
+    private static final class PccAssistDataReceiverImpl extends IAssistDataReceiver.Stub {
 
-        @GuardedBy("mLock")
-        void maybeRequestFieldClassificationFromServiceLocked() {
-            if (mClassificationState.mPendingFieldClassificationRequest == null) {
-                Slog.w(TAG, "Received AssistData without pending classification request");
-                return;
-            }
+        private final WeakReference<Session> mSession;
 
-            RemoteFieldClassificationService remoteFieldClassificationService =
-                    mService.getRemoteFieldClassificationServiceLocked();
-            if (remoteFieldClassificationService != null) {
-                WeakReference<RemoteFieldClassificationService.FieldClassificationServiceCallbacks>
-                        fieldClassificationServiceCallbacksWeakRef =
-                                new WeakReference<>(Session.this);
-                remoteFieldClassificationService.onFieldClassificationRequest(
-                        mClassificationState.mPendingFieldClassificationRequest,
-                        fieldClassificationServiceCallbacksWeakRef);
-            }
-            mClassificationState.onFieldClassificationRequestSent();
+        PccAssistDataReceiverImpl(WeakReference<Session> session) {
+            mSession = session;
         }
 
+        @SuppressWarnings("GuardedBy")
         @Override
         public void onHandleAssistData(Bundle resultData) throws RemoteException {
+            final Session session = mSession.get();
+            if (session == null) {
+                return;
+            }
             // TODO: add a check if pcc field classification service is present
             final AssistStructure structure =
                     resultData.getParcelable(
@@ -1158,7 +1164,7 @@ final class Session
                                 + structure);
             }
 
-            synchronized (mLock) {
+            synchronized (session.mLock) {
                 // TODO(b/35708678): Must fetch the data so it's available later on handleSave(),
                 // even if the activity is gone by then, but structure .ensureData() gives a
                 // ONE_WAY warning because system_service could block on app calls. We need to
@@ -1167,7 +1173,7 @@ final class Session
                 try {
                     structure.ensureDataForAutofill();
                 } catch (RuntimeException e) {
-                    wtf(
+                    session.wtf(
                             e,
                             "Exception lazy loading assist structure for %s: %s",
                             structure.getActivityComponent(),
@@ -1178,12 +1184,11 @@ final class Session
                 final List<AutofillId> ids =
                         Helper.getAutofillIds(structure, /* autofillableOnly= */ false);
                 for (int i = 0; i < ids.size(); i++) {
-                    ids.get(i).setSessionId(Session.this.id);
+                    ids.get(i).setSessionId(session.id);
                 }
 
-                mClassificationState.onAssistStructureReceived(structure);
-
-                maybeRequestFieldClassificationFromServiceLocked();
+                session.mClassificationState.onAssistStructureReceived(structure);
+                session.maybeRequestFieldClassificationFromServiceLocked();
             }
         }
 
@@ -1191,6 +1196,26 @@ final class Session
         public void onHandleAssistScreenshot(Bitmap screenshot) {
             // Do nothing
         }
+    }
+
+    @GuardedBy("mLock")
+    @SuppressWarnings("GuardedBy")
+    void maybeRequestFieldClassificationFromServiceLocked() {
+        if (mClassificationState.mPendingFieldClassificationRequest == null) {
+            Slog.w(TAG, "Received AssistData without pending classification request");
+            return;
+        }
+
+        RemoteFieldClassificationService remoteFieldClassificationService =
+                mService.getRemoteFieldClassificationServiceLocked();
+        if (remoteFieldClassificationService != null) {
+            WeakReference<RemoteFieldClassificationService.FieldClassificationServiceCallbacks>
+                    fieldClassificationServiceCallbacksWeakRef = new WeakReference<>(this);
+            remoteFieldClassificationService.onFieldClassificationRequest(
+                    mClassificationState.mPendingFieldClassificationRequest,
+                    fieldClassificationServiceCallbacksWeakRef);
+        }
+        mClassificationState.onFieldClassificationRequestSent();
     }
 
     /** Creates {@link PendingIntent} for autofill service to send a delayed fill. */
@@ -1714,6 +1739,9 @@ final class Session
         mPresenter = presenter;
         mHandler = handler;
         mNoiseInjectionMasterSeed = noiseInjectionMasterSeed;
+        WeakReference<Session> sessionReference = new WeakReference<>(this);
+        mAssistReceiver = new AssistDataReceiverImpl(sessionReference);
+        mPccAssistReceiver = new PccAssistDataReceiverImpl(sessionReference);
 
         mCredentialAutofillService = getCredentialAutofillService(context);
 
