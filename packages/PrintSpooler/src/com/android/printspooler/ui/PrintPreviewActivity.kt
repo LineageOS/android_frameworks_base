@@ -16,10 +16,16 @@
 
 package com.android.printspooler.ui
 
+import android.annotation.RequiresFlag
+import android.content.Context
 import android.os.Bundle
+import android.print.PrintJobInfo
+import android.print.PrintManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,13 +60,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.printspooler.R
+import com.android.printspooler.flags.Flags
+import com.android.printspooler.model.PrintSpoolerProvider
 
+@RequiresFlag(Flags.FLAG_NEW_PRINT_PREVIEW)
 class PrintPreviewActivity : ComponentActivity() {
+
+    private val viewModel: PrintPreviewViewModel by viewModels { PrintPreviewViewModel.Factory }
+    private lateinit var spoolerProvider: PrintSpoolerProvider
+    private lateinit var printJob: PrintJobInfo
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        printJob =
+            intent.extras?.getParcelable(PrintManager.EXTRA_PRINT_JOB, PrintJobInfo::class.java)
+                ?: throw IllegalArgumentException(PrintManager.EXTRA_PRINT_JOB + " cannot be null")
+        viewModel.setDocumentTitle(printJob.label)
+
+        spoolerProvider = providerFactory(this) {}
+
         setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -70,35 +95,60 @@ class PrintPreviewActivity : ComponentActivity() {
                         modifier =
                             Modifier.fillMaxSize().safeDrawingPadding().padding(start = 16.dp)
                     ) {
-                        TitleBar()
-                        Pages()
+                        TitleBar(title = uiState.title)
+                        Pages(pageCount = uiState.pageCount)
                         DestinationSelect()
                         Options(modifier = Modifier.weight(1f))
-                        Actions(onCancel = { finish() })
+                        Actions(
+                            onCancel = {
+                                spoolerProvider.spooler?.setPrintJobState(
+                                    printJob.id,
+                                    PrintJobInfo.STATE_CANCELED,
+                                    null,
+                                )
+                                finish()
+                            }
+                        )
                     }
                 }
             }
         }
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        if (this::spoolerProvider.isInitialized) {
+            spoolerProvider.destroy()
+        }
+    }
+
     companion object {
         private val LOG_TAG = "PrintPreviewActivity"
+
+        @VisibleForTesting
+        var providerFactory: (Context, Runnable) -> PrintSpoolerProvider = { context, callback ->
+            PrintSpoolerProvider(context, callback)
+        }
     }
 }
 
 @Composable
-fun TitleBar() {
-    Text(text = "Print Options")
+fun TitleBar(title: String?) {
+    Text(
+        text = title ?: stringResource(R.string.print_dialog),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+    )
 }
 
 @Composable
-fun Pages() {
-    val pageCount = 5
+fun Pages(pageCount: Int) {
+    val displayPageCount = if (pageCount > 0) pageCount else 5 // 5 as placeholder for development.
     val itemWidth = 186.dp
     val itemHeight = itemWidth * (11f / 8.5f) // ~240.7.dp (8.5:11 aspect ratio)
 
     HorizontalMultiBrowseCarousel(
-        state = rememberCarouselState { pageCount },
+        state = rememberCarouselState { displayPageCount },
         modifier = Modifier.fillMaxWidth().wrapContentHeight().padding(top = 16.dp, bottom = 16.dp),
         preferredItemWidth = itemWidth,
         itemSpacing = 8.dp,
@@ -136,7 +186,7 @@ fun DestinationSelect() {
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 12.dp),
     ) {
         OutlinedTextField(
             modifier =
@@ -166,7 +216,7 @@ fun DestinationSelect() {
 
 @Composable
 fun Options(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(end = 16.dp)) {
         Text("General")
         Text("Layout")
         Text("Output")
@@ -178,8 +228,10 @@ fun Options(modifier: Modifier = Modifier) {
 
 @Composable
 fun Actions(onCancel: () -> Unit) {
-    Row() {
-        OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+    Row(modifier = Modifier.padding(bottom = 16.dp, end = 16.dp)) {
+        OutlinedButton(onClick = onCancel, modifier = Modifier.padding(end = 8.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
         Button(onClick = {}, enabled = false) { Text(stringResource(R.string.print_button)) }
     }
 }
