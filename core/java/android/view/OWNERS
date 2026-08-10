@@ -99,6 +99,7 @@ per-file ContentRecordingSession.java = file:/media/java/android/media/projectio
 per-file DisplayCutout.aidl = file:/services/core/java/com/android/server/wm/OWNERS
 per-file DisplayCutout.java = file:/services/core/java/com/android/server/wm/OWNERS
 per-file IDisplay*.aidl = file:/services/core/java/com/android/server/wm/OWNERS
+per-file IFocusListener.aidl = file:/services/core/java/com/android/server/wm/OWNERS
 per-file *Inset*.java = file:/services/core/java/com/android/server/wm/OWNERS
 per-file *Inset*.aidl = file:/services/core/java/com/android/server/wm/OWNERS
 per-file IPinnedStackListener.aidl = file:/services/core/java/com/android/server/wm/OWNERS
