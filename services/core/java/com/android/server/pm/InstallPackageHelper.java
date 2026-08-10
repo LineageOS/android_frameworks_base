@@ -833,6 +833,9 @@ final class InstallPackageHelper {
                     pkgSetting.setFirstInstallTime(System.currentTimeMillis(), userId);
                     mPm.mSettings.writePackageRestrictionsLPr(userId);
                     mPm.mSettings.writeKernelMappingLPr(pkgSetting);
+                    if (packageName != null) {
+                        mPm.maybeRestoreAppLockState(packageName, new int[] { userId });
+                    }
                     installed = true;
                 } else if (fullApp && pkgSetting.getInstantApp(userId)) {
                     // upgrade app from instant to full; we don't allow app downgrade
