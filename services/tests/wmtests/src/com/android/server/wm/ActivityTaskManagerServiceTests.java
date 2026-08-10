@@ -2245,6 +2245,41 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         verify(starter).setCallingPackage(eq(appAPackage));
     }
 
+    @Test
+    public void testStartNextMatchingActivity_addsCreatorTokenAfterComponentResolved()
+            throws RemoteException {
+        // App A (Original Caller)
+        final int appAUid = 10001;
+        final String appAPackage = "com.app.a";
+
+        // App B (Intermediary - untrusted different UID)
+        final int appBUid = 10002;
+        final String appBPackage = "com.app.b";
+
+        ActivityManagerInternal amInternal = mock(ActivityManagerInternal.class);
+        mAtm.mAmInternal = amInternal;
+
+        // The targetComponent (com.app.target/TargetActivity) is the next matching activity
+        // set up by setupStartNextMatchingActivityMock. We want to verify that when
+        // addCreatorToken is called, the intent's component has already been updated to this
+        // target, rather than still pointing to the caller's component.
+        final ComponentName targetComponent = new ComponentName("com.app.target", "TargetActivity");
+
+        final boolean[] calledWithCorrectComponent = {false};
+        doAnswer(invocation -> {
+            Intent intent = invocation.getArgument(0);
+            if (targetComponent.equals(intent.getComponent())) {
+                calledWithCorrectComponent[0] = true;
+            }
+            return null;
+        }).when(amInternal).addCreatorToken(any(Intent.class), anyString());
+
+        setupStartNextMatchingActivityMock(appAUid, appAPackage, appBUid, appBPackage);
+
+        assertTrue("addCreatorToken should be called with resolved target component",
+                calledWithCorrectComponent[0]);
+    }
+
     private ActivityStarter setupStartNextMatchingActivityMock(
             int origUid, String origPackage, int intermediaryUid, String intermediaryPackage)
             throws RemoteException {
