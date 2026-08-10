@@ -22,8 +22,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -127,7 +126,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    @RequiresFlagsDisabled(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
     fun attachPipMenuView_umoFlagDisabled_attachesStandardMenu() {
         phonePipMenuController.attach(mock())
 
@@ -137,7 +136,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
     fun attachPipMenuView_umoFlagEnabledNoPrimaryAction_attachesStandardMenu() {
         // mPrimaryAction is null by default
         phonePipMenuController.attach(mock())
@@ -148,7 +147,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
     fun attachPipMenuView_umoFlagEnabledWithPrimaryAction_attachesUmoMenu() {
         val primaryAction = createRemoteAction("Primary")
         phonePipMenuController.setAppActions(emptyList(), null, primaryAction)
@@ -161,7 +160,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
     fun updateMenuActions_primaryActionAdded_swapsToUmoMenu() {
         // Start with standard menu (no primary action)
         phonePipMenuController.attach(mock())
@@ -183,7 +182,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun setOverlayActions_flagEnabled_doesNotCrashWithNullViews() {
         val overlayActions = listOf(createRemoteAction("Overlay1"))
         val primaryOverlayAction = createRemoteAction("Overlay1")
@@ -191,7 +190,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun setOverlayActions_withActions_hidesSettingsButton() {
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
@@ -209,7 +208,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun setOverlayActions_withoutActions_restoresSettingsButton() {
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
@@ -230,7 +229,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun setOverlayActions_withActions_synchronizesWindowBounds() {
         val bounds = Rect(10, 10, 210, 110)
         whenever(pipBoundsState.bounds).thenReturn(bounds)
@@ -248,7 +247,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun onPipTransitionStateChanged_changedBounds_resizesAndFadesInOverlay() {
         val bounds = Rect(10, 10, 210, 110)
         whenever(pipBoundsState.bounds).thenReturn(bounds)
@@ -275,7 +274,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun onPipTransitionStateChanged_changingBounds_hidesOverlayMenu() {
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
@@ -287,15 +286,96 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         val overlayActions = listOf(createRemoteAction("Action1"))
         phonePipMenuController.setOverlayActions(overlayActions, null)
 
-        // Changing bounds triggers
+        // Changing bounds triggers with a valid resize transition bounds bundle
+        val bundle =
+            Bundle().apply {
+                putParcelable(PipTransition.PIP_DESTINATION_BOUNDS, Rect(0, 0, 200, 200))
+            }
         phonePipMenuController.onPipTransitionStateChanged(
             PipTransitionState.ENTERED_PIP,
             PipTransitionState.CHANGING_PIP_BOUNDS,
-            Bundle(),
+            bundle,
         )
 
         val overlayMenuView = pipMenuView.findViewById<View>(R.id.pip_overlay_menu)
         assertTrue(overlayMenuView.visibility == View.GONE)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun testOverlayMenu_primaryAndSecondaryActions_rendering() {
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        val overlayMenuView = pipMenuView.findViewById<PipOverlayMenuView>(R.id.pip_overlay_menu)
+        assertNotNull(overlayMenuView)
+
+        // Create 3 actions (1 primary, 2 secondary)
+        val action1 = createRemoteAction("Action1")
+        val action2 = createRemoteAction("Action2")
+        val action3 = createRemoteAction("Action3")
+        val actionsList = listOf(action1, action2, action3)
+
+        // Set the overlay actions with action1 as primary
+        overlayMenuView.setOverlayActions(actionsList, action1)
+        assertTrue(overlayMenuView.hasOverlayActions())
+
+        // Test Scenario A: PiP Width > 284dp (e.g., 300dp)
+        // Measure and layout the view with a width of 300dp
+        val width300Px = (300 * mContext.resources.displayMetrics.density).toInt()
+        val heightPx = (100 * mContext.resources.displayMetrics.density).toInt()
+        overlayMenuView.measure(
+            View.MeasureSpec.makeMeasureSpec(width300Px, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+        )
+        overlayMenuView.layout(0, 0, width300Px, heightPx)
+
+        // The primary button should be in Text (Pill) mode
+        val primaryBtn =
+            overlayMenuView.findViewById<android.widget.Button>(R.id.primary_overlay_action)
+        assertTrue(primaryBtn.visibility == View.VISIBLE)
+        assertTrue(primaryBtn.text == "Action1")
+
+        // Test Scenario B: PiP Width <= 284dp (e.g., 200dp)
+        // Measure and layout the view with a width of 200dp
+        val width200Px = (200 * mContext.resources.displayMetrics.density).toInt()
+        overlayMenuView.measure(
+            View.MeasureSpec.makeMeasureSpec(width200Px, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+        )
+        overlayMenuView.layout(0, 0, width200Px, heightPx)
+
+        // The primary button should now be in Icon (Circle) mode (empty text)
+        assertTrue(primaryBtn.visibility == View.VISIBLE)
+        assertTrue(primaryBtn.text.isEmpty())
+
+        // Verify secondary actions container contains the 2 secondary actions
+        val secondaryGroup =
+            overlayMenuView.findViewById<android.widget.LinearLayout>(
+                R.id.secondary_overlay_actions
+            )
+        assertTrue(secondaryGroup.visibility == View.VISIBLE)
+        assertTrue(secondaryGroup.childCount == 2)
+
+        // Verify size and spacing of secondary actions conform to the spec
+        val child1 = secondaryGroup.getChildAt(0)
+        val child2 = secondaryGroup.getChildAt(1)
+        val expectedSizePx = mContext.resources.getDimensionPixelSize(R.dimen.pip_action_size)
+
+        assertTrue(child1.layoutParams.width == expectedSizePx)
+        assertTrue(child1.layoutParams.height == expectedSizePx)
+        assertTrue(
+            (child1.layoutParams as android.widget.LinearLayout.LayoutParams).leftMargin == 0
+        )
+
+        assertTrue(child2.layoutParams.width == expectedSizePx)
+        assertTrue(child2.layoutParams.height == expectedSizePx)
+        assertTrue(
+            (child2.layoutParams as android.widget.LinearLayout.LayoutParams).leftMargin == 0
+        )
     }
 
     private fun createRemoteAction(title: String): RemoteAction {

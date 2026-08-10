@@ -337,6 +337,7 @@ public class PipResizeGestureHandler implements
                 final int withinWhichDragResizeRegion = mPipDragToResizeHandler
                         .withinWhichDragResizeRegion((int) ev.getRawX(), (int) ev.getRawY());
                 if (mEnableDragCornerResize && withinWhichDragResizeRegion != CTRL_NONE) {
+                    mPhonePipMenuController.hideOverlayMenu();
                     return true;
                 }
                 break;
@@ -347,6 +348,9 @@ public class PipResizeGestureHandler implements
                             mDownBounds, mLastPoint, mLastSecondPoint, mLastResizeBounds,
                             mTouchSlop, mPipBoundsState.getMinSize(), mPipBoundsState.getMaxSize());
                     mOngoingPinchToResize = mAllowGesture;
+                    if (mOngoingPinchToResize) {
+                        mPhonePipMenuController.hideOverlayMenu();
+                    }
                     return mAllowGesture;
                 }
                 break;
