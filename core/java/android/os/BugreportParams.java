@@ -16,8 +16,6 @@
 
 package android.os;
 
-import static android.os.Flags.FLAG_BLUETOOTH_BUGREPORT_MODE;
-
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -136,7 +134,6 @@ public final class BugreportParams {
      * Options for a lightweight bugreport that only includes a few sections related to
      * Bluetooth.
      */
-    @FlaggedApi(FLAG_BLUETOOTH_BUGREPORT_MODE)
     public static final int BUGREPORT_MODE_BLUETOOTH = IDumpstate.BUGREPORT_MODE_BLUETOOTH;
 
     /**
