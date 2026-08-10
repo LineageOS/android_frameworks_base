@@ -44,14 +44,17 @@ final class DeviceConfigAllowlistBackend implements AllowlistBackend,
     static final String COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY = "blocked_automatable_apps";
 
     private final Executor mBackgroundExecutor;
+    private final Runnable mOnAllowlistChanged;
     private final SignedPackageList mSessionOwnerAllowlist;
     private final SignedPackageList mAutomatableAppAllowlist;
     private final SignedPackageList mAutomatableAppDenylist;
 
     DeviceConfigAllowlistBackend(@NonNull Executor backgroundExecutor,
             @NonNull File agentAllowlistFile, @NonNull File automatableAppsAllowlistFile,
-            @NonNull File automatableAppsDenylistFile) {
+            @NonNull File automatableAppsDenylistFile,
+            @NonNull Runnable onAllowlistChanged) {
         mBackgroundExecutor = backgroundExecutor;
+        mOnAllowlistChanged = onAllowlistChanged;
 
         mSessionOwnerAllowlist = new DeviceConfigRemoteList(agentAllowlistFile,
                 COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY);
@@ -93,17 +96,30 @@ final class DeviceConfigAllowlistBackend implements AllowlistBackend,
     @Override
     public void onPropertiesChanged(@NonNull DeviceConfig.Properties properties) {
         final Set<String> keySet = properties.getKeyset();
+        boolean changed = false;
         if (keySet.contains(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY)) {
             Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating session owner allowlist");
             mSessionOwnerAllowlist.update();
+            changed = true;
         }
         if (keySet.contains(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY)) {
             Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating automatable app allowlist");
             mAutomatableAppAllowlist.update();
+            changed = true;
         }
         if (keySet.contains(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY)) {
             Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating automatable app denylist");
             mAutomatableAppDenylist.update();
+            changed = true;
+        }
+        if (changed) {
+            notifyListener();
+        }
+    }
+
+    private void notifyListener() {
+        if (mOnAllowlistChanged != null) {
+            mOnAllowlistChanged.run();
         }
     }
 
