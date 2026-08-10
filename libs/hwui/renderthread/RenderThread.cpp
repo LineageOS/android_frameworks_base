@@ -126,10 +126,11 @@ void RenderThread::frameCallback(int64_t vsyncId, int64_t frameDeadline, int64_t
 
             // We now know a frame is very likely to be produced, so give it enough time.
             const auto callbacksDuration = estimateCallbacksExpectedDuration();
-            if (callbacksDuration > timeUntilDeadline) {
-                return defaultRunAt;
-            }
-            return (frameTimeTimePoint + (timeUntilDeadline - callbacksDuration));
+            const auto calculatedRunAt =
+                    frameTimeTimePoint + (timeUntilDeadline - callbacksDuration);
+            // Clamp so runAt is never earlier than defaultRunAt, ensuring the UI thread
+            // is always given at least the default time window to produce a frame.
+            return std::max(defaultRunAt, calculatedRunAt);
         }();
 
         ATRACE_FORMAT_INSTANT("queue mFrameCallbackTask to run after %.2fms",
