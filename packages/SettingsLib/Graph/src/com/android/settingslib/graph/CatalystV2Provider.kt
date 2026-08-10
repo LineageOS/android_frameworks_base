@@ -31,6 +31,7 @@ import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.isExposable
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
+import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecondition
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.usePreferenceHierarchyScope
 import kotlinx.coroutines.CoroutineScope
@@ -44,9 +45,17 @@ import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceRestrictionProvider
 import com.android.settingslib.metadata.ReadWritePermit
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import kotlin.collections.forEach
 
 /**
  * A reference to a screen instance, consisting of the screen key and its validated parameters.
@@ -69,7 +78,7 @@ interface CatalystV2Provider {
    * @param request The request containing filters and pagination token.
    * @return A [GetPreferencesResponse] with the matching preferences.
    */
-  suspend fun getPreferences(request: GetPreferencesRequest): GetPreferencesResponse
+  suspend fun getPreferences(request: GetPreferencesRequest, callingPid: Int, callingUid: Int): GetPreferencesResponse
 
   /**
    * Retrieves type specifications for preferences.
@@ -77,15 +86,28 @@ interface CatalystV2Provider {
    * @param request The request containing filters for type specs.
    * @return A [GetTypeSpecsResponse] with the matching type specifications.
    */
-  suspend fun getTypeSpecs(request: GetTypeSpecsRequest): GetTypeSpecsResponse
+  suspend fun getTypeSpecs(request: GetTypeSpecsRequest, callingPid: Int, callingUid: Int): GetTypeSpecsResponse
+
+  /**
+   * Retrieves screen definitions and their associated metadata (preferences, type specs, preconditions)
+   * based on the provided request filters.
+   *
+   * @param request The request containing filters and inclusion flags.
+   * @param callingPid The process ID of the calling application.
+   * @param callingUid The user ID of the calling application.
+   * @return A [GetScreensResponse] containing the resolved screens and metadata.
+   */
+  suspend fun getScreens(request: GetScreensRequest, callingPid: Int, callingUid: Int): GetScreensResponse
 
   /**
    * Sets values for one or more preferences.
    *
    * @param request The request containing the preferences to update and their new values.
    */
-  fun setPreferences(request: SetPreferencesRequest): Unit
+  fun setPreferences(request: SetPreferencesRequest, callingPid: Int, callingUid: Int): Unit
 }
+
+private const val FALLBACK_TO_EMPTY_PARAMETERS = true
 
 /**
  * Local implementation of [CatalystV2Provider] that handles preference requests locally
@@ -100,9 +122,46 @@ class LocalCatalystV2Provider(
 
     private val TAG = "LocalCatalystV2Provider"
 
-  override suspend fun getPreferences(request: GetPreferencesRequest): GetPreferencesResponse {
-    val callingPid = Binder.getCallingPid()
-    val callingUid = Binder.getCallingUid()
+  /**
+   * Retrieves screen definitions and their associated metadata (preferences, type specs, preconditions)
+   * based on the provided request filters.
+   *
+   * This is a suspend function and must be called from a coroutine context.
+   *
+   * @param request The request containing filters and inclusion flags.
+   * @return A [GetScreensResponse] containing the resolved screens and metadata.
+   * @throws SecurityException If the caller does not have permission to access the screens.
+   */
+  override suspend fun getScreens(
+      request: GetScreensRequest,
+      callingPid: Int,
+      callingUid: Int
+  ): GetScreensResponse {
+    if (!Flags.settingsCatalystInfraUpdate26q4()) {
+        Log.d(TAG, "getScreens: Catalyst V2 flag disabled")
+        return GetScreensResponse()
+    }
+    checkPermission(request, callingPid, callingUid)
+    return getScreensInternal(request, callingPid, callingUid)
+  }
+
+  /**
+   * Retrieves preferences based on the provided request filters and pagination options.
+   *
+   * This implementation handles the request locally, verifying permissions and
+   * processing the preference keys.
+   *
+   * @param request The request containing filters and pagination token.
+   * @param callingPid The process ID of the calling application.
+   * @param callingUid The user ID of the calling application.
+   * @return A [GetPreferencesResponse] with the matching preferences.
+   * @throws SecurityException If the caller does not have permission.
+   */
+  override suspend fun getPreferences(
+      request: GetPreferencesRequest,
+      callingPid: Int,
+      callingUid: Int
+  ): GetPreferencesResponse {
     checkPermission(request, callingPid, callingUid)
     return getPreferencesInternal(request, callingPid, callingUid)
   }
@@ -144,6 +203,241 @@ class LocalCatalystV2Provider(
       )
   }
 
+  /**
+   * Internal implementation of [getScreens] executed within a preference hierarchy scope.
+   *
+   * Manages state resolution, pagination, and constructs the final response.
+   *
+   * @param request The request filters.
+   * @param callingPid The calling process ID.
+   * @param callingUid The calling user ID.
+   * @return The resolved [GetScreensResponse].
+   */
+  private suspend fun getScreensInternal(
+      request: GetScreensRequest,
+      callingPid: Int,
+      callingUid: Int
+  ): GetScreensResponse = usePreferenceHierarchyScope {
+      val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+      val state = GetScreensRequestState(
+          apiContext = apiContext,
+          scope = this,
+          request = request,
+          typeSpecGenerator = TypeSpecGenerator(application, apiContext),
+          preconditionEvaluator = PreconditionEvaluator(application),
+          callingPid = callingPid,
+          callingUid = callingUid
+      )
+
+      val checksum = calculateFiltersChecksum(state.validIncludeFilters, state.validExcludeFilters)
+      val keysToProcess = getScreenKeysToProcess(state)
+      val startIndex = getStartIndexForScreens(request.pageToken, checksum, keysToProcess)
+
+      val (nextIndex, lastProcessedKey) = processScreensUntilLimit(state, keysToProcess, startIndex)
+
+      GetScreensResponse(
+          screens = state.pageScreens,
+          preferences = if (request.includePreferences) state.pagePreferences else emptySet(),
+          typeSpecs = getFinalTypeSpecsForScreens(request, state.pageTypeSpecs),
+          preconditions = if (request.includePreconditions) state.pagePreconditions.values.toSet() else emptySet(),
+          nextPageToken = getNextPageToken(nextIndex, keysToProcess.size, lastProcessedKey, checksum),
+      )
+  }
+
+    /**
+     * Collects definitions of preconditions and adds them to the target map if they don't already exist.
+     *
+     * @param preconditions The list of preconditions to collect.
+     * @param paramsSchema The parameters schema map.
+     * @param targetPreconditions The map to accumulate the precondition states.
+     */
+    private fun collectPreconditionDefinitionsOnly(
+        preconditions: List<Precondition>,
+        paramsSchema: ParametersSchemaMap?,
+        targetPreconditions: MutableMap<String, PreconditionState>
+    ) {
+        preconditions.forEach { precondition ->
+            val id = precondition.getKey(application)
+            val def = precondition.toPrecondition(application, paramsSchema)
+
+            val existing = targetPreconditions[id]
+            if (existing == null) {
+                targetPreconditions[id] = PreconditionState(def, null)
+            }
+        }
+    }
+
+    /**
+     * Collects definitions of value preconditions and adds them to the target map if they don't already exist.
+     *
+     * @param preconditions The list of value preconditions to collect.
+     * @param paramsSchema The parameters schema map.
+     * @param targetPreconditions The map to accumulate the precondition states.
+     */
+    private fun collectValuePreconditionDefinitionsOnly(
+        preconditions: List<ValuePrecondition<*>>,
+        paramsSchema: ParametersSchemaMap?,
+        targetPreconditions: MutableMap<String, PreconditionState>
+    ) {
+        preconditions.forEach { precondition ->
+            val id = precondition.getKey(application)
+            val def = precondition.toPrecondition(application, paramsSchema)
+
+            val existing = targetPreconditions[id]
+            if (existing == null) {
+                targetPreconditions[id] = PreconditionState(def, null)
+            }
+        }
+    }
+
+  private fun getScreenKeysToProcess(
+      state: GetScreensRequestState
+  ): List<String> {
+      val hasKeyLessIncludeFilter = state.validIncludeFilters.isEmpty() ||
+          state.validIncludeFilters.any { it.key == null }
+      return if (hasKeyLessIncludeFilter) {
+          val allScreenKeys = mutableListOf<String>()
+          PreferenceScreenRegistry.apiPreferenceScreenFactories.forEachKey {
+              if (it !in state.keyOnlyExcludeFilters) {
+                  allScreenKeys.add(it)
+              }
+          }
+          allScreenKeys.sorted()
+      } else {
+          state.validIncludeFilters.map { it.key!! }
+              .filter { PreferenceScreenRegistry.apiPreferenceScreenFactories[it] != null && it !in state.keyOnlyExcludeFilters }
+              .distinct()
+              .sorted()
+      }
+  }
+
+  private data class ScreenProcessedResult(
+      val screenKey: String,
+      val screens: Set<ScreenDefinitionResponse>,
+      val preferences: Set<PreferenceState>,
+      val typeSpecs: Set<TypeSpecState>,
+      val preconditions: Map<String, PreconditionState>
+  )
+
+  /**
+   * Processes a list of screen keys starting from a specific index, accumulating results
+   * in the request state until the page size limit is exceeded (unless ignored).
+   *
+   * @param state The current request state to accumulate results.
+   * @param keysToProcess The sorted list of screen keys to process.
+   * @param startIndex The index in [keysToProcess] to start from.
+   * @return A [ProcessResult] containing the next index to process and the last processed key.
+   */
+  private suspend fun processScreensUntilLimit(
+      state: GetScreensRequestState,
+      keysToProcess: List<String>,
+      startIndex: Int
+  ): ProcessResult {
+      var lastProcessedKey: String? = null
+      var nextIndex = startIndex
+
+      val remainingKeys = keysToProcess.subList(startIndex, keysToProcess.size)
+
+      for (chunk in remainingKeys.chunked(SCREEN_BATCH_SIZE)) {
+          val deferredResults = supervisorScope {
+              chunk.map { screenKey ->
+                  async {
+                      val tempScreens = mutableSetOf<ScreenDefinitionResponse>()
+                      val tempPreferences = mutableSetOf<PreferenceState>()
+                      val tempTypeSpecs = mutableSetOf<TypeSpecState>()
+                      val tempPreconditions = mutableMapOf<String, PreconditionState>()
+                      try {
+                          val processed = state.processScreenKey(
+                              screenKey,
+                              tempScreens,
+                              tempPreferences,
+                              tempTypeSpecs,
+                              tempPreconditions
+                          )
+                          if (processed) {
+                              ScreenProcessedResult(screenKey, tempScreens, tempPreferences, tempTypeSpecs, tempPreconditions)
+                          } else {
+                              null
+                          }
+                      } catch (t: Throwable) {
+                          Log.e(TAG, "Failed to process screen $screenKey", t)
+                          null
+                      }
+                  }
+              }
+          }.awaitAll()
+
+          var limitReached = false
+          for (result in deferredResults) {
+              if (result != null) {
+                  val wouldExceed = !state.request.ignorePageLimit && exceedsBinderLimitForScreens(
+                      state.pageScreens + result.screens,
+                      state.pagePreferences + result.preferences,
+                      state.pageTypeSpecs + result.typeSpecs,
+                      state.pagePreconditions.values.toSet() + result.preconditions.values.toSet()
+                  )
+
+                  if (!wouldExceed) {
+                      state.pageScreens.addAll(result.screens)
+                      state.pagePreferences.addAll(result.preferences)
+                      state.pageTypeSpecs.addAll(result.typeSpecs)
+                      state.mergePreconditions(result.preconditions)
+                      lastProcessedKey = result.screenKey
+                      nextIndex++
+                  } else {
+                      limitReached = true
+                      break
+                  }
+              } else {
+                  nextIndex++
+              }
+          }
+
+          if (limitReached) break
+      }
+
+      return ProcessResult(nextIndex, lastProcessedKey)
+  }
+
+  private fun exceedsBinderLimitForScreens(
+      screens: Set<ScreenDefinitionResponse>,
+      preferences: Set<PreferenceState>,
+      typeSpecs: Set<TypeSpecState>,
+      preconditions: Set<PreconditionState>
+  ): Boolean {
+      //TODO b/507809405
+      return screens.size >= 1000 || preferences.size >= 1000
+  }
+
+  private fun getFinalTypeSpecsForScreens(
+      request: GetScreensRequest,
+      pageTypeSpecs: Set<TypeSpecState>
+  ): Set<TypeSpecState> {
+      return if (request.includeDynamicData) {
+          pageTypeSpecs
+      } else {
+          pageTypeSpecs.map { it.copy(instances = emptySet()) }.toSet()
+      }
+  }
+
+  private fun getStartIndexForScreens(
+      pageToken: String?,
+      currentChecksum: Int,
+      matchedScreenKeys: List<String>
+  ): Int {
+      if (pageToken == null) return 0
+      val decodedToken = PageTokenData.deserialize(pageToken) ?: run {
+          throw IllegalArgumentException("Malformed pageToken received: $pageToken.")
+      }
+      if (decodedToken.checksum != currentChecksum) {
+          throw IllegalArgumentException("Filters changed since the last request. Page token is invalid. Restart query without page token.")
+      }
+      val idx = matchedScreenKeys.indexOfFirst { it > decodedToken.lastKey }
+      return if (idx == -1) matchedScreenKeys.size else idx
+  }
+
+
+
   private fun emptyPreferencesResponse() = GetPreferencesResponse(
       preferences = emptySet(),
       typeSpecs = emptySet(),
@@ -156,11 +450,11 @@ class LocalCatalystV2Provider(
   ): List<String> {
       val allPrefKeys = prefToScreenMap.keys.sorted()
       val hasFiltersWhichCanAffectAllKeys = state.validIncludeFilters.isEmpty() ||
-          state.validIncludeFilters.any { it.preferenceKey == null }
+          state.validIncludeFilters.any { it.key == null }
       return if (hasFiltersWhichCanAffectAllKeys) {
           allPrefKeys
       } else {
-          state.validIncludeFilters.map { it.preferenceKey!! }
+          state.validIncludeFilters.map { it.key!! }
               .filter { it in prefToScreenMap && it !in state.keyOnlyExcludeFilters }
               .distinct()
               .sorted()
@@ -260,16 +554,12 @@ class LocalCatalystV2Provider(
       request: GetPreferencesRequest,
       pageTypeSpecs: Set<TypeSpecState>
   ): Set<TypeSpecState> {
-      return if (request.dynamicDataIncluded) {
-          pageTypeSpecs
-      } else {
-          pageTypeSpecs.map { it.copy(instances = emptySet()) }.toSet()
-      }
+      return pageTypeSpecs
   }
 
-  private fun getValidFilters(filters: Set<GetPreferencesFilter>): Set<GetPreferencesFilter> {
+  private fun getValidFilters(filters: Set<GetFilter>): Set<GetFilter> {
       return filters.filter { filter ->
-          val hasKey = filter.preferenceKey != null
+          val hasKey = filter.key != null
           val hasTag = filter.tag != null
           val hasParams = filter.parametersMaps.isNotEmpty()
 
@@ -306,13 +596,15 @@ class LocalCatalystV2Provider(
   }
 
 
-  override suspend fun getTypeSpecs(request: GetTypeSpecsRequest): GetTypeSpecsResponse {
+  override suspend fun getTypeSpecs(
+      request: GetTypeSpecsRequest,
+      callingPid: Int,
+      callingUid: Int
+  ): GetTypeSpecsResponse {
     if (!Flags.settingsCatalystInfraUpdate26q4()) {
         Log.d(TAG, "getTypeSpecs: Catalyst V2 flag disabled")
         return GetTypeSpecsResponse(emptySet())
     }
-    val callingPid = Binder.getCallingPid()
-    val callingUid = Binder.getCallingUid()
     checkPermission(request, callingPid, callingUid)
 
     return usePreferenceHierarchyScope {
@@ -329,9 +621,7 @@ class LocalCatalystV2Provider(
     }
   }
 
-  private fun checkPermission(request: SetPreferencesRequest) {
-    val callingPid = Binder.getCallingPid()
-    val callingUid = Binder.getCallingUid()
+  private fun checkPermission(request: SetPreferencesRequest, callingPid: Int, callingUid: Int) {
     if (!setPreferencesPermissionChecker.hasPermission(application, callingPid, callingUid, request)) {
       throw SecurityException("Permission denied")
     }
@@ -339,14 +629,16 @@ class LocalCatalystV2Provider(
 
 
 
-  override fun setPreferences(request: SetPreferencesRequest): Unit = runBlocking {
-    checkPermission(request)
+  override fun setPreferences(
+      request: SetPreferencesRequest,
+      callingPid: Int,
+      callingUid: Int
+  ): Unit = runBlocking {
+    checkPermission(request, callingPid, callingUid)
     if (!Flags.settingsCatalystInfraUpdate26q4()) {
         return@runBlocking
     }
     val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
-    val callingPid = Binder.getCallingPid()
-    val callingUid = Binder.getCallingUid()
     for (req in request.requests) {
       var found = false
       PreferenceScreenRegistry.apiPreferenceScreenFactories.forEachKeyAsync { screenKey ->
@@ -477,14 +769,14 @@ class LocalCatalystV2Provider(
       val validIncludeFilters = getValidFilters(request.includeFilters)
       val validExcludeFilters = getValidFilters(request.excludeFilters)
 
-      val includeKeyFilters = validIncludeFilters.filter { it.preferenceKey != null }
-      val includeTagFilters = validIncludeFilters.filter { it.preferenceKey == null && it.tag != null }
-      val excludeKeyFilters = validExcludeFilters.filter { it.preferenceKey != null }
-      val excludeTagFilters = validExcludeFilters.filter { it.preferenceKey == null && it.tag != null }
+      val includeKeyFilters = validIncludeFilters.filter { it.key != null }
+      val includeTagFilters = validIncludeFilters.filter { it.key == null && it.tag != null }
+      val excludeKeyFilters = validExcludeFilters.filter { it.key != null }
+      val excludeTagFilters = validExcludeFilters.filter { it.key == null && it.tag != null }
 
       val keyOnlyExcludeFilters = excludeKeyFilters.filter {
           it.tag == null && it.parametersMaps.isEmpty()
-      }.mapNotNull { it.preferenceKey }.toSet()
+      }.mapNotNull { it.key }.toSet()
 
       /**
        * Merges a map of new preconditions into the request-scoped [pagePreconditions] map.
@@ -528,7 +820,7 @@ class LocalCatalystV2Provider(
       ): Boolean {
           val screenKey = prefToScreenMap[prefKey] ?: return false
 
-          val matchingKeyFilters = includeKeyFilters.filter { it.preferenceKey == prefKey }
+          val matchingKeyFilters = includeKeyFilters.filter { it.key == prefKey }
 
           val staticMetadataResult = resolveStaticMetadata(screenKey, prefKey) ?: return false
 
@@ -540,7 +832,7 @@ class LocalCatalystV2Provider(
           }
 
           // Check if it is excluded by exclude filters
-          val matchingKeyExcludes = excludeKeyFilters.filter { it.preferenceKey == prefKey }
+          val matchingKeyExcludes = excludeKeyFilters.filter { it.key == prefKey }
           val matchingTagExcludes = excludeTagFilters.filter { staticMetadataResult.tags.contains(it.tag) }
           val matchingExcludes = matchingKeyExcludes + matchingTagExcludes
 
@@ -592,7 +884,7 @@ class LocalCatalystV2Provider(
           tags: Set<String>,
           validatedParams: ValidatedKeyParameters
       ): Boolean {
-          val matchingKeyExcludes = excludeKeyFilters.filter { it.preferenceKey == prefKey }
+          val matchingKeyExcludes = excludeKeyFilters.filter { it.key == prefKey }
 
           if (matchingKeyExcludes.isEmpty()) {
               return false
@@ -651,7 +943,7 @@ class LocalCatalystV2Provider(
           prefKey: String,
           tags: Set<String>
       ): Set<ValidatedKeyParameters> {
-          val matchingKeyFilters = includeKeyFilters.filter { it.preferenceKey == prefKey }
+          val matchingKeyFilters = includeKeyFilters.filter { it.key == prefKey }
 
           val hasAllowAll = matchingKeyFilters.isEmpty() || matchingKeyFilters.any { filter ->
               filter.parametersMaps.isEmpty()
@@ -668,7 +960,7 @@ class LocalCatalystV2Provider(
 
       private fun resolveFilteredParams(
           screenKey: ScreenKey,
-          filters: List<GetPreferencesFilter>
+          filters: List<GetFilter>
       ): Set<ValidatedKeyParameters> {
           val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey) ?: return emptySet()
           return filters.flatMap { filter ->
@@ -949,27 +1241,17 @@ class LocalCatalystV2Provider(
               metadata.set?.preconditions?.let {
                   collectPreconditionDefinitionsOnly(it, prefDef.params, targetPreconditions)
               }
+              val valuePreconditions = metadata.set?.valuePreconditions
+              if (valuePreconditions != null) {
+                  collectValuePreconditionDefinitionsOnly(valuePreconditions, prefDef.params, targetPreconditions)
+              }
           }
           if (screenMetadata is PreferencesApiScreen) {
               collectPreconditionDefinitionsOnly(screenMetadata.screenPreconditions, screenParamsSchema, targetPreconditions)
           }
       }
 
-      private fun collectPreconditionDefinitionsOnly(
-          preconditions: List<Precondition>,
-          paramsSchema: ParametersSchemaMap?,
-          targetPreconditions: MutableMap<String, PreconditionState>
-      ) {
-          preconditions.forEach { precondition ->
-              val id = precondition.getKey(application)
-              val def = precondition.toPrecondition(application, paramsSchema)
 
-              val existing = targetPreconditions[id]
-              if (existing == null) {
-                  targetPreconditions[id] = PreconditionState(def, null)
-              }
-          }
-      }
 
       private suspend fun getStaticEvalParams(
           screenKey: ScreenKey,
@@ -981,7 +1263,7 @@ class LocalCatalystV2Provider(
 
           screenParamsCache[screenKey]?.firstOrNull()?.let { return it }
 
-          val keyFilters = includeKeyFilters.filter { it.preferenceKey == prefKey }
+          val keyFilters = includeKeyFilters.filter { it.key == prefKey }
           if (keyFilters.isNotEmpty()) {
               val filterParams = keyFilters.flatMap { it.parametersMaps }
               val hasAllowAll = filterParams.isEmpty() || filterParams.any { it.params.isEmpty() }
@@ -1018,6 +1300,497 @@ class LocalCatalystV2Provider(
       }
   }
 
+  /**
+   * Represents the state of a single [getScreens] request.
+   *
+   * Holds caches, request filters, and accumulated page responses (screens, preferences,
+   * type specs, preconditions) for the current page being constructed.
+   */
+  private inner class GetScreensRequestState(
+      val apiContext: ApiContext,
+      val scope: CoroutineScope,
+      val request: GetScreensRequest,
+      val typeSpecGenerator: TypeSpecGenerator,
+      val preconditionEvaluator: PreconditionEvaluator,
+      val callingPid: Int,
+      val callingUid: Int
+  ) {
+      val screenCache = java.util.concurrent.ConcurrentHashMap<Pair<String, ValidatedKeyParameters>, java.util.Optional<PreferenceScreenMetadata>>()
+      val screenCacheMutex = Mutex()
+
+      val pageScreens = mutableSetOf<ScreenDefinitionResponse>()
+      val pagePreferences = mutableSetOf<PreferenceState>()
+      val pageTypeSpecs = mutableSetOf<TypeSpecState>()
+      val pagePreconditions = mutableMapOf<String, PreconditionState>()
+
+      val validIncludeFilters = getValidFilters(request.includeFilters)
+      val validExcludeFilters = getValidFilters(request.excludeFilters)
+
+      val includeKeyFilters = validIncludeFilters.filter { it.key != null }
+      val includeTagFilters = validIncludeFilters.filter { it.key == null && it.tag != null }
+      val excludeKeyFilters = validExcludeFilters.filter { it.key != null }
+      val excludeTagFilters = validExcludeFilters.filter { it.key == null && it.tag != null }
+
+      val keyOnlyExcludeFilters = excludeKeyFilters.filter {
+          it.tag == null && it.parametersMaps.isEmpty()
+      }.map { it.key!! }.toSet()
+
+      fun mergePreconditions(newPreconditions: Map<String, PreconditionState>) {
+          for ((id, newState) in newPreconditions) {
+              val existing = pagePreconditions[id]
+              if (existing == null) {
+                  pagePreconditions[id] = newState
+              } else {
+                  val mergedInstances = if (existing.instances != null && newState.instances != null) {
+                      existing.instances + newState.instances
+                  } else {
+                      existing.instances ?: newState.instances
+                  }
+                  pagePreconditions[id] = PreconditionState(existing.definition, mergedInstances)
+              }
+          }
+      }
+
+      private val EXCLUDED_SCREENS = setOf(
+          "aspect_ratio_app",
+          "launch_by_default",
+          "app_data_usage_screen",
+          "api_app_data_usage_screen",
+          "api_app_storage_settings",
+          "api_installed_app_detail_settings_screen",
+          "device_state_app_info_storage",
+          "wifi_app_data_usage_screen",
+          "advanced_power_usage_detail",
+          "app_bubble_notification_settings",
+          "app_notifications",
+          "power_background_usage_detail"
+      )
+
+      suspend fun processScreenKey(
+          screenKey: String,
+          targetScreens: MutableSet<ScreenDefinitionResponse>,
+          targetPreferences: MutableSet<PreferenceState>,
+          targetTypeSpecs: MutableSet<TypeSpecState>,
+          targetPreconditions: MutableMap<String, PreconditionState>
+      ): Boolean {
+          val factory = PreferenceScreenRegistry.apiPreferenceScreenFactories[screenKey] ?: return false
+
+          Log.d(TAG, "processing screen $screenKey")
+
+          val matchingKeyFilters = includeKeyFilters.filter { it.key == screenKey }
+          if (matchingKeyFilters.isEmpty() && includeKeyFilters.isNotEmpty() && includeTagFilters.isEmpty()) {
+              return false
+          }
+
+          val paramsToEvaluate = resolveParamsToEvaluateForScreen(screenKey)
+          if (paramsToEvaluate.isEmpty()) {
+              return false
+          }
+
+          val firstParams = paramsToEvaluate.first()
+          val firstScreenMetadata = resolveScreenMetadata(screenKey, firstParams) ?: return false
+
+          val tags = firstScreenMetadata.tags(application).toSet()
+
+          val matchingTagFilters = includeTagFilters.filter { tags.contains(it.tag) }
+          val matchingFilters = matchingKeyFilters + matchingTagFilters
+
+          if (matchingFilters.isEmpty() && validIncludeFilters.isNotEmpty()) {
+              return false
+          }
+
+          val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
+          val matchingTagExcludes = excludeTagFilters.filter { tags.contains(it.tag) }
+          val matchingExcludes = matchingKeyExcludes + matchingTagExcludes
+
+          if (matchingExcludes.any { it.parametersMaps.isEmpty() }) {
+              return false
+          }
+
+          val preferenceRefs = mutableSetOf<PreferenceDefinitionReference>()
+
+          if (request.includePreferences || request.includePreconditions) {
+              var preferenceRefsAdded = false
+              for (params in paramsToEvaluate) {
+                  if (isParamExcludedForScreen(screenKey, tags, params)) {
+                      continue
+                  }
+                  val screenMetadata = resolveScreenMetadata(screenKey, params) ?: continue
+
+                  val screenPrefRefs = collectPreferencesForScreenInstance(
+                      screenKey,
+                      screenMetadata,
+                      params,
+                      targetPreferences,
+                      targetTypeSpecs,
+                      targetPreconditions
+                  )
+                  if (!preferenceRefsAdded) {
+                      preferenceRefs.addAll(screenPrefRefs)
+                      preferenceRefsAdded = true
+                  }
+
+                  if (request.includePreconditions) {
+                      evaluateScreenPreconditions(screenKey, screenMetadata, params, targetTypeSpecs, targetPreconditions)
+                  }
+              }
+          } else {
+              val screenPrefRefs = collectPreferencesForScreenInstance(
+                  screenKey,
+                  firstScreenMetadata,
+                  firstParams,
+                  targetPreferences,
+                  targetTypeSpecs,
+                  targetPreconditions
+              )
+              preferenceRefs.addAll(screenPrefRefs)
+          }
+
+          val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
+          val screenParamsSchema = keyParamsSchema?.toParametersSchema(application, apiContext, targetTypeSpecs, typeSpecGenerator, request.includeTypeSpecs)
+
+          val screenDefinition = firstScreenMetadata.toScreenDefinition(application, screenParamsSchema, preferenceRefs)
+          targetScreens.add(ScreenDefinitionResponse(screenDefinition))
+
+          return true
+      }
+
+      private suspend fun resolveParamsToEvaluateForScreen(
+          screenKey: String
+      ): List<ValidatedKeyParameters> {
+          val matchingKeyFilters = includeKeyFilters.filter { it.key == screenKey }
+
+          val hasAllowAll = matchingKeyFilters.isEmpty() || matchingKeyFilters.any { filter ->
+              filter.parametersMaps.isEmpty()
+          }
+
+          val rawParams = if (hasAllowAll) {
+              resolveAllParamsForScreen(screenKey)
+          } else {
+              resolveFilteredParams(screenKey, matchingKeyFilters)
+          }
+
+          val screenExcludes = excludeKeyFilters.filter { it.key == screenKey }
+          return rawParams.filter { validatedParams ->
+              !screenExcludes.any { filter ->
+                  filter.parametersMaps.any { paramsMap ->
+                      paramsMap.toStringMap() == validatedParams.values
+                  }
+              }
+          }
+      }
+
+      private fun resolveFilteredParams(
+          screenKey: String,
+          filters: List<GetFilter>
+      ): Set<ValidatedKeyParameters> {
+          val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey) ?: return emptySet()
+          return filters.flatMap { filter ->
+              filter.parametersMaps.mapNotNull { it.toValidatedKeyParameters(screenKey, keyParamsSchema) }
+          }.toSet()
+      }
+
+      private fun ParametersMap.toValidatedKeyParameters(
+          screenKey: String,
+          schema: KeyParametersSchema
+      ): ValidatedKeyParameters? {
+          return try {
+              schema.prepare(toStringMap())
+          } catch (e: IllegalArgumentException) {
+              Log.w(TAG, "Failed to prepare evaluation parameters for screen $screenKey", e)
+              null
+          }
+      }
+
+      private suspend fun resolveAllParamsForScreen(
+          screenKey: String
+      ): List<ValidatedKeyParameters> {
+          val list = mutableListOf<ValidatedKeyParameters>()
+          if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
+              PreferenceScreenRegistry.getKeyParameters(application, apiContext, screenKey).collect {
+                  list.add(it)
+              }
+              if (FALLBACK_TO_EMPTY_PARAMETERS && list.isEmpty()) {
+                  val schema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
+                  if (schema != null) {
+                      list.add(schema.prepareEmpty())
+                  }
+              }
+          } else {
+              list.add(ValidatedKeyParameters.EMPTY)
+          }
+          return list
+      }
+
+      private suspend fun resolveScreenMetadata(
+          screenKey: String,
+          validatedParams: ValidatedKeyParameters
+      ): PreferenceScreenMetadata? {
+          val cacheKey = Pair(screenKey, validatedParams)
+          val cached = screenCache[cacheKey]
+          if (cached != null) {
+              return cached.orElse(null)
+          }
+          return screenCacheMutex.withLock {
+              val doubleCheck = screenCache[cacheKey]
+              if (doubleCheck != null) {
+                  doubleCheck.orElse(null)
+              } else {
+                  val metadata = getScreenInstance(application, screenKey, validatedParams, apiContext)
+                  val result = if (metadata != null && metadata.isExposable(application) && metadata.isFlagEnabled(application)) metadata else null
+                  screenCache[cacheKey] = java.util.Optional.ofNullable(result)
+                  result
+              }
+          }
+      }
+
+      private fun isParamExcludedForScreen(
+          screenKey: String,
+          tags: Set<String>,
+          validatedParams: ValidatedKeyParameters
+      ): Boolean {
+          val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
+
+          if (matchingKeyExcludes.isEmpty()) {
+              return false
+          }
+
+          return matchingKeyExcludes.any { filter ->
+              filter.parametersMaps.isEmpty() || filter.parametersMaps.any { paramsMap ->
+                  paramsMap.toStringMap() == validatedParams.values
+                  }
+              }
+          }
+
+      /**
+       * Traverses the preference hierarchy of a screen instance, collecting exposed preferences,
+       * resolving their definitions, reading values (if requested and permitted), and evaluating
+       * preconditions.
+       *
+       * @param screenKey The key of the screen.
+       * @param screenMetadata The metadata of the screen instance.
+       * @param screenParams The parameters used to instantiate the screen.
+       * @param targetPreferences Output set to accumulate resolved preference states.
+       * @param targetTypeSpecs Output set to accumulate resolved type specs.
+       * @param targetPreconditions Output map to accumulate resolved precondition states.
+       * @return A set of references to the collected preferences.
+       */
+      private suspend fun collectPreferencesForScreenInstance(
+          screenKey: String,
+          screenMetadata: PreferenceScreenMetadata,
+          screenParams: ValidatedKeyParameters,
+          targetPreferences: MutableSet<PreferenceState>,
+          targetTypeSpecs: MutableSet<TypeSpecState>,
+          targetPreconditions: MutableMap<String, PreconditionState>
+      ): Set<PreferenceDefinitionReference> {
+          val preferenceRefs = mutableSetOf<PreferenceDefinitionReference>()
+
+          screenMetadata.getPreferenceHierarchy(application, scope).forEachRecursivelyAsync { node ->
+              val metadata = node.metadata
+              if (metadata.isExposable(application) && metadata !is PreferenceScreenMetadata) {
+                  val prefKey = metadata.key
+                  val prefParamsMap = resolvePreferenceParameters(metadata, screenParams)
+                  preferenceRefs.add(PreferenceDefinitionReference(prefKey, prefParamsMap))
+
+                  if (request.includePreferences) {
+                      val prefDef = metadata.toDefinition(
+                          application,
+                          screenMetadata,
+                          apiContext,
+                          targetTypeSpecs,
+                          typeSpecGenerator,
+                          null,
+                          request.includeTypeSpecs
+                      )
+
+                      val instances = if (request.includeDynamicData) {
+                          val hasReadAccess = validateReadAccess(metadata, callingPid, callingUid, apiContext)
+                          val value = if (hasReadAccess) metadata.readValue(application, apiContext) else null
+                          val prefInstance = PreferenceInstance(prefParamsMap, value)
+                          setOf(prefInstance)
+                      } else {
+                          null
+                      }
+
+                      val existingPrefState = targetPreferences.find { it.definition.key == prefKey }
+                      if (existingPrefState == null) {
+                          targetPreferences.add(PreferenceState(prefDef, instances))
+                      } else {
+                          if (instances != null) {
+                              val mergedInstances = (existingPrefState.instances ?: emptySet()) + instances
+                              targetPreferences.remove(existingPrefState)
+                              targetPreferences.add(existingPrefState.copy(instances = mergedInstances))
+                          }
+                      }
+
+                      if (request.includePreconditions) {
+                          evaluatePreconditionsForPreferenceInScreen(
+                              metadata,
+                              screenMetadata,
+                              screenParams,
+                              prefParamsMap,
+                              screenKey,
+                              prefDef,
+                              targetTypeSpecs,
+                              targetPreconditions
+                          )
+                      }
+                  }
+              }
+          }
+          return preferenceRefs
+      }
+
+      private fun resolvePreferenceParameters(
+          metadata: PreferenceMetadata,
+          validatedParams: ValidatedKeyParameters
+      ): ParametersMap? {
+          val apiParams = (metadata as? ApiPreference<*, *>)?.getParameters()?.values
+          if (apiParams != null) {
+              return ParametersMap.ofStatic(apiParams)
+          }
+          if (!validatedParams.isEmpty) {
+              return ParametersMap.ofStatic(validatedParams.values)
+          }
+          return null
+      }
+
+      private suspend fun evaluatePreconditionsForPreferenceInScreen(
+          metadata: PreferenceMetadata,
+          screenMetadata: PreferenceScreenMetadata,
+          validatedParams: ValidatedKeyParameters,
+          prefParams: ParametersMap?,
+          screenKey: String,
+          prefDef: PreferenceDefinition,
+          targetTypeSpecs: MutableSet<TypeSpecState>,
+          targetPreconditions: MutableMap<String, PreconditionState>
+      ) {
+          val opContext = ApiOperationContext(
+              context = application,
+              apiContext = apiContext,
+              parameters = validatedParams
+          )
+          if (metadata is ApiPreference<*, *>) {
+              evaluateAndAccumulatePreconditions(
+                  metadata.preconditions,
+                  opContext,
+                  prefParams,
+                  screenKey,
+                  prefDef.params,
+                  targetPreconditions
+              )
+              evaluateAndAccumulatePreconditions(
+                  metadata.get.preconditions,
+                  opContext,
+                  prefParams,
+                  screenKey,
+                  prefDef.params,
+                  targetPreconditions
+              )
+              metadata.set?.preconditions?.let {
+                  evaluateAndAccumulatePreconditions(
+                      it,
+                      opContext,
+                      prefParams,
+                      screenKey,
+                      prefDef.params,
+                      targetPreconditions
+                  )
+              }
+              val valuePreconditions = metadata.set?.valuePreconditions
+              if (valuePreconditions != null) {
+                  collectValuePreconditionDefinitionsOnly(
+                      valuePreconditions,
+                      prefDef.params,
+                      targetPreconditions
+                  )
+              }
+          }
+      }
+
+      private suspend fun evaluateScreenPreconditions(
+          screenKey: String,
+          screenMetadata: PreferenceScreenMetadata,
+          validatedParams: ValidatedKeyParameters,
+          targetTypeSpecs: MutableSet<TypeSpecState>,
+          targetPreconditions: MutableMap<String, PreconditionState>
+      ) {
+          if (!request.includePreconditions) return
+
+          val opContext = ApiOperationContext(
+              context = application,
+              apiContext = apiContext,
+              parameters = validatedParams
+          )
+
+          val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
+          val screenParamsSchema = keyParamsSchema?.toParametersSchema(application, apiContext, targetTypeSpecs, typeSpecGenerator, request.includeTypeSpecs)
+
+          if (screenMetadata is PreferencesApiScreen) {
+              val screenParams = resolvePreferenceParameters(screenMetadata, validatedParams)
+              evaluateAndAccumulatePreconditions(
+                  screenMetadata.screenPreconditions,
+                  opContext,
+                  screenParams,
+                  screenKey,
+                  screenParamsSchema,
+                  targetPreconditions
+              )
+          }
+      }
+
+      private suspend fun evaluateAndAccumulatePreconditions(
+          preconditions: List<Precondition>,
+          opContext: ApiOperationContext,
+          params: ParametersMap?,
+          screenKey: String,
+          paramsSchema: ParametersSchemaMap?,
+          targetPreconditions: MutableMap<String, PreconditionState>
+      ) {
+          preconditions.forEach { precondition ->
+              val id = precondition.getKey(application)
+              val def = precondition.toPrecondition(application, paramsSchema)
+
+              val filteredInstances = if (request.includeDynamicData && request.includePreconditions) {
+                  val result = preconditionEvaluator.evaluate(precondition, opContext)
+                  val evaluated = PreconditionInstance(
+                      parametersMap = params,
+                      allowed = result == Allowed,
+                      disallowedReason = if (result is Disallowed) result.getReason(application) else null,
+                      stabilityLevel = if (result is Disallowed) {
+                          when (result.stability) {
+                              PreconditionStability.STABLE_UNTIL_APK_UPDATE ->
+                                  PreconditionStabilityProto.STABLE_UNTIL_APK_UPDATE.number
+                              PreconditionStability.UNSTABLE ->
+                                  PreconditionStabilityProto.UNSTABLE.number
+                          }
+                      } else {
+                          PreconditionStabilityProto.UNSTABLE.number
+                      }
+                  )
+                  setOf(evaluated)
+              } else {
+                  null
+              }
+
+              val existing = targetPreconditions[id]
+              if (existing == null) {
+                  targetPreconditions[id] = PreconditionState(def, filteredInstances)
+              } else {
+                  val mergedInstances = if (existing.instances != null && filteredInstances != null) {
+                      existing.instances + filteredInstances
+                  } else {
+                      existing.instances ?: filteredInstances
+                  }
+                  targetPreconditions[id] = PreconditionState(def, mergedInstances)
+              }
+          }
+      }
+  }
+
+    companion object {
+        private const val SCREEN_BATCH_SIZE = 5
+    }
 }
 
 private data class PageTokenData(val lastKey: String, val checksum: Int) {
@@ -1043,7 +1816,7 @@ private data class PageTokenData(val lastKey: String, val checksum: Int) {
     }
 }
 
-private fun calculateFiltersChecksum(includeFilters: Set<GetPreferencesFilter>, excludeFilters: Set<GetPreferencesFilter>): Int {
+private fun calculateFiltersChecksum(includeFilters: Set<GetFilter>, excludeFilters: Set<GetFilter>): Int {
     return java.util.Objects.hash(includeFilters, excludeFilters)
 }
 
@@ -1088,17 +1861,20 @@ fun Precondition.getKey(context: Context): String {
     return this.descriptionRes?.toString() ?: this.getDescription(context)
 }
 
+fun ValuePrecondition<*>.getKey(context: Context): String {
+    return this.descriptionRes?.toString() ?: this.getDescription(context)
+}
+
 private suspend fun getScreenInstance(
     application: Application,
     screenKey: ScreenKey,
     validatedParams: ValidatedKeyParameters,
     apiContext: ApiContext
 ): PreferenceScreenMetadata? {
-    val coordinate = PreferenceScreenCoordinate(screenKey, validatedParams)
-    return if (validatedParams.isEmpty) {
-        PreferenceScreenRegistry.createScreenInstanceForMetadata(application, screenKey, apiContext)
+    return if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
+        PreferenceScreenRegistry.createWithKeyParameters(application, screenKey, validatedParams)
     } else {
-        PreferenceScreenRegistry.create(application, coordinate)
+        PreferenceScreenRegistry.createScreenInstanceForMetadata(application, screenKey, apiContext)
     }
 }
 
