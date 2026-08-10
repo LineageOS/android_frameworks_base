@@ -884,7 +884,7 @@ final class AutofillManagerServiceImpl
      */
     @Nullable
     @GuardedBy("mLock")
-    ArrayList<Session> getPreviousSessionsLocked(@NonNull Session session) {
+    List<Session> getPreviousSessionsLocked(@NonNull Session session) {
         final int size = mSessions.size();
         ArrayList<Session> previousSessions = null;
         for (int i = 0; i < size; i++) {
@@ -1327,35 +1327,16 @@ final class AutofillManagerServiceImpl
         }
     }
 
-    /**
-     * Updates the last fill response when an autofill context is committed.
-     */
     @GuardedBy("mLock")
     void logContextCommittedLocked(int sessionId, @Nullable Bundle clientState,
-            @Nullable ArrayList<String> selectedDatasets,
+            @Nullable List<String> selectedDatasets,
             @Nullable ArraySet<String> ignoredDatasets,
-            @Nullable ArrayList<AutofillId> changedFieldIds,
-            @Nullable ArrayList<String> changedDatasetIds,
-            @Nullable ArrayList<AutofillId> manuallyFilledFieldIds,
-            @Nullable ArrayList<ArrayList<String>> manuallyFilledDatasetIds,
-            @NonNull ComponentName appComponentName, boolean compatMode, boolean shouldAdd) {
-        logContextCommittedLocked(sessionId, clientState, selectedDatasets, ignoredDatasets,
-                changedFieldIds, changedDatasetIds, manuallyFilledFieldIds,
-                manuallyFilledDatasetIds, /* detectedFieldIdsList= */ null,
-                /* detectedFieldClassificationsList= */ null, appComponentName, compatMode,
-                Event.NO_SAVE_UI_REASON_NONE, shouldAdd);
-    }
-
-    @GuardedBy("mLock")
-    void logContextCommittedLocked(int sessionId, @Nullable Bundle clientState,
-            @Nullable ArrayList<String> selectedDatasets,
-            @Nullable ArraySet<String> ignoredDatasets,
-            @Nullable ArrayList<AutofillId> changedFieldIds,
-            @Nullable ArrayList<String> changedDatasetIds,
-            @Nullable ArrayList<AutofillId> manuallyFilledFieldIds,
-            @Nullable ArrayList<ArrayList<String>> manuallyFilledDatasetIds,
-            @Nullable ArrayList<AutofillId> detectedFieldIdsList,
-            @Nullable ArrayList<FieldClassification> detectedFieldClassificationsList,
+            @Nullable List<AutofillId> changedFieldIds,
+            @Nullable List<String> changedDatasetIds,
+            @Nullable List<AutofillId> manuallyFilledFieldIds,
+            @Nullable List<List<String>> manuallyFilledDatasetIds,
+            @Nullable List<AutofillId> detectedFieldIdsList,
+            @Nullable List<FieldClassification> detectedFieldClassificationsList,
             @NonNull ComponentName appComponentName, boolean compatMode,
             @NoSaveReason int saveDialogNotShowReason,
             boolean shouldAdd) {
@@ -1663,7 +1644,7 @@ final class AutofillManagerServiceImpl
     }
 
     @GuardedBy("mLock")
-    void listSessionsLocked(ArrayList<String> output) {
+    void listSessionsLocked(List<String> output) {
         final int numSessions = mSessions.size();
         if (numSessions <= 0) return;
 

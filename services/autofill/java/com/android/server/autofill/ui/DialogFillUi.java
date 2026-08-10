@@ -321,7 +321,7 @@ final class DialogFillUi {
         setContinueButton(decor, v -> mCallback.onResponsePicked(response));
     }
 
-    private ArrayList<ViewItem> createDatasetItems(FillResponse response,
+    private List<ViewItem> createDatasetItems(FillResponse response,
             AutofillId focusedViewId) {
         final int datasetCount = response.getDatasets().size();
         if (sVerbose) {

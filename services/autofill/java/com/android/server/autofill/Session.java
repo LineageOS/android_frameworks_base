@@ -534,7 +534,7 @@ final class Session
      * on autofilling the app.
      */
     @GuardedBy("mLock")
-    private ArrayList<AutofillId> mAugmentedAutofillableIds;
+    private List<AutofillId> mAugmentedAutofillableIds;
 
     @NonNull final AutofillInlineSessionController mInlineSessionController;
 
@@ -939,7 +939,7 @@ final class Session
                     return;
                 }
 
-                final ArrayList<AutofillId> ids =
+                final List<AutofillId> ids =
                         Helper.getAutofillIds(structure, /* autofillableOnly= */ false);
                 for (int i = 0; i < ids.size(); i++) {
                     ids.get(i).setSessionId(Session.this.id);
@@ -1003,7 +1003,7 @@ final class Session
                     fillContextWithAllowedValuesLocked(mContexts.get(i), flags);
                 }
 
-                final ArrayList<FillContext> contexts =
+                final List<FillContext> contexts =
                         mergePreviousSessionLocked(/* forSave= */ false);
                 final List<String> hints = getTypeHintsForProvider();
 
@@ -1175,7 +1175,7 @@ final class Session
                     return;
                 }
 
-                final ArrayList<AutofillId> ids =
+                final List<AutofillId> ids =
                         Helper.getAutofillIds(structure, /* autofillableOnly= */ false);
                 for (int i = 0; i < ids.size(); i++) {
                     ids.get(i).setSessionId(Session.this.id);
@@ -1313,7 +1313,8 @@ final class Session
 
         // TODO(b/113281366): rather than explicitly look for previous session, it might be better
         // to merge the sessions when created (see note on mergePreviousSessionLocked())
-        final ArrayList<Session> previousSessions = mService.getPreviousSessionsLocked(this);
+        @SuppressWarnings("GuardedBy") // guarded by the same lock
+        final List<Session> previousSessions = mService.getPreviousSessionsLocked(this);
         if (previousSessions != null) {
             if (sDebug) {
                 Slog.d(
@@ -2628,13 +2629,13 @@ final class Session
             Dataset dataset,
             int index,
             AutofillId autofillId,
-            ArrayList<AutofillId> fieldIds,
-            ArrayList<AutofillValue> fieldValues,
-            ArrayList<RemoteViews> fieldPresentations,
-            ArrayList<RemoteViews> fieldDialogPresentations,
-            ArrayList<InlinePresentation> fieldInlinePresentations,
-            ArrayList<InlinePresentation> fieldInlineTooltipPresentations,
-            ArrayList<Dataset.DatasetFieldFilter> fieldFilters) {
+            List<AutofillId> fieldIds,
+            List<AutofillValue> fieldValues,
+            List<RemoteViews> fieldPresentations,
+            List<RemoteViews> fieldDialogPresentations,
+            List<InlinePresentation> fieldInlinePresentations,
+            List<InlinePresentation> fieldInlineTooltipPresentations,
+            List<Dataset.DatasetFieldFilter> fieldFilters) {
         // copy over values
         fieldIds.add(autofillId);
         fieldValues.add(dataset.getFieldValues().get(index));
@@ -3772,8 +3773,8 @@ final class Session
     }
 
     private void logContextCommitted(
-            @Nullable ArrayList<AutofillId> detectedFieldIds,
-            @Nullable ArrayList<FieldClassification> detectedFieldClassifications,
+            @Nullable List<AutofillId> detectedFieldIds,
+            @Nullable List<FieldClassification> detectedFieldClassifications,
             @NoSaveReason int saveDialogNotShowReason,
             @AutofillCommitReason int commitReason) {
         synchronized (mLock) {
@@ -3787,8 +3788,8 @@ final class Session
 
     @GuardedBy("mLock")
     private void logContextCommittedLocked(
-            @Nullable ArrayList<AutofillId> detectedFieldIds,
-            @Nullable ArrayList<FieldClassification> detectedFieldClassifications,
+            @Nullable List<AutofillId> detectedFieldIds,
+            @Nullable List<FieldClassification> detectedFieldClassifications,
             @NoSaveReason int saveDialogNotShowReason,
             @AutofillCommitReason int commitReason) {
         if (sVerbose) {
@@ -3976,8 +3977,8 @@ final class Session
             } // else
         }
 
-        ArrayList<AutofillId> manuallyFilledFieldIds = null;
-        ArrayList<ArrayList<String>> manuallyFilledDatasetIds = null;
+        List<AutofillId> manuallyFilledFieldIds = null;
+        List<List<String>> manuallyFilledDatasetIds = null;
 
         // Must "flatten" the map to the parcelable collection primitives
         if (manuallyFilledIds != null) {
@@ -4099,8 +4100,8 @@ final class Session
             AutofillId[] autofillIds,
             String[] userValues,
             String[] categoryIds,
-            ArrayList<AutofillId> detectedFieldIds,
-            ArrayList<FieldClassification> detectedFieldClassifications) {
+            List<AutofillId> detectedFieldIds,
+            List<FieldClassification> detectedFieldClassifications) {
         if (result == null) {
             if (sDebug) Slog.d(TAG, "setFieldClassificationScore(): no results");
             logContextCommitted(null, null, saveDialogNotShowReason, commitReason);
@@ -4875,7 +4876,7 @@ final class Session
         // Remove pending fill requests as the session is finished.
         cancelCurrentRequestLocked();
 
-        final ArrayList<FillContext> contexts = mergePreviousSessionLocked(/* forSave= */ true);
+        final List<FillContext> contexts = mergePreviousSessionLocked(/* forSave= */ true);
 
         FieldClassificationResponse fieldClassificationResponse =
                 mClassificationState.mLastFieldClassificationResponse;
@@ -4913,9 +4914,11 @@ final class Session
      *       previous sessions.
      * </ul>
      */
+    @GuardedBy("mLock")
     @NonNull
-    private ArrayList<FillContext> mergePreviousSessionLocked(boolean forSave) {
-        final ArrayList<Session> previousSessions = mService.getPreviousSessionsLocked(this);
+    private List<FillContext> mergePreviousSessionLocked(boolean forSave) {
+        @SuppressWarnings("GuardedBy") // guarded by the same lock
+        final List<Session> previousSessions = mService.getPreviousSessionsLocked(this);
         final ArrayList<FillContext> contexts;
         if (previousSessions != null) {
             if (sDebug) {
@@ -6209,7 +6212,7 @@ final class Session
     }
 
     private void notifyUnavailableToClient(
-            int sessionFinishedState, @Nullable ArrayList<AutofillId> autofillableIds) {
+            int sessionFinishedState, @Nullable List<AutofillId> autofillableIds) {
         synchronized (mLock) {
             if (mCurrentViewId == null) return;
             try {
@@ -6427,7 +6430,7 @@ final class Session
 
         final FillContext context = getFillContextByRequestIdLocked(requestId);
 
-        final ArrayList<AutofillId> autofillableIds;
+        final List<AutofillId> autofillableIds;
         if (context != null) {
             final AssistStructure structure = context.getStructure();
             autofillableIds = Helper.getAutofillIds(structure, /* autofillableOnly= */ true);
