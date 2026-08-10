@@ -56,11 +56,11 @@ import android.util.Slog;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.ExtendedMockitoRule.SpyStatic;
-import com.android.server.ExpectableTestCase;
 import com.android.server.pm.GenericAllowlist.AllowlistMode;
 import com.android.server.pm.GenericAllowlist.AllowlistStatus;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.common.truth.Expect;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -79,8 +79,10 @@ import java.util.List;
  * @param <A> type of the class being test.
  * @param <E> type of the allowlist element.
  */
-abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
-        extends ExpectableTestCase {
+abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E> {
+
+    @Rule
+    public final Expect expect = Expect.create();
 
     private static final int UNKNOWN_MODE = 666;
 
@@ -151,9 +153,9 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
     @Before
     public void assertFullAndShortElementsAreTheSame() {
-        expectWithMessage("getElementWithFullName()")
+        expect.withMessage("getElementWithFullName()")
                 .that(getElementWithFullName()).isEqualTo(getElementWithShortName());
-        expectWithMessage("getElementWithShortName()")
+        expect.withMessage("getElementWithShortName()")
                 .that(getElementWithShortName()).isEqualTo(getElementWithFullName());
     }
 
@@ -255,7 +257,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     private void testIsAllowedWhenConstructorWithInvalidMode(int mode) throws Exception {
         var allowlist = createAllowlist(mode, getPermanentName1());
 
-        expectWithMessage("getMode()")
+        expect.withMessage("getMode()")
                 .that(allowlist.getMode())
                 .isEqualTo(ALLOWLIST_MODE_INVALID);
 
@@ -482,7 +484,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         // Should not be allowed even if in writable list
         expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, readOnlyElem);
         expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, writableElem);
-        expectWithMessage("writable allowlist").that(allowlist.getWritableAllowlist()).isNull();
+        expect.withMessage("writable allowlist").that(allowlist.getWritableAllowlist()).isNull();
         expectEffectiveAllowlist(allowlist, readOnlyElem);
     }
 
@@ -496,7 +498,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -518,7 +520,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -540,7 +542,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -564,7 +566,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -587,7 +589,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -611,7 +613,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -638,7 +640,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                         Dumpo:
                           id: %s
@@ -662,7 +664,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                         Dumpo:
                           id: %s
@@ -685,7 +687,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -710,7 +712,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -735,7 +737,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -759,7 +761,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -783,7 +785,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -809,7 +811,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -838,7 +840,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -870,7 +872,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -899,7 +901,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         String dump = dump(allowlist);
 
-        expectWithMessage("dump()").that(dump)
+        expect.withMessage("dump()").that(dump)
                 .isEqualTo(String.format("""
                       Dumpo:
                         id: %s
@@ -922,9 +924,9 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         String toString1 = allowlist1.toString();
         String toString2 = allowlist2.toString();
 
-        expectWithMessage("allowlist1.toString()").that(toString1).isNotEqualTo(toString2);
-        expectWithMessage("allowlist1.toString()").that(toString1).contains("" + allowlist1.mId);
-        expectWithMessage("allowlist2.toString()").that(toString2).contains("" + allowlist2.mId);
+        expect.withMessage("allowlist1.toString()").that(toString1).isNotEqualTo(toString2);
+        expect.withMessage("allowlist1.toString()").that(toString1).contains("" + allowlist1.mId);
+        expect.withMessage("allowlist2.toString()").that(toString2).contains("" + allowlist2.mId);
     }
 
     @Test
@@ -945,13 +947,13 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
     @Test
     public final void testAllowlistModeToString() {
-        expectWithMessage("allowlistModeToString(ALLOWLIST_MODE_DISABLED)")
+        expect.withMessage("allowlistModeToString(ALLOWLIST_MODE_DISABLED)")
                 .that(allowlistModeToString(ALLOWLIST_MODE_DISABLED)).isEqualTo("DISABLED");
-        expectWithMessage("allowlistModeToString(ALLOWLIST_MODE_ENABLED)")
+        expect.withMessage("allowlistModeToString(ALLOWLIST_MODE_ENABLED)")
                 .that(allowlistModeToString(ALLOWLIST_MODE_ENABLED)).isEqualTo("ENABLED");
-        expectWithMessage("allowlistModeToString(ALLOWLIST_MODE_INVALID)")
+        expect.withMessage("allowlistModeToString(ALLOWLIST_MODE_INVALID)")
                 .that(allowlistModeToString(ALLOWLIST_MODE_INVALID)).isEqualTo("INVALID");
-        expectWithMessage("allowlistModeToString(%s, which is an unknown value)", UNKNOWN_MODE)
+        expect.withMessage("allowlistModeToString(%s, which is an unknown value)", UNKNOWN_MODE)
                 .that(allowlistModeToString(UNKNOWN_MODE))
                 .isEqualTo("ALLOWLIST_MODE_" + UNKNOWN_MODE);
     }
@@ -972,57 +974,57 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     }
 
     private void expectStatusAllowed(@AllowlistStatus int status) {
-        expectWithMessage("GenericAllowlist.isAllowed(%s)", allowlistStatusToString(status))
+        expect.withMessage("GenericAllowlist.isAllowed(%s)", allowlistStatusToString(status))
                 .that(isAllowed(status))
                 .isTrue();
     }
 
     private void expectStatusNotAllowed(@AllowlistStatus int status) {
-        expectWithMessage("GenericAllowlist.isAllowed(%s)", allowlistStatusToString(status))
+        expect.withMessage("GenericAllowlist.isAllowed(%s)", allowlistStatusToString(status))
                 .that(isAllowed(status))
                 .isFalse();
     }
 
     @Test
     public final void testAllowlistStatusToString() {
-        expectWithMessage("allowlistStatusToString(DISALLOWED_NOT_IN_TEMPORARY_LIST)")
+        expect.withMessage("allowlistStatusToString(DISALLOWED_NOT_IN_TEMPORARY_LIST)")
                 .that(allowlistStatusToString(STATUS_DISALLOWED_NOT_IN_TEMPORARY_LIST))
                 .isEqualTo("DISALLOWED_NOT_IN_TEMPORARY_LIST");
-        expectWithMessage("allowlistStatusToString(DISALLOWED_NOT_IN_PERMANENT_LIST)")
+        expect.withMessage("allowlistStatusToString(DISALLOWED_NOT_IN_PERMANENT_LIST)")
                 .that(allowlistStatusToString(STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST))
                 .isEqualTo("DISALLOWED_NOT_IN_PERMANENT_LIST");
-        expectWithMessage("allowlistStatusToString(ALLOWED_INVALID_MODE)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_INVALID_MODE)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_INVALID_MODE))
                 .isEqualTo("ALLOWED_INVALID_MODE");
-        expectWithMessage("allowlistStatusToString(ALLOWED_DISABLED_MODE)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_DISABLED_MODE)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_DISABLED_MODE))
                 .isEqualTo("ALLOWED_DISABLED_MODE");
-        expectWithMessage("allowlistStatusToString(ALLOWED_TEMPORARY_LIST_EMPTY)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_TEMPORARY_LIST_EMPTY)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_TEMPORARY_LIST_EMPTY))
                 .isEqualTo("ALLOWED_TEMPORARY_LIST_EMPTY");
-        expectWithMessage("allowlistStatusToString(ALLOWED_BY_TEMPORARY_LIST)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_BY_TEMPORARY_LIST)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_BY_TEMPORARY_LIST))
                 .isEqualTo("ALLOWED_BY_TEMPORARY_LIST");
-        expectWithMessage("allowlistStatusToString(ALLOWED_PERMANENT_LIST_EMPTY)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_PERMANENT_LIST_EMPTY)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_PERMANENT_LIST_EMPTY))
                 .isEqualTo("ALLOWED_PERMANENT_LIST_EMPTY");
-        expectWithMessage("allowlistStatusToString(ALLOWED_BY_PERMANENT_LIST)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_BY_PERMANENT_LIST)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_BY_PERMANENT_LIST))
                 .isEqualTo("ALLOWED_BY_PERMANENT_LIST");
-        expectWithMessage("allowlistStatusToString(ALLOWED_ALLOWLISTING_DISABLED_BY_SHELL_CMD)")
+        expect.withMessage("allowlistStatusToString(ALLOWED_ALLOWLISTING_DISABLED_BY_SHELL_CMD)")
                 .that(allowlistStatusToString(STATUS_ALLOWED_ALLOWLISTING_DISABLED_BY_SHELL_CMD))
                 .isEqualTo("ALLOWED_ALLOWLISTING_DISABLED_BY_SHELL_CMD");
-        expectWithMessage("allowlistStatusToString("
+        expect.withMessage("allowlistStatusToString("
                 + "ALLOWED_ALLOWLISTING_DISABLED_WHILE_DEVICE_IS_PROVISIONING)")
                         .that(allowlistStatusToString(
                                 STATUS_ALLOWED_ALLOWLISTING_DISABLED_WHILE_DEVICE_IS_PROVISIONING))
                         .isEqualTo("ALLOWED_ALLOWLISTING_DISABLED_WHILE_DEVICE_IS_PROVISIONING");
-        expectWithMessage("allowlistStatusToString("
+        expect.withMessage("allowlistStatusToString("
                 + "STATUS_DISALLOWED_FEATURE_DISABLED)")
                         .that(allowlistStatusToString(
                                 STATUS_DISALLOWED_FEATURE_DISABLED))
                         .isEqualTo("DISALLOWED_FEATURE_DISABLED");
-        expectWithMessage("allowlistStatusToString(666)")
+        expect.withMessage("allowlistStatusToString(666)")
                 .that(allowlistStatusToString(666))
                 .isEqualTo("STATUS_666");
     }
@@ -1030,7 +1032,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     @Test
     public final void testSetGetMode() {
         var allowlist = createAllowlist(ALLOWLIST_MODE_ENABLED);
-        expectWithMessage("getMode() after constructor")
+        expect.withMessage("getMode() after constructor")
                 .that(allowlist.getMode())
                 .isEqualTo(ALLOWLIST_MODE_ENABLED);
 
@@ -1040,7 +1042,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
     private void setAndAssertMode(A allowlist, @AllowlistMode int mode) {
         allowlist.setMode(mode);
-        expectWithMessage("getMode() after setMode(%s=%s)", mode, allowlistModeToString(mode))
+        expect.withMessage("getMode() after setMode(%s=%s)", mode, allowlistModeToString(mode))
                 .that(allowlist.getMode())
                 .isEqualTo(mode);
     }
@@ -1051,7 +1053,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         assertThrows(IllegalArgumentException.class, () -> allowlist.setMode(UNKNOWN_MODE));
 
-        expectWithMessage("getMode() after setMode() with invalid value")
+        expect.withMessage("getMode() after setMode() with invalid value")
                 .that(allowlist.getMode())
                 .isEqualTo(ALLOWLIST_MODE_ENABLED);
     }
@@ -1076,11 +1078,11 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         var thrown = assertThrows(IllegalArgumentException.class,
                 () -> allowlist.overrideDisallowedStatus(status));
 
-        expectWithMessage("exception message").that(thrown)
+        expect.withMessage("exception message").that(thrown)
                 .hasMessageThat()
                 .contains(status + "(" + allowlistStatusToString(status) + ")");
 
-        expectWithMessage(
+        expect.withMessage(
                 "getOverriddenDisallowedStatus() after trying to set with invalid status (%s)",
                 status).that(allowlist.getOverriddenDisallowedStatus())
                         .isEqualTo(statusBefore);
@@ -1096,7 +1098,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
         for (var overriddenStatus : overridableStatuses) {
             allowlist.overrideDisallowedStatus(overriddenStatus);
-            expectWithMessage("getOverriddenDisallowedStatus() after setting it")
+            expect.withMessage("getOverriddenDisallowedStatus() after setting it")
                     .that(allowlist.getOverriddenDisallowedStatus()).isEqualTo(overriddenStatus);
             expectGetallowlistStatus(allowlist,
                     " after calling overrideDisallowedStatus(" + overriddenStatus + ") ", element,
@@ -1105,7 +1107,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
             verifyLogged(allowlist, originalStatus, overriddenStatus, getNotAllowlistedName());
 
             allowlist.overrideDisallowedStatus(null);
-            expectWithMessage("getOverriddenDisallowedStatus() after resetting it")
+            expect.withMessage("getOverriddenDisallowedStatus() after resetting it")
                     .that(allowlist.getOverriddenDisallowedStatus()).isNull();
             expectGetallowlistStatus(allowlist,
                     " after calling overrideDisallowedStatus(null) ", element,
@@ -1117,7 +1119,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         A allowlist = createAllowlist();
 
         String convertedName = allowlist.toNormalizedName(originalElement);
-        expectWithMessage("toNormalizedName(%s)", originalElement)
+        expect.withMessage("toNormalizedName(%s)", originalElement)
                 .that(convertedName)
                 .isEqualTo(expectedConvertedName);
 
@@ -1129,7 +1131,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         A allowlist = createAllowlist();
 
         E convertedElement = allowlist.fromNormalizedName(originalName);
-        expectWithMessage("fromNormalizedName(%s)", originalName)
+        expect.withMessage("fromNormalizedName(%s)", originalName)
                 .that(convertedElement)
                 .isEqualTo(expectedConvertedElement);
 
@@ -1153,7 +1155,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     @SafeVarargs
     private void expectNotAllowed(A allowlist, @AllowlistStatus int status, E... elements) {
         for (var element : elements) {
-            expectWithMessage("isAllowed(%s)", element)
+            expect.withMessage("isAllowed(%s)", element)
                     .that(allowlist.isAllowed(element))
                     .isFalse();
             expectGetallowlistStatus(allowlist, element, status);
@@ -1169,7 +1171,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     @SafeVarargs
     private void expectAllowed(A allowlist, @AllowlistStatus int status, E... elements) {
         for (var element : elements) {
-            expectWithMessage("isAllowed(%s)", element)
+            expect.withMessage("isAllowed(%s)", element)
                     .that(allowlist.isAllowed(element))
                     .isTrue();
             expectGetallowlistStatus(allowlist, element, status);
@@ -1189,7 +1191,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     private void expectGetallowlistStatus(A allowlist, String when, E element,
             @AllowlistStatus int expected) {
         int actual = allowlist.getAllowlistStatus(element);
-        expectWithMessage("getAllowlistStatus(%s)%s(where %s=%s and %s=%s)", element, when,
+        expect.withMessage("getAllowlistStatus(%s)%s(where %s=%s and %s=%s)", element, when,
                 expected, allowlistStatusToString(expected),
                 actual, allowlistStatusToString(actual))
                 .that(actual)
@@ -1200,7 +1202,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     private void expectNotAllowedAfterSettingTemporaryList(A allowlist,
             Collection<E> temporaryAllowList, E...elements) {
         for (var element: elements) {
-            expectWithMessage("isAllowed(%s) after SetTemporaryAllowlist(%s)",
+            expect.withMessage("isAllowed(%s) after SetTemporaryAllowlist(%s)",
                     element, temporaryAllowList).that(allowlist.isAllowed(element)).isFalse();
             expectGetallowlistStatus(allowlist, element, STATUS_DISALLOWED_NOT_IN_TEMPORARY_LIST);
         }
@@ -1208,7 +1210,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
 
     @SafeVarargs
     private void expectEffectiveAllowlist(A allowlist, E... elements) {
-        expectWithMessage("getEffectiveAllowlist()")
+        expect.withMessage("getEffectiveAllowlist()")
                 .that(allowlist.getEffectiveAllowlist())
                 .containsExactlyElementsIn(elements);
     }
@@ -1217,7 +1219,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     private void expectAllowedAfterSettingTemporaryList(A allowlist,
             Collection<E> temporaryAllowList, @AllowlistStatus int status, E... elements) {
         for (var element: elements) {
-            expectWithMessage("isAllowed(%s) after SetTemporaryAllowlist(%s)",
+            expect.withMessage("isAllowed(%s) after SetTemporaryAllowlist(%s)",
                     element, temporaryAllowList).that(allowlist.isAllowed(element)).isTrue();
             expectGetallowlistStatus(allowlist, element, status);
         }
