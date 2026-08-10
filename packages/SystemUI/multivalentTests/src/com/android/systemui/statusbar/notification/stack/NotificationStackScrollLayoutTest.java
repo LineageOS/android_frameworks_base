@@ -3018,4 +3018,33 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         mStackScrollerInternal.mSectionOverlay = sectionOverlay;
         return sectionOverlay;
     }
+
+    @Test
+    @EnableSceneContainer
+    public void setPlaceholderAlpha_updatesAlphaAndRequestsChildrenUpdate() {
+        // Assert initial state
+        mAmbientState.setPlaceholderAlpha(1f);
+        clearInvocations(mStackScroller);
+
+        // When setting to a different alpha
+        mStackScroller.setPlaceholderAlpha(0.5f);
+
+        // Then
+        assertThat(mAmbientState.getPlaceholderAlpha()).isEqualTo(0.5f);
+        verify(mStackScroller).requestChildrenUpdate();
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void setPlaceholderAlpha_sameAlpha_doesNotRequestChildrenUpdate() {
+        // Given existing alpha
+        mAmbientState.setPlaceholderAlpha(0.5f);
+        clearInvocations(mStackScroller);
+
+        // When setting to the same alpha again
+        mStackScroller.setPlaceholderAlpha(0.5f);
+
+        // Then no layout update requested
+        verify(mStackScroller, never()).requestChildrenUpdate();
+    }
 }
