@@ -977,7 +977,7 @@ private fun CarrierTextWithSubscriptionId(
                     }
                 }
         },
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
         update = { view ->
             val newConfig = config
             val newDensity = density
@@ -1160,7 +1160,7 @@ private fun CarrierTextWithSubscriptionIdKairos(
                     }
                 }
         },
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
         update = { view ->
             val newConfig = config
             val newDensity = density
