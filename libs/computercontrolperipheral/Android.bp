@@ -1,0 +1,77 @@
+package {
+    default_applicable_licenses: [
+        "Android-Apache-2.0",
+        "vendor_google_libraries_computercontrolperipheral_license",
+    ],
+}
+
+license {
+    name: "vendor_google_libraries_computercontrolperipheral_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+}
+
+java_library {
+    name: "com.android.extensions.computercontrolperipheral",
+    srcs: [
+        "src/com/android/extensions/computercontrolperipheral/**/*.java",
+    ],
+    installable: true,
+    sdk_version: "core_platform",
+    system_ext_specific: true,
+    libs: [
+        "androidx.annotation_annotation",
+        "framework",
+    ],
+    required: ["computercontrolperipheral.extension.xml"],
+}
+
+prebuilt_etc {
+    name: "computercontrolperipheral.extension.xml",
+    system_ext_specific: true,
+    sub_dir: "permissions",
+    src: "computercontrolperipheral.extension.xml",
+    filename_from_src: true,
+}
+
+droidstubs {
+    name: "computercontrolperipheral.extension.stubs",
+    srcs: [
+        "src/com/android/extensions/computercontrolperipheral/**/*.java",
+    ],
+    libs: [
+        "androidx.annotation_annotation",
+        "framework",
+        "framework-annotations-lib",
+    ],
+    flags: [
+        "--hide InternalClasses",
+        "--hide UnflaggedApi",
+    ],
+    check_api: {
+        current: {
+            api_file: "api_extension/current.txt",
+            removed_api_file: "api_extension/removed.txt",
+        },
+        last_released: {
+            api_file: ":computercontrolperipheral.extension.api.latest",
+            removed_api_file: "api_extension/removed.txt",
+            baseline_file: "api_extension/incompatibilities.txt",
+        },
+        api_lint: {
+            enabled: true,
+            new_since: ":computercontrolperipheral.extension.api.latest",
+        },
+    },
+
+    api_surface: "public",
+}
+
+genrule {
+    name: "computercontrolperipheral.extension.api.latest",
+    srcs: ["api_extension/*.txt"],
+    cmd: "cp -f $$(echo $(in) | tr ' ' '\\n' | sort -n | grep '[0-9][.]txt$$' | tail -1) $(genDir)/last-released-api.txt",
+    out: [
+        "last-released-api.txt",
+    ],
+}

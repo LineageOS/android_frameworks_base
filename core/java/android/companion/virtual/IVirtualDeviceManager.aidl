@@ -23,12 +23,14 @@ import android.companion.virtual.IVirtualDeviceListener;
 import android.companion.virtual.IVirtualDeviceSoundEffectListener;
 import android.companion.virtual.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
 import android.companion.virtual.computercontrol.IComputerControlConsentManager;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.content.AttributionSource;
 import android.content.Intent;
+import android.os.ParcelUuid;
 
 /**
  * Interface for communication between VirtualDeviceManager and VirtualDeviceManagerService.
@@ -188,4 +190,12 @@ interface IVirtualDeviceManager {
      */
     @PermissionManuallyEnforced
     boolean isPackageTargetableForComputerControlAutomation(in String packageName, int userId, in AttributionSource attributionSource);
+
+    /**
+     * Sets the peripheral notification for a computer control session.
+     * @hide
+     */
+    void setComputerControlPeripheralNotification(
+            in ParcelUuid token, in ComputerControlNotificationParams params,
+            in AttributionSource attributionSource);
 }
