@@ -40,6 +40,7 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioDeviceAttributes;
@@ -47,6 +48,8 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioSystem;
 import android.media.BluetoothProfileConnectionInfo;
+import android.media.audio.DeviceIdentity;
+import android.media.audio.IAudioModeSession;
 import android.os.PowerManager;
 import android.platform.test.annotations.Presubmit;
 import android.util.Log;
@@ -419,5 +422,83 @@ public class AudioDeviceBrokerTest {
         //        ArgumentMatchers.argThat(x -> x.equalTypeAddress(expected)),
         //        ArgumentMatchers.eq(AudioSystem.DEVICE_STATE_AVAILABLE),
         //        anyInt() /*codec*/);
+    }
+
+    // --- In-band ringtone (IBR) / Device Identity Tests ---
+
+    @Test
+    public void testCreateBtOutputIdentity_headset_createsScoDeviceIdentity() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+
+        assertNotNull(identity);
+        assertEquals(AudioDeviceAttributes.ROLE_OUTPUT, identity.role);
+        assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, identity.type);
+        assertEquals("00:01:02:03:04:05", identity.address);
+    }
+
+    @Test
+    public void testCreateBtOutputIdentity_leAudio_createsBleHeadsetDeviceIdentity() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.LE_AUDIO);
+
+        assertNotNull(identity);
+        assertEquals(AudioDeviceAttributes.ROLE_OUTPUT, identity.role);
+        assertEquals(AudioDeviceInfo.TYPE_BLE_HEADSET, identity.type);
+        assertEquals("00:01:02:03:04:05", identity.address);
+    }
+
+    @Test
+    public void testIsRouteEligibleForMode_nonRingtoneModes_alwaysReturnsTrue() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+        mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, false);
+
+        IAudioModeSession.Route route = new IAudioModeSession.Route();
+        route.output = identity;
+
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_NORMAL));
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_IN_COMMUNICATION));
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_IN_CALL));
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_CALL_SCREENING));
+    }
+
+    @Test
+    public void testIsRouteEligibleForMode_ringtoneMode_unmappedDevice_defaultsToTrue() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+
+        IAudioModeSession.Route route = new IAudioModeSession.Route();
+        route.output = identity;
+
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
+    }
+
+    @Test
+    public void testIsRouteEligibleForMode_ringtoneMode_ibrEnabled_returnsTrue() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+        assertNotNull(identity);
+        mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, true);
+
+        IAudioModeSession.Route route = new IAudioModeSession.Route();
+        route.output = identity;
+
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
+    }
+
+    @Test
+    public void testIsRouteEligibleForMode_ringtoneMode_ibrDisabled_returnsFalse() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+        assertNotNull(identity);
+        mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, false);
+
+        IAudioModeSession.Route route = new IAudioModeSession.Route();
+        route.output = identity;
+
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
     }
 }

@@ -125,6 +125,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
     private List<AudioDeviceInfo> mAvailableDevices = new ArrayList<>();
 
     @GuardedBy("mLock")
+    private List<IAudioModeSession.Route> mCurrentRoutes = new ArrayList<>();
+
+    @GuardedBy("mLock")
     private int mCurrentRequestId = 42;
 
     @GuardedBy("mLock")
@@ -148,26 +151,31 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAvailableDevicesChanged: " + availableDevices);
         }
         synchronized (mLock) {
-            if (Objects.equals(mAvailableDevices, availableDevices)) {
+            final List<IAudioModeSession.Route> oldRoutes = mCurrentRoutes;
+            mCurrentRoutes = getFilteredSessionRoutes(availableDevices);
+            mAvailableDevices = availableDevices;
+
+            if (Objects.equals(oldRoutes, mCurrentRoutes)) {
                 return;
             }
-            Set<AudioDeviceInfo> oldDevices = new HashSet<>(mAvailableDevices);
-            mAvailableDevices = availableDevices;
-            List<IAudioModeSession.Route> routes = getSessionRoutes(availableDevices);
+
+            final var routes = new ArrayList<>(mCurrentRoutes);
             dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
             if (!isLive()) {
                 return;
             }
             // update routing
             if (mRequestedRoute != null) {
-                AudioDeviceInfo requestedDevice = getDeviceForRoute(mRequestedRoute);
-                boolean shouldPreempt = requestedDevice == null;
+                boolean shouldPreempt = !mCurrentRoutes.contains(mRequestedRoute);
                 if (!shouldPreempt) {
-                    for (AudioDeviceInfo d : availableDevices) {
-                        if (!oldDevices.contains(d)
-                                && getDeviceScore(d) <= getDeviceScore(requestedDevice)) {
-                            shouldPreempt = true;
-                            break;
+                    final int requestedScore = getDeviceScore(getDeviceForRoute(mRequestedRoute));
+                    for (IAudioModeSession.Route r : mCurrentRoutes) {
+                        if (!oldRoutes.contains(r)) {
+                            final AudioDeviceInfo d = getDeviceForRoute(r);
+                            if (d != null && getDeviceScore(d) <= requestedScore) {
+                                shouldPreempt = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -175,10 +183,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                     preemptClientRoute(null);
                 }
             } else {
-                IAudioModeSession.Route newRoute = getComputedRoute();
-                if (!Objects.equals(mSelectedRoute, newRoute)) {
-                    applyRouteAndTrack();
-                }
+                updateDefaultRouting();
             }
         }
     }
@@ -201,9 +206,10 @@ public class AudioModeSession extends IAudioModeSession.Stub
         synchronized (mLock) {
             mSetCommDevice = stableDevice;
             mAvailableDevices = availableDevices;
-            List<IAudioModeSession.Route> routes = getSessionRoutes(availableDevices);
+            mCurrentRoutes = getFilteredSessionRoutes(availableDevices);
             updateAudioFocus();
             mAudioService.setModeForSession(mMode, mCallback.asBinder(), mAttributionSource);
+            final var routes = new ArrayList<>(mCurrentRoutes);
             dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
         }
     }
@@ -390,10 +396,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
             }
             mIsDisplayActiveUseCase = isDisplayActiveUseCase;
             if (mRequestedRoute == null) {
-                IAudioModeSession.Route newRoute = getComputedRoute();
-                if (!Objects.equals(mSelectedRoute, newRoute)) {
-                    applyRouteAndTrack();
-                }
+                updateDefaultRouting();
             }
         }
     }
@@ -409,9 +412,19 @@ public class AudioModeSession extends IAudioModeSession.Stub
                 return;
             }
             mMode = mode;
+            List<IAudioModeSession.Route> routes = getFilteredSessionRoutes(mAvailableDevices);
+            mCurrentRoutes = routes;
+            dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
             if (isLive()) {
                 updateAudioFocus();
                 mAudioService.setModeForSession(mode, mCallback.asBinder(), mAttributionSource);
+                if (mRequestedRoute != null) {
+                    if (!routes.contains(mRequestedRoute)) {
+                        preemptClientRoute(null);
+                    }
+                } else {
+                    updateDefaultRouting();
+                }
             }
         }
     }
@@ -429,6 +442,17 @@ public class AudioModeSession extends IAudioModeSession.Stub
             if (mIsClientPaused) {
                 Slog.w(TAG, "setRequestedRoute called while paused");
                 return -1;
+            }
+            if (route != null) {
+                if (!mCurrentRoutes.contains(route)) {
+                    Slog.w(
+                            TAG,
+                            "setRequestedRoute: route "
+                                    + route
+                                    + " not available for mode "
+                                    + mMode);
+                    return -1;
+                }
             }
             mRequestedRoute = route;
             return applyRouteAndTrack();
@@ -464,7 +488,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "getAvailableRoutes");
         }
         synchronized (mLock) {
-            return getSessionRoutes(mAvailableDevices);
+            return new ArrayList<>(mCurrentRoutes);
         }
     }
 
@@ -592,7 +616,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "preemptClientRoute: " + route);
         }
         synchronized (mLock) {
-            if (mIsClosed || Objects.equals(route, mRequestedRoute)) {
+            if (mIsClosed || (mPendingRequestId == 0 && Objects.equals(route, mRequestedRoute))) {
                 return;
             }
             mRequestedRoute = route;
@@ -664,7 +688,21 @@ public class AudioModeSession extends IAudioModeSession.Stub
     }
 
     @GuardedBy("mLock")
+    private void updateDefaultRouting() {
+        if (!isLive()) {
+            return;
+        }
+        IAudioModeSession.Route newRoute = getComputedRoute();
+        if (mPendingRequestId != 0 || !Objects.equals(mSelectedRoute, newRoute)) {
+            applyRouteAndTrack();
+        }
+    }
+
+    @GuardedBy("mLock")
     private AudioDeviceInfo getDeviceForRoute(IAudioModeSession.Route route) {
+        if (route == null || route.output == null) {
+            return null;
+        }
         for (AudioDeviceInfo device : mAvailableDevices) {
             if (device.getType() == route.output.type
                     && Objects.equals(device.getAddress(), route.output.address)) {
@@ -678,7 +716,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
     private int getDeviceScore(AudioDeviceInfo device) {
         int score = getDevicePriority(device, mIsDisplayActiveUseCase);
         AudioDeviceInfo preferred = mDeviceBroker.getPreferredCommunicationDevice();
-        if (score > 40 && Objects.equals(device, preferred)) {
+        if (score > 40 && device != null && device.equals(preferred)) {
             score = 40;
         }
         return score;
@@ -689,7 +727,11 @@ public class AudioModeSession extends IAudioModeSession.Stub
         AudioDeviceInfo bestDevice = null;
         int bestScore = Integer.MAX_VALUE;
         String deviceTypes = "";
-        for (AudioDeviceInfo device : mAvailableDevices) {
+        for (IAudioModeSession.Route route : mCurrentRoutes) {
+            AudioDeviceInfo device = getDeviceForRoute(route);
+            if (device == null) {
+                continue;
+            }
             if (DEBUG) {
                 if (!deviceTypes.isEmpty()) {
                     deviceTypes += ", ";
@@ -714,11 +756,14 @@ public class AudioModeSession extends IAudioModeSession.Stub
         return deviceToRoute(bestDevice);
     }
 
-    private List<IAudioModeSession.Route> getSessionRoutes(List<AudioDeviceInfo> devices) {
+    private List<IAudioModeSession.Route> getFilteredSessionRoutes(List<AudioDeviceInfo> devices) {
         List<IAudioModeSession.Route> routes = new ArrayList<>();
         for (AudioDeviceInfo device : devices) {
             if (device.isSink()) {
-                routes.add(deviceToRoute(device));
+                final IAudioModeSession.Route route = deviceToRoute(device);
+                if (mDeviceBroker.isRouteEligibleForMode(route, mMode)) {
+                    routes.add(route);
+                }
             }
         }
         return routes;
@@ -736,6 +781,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
     }
 
     private static int getDevicePriority(AudioDeviceInfo device, boolean isDisplayActiveUseCase) {
+        if (device == null) {
+            return Integer.MAX_VALUE;
+        }
         return switch (device.getType()) {
             case AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> 10;
             case AudioDeviceInfo.TYPE_BLE_HEADSET -> 10;

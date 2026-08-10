@@ -16,38 +16,64 @@
 
 package com.android.server.audio
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothHeadset
+import android.bluetooth.BluetoothLeAudio
+import android.bluetooth.BluetoothProfile
 import android.content.AttributionSource
+import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Process
+import android.platform.test.annotations.DisabledOnRavenwood
+import android.platform.test.ravenwood.RavenwoodRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.server.audio.BtHelper.AmScoHelper
-import com.android.server.testutils.mock
+import java.util.concurrent.Executor
 import java.util.function.Consumer
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.argThat
-import org.mockito.Mockito.inOrder
-import org.mockito.Mockito.never
-import org.mockito.Mockito.times
-import org.mockito.Mockito.verify
-import org.mockito.Mockito.verifyNoMoreInteractions
+import org.mockito.Mockito.after
+import org.mockito.Mockito.timeout
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoMoreInteractions
 
 @SmallTest
 @Suppress("DEPRECATION")
 @RunWith(AndroidJUnit4::class)
-class AmScoHelperTest {
+class BtHelperTest {
+
+    @get:Rule
+    val extendedMockitoRule: TestRule =
+        if (RavenwoodRule.isOnRavenwood()) {
+            TestRule { base, _ -> base }
+        } else {
+            ExtendedMockitoRule.Builder(this).build()
+        }
+
+    // --- AmScoHelper Tests ---
 
     private val mHfp = mock<AmScoHelper.BluetoothHeadsetProxy>()
     private val mBroadcaster = mock<Consumer<Intent?>>()
-    private val mHelper = AmScoHelper(mHfp, mBroadcaster)
+    private val mAmScoHelper = AmScoHelper(mHfp, mBroadcaster)
 
     @Test
     fun testStartBluetoothSco_forBluetooth() {
         val client = AttributionSource.Builder(Process.BLUETOOTH_UID).build()
 
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
 
         val inOrder = inOrder(mBroadcaster)
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTING))
@@ -62,7 +88,7 @@ class AmScoHelperTest {
                 .setPackageName("com.android.server.telecom")
                 .build()
 
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
 
         val inOrder = inOrder(mBroadcaster)
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTING))
@@ -74,7 +100,7 @@ class AmScoHelperTest {
     fun testStartBluetoothSco_virtualCall() {
         val client = AttributionSource.Builder(12345).build()
 
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
 
         verify(mHfp).startScoUsingVirtualVoiceCall()
         val inOrder = inOrder(mBroadcaster)
@@ -87,8 +113,8 @@ class AmScoHelperTest {
         val client1 = AttributionSource.Builder(Process.BLUETOOTH_UID).build()
         val client2 = AttributionSource.Builder(Process.BLUETOOTH_UID).build()
 
-        mHelper.startBluetoothSco(client1)
-        mHelper.startBluetoothSco(client2)
+        mAmScoHelper.startBluetoothSco(client1)
+        mAmScoHelper.startBluetoothSco(client2)
 
         val inOrder = inOrder(mBroadcaster)
         inOrder
@@ -105,8 +131,8 @@ class AmScoHelperTest {
         val client1 = AttributionSource.Builder(12345).build()
         val client2 = AttributionSource.Builder(67890).build()
 
-        mHelper.startBluetoothSco(client1)
-        mHelper.startBluetoothSco(client2)
+        mAmScoHelper.startBluetoothSco(client1)
+        mAmScoHelper.startBluetoothSco(client2)
 
         verify(mHfp, times(1)).startScoUsingVirtualVoiceCall()
         val inOrder = inOrder(mBroadcaster)
@@ -123,12 +149,11 @@ class AmScoHelperTest {
         val virtualClient = AttributionSource.Builder(12345).build()
         val managedClient = AttributionSource.Builder(Process.BLUETOOTH_UID).build()
 
-        mHelper.startBluetoothSco(virtualClient)
+        mAmScoHelper.startBluetoothSco(virtualClient)
         verify(mHfp, times(1)).startScoUsingVirtualVoiceCall()
-        mHelper.startBluetoothSco(managedClient)
+        mAmScoHelper.startBluetoothSco(managedClient)
         verify(mHfp, times(1)).stopScoUsingVirtualVoiceCall()
 
-        // Broadcaster only called for initial connect from OFF
         val inOrder = inOrder(mBroadcaster)
         inOrder
             .verify(mBroadcaster, times(1))
@@ -144,12 +169,11 @@ class AmScoHelperTest {
         val managedClient = AttributionSource.Builder(Process.BLUETOOTH_UID).build()
         val virtualClient = AttributionSource.Builder(12345).build()
 
-        mHelper.startBluetoothSco(managedClient)
-        mHelper.startBluetoothSco(virtualClient)
+        mAmScoHelper.startBluetoothSco(managedClient)
+        mAmScoHelper.startBluetoothSco(virtualClient)
 
         verify(mHfp).startScoUsingVirtualVoiceCall()
 
-        // Broadcaster only called for initial connect from OFF
         val inOrder = inOrder(mBroadcaster)
         inOrder
             .verify(mBroadcaster, times(1))
@@ -159,8 +183,7 @@ class AmScoHelperTest {
             .accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTED))
         verify(mBroadcaster, never()).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_DISCONNECTED))
 
-        // Verify that stopping it properly stops the virtual call
-        mHelper.stopBluetoothSco()
+        mAmScoHelper.stopBluetoothSco()
         verify(mHfp).stopScoUsingVirtualVoiceCall()
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_DISCONNECTED))
     }
@@ -172,12 +195,12 @@ class AmScoHelperTest {
                 .setPackageName("com.android.server.telecom")
                 .build()
 
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
         val inOrder = inOrder(mBroadcaster)
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTING))
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTED))
 
-        mHelper.stopBluetoothSco()
+        mAmScoHelper.stopBluetoothSco()
 
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_DISCONNECTED))
         verify(mHfp, never()).stopScoUsingVirtualVoiceCall()
@@ -186,12 +209,12 @@ class AmScoHelperTest {
     @Test
     fun testStopBluetoothSco_virtualCall() {
         val client = AttributionSource.Builder(12345).build()
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
         val inOrder = inOrder(mBroadcaster)
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTING))
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTED))
 
-        mHelper.stopBluetoothSco()
+        mAmScoHelper.stopBluetoothSco()
 
         verify(mHfp).stopScoUsingVirtualVoiceCall()
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_DISCONNECTED))
@@ -199,7 +222,7 @@ class AmScoHelperTest {
 
     @Test
     fun testStopBluetoothSco_notStarted() {
-        mHelper.stopBluetoothSco()
+        mAmScoHelper.stopBluetoothSco()
 
         verifyNoMoreInteractions(mHfp)
         verifyNoMoreInteractions(mBroadcaster)
@@ -208,13 +231,13 @@ class AmScoHelperTest {
     @Test
     fun testStopBluetoothSco_idempotent() {
         val client = AttributionSource.Builder(12345).build()
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
         val inOrder = inOrder(mBroadcaster)
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTING))
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTED))
 
-        mHelper.stopBluetoothSco()
-        mHelper.stopBluetoothSco()
+        mAmScoHelper.stopBluetoothSco()
+        mAmScoHelper.stopBluetoothSco()
 
         verify(mHfp, times(1)).stopScoUsingVirtualVoiceCall()
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_DISCONNECTED))
@@ -223,15 +246,76 @@ class AmScoHelperTest {
     @Test
     fun testResetBluetoothSco_fromVirtual() {
         val client = AttributionSource.Builder(12345).build()
-        mHelper.startBluetoothSco(client)
+        mAmScoHelper.startBluetoothSco(client)
         val inOrder = inOrder(mBroadcaster)
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTING))
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_CONNECTED))
 
-        mHelper.resetBluetoothSco()
+        mAmScoHelper.resetBluetoothSco()
 
         verify(mHfp).stopScoUsingVirtualVoiceCall()
         inOrder.verify(mBroadcaster).accept(hasIntent(AudioManager.SCO_AUDIO_STATE_DISCONNECTED))
+    }
+
+    // --- BtHelper In-Band Ringtone (IBR) Policy Tests ---
+
+    private val mContext: Context = mock {
+        on { mainExecutor } doReturn Executor { it.run() }
+    }
+    private val mBroker: AudioDeviceBroker = mock {
+        on { isScoManagedByAudio } doReturn true
+        on { context } doReturn mContext
+    }
+    private val mBtHelper by lazy { BtHelper(mBroker) }
+    private val mTestDevice: BluetoothDevice by lazy {
+        BluetoothAdapter.getDefaultAdapter().getRemoteDevice("00:11:22:33:44:55")
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun getInBandRingtonePolicyAsync_headset_queriesProxy() {
+        val headset: BluetoothHeadset = mock {
+            on { isInbandRingingEnabled } doReturn true
+        }
+        mBtHelper.onBtProfileConnected(BluetoothProfile.HEADSET, headset)
+
+        val callback = mock<Consumer<Boolean>>()
+        mBtHelper.getInBandRingtonePolicyAsync(mTestDevice, BluetoothProfile.HEADSET, callback)
+
+        verify(callback, timeout(2000)).accept(true)
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun getInBandRingtonePolicyAsync_leAudio_queriesProxyWithGroupId() {
+        val leAudio: BluetoothLeAudio = mock {
+            on { getGroupId(mTestDevice) } doReturn 10
+            on { isInbandRingtoneEnabled(10) } doReturn true
+        }
+        mBtHelper.onBtProfileConnected(BluetoothProfile.LE_AUDIO, leAudio)
+
+        val callback = mock<Consumer<Boolean>>()
+        mBtHelper.getInBandRingtonePolicyAsync(mTestDevice, BluetoothProfile.LE_AUDIO, callback)
+
+        verify(callback, timeout(2000)).accept(true)
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun getInBandRingtonePolicyAsync_unsupportedProfile_noOp() {
+        val callback = mock<Consumer<Boolean>>()
+        mBtHelper.getInBandRingtonePolicyAsync(mTestDevice, BluetoothProfile.A2DP, callback)
+
+        verify(callback, after(100).never()).accept(any())
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun removeInBandRingtonePolicyAsync_dispatchesCallback() {
+        val onRemove = mock<Runnable>()
+        mBtHelper.removeInBandRingtonePolicyAsync(mTestDevice, BluetoothProfile.HEADSET, onRemove)
+
+        verify(onRemove, timeout(2000)).run()
     }
 
     private fun hasIntent(state: Int): Intent? {

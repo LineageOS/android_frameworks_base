@@ -54,6 +54,7 @@ import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @Presubmit
 @RunWith(AndroidJUnit4::class)
@@ -107,7 +108,9 @@ class AudioModeSessionTest {
     private val mCallback: IAudioModeSessionCallback = mock {
         on { asBinder() } doReturn mCallbackBinder
     }
-    private val mDeviceBroker: AudioDeviceBroker = mock()
+    private val mDeviceBroker: AudioDeviceBroker = mock {
+        on { isRouteEligibleForMode(any(), any()) } doReturn true
+    }
 
     private fun createDefaultRequest() =
         AudioModeSessionRequest().apply {
@@ -246,6 +249,94 @@ class AudioModeSessionTest {
         val session = createSession()
         session.setMode(MODE_RINGTONE)
         verify(mAudioService).setModeForSession(eq(MODE_RINGTONE), eq(mCallbackBinder), any())
+    }
+
+    @Test
+    fun setMode_filtersAvailableRoutes() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        clearInvocations(mCallback)
+
+        // Mock filter to exclude SCO in RINGTONE mode
+        val scoRoute = createRoute(mScoHeadset)
+        val speakerRoute = createRoute(mSpeaker)
+        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE)))
+            .thenReturn(false)
+
+        session.setMode(MODE_RINGTONE)
+
+        val captor = argumentCaptor<List<IAudioModeSession.Route>>()
+        verify(mCallback).onAvailableRoutesChanged(captor.capture())
+        assertThat(captor.lastValue).containsExactly(speakerRoute)
+    }
+
+    @Test
+    fun setMode_preemptsIneligibleRoute() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val scoRoute = createRoute(mScoHeadset)
+
+        val reqId = session.setRequestedRoute(scoRoute)
+        session.onRequestFulfilled(reqId, true, mScoHeadset)
+        clearInvocations(mCallback, mDeviceBroker)
+
+        // Switch to RINGTONE where SCO is filtered out
+        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE)))
+            .thenReturn(false)
+
+        session.setMode(MODE_RINGTONE)
+
+        verify(mCallback).onExternalRequestedRouteChanged(eq(null), anyInt())
+    }
+
+    @Test
+    fun setRequestedRoute_rejectsFilteredRoute() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val scoRoute = createRoute(mScoHeadset)
+
+        session.setMode(MODE_RINGTONE)
+        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE)))
+            .thenReturn(false)
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
+
+        val result = session.setRequestedRoute(scoRoute)
+
+        assertThat(result).isEqualTo(-1)
+    }
+
+    @Test
+    fun onAvailableDevicesChanged_routeRevoked_preemptsRequestedRoute() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val scoRoute = createRoute(mScoHeadset)
+
+        val reqId = session.setRequestedRoute(scoRoute)
+        session.onRequestFulfilled(reqId, true, mScoHeadset)
+        clearInvocations(mCallback)
+
+        // Mock filter to exclude SCO (e.g. async IBR policy change)
+        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), anyInt()))
+            .thenReturn(false)
+
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
+
+        verify(mCallback).onExternalRequestedRouteChanged(eq(null), anyInt())
+    }
+
+    @Test
+    fun onAvailableDevicesChanged_ineligibleDevice_doesNotPreempt() {
+        val session = createSessionWithDevices(listOf(mSpeaker))
+        val speakerRoute = createRoute(mSpeaker)
+        val scoRoute = createRoute(mScoHeadset)
+
+        val reqId = session.setRequestedRoute(speakerRoute)
+        session.onRequestFulfilled(reqId, true, mSpeaker)
+        clearInvocations(mCallback)
+
+        // Connect SCO headset, but mock filter to exclude SCO (e.g. IBR disabled in RINGTONE mode)
+        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), anyInt()))
+            .thenReturn(false)
+
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
+
+        verify(mCallback, never()).onExternalRequestedRouteChanged(any(), anyInt())
     }
 
     @Test
@@ -608,6 +699,7 @@ class AudioModeSessionTest {
     fun defaultRouting_preferredDeviceOverride() {
         val customDeviceBroker: AudioDeviceBroker = mock {
             on { preferredCommunicationDevice } doReturn mSpeaker
+            on { isRouteEligibleForMode(any(), any()) } doReturn true
         }
         val session =
             AudioModeSession(
