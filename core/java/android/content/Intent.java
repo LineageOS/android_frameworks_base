@@ -54,7 +54,10 @@ import android.app.Activity;
 import android.app.ActivityThread;
 import android.app.AppGlobals;
 import android.app.StatusBarManager;
+import android.app.compat.CompatChanges;
 import android.bluetooth.BluetoothDevice;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledAfter;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
@@ -8070,6 +8073,18 @@ public class Intent implements Parcelable, Cloneable {
     private static final int COPY_MODE_FILTER = 1;
     private static final int COPY_MODE_HISTORY = 2;
 
+    /**
+     * If enabled, implicit URI permissions are no longer automatically granted during intent
+     * delivery for {@link #ACTION_SEND}, {@link #ACTION_SEND_MULTIPLE}, and
+     * {@link MediaStore#ACTION_IMAGE_CAPTURE} related intents. Calling applications must
+     * explicitly grant the required URI permissions using {@link #FLAG_GRANT_READ_URI_PERMISSION}
+     * and/or {@link #FLAG_GRANT_WRITE_URI_PERMISSION}.
+     */
+    @Hide
+    @ChangeId
+    @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    public static final long RESTRICT_IMPLICIT_URI_GRANTS = 295238578L;
+
     @Hide
     @IntDef(prefix = { "COPY_MODE_" }, value = {
             COPY_MODE_ALL,
@@ -13511,15 +13526,19 @@ public class Intent implements Parcelable, Cloneable {
                         String errorMessage =
                                 "Implicit URI grant for " + ACTION_SEND + " action will be "
                                         + "discontinued from Android 18 onwards. Please set the "
-                                        + "grant explicitly in the app.";
+                                        + "grant explicitly in the app."
+                                        + " See https://goo.gle/implicit-uri-grants for more info.";
                         if (android.security.Flags.strictModeViolationForImplicitUriGrantsEnabled()
                                 && StrictMode.vmImplicitUriPermissionGrantEnabled()) {
                             StrictMode.onImplicitUriPermissionGrant(errorMessage);
                         }
                         int grantType;
-                        if (android.security.Flags.implicitUriGrantsRestrictedForSendAction()) {
-                            Log.e(TAG, "Skipping implicit URI grants for " + ACTION_SEND
-                                    + " action because it is restricted", new Throwable());
+                        if (isImplicitUriGrantRestrictedForSend()) {
+                            Log.e(TAG, "Implicit URI read grant for " + ACTION_SEND
+                                    + " action is restricted and was not granted. Please set the"
+                                    + " grant explicitly in the app."
+                                    + " See https://goo.gle/implicit-uri-grants for more info.",
+                                    new Throwable());
                             grantType = IMPLICIT_URI_GRANT_EVENT_REPORTED__GRANT_TYPE__RESTRICTED;
                         } else {
                             Log.e(TAG, errorMessage, new Throwable());
@@ -13575,16 +13594,18 @@ public class Intent implements Parcelable, Cloneable {
                     if (streams != null && isMissingGrantFlag(FLAG_GRANT_READ_URI_PERMISSION)) {
                         String errorMessage = "Implicit URI grant for " + ACTION_SEND_MULTIPLE
                                 + " action will be discontinued from Android 18 onwards. Please"
-                                + " set the grant explicitly in the app.";
+                                + " set the grant explicitly in the app."
+                                + " See https://goo.gle/implicit-uri-grants for more info.";
                         if (android.security.Flags.strictModeViolationForImplicitUriGrantsEnabled()
                                 && StrictMode.vmImplicitUriPermissionGrantEnabled()) {
                             StrictMode.onImplicitUriPermissionGrant(errorMessage);
                         }
                         int grantType;
-                        if (android.security.Flags
-                                .implicitUriGrantsRestrictedForSendmultipleImagecaptureActions()) {
-                            Log.e(TAG, "Skipping implicit URI grants for "
-                                    + ACTION_SEND_MULTIPLE + " action because it is restricted",
+                        if (isImplicitUriGrantRestrictedForSendMultipleOrImageCapture()) {
+                            Log.e(TAG, "Implicit URI read grant for " + ACTION_SEND_MULTIPLE
+                                    + " action is restricted and was not granted. Please set the"
+                                    + " grant explicitly in the app."
+                                    + " See https://goo.gle/implicit-uri-grants for more info.",
                                     new Throwable());
                             grantType = IMPLICIT_URI_GRANT_EVENT_REPORTED__GRANT_TYPE__RESTRICTED;
                         } else {
@@ -13619,19 +13640,22 @@ public class Intent implements Parcelable, Cloneable {
                 setClipData(ClipData.newRawUri("", output));
 
                 if (isMissingGrantFlag(FLAG_GRANT_READ_URI_PERMISSION)) {
-                    String errorMessage = "Implicit URI read grant for ImageCapture action will be "
-                                    + "discontinued from Android 18 onwards. Please set the grant"
-                                    + " explicitly in the app.";
+                    String errorMessage = "Implicit URI read grant for ImageCapture action ("
+                            + action + ") will be discontinued from Android 18 onwards. Please"
+                            + " set the grant explicitly in the app."
+                            + " See https://goo.gle/implicit-uri-grants for more info.";
                     if (android.security.Flags.strictModeViolationForImplicitUriGrantsEnabled()
                             && StrictMode.vmImplicitUriPermissionGrantEnabled()) {
                         StrictMode.onImplicitUriPermissionGrant(errorMessage);
                     }
                     int grantType;
-                    if (android.security.Flags
-                            .implicitUriGrantsRestrictedForSendmultipleImagecaptureActions()) {
+                    if (isImplicitUriGrantRestrictedForSendMultipleOrImageCapture()) {
                         Log.e(TAG,
-                                "Skipping implicit URI read grants for ImageCapture action "
-                                        + "because it is restricted", new Throwable());
+                                "Implicit URI read grant for ImageCapture action (" + action
+                                        + ") is restricted and was not granted. Please set the"
+                                        + " grant explicitly in the app."
+                                        + " See https://goo.gle/implicit-uri-grants for more info.",
+                                        new Throwable());
                         grantType = IMPLICIT_URI_GRANT_EVENT_REPORTED__GRANT_TYPE__RESTRICTED;
                     } else {
                         Log.e(TAG, errorMessage, new Throwable());
@@ -13646,20 +13670,22 @@ public class Intent implements Parcelable, Cloneable {
                             context.getApplicationInfo().targetSdkVersion);
                 }
                 if (isMissingGrantFlag(FLAG_GRANT_WRITE_URI_PERMISSION)) {
-                    String errorMessage =
-                            "Implicit URI write grant for ImageCapture action will be "
-                                    + "discontinued from Android 18 onwards. Please set the grant"
-                                    + " explicitly in the app.";
+                    String errorMessage = "Implicit URI write grant for ImageCapture action ("
+                            + action + ") will be discontinued from Android 18 onwards. Please"
+                            + " set the grant explicitly in the app."
+                            + " See https://goo.gle/implicit-uri-grants for more info.";
                     if (android.security.Flags.strictModeViolationForImplicitUriGrantsEnabled()
                             && StrictMode.vmImplicitUriPermissionGrantEnabled()) {
                         StrictMode.onImplicitUriPermissionGrant(errorMessage);
                     }
                     int grantType;
-                    if (android.security.Flags
-                            .implicitUriGrantsRestrictedForSendmultipleImagecaptureActions()) {
+                    if (isImplicitUriGrantRestrictedForSendMultipleOrImageCapture()) {
                         Log.e(TAG,
-                                "Skipping implicit URI write grants for ImageCapture action "
-                                        + "because it is restricted", new Throwable());
+                                "Implicit URI write grant for ImageCapture action (" + action
+                                        + ") is restricted and was not granted. Please set the"
+                                        + " grant explicitly in the app."
+                                        + " See https://goo.gle/implicit-uri-grants for more info.",
+                                        new Throwable());
                         grantType = IMPLICIT_URI_GRANT_EVENT_REPORTED__GRANT_TYPE__RESTRICTED;
                     } else {
                         Log.e(TAG, errorMessage, new Throwable());
@@ -13678,6 +13704,17 @@ public class Intent implements Parcelable, Cloneable {
         }
 
         return false;
+    }
+
+    private static boolean isImplicitUriGrantRestrictedForSend() {
+        return android.security.Flags.implicitUriGrantsRestrictedForSendAction()
+                && CompatChanges.isChangeEnabled(RESTRICT_IMPLICIT_URI_GRANTS);
+    }
+
+    private static boolean isImplicitUriGrantRestrictedForSendMultipleOrImageCapture() {
+        return android.security.Flags
+                        .implicitUriGrantsRestrictedForSendmultipleImagecaptureActions()
+                && CompatChanges.isChangeEnabled(RESTRICT_IMPLICIT_URI_GRANTS);
     }
 
     private boolean isMissingGrantFlag(int grantFlagToCheck) {
