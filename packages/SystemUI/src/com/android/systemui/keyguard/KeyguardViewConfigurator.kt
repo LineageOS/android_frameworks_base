@@ -50,6 +50,7 @@ import com.android.systemui.statusbar.LightRevealScrim
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
 import com.android.systemui.temporarydisplay.chipbar.ChipbarCoordinator
+import com.android.systemui.util.kotlin.getOrNull
 import com.android.systemui.wallpapers.ui.viewmodel.WallpaperViewModel
 import com.google.android.msdl.domain.MSDLPlayer
 import java.util.Optional
@@ -83,7 +84,7 @@ constructor(
     private val deviceEntryUnlockTrackerViewBinder: Optional<DeviceEntryUnlockTrackerViewBinder>,
     private val statusBarKeyguardViewManager: StatusBarKeyguardViewManager,
     private val lightRevealScrimViewModel: LightRevealScrimViewModel,
-    private val lightRevealScrim: LightRevealScrim,
+    private val lightRevealScrim: Optional<LightRevealScrim>,
     private val wallpaperViewModel: WallpaperViewModel,
     @Main private val mainDispatcher: CoroutineDispatcher,
     private val msdlPlayer: MSDLPlayer,
@@ -98,11 +99,9 @@ constructor(
         bindJankViewModel()
         initializeViews()
 
-        LightRevealScrimViewBinder.bind(
-            lightRevealScrim,
-            lightRevealScrimViewModel,
-            wallpaperViewModel,
-        )
+        lightRevealScrim.getOrNull()?.let {
+            LightRevealScrimViewBinder.bind(it, lightRevealScrimViewModel, wallpaperViewModel)
+        }
 
         if (!SceneContainerFlag.isEnabled) {
             KeyguardBlueprintViewBinder.bind(
