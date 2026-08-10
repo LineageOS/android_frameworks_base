@@ -47,9 +47,28 @@ android_library {
     defaults: ["sysui_preview"],
     static_libs: [
         // go/keep-sorted start
+        "PlatformComposeCore",
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
+        "com.android.systemui.common.ui.compose_api",
         "com.android.systemui.notifications.stack.component_main",
         // go/keep-sorted end
     ],
+    visibility: ["//vendor:__subpackages__"],
 }
 
 android_library {
@@ -70,4 +89,21 @@ android_library {
         "truth",
         // go/keep-sorted end
     ],
+}
+
+android_app {
+    name: "com.android.systemui.notifications.stack.component_demoapp",
+    defaults: [
+        "platform_app_defaults",
+        "SystemUI_optimized_defaults",
+    ],
+    platform_apis: true,
+    manifest: "src/demoapp/AndroidManifest.xml",
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.notifications.stack.component_preview",
+        // go/keep-sorted end
+    ],
+    use_resource_processor: true,
+    visibility: ["//vendor:__subpackages__"],
 }
