@@ -70,6 +70,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,10 +82,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import org.mockito.ArgumentCaptor;
-
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -137,6 +134,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
 import android.util.Slog;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.AppStateTracker;
 import com.android.server.AppStateTrackerImpl;
@@ -169,7 +167,6 @@ import org.mockito.quality.Strictness;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.time.Clock;
@@ -341,6 +338,10 @@ public class JobSchedulerServiceTest {
             try {
                 if (mService != null) {
                     mService.cancelJobsForUid(TEST_UID, true,
+                            JobParameters.STOP_REASON_UNDEFINED,
+                            JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
+                            "test cleanup");
+                    mService.cancelJobsForUid(Process.myUid(), true,
                             JobParameters.STOP_REASON_UNDEFINED,
                             JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
                             "test cleanup");
@@ -3866,5 +3867,71 @@ public class JobSchedulerServiceTest {
         } finally {
             tempFile.delete();
         }
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testSchedule_RegisteredAppStoreJob_permissionEnforcement_withoutPermission()
+            throws Exception {
+        final int testUid = Process.myUid();
+        JobInfo job = createJobInfo(1).setCategory(JobInfo.CATEGORY_APP_UPDATES).build();
+        setupValidJobRequestMocking(testUid, job);
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(
+                        eq(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE),
+                        anyInt(), eq(testUid));
+        assertThrows(SecurityException.class,
+                () -> mService.mJobSchedulerStub.schedule(null, job));
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testSchedule_RegisteredAppStoreJob_permissionEnforcement_withPermission()
+            throws Exception {
+        final int testUid = Process.myUid();
+        JobInfo job = createJobInfo(2).setCategory(JobInfo.CATEGORY_APP_UPDATES).build();
+        setupValidJobRequestMocking(testUid, job);
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkPermission(
+                        eq(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE),
+                        anyInt(), eq(testUid));
+        mService.mJobSchedulerStub.schedule(null, job);
+        JobStatus scheduledJob = mJobStore.getJobByUidAndJobId(testUid, null, 2);
+        assertNotNull(scheduledJob);
+        assertEquals(JobInfo.CATEGORY_APP_UPDATES, scheduledJob.getJob().getCategory());
+    }
+
+    @Test
+    @DisableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testSchedule_RegisteredAppStoreJob_permissionEnforcement_flagDisabled()
+            throws Exception {
+        final int testUid = Process.myUid();
+        JobInfo job = createJobInfo(3).setCategory(JobInfo.CATEGORY_APP_UPDATES).build();
+        setupValidJobRequestMocking(testUid, job);
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(
+                        eq(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE),
+                        anyInt(), eq(testUid));
+        mService.mJobSchedulerStub.schedule(null, job);
+        JobStatus scheduledJob = mJobStore.getJobByUidAndJobId(testUid, null, 3);
+        assertNotNull(scheduledJob);
+        assertEquals(JobInfo.CATEGORY_APP_UPDATES, scheduledJob.getJob().getCategory());
+    }
+
+    /**
+     * Helper method to set up package manager mocks required for a valid job schedule request.
+     */
+    private void setupValidJobRequestMocking(int testUid, JobInfo job) throws Exception {
+        PackageManager mockPackageManager = mContext.getPackageManager();
+        doReturn(mContext).when(mContext).createContextAsUser(any(), anyInt());
+        ServiceInfo si = new ServiceInfo();
+        si.applicationInfo = new ApplicationInfo();
+        si.applicationInfo.uid = testUid;
+        si.permission = android.Manifest.permission.BIND_JOB_SERVICE;
+        doReturn(si).when(mockPackageManager)
+                .getServiceInfo(eq(job.getService()), anyInt());
     }
 }

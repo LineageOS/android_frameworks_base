@@ -5109,10 +5109,19 @@ public class JobSchedulerService extends com.android.server.SystemService
                     // We can't throw the exception. Log the issue and modify the job to remove
                     // the invalid value.
                     Slog.w(TAG, "Uid " + uid + " set bias on its job");
-                    return new JobInfo.Builder(job)
+                    job = new JobInfo.Builder(job)
                             .setBias(JobInfo.BIAS_DEFAULT)
                             .build(false, false, false, false);
                 }
+            }
+
+            if (android.permission.flags.Flags.registeredAppStore()
+                    && job.getCategory() == JobInfo.CATEGORY_APP_UPDATES
+                    && !hasPermission(uid, pid,
+                            Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE)) {
+                throw new SecurityException("Apps may not schedule jobs with CATEGORY_APP_UPDATES"
+                        + " without "
+                        + Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE);
             }
 
             return job;
