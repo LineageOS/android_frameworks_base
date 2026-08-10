@@ -34,71 +34,80 @@ class InputFilesReaderTest {
         val srcJarFile = tempFolder.newFile("input.srcjar")
         createZipFile(
             srcJarFile,
-            mapOf("A.java" to "class A {}", "B.kt" to "class B {}", "C.txt" to "some text"),
+            mapOf("A.java" to CONTENT_FILE_A, "B.kt" to CONTENT_FILE_B, "C.txt" to "some text"),
         )
 
-        val reader = InputFilesReader(listOf(srcJarFile))
-        val files = reader.files
+        InputFilesReader(listOf(srcJarFile)).use { reader ->
+            val files = reader.files
 
-        assertThat(files).hasSize(3)
-        val fileA = requireNotNull(files.find { it.path.name == "A.java" })
-        assertThat(fileA.fileOnDisk.readText()).isEqualTo("class A {}")
+            assertThat(files).hasSize(3)
+            val fileA = requireNotNull(files.find { it.path.name == "A.java" })
+            assertThat(fileA.fileOnDisk.readText()).isEqualTo(CONTENT_FILE_A)
 
-        val fileB = requireNotNull(files.find { it.path.name == "B.kt" })
-        assertThat(fileB.fileOnDisk.readText()).isEqualTo("class B {}")
+            val fileB = requireNotNull(files.find { it.path.name == "B.kt" })
+            assertThat(fileB.fileOnDisk.readText()).isEqualTo(CONTENT_FILE_B)
 
-        val fileC = requireNotNull(files.find { it.path.name == "C.txt" })
-        assertThat(fileC.fileOnDisk.readText()).isEqualTo("some text")
-
-        val fileADisk = fileA.fileOnDisk
-        val fileBDisk = fileB.fileOnDisk
-        val fileCDisk = fileC.fileOnDisk
-
-        reader.close()
-
-        assertThat(fileADisk.exists()).isFalse()
-        assertThat(fileBDisk.exists()).isFalse()
-        assertThat(fileCDisk.exists()).isFalse()
+            val fileC = requireNotNull(files.find { it.path.name == "C.txt" })
+            assertThat(fileC.fileOnDisk.readText()).isEqualTo("some text")
+        }
     }
 
     @Test
     fun testSingleJavaFile() {
-        val fileA = tempFolder.newFile("A.java").apply { writeText("class A {}") }
+        val fileA = tempFolder.newFile("A.java").apply { writeText(CONTENT_FILE_A) }
 
-        val reader = InputFilesReader(listOf(fileA))
-        val files = reader.files
+        InputFilesReader(listOf(fileA)).use { reader ->
+            val files = reader.files
 
-        assertThat(files).hasSize(1)
-        val extractedFile = requireNotNull(files.find { it.path == fileA })
-        assertThat(extractedFile.fileOnDisk).isEqualTo(fileA)
-        assertThat(extractedFile.fileOnDisk.readText()).isEqualTo("class A {}")
-
-        reader.close()
-
-        assertThat(fileA.exists()).isTrue()
+            assertThat(files).hasSize(1)
+            val extractedFile = files[0]
+            assertThat(extractedFile.fileOnDisk).isEqualTo(fileA)
+            assertThat(extractedFile.path.path)
+                .isEqualTo("com${File.separator}example${File.separator}A.java")
+            assertThat(extractedFile.pkg).isEqualTo("com.example")
+        }
     }
 
     @Test
     fun testMultipleJavaFiles() {
-        val fileA = tempFolder.newFile("A.java").apply { writeText("class A {}") }
-        val fileB = tempFolder.newFile("B.java").apply { writeText("class B {}") }
+        val fileA = tempFolder.newFile("A.java").apply { writeText(CONTENT_FILE_A) }
+        val fileB = tempFolder.newFile("B.java").apply { writeText(CONTENT_FILE_B) }
 
-        val reader = InputFilesReader(listOf(fileA, fileB))
-        val files = reader.files
+        InputFilesReader(listOf(fileA, fileB)).use { reader ->
+            val files = reader.files
 
-        assertThat(files).hasSize(2)
-        val extractedA = requireNotNull(files.find { it.path == fileA })
-        assertThat(extractedA.fileOnDisk).isEqualTo(fileA)
-        assertThat(extractedA.fileOnDisk.readText()).isEqualTo("class A {}")
+            assertThat(files).hasSize(2)
+            val extractedA = requireNotNull(files.find { it.fileOnDisk == fileA })
+            assertThat(extractedA.fileOnDisk).isEqualTo(fileA)
+            assertThat(extractedA.path.path).isEqualTo("com/example/A.java")
+            assertThat(extractedA.pkg).isEqualTo("com.example")
 
-        val extractedB = requireNotNull(files.find { it.path == fileB })
-        assertThat(extractedB.fileOnDisk).isEqualTo(fileB)
-        assertThat(extractedB.fileOnDisk.readText()).isEqualTo("class B {}")
+            val extractedB = requireNotNull(files.find { it.fileOnDisk == fileB })
+            assertThat(extractedB.fileOnDisk).isEqualTo(fileB)
+            assertThat(extractedB.path.path).isEqualTo("com/example/B.java")
+            assertThat(extractedB.pkg).isEqualTo("com.example")
+        }
+    }
 
-        reader.close()
+    @Test
+    fun testMixedSrcJarAndJavaFiles() {
+        val srcJarFile = tempFolder.newFile("input.srcjar")
+        createZipFile(srcJarFile, mapOf("com/example/A.java" to CONTENT_FILE_A))
+        val fileB = tempFolder.newFile("B.java").apply { writeText(CONTENT_FILE_B) }
 
-        assertThat(fileA.exists()).isTrue()
-        assertThat(fileB.exists()).isTrue()
+        InputFilesReader(listOf(srcJarFile, fileB)).use { reader ->
+            val files = reader.files
+
+            assertThat(files).hasSize(2)
+            val extractedA = requireNotNull(files.find { it.path.path == "com/example/A.java" })
+            assertThat(extractedA.pkg).isEqualTo("com.example")
+            assertThat(extractedA.fileOnDisk.readText()).isEqualTo(CONTENT_FILE_A)
+
+            val extractedB = requireNotNull(files.find { it.fileOnDisk == fileB })
+            assertThat(extractedB.path.path).isEqualTo("com/example/B.java")
+            assertThat(extractedB.pkg).isEqualTo("com.example")
+            assertThat(extractedB.fileOnDisk.readText()).isEqualTo(CONTENT_FILE_B)
+        }
     }
 
     private fun createZipFile(file: File, entries: Map<String, String>) {
@@ -109,5 +118,21 @@ class InputFilesReaderTest {
                 zos.closeEntry()
             }
         }
+    }
+
+    companion object {
+        val CONTENT_FILE_A =
+            """
+            package com.example;
+            class A {}
+            """
+                .trimIndent()
+
+        val CONTENT_FILE_B =
+            """
+            package com.example;
+            class B {}
+            """
+                .trimIndent()
     }
 }

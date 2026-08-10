@@ -45,6 +45,29 @@ class CliTest {
     }
 
     @Test
+    fun validMixedSrcJarAndJavaFiles() {
+        val parsed =
+            Cli()
+                .parseArgs(
+                    arrayOf(
+                        "--out-srcjar",
+                        "output.srcjar",
+                        "input1.srcjar",
+                        "input2.java",
+                        "input3.srcjar",
+                        "input4.java",
+                    )
+                )
+
+        assertThat(parsed.inputFiles).hasSize(4)
+        assertThat(parsed.inputFiles[0].path).isEqualTo("input1.srcjar")
+        assertThat(parsed.inputFiles[1].path).isEqualTo("input2.java")
+        assertThat(parsed.inputFiles[2].path).isEqualTo("input3.srcjar")
+        assertThat(parsed.inputFiles[3].path).isEqualTo("input4.java")
+        assertThat(parsed.outputSrcJar.path).isEqualTo("output.srcjar")
+    }
+
+    @Test
     fun withNoopFlag() {
         val parsed =
             Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar", "--noop", "input.srcjar"))

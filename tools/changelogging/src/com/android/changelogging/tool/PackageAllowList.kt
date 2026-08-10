@@ -23,28 +23,16 @@ class PackageAllowList(private val allowedPackages: List<String>) {
     // Returns true if it is a Java file in an allowed package, false otherwise.
     // Throws if a disallowed file contains changelogging annotations as a guardrail against
     // misconfiguration: sources containing annotations should be processed by the tool.
-    fun check(file: File): Boolean {
-        if (!file.name.endsWith(".java")) return false
+    fun check(file: InputFilesReader.ExtractedFile): Boolean {
+        if (!file.fileOnDisk.name.endsWith(".java")) return false
 
-        val pkg = readPackageDeclaration(file)
+        val pkg = file.pkg
         if (isPackageAllowed(pkg)) return true
 
-        require(!containsChangeLoggingAnnotations(file)) {
-            "File ${file.path} contains changelogging annotations, but package $pkg is not in the allow list (CLI argument)."
+        require(!containsChangeLoggingAnnotations(file.fileOnDisk)) {
+            "File ${file.fileOnDisk.path} contains changelogging annotations, but package $pkg is not in the allow list (CLI argument)."
         }
         return false
-    }
-
-    private fun readPackageDeclaration(file: File): String {
-        file.useLines { lines ->
-            lines.forEach {
-                val trimmed = it.trim()
-                if (trimmed.startsWith("package ")) {
-                    return trimmed.removePrefix("package ").removeSuffix(";").trim()
-                }
-            }
-        }
-        throw IllegalArgumentException("File ${file.path} doesn't contain a package declaration")
     }
 
     private fun isPackageAllowed(pkg: String): Boolean {
@@ -55,11 +43,16 @@ class PackageAllowList(private val allowedPackages: List<String>) {
     private fun containsChangeLoggingAnnotations(file: File): Boolean {
         file.useLines { lines ->
             for (line in lines) {
-                if (line.contains("@TrackedType") || line.contains("@TrackedField")) {
+                if (line.contains(TYPE_ANNOTATION) || line.contains(FIELD_ANNOTATION)) {
                     return true
                 }
             }
         }
         return false
+    }
+
+    companion object {
+        private val FIELD_ANNOTATION = "@${Consts.FIELD_ANNOTATION_FQN.substringAfterLast(".")}"
+        private val TYPE_ANNOTATION = "@${Consts.TYPE_ANNOTATION_FQN.substringAfterLast(".")}"
     }
 }
