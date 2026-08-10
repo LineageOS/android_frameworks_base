@@ -16,7 +16,8 @@
 
 package com.android.server.contentcapture.processing.modules.conversation.aggregators.util;
 
-import static com.android.server.contentcapture.processing.modules.conversation.aggregators.util.GeometryUtils.normalizedBoundingBox;
+import static com.android.server.contentcapture.processing.modules.conversation.aggregators.util.GeometryUtils
+        .normalizedBoundingBox;
 
 import static java.lang.Math.min;
 
@@ -49,7 +50,8 @@ public class VisualHierarchyWrapper {
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     private final VisualHierarchy mHierarchy;
-    private final ArrayMap<AutofillId, ArrayList<VisualNode>> mParentCache = new ArrayMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<AutofillId, ArrayList<VisualNode>>
+            mParentCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private VisualHierarchyWrapper(@NonNull final VisualHierarchy hierarchy) {
         this.mHierarchy = Objects.requireNonNull(hierarchy);
@@ -141,7 +143,7 @@ public class VisualHierarchyWrapper {
     public @Nullable VisualNode findClosestMatch(
             @NonNull final ConversationSessionState state,
             @NonNull final VisualNode candidate,
-              final int key) {
+            final int key) {
         Objects.requireNonNull(state);
         Objects.requireNonNull(candidate);
 
@@ -252,10 +254,6 @@ public class VisualHierarchyWrapper {
      * <p>For individual chats, the Title will be used as a contact name and therefore only one node
      * to compare with.
      *
-     * <p>In most supported layouts, the contact name is positioned above the text. However, in
-     * cases where this is not true, the contact name is typically within the same subtree as the
-     * text, so there is no contention of equal distance to multiple nodes.
-     *
      * @param state The active session state containing collections of nodes.
      * @param candidate The message node for which a contact is being matched.
      * @param key The {@link ViewType.Type} identifier for contact nodes.
@@ -264,7 +262,7 @@ public class VisualHierarchyWrapper {
     private @Nullable VisualNode findClosestContactNode(
             @NonNull final ConversationSessionState state,
             @NonNull final VisualNode candidate,
-             final int key) {
+            final int key) {
         long minDistance = Long.MAX_VALUE;
         VisualNode match = null;
         // Max Heap to find the node with the largest Bottom value.

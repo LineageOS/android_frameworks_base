@@ -37,7 +37,6 @@ public final class GeometryUtils {
     private static final String VIEW_FACTORY_HOLDER_CLASSNAME =
             "androidx.compose.ui.viewinterop.ViewFactoryHolder";
 
-
     private static boolean isViewFactoryHolder(VisualNode node) {
         return VisualNodeExtractor.className(node).orElse("").equals(VIEW_FACTORY_HOLDER_CLASSNAME);
     }
