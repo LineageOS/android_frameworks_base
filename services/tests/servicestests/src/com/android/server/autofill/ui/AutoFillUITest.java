@@ -71,7 +71,7 @@ public class AutoFillUITest {
     @Mock
     private UiModeManagerInternal mMockUiModeMgr;
     @Mock
-    private AutoFillUI.AutoFillUiCallback mMockCallback;
+    private AutofillUiPresenter.PresenterCallback mMockCallback;
     @Mock
     private Drawable mMockServiceIcon;
     @Mock

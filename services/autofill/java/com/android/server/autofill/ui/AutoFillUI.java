@@ -29,12 +29,10 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.graphics.drawable.Drawable;
 import android.metrics.LogMaker;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.service.autofill.Dataset;
-import android.service.autofill.FillEventHistory;
 import android.service.autofill.FillResponse;
 import android.service.autofill.Flags;
 import android.service.autofill.SaveInfo;
@@ -67,7 +65,7 @@ import java.io.PrintWriter;
  * authentication flow; save UI that shows a toast style window for
  * managing saving of user edits.
  */
-public final class AutoFillUI {
+public final class AutoFillUI implements AutofillUiPresenter {
     private static final String TAG = "AutofillUI";
 
     private final Handler mHandler = UiThread.getHandler();
@@ -77,45 +75,27 @@ public final class AutoFillUI {
     private @Nullable SaveUi mSaveUi;
     private @Nullable DialogFillUi mFillDialog;
 
-    private @Nullable AutoFillUiCallback mCallback;
+    private @Nullable PresenterCallback mCallback;
 
     private final MetricsLogger mMetricsLogger = new MetricsLogger();
 
     private final @NonNull UiModeManagerInternal mUiModeMgr;
 
     private @Nullable Runnable mCreateFillUiRunnable;
-    private @Nullable AutoFillUiCallback mSaveUiCallback;
-
-    public interface AutoFillUiCallback {
-        void authenticate(int requestId, int datasetIndex, @NonNull IntentSender intent,
-                @Nullable Bundle extras, int uiType);
-        void fill(int requestId, int datasetIndex, @NonNull Dataset dataset,
-                @FillEventHistory.Event.UiType int uiType);
-        void save();
-        void cancelSave();
-        void requestShowFillUi(AutofillId id, int width, int height,
-                IAutofillWindowPresenter presenter);
-        void requestHideFillUi(AutofillId id);
-        void requestHideFillUiWhenDestroyed(AutofillId id);
-        void startIntentSenderAndFinishSession(IntentSender intentSender);
-        void startIntentSender(IntentSender intentSender, Intent intent);
-        void dispatchUnhandledKey(AutofillId id, KeyEvent keyEvent);
-        void cancelSession();
-        void requestShowSoftInput(AutofillId id);
-        void requestFallbackFromFillDialog();
-        void onShown(int uiType, int datasetSize);
-    }
+    private @Nullable PresenterCallback mSaveUiCallback;
 
     public AutoFillUI(@NonNull Context context) {
         mContext = context;
         mUiModeMgr = LocalServices.getService(UiModeManagerInternal.class);
     }
 
+    @Override
     public Context getContext() {
         return mContext;
     }
 
-    public void setCallback(@NonNull AutoFillUiCallback callback) {
+    @Override
+    public void setCallback(@NonNull PresenterCallback callback) {
         mHandler.post(() -> {
             if (mCallback != callback) {
                 if (mCallback != null) {
@@ -131,7 +111,8 @@ public final class AutoFillUI {
         });
     }
 
-    public void clearCallback(@NonNull AutoFillUiCallback callback) {
+    @Override
+    public void clearCallback(@NonNull PresenterCallback callback) {
         mHandler.post(() -> {
             if (mCallback == callback) {
                 hideAllUiThread(callback);
@@ -143,14 +124,16 @@ public final class AutoFillUI {
     /**
      * Displays an error message to the user.
      */
-    public void showError(int resId, @NonNull AutoFillUiCallback callback) {
+    @Override
+    public void showError(int resId, @NonNull PresenterCallback callback) {
         showError(mContext.getString(resId), callback);
     }
 
     /**
      * Displays an error message to the user.
      */
-    public void showError(@Nullable CharSequence message, @NonNull AutoFillUiCallback callback) {
+    @Override
+    public void showError(@Nullable CharSequence message, @NonNull PresenterCallback callback) {
         Slog.w(TAG, "showError(): " + message);
 
         mHandler.post(() -> {
@@ -167,14 +150,16 @@ public final class AutoFillUI {
     /**
      * Hides the fill UI.
      */
-    public void hideFillUi(@NonNull AutoFillUiCallback callback) {
+    @Override
+    public void hideFillUi(@NonNull PresenterCallback callback) {
         mHandler.post(() -> hideFillUiUiThread(callback, true));
     }
 
     /**
      * Hides the fill UI.
      */
-    public void hideFillDialog(@NonNull AutoFillUiCallback callback) {
+    @Override
+    public void hideFillDialog(@NonNull PresenterCallback callback) {
         mHandler.post(() -> hideFillDialogUiThread(callback));
     }
     /**
@@ -182,7 +167,8 @@ public final class AutoFillUI {
      *
      * @param filterText The filter prefix.
      */
-    public void filterFillUi(@Nullable String filterText, @NonNull AutoFillUiCallback callback) {
+    @Override
+    public void filterFillUi(@Nullable String filterText, @NonNull PresenterCallback callback) {
         mHandler.post(() -> {
             if (callback != mCallback) {
                 return;
@@ -211,10 +197,11 @@ public final class AutoFillUI {
      * @param compatMode whether the app is being autofilled in compatibility mode.
      * @param maxInputLengthForAutofill max user input to provide suggestion
      */
+    @Override
     public void showFillUi(@NonNull AutofillId focusedId, @NonNull FillResponse response,
             @Nullable String filterText, @Nullable String servicePackageName,
             @NonNull ComponentName componentName, @NonNull CharSequence serviceLabel,
-            @NonNull Drawable serviceIcon, @NonNull AutoFillUiCallback callback,
+            @NonNull Drawable serviceIcon, @NonNull PresenterCallback callback,
             @NonNull Context context, int sessionId, boolean compatMode,
             int maxInputLengthForAutofill) {
         if (sDebug) {
@@ -341,10 +328,11 @@ public final class AutoFillUI {
      * Shows the UI asking the user to save for autofill.
      * TODO(b/375500806): remove context parameter once supportMultiUserMultiDisplay is enabled.
      */
+    @Override
     public void showSaveUi(@NonNull CharSequence serviceLabel, @NonNull Drawable serviceIcon,
             @Nullable String servicePackageName, @NonNull SaveInfo info,
             @NonNull ValueFinder valueFinder, @NonNull ComponentName componentName,
-            @NonNull AutoFillUiCallback callback, @NonNull Context context,
+            @NonNull PresenterCallback callback, @NonNull Context context,
             @NonNull PendingUi pendingSaveUi, boolean isUpdate, boolean compatMode,
             boolean showServiceIcon, @Nullable SaveEventLogger mSaveEventLogger) {
         Context initialContext = Flags.expressiveSaveDialog() ? mContext : context;
@@ -459,10 +447,11 @@ public final class AutoFillUI {
     /**
      * Shows the UI asking the user to choose for autofill.
      */
+    @Override
     public void showFillDialog(@NonNull AutofillId focusedId, @NonNull FillResponse response,
             @Nullable String filterText, @Nullable String servicePackageName,
             @NonNull ComponentName componentName, @Nullable Drawable serviceIcon,
-            @NonNull AutoFillUiCallback callback, @NonNull Context context, int sessionId,
+            @NonNull PresenterCallback callback, @NonNull Context context, int sessionId,
             boolean compatMode, @Nullable PresentationStatsEventLogger presentationStatsEventLogger,
             @NonNull Object sessionLock) {
         if (sVerbose) {
@@ -574,6 +563,7 @@ public final class AutoFillUI {
     /**
      * Executes an operation in the pending save UI, if any.
      */
+    @Override
     public void onPendingSaveUi(int operation, @NonNull IBinder token) {
         mHandler.post(() -> {
             if (mSaveUi != null) {
@@ -587,15 +577,17 @@ public final class AutoFillUI {
     /**
      * Hides all autofill UIs.
      */
-    public void hideAll(@Nullable AutoFillUiCallback callback) {
+    @Override
+    public void hideAll(@Nullable PresenterCallback callback) {
         mHandler.post(() -> hideAllUiThread(callback));
     }
 
     /**
      * Destroy all autofill UIs.
      */
+    @Override
     public void destroyAll(@Nullable PendingUi pendingSaveUi,
-            @Nullable AutoFillUiCallback callback, boolean notifyClient) {
+            @Nullable PresenterCallback callback, boolean notifyClient) {
         mHandler.post(() -> destroyAllUiThread(pendingSaveUi, callback, notifyClient));
     }
 
@@ -603,10 +595,12 @@ public final class AutoFillUI {
         return mSaveUi == null ? false : mSaveUi.isShowing();
     }
 
+    @Override
     public boolean isFillDialogShowing() {
         return mFillDialog == null ? false : mFillDialog.isShowing();
     }
 
+    @Override
     public void dump(PrintWriter pw) {
         pw.println("Autofill UI (user:" + mContext.getUserId() + ", display:"
                 + mContext.getDisplayId() + ")");
@@ -635,7 +629,7 @@ public final class AutoFillUI {
     }
 
     @android.annotation.UiThread
-    private void hideFillUiUiThread(@Nullable AutoFillUiCallback callback, boolean notifyClient) {
+    private void hideFillUiUiThread(@Nullable PresenterCallback callback, boolean notifyClient) {
         if (mFillUi != null && (callback == null || callback == mCallback)) {
             mFillUi.destroy(notifyClient);
             mFillUi = null;
@@ -644,7 +638,7 @@ public final class AutoFillUI {
 
     @android.annotation.UiThread
     @Nullable
-    private PendingUi hideSaveUiUiThread(@Nullable AutoFillUiCallback callback) {
+    private PendingUi hideSaveUiUiThread(@Nullable PresenterCallback callback) {
         if (sDebug) {
             Slog.d(
                     TAG,
@@ -663,7 +657,7 @@ public final class AutoFillUI {
     }
 
     @android.annotation.UiThread
-    private void hideFillDialogUiThread(@Nullable AutoFillUiCallback callback) {
+    private void hideFillDialogUiThread(@Nullable PresenterCallback callback) {
         if (mFillDialog != null && (callback == null || callback == mCallback)) {
             mFillDialog.destroy();
             mFillDialog = null;
@@ -724,14 +718,14 @@ public final class AutoFillUI {
 
     @android.annotation.UiThread
     private void destroyAllUiThread(@Nullable PendingUi pendingSaveUi,
-            @Nullable AutoFillUiCallback callback, boolean notifyClient) {
+            @Nullable PresenterCallback callback, boolean notifyClient) {
         hideFillUiUiThread(callback, notifyClient);
         hideFillDialogUiThread(callback);
         destroySaveUiUiThread(pendingSaveUi, notifyClient);
     }
 
     @android.annotation.UiThread
-    private void hideAllUiThread(@Nullable AutoFillUiCallback callback) {
+    private void hideAllUiThread(@Nullable PresenterCallback callback) {
         hideFillUiUiThread(callback, true);
         hideFillDialogUiThread(callback);
         final PendingUi pendingSaveUi = hideSaveUiUiThread(callback);

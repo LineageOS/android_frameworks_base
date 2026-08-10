@@ -95,7 +95,7 @@ import com.android.server.LocalServices;
 import com.android.server.autofill.AutofillManagerService.AutofillCompatState;
 import com.android.server.autofill.AutofillManagerService.DisabledInfoCache;
 import com.android.server.autofill.RemoteAugmentedAutofillService.RemoteAugmentedAutofillServiceCallbacks;
-import com.android.server.autofill.ui.AutoFillUI;
+import com.android.server.autofill.ui.AutofillUiPresenter;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.infra.AbstractPerUserSystemService;
 import com.android.server.inputmethod.InputMethodManagerInternal;
@@ -123,7 +123,7 @@ final class AutofillManagerServiceImpl
     /** Minimum interval to prune abandoned sessions */
     private static final int MAX_ABANDONED_SESSION_MILLIS = 30_000;
 
-    private final AutoFillUI mUi;
+    private final AutofillUiPresenter mPresenter;
     private final MetricsLogger mMetricsLogger = new MetricsLogger();
 
     @GuardedBy("mLock")
@@ -221,15 +221,15 @@ final class AutofillManagerServiceImpl
     private final PackageManagerInternal mPmInternal;
 
     AutofillManagerServiceImpl(AutofillManagerService master, Object lock,
-            LocalLog uiLatencyHistory, LocalLog wtfHistory, int userId, AutoFillUI ui,
-            AutofillCompatState autofillCompatState,
+            LocalLog uiLatencyHistory, LocalLog wtfHistory, int userId,
+            AutofillUiPresenter presenter, AutofillCompatState autofillCompatState,
             boolean disabled, DisabledInfoCache disableCache) {
         super(master, lock, userId);
 
         mUiLatencyHistory = uiLatencyHistory;
         mWtfHistory = wtfHistory;
-        mUi = ui;
-        mDisplayContext = sSupportMultiUserMultiDisplay ? ui.getContext() : getContext();
+        mPresenter = presenter;
+        mDisplayContext = sSupportMultiUserMultiDisplay ? presenter.getContext() : getContext();
         mFieldClassificationStrategy = new FieldClassificationStrategy(getContext(), userId);
         mAutofillCompatState = autofillCompatState;
         mInputMethodManagerInternal = LocalServices.getService(InputMethodManagerInternal.class);
@@ -726,7 +726,7 @@ final class AutofillManagerServiceImpl
                 : mInfo.getServiceInfo().getComponentName();
         boolean isPrimaryCredential = (flags & FLAG_VIEW_REQUESTS_CREDMAN_SERVICE) != 0;
 
-        final Session newSession = new Session(this, mUi, mDisplayContext,
+        final Session newSession = new Session(this, mPresenter, mDisplayContext,
                 mHandler, mUserId, mLock,
                 sessionId, taskId, clientUid, clientActivityToken, clientCallback, hasCallback,
                 mUiLatencyHistory, mWtfHistory, serviceComponentName, noiseInjectionMasterSeed,
@@ -1625,7 +1625,7 @@ final class AutofillManagerServiceImpl
     void forceRemoveAllSessionsLocked() {
         final int sessionCount = mSessions.size();
         if (sessionCount == 0) {
-            mUi.destroyAll(null, null, false);
+            mPresenter.destroyAll(null, null, false);
             return;
         }
 

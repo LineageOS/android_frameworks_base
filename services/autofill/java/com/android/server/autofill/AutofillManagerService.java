@@ -97,6 +97,7 @@ import com.android.server.FgThread;
 import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.autofill.ui.AutoFillUI;
+import com.android.server.autofill.ui.AutofillUiPresenter;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
 import com.android.server.infra.SecureSettingsServiceNameResolver;
@@ -175,9 +176,9 @@ public final class AutofillManagerService
     @NonNull
     final FrameworkResourcesServiceNameResolver mFieldClassificationResolver;
 
-    private final AutoFillUI mUi;
+    private final AutofillUiPresenter mPresenter;
     @GuardedBy("mLock")
-    private final SparseArray<AutoFillUI> mUis = new SparseArray<>();
+    private final SparseArray<AutofillUiPresenter> mPresenters = new SparseArray<>();
     final ComponentName mCredentialAutofillService;
 
     private static final String NOISE_SEED_FILE_NAME = "noise_injection_masterseed";
@@ -231,7 +232,7 @@ public final class AutofillManagerService
                         }
                     }
                 } else {
-                    mUi.hideAll(null);
+                    mPresenter.hideAll(null);
                 }
             }
         }
@@ -296,7 +297,7 @@ public final class AutofillManagerService
         super(context,
                 new SecureSettingsServiceNameResolver(context, Settings.Secure.AUTOFILL_SERVICE),
                 UserManager.DISALLOW_AUTOFILL, PACKAGE_UPDATE_POLICY_REFRESH_EAGER);
-        mUi = new AutoFillUI(ActivityThread.currentActivityThread().getSystemUiContext());
+        mPresenter = new AutoFillUI(ActivityThread.currentActivityThread().getSystemUiContext());
         mAm = LocalServices.getService(ActivityManagerInternal.class);
         mTm = LocalServices.getService(ActivityTaskManagerInternal.class);
         mUm = LocalServices.getService(UserManagerInternal.class);
@@ -568,37 +569,39 @@ public final class AutofillManagerService
     }
 
     @Override // from AbstractMasterSystemService
+    @GuardedBy("mLock")
     protected AutofillManagerServiceImpl newServiceLocked(@UserIdInt int resolvedUserId,
             boolean disabled) {
-        AutoFillUI ui;
+        AutofillUiPresenter presenter;
         if (sSupportMultiUserMultiDisplay) {
-            ui = mUis.get(resolvedUserId);
-            if (ui == null) {
+            presenter = mPresenters.get(resolvedUserId);
+            if (presenter == null) {
                 final int displayId = mUm.getMainDisplayAssignedToUser(resolvedUserId);
                 final Context context =
                         ActivityThread.currentActivityThread().getSystemUiContext(displayId);
                 final Context userContext =
                         context.createContextAsUser(UserHandle.of(resolvedUserId), 0);
-                ui = new AutoFillUI(userContext);
+                presenter = new AutoFillUI(userContext);
                 if (sDebug) {
                     Slog.d(TAG, "Creating AutoFillUI as user " + userContext.getUserId()
                             + " on display " + userContext.getDisplayId());
                 }
-                mUis.put(resolvedUserId, ui);
+                mPresenters.put(resolvedUserId, presenter);
             }
         } else {
-            ui = mUi;
+            presenter = mPresenter;
         }
         return new AutofillManagerServiceImpl(this, mLock, mUiLatencyHistory, mWtfHistory,
-                resolvedUserId, ui, mAutofillCompatState, disabled, mDisabledInfoCache);
+                resolvedUserId, presenter, mAutofillCompatState, disabled, mDisabledInfoCache);
     }
 
     @Override // AbstractMasterSystemService
+    @GuardedBy("mLock")
     protected void onServiceRemoved(@NonNull AutofillManagerServiceImpl service,
             @UserIdInt int userId) {
         service.destroyLocked();
         if (sSupportMultiUserMultiDisplay) {
-            mUis.remove(userId);
+            mPresenters.remove(userId);
         }
         mDisabledInfoCache.remove(userId);
         mAutofillCompatState.removeCompatibilityModeRequests(userId);
@@ -632,14 +635,15 @@ public final class AutofillManagerService
         if (sSupportMultiUserMultiDisplay) {
             hideAutoFillUIForUser(from.getUserIdentifier());
         } else {
-            mUi.hideAll(null);
+            mPresenter.hideAll(null);
         }
     }
 
+    @SuppressWarnings("GuardedBy") // Proper locking to be added in a follow-up CL.
     private void hideAutoFillUIForUser(@UserIdInt int userId) {
-        final AutoFillUI ui = mUis.get(userId);
-        if (ui != null) {
-            ui.hideAll(null);
+        final AutofillUiPresenter presenter = mPresenters.get(userId);
+        if (presenter != null) {
+            presenter.hideAll(null);
         }
     }
 
@@ -1293,7 +1297,7 @@ public final class AutofillManagerService
             if (sSupportMultiUserMultiDisplay) {
                 hideAutoFillUIForUser(userId);
             } else {
-                mUi.hideAll(null);
+                mPresenter.hideAll(null);
             }
             synchronized (mLock) {
                 final AutofillManagerServiceImpl service =
@@ -2408,6 +2412,7 @@ public final class AutofillManagerService
         }
 
         @Override
+        @SuppressWarnings("GuardedBy") // Proper locking to be added in a follow-up CL.
         public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
             if (!DumpUtils.checkDumpPermission(getContext(), TAG, pw)) return;
 
@@ -2433,12 +2438,12 @@ public final class AutofillManagerService
 
             if (uiOnly) {
                 if (sSupportMultiUserMultiDisplay) {
-                    for (int i = 0; i < mUis.size(); i++) {
-                        final AutoFillUI ui = mUis.get(i);
-                        ui.dump(pw);
+                    for (int i = 0; i < mPresenters.size(); i++) {
+                        final AutofillUiPresenter presenter = mPresenters.get(i);
+                        presenter.dump(pw);
                     }
                 } else {
-                    mUi.dump(pw);
+                    mPresenter.dump(pw);
                 }
                 return;
             }
@@ -2485,12 +2490,12 @@ public final class AutofillManagerService
                     pw.println("User data constraints: ");
                     UserData.dumpConstraints(prefix, pw);
                     if (sSupportMultiUserMultiDisplay) {
-                        for (int i = 0; i < mUis.size(); i++) {
-                            final AutoFillUI ui = mUis.get(i);
-                            ui.dump(pw);
+                        for (int i = 0; i < mPresenters.size(); i++) {
+                            final AutofillUiPresenter presenter = mPresenters.get(i);
+                            presenter.dump(pw);
                         }
                     } else {
-                        mUi.dump(pw);
+                        mPresenter.dump(pw);
                     }
                     pw.print("Autofill Compat State: ");
                     mAutofillCompatState.dump(prefix, pw);
