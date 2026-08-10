@@ -80,9 +80,9 @@ public interface AutofillUiPresenter {
     @AnyThread
     void hideFillDropdown(@NonNull PresenterCallback callback);
 
-    /** Hides the fill dialog, keeping other UI intact. */
+    /** Hides all fill UI: the fill UI (dropdown) and the fill dialog. */
     @AnyThread
-    void hideFillDialog(@NonNull PresenterCallback callback);
+    void hideAllFillUi(@NonNull PresenterCallback callback);
 
     /** Filters the fill UI (dropdown) as the user types. */
     @AnyThread
@@ -125,7 +125,7 @@ public interface AutofillUiPresenter {
 
     /** Destroys all autofill UIs. */
     @AnyThread
-    void destroyAll(@Nullable PendingUi pendingSaveUi, @Nullable PresenterCallback callback,
+    void destroyAllUi(@Nullable PendingUi pendingSaveUi, @Nullable PresenterCallback callback,
             boolean notifyClient);
 
     /** Checks whether the fill dialog is currently showing. */

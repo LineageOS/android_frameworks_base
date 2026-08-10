@@ -156,12 +156,21 @@ public final class AutoFillUI implements AutofillUiPresenter {
     }
 
     /**
-     * Hides the fill UI.
+     * Hides the fill dialog.
      */
-    @Override
-    public void hideFillDialog(@NonNull PresenterCallback callback) {
+    private void hideFillDialog(@NonNull PresenterCallback callback) {
         mHandler.post(() -> hideFillDialogUiThread(callback));
     }
+
+    /**
+     * Hides all fill UI: the fill UI (dropdown) and the fill dialog.
+     */
+    @Override
+    public void hideAllFillUi(@NonNull PresenterCallback callback) {
+        hideFillDropdown(callback);
+        hideFillDialog(callback);
+    }
+
     /**
      * Filters the options in the fill UI (dropdown).
      *
@@ -586,7 +595,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
      * Destroy all autofill UIs.
      */
     @Override
-    public void destroyAll(@Nullable PendingUi pendingSaveUi,
+    public void destroyAllUi(@Nullable PendingUi pendingSaveUi,
             @Nullable PresenterCallback callback, boolean notifyClient) {
         mHandler.post(() -> destroyAllUiThread(pendingSaveUi, callback, notifyClient));
     }
