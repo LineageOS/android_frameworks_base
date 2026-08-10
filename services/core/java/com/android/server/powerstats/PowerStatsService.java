@@ -53,6 +53,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.Clock;
 import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
+import com.android.server.flags.Flags;
 import com.android.server.powerstats.PowerStatsHALWrapper.IPowerStatsHALWrapper;
 import com.android.server.powerstats.ProtoStreamUtils.ChannelUtils;
 import com.android.server.powerstats.ProtoStreamUtils.EnergyConsumerUtils;
@@ -62,16 +63,19 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.function.Function;
 
 /**
- * This class provides a system service that estimates system power usage
- * per subsystem (modem, wifi, gps, display, etc) and provides those power
- * estimates to subscribers.
+ * This class provides a system service that estimates system power usage per subsystem (modem,
+ * wifi, gps, display, etc) and provides those power estimates to subscribers.
  */
 public class PowerStatsService extends SystemService {
     private static final String TAG = PowerStatsService.class.getSimpleName();
@@ -102,25 +106,31 @@ public class PowerStatsService extends SystemService {
     private File mDataStoragePath;
 
     private Context mContext;
-    @Nullable
-    private PowerStatsLogger mPowerStatsLogger;
-    @Nullable
-    private BatteryTrigger mBatteryTrigger;
-    @Nullable
-    private TimerTrigger mTimerTrigger;
-    @Nullable
-    private StatsPullAtomCallbackImpl mPullAtomCallback;
-    @Nullable
-    private PowerStatsInternal mPowerStatsInternal;
+    @Nullable private PowerStatsLogger mPowerStatsLogger;
+    @Nullable private BatteryTrigger mBatteryTrigger;
+    @Nullable private TimerTrigger mTimerTrigger;
+    @Nullable private StatsPullAtomCallbackImpl mPullAtomCallback;
+    @Nullable private PowerStatsInternal mPowerStatsInternal;
+
     @Nullable
     @GuardedBy("this")
     private volatile Handler mHandler;
+
     @Nullable
     @GuardedBy("this")
     private EnergyConsumer[] mEnergyConsumers = null;
+
     @Nullable
     @GuardedBy("this")
     private Channel[] mEnergyMeters = null;
+
+    // Set to dynamically exclude broken EnergyConsumer IDs from queries. Thread-safe.
+    private final Set<Integer> mDenylistedConsumerIds = ConcurrentHashMap.newKeySet();
+
+    // Set to dynamically exclude broken EnergyMeasurement IDs from queries. Thread-safe.
+    private final Set<Integer> mDenylistedMeasurementIds = ConcurrentHashMap.newKeySet();
+
+    private volatile IBinder mCurrentHalBinder = null;
 
     @VisibleForTesting
     static class Injector {
@@ -132,8 +142,9 @@ public class PowerStatsService extends SystemService {
         }
 
         File createDataStoragePath() {
-            return new File(Environment.getDataSystemDeDirectory(UserHandle.USER_SYSTEM),
-                DATA_STORAGE_SUBDIR);
+            return new File(
+                    Environment.getDataSystemDeDirectory(UserHandle.USER_SYSTEM),
+                    DATA_STORAGE_SUBDIR);
         }
 
         String createMeterFilename() {
@@ -173,16 +184,28 @@ public class PowerStatsService extends SystemService {
             }
         }
 
-        PowerStatsLogger createPowerStatsLogger(Context context, Looper looper,
-                File dataStoragePath, String meterFilename, String meterCacheFilename,
-                String modelFilename, String modelCacheFilename,
-                String residencyFilename, String residencyCacheFilename,
+        PowerStatsLogger createPowerStatsLogger(
+                Context context,
+                Looper looper,
+                File dataStoragePath,
+                String meterFilename,
+                String meterCacheFilename,
+                String modelFilename,
+                String modelCacheFilename,
+                String residencyFilename,
+                String residencyCacheFilename,
                 IPowerStatsHALWrapper powerStatsHALWrapper) {
-            return new PowerStatsLogger(context, looper, dataStoragePath,
-                meterFilename, meterCacheFilename,
-                modelFilename, modelCacheFilename,
-                residencyFilename, residencyCacheFilename,
-                powerStatsHALWrapper);
+            return new PowerStatsLogger(
+                    context,
+                    looper,
+                    dataStoragePath,
+                    meterFilename,
+                    meterCacheFilename,
+                    modelFilename,
+                    modelCacheFilename,
+                    residencyFilename,
+                    residencyCacheFilename,
+                    powerStatsHALWrapper);
         }
 
         BatteryTrigger createBatteryTrigger(Context context, PowerStatsLogger powerStatsLogger) {
@@ -193,8 +216,8 @@ public class PowerStatsService extends SystemService {
             return new TimerTrigger(context, powerStatsLogger, true /* trigger enabled */);
         }
 
-        StatsPullAtomCallbackImpl createStatsPullerImpl(Context context,
-                PowerStatsInternal powerStatsInternal) {
+        StatsPullAtomCallbackImpl createStatsPullerImpl(
+                Context context, PowerStatsInternal powerStatsInternal) {
             return new StatsPullAtomCallbackImpl(context, powerStatsInternal);
         }
 
@@ -207,74 +230,83 @@ public class PowerStatsService extends SystemService {
         }
 
         boolean checkFinePowerMonitorsPermission(Context context, int callingUid) {
-            return context.checkPermission(android.Manifest.permission.ACCESS_FINE_POWER_MONITORS,
-                    Process.INVALID_PID, callingUid) == PackageManager.PERMISSION_GRANTED;
+            return context.checkPermission(
+                            android.Manifest.permission.ACCESS_FINE_POWER_MONITORS,
+                            Process.INVALID_PID,
+                            callingUid)
+                    == PackageManager.PERMISSION_GRANTED;
         }
     }
 
-    private final IBinder mService = new IPowerStatsService.Stub() {
+    private final IBinder mService =
+            new IPowerStatsService.Stub() {
 
-        @Override
-        public void getSupportedPowerMonitors(@NonNull ResultReceiver resultReceiver) {
-            Objects.requireNonNull(resultReceiver);
-            getHandler().post(() -> getSupportedPowerMonitorsImpl(resultReceiver));
-        }
-
-        @Override
-        public void getPowerMonitorReadings(@NonNull int[] powerMonitorIds,
-                @NonNull ResultReceiver resultReceiver) {
-            Objects.requireNonNull(powerMonitorIds);
-            Objects.requireNonNull(resultReceiver);
-            int callingUid = Binder.getCallingUid();
-            getHandler().post(() ->
-                    getPowerMonitorReadingsImpl(powerMonitorIds, resultReceiver, callingUid));
-        }
-
-        @Override
-        protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw,
-                @Nullable String[] args) {
-            if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
-
-            if (mPowerStatsLogger == null) {
-                Slog.e(TAG, "PowerStats HAL is not initialized.  No data available.");
-            } else {
-                if (args.length > 0 && "--proto".equals(args[0])) {
-                    if ("model".equals(args[1])) {
-                        mPowerStatsLogger.writeModelDataToFile(fd);
-                    } else if ("meter".equals(args[1])) {
-                        mPowerStatsLogger.writeMeterDataToFile(fd);
-                    } else if ("residency".equals(args[1])) {
-                        mPowerStatsLogger.writeResidencyDataToFile(fd);
-                    }
-                } else {
-                    IndentingPrintWriter ipw = new IndentingPrintWriter(pw);
-                    ipw.println("PowerStatsService dumpsys: available PowerEntities");
-                    PowerEntity[] powerEntity = getPowerStatsHal().getPowerEntityInfo();
-                    ipw.increaseIndent();
-                    PowerEntityUtils.dumpsys(powerEntity, ipw);
-                    ipw.decreaseIndent();
-
-                    ipw.println("PowerStatsService dumpsys: available Channels");
-                    Channel[] channel = getPowerStatsHal().getEnergyMeterInfo();
-                    ipw.increaseIndent();
-                    ChannelUtils.dumpsys(channel, ipw);
-                    ipw.decreaseIndent();
-
-                    ipw.println("PowerStatsService dumpsys: available EnergyConsumers");
-                    EnergyConsumer[] energyConsumer = getPowerStatsHal().getEnergyConsumerInfo();
-                    ipw.increaseIndent();
-                    EnergyConsumerUtils.dumpsys(energyConsumer, ipw);
-                    ipw.decreaseIndent();
-
-                    ipw.println("PowerStatsService dumpsys: PowerStatsLogger stats");
-                    ipw.increaseIndent();
-                    mPowerStatsLogger.dump(ipw);
-                    ipw.decreaseIndent();
-
+                @Override
+                public void getSupportedPowerMonitors(@NonNull ResultReceiver resultReceiver) {
+                    Objects.requireNonNull(resultReceiver);
+                    getHandler().post(() -> getSupportedPowerMonitorsImpl(resultReceiver));
                 }
-            }
-        }
-    };
+
+                @Override
+                public void getPowerMonitorReadings(
+                        @NonNull int[] powerMonitorIds, @NonNull ResultReceiver resultReceiver) {
+                    Objects.requireNonNull(powerMonitorIds);
+                    Objects.requireNonNull(resultReceiver);
+                    int callingUid = Binder.getCallingUid();
+                    getHandler()
+                            .post(
+                                    () ->
+                                            getPowerMonitorReadingsImpl(
+                                                    powerMonitorIds, resultReceiver, callingUid));
+                }
+
+                @Override
+                protected void dump(
+                        @NonNull FileDescriptor fd,
+                        @NonNull PrintWriter pw,
+                        @Nullable String[] args) {
+                    if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
+
+                    if (mPowerStatsLogger == null) {
+                        Slog.e(TAG, "PowerStats HAL is not initialized.  No data available.");
+                    } else {
+                        if (args.length > 0 && "--proto".equals(args[0])) {
+                            if ("model".equals(args[1])) {
+                                mPowerStatsLogger.writeModelDataToFile(fd);
+                            } else if ("meter".equals(args[1])) {
+                                mPowerStatsLogger.writeMeterDataToFile(fd);
+                            } else if ("residency".equals(args[1])) {
+                                mPowerStatsLogger.writeResidencyDataToFile(fd);
+                            }
+                        } else {
+                            IndentingPrintWriter ipw = new IndentingPrintWriter(pw);
+                            ipw.println("PowerStatsService dumpsys: available PowerEntities");
+                            PowerEntity[] powerEntity = getPowerStatsHal().getPowerEntityInfo();
+                            ipw.increaseIndent();
+                            PowerEntityUtils.dumpsys(powerEntity, ipw);
+                            ipw.decreaseIndent();
+
+                            ipw.println("PowerStatsService dumpsys: available Channels");
+                            Channel[] channel = getPowerStatsHal().getEnergyMeterInfo();
+                            ipw.increaseIndent();
+                            ChannelUtils.dumpsys(channel, ipw);
+                            ipw.decreaseIndent();
+
+                            ipw.println("PowerStatsService dumpsys: available EnergyConsumers");
+                            EnergyConsumer[] energyConsumer =
+                                    getPowerStatsHal().getEnergyConsumerInfo();
+                            ipw.increaseIndent();
+                            EnergyConsumerUtils.dumpsys(energyConsumer, ipw);
+                            ipw.decreaseIndent();
+
+                            ipw.println("PowerStatsService dumpsys: PowerStatsLogger stats");
+                            ipw.increaseIndent();
+                            mPowerStatsLogger.dump(ipw);
+                            ipw.decreaseIndent();
+                        }
+                    }
+                }
+            };
 
     @VisibleForTesting
     IPowerStatsService getIPowerStatsServiceForTest() {
@@ -285,8 +317,8 @@ public class PowerStatsService extends SystemService {
         public Executor mExecutor = new HandlerExecutor(getHandler());
 
         void startListening() {
-            mDeviceConfig.addOnPropertiesChangedListener(DeviceConfig.NAMESPACE_BATTERY_STATS,
-                    mExecutor, this);
+            mDeviceConfig.addOnPropertiesChangedListener(
+                    DeviceConfig.NAMESPACE_BATTERY_STATS, mExecutor, this);
         }
 
         @Override
@@ -312,9 +344,7 @@ public class PowerStatsService extends SystemService {
         publishBinderService(Context.POWER_STATS_SERVICE, mService);
     }
 
-    /**
-     * Returns the PowerStatsInternal associated with this service, maybe creating it if needed.
-     */
+    /** Returns the PowerStatsInternal associated with this service, maybe creating it if needed. */
     @VisibleForTesting
     public PowerStatsInternal getPowerStatsInternal() {
         if (mPowerStatsInternal == null) {
@@ -350,20 +380,23 @@ public class PowerStatsService extends SystemService {
             mDataStoragePath = mInjector.createDataStoragePath();
 
             // Only start logger and triggers if initialization is successful.
-            mPowerStatsLogger = mInjector.createPowerStatsLogger(mContext, getHandler().getLooper(),
-                    mDataStoragePath, mInjector.createMeterFilename(),
-                    mInjector.createMeterCacheFilename(), mInjector.createModelFilename(),
-                    mInjector.createModelCacheFilename(), mInjector.createResidencyFilename(),
-                    mInjector.createResidencyCacheFilename(), getPowerStatsHal());
+            mPowerStatsLogger =
+                    mInjector.createPowerStatsLogger(
+                            mContext,
+                            getHandler().getLooper(),
+                            mDataStoragePath,
+                            mInjector.createMeterFilename(),
+                            mInjector.createMeterCacheFilename(),
+                            mInjector.createModelFilename(),
+                            mInjector.createModelCacheFilename(),
+                            mInjector.createResidencyFilename(),
+                            mInjector.createResidencyCacheFilename(),
+                            getPowerStatsHal());
             mBatteryTrigger = mInjector.createBatteryTrigger(mContext, mPowerStatsLogger);
             mTimerTrigger = mInjector.createTimerTrigger(mContext, mPowerStatsLogger);
         } else {
             Slog.e(TAG, "Failed to start PowerStatsService loggers");
         }
-    }
-
-    private IPowerStatsHALWrapper getPowerStatsHal() {
-        return mInjector.getPowerStatsHALWrapperImpl();
     }
 
     private Handler getHandler() {
@@ -381,22 +414,185 @@ public class PowerStatsService extends SystemService {
         return handler;
     }
 
-    private EnergyConsumer[] getEnergyConsumerInfo() {
-        synchronized (this) {
-            if (mEnergyConsumers == null) {
-                mEnergyConsumers = getPowerStatsHal().getEnergyConsumerInfo();
+    /**
+     * Retrieves the PowerStats HAL wrapper. Uses double-checked locking to detect if the HAL
+     * service binder has changed (restarted). If a restart is detected, it triggers state reset
+     * before publishing the new binder.
+     */
+    private IPowerStatsHALWrapper getPowerStatsHal() {
+        IPowerStatsHALWrapper hal = mInjector.getPowerStatsHALWrapperImpl();
+        IBinder binder = hal.getBinder();
+        if (binder != mCurrentHalBinder) {
+            synchronized (this) {
+                if (binder != mCurrentHalBinder) {
+                    // Reset cached structures first to ensure they are rebuilt from the new HAL.
+                    onHalServiceConnected();
+                    // Volatile write acts as a memory barrier to publish the reset states.
+                    mCurrentHalBinder = binder;
+                }
             }
-            return mEnergyConsumers;
         }
+        return hal;
+    }
+
+    /**
+     * Resets cached structures derived from the HAL service. Since the HAL restarted, its exposed
+     * configuration (IDs, mappings) might have changed, and energy counters will have reset to 0.
+     * Nulling these forces them to be rebuilt and ensures we restart telemetry with clean history
+     * (raw values instead of wrong deltas). We also clear the denylists to give previously failing
+     * rails another chance.
+     */
+    @GuardedBy("this")
+    private void onHalServiceConnected() {
+        mEnergyConsumers = null;
+        mEnergyMeters = null;
+        mPowerMonitors = null;
+        mPowerMonitorStates = null;
+        mFinePowerMonitorStates = null;
+        mDenylistedConsumerIds.clear();
+        mDenylistedMeasurementIds.clear();
+    }
+
+    /** Collects active IDs of the specified type, excluding denylisted ones. */
+    private int[] collectActiveIds(
+            PowerMonitorState[] powerMonitorStates,
+            @PowerMonitor.PowerMonitorType int type,
+            Set<Integer> denylist) {
+        int[] temp = new int[powerMonitorStates.length];
+        int index = 0;
+        for (PowerMonitorState state : powerMonitorStates) {
+            if (state.powerMonitor.getType() == type && !denylist.contains(state.id)) {
+                // Deduplicate on-the-fly in a single pass
+                boolean isDuplicate = false;
+                for (int i = 0; i < index; i++) {
+                    if (temp[i] == state.id) {
+                        isDuplicate = true;
+                        break;
+                    }
+                }
+                if (!isDuplicate) {
+                    temp[index++] = state.id;
+                }
+            }
+        }
+        if (index == 0) {
+            return null;
+        }
+        return Arrays.copyOf(temp, index);
+    }
+
+    /**
+     * Executes a HAL query for a batch of IDs with a fallback-to-isolation pattern. If the batch
+     * query fails (e.g. due to a stale ID after a HAL restart/failure), it falls back to querying
+     * each ID individually. This allows us to identify and denylist the specific broken ID while
+     * still collecting data for the healthy ones.
+     */
+    private <R> R[] updatePowerStatsWithFallback(
+            IBinder queryBinder,
+            int[] ids,
+            Function<int[], R[]> queryFunc,
+            Set<Integer> denylist,
+            String logPrefix,
+            R[] emptyArray) {
+        R[] results = null;
+        try {
+            // Main Path: Try updating all active IDs in a single batch query
+            results = queryFunc.apply(ids);
+        } catch (RuntimeException e) {
+            Slog.e(TAG, "Batch " + logPrefix + " query failed. Falling back to isolation.", e);
+
+            List<R> fallbackResults = new ArrayList<>();
+            for (int id : ids) {
+                IBinder currentBinder;
+                synchronized (this) {
+                    currentBinder = mCurrentHalBinder;
+                }
+                if (currentBinder != null && !currentBinder.isBinderAlive()) {
+                    Slog.w(TAG, "Aborting PowerStats fallback loop; binder is dead.");
+                    break;
+                }
+                try {
+                    // Fallback Path: Query each ID individually to isolate the failure
+                    R[] singleResult = queryFunc.apply(new int[] {id});
+                    if (singleResult != null) {
+                        fallbackResults.addAll(Arrays.asList(singleResult));
+                    }
+                } catch (RuntimeException ex) {
+                    // Force binder check to detect if HAL restarted during query.
+                    // Execute binder check outside synchronization to prevent holding the lock
+                    // while potentially blocking on ServiceManager.
+                    getPowerStatsHal();
+                    synchronized (this) {
+                        // Only denylist if the HAL binder hasn't changed since the query began.
+                        // If the binder changed, the exception is likely due to stale IDs on the
+                        // new HAL.
+                        if (queryBinder != null
+                                && queryBinder.isBinderAlive()
+                                && mCurrentHalBinder == queryBinder) {
+                            Slog.e(
+                                    TAG,
+                                    "Discovered broken "
+                                            + logPrefix
+                                            + " ID "
+                                            + id
+                                            + ". Denylisting.",
+                                    ex);
+                            denylist.add(id);
+                        } else {
+                            Slog.w(
+                                    TAG,
+                                    "Not denylisting "
+                                            + logPrefix
+                                            + " ID "
+                                            + id
+                                            + " because the HAL service restarted during the"
+                                            + " query.");
+                        }
+                    }
+                }
+            }
+
+            if (!fallbackResults.isEmpty()) {
+                results = fallbackResults.toArray(emptyArray);
+            }
+        }
+        return results;
+    }
+
+    private EnergyConsumer[] getEnergyConsumerInfo() {
+        IPowerStatsHALWrapper hal = getPowerStatsHal();
+        EnergyConsumer[] consumers;
+        synchronized (this) {
+            consumers = mEnergyConsumers;
+        }
+        if (consumers == null) {
+            consumers = hal.getEnergyConsumerInfo();
+            synchronized (this) {
+                if (mEnergyConsumers == null) {
+                    mEnergyConsumers = consumers;
+                }
+                consumers = mEnergyConsumers;
+            }
+        }
+        return consumers;
     }
 
     private Channel[] getEnergyMeterInfo() {
+        IPowerStatsHALWrapper hal = getPowerStatsHal();
+        Channel[] meters;
         synchronized (this) {
-            if (mEnergyMeters == null) {
-                mEnergyMeters = getPowerStatsHal().getEnergyMeterInfo();
-            }
-            return mEnergyMeters;
+            meters = mEnergyMeters;
         }
+        if (meters == null) {
+            meters = hal.getEnergyMeterInfo();
+            synchronized (this) {
+                if (mEnergyMeters == null) {
+                    mEnergyMeters = meters;
+                }
+                meters = mEnergyMeters;
+            }
+        }
+        return meters;
     }
 
     public PowerStatsService(Context context) {
@@ -413,8 +609,9 @@ public class PowerStatsService extends SystemService {
     }
 
     void refreshFlags() {
-        setPowerMonitorApiEnabled(mDeviceConfig.getBoolean(DeviceConfig.NAMESPACE_BATTERY_STATS,
-                KEY_POWER_MONITOR_API_ENABLED, true));
+        setPowerMonitorApiEnabled(
+                mDeviceConfig.getBoolean(
+                        DeviceConfig.NAMESPACE_BATTERY_STATS, KEY_POWER_MONITOR_API_ENABLED, true));
     }
 
     private final class LocalService extends PowerStatsInternal {
@@ -428,8 +625,11 @@ public class PowerStatsService extends SystemService {
         public CompletableFuture<EnergyConsumerResult[]> getEnergyConsumedAsync(
                 int[] energyConsumerIds) {
             final CompletableFuture<EnergyConsumerResult[]> future = new CompletableFuture<>();
-            getHandler().post(
-                    () -> PowerStatsService.this.getEnergyConsumedAsync(future, energyConsumerIds));
+            getHandler()
+                    .post(
+                            () ->
+                                    PowerStatsService.this.getEnergyConsumedAsync(
+                                            future, energyConsumerIds));
             return future;
         }
 
@@ -442,8 +642,11 @@ public class PowerStatsService extends SystemService {
         public CompletableFuture<StateResidencyResult[]> getStateResidencyAsync(
                 int[] powerEntityIds) {
             final CompletableFuture<StateResidencyResult[]> future = new CompletableFuture<>();
-            getHandler().post(
-                    () -> PowerStatsService.this.getStateResidencyAsync(future, powerEntityIds));
+            getHandler()
+                    .post(
+                            () ->
+                                    PowerStatsService.this.getStateResidencyAsync(
+                                            future, powerEntityIds));
             return future;
         }
 
@@ -453,17 +656,16 @@ public class PowerStatsService extends SystemService {
         }
 
         @Override
-        public CompletableFuture<EnergyMeasurement[]> readEnergyMeterAsync(
-                int[] channelIds) {
+        public CompletableFuture<EnergyMeasurement[]> readEnergyMeterAsync(int[] channelIds) {
             final CompletableFuture<EnergyMeasurement[]> future = new CompletableFuture<>();
-            getHandler().post(
-                    () -> PowerStatsService.this.readEnergyMeterAsync(future, channelIds));
+            getHandler()
+                    .post(() -> PowerStatsService.this.readEnergyMeterAsync(future, channelIds));
             return future;
         }
     }
 
-    private void getEnergyConsumedAsync(CompletableFuture<EnergyConsumerResult[]> future,
-            int[] energyConsumerIds) {
+    private void getEnergyConsumedAsync(
+            CompletableFuture<EnergyConsumerResult[]> future, int[] energyConsumerIds) {
         EnergyConsumerResult[] results;
         try {
             results = getPowerStatsHal().getEnergyConsumed(energyConsumerIds);
@@ -535,8 +737,8 @@ public class PowerStatsService extends SystemService {
         future.complete(results);
     }
 
-    private void getStateResidencyAsync(CompletableFuture<StateResidencyResult[]> future,
-            int[] powerEntityIds) {
+    private void getStateResidencyAsync(
+            CompletableFuture<StateResidencyResult[]> future, int[] powerEntityIds) {
         try {
             future.complete(getPowerStatsHal().getStateResidency(powerEntityIds));
         } catch (Exception e) {
@@ -544,8 +746,8 @@ public class PowerStatsService extends SystemService {
         }
     }
 
-    private void readEnergyMeterAsync(CompletableFuture<EnergyMeasurement[]> future,
-            int[] channelIds) {
+    private void readEnergyMeterAsync(
+            CompletableFuture<EnergyMeasurement[]> future, int[] channelIds) {
         try {
             future.complete(getPowerStatsHal().readEnergyMeter(channelIds));
         } catch (Exception e) {
@@ -566,13 +768,13 @@ public class PowerStatsService extends SystemService {
         }
     }
 
-    private boolean mPowerMonitorApiEnabled = true;
+    private volatile boolean mPowerMonitorApiEnabled = true;
     private volatile PowerMonitor[] mPowerMonitors;
     private PowerMonitorState[] mPowerMonitorStates;
     private PowerMonitorState[] mFinePowerMonitorStates;
     private IntervalRandomNoiseGenerator mIntervalRandomNoiseGenerator;
 
-    private void setPowerMonitorApiEnabled(boolean powerMonitorApiEnabled) {
+    private synchronized void setPowerMonitorApiEnabled(boolean powerMonitorApiEnabled) {
         if (powerMonitorApiEnabled != mPowerMonitorApiEnabled) {
             mPowerMonitorApiEnabled = powerMonitorApiEnabled;
             mPowerMonitors = null;
@@ -587,49 +789,101 @@ public class PowerStatsService extends SystemService {
         }
 
         synchronized (this) {
-            if (mPowerMonitors != null) {
-                return;
-            }
-
             if (mIntervalRandomNoiseGenerator == null) {
                 mIntervalRandomNoiseGenerator = mInjector.createIntervalRandomNoiseGenerator();
             }
+        }
 
-            if (!mPowerMonitorApiEnabled) {
-                mPowerMonitors = new PowerMonitor[0];
-                mPowerMonitorStates = new PowerMonitorState[0];
-                mFinePowerMonitorStates = new PowerMonitorState[0];
-                return;
+        if (!mPowerMonitorApiEnabled) {
+            synchronized (this) {
+                if (mPowerMonitors == null) {
+                    mPowerMonitorStates = new PowerMonitorState[0];
+                    mFinePowerMonitorStates = new PowerMonitorState[0];
+                    mPowerMonitors = new PowerMonitor[0]; // volatile write last
+                }
+            }
+            return;
+        }
+
+        int attempt = 0;
+        boolean success = false;
+        while (attempt < 3) {
+            getPowerStatsHal();
+            IBinder startBinder = mCurrentHalBinder;
+
+            Channel[] channels = null;
+            EnergyConsumer[] energyConsumers = null;
+            try {
+                channels = getEnergyMeterInfo();
+                energyConsumers = getEnergyConsumerInfo();
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "Failed to query layout during initialization", e);
+                attempt++;
+                continue;
+            }
+
+            if (mCurrentHalBinder != startBinder) {
+                attempt++;
+                continue;
             }
 
             List<PowerMonitor> monitors = new ArrayList<>();
             List<PowerMonitorState> states = new ArrayList<>();
-
             int index = 0;
 
-            Channel[] channels = getEnergyMeterInfo();
             if (channels != null) {
                 for (Channel channel : channels) {
-                    PowerMonitor monitor = new PowerMonitor(index++,
-                            PowerMonitor.POWER_MONITOR_TYPE_MEASUREMENT,
-                            getChannelName(channel));
+                    PowerMonitor monitor =
+                            new PowerMonitor(
+                                    index++,
+                                    PowerMonitor.POWER_MONITOR_TYPE_MEASUREMENT,
+                                    getChannelName(channel));
                     monitors.add(monitor);
                     states.add(new PowerMonitorState(monitor, channel.id));
                 }
             }
-            EnergyConsumer[] energyConsumers = getEnergyConsumerInfo();
             if (energyConsumers != null) {
                 for (EnergyConsumer consumer : energyConsumers) {
-                    PowerMonitor monitor = new PowerMonitor(index++,
-                            PowerMonitor.POWER_MONITOR_TYPE_CONSUMER,
-                            getEnergyConsumerName(consumer, energyConsumers));
+                    PowerMonitor monitor =
+                            new PowerMonitor(
+                                    index++,
+                                    PowerMonitor.POWER_MONITOR_TYPE_CONSUMER,
+                                    getEnergyConsumerName(consumer, energyConsumers));
                     monitors.add(monitor);
                     states.add(new PowerMonitorState(monitor, consumer.id));
                 }
             }
-            mPowerMonitors = monitors.toArray(new PowerMonitor[monitors.size()]);
-            mPowerMonitorStates = states.toArray(new PowerMonitorState[monitors.size()]);
-            mFinePowerMonitorStates = states.toArray(new PowerMonitorState[monitors.size()]);
+
+            synchronized (this) {
+                if (mPowerMonitors != null) {
+                    success = true;
+                    break;
+                }
+
+                if (mCurrentHalBinder == startBinder) {
+                    PowerMonitorState[] statesArray =
+                            states.toArray(new PowerMonitorState[monitors.size()]);
+                    mPowerMonitorStates = statesArray;
+                    mFinePowerMonitorStates = statesArray;
+                    mPowerMonitors =
+                            monitors.toArray(
+                                    new PowerMonitor[monitors.size()]); // volatile write last
+                    success = true;
+                    break;
+                }
+            }
+            attempt++;
+        }
+
+        if (!success) {
+            Slog.e(TAG, "Failed to get consistent PowerStats HAL info after 3 attempts.");
+            synchronized (this) {
+                if (mPowerMonitors == null) {
+                    mPowerMonitorStates = new PowerMonitorState[0];
+                    mFinePowerMonitorStates = new PowerMonitorState[0];
+                    mPowerMonitors = new PowerMonitor[0];
+                }
+            }
         }
     }
 
@@ -644,8 +898,8 @@ public class PowerStatsService extends SystemService {
     }
 
     @NonNull
-    private String getEnergyConsumerName(EnergyConsumer consumer,
-            EnergyConsumer[] energyConsumers) {
+    private String getEnergyConsumerName(
+            EnergyConsumer consumer, EnergyConsumer[] energyConsumers) {
         StringBuilder sb = new StringBuilder();
         switch (consumer.type) {
             case EnergyConsumerType.BLUETOOTH:
@@ -693,89 +947,134 @@ public class PowerStatsService extends SystemService {
         return sb.toString();
     }
 
-    /**
-     * Returns names of supported power monitors, including Channels and EnergyConsumers.
-     */
+    /** Returns names of supported power monitors, including Channels and EnergyConsumers. */
     @VisibleForTesting
     public void getSupportedPowerMonitorsImpl(ResultReceiver resultReceiver) {
         ensurePowerMonitors();
+        PowerMonitor[] monitors = mPowerMonitors;
+        // If a HAL restart concurrently nulled out mPowerMonitors right after ensurePowerMonitors()
+        // completed, mPowerMonitors will be null. In this case, we retry initialization once.
+        if (monitors == null) {
+            ensurePowerMonitors();
+            monitors = mPowerMonitors;
+        }
+        // Fallback to empty array to ensure result is non-null and prevent NPE in system_server.
+        if (monitors == null) {
+            monitors = new PowerMonitor[0];
+        }
         Bundle result = new Bundle();
-        result.putParcelableArray(IPowerStatsService.KEY_MONITORS, mPowerMonitors);
+        result.putParcelableArray(IPowerStatsService.KEY_MONITORS, monitors);
         resultReceiver.send(IPowerStatsService.RESULT_SUCCESS, result);
     }
 
-    /**
-     * Returns the latest readings for the specified power monitors.
-     */
+    /** Returns the latest readings for the specified power monitors. */
     @VisibleForTesting
-    public void getPowerMonitorReadingsImpl(@NonNull int[] powerMonitorIndices,
-            ResultReceiver resultReceiver, int callingUid) {
-        ensurePowerMonitors();
-
-        @PowerMonitorReadings.PowerMonitorGranularity int granularity =
+    public void getPowerMonitorReadingsImpl(
+            @NonNull int[] powerMonitorIndices, ResultReceiver resultReceiver, int callingUid) {
+        getPowerStatsHal();
+        // Capture the binder that was active when we started this query cycle.
+        IBinder queryBinder = mCurrentHalBinder;
+        @PowerMonitorReadings.PowerMonitorGranularity
+        int granularity =
                 mInjector.checkFinePowerMonitorsPermission(mContext, callingUid)
                         ? PowerMonitorReadings.GRANULARITY_FINE
                         : PowerMonitorReadings.GRANULARITY_UNSPECIFIED;
 
-        PowerMonitorState[] allPowerMonitorStates;
-        long maxAge;
-        if (granularity == PowerMonitorReadings.GRANULARITY_FINE) {
-            allPowerMonitorStates = mFinePowerMonitorStates;
-            maxAge = MAX_FINE_POWER_MONITOR_AGE_MILLIS;
-        } else {
-            allPowerMonitorStates = mPowerMonitorStates;
-            maxAge = MAX_POWER_MONITOR_AGE_MILLIS;
-        }
+        long maxAge =
+                (granularity == PowerMonitorReadings.GRANULARITY_FINE)
+                        ? MAX_FINE_POWER_MONITOR_AGE_MILLIS
+                        : MAX_POWER_MONITOR_AGE_MILLIS;
 
         long earliestTimestamp = Long.MAX_VALUE;
-        PowerMonitorState[] powerMonitorStates = new PowerMonitorState[powerMonitorIndices.length];
-        for (int i = 0; i < powerMonitorIndices.length; i++) {
-            int index = powerMonitorIndices[i];
-            if (index < 0 || index >= allPowerMonitorStates.length) {
-                resultReceiver.send(IPowerStatsService.RESULT_UNSUPPORTED_POWER_MONITOR, null);
-                return;
-            }
+        ensurePowerMonitors();
+        PowerMonitorState[] powerMonitorStates;
+        PowerMonitorState[] allPowerMonitorStates;
+        // Snapshot the monitor states to a local variable to prevent race conditions
+        // if a concurrent HAL restart resets the fields to null.
+        synchronized (this) {
+            allPowerMonitorStates =
+                    (granularity == PowerMonitorReadings.GRANULARITY_FINE)
+                            ? mFinePowerMonitorStates
+                            : mPowerMonitorStates;
+        }
 
-            powerMonitorStates[i] = allPowerMonitorStates[index];
-            if (allPowerMonitorStates[index] != null
-                    && allPowerMonitorStates[index].timestampMs < earliestTimestamp) {
-                earliestTimestamp = allPowerMonitorStates[index].timestampMs;
+        // If a HAL restart concurrently reset mPowerMonitorStates to null, retry initialization
+        // once.
+        if (allPowerMonitorStates == null) {
+            ensurePowerMonitors();
+            synchronized (this) {
+                allPowerMonitorStates =
+                        (granularity == PowerMonitorReadings.GRANULARITY_FINE)
+                                ? mFinePowerMonitorStates
+                                : mPowerMonitorStates;
+            }
+        }
+
+        // If states are still null, abort to prevent NPE.
+        if (allPowerMonitorStates == null) {
+            resultReceiver.send(IPowerStatsService.RESULT_UNSUPPORTED_POWER_MONITOR, null);
+            return;
+        }
+
+        synchronized (this) {
+            powerMonitorStates = new PowerMonitorState[powerMonitorIndices.length];
+            for (int i = 0; i < powerMonitorIndices.length; i++) {
+                int index = powerMonitorIndices[i];
+                if (index < 0 || index >= allPowerMonitorStates.length) {
+                    resultReceiver.send(IPowerStatsService.RESULT_UNSUPPORTED_POWER_MONITOR, null);
+                    return;
+                }
+
+                powerMonitorStates[i] = allPowerMonitorStates[index];
+                if (allPowerMonitorStates[index].timestampMs < earliestTimestamp) {
+                    earliestTimestamp = allPowerMonitorStates[index].timestampMs;
+                }
             }
         }
 
         if (earliestTimestamp == 0 || mClock.elapsedRealtime() - earliestTimestamp > maxAge) {
-            updateEnergyConsumers(powerMonitorStates);
-            updateEnergyMeasurements(powerMonitorStates);
+            updateEnergyConsumers(queryBinder, powerMonitorStates);
+            updateEnergyMeasurements(queryBinder, powerMonitorStates);
             mIntervalRandomNoiseGenerator.refresh();
         }
 
         long[] energy = new long[powerMonitorStates.length];
         long[] timestamps = new long[powerMonitorStates.length];
-        for (int i = 0; i < powerMonitorStates.length; i++) {
-            PowerMonitorState state = powerMonitorStates[i];
-            if (state.energyUws != PowerMonitorReadings.ENERGY_UNAVAILABLE
-                    && state.prevEnergyUws != PowerMonitorReadings.ENERGY_UNAVAILABLE) {
-                energy[i] = mIntervalRandomNoiseGenerator.addNoise(
-                        Math.max(state.prevEnergyUws, state.energyUws - MAX_RANDOM_NOISE_UWS),
-                        state.energyUws, callingUid);
-                if (DEBUG) {
-                    Log.d(TAG, String.format(Locale.ENGLISH,
-                            "Monitor=%s timestamp=%d energy=%d"
-                                    + " uid=%d noise=%.1f%% returned=%d",
-                            state.powerMonitor.getName(),
-                            state.timestampMs,
-                            state.energyUws,
-                            callingUid,
-                            state.energyUws != state.prevEnergyUws
-                                    ? (state.energyUws - energy[i]) * 100.0
-                                            / (state.energyUws - state.prevEnergyUws)
-                                    : 0,
-                            energy[i]));
+        synchronized (this) {
+            for (int i = 0; i < powerMonitorStates.length; i++) {
+                PowerMonitorState state = powerMonitorStates[i];
+                if (state.energyUws != PowerMonitorReadings.ENERGY_UNAVAILABLE
+                        && state.prevEnergyUws != PowerMonitorReadings.ENERGY_UNAVAILABLE) {
+                    energy[i] =
+                            mIntervalRandomNoiseGenerator.addNoise(
+                                    Math.max(
+                                            state.prevEnergyUws,
+                                            state.energyUws - MAX_RANDOM_NOISE_UWS),
+                                    state.energyUws,
+                                    callingUid);
+                    if (DEBUG) {
+                        Log.d(
+                                TAG,
+                                String.format(
+                                        Locale.ENGLISH,
+                                        "Monitor=%s timestamp=%d energy=%d"
+                                                + " uid=%d noise=%.1f%% returned=%d",
+                                        state.powerMonitor.getName(),
+                                        state.timestampMs,
+                                        state.energyUws,
+                                        callingUid,
+                                        state.energyUws != state.prevEnergyUws
+                                                ? (state.energyUws - energy[i])
+                                                        * 100.0
+                                                        / (state.energyUws - state.prevEnergyUws)
+                                                : 0,
+                                        energy[i]));
+                    }
+                } else {
+                    energy[i] = state.energyUws;
                 }
-            } else {
-                energy[i] = state.energyUws;
+                timestamps[i] = state.timestampMs;
             }
-            timestamps[i] = state.timestampMs;
         }
 
         Bundle result = new Bundle();
@@ -785,79 +1084,112 @@ public class PowerStatsService extends SystemService {
         resultReceiver.send(IPowerStatsService.RESULT_SUCCESS, result);
     }
 
-    private void updateEnergyConsumers(PowerMonitorState[] powerMonitorStates) {
-        int[] ids = collectIds(powerMonitorStates, PowerMonitor.POWER_MONITOR_TYPE_CONSUMER);
-        if (ids == null) {
-            return;
+    private void updateEnergyConsumers(
+            IBinder queryBinder, PowerMonitorState[] powerMonitorStates) {
+        final Set<Integer> denylist = mDenylistedConsumerIds;
+        int[] ids =
+                collectActiveIds(
+                        powerMonitorStates,
+                        PowerMonitor.POWER_MONITOR_TYPE_CONSUMER,
+                        Flags.powerstatsHalCrashMitigation() ? denylist : Set.of());
+
+        EnergyConsumerResult[] energyConsumerResults = null;
+        if (ids != null && ids.length > 0) {
+            if (Flags.powerstatsHalCrashMitigation()) {
+                energyConsumerResults =
+                        updatePowerStatsWithFallback(
+                                queryBinder,
+                                ids,
+                                ids_ -> getPowerStatsHal().getEnergyConsumed(ids_),
+                                denylist,
+                                "EnergyConsumer",
+                                new EnergyConsumerResult[0]);
+            } else {
+                energyConsumerResults = getPowerStatsHal().getEnergyConsumed(ids);
+            }
         }
 
-        EnergyConsumerResult[] energyConsumerResults = getPowerStatsHal().getEnergyConsumed(ids);
-        if (energyConsumerResults == null) {
-            return;
-        }
-
-        for (PowerMonitorState powerMonitorState : powerMonitorStates) {
-            if (powerMonitorState.powerMonitor.getType()
-                    == PowerMonitor.POWER_MONITOR_TYPE_CONSUMER) {
-                for (EnergyConsumerResult energyConsumerResult : energyConsumerResults) {
-                    if (energyConsumerResult.id == powerMonitorState.id) {
-                        powerMonitorState.prevEnergyUws = powerMonitorState.energyUws;
-                        powerMonitorState.energyUws = energyConsumerResult.energyUWs;
-                        powerMonitorState.timestampMs = energyConsumerResult.timestampMs;
-                        break;
+        long queryTimeMs = mClock.elapsedRealtime();
+        synchronized (this) {
+            for (PowerMonitorState powerMonitorState : powerMonitorStates) {
+                if (powerMonitorState.powerMonitor.getType()
+                        == PowerMonitor.POWER_MONITOR_TYPE_CONSUMER) {
+                    if (Flags.powerstatsHalCrashMitigation()
+                            && denylist.contains(powerMonitorState.id)) {
+                        powerMonitorState.energyUws = PowerMonitorReadings.ENERGY_UNAVAILABLE;
+                        powerMonitorState.timestampMs = queryTimeMs;
+                    } else if (energyConsumerResults != null) {
+                        for (EnergyConsumerResult energyConsumerResult : energyConsumerResults) {
+                            if (energyConsumerResult.id == powerMonitorState.id) {
+                                if (powerMonitorState.energyUws
+                                                == PowerMonitorReadings.ENERGY_UNAVAILABLE
+                                        || energyConsumerResult.timestampMs
+                                                > powerMonitorState.timestampMs) {
+                                    powerMonitorState.prevEnergyUws = powerMonitorState.energyUws;
+                                    powerMonitorState.energyUws = energyConsumerResult.energyUWs;
+                                    powerMonitorState.timestampMs =
+                                            energyConsumerResult.timestampMs;
+                                }
+                                break;
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    private void updateEnergyMeasurements(PowerMonitorState[] powerMonitorStates) {
-        int[] ids = collectIds(powerMonitorStates, PowerMonitor.POWER_MONITOR_TYPE_MEASUREMENT);
-        if (ids == null) {
-            return;
+    private void updateEnergyMeasurements(
+            IBinder queryBinder, PowerMonitorState[] powerMonitorStates) {
+        final Set<Integer> denylist = mDenylistedMeasurementIds;
+        int[] ids =
+                collectActiveIds(
+                        powerMonitorStates,
+                        PowerMonitor.POWER_MONITOR_TYPE_MEASUREMENT,
+                        Flags.powerstatsHalCrashMitigation() ? denylist : Set.of());
+
+        EnergyMeasurement[] energyMeasurements = null;
+        if (ids != null && ids.length > 0) {
+            if (Flags.powerstatsHalCrashMitigation()) {
+                energyMeasurements =
+                        updatePowerStatsWithFallback(
+                                queryBinder,
+                                ids,
+                                ids_ -> getPowerStatsHal().readEnergyMeter(ids_),
+                                denylist,
+                                "EnergyMeasurement",
+                                new EnergyMeasurement[0]);
+            } else {
+                energyMeasurements = getPowerStatsHal().readEnergyMeter(ids);
+            }
         }
 
-        EnergyMeasurement[] energyMeasurements = getPowerStatsHal().readEnergyMeter(ids);
-        if (energyMeasurements == null) {
-            return;
-        }
-
-        for (PowerMonitorState powerMonitorState : powerMonitorStates) {
-            if (powerMonitorState.powerMonitor.getType()
-                    == PowerMonitor.POWER_MONITOR_TYPE_MEASUREMENT) {
-                for (EnergyMeasurement energyMeasurement : energyMeasurements) {
-                    if (energyMeasurement.id == powerMonitorState.id) {
-                        powerMonitorState.prevEnergyUws = powerMonitorState.energyUws;
-                        powerMonitorState.energyUws = energyMeasurement.energyUWs;
-                        powerMonitorState.timestampMs = energyMeasurement.timestampMs;
-                        break;
+        long queryTimeMs = mClock.elapsedRealtime();
+        synchronized (this) {
+            for (PowerMonitorState powerMonitorState : powerMonitorStates) {
+                if (powerMonitorState.powerMonitor.getType()
+                        == PowerMonitor.POWER_MONITOR_TYPE_MEASUREMENT) {
+                    if (Flags.powerstatsHalCrashMitigation()
+                            && denylist.contains(powerMonitorState.id)) {
+                        powerMonitorState.energyUws = PowerMonitorReadings.ENERGY_UNAVAILABLE;
+                        powerMonitorState.timestampMs = queryTimeMs;
+                    } else if (energyMeasurements != null) {
+                        for (EnergyMeasurement energyMeasurement : energyMeasurements) {
+                            if (energyMeasurement.id == powerMonitorState.id) {
+                                if (powerMonitorState.energyUws
+                                                == PowerMonitorReadings.ENERGY_UNAVAILABLE
+                                        || energyMeasurement.timestampMs
+                                                > powerMonitorState.timestampMs) {
+                                    powerMonitorState.prevEnergyUws = powerMonitorState.energyUws;
+                                    powerMonitorState.energyUws = energyMeasurement.energyUWs;
+                                    powerMonitorState.timestampMs = energyMeasurement.timestampMs;
+                                }
+                                break;
+                            }
+                        }
                     }
                 }
             }
         }
-    }
-
-    @Nullable
-    private int[] collectIds(PowerMonitorState[] powerMonitorStates,
-            @PowerMonitor.PowerMonitorType int type) {
-        int count = 0;
-        for (PowerMonitorState monitorState : powerMonitorStates) {
-            if (monitorState.powerMonitor.getType() == type) {
-                count++;
-            }
-        }
-
-        if (count == 0) {
-            return null;
-        }
-
-        int[] ids = new int[count];
-        int index = 0;
-        for (PowerMonitorState monitorState : powerMonitorStates) {
-            if (monitorState.powerMonitor.getType() == type) {
-                ids[index++] = monitorState.id;
-            }
-        }
-        return ids;
     }
 }

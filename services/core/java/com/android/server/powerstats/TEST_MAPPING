@@ -1,7 +1,16 @@
 {
   "presubmit": [
     {
-      "name": "FrameworksServicesTests_android_server_powerstats"
+      "name": "PowerStatsTests_server_powerstats"
+    },
+    {
+      "name": "FrameworksCoreTests_battery_stats"
+    }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "PowerStatsTestsRavenwood",
+      "host": true
     }
   ]
 }

@@ -35,3 +35,11 @@ flag {
     description: "Coalesce and batch ContentObserver notifications in ContentService to reduce memory overhead"
     bug: "542658406"
 }
+
+flag {
+    name: "powerstats_hal_crash_mitigation"
+    namespace: "backstage_power"
+    description: "Gates PowerStatsService crash mitigation on stale energy consumer/measurement IDs after HAL restart"
+    bug: "525322418"
+}
+
