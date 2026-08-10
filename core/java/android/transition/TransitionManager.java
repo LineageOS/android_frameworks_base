@@ -21,6 +21,7 @@ import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeep;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.view.View;
@@ -64,6 +65,9 @@ import java.util.ArrayList;
  * {@link android.R.styleable#TransitionTarget}, {@link android.R.styleable#Fade},
  * and {@link android.R.styleable#TransitionManager}.
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class TransitionManager {
     // TODO: how to handle enter/exit?
 
@@ -83,6 +87,9 @@ public class TransitionManager {
     @UnsupportedAppUsage
     private static ArrayList<ViewGroup> sPendingTransitions = new ArrayList<ViewGroup>();
 
+    @RavenwoodKeep
+    public TransitionManager() {
+    }
 
     /**
      * Sets the transition to be used for any scene change for which no

@@ -647,6 +647,19 @@ android.text.style.UpdateLayout
 android.text.style.WrapTogetherSpan
 android.text.util.Rfc822Token
 android.text.util.Rfc822Tokenizer
+android.transition.AutoTransition
+android.transition.ChangeBounds
+android.transition.ChangeClipBounds
+android.transition.ChangeImageTransform
+android.transition.ChangeTransform
+android.transition.Fade
+android.transition.PathMotion
+android.transition.Transition
+android.transition.TransitionInflater
+android.transition.TransitionManager
+android.transition.TransitionSet
+android.transition.TransitionValuesMaps
+android.transition.Visibility
 android.util.AndroidException
 android.util.AndroidRuntimeException
 android.util.ArrayMap
@@ -962,3 +975,4 @@ com.google.android.collect.Lists
 com.google.android.collect.Maps
 com.google.android.collect.Sets
 # go/keep-sorted end
+

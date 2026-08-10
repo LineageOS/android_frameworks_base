@@ -31,6 +31,9 @@ import android.view.ViewGroup;
  * ChangeClipBounds captures the {@link android.view.View#getClipBounds()} before and after the
  * scene change and animates those changes during the transition.
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class ChangeClipBounds extends Transition {
 
     private static final String TAG = "ChangeTransform";
@@ -42,8 +45,10 @@ public class ChangeClipBounds extends Transition {
             PROPNAME_CLIP,
     };
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeClipBounds() {}
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeClipBounds(Context context, AttributeSet attrs) {
         super(context, attrs);
     }

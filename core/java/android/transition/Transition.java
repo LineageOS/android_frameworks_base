@@ -121,6 +121,9 @@ import java.util.StringTokenizer;
  * {@link android.R.styleable#Slide}, and {@link android.R.styleable#ChangeTransform}.
  *
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public abstract class Transition implements Cloneable {
 
     private static final String LOG_TAG = "Transition";
@@ -258,6 +261,7 @@ public abstract class Transition implements Cloneable {
      * (if the transition is not contained in a TransitionSet), or all target
      * objects passed down from its parent (if it is in a TransitionSet).
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public Transition() {}
 
     /**
@@ -269,6 +273,7 @@ public abstract class Transition implements Cloneable {
      *        access the current theme, resources, etc.
      * @param attrs The attributes of the XML tag that is inflating the transition.
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public Transition(Context context, AttributeSet attrs) {
 
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.Transition);

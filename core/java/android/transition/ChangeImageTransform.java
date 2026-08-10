@@ -40,6 +40,9 @@ import java.util.Map;
  * that change size, shape, or {@link android.widget.ImageView.ScaleType} to animate contents
  * smoothly.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class ChangeImageTransform extends Transition {
 
     private static final String TAG = "ChangeImageTransform";
@@ -72,8 +75,10 @@ public class ChangeImageTransform extends Transition {
         }
     };
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeImageTransform() {}
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeImageTransform(Context context, AttributeSet attrs) {
         super(context, attrs);
     }

@@ -21,6 +21,7 @@ import android.util.LongSparseArray;
 import android.util.SparseArray;
 import android.view.View;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 class TransitionValuesMaps {
     ArrayMap<View, TransitionValues> viewValues =
             new ArrayMap<View, TransitionValues>();

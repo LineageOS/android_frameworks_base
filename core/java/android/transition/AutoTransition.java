@@ -27,6 +27,7 @@ import android.util.AttributeSet;
  * tag <code>autoTransition</code>, along with the other standard
  * attributes of {@link android.R.styleable#Transition}.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AutoTransition extends TransitionSet {
 
     /**
