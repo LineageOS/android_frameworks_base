@@ -28,6 +28,8 @@
 #include <vk/VulkanPreferredFeatures.h>
 #include <vulkan/vulkan.h>
 
+#include <string>
+
 // VK_ANDROID_frame_boundary is a bespoke extension defined by AGI
 // (https://github.com/google/agi) to enable profiling of apps rendering via
 // HWUI. This extension is not defined in Khronos, hence the need to declare it
@@ -64,7 +66,7 @@ public:
     // Sets up the vulkan context that is shared amonst all clients of the VulkanManager. This must
     // be call once before use of the VulkanManager. Multiple calls after the first will simiply
     // return.
-    void initialize();
+    bool initialize();
 
     // Quick check to see if the VulkanManager has been initialized.
     bool hasVkContext() { return mInitialized; }
@@ -114,6 +116,7 @@ public:
                                          ContextType contextType = ContextType::kRenderThread);
 
     uint32_t getDriverVersion() const { return mDriverVersion; }
+    static const std::string& getInitFailedReason();
 
 private:
     friend class VulkanSurface;
@@ -123,7 +126,7 @@ private:
 
     // Sets up the VkInstance and VkDevice objects. Fills out mPhysicalDeviceFeatures2 and
     // other feature structs.
-    void setupDevice();
+    bool setupDevice();
 
     // simple wrapper class that exists only to initialize a pointer to NULL
     template <typename FNPTR_TYPE>
@@ -154,11 +157,11 @@ private:
     VkPtr<PFN_vkGetPhysicalDeviceImageFormatProperties2> mGetPhysicalDeviceImageFormatProperties2;
     VkPtr<PFN_vkCreateDevice> mCreateDevice;
     VkPtr<PFN_vkEnumerateDeviceExtensionProperties> mEnumerateDeviceExtensionProperties;
+    VkPtr<PFN_vkGetDeviceQueue> mGetDeviceQueue;
+    VkPtr<PFN_vkDestroyDevice> mDestroyDevice;
 
     // Device Functions
-    VkPtr<PFN_vkGetDeviceQueue> mGetDeviceQueue;
     VkPtr<PFN_vkDeviceWaitIdle> mDeviceWaitIdle;
-    VkPtr<PFN_vkDestroyDevice> mDestroyDevice;
     VkPtr<PFN_vkCreateCommandPool> mCreateCommandPool;
     VkPtr<PFN_vkDestroyCommandPool> mDestroyCommandPool;
     VkPtr<PFN_vkAllocateCommandBuffers> mAllocateCommandBuffers;
@@ -184,6 +187,7 @@ private:
     VkInstance mInstance = VK_NULL_HANDLE;
     VkPhysicalDevice mPhysicalDevice = VK_NULL_HANDLE;
     VkDevice mDevice = VK_NULL_HANDLE;
+    VkDevice mUploadDevice = VK_NULL_HANDLE;
 
     uint32_t mGraphicsQueueIndex;
     VkQueue mGraphicsQueue = VK_NULL_HANDLE;

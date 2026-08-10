@@ -278,3 +278,10 @@ flag {
   description: "Support scale modes (crop and no-scale-crop) in TextureView"
   bug: "490297252"
 }
+
+flag {
+  name: "vulkan_default_and_fallback"
+  namespace: "core_graphics"
+  description: "Enables Vulkan by default and falls back to GL or multi-device Vulkan depending on queue count."
+  bug: "373637160"
+}

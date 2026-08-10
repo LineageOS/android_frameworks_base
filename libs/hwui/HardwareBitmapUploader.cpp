@@ -244,7 +244,10 @@ private:
           if (!vkManager->hasVkContext()) {
               LOG_ALWAYS_FATAL_IF(mGrContext,
                                   "GrContext exists with no VulkanManager for vulkan uploads");
-              vkManager->initialize();
+              if (!vkManager->initialize()) {
+                  LOG_ALWAYS_FATAL("Failed to initialize Vulkan for uploads: %s",
+                                   renderthread::VulkanManager::getInitFailedReason().c_str());
+              }
           }
 
           if (!mGrContext) {
