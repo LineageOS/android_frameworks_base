@@ -46,9 +46,8 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
         val dismissButton = findViewById<TextView>(R.id.inline_dismiss)
         dismissButton.setOnClickListener(mOnCloseClickListener)
 
-        val openAssociatedDeviceSettingsButton =
-            findViewById<TextView>(R.id.bridged_open_associated_device_settings)
-        openAssociatedDeviceSettingsButton.setOnClickListener {
+        val openDeviceSettingsButton = findViewById<TextView>(R.id.bridged_open_device_settings)
+        openDeviceSettingsButton.setOnClickListener {
             var intent = Intent(Notification.ACTION_BRIDGED_NOTIFICATION_PREFERENCES)
             intent.setPackage(mSbn.packageName)
             context.sendBroadcastAsUser(intent, UserHandle.CURRENT)
@@ -103,8 +102,7 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
             metricsLogger,
             onCloseClick,
         )
-        val bridgedOpenSettingsButton =
-            findViewById<TextView>(R.id.bridged_open_associated_device_settings)
+        val bridgedOpenSettingsButton = findViewById<TextView>(R.id.bridged_open_device_settings)
         var notification = sbn.notification
         if (notification?.bridgedNotificationMetadata == null) {
             // This view is only used for bridged notifications, which must have this metadata.
@@ -115,10 +113,7 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
 
         var deviceTypeString = context.getString(R.string.bridged_source_device)
         bridgedOpenSettingsButton.setText(
-            mContext.getString(
-                R.string.inline_bridged_open_associated_device_settings,
-                deviceTypeString,
-            )
+            mContext.getString(R.string.inline_bridged_open_device_settings, deviceTypeString)
         )
         val deviceName =
             notification?.bridgedNotificationMetadata?.originDeviceName ?: deviceTypeString
@@ -127,7 +122,7 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
 
         val bridgedSummaryTextView = findViewById<TextView>(R.id.bridged_summary)
         bridgedSummaryTextView.setText(
-            mContext.getString(R.string.notification_channel_summary_bridged, deviceName)
+            mContext.getString(R.string.notification_channel_summary_bridged, deviceTypeString)
         )
 
         val transparentPkgIcon =

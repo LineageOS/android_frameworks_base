@@ -2584,11 +2584,11 @@
     <!-- Notification Inline controls: device type for button to open bridged notification settings on associated device [CHAR_LIMIT=20] -->
     <string name="bridged_by_header_subtext">Synced by <xliff:g id="bridging_app" example="Syncer">%1$s</xliff:g></string>
 
-    <!-- Notification Inline controls: device type for button to open bridged notification settings on associated device [CHAR_LIMIT=20] -->
-    <string name="bridged_source_device">Phone</string>
+    <!-- Notification Inline controls: device type for button to open bridged notification settings [CHAR_LIMIT=20] -->
+    <string name="bridged_source_device">phone</string>
 
-    <!-- Notification inline controls: button to open bridged notification settings on associated device [CHAR_LIMIT=35] -->
-    <string name="inline_bridged_open_associated_device_settings"><xliff:g id="device_type" example="phone">%1$s</xliff:g> Settings</string>
+    <!-- Notification inline controls: button to open bridged notification settings [CHAR_LIMIT=35] -->
+    <string name="inline_bridged_open_device_settings">Settings</string>
 
     <!-- [CHAR LIMIT=100] Notification Importance title -->
     <string name="notification_silence_title">Silent</string>
@@ -2621,7 +2621,7 @@
     <string name="notification_channel_summary_automatic_alerted">&lt;b>Status:&lt;/b> Promoted to Default</string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: bridged importance level summary -->
-    <string name="notification_channel_summary_bridged">You can adjust settings on your <xliff:g id="device_name" example="Jane's Phone">%1$s</xliff:g></string>
+    <string name="notification_channel_summary_bridged">You can manage <xliff:g id="device_type" example="phone">%1$s</xliff:g> notifications in Settings</string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: automatic importance level summary (silenced) -->
     <string name="notification_channel_summary_automatic_silenced">&lt;b>Status:&lt;/b> Demoted to Silent</string>
