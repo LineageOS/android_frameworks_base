@@ -63,12 +63,6 @@ public final class ConversationRule extends ContentCaptureProcessingRule {
                 }
             };
 
-    /** Version code unset constant. */
-    public static final long VERSION_CODE_UNSET = -1L;
-
-    /** Default threshold for "few messages" logic. */
-    public static final int DEFAULT_FEW_MESSAGES_THRESHOLD = 3;
-
     private final @NonNull AppScope mAppScope;
     private final @NonNull ScreenRule mScreenRule;
     private final @NonNull TextRule mTextRule;

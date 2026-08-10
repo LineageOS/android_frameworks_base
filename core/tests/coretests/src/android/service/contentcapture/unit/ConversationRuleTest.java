@@ -287,4 +287,20 @@ public final class ConversationRuleTest {
 
         parcel.recycle();
     }
+
+    @Test
+    public void testDirectCreatorMethods() {
+        ConversationRule rule = new ConversationRule.Builder().build();
+        Parcel parcel = Parcel.obtain();
+        rule.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        ConversationRule unparceled = ConversationRule.CREATOR.createFromParcel(parcel);
+        assertThat(unparceled).isEqualTo(rule);
+        assertThat(rule.describeContents()).isEqualTo(0);
+
+        ConversationRule[] array = ConversationRule.CREATOR.newArray(5);
+        assertThat(array.length).isEqualTo(5);
+        parcel.recycle();
+    }
 }
