@@ -32,6 +32,7 @@
 #include <android/imagedecoder.h>
 #include <android/rect.h>
 #include <fcntl.h>
+#include <hwui/CodecRegistration.h>
 #include <hwui/ImageDecoder.h>
 #include <log/log.h>
 #include <sys/stat.h>
@@ -105,9 +106,13 @@ const char* AImageDecoder_resultToString(int result) {
 }
 
 static int createFromStream(std::unique_ptr<SkStreamRewindable> stream, AImageDecoder** outDecoder) {
+    EnsureDecodersRegistered();
     SkCodec::Result result;
     auto codec = SkCodec::MakeFromStream(std::move(stream), &result, nullptr,
                                          SkCodec::SelectionPolicy::kPreferAnimation);
+    if (!codec) {
+        return ResultToErrorCode(result);
+    }
     // These may be swapped due to the SkEncodedOrigin, but we're just checking
     // them to make sure they fit in int32_t.
     auto dimensions = codec->dimensions();

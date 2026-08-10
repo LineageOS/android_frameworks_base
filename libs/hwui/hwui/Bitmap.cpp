@@ -56,7 +56,6 @@
 #include <SkJpegEncoder.h>
 #include <SkJpegGainmapEncoder.h>
 #include <SkPixmap.h>
-#include <SkPngEncoder.h>
 #include <SkRect.h>
 #include <SkStream.h>
 #include <SkWebpEncoder.h>
@@ -65,6 +64,8 @@
 #include <format>
 #include <limits>
 #include <unordered_map>
+
+#include "utils/PngEncoder.h"
 
 namespace android {
 
@@ -716,7 +717,7 @@ bool Bitmap::compress(JavaCompressFormat format, int32_t quality, SkWStream* str
                 SkGainmapInfo info = gainmap()->info;
                 SkPngEncoder::Options options{.fGainmap = &gainmapBitmap.pixmap(),
                                               .fGainmapInfo = &info};
-                return SkPngEncoder::Encode(stream, baseBitmap.pixmap(), options);
+                return android::uirenderer::EncodePng(stream, baseBitmap.pixmap(), options);
             }
             default:
                 ALOGI("Format: %d doesn't support gainmap compression!", format);
@@ -744,7 +745,7 @@ bool Bitmap::compress(const SkBitmap& bitmap, JavaCompressFormat format,
             return SkJpegEncoder::Encode(stream, bitmap.pixmap(), options);
         }
         case JavaCompressFormat::Png:
-            return SkPngEncoder::Encode(stream, bitmap.pixmap(), {});
+            return android::uirenderer::EncodePng(stream, bitmap.pixmap(), {});
         case JavaCompressFormat::Webp: {
             SkWebpEncoder::Options options;
             if (quality >= 100) {

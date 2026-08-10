@@ -39,7 +39,6 @@
 #include <gui/TraceUtils.h>
 #include <include/android/SkSurfaceAndroid.h>
 #include <include/docs/SkMultiPictureDocument.h>
-#include <include/encode/SkPngEncoder.h>
 #include <include/gpu/ganesh/SkSurfaceGanesh.h>
 #include <unistd.h>
 
@@ -50,6 +49,7 @@
 #include "thread/CommonPool.h"
 #include "tools/SkSharingProc.h"
 #include "utils/Color.h"
+#include "utils/PngEncoder.h"
 #include "utils/String8.h"
 
 using namespace android::uirenderer::renderthread;
@@ -322,9 +322,7 @@ void SkiaPipeline::endCapture(SkSurface* surface) {
                 };
                 procs.fImageProc = [](SkImage* img, void* ctx) -> SkSerialReturnType {
                     GrDirectContext* dCtx = static_cast<GrDirectContext*>(ctx);
-                    return SkPngEncoder::Encode(dCtx,
-                                                img,
-                                                SkPngEncoder::Options{});
+                    return android::uirenderer::EncodePng(dCtx, img, SkPngEncoder::Options{});
                 };
                 procs.fImageCtx = mRenderThread.getGrContext();
                 auto data = picture->serialize(&procs);

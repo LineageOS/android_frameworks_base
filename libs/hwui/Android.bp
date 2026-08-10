@@ -604,6 +604,7 @@ cc_defaults {
         "hwui/Bitmap.cpp",
         "hwui/BlurDrawLooper.cpp",
         "hwui/Canvas.cpp",
+        "hwui/CodecRegistration.cpp",
         "hwui/ImageDecoder.cpp",
         "hwui/ImageDecoderCommon.cpp",
         "hwui/NinePatchPeeker.cpp",
