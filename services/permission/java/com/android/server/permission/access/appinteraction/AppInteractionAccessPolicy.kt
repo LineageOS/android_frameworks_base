@@ -18,7 +18,6 @@
 
 package com.android.server.permission.access.appinteraction
 
-import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
@@ -30,7 +29,6 @@ import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
 import android.app.AppInteractionManagerInternal.ACCESS_ALLOWED
 import android.app.AppInteractionManagerInternal.ACCESS_DENIED
 import android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE
-import android.app.appfunctions.AppFunctionService
 import android.os.UserHandle
 import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
@@ -55,8 +53,8 @@ class AppInteractionAccessPolicy : Policy() {
 
     fun GetStateScope.checkAccess(interactorAppId: Int, targetAppId: Int, userId: Int): Int {
         if (
-            !anyInstalledPackageInUid(interactorAppId, userId) { it.isInstalledForUser(userId) } ||
-                !anyInstalledPackageInUid(targetAppId, userId) { it.isInstalledForUser(userId) }
+            !hasInstalledPackage(interactorAppId, userId) ||
+                !hasInstalledPackage(targetAppId, userId)
         ) {
             return ACCESS_DENIED
         }
@@ -102,12 +100,8 @@ class AppInteractionAccessPolicy : Policy() {
         }
 
         if (
-            !anyInstalledPackageInUid(interactorAppId, interactorUserId) {
-                isValidInteractor(it, interactorUserId)
-            } ||
-                !anyInstalledPackageInUid(targetAppId, targetUserId) {
-                    isValidTarget(it, targetUserId)
-                }
+            !hasInstalledPackage(interactorAppId, interactorUserId) ||
+                !hasInstalledPackage(targetAppId, targetUserId)
         ) {
             return false
         }
@@ -160,56 +154,13 @@ class AppInteractionAccessPolicy : Policy() {
         }
     }
 
-    fun GetStateScope.getTargetPackageNames(userId: Int): List<String> = buildList {
-        state.externalState.packageStates.forEach { packageName, packageState ->
-            if (isValidTarget(packageState, userId)) {
-                this += packageName
-            }
-        }
-    }
-
-    private fun GetStateScope.anyInstalledPackageInUid(
-        appId: Int,
-        userId: Int,
-        predicate: (PackageState) -> Boolean,
-    ): Boolean {
+    private fun GetStateScope.hasInstalledPackage(appId: Int, userId: Int): Boolean {
         val packageNames = state.externalState.appIdPackageNames[appId] ?: return false
         return packageNames.anyIndexed { _, packageName ->
             val packageStates =
                 state.externalState.packageStates[packageName] ?: return@anyIndexed false
-            if (!packageStates.isInstalledForUser(userId)) {
-                return@anyIndexed false
-            }
-            return@anyIndexed predicate(packageStates)
+            return@anyIndexed packageStates.isInstalledForUser(userId)
         }
-    }
-
-    // TODO(b/527071556): check the AF and CC allowlists
-    fun GetStateScope.isValidInteractor(packageState: PackageState, userId: Int): Boolean {
-        if (!packageState.isInstalledForUser(userId)) {
-            return false
-        }
-        if (
-            packageState.androidPackage?.requestedPermissions?.contains(EXECUTE_APP_FUNCTIONS) !=
-                true
-        ) {
-            return false
-        }
-        return true
-    }
-
-    private fun isValidTarget(packageState: PackageState, userId: Int): Boolean {
-        if (!packageState.isInstalledForUser(userId)) {
-            return false
-        }
-
-        return packageState.androidPackage?.services?.anyIndexed { _, service ->
-            service.intents.anyIndexed { _, intent ->
-                intent.intentFilter.hasAction(AppFunctionService.SERVICE_INTERFACE) &&
-                    intent.intentFilter.countDataSchemes() == 0 &&
-                    intent.intentFilter.countDataTypes() == 0
-            }
-        } == true
     }
 
     private fun PackageState.isInstalledForUser(userId: Int) =
@@ -304,7 +255,7 @@ class AppInteractionAccessPolicy : Policy() {
             if (userIdToTrim != UserHandle.USER_ALL && userIdToTrim != userId) {
                 return@forEachIndexed
             }
-            val isPackageInstalled = anyInstalledPackageInUid(appId, userId) { true }
+            val isPackageInstalled = hasInstalledPackage(appId, userId)
 
             // Clean up the app as an interactor. Since data is keyed by interactor, we simply
             // drop all of its target associations.
