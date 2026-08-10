@@ -227,11 +227,22 @@ final class VibrationAdapterUtil {
                         (long) Math.rint((currentPointTime + nextPointTime) / 2.0);
                 long duration = currentRoundedBoundary - prevRoundedBoundary;
                 if (duration <= 0) continue;
-                staircase.add(
-                        new StepSegment(
-                                // Round to 3 decimals
-                                (float) (Math.rint(currentAmplitude * 1000f) / 1000f),
-                                (int) duration));
+
+                float roundedCurrentAmplitude = // Round to 3 decimals
+                        (float) (Math.rint(currentAmplitude * 1000f) / 1000f);
+                StepSegment lastSegment =
+                        staircase.isEmpty() ? null : staircase.get(staircase.size() - 1);
+                if (lastSegment != null
+                        && Math.abs(lastSegment.getAmplitude() - roundedCurrentAmplitude) < 1e-6f) {
+                    staircase.set(
+                            staircase.size() - 1,
+                            new StepSegment(
+                                    roundedCurrentAmplitude,
+                                    (int) (lastSegment.getDuration() + duration),
+                                    lastSegment.getStartTimeMillis()));
+                } else {
+                    staircase.add(new StepSegment(roundedCurrentAmplitude, (int) duration));
+                }
                 prevRoundedBoundary = currentRoundedBoundary;
             }
 

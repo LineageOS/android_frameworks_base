@@ -19794,11 +19794,7 @@
     },
     {
       "amplitude": 0.013,
-      "time": 4
-    },
-    {
-      "amplitude": 0.013,
-      "time": 4
+      "time": 8
     },
     {
       "amplitude": 0.008,
@@ -19809,7 +19805,7 @@
       "time": 7
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.004,
       "time": 7
     },
     {
@@ -19946,11 +19942,7 @@
     },
     {
       "amplitude": 0.013,
-      "time": 4
-    },
-    {
-      "amplitude": 0.013,
-      "time": 4
+      "time": 8
     },
     {
       "amplitude": 0.008,
@@ -19961,7 +19953,7 @@
       "time": 7
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.004,
       "time": 7
     },
     {
@@ -42530,11 +42522,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.018,
@@ -42566,15 +42554,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 32
-    },
-    {
-      "amplitude": 0.0,
-      "time": 80
-    },
-    {
-      "amplitude": 0.0,
-      "time": 52
+      "time": 164
     },
     {
       "amplitude": 0.026,
@@ -42621,7 +42601,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.052,
+      "amplitude": 0.053,
       "time": 6
     },
     {
@@ -42633,15 +42613,15 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 2
     },
     {
-      "amplitude": 0.017,
+      "amplitude": 0.018,
       "time": 6
     },
     {
-      "amplitude": 0.034,
+      "amplitude": 0.035,
       "time": 4
     },
     {
@@ -42685,27 +42665,23 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 16
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 14
+      "amplitude": 0.003921569,
+      "time": 30
     },
     {
       "amplitude": 0.018,
       "time": 6
     },
     {
-      "amplitude": 0.036,
+      "amplitude": 0.035,
       "time": 4
     },
     {
-      "amplitude": 0.054,
+      "amplitude": 0.053,
       "time": 6
     },
     {
-      "amplitude": 0.072,
+      "amplitude": 0.07,
       "time": 4
     },
     {
@@ -42765,7 +42741,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 2
     },
     {
@@ -42952,11 +42928,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.088,
@@ -42988,15 +42960,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 32
-    },
-    {
-      "amplitude": 0.0,
-      "time": 80
-    },
-    {
-      "amplitude": 0.0,
-      "time": 52
+      "time": 164
     },
     {
       "amplitude": 0.132,
@@ -43108,11 +43072,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 16
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 14
+      "time": 30
     },
     {
       "amplitude": 0.09,
@@ -43374,11 +43334,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.088,
@@ -43410,15 +43366,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 32
-    },
-    {
-      "amplitude": 0.0,
-      "time": 80
-    },
-    {
-      "amplitude": 0.0,
-      "time": 52
+      "time": 164
     },
     {
       "amplitude": 0.132,
@@ -43530,11 +43478,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 16
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 14
+      "time": 30
     },
     {
       "amplitude": 0.09,
@@ -43727,7 +43671,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.004,
       "time": 4
     },
     {
@@ -43783,12 +43727,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 42
     },
     {
       "amplitude": 0.012,
@@ -43820,18 +43760,10 @@
     },
     {
       "amplitude": 0.0,
-      "time": 42
+      "time": 160
     },
     {
-      "amplitude": 0.0,
-      "time": 76
-    },
-    {
-      "amplitude": 0.0,
-      "time": 42
-    },
-    {
-      "amplitude": 0.025,
+      "amplitude": 0.024,
       "time": 4
     },
     {
@@ -43887,7 +43819,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 4
     },
     {
@@ -43943,7 +43875,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.011,
+      "amplitude": 0.012,
       "time": 4
     },
     {
@@ -43951,12 +43883,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 42
     },
     {
       "amplitude": 0.009,
@@ -43971,7 +43899,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.037,
+      "amplitude": 0.036,
       "time": 6
     },
     {
@@ -43987,7 +43915,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 6
     },
     {
@@ -43995,11 +43923,11 @@
       "time": 4
     },
     {
-      "amplitude": 0.05,
+      "amplitude": 0.051,
       "time": 6
     },
     {
-      "amplitude": 0.075,
+      "amplitude": 0.076,
       "time": 4
     },
     {
@@ -44011,11 +43939,11 @@
       "time": 4
     },
     {
-      "amplitude": 0.149,
+      "amplitude": 0.148,
       "time": 6
     },
     {
-      "amplitude": 0.179,
+      "amplitude": 0.178,
       "time": 5
     },
     {
@@ -44051,7 +43979,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 2
     },
     {
@@ -44063,7 +43991,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.038,
+      "amplitude": 0.039,
       "time": 6
     },
     {
@@ -44099,7 +44027,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.002,
+      "amplitude": 0.004,
       "time": 2
     },
     {
@@ -44229,12 +44157,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 42
     },
     {
       "amplitude": 0.06,
@@ -44266,15 +44190,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 42
-    },
-    {
-      "amplitude": 0.0,
-      "time": 76
-    },
-    {
-      "amplitude": 0.0,
-      "time": 42
+      "time": 160
     },
     {
       "amplitude": 0.128,
@@ -44397,12 +44313,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 42
     },
     {
       "amplitude": 0.046,
@@ -44501,7 +44413,7 @@
       "time": 2
     },
     {
-      "amplitude": 0.064,
+      "amplitude": 0.065,
       "time": 6
     },
     {
@@ -44529,7 +44441,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.178,
+      "amplitude": 0.179,
       "time": 4
     },
     {
@@ -44675,12 +44587,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 42
     },
     {
       "amplitude": 0.06,
@@ -44712,15 +44620,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 42
-    },
-    {
-      "amplitude": 0.0,
-      "time": 76
-    },
-    {
-      "amplitude": 0.0,
-      "time": 42
+      "time": 160
     },
     {
       "amplitude": 0.128,
@@ -44843,12 +44743,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 42
     },
     {
       "amplitude": 0.046,
@@ -44947,7 +44843,7 @@
       "time": 2
     },
     {
-      "amplitude": 0.064,
+      "amplitude": 0.065,
       "time": 6
     },
     {
@@ -44975,7 +44871,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.178,
+      "amplitude": 0.179,
       "time": 4
     },
     {
@@ -45053,7 +44949,7 @@
       "time": 3
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.004,
       "time": 3
     },
     {
@@ -45210,19 +45106,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 33
-    },
-    {
-      "amplitude": 0.0,
-      "time": 63
-    },
-    {
-      "amplitude": 0.0,
-      "time": 42
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 14
+      "time": 152
     },
     {
       "amplitude": 0.034,
@@ -45325,7 +45209,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.133,
+      "amplitude": 0.134,
       "time": 6
     },
     {
@@ -45353,7 +45237,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 4
     },
     {
@@ -45361,7 +45245,7 @@
       "time": 3
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 6
     },
     {
@@ -45381,7 +45265,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.036,
+      "amplitude": 0.034,
       "time": 4
     },
     {
@@ -45413,11 +45297,11 @@
       "time": 6
     },
     {
-      "amplitude": 0.033,
+      "amplitude": 0.034,
       "time": 4
     },
     {
-      "amplitude": 0.066,
+      "amplitude": 0.067,
       "time": 6
     },
     {
@@ -45425,7 +45309,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.133,
+      "amplitude": 0.134,
       "time": 6
     },
     {
@@ -45441,11 +45325,11 @@
       "time": 6
     },
     {
-      "amplitude": 0.133,
+      "amplitude": 0.134,
       "time": 4
     },
     {
-      "amplitude": 0.102,
+      "amplitude": 0.101,
       "time": 6
     },
     {
@@ -45509,7 +45393,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 3
     },
     {
@@ -45728,19 +45612,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 33
-    },
-    {
-      "amplitude": 0.0,
-      "time": 63
-    },
-    {
-      "amplitude": 0.0,
-      "time": 42
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 14
+      "time": 152
     },
     {
       "amplitude": 0.168,
@@ -45815,7 +45687,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.169,
+      "amplitude": 0.168,
       "time": 4
     },
     {
@@ -46246,19 +46118,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 33
-    },
-    {
-      "amplitude": 0.0,
-      "time": 63
-    },
-    {
-      "amplitude": 0.0,
-      "time": 42
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 14
+      "time": 152
     },
     {
       "amplitude": 0.168,
@@ -46333,7 +46193,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.169,
+      "amplitude": 0.168,
       "time": 4
     },
     {
@@ -46767,16 +46627,8 @@
       "time": 2
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 28
-    },
-    {
       "amplitude": 0.0,
-      "time": 52
-    },
-    {
-      "amplitude": 0.0,
-      "time": 34
+      "time": 114
     },
     {
       "amplitude": 0.004,
@@ -46784,11 +46636,7 @@
     },
     {
       "amplitude": 0.008,
-      "time": 8
-    },
-    {
-      "amplitude": 0.008,
-      "time": 6
+      "time": 14
     },
     {
       "amplitude": 0.004,
@@ -47293,16 +47141,8 @@
       "time": 2
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 28
-    },
-    {
       "amplitude": 0.0,
-      "time": 52
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 28
+      "time": 108
     },
     {
       "amplitude": 0.006,
@@ -47843,16 +47683,8 @@
       "time": 2
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 28
-    },
-    {
       "amplitude": 0.0,
-      "time": 52
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 28
+      "time": 108
     },
     {
       "amplitude": 0.006,
@@ -48182,11 +48014,7 @@
     },
     {
       "amplitude": 0.006,
-      "time": 10
-    },
-    {
-      "amplitude": 0.006,
-      "time": 7
+      "time": 17
     },
     {
       "amplitude": 0.01,
@@ -48258,11 +48086,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.019,
@@ -48294,11 +48118,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 82
-    },
-    {
-      "amplitude": 0.0,
-      "time": 82
+      "time": 164
     },
     {
       "amplitude": 0.043,
@@ -48632,11 +48452,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.096,
@@ -48668,11 +48484,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 82
-    },
-    {
-      "amplitude": 0.0,
-      "time": 82
+      "time": 164
     },
     {
       "amplitude": 0.218,
@@ -49006,11 +48818,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.096,
@@ -49042,11 +48850,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 82
-    },
-    {
-      "amplitude": 0.0,
-      "time": 82
+      "time": 164
     },
     {
       "amplitude": 0.218,
@@ -49467,24 +49271,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 26
-    },
-    {
       "amplitude": 0.0,
-      "time": 46
-    },
-    {
-      "amplitude": 0.0,
-      "time": 45
-    },
-    {
-      "amplitude": 0.0,
-      "time": 45
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 26
+      "time": 188
     },
     {
       "amplitude": 0.032,
@@ -49575,15 +49363,15 @@
       "time": 6
     },
     {
-      "amplitude": 0.11,
+      "amplitude": 0.111,
       "time": 4
     },
     {
-      "amplitude": 0.138,
+      "amplitude": 0.139,
       "time": 6
     },
     {
-      "amplitude": 0.103,
+      "amplitude": 0.104,
       "time": 4
     },
     {
@@ -49591,7 +49379,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.034,
+      "amplitude": 0.035,
       "time": 4
     },
     {
@@ -49643,7 +49431,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.04,
+      "amplitude": 0.041,
       "time": 6
     },
     {
@@ -49651,7 +49439,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.081,
+      "amplitude": 0.082,
       "time": 6
     },
     {
@@ -49683,7 +49471,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.138,
+      "amplitude": 0.139,
       "time": 6
     },
     {
@@ -49727,7 +49515,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.104,
+      "amplitude": 0.103,
       "time": 4
     },
     {
@@ -49743,16 +49531,12 @@
       "time": 6
     },
     {
-      "amplitude": 0.021,
+      "amplitude": 0.02,
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 17
-    },
-    {
       "amplitude": 0.0,
-      "time": 14
+      "time": 31
     }
   ],
   "waveform_with_amplitude_envelope5_bps22_sharpness0.7": [
@@ -49949,24 +49733,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 26
-    },
-    {
       "amplitude": 0.0,
-      "time": 46
-    },
-    {
-      "amplitude": 0.0,
-      "time": 45
-    },
-    {
-      "amplitude": 0.0,
-      "time": 45
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 26
+      "time": 188
     },
     {
       "amplitude": 0.158,
@@ -50229,12 +49997,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 17
-    },
-    {
       "amplitude": 0.0,
-      "time": 14
+      "time": 31
     }
   ],
   "waveform_with_amplitude_envelope5_bps22_sharpness0.9": [
@@ -50431,24 +50195,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 26
-    },
-    {
       "amplitude": 0.0,
-      "time": 46
-    },
-    {
-      "amplitude": 0.0,
-      "time": 45
-    },
-    {
-      "amplitude": 0.0,
-      "time": 45
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 26
+      "time": 188
     },
     {
       "amplitude": 0.158,
@@ -50711,12 +50459,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 17
-    },
-    {
       "amplitude": 0.0,
-      "time": 14
+      "time": 31
     }
   ],
   "waveform_with_amplitude_envelope5_bps25_sharpness0.3": [
@@ -50753,7 +50497,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 4
     },
     {
@@ -50849,12 +50593,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 22
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 44
     },
     {
       "amplitude": 0.03,
@@ -50885,24 +50625,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 22
-    },
-    {
       "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "time": 164
     },
     {
       "amplitude": 0.045,
@@ -50973,11 +50697,11 @@
       "time": 6
     },
     {
-      "amplitude": 0.02,
+      "amplitude": 0.019,
       "time": 4
     },
     {
-      "amplitude": 0.03,
+      "amplitude": 0.031,
       "time": 6
     },
     {
@@ -50985,11 +50709,11 @@
       "time": 4
     },
     {
-      "amplitude": 0.03,
+      "amplitude": 0.031,
       "time": 6
     },
     {
-      "amplitude": 0.02,
+      "amplitude": 0.019,
       "time": 4
     },
     {
@@ -51033,7 +50757,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 6
     },
     {
@@ -51049,7 +50773,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 7
     },
     {
@@ -51149,12 +50873,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
       "amplitude": 0.0,
-      "time": 17
+      "time": 37
     }
   ],
   "waveform_with_amplitude_envelope5_bps25_sharpness0.7": [
@@ -51191,7 +50911,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 4
     },
     {
@@ -51287,12 +51007,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 22
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 44
     },
     {
       "amplitude": 0.15,
@@ -51323,24 +51039,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 22
-    },
-    {
       "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "time": 164
     },
     {
       "amplitude": 0.225,
@@ -51535,7 +51235,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.237,
+      "amplitude": 0.238,
       "time": 6
     },
     {
@@ -51543,7 +51243,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.713,
+      "amplitude": 0.712,
       "time": 6
     },
     {
@@ -51559,7 +51259,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.237,
+      "amplitude": 0.238,
       "time": 6
     },
     {
@@ -51591,16 +51291,12 @@
       "time": 4
     },
     {
-      "amplitude": 0.138,
+      "amplitude": 0.137,
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
       "amplitude": 0.0,
-      "time": 17
+      "time": 37
     }
   ],
   "waveform_with_amplitude_envelope5_bps25_sharpness0.9": [
@@ -51637,7 +51333,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.003921569,
       "time": 4
     },
     {
@@ -51733,12 +51429,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 22
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "amplitude": 0.0,
+      "time": 44
     },
     {
       "amplitude": 0.15,
@@ -51769,24 +51461,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 22
-    },
-    {
       "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.0,
-      "time": 40
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 22
+      "time": 164
     },
     {
       "amplitude": 0.225,
@@ -51981,7 +51657,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.237,
+      "amplitude": 0.238,
       "time": 6
     },
     {
@@ -51989,7 +51665,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.713,
+      "amplitude": 0.712,
       "time": 6
     },
     {
@@ -52005,7 +51681,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.237,
+      "amplitude": 0.238,
       "time": 6
     },
     {
@@ -52037,16 +51713,12 @@
       "time": 4
     },
     {
-      "amplitude": 0.138,
+      "amplitude": 0.137,
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
       "amplitude": 0.0,
-      "time": 17
+      "time": 37
     }
   ],
   "waveform_with_amplitude_envelope5_bps28_sharpness0.3": [
@@ -52211,12 +51883,8 @@
       "time": 5
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 19
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 20
+      "amplitude": 0.0,
+      "time": 39
     },
     {
       "amplitude": 0.016,
@@ -52247,24 +51915,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
       "amplitude": 0.0,
-      "time": 36
-    },
-    {
-      "amplitude": 0.0,
-      "time": 35
-    },
-    {
-      "amplitude": 0.0,
-      "time": 36
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 21
+      "time": 148
     },
     {
       "amplitude": 0.028,
@@ -52455,7 +52107,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
+      "amplitude": 0.004,
       "time": 4
     },
     {
@@ -52749,12 +52401,8 @@
       "time": 5
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 19
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 20
+      "amplitude": 0.0,
+      "time": 39
     },
     {
       "amplitude": 0.079,
@@ -52785,24 +52433,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
       "amplitude": 0.0,
-      "time": 36
-    },
-    {
-      "amplitude": 0.0,
-      "time": 35
-    },
-    {
-      "amplitude": 0.0,
-      "time": 36
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 21
+      "time": 148
     },
     {
       "amplitude": 0.141,
@@ -53287,12 +52919,8 @@
       "time": 5
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 19
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 20
+      "amplitude": 0.0,
+      "time": 39
     },
     {
       "amplitude": 0.079,
@@ -53323,24 +52951,8 @@
       "time": 4
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 20
-    },
-    {
       "amplitude": 0.0,
-      "time": 36
-    },
-    {
-      "amplitude": 0.0,
-      "time": 35
-    },
-    {
-      "amplitude": 0.0,
-      "time": 36
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 21
+      "time": 148
     },
     {
       "amplitude": 0.141,
@@ -53750,11 +53362,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.011,
@@ -53794,11 +53402,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 77
-    },
-    {
-      "amplitude": 0.0,
-      "time": 77
+      "time": 154
     },
     {
       "amplitude": 0.038,
@@ -54128,11 +53732,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.055,
@@ -54172,11 +53772,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 77
-    },
-    {
-      "amplitude": 0.0,
-      "time": 77
+      "time": 154
     },
     {
       "amplitude": 0.19,
@@ -54510,11 +54106,7 @@
     },
     {
       "amplitude": 0.00392156862745098,
-      "time": 12
-    },
-    {
-      "amplitude": 0.00392156862745098,
-      "time": 12
+      "time": 24
     },
     {
       "amplitude": 0.055,
@@ -54554,11 +54146,7 @@
     },
     {
       "amplitude": 0.0,
-      "time": 77
-    },
-    {
-      "amplitude": 0.0,
-      "time": 77
+      "time": 154
     },
     {
       "amplitude": 0.19,
@@ -54959,16 +54547,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 25
-    },
-    {
       "amplitude": 0.0,
-      "time": 75
-    },
-    {
-      "amplitude": 0.0,
-      "time": 54
+      "time": 154
     },
     {
       "amplitude": 0.008,
@@ -55019,7 +54599,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.088,
+      "amplitude": 0.089,
       "time": 4
     },
     {
@@ -55095,7 +54675,7 @@
       "time": 4
     },
     {
-      "amplitude": 0.029,
+      "amplitude": 0.03,
       "time": 6
     },
     {
@@ -55107,7 +54687,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.007,
+      "amplitude": 0.008,
       "time": 4
     },
     {
@@ -55115,7 +54695,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 4
     },
     {
@@ -55203,7 +54783,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.026,
+      "amplitude": 0.025,
       "time": 4
     },
     {
@@ -55215,11 +54795,11 @@
       "time": 4
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 6
     },
     {
-      "amplitude": 0.009,
+      "amplitude": 0.008,
       "time": 4
     },
     {
@@ -55235,11 +54815,11 @@
       "time": 6
     },
     {
-      "amplitude": 0.009,
+      "amplitude": 0.008,
       "time": 4
     },
     {
-      "amplitude": 0.005,
+      "amplitude": 0.00392156862745098,
       "time": 6
     },
     {
@@ -55417,16 +54997,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 25
-    },
-    {
       "amplitude": 0.0,
-      "time": 75
-    },
-    {
-      "amplitude": 0.0,
-      "time": 54
+      "time": 154
     },
     {
       "amplitude": 0.042,
@@ -55701,7 +55273,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 2
     },
     {
@@ -55875,16 +55447,8 @@
       "time": 6
     },
     {
-      "amplitude": 0.00392156862745098,
-      "time": 25
-    },
-    {
       "amplitude": 0.0,
-      "time": 75
-    },
-    {
-      "amplitude": 0.0,
-      "time": 54
+      "time": 154
     },
     {
       "amplitude": 0.042,
@@ -56159,7 +55723,7 @@
       "time": 6
     },
     {
-      "amplitude": 0.004,
+      "amplitude": 0.00392156862745098,
       "time": 2
     },
     {
