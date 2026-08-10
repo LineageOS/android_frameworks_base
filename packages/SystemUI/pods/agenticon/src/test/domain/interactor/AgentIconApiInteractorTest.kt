@@ -17,6 +17,7 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.agenticon.AgentTaskOutcome
 import android.graphics.Rect
+import android.os.RemoteException
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -615,5 +616,32 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIconState.icon)
         assertThat(shortWhisperSceneRepository.mainContent?.text).isNull()
         assertThat(callback.error).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_callbackThrowsRemoteException_noCrash() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+        val throwingCallback =
+            object : IAgentTaskCallback.Stub() {
+                override fun onResult(result: AgentTaskOutcome?) {
+                    throw RemoteException()
+                }
+
+                override fun onError(error: String?) {
+                    throw RemoteException()
+                }
+            }
+        val state = createAgentTaskState(context)
+        val update = createAgentTaskUpdate(state = state, event = null)
+
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = update,
+            callback = throwingCallback,
+            packageName = "pkg",
+            userId = defaultAgentIconState.userId,
+        )
     }
 }
