@@ -26,6 +26,7 @@ import android.view.KeyEvent
 import android.view.KeyEvent.ACTION_DOWN
 import android.view.KeyEvent.ACTION_UP
 import android.view.KeyEvent.KEYCODE_A
+import android.view.KeyEvent.KEYCODE_RIGHT_BRACKET
 import android.view.KeyEvent.META_ALT_ON
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_FUNCTION_ON
@@ -740,5 +741,29 @@ object TestShortcuts {
             label = "Standard shortcut",
             categoryType = System,
             subCategoryLabel = "Standard subcategory",
+        )
+
+    val keyDownEventWithRightBracket =
+        androidx.compose.ui.input.key.KeyEvent(
+            android.view.KeyEvent(
+                /* downTime = */ SystemClock.uptimeMillis(),
+                /* eventTime = */ SystemClock.uptimeMillis(),
+                /* action = */ ACTION_DOWN,
+                /* code = */ KEYCODE_RIGHT_BRACKET,
+                /* repeat = */ 0,
+                /* metaState = */ META_META_ON,
+            )
+        )
+
+    val keyUpEventWithRightBracket =
+        androidx.compose.ui.input.key.KeyEvent(
+            android.view.KeyEvent(
+                /* downTime = */ SystemClock.uptimeMillis(),
+                /* eventTime = */ SystemClock.uptimeMillis(),
+                /* action = */ ACTION_UP,
+                /* code = */ KEYCODE_RIGHT_BRACKET,
+                /* repeat = */ 0,
+                /* metaState = */ 0,
+            )
         )
 }
