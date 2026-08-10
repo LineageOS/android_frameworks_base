@@ -75,11 +75,20 @@ public final class GeometryUtilsTest {
 
     @Test
     public void windowBoundingBox_returnsCorrectDimensions() {
-        ConversationSessionState mockState = mock(ConversationSessionState.class);
-        when(mockState.getDisplayWidthPixels()).thenReturn(1080);
-        when(mockState.getDisplayHeightPixels()).thenReturn(2400);
+        android.content.Context mockContext = mock(android.content.Context.class);
+        android.content.res.Resources mockResources = mock(android.content.res.Resources.class);
+        android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
+        metrics.widthPixels = 1080;
+        metrics.heightPixels = 2400;
+        when(mockContext.getResources()).thenReturn(mockResources);
+        when(mockResources.getDisplayMetrics()).thenReturn(metrics);
 
-        RectF windowRect = GeometryUtils.windowBoundingBox(mockState);
+        com.android.server.contentcapture.processing.ContentCaptureProcessingSessionMetadata metadata =
+                new com.android.server.contentcapture.processing.ContentCaptureProcessingSessionMetadata(1, null);
+        ConversationSessionState state =
+                ConversationSessionState.create(metadata, null, mockContext);
+
+        RectF windowRect = GeometryUtils.windowBoundingBox(state);
         assertThat(windowRect.left).isEqualTo(0f);
         assertThat(windowRect.top).isEqualTo(0f);
         assertThat(windowRect.right).isEqualTo(1080f);
