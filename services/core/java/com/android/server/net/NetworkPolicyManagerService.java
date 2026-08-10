@@ -2628,7 +2628,8 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
         return true;
     }
 
-    private long getPlatformDefaultWarningBytes() {
+    @VisibleForTesting
+    long getPlatformDefaultWarningBytes() {
         final int dataWarningConfig = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_networkPolicyDefaultWarning);
         if (dataWarningConfig == WARNING_DISABLED) {
@@ -6671,6 +6672,11 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             return;
         }
 
+        factoryResetInternal(subscriber);
+    }
+
+    @VisibleForTesting
+    void factoryResetInternal(String subscriber) {
         // Turn carrier/mobile data limit off
         NetworkPolicy[] policies = getNetworkPolicies(mContext.getOpPackageName());
         NetworkTemplate templateCarrier = subscriber != null
@@ -6686,6 +6692,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             //  some other caller
             if (policy.template.equals(templateCarrier) || policy.template.equals(templateMobile)) {
                 policy.limitBytes = NetworkPolicy.LIMIT_DISABLED;
+                if (Flags.resetDataWarningOnFactoryReset()) {
+                    policy.warningBytes = getPlatformDefaultWarningBytes();
+                }
                 policy.inferred = false;
                 policy.clearSnooze();
             }
