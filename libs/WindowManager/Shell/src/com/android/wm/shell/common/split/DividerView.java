@@ -62,12 +62,14 @@ import com.android.mechanics.view.ViewMotionValue;
 import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.split.DividerSnapAlgorithm.SnapTarget;
+import com.android.wm.shell.common.split.DividerViewInteractivityHelper.DividerInteractivityStateRequestReason;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.animation.Interpolators;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 import com.google.android.msdl.data.model.MSDLToken;
 
+import java.io.PrintWriter;
 import java.util.Objects;
 
 /**
@@ -76,6 +78,7 @@ import java.util.Objects;
 public class DividerView extends FrameLayout implements View.OnTouchListener {
     public static final long TOUCH_ANIMATION_DURATION = 150;
     public static final long TOUCH_RELEASE_ANIMATION_DURATION = 200;
+    private static final String TAG = "DividerView";
 
     private final Paint mPaint = new Paint();
     private final Rect mBackgroundRect = new Rect();
@@ -118,6 +121,9 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
     private FrameLayout mDividerBar;
 
     private DividerResizeMenu mResizeMenu;
+
+    private final DividerViewInteractivityHelper mDividerViewInteractivityHelper =
+            new DividerViewInteractivityHelper();
 
     static final Property<DividerView, Integer> DIVIDER_HEIGHT_PROPERTY =
             new Property<DividerView, Integer>(Integer.class, "height") {
@@ -695,19 +701,45 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
     }
 
     /**
-     * Set divider should interactive to user or not.
+     * Sets whether the divider should be interactive to user.
      *
-     * @param interactive divider interactive.
-     * @param hideHandle divider handle hidden or not, only work when interactive is false.
-     * @param from caller from where.
+     * @param interactive should the divider be interactive.
+     * @param hideHandle should the divider handle be hidden or not, only works when {@code
+     *   interactive} is false.
+     * @param reason reason associated with the request defined in {@link
+     *   DividerViewInteractivityHelper}.
+     * @param from caller ID, used only for debugging.
      */
-    void setInteractive(boolean interactive, boolean hideHandle, String from) {
-        if (interactive == mInteractive) return;
+    void setInteractive(
+            boolean interactive,
+            boolean hideHandle,
+            @DividerInteractivityStateRequestReason int reason,
+            String from) {
+        boolean finalInteractive = interactive;
+        boolean finalHideHandle = hideHandle;
+
+        if (Flags.fixSplitScreenDividerVisibilityStateComputation()) {
+            DividerViewInteractivityHelper.InteractivityState interactiveAndHideHandle =
+                    mDividerViewInteractivityHelper
+                        .addInteractivityStateRequest(interactive, hideHandle, reason);
+            finalInteractive = interactiveAndHideHandle.interactive;
+            finalHideHandle = interactiveAndHideHandle.hideHandle;
+            if (finalInteractive == mInteractive
+                    && (mInteractive || finalHideHandle == mHideHandle)) {
+                return;
+            }
+        } else {
+            if (finalInteractive == mInteractive) {
+                return;
+            }
+        }
+
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
-                "Set divider bar %s hide handle=%b from %s",
-                interactive ? "interactive" : "non-interactive", hideHandle, from);
-        mInteractive = interactive;
-        mHideHandle = hideHandle;
+                "Set divider bar %s hide handle=%b reason=%d from %s",
+                finalInteractive ? "interactive" : "non-interactive",
+                finalHideHandle, reason, from);
+        mInteractive = finalInteractive;
+        mHideHandle = finalHideHandle;
         if (!mInteractive && mHideHandle && mMoving) {
             final int position = mSplitLayout.getDividerPosition();
             mSplitLayout.flingDividerPosition(
@@ -739,6 +771,23 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
     /** Returns true if the divider is currently being physically controlled by the user. */
     boolean isMoving() {
         return mMoving;
+    }
+
+    /** Dumps the state of this divider view. */
+    public void dump(@NonNull PrintWriter pw, String prefix) {
+        final String innerPrefix = prefix + "\t";
+        pw.println(prefix + TAG + ":");
+        pw.println(innerPrefix + "mBackgroundRect=" + mBackgroundRect);
+        pw.println(innerPrefix + "mTouchSlop=" + mTouchSlop);
+        pw.println(innerPrefix + "mMoving=" + mMoving);
+        pw.println(innerPrefix + "mInteractive=" + mInteractive);
+        pw.println(innerPrefix + "mHideHandle=" + mHideHandle);
+        pw.println(innerPrefix + "mLastDraggingPosition=" + mLastDraggingPosition);
+        pw.println(innerPrefix + "mHandleRegionWidth=" + mHandleRegionWidth);
+        pw.println(innerPrefix + "mHandleRegionHeight=" + mHandleRegionHeight);
+        pw.println(innerPrefix + "mDividerBounds=" + mDividerBounds);
+        pw.println(innerPrefix + "mDividerViewInteractivityHelper=");
+        mDividerViewInteractivityHelper.dump(pw, innerPrefix);
     }
 
     private class DoubleTapListener extends GestureDetector.SimpleOnGestureListener {

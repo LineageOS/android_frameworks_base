@@ -83,6 +83,7 @@ import com.android.wm.shell.common.DisplayInsetsController;
 import com.android.wm.shell.common.DisplayLayout;
 import com.android.wm.shell.common.pip.PipUtils;
 import com.android.wm.shell.common.split.DividerSnapAlgorithm.SnapTarget;
+import com.android.wm.shell.common.split.DividerViewInteractivityHelper.DividerInteractivityStateRequestReason;
 import com.android.wm.shell.common.split.SplitWindowManager.ParentContainerCallbacks;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
@@ -863,14 +864,21 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
     }
 
     /**
-     * Set divider should interactive to user or not.
+     * Sets whether the divider should be interactive to user.
      *
-     * @param interactive divider interactive.
-     * @param hideHandle divider handle hidden or not, only work when interactive is false.
-     * @param from caller from where.
+     * @param interactive should the divider be interactive.
+     * @param hideHandle should the divider handle be hidden or not, only works when {@code
+     *   interactive} is false.
+     * @param reason reason associated with the request defined in {@link
+     *   DividerViewInteractivityHelper}.
+     * @param from caller ID, used only for debugging.
      */
-    public void setDividerInteractive(boolean interactive, boolean hideHandle, String from) {
-        mSplitWindowManager.setInteractive(interactive, hideHandle, from);
+    public void setDividerInteractive(
+            boolean interactive,
+            boolean hideHandle,
+            @DividerInteractivityStateRequestReason int reason,
+            String from) {
+        mSplitWindowManager.setInteractive(interactive, hideHandle, reason, from);
     }
 
     /**
@@ -1510,6 +1518,13 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         pw.println(innerPrefix + "bounds1=" + getTopLeftBounds().toShortString());
         pw.println(innerPrefix + "dividerBounds=" + mDividerBounds.toShortString());
         pw.println(innerPrefix + "bounds2=" + getBottomRightBounds().toShortString());
+        if (mSplitWindowManager != null) {
+            final var dividerView = mSplitWindowManager.getDividerView();
+            if (dividerView != null) {
+                pw.println(innerPrefix + "mSplitWindowManager.getDividerView()=");
+                dividerView.dump(pw, innerPrefix);
+            }
+        }
     }
 
     /** Handles layout change event. */
@@ -1671,7 +1686,10 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
             // ImePositionProcessor#onImeVisibilityChanged directly in DividerView is not enough
             // because DividerView won't receive onImeVisibilityChanged callback after it being
             // re-inflated.
-            setDividerInteractive(!mImeShown || !mHasImeFocus || isFloating, true,
+            setDividerInteractive(
+                    !mImeShown || !mHasImeFocus || isFloating,
+                    true,
+                    DividerViewInteractivityHelper.REASON_IME_SHOWING,
                     "onImeStartPositioning");
 
             if (mImeShown) {
@@ -1721,7 +1739,11 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
             // Restore the split layout when wm-shell is not controlling IME insets anymore.
             if (!controlling && mImeShown) {
                 reset();
-                setDividerInteractive(true, true, "onImeControlTargetChanged");
+                setDividerInteractive(
+                        true,
+                        true,
+                        DividerViewInteractivityHelper.REASON_IME_SHOWING,
+                        "onImeControlTargetChanged");
                 mSplitLayoutHandler.setLayoutOffsetTarget(0, 0, SplitLayout.this);
                 mSplitLayoutHandler.onLayoutPositionChanging(SplitLayout.this);
             }

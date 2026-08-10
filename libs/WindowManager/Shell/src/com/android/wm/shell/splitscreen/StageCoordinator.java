@@ -155,6 +155,7 @@ import com.android.wm.shell.common.LaunchAdjacentController;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.common.TouchInterceptLayer;
+import com.android.wm.shell.common.split.DividerViewInteractivityHelper;
 import com.android.wm.shell.common.split.OffscreenTouchZone;
 import com.android.wm.shell.common.split.SplitDecorManager;
 import com.android.wm.shell.common.split.SplitLayout;
@@ -2777,14 +2778,26 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             decorManagers.add(sideDecor);
         }
         sendOnBoundsChangeFinished(true /* changed */);
-        mSplitLayout.setDividerInteractive(false, false, "onSplitResizeStart");
+        mSplitLayout.setDividerInteractive(
+                false,
+                false,
+                DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE,
+                "onSplitResizeStart");
         mSplitTransitions.startResizeTransition(wct, this, (aborted, finishT) -> {
-            mSplitLayout.setDividerInteractive(true, false, "onSplitResizeConsumed");
+            mSplitLayout.setDividerInteractive(
+                    true,
+                    false,
+                    DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE,
+                    "onSplitResizeConsumed");
             for (SplitDecorManager decor : decorManagers) {
                 decor.releaseDecor(finishT);
             }
         }, (finishWct, t) -> {
-            mSplitLayout.setDividerInteractive(true, false, "onSplitResizeFinish");
+            mSplitLayout.setDividerInteractive(
+                    true,
+                    false,
+                    DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE,
+                    "onSplitResizeFinish");
             mSplitLayout.populateTouchZones();
         });
 
