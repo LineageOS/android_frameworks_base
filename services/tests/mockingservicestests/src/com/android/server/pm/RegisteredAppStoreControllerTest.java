@@ -267,6 +267,16 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
+    public void testIsRestricted() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        mConnector.initialize(new int[]{0, 10});
+
+        assertThat(controller.isRestricted(ALLOWED_PACKAGE_NAME, 0)).isFalse();
+        assertThat(controller.isRestricted(DISALLOWED_PACKAGE_NAME, 0)).isFalse();
+    }
+
+    @Test
     public void testGetRegisteredAppStores() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
