@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Matrix
@@ -106,8 +107,10 @@ constructor(
             }
         }
     }
+
     private var uiBounds: Region by mutableStateOf(Region())
     private var safeGestureBounds: Rect by mutableStateOf(Rect.Zero)
+    private var safeGestureBoundsRotation: Int by mutableStateOf(Surface.ROTATION_0)
     private val cameraSubjectBounds: Path? by
         cameraInteractor.cameraSubjectBounds.mapHydrate("$TAG#cameraSubjectBounds") {
             it?.asComposePath()
@@ -213,7 +216,16 @@ constructor(
             combine(snapshotFlow { safeGestureBounds }, snapshotFlow { surfaceScreenBounds }) {
                     safeGestureBounds,
                     surfaceScreenBounds ->
-                    if (!safeGestureBounds.isEmpty && !surfaceScreenBounds.isEmpty) {
+                    if (safeGestureBounds.isEmpty) return@combine
+                    if (surfaceScreenBounds.isEmpty) return@combine
+                    // When orientation changes there is a brief moment when safeGestureBounds and
+                    // surfaceScreenBounds aren't in-sync. Ie one is in portrait orientation and
+                    // another is in horizontal orientation. We should wait until they both settle
+                    // to the same orientation before clamping the selfie to the bounds
+                    val shouldCoerce =
+                        (safeGestureBounds.width >= safeGestureBounds.height) ==
+                            (surfaceScreenBounds.width >= surfaceScreenBounds.height)
+                    if (shouldCoerce) {
                         transformableState.transform {
                             // Go through transformation for coercing logic to kick in
                             transformBy()
@@ -231,6 +243,10 @@ constructor(
      * This is the size the [Surface] occupies on the screen (ie the layout size of the TextureView)
      */
     fun onSurfaceScreenBoundsUpdated(bounds: Rect) {
+        if (!surfaceScreenBounds.isEmpty && !bounds.isEmpty && bounds != surfaceScreenBounds) {
+            offsetX += surfaceScreenBounds.center.x - bounds.center.x
+            offsetY += surfaceScreenBounds.center.y - bounds.center.y
+        }
         surfaceScreenBounds = bounds
     }
 
@@ -238,9 +254,52 @@ constructor(
      * Notifies the ViewModel that the bounds of the ui has changed. This is an active area for when
      * the [transformableByTouchAnywhere] is true.
      */
-    fun onUiBoundsChanged(uiBounds: Rect, safeGestureBounds: Rect) {
+    fun onUiBoundsChanged(uiBounds: Rect) {
         this.uiBounds = uiBounds.toAndroidRectF().toRegion()
+    }
+
+    /**
+     * Notifies the ViewModel that the safe gesture bounds has changed. This is an area that selfie
+     * stays in
+     */
+    fun onSafeGestureBoundsChanged(
+        safeGestureBounds: Rect,
+        @Surface.Rotation safeGestureBoundsRotation: Int,
+    ) {
+        if (
+            safeGestureBounds == this.safeGestureBounds &&
+                safeGestureBoundsRotation == this.safeGestureBoundsRotation
+        ) {
+            return
+        }
+        if (safeGestureBounds.isEmpty || this.safeGestureBounds.isEmpty) {
+            this.safeGestureBounds = safeGestureBounds
+            this.safeGestureBoundsRotation = safeGestureBoundsRotation
+            return
+        }
+        Snapshot.withMutableSnapshot {
+            // normalized coordinates of the selfie center
+            val currentUVCentered =
+                this.safeGestureBounds.getUV(
+                    x = surfaceScreenBounds.center.x + offsetX,
+                    y = surfaceScreenBounds.center.y + offsetY,
+                )
+            val deltaRotation = (safeGestureBoundsRotation - this.safeGestureBoundsRotation + 4) % 4
+            // rotated normalized coordinates of the selfie center
+            val newUV: Offset =
+                when (deltaRotation) {
+                    1 -> Offset(currentUVCentered.y, (1f - currentUVCentered.x))
+                    2 -> Offset((1f - currentUVCentered.x), (1f - currentUVCentered.y))
+                    3 -> Offset((1f - currentUVCentered.y), currentUVCentered.x)
+                    else -> Offset(currentUVCentered.x, currentUVCentered.y)
+                }
+            val newOffsetCentered = safeGestureBounds.getOffsetFromUV(newUV)
+            val newOffset = newOffsetCentered - surfaceScreenBounds.center
+            offsetX = newOffset.x
+            offsetY = newOffset.y
+        }
         this.safeGestureBounds = safeGestureBounds
+        this.safeGestureBoundsRotation = safeGestureBoundsRotation
     }
 
     fun calculateTooltipPosition(
@@ -339,3 +398,11 @@ constructor(
 }
 
 private fun Rect.toPath(): Path = Path().apply { addRect(this@toPath, Path.Direction.Clockwise) }
+
+private fun Rect.getUV(x: Float, y: Float): Offset {
+    return Offset(x = (x - left) / width, y = (y - top) / height)
+}
+
+private fun Rect.getOffsetFromUV(uv: Offset): Offset {
+    return Offset(x = left + uv.x * width, y = top + uv.y * height)
+}
