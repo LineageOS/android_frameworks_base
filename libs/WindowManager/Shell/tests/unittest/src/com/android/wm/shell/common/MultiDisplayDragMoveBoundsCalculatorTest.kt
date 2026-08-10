@@ -331,7 +331,7 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
             )
 
         // newWidth = min(200, maxWidth=100) = 100
-        // newHeight = min(400, maxHeight=252) = 252
+        // newHeight = min(400, maxHeight=stableBounds.height())
         // relativePointerX = (110 - 10) / 200 = 0.5
         // newLeft = 110 - (100 * 0.5) = 60
         // newTop = oldTop = 20
