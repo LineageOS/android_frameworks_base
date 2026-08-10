@@ -326,6 +326,7 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.NotGuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.app.IntentForwarderActivity;
 import com.android.internal.app.ResolverActivity;
 import com.android.internal.content.ReferrerIntent;
 import com.android.internal.os.TimeoutRecord;
@@ -1836,12 +1837,22 @@ final class ActivityRecord extends WindowToken {
         return r == null || r.getRootTask() == null ? null : r;
     }
 
-    static boolean isResolverActivity(String className) {
+    private static boolean isResolverActivity(String className) {
         return ResolverActivity.class.getName().equals(className);
     }
 
+    private static boolean isIntentForwarderActivity(String className) {
+        return IntentForwarderActivity.class.getName().equals(className)
+                || IntentForwarderActivity.FORWARD_INTENT_TO_PARENT.equals(className)
+                || IntentForwarderActivity.FORWARD_INTENT_TO_MANAGED_PROFILE.equals(className);
+    }
+
+    static boolean isResolverOrForwarderActivity(String className) {
+        return isResolverActivity(className) || isIntentForwarderActivity(className);
+    }
+
     boolean isResolverOrDelegateActivity() {
-        return isResolverActivity(mActivityComponent.getClassName()) || Objects.equals(
+        return isResolverOrForwarderActivity(mActivityComponent.getClassName()) || Objects.equals(
                 mActivityComponent, mAtmService.mTaskSupervisor.getSystemChooserActivity());
     }
 

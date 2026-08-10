@@ -20,6 +20,7 @@ import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.OP_PICTURE_IN_PICTURE;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
@@ -1105,6 +1106,32 @@ public class ActivityRecordTests extends WindowTestsBase {
                 homeComponent).build();
         assertTrue(activity.isDefaultHome());
         assertEquals(ACTIVITY_TYPE_HOME, activity.getActivityType());
+    }
+
+    @Test
+    public void testCanLaunchHomeActivityFromIntentForwarder() {
+        final ComponentName forwarderComponent = new ComponentName("android",
+                com.android.internal.app.IntentForwarderActivity.FORWARD_INTENT_TO_PARENT);
+        final ActivityRecord forwarderActivity = new ActivityBuilder(mAtm).setComponent(
+                forwarderComponent).build();
+        assertThat(forwarderActivity.canLaunchHomeActivity(NOBODY_UID, forwarderActivity)).isTrue();
+    }
+
+    @Test
+    public void testIntentForwarderNotClassifiedAsHome() {
+        final ComponentName forwarderComponent = new ComponentName("android",
+                com.android.internal.app.IntentForwarderActivity.FORWARD_INTENT_TO_PARENT);
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        // Set the component in order to prevent NPE while building the ActivityRecord. This
+        // won't result in mComponentSpecified=true.
+        intent.setComponent(forwarderComponent);
+        final ActivityRecord forwarderActivity = new ActivityBuilder(mAtm)
+                .setIntent(intent)
+                .setComponent(forwarderComponent)
+                .build();
+        // Verifies that the Activity type is still undefined.
+        assertThat(forwarderActivity.getActivityType()).isEqualTo(ACTIVITY_TYPE_UNDEFINED);
     }
 
     /**
