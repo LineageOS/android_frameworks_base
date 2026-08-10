@@ -333,4 +333,56 @@ public final class MessageTurnTest {
 
         assertThat(turn.toString()).contains("MessageTurn");
     }
+
+    @Test
+    public void testCreateFactoryMethods() {
+        MessageTurn t12 = MessageTurn.create(
+                mTitle, mSubTitle, mText, mContactName, mTimestamp, true,
+                StrategyType.DEFAULT, false, 10, 100, 5, MessageElement.create("2026-08-03"));
+
+        assertThat(t12.index()).isEqualTo(5);
+        assertThat(t12.date().value()).isEqualTo("2026-08-03");
+
+        MessageTurn t10 = MessageTurn.create(
+                mTitle, mSubTitle, mText, mContactName, mTimestamp, true,
+                StrategyType.DEFAULT, false, 10, 100);
+
+        assertThat(t10.index()).isEqualTo(-1);
+    }
+
+    @Test
+    public void testEqualsByContentsWithStrategies() {
+        MessageTurn t1 = MessageTurn.create(
+                mTitle, mSubTitle, mText, mContactName, mTimestamp, true,
+                StrategyType.DEFAULT, false, 10, 100);
+        MessageTurn t2 = MessageTurn.create(
+                mTitle, mSubTitle, mText, mContactName, mTimestamp, true,
+                StrategyType.DEFAULT, false, 10, 100);
+
+        assertThat(t1.equalsByContents(t2, true)).isTrue();
+        assertThat(t1.equalsByContents(t2, false)).isTrue();
+
+        int stratExact = android.service.contentcapture.conversation.TurnClusteringRule.ContentCheckStrategy.MATCH_EXACT;
+        int stratDir = android.service.contentcapture.conversation.TurnClusteringRule.ContentCheckStrategy.MATCH_TEXT_AND_DIRECTION;
+        int stratText = android.service.contentcapture.conversation.TurnClusteringRule.ContentCheckStrategy.MATCH_TEXT_ONLY;
+        int stratIgnore = android.service.contentcapture.conversation.TurnClusteringRule.ContentCheckStrategy.MATCH_TEXT_IGNORE_CONTAINER;
+
+        assertThat(t1.equalsByContents(t2, stratExact)).isTrue();
+        assertThat(t1.equalsByContents(t2, stratDir)).isTrue();
+        assertThat(t1.equalsByContents(t2, stratText)).isTrue();
+        assertThat(t1.equalsByContents(t2, stratIgnore)).isTrue();
+        assertThat(t1.equalsByContents(t2, 9999)).isFalse();
+    }
+
+    @Test
+    public void testHashCodeAndEquals() {
+        MessageTurn t1 = MessageTurn.create(
+                mTitle, mSubTitle, mText, mContactName, mTimestamp, true,
+                StrategyType.DEFAULT, false, 10, 100);
+        MessageTurn t2 = MessageTurn.create(
+                mTitle, mSubTitle, mText, mContactName, mTimestamp, true,
+                StrategyType.DEFAULT, false, 10, 100);
+
+        assertThat(t1.hashCode()).isEqualTo(t2.hashCode());
+    }
 }

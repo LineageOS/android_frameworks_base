@@ -28,7 +28,7 @@ import java.util.stream.IntStream;
 public final class MessageState {
     public static final MessageState EMPTY = new MessageState(Collections.emptyList(), "", true);
 
-    /** The list of message turns, treated as immutable. */
+  /** The list of message turns, treated as immutable. */
     private final List<MessageTurn> mLastMessages;
 
     private final String mLastSessionId;
@@ -41,7 +41,7 @@ public final class MessageState {
         this.mInputBoxTextEmpty = inputBoxTextEmpty;
     }
 
-    /**
+  /**
      * Creates a new {@link MessageState} instance.
      *
      * @param messages The list of message turns. A defensive copy is made.
@@ -51,7 +51,7 @@ public final class MessageState {
         return new MessageState(messages, sessionId, true);
     }
 
-    /**
+  /**
      * Creates a new {@link MessageState} instance.
      *
      * @param messages The list of message turns. A defensive copy is made.
@@ -63,17 +63,17 @@ public final class MessageState {
         return new MessageState(messages, sessionId, inputBoxTextEmpty);
     }
 
-    /** Returns an unmodifiable list of the last message turns. */
+  /** Returns an unmodifiable list of the last message turns. */
     public List<MessageTurn> lastMessages() {
         return mLastMessages;
     }
 
-    /** Returns the session ID of this state. */
+  /** Returns the session ID of this state. */
     String lastSessionId() {
         return mLastSessionId;
     }
 
-    /** Returns true if the input box text was empty when this state was captured. */
+  /** Returns true if the input box text was empty when this state was captured. */
     public boolean inputBoxTextEmpty() {
         return mInputBoxTextEmpty;
     }

@@ -1,3 +1,4 @@
+
 /*
  * Copyright (C) 2026 The Android Open Source Project
  *
@@ -53,7 +54,7 @@ public final class MessageTurn {
         mIndex = builder.mIndex;
         mDate = builder.mDate;
     }
-    /**
+  /**
      * Creates a {@link MessageTurn} with all specified fields.
      *
      * @param title The conversation title.
@@ -98,7 +99,7 @@ public final class MessageTurn {
                 .setDate(date)
                 .build();
     }
-    /**
+  /**
      * Creates a {@link MessageTurn} without specifying an index, defaulting to -1, and using the
      * unknown date.
      *
@@ -140,7 +141,7 @@ public final class MessageTurn {
                 .setDate(MessageElement.UNKNOWN)
                 .build();
     }
-    /**
+  /**
      * Returns whether the text element and its associated visual node are present in the turn.
      *
      * @param turn The message turn to check.
@@ -149,55 +150,55 @@ public final class MessageTurn {
     public static boolean textNodeIsPresent(MessageTurn turn) {
         return turn.text() != null && turn.text().node() != null && turn.text().node().isPresent();
     }
-    /** Returns the title used to describe the conversation. */
+  /** Returns the title used to describe the conversation. */
     public MessageElement conversationTitle() {
         return mConversationTitle;
     }
-    /** Returns the string representing the sender of the message turn. */
+  /** Returns the string representing the sender of the message turn. */
     public MessageElement subTitle() {
         return mSubTitle;
     }
-    /** Returns the timestamp for the moment the message turn was taken. */
+  /** Returns the timestamp for the moment the message turn was taken. */
     public MessageElement timestamp() {
         return mTimestamp;
     }
-    /** Returns the string representing the sender of the message turn. */
+  /** Returns the string representing the sender of the message turn. */
     public MessageElement contactName() {
         return mContactName;
     }
-    /** Returns the content of the message turn. */
+  /** Returns the content of the message turn. */
     public MessageElement text() {
         return mText;
     }
-    /** Returns whether the message was sent or received. */
+  /** Returns whether the message was sent or received. */
     public boolean isSent() {
         return mIsSent;
     }
-    /** Returns whether any message in this conversation was attempted to be deleted. */
+  /** Returns whether any message in this conversation was attempted to be deleted. */
     public boolean messageDeletionRequested() {
         return mMessageDeletionRequested;
     }
-    /** Returns the strategy type used to generate this turn. */
+  /** Returns the strategy type used to generate this turn. */
     public StrategyType strategyType() {
         return mStrategyType;
     }
-    /** Returns the left alignment for this turn. */
+  /** Returns the left alignment for this turn. */
     public int leftAlignment() {
         return mLeftAlignment;
     }
-    /** Returns the right alignment for this turn. */
+  /** Returns the right alignment for this turn. */
     public int rightAlignment() {
         return mRightAlignment;
     }
-    /** Returns the index of this turn. */
+  /** Returns the index of this turn. */
     public int index() {
         return mIndex;
     }
-    /** Returns the date of this turn. */
+  /** Returns the date of this turn. */
     public MessageElement date() {
         return mDate;
     }
-    /**
+  /**
      * Returns a copy of this {@link MessageTurn} with an updated sent/received status.
      *
      * @param isSent The new sent/received status.
@@ -208,7 +209,7 @@ public final class MessageTurn {
         MessageElement contactName = isSent ? MessageElement.create("User") : contactName();
         return toBuilder().setIsSent(isSent).setContactName(contactName).build();
     }
-    /**
+  /**
      * Returns a copy of this {@link MessageTurn} with an updated conversation title.
      *
      * @param conversationTitle The new title.
@@ -217,10 +218,9 @@ public final class MessageTurn {
     public MessageTurn updateTitle(MessageElement conversationTitle) {
         return toBuilder().setConversationTitle(conversationTitle).build();
     }
-    /**
+  /**
      * Returns true if the contents of two {@link MessageTurn}s are equivalent. This method is used
-     * by {@link MessageAggregatorSupervisorV2} to check the current state against the last known
-     * state.
+     * to check the current state against the last known state.
      *
      * @deprecated Use {@link #equalsByContents(MessageTurn, ContentCheckStrategy)} instead.
      */
@@ -234,11 +234,6 @@ public final class MessageTurn {
                 && isSent() == other.isSent()
                 && timestamp().value().equals(other.timestamp().value());
     }
-
-    /**
-     * Returns true if the contents of two {@link MessageTurn}s are equivalent upon the given
-     * content check strategy.
-     */
     /**
      * Returns true if the contents of two {@link MessageTurn}s are equivalent under the given
      * content check strategy.
@@ -264,16 +259,14 @@ public final class MessageTurn {
                 return false;
         }
     }
-    
     /** Returns true if the message and sent flag of two {@link MessageTurn}s are equivalent. */
     public boolean partiallyEquals(MessageTurn other) {
         return text().value().equals(other.text().value()) && isSent() == other.isSent();
     }
     /**
      * Returns true if the contents and {@link AutofillId} of two {@link MessageTurn}s are
-     * equivalent. This method is used by {@link MessageAggregatorSupervisorV2} to check if the
-     * captured messages are equivalent across consequent sessions to reduce the number of
-     * processing times.
+     * equivalent. This method is used to check if the captured messages are equivalent across
+     * consequent sessions to reduce the number of processing times.
      *
      * @deprecated Use {@link #equalsByContentsAndAutofillId(MessageTurn, ContentCheckStrategy)}
      *     instead.
@@ -284,15 +277,15 @@ public final class MessageTurn {
     }
     /**
      * Returns true if the contents and {@link AutofillId} of two {@link MessageTurn}s are
-     * equivalent upon the given content check strategy. This method is used by {@link
-     * MessageAggregatorSupervisorV2} to check if the captured messages are equivalent across
-     * consequent sessions to reduce the number of processing times.
+     * equivalent upon the given content check strategy. This method is used to check if the
+     * captured messages are equivalent across consequent sessions to reduce the number of
+     * processing times.
      */
     public boolean equalsByContentsAndAutofillId(
             MessageTurn other, @ContentCheckStrategy int contentCheckStrategy) {
         return equalsByContents(other, contentCheckStrategy) && equalsByAutofillId(other);
     }
-    /** Returns true if the {@link AutofillId} of two {@link MessageTurn}s are equivalent. */
+  /** Returns true if the {@link AutofillId} of two {@link MessageTurn}s are equivalent. */
     public boolean equalsByAutofillId(MessageTurn other) {
         if (!sanityCheck(other)) {
             if (DEBUG) {
@@ -308,10 +301,16 @@ public final class MessageTurn {
         return textNodeIsPresent(this) && textNodeIsPresent(other);
     }
     @Override
+    public int hashCode() {
+        return Objects.hash(
+                mConversationTitle, mSubTitle, mTimestamp, mContactName, mText, mIsSent,
+                mMessageDeletionRequested, mStrategyType, mLeftAlignment, mRightAlignment,
+                mIndex, mDate);
+    }
+    @Override
     public String toString() {
         return toString(0);
     }
-
     /**
      * Returns a formatted multi-line string representation of this instance with the given
      * indentation depth.
@@ -549,7 +548,7 @@ public final class MessageTurn {
             this.mDate = Objects.requireNonNull(date);
             return this;
         }
-        /**
+    /**
          * Builds a new {@link MessageTurn} instance.
          *
          * @return A new {@link MessageTurn} instance.
