@@ -68,7 +68,7 @@ class DoubleShadowTextClockTest : SysuiTestCase() {
                 resources = resources,
                 context = context,
                 attrs = attrs,
-                attributesInput = attributes
+                attributesInput = attributes,
             )
         assertTrue(doubleShadowTextClock.paddingBottom > 0)
     }
@@ -83,7 +83,7 @@ class DoubleShadowTextClockTest : SysuiTestCase() {
                 resources = resources,
                 context = context,
                 attrs = attrs,
-                attributesInput = attributes
+                attributesInput = attributes,
             )
         assertTrue(doubleShadowTextClock.paddingBottom < 0)
     }
