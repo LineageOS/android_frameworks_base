@@ -215,6 +215,7 @@ import android.view.contentcapture.ContentCaptureSession;
 import android.view.displayhash.DisplayHash;
 import android.view.displayhash.DisplayHashManager;
 import android.view.displayhash.DisplayHashResultCallback;
+import android.view.gesture.GestureIntent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
@@ -32574,6 +32575,84 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
          * @return True if the listener has consumed the event, false otherwise.
          */
         boolean onGenericMotion(View v, MotionEvent event);
+    }
+
+    private int mSubscribedGestureIntentActions = 0;
+
+    /**
+     * Sets the list of gesture event actions that this view is interested in.
+     *
+     * @param actions Array of gesture event actions.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public void setSubscribedGestureIntentActions(
+            @NonNull @GestureIntent.GestureAction int[] actions) {
+        Objects.requireNonNull(actions);
+        for (int action : actions) {
+            if (action < 1 || action > GestureIntent.ACTION_MAX) {
+                throw new IllegalArgumentException("Gesture action must be in range [1, "
+                        + GestureIntent.ACTION_MAX + "]: " + action);
+            }
+        }
+
+        int oldActions = mSubscribedGestureIntentActions;
+        int newActions = 0;
+        for (int action : actions) {
+            newActions |= (1 << action);
+        }
+        if (oldActions == newActions) {
+            return;
+        }
+        mSubscribedGestureIntentActions = newActions;
+        notifyParentOfGestureIntentSubscriptionChange(oldActions, newActions);
+    }
+
+    /**
+     * Checks if this view is directly subscribed to a specific gesture event action.
+     * <p>
+     * For {@link ViewGroup}, this only checks if the ViewGroup itself has subscribed
+     * to the action, and does not include subscriptions from its child views. To check
+     * if the view or any of its children are subscribed, use
+     * {@link #hasGestureIntentSubscription(int)} instead.
+     *
+     * @param action The gesture event action to check.
+     * @return {@code true} if subscribed directly, {@code false} otherwise.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean isSubscribedForGestureIntentAction(@GestureIntent.GestureAction int action) {
+        if (action < 1 || action > GestureIntent.ACTION_MAX) {
+            return false;
+        }
+        return (mSubscribedGestureIntentActions & (1 << action)) != 0;
+    }
+
+    /**
+     * Checks if this view or its subtree is subscribed to a specific gesture event action.
+     *
+     * @param action The gesture event action to check.
+     * @return {@code true} if subscribed, {@code false} otherwise.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean hasGestureIntentSubscription(@GestureIntent.GestureAction int action) {
+        return isSubscribedForGestureIntentAction(action);
+    }
+
+    private void notifyParentOfGestureIntentSubscriptionChange(int oldActions, int newActions) {
+        if (!(mParent instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup parentGroup = (ViewGroup) mParent;
+
+        for (int action = 1; action <= GestureIntent.ACTION_MAX; action++) {
+            boolean wasSubscribed = (oldActions & (1 << action)) != 0;
+            boolean isSubscribed = (newActions & (1 << action)) != 0;
+            if (wasSubscribed != isSubscribed) {
+                parentGroup.childGestureIntentActionSubscriptionChanged(action, isSubscribed);
+            }
+        }
     }
 
     /**
