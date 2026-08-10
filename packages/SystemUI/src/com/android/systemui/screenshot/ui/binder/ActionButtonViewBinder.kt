@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenshot.ui.binder
 
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.View.AccessibilityDelegate
 import android.view.accessibility.AccessibilityNodeInfo
@@ -23,12 +24,16 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.android.systemui.button.AnimatableActionBackground
 import com.android.systemui.res.R
 import com.android.systemui.screenshot.ui.TransitioningIconDrawable
 import com.android.systemui.screenshot.ui.viewmodel.ActionButtonViewModel
+import java.util.WeakHashMap
 import javax.inject.Inject
 
 class ActionButtonViewBinder @Inject constructor() {
+    private val attachListeners = WeakHashMap<View, View.OnAttachStateChangeListener>()
+
     /** Binds the given view to the given view-model */
     fun bind(view: View, viewModel: ActionButtonViewModel) {
         val iconView = view.requireViewById<ImageView>(R.id.overlay_action_chip_icon)
@@ -46,11 +51,14 @@ class ActionButtonViewBinder @Inject constructor() {
         }
         textView.text = viewModel.appearance.label
 
-        viewModel.appearance.customBackground?.also {
-            if (it.canApplyTheme()) {
-                it.applyTheme(view.rootView.context.theme)
-            }
-            view.background = it
+        // Clean up any existing attach listener
+        val oldListener = attachListeners.remove(view)
+        if (oldListener != null) {
+            view.removeOnAttachStateChangeListener(oldListener)
+        }
+
+        viewModel.appearance.customBackground?.also { customBg ->
+            applyCustomBackground(customBg, view)
         }
 
         setMargins(iconView, textView, viewModel.appearance.label?.isNotEmpty() ?: false)
@@ -73,6 +81,39 @@ class ActionButtonViewBinder @Inject constructor() {
             }
         view.visibility = View.VISIBLE
         view.alpha = 1f
+    }
+
+    private fun applyCustomBackground(customBg: Drawable, view: View) {
+        if (customBg.canApplyTheme()) {
+            customBg.applyTheme(view.rootView.context.theme)
+        }
+        view.background = customBg
+
+        if (customBg is AnimatableActionBackground) {
+            val listener =
+                object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) {
+                        customBg.animate(
+                            onAnimationStarted = {},
+                            onAnimationEnded = {},
+                            onAnimationCancelled = {},
+                        )
+                    }
+
+                    override fun onViewDetachedFromWindow(v: View) {
+                        customBg.stop()
+                    }
+                }
+            view.addOnAttachStateChangeListener(listener)
+            attachListeners[view] = listener
+            if (view.isAttachedToWindow) {
+                customBg.animate(
+                    onAnimationStarted = {},
+                    onAnimationEnded = {},
+                    onAnimationCancelled = {},
+                )
+            }
+        }
     }
 
     private fun setMargins(iconView: View, textView: View, hasText: Boolean) {
