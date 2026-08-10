@@ -261,63 +261,6 @@ public class SystemMediaRoute2Provider2Test {
     }
 
     @Test
-    public void updateDiscoveryPreference_routeWithMultipleRoutingTypes_exposesMultipleRoutes() {
-        MediaRoute2Info routeMulti =
-                new MediaRoute2Info.Builder("route_multi", "Multi Type Route")
-                        .addFeature(MediaRoute2Info.FEATURE_LIVE_AUDIO)
-                        .addFeature(MediaRoute2Info.FEATURE_LIVE_VIDEO)
-                        .setSupportedRoutingTypes(
-                                Set.of(
-                                        ROUTING_TYPE_AUDIO_PROJECTION,
-                                        ROUTING_TYPE_DISPLAY_MIRRORING))
-                        .build();
-
-        updateProxyRoutes(routeMulti);
-        scanFor(ROUTING_TYPE_AUDIO_PROJECTION, ROUTING_TYPE_DISPLAY_MIRRORING);
-
-        Collection<MediaRoute2Info> routes = mProvider.getProviderInfo().getRoutes();
-        int multiRouteCount = 0;
-        Set<Integer> types = new HashSet<>();
-        for (MediaRoute2Info r : routes) {
-            if (r.getOriginalId().contains("route_multi")) {
-                multiRouteCount++;
-                types.addAll(r.getSupportedRoutingTypes());
-            }
-        }
-        assertThat(multiRouteCount).isEqualTo(2);
-        assertThat(types)
-                .containsExactly(ROUTING_TYPE_AUDIO_PROJECTION, ROUTING_TYPE_DISPLAY_MIRRORING);
-    }
-
-    @Test
-    public void updateDiscoveryPreference_routeWithMultipleRoutingTypes_onlyExposesRequestedType() {
-        MediaRoute2Info routeMulti =
-                new MediaRoute2Info.Builder("route_multi", "Multi Type Route")
-                        .addFeature(MediaRoute2Info.FEATURE_LIVE_AUDIO)
-                        .addFeature(MediaRoute2Info.FEATURE_LIVE_VIDEO)
-                        .setSupportedRoutingTypes(
-                                Set.of(
-                                        ROUTING_TYPE_AUDIO_PROJECTION,
-                                        ROUTING_TYPE_DISPLAY_MIRRORING))
-                        .build();
-
-        updateProxyRoutes(routeMulti);
-        scanFor(ROUTING_TYPE_AUDIO_PROJECTION);
-
-        Collection<MediaRoute2Info> routes = mProvider.getProviderInfo().getRoutes();
-        int multiRouteCount = 0;
-        Set<Integer> types = new HashSet<>();
-        for (MediaRoute2Info r : routes) {
-            if (r.getOriginalId().contains("route_multi")) {
-                multiRouteCount++;
-                types.addAll(r.getSupportedRoutingTypes());
-            }
-        }
-        assertThat(multiRouteCount).isEqualTo(1);
-        assertThat(types).containsExactly(ROUTING_TYPE_AUDIO_PROJECTION);
-    }
-
-    @Test
     public void updateSessionInfo_categorizesRoutesCorrectly() {
         MediaRoute2Info routeAp = createRoute("route_ap", ROUTING_TYPE_AUDIO_PROJECTION);
         MediaRoute2Info routeApp = createRoute("route_app", ROUTING_TYPE_APP_PROJECTION);
@@ -375,7 +318,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.transferToRoute(
@@ -396,7 +338,6 @@ public class SystemMediaRoute2Provider2Test {
                         eq(RoutingSessionInfo.TRANSFER_REASON_APP),
                         eq(UserHandle.of(0)),
                         eq(FAKE_PACKAGE_NAME),
-                        eq(ROUTING_TYPE_AUDIO_PROJECTION),
                         any());
     }
 
@@ -422,7 +363,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.transferToRoute(
@@ -443,7 +383,6 @@ public class SystemMediaRoute2Provider2Test {
                         eq(RoutingSessionInfo.TRANSFER_REASON_APP),
                         eq(UserHandle.of(0)),
                         eq(FAKE_PACKAGE_NAME),
-                        eq(ROUTING_TYPE_APP_PROJECTION),
                         any());
     }
 
@@ -470,7 +409,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.transferToRoute(
@@ -491,7 +429,6 @@ public class SystemMediaRoute2Provider2Test {
                         eq(RoutingSessionInfo.TRANSFER_REASON_APP),
                         eq(UserHandle.of(0)),
                         eq(FAKE_PACKAGE_NAME),
-                        eq(ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION),
                         any());
     }
 
@@ -517,7 +454,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.selectRoute(
@@ -537,7 +473,6 @@ public class SystemMediaRoute2Provider2Test {
                         eq(RoutingSessionInfo.TRANSFER_REASON_SYSTEM_REQUEST),
                         eq(UserHandle.of(/* userId= */ 0)),
                         eq(FAKE_PACKAGE_NAME),
-                        eq(ROUTING_TYPE_DISPLAY_MIRRORING),
                         any());
     }
 
@@ -556,7 +491,7 @@ public class SystemMediaRoute2Provider2Test {
         long requestId = 1003;
         doAnswer(
                         invocation -> {
-                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(8);
+                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(7);
                             RoutingSessionInfo serviceSession =
                                     new RoutingSessionInfo.Builder(
                                                     "service_session_id", FAKE_PACKAGE_NAME)
@@ -575,7 +510,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.transferToRoute(
@@ -635,7 +569,7 @@ public class SystemMediaRoute2Provider2Test {
         long requestId = 1004;
         doAnswer(
                         invocation -> {
-                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(8);
+                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(7);
                             RoutingSessionInfo serviceSession =
                                     new RoutingSessionInfo.Builder(
                                                     "service_session_id", FAKE_PACKAGE_NAME)
@@ -654,7 +588,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
         mProvider.transferToRoute(
                 requestId,
@@ -690,7 +623,7 @@ public class SystemMediaRoute2Provider2Test {
         long requestId = 1005;
         doAnswer(
                         invocation -> {
-                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(8);
+                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(7);
                             RoutingSessionInfo serviceSession =
                                     new RoutingSessionInfo.Builder(
                                                     "service_session_id", FAKE_PACKAGE_NAME)
@@ -709,7 +642,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
         mProvider.transferToRoute(
                 requestId,
@@ -764,7 +696,7 @@ public class SystemMediaRoute2Provider2Test {
         long requestId = 1007;
         doAnswer(
                         invocation -> {
-                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(8);
+                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(7);
                             RoutingSessionInfo serviceSession =
                                     new RoutingSessionInfo.Builder(
                                                     "service_session_id", FAKE_PACKAGE_NAME)
@@ -787,7 +719,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
         mProvider.transferToRoute(
                 requestId,
@@ -912,7 +843,7 @@ public class SystemMediaRoute2Provider2Test {
         long requestId = 1010;
         doAnswer(
                         invocation -> {
-                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(8);
+                            PrivilegedRoutingSessionCallback callback = invocation.getArgument(7);
                             RoutingSessionInfo serviceSession =
                                     new RoutingSessionInfo.Builder(
                                                     "service_session_id", FAKE_PACKAGE_NAME)
@@ -931,7 +862,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.selectRoute(
@@ -982,7 +912,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         any());
 
         mProvider.requestCreateSession(
@@ -1004,7 +933,6 @@ public class SystemMediaRoute2Provider2Test {
                         eq(RoutingSessionInfo.TRANSFER_REASON_APP),
                         eq(UserHandle.of(0)),
                         eq(MediaRouter2.PACKAGE_NAME_SYSTEM),
-                        eq(ROUTING_TYPE_DISPLAY_EXTENSION),
                         any());
     }
 
@@ -1063,7 +991,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         callbackCaptor.capture());
         mProvider.requestCreateSession(
                 requestId,
@@ -1116,7 +1043,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         callbackCaptor.capture());
         mProvider.requestCreateSession(
                 requestId,
@@ -1177,7 +1103,6 @@ public class SystemMediaRoute2Provider2Test {
                         anyInt(),
                         any(),
                         anyString(),
-                        anyInt(),
                         callbackCaptor.capture());
         mProvider.requestCreateSession(
                 requestId,
@@ -1210,7 +1135,7 @@ public class SystemMediaRoute2Provider2Test {
     private MediaRoute2Info createRoute(String id, int type) {
         return new MediaRoute2Info.Builder(id, "Route Name")
                 .setType(type)
-                .setSupportedRoutingTypes(Set.of(type))
+                .setRoutingType(type)
                 .addFeature("sample_feature")
                 .build();
     }

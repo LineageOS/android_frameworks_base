@@ -3822,7 +3822,7 @@ class MediaRouter2ServiceImpl {
                 // system routing session by adding them as transferable routes. And we remove those
                 // that don't support remote routing.
                 mSystemProvider.updateSystemMediaRoutesFromProxy(proxyProvider);
-                newRoutes.removeIf(it -> !it.supportsRemoteRouting());
+                newRoutes.removeIf(it -> !it.isRemoteRoute());
             }
 
             // Add new routes to the maps.

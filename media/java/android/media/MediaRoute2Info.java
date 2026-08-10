@@ -48,7 +48,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -737,7 +736,7 @@ public final class MediaRoute2Info implements Parcelable {
     private final List<String> mFeatures;
     @Type
     private final int mType;
-    private final Set<Integer> mSupportedRoutingTypes;
+    @RoutingType private final int mRoutingType;
     private final boolean mIsSystem;
     private final Uri mIconUri;
     private final CharSequence mDescription;
@@ -767,7 +766,7 @@ public final class MediaRoute2Info implements Parcelable {
         mName = builder.mName;
         mFeatures = builder.mFeatures;
         mType = builder.mType;
-        mSupportedRoutingTypes = builder.mSupportedRoutingTypes;
+        mRoutingType = builder.mRoutingType;
         mIsSystem = builder.mIsSystem;
         mIconUri = builder.mIconUri;
         mDescription = builder.mDescription;
@@ -797,12 +796,7 @@ public final class MediaRoute2Info implements Parcelable {
         mName = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
         mFeatures = in.createStringArrayList();
         mType = in.readInt();
-        mSupportedRoutingTypes =
-                validateRoutingTypes(
-                        Arrays.stream(in.createIntArray())
-                                .boxed()
-                                .collect(Collectors.toUnmodifiableSet()),
-                        /* allowEmpty= */ false);
+        mRoutingType = validateRoutingType(in.readInt());
         mIsSystem = in.readBoolean();
         mIconUri = in.readParcelable(null, android.net.Uri.class);
         mDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
@@ -887,12 +881,28 @@ public final class MediaRoute2Info implements Parcelable {
         return mType;
     }
 
-    /** Returns the routing types supported by this route. */
-    @NonNull
+    /**
+     * Returns the routing type of this route.
+     *
+     * <p>To differentiate {@link MediaRoute2Info} objects for the same physical device that use
+     * different routing types, the provider should use a {@link #getDeduplicationIds()}
+     * deduplication id.
+     *
+     * <p>A {@link MediaRoute2Info} object for the same physical device as another object with a
+     * different routing type, can be added as a {@link RoutingSessionInfo#getTransferableRoutes()
+     * transferable route} in a routing session in order to transfer the experience type offered to
+     * the user. For example, if a {@link RoutingSessionInfo} has a sole selected route of routing
+     * type {@link #ROUTING_TYPE_DISPLAY_MIRRORING}, a transferable route of routing type {@link
+     * #ROUTING_TYPE_APP_PROJECTION} can be added to the session to offer the user the possibility
+     * of upgrading the {@link #ROUTING_TYPE_DISPLAY_MIRRORING} experience to be {@link
+     * #ROUTING_TYPE_APP_PROJECTION}.
+     */
     @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public Set<@RoutingType Integer> getSupportedRoutingTypes() {
-        return mSupportedRoutingTypes;
+    @RoutingType
+    public int getRoutingType() {
+        return mRoutingType;
     }
+
 
     /**
      * Returns whether the route is a system route or not.
@@ -1089,22 +1099,10 @@ public final class MediaRoute2Info implements Parcelable {
         return false;
     }
 
-    /**
-     * Returns whether this route supports routing types other than {@link #ROUTING_TYPE_REMOTE}.
-     */
+    /** Returns whether this route supports {@link #ROUTING_TYPE_REMOTE remote routing}. */
     @Hide
-    public boolean supportsPrivilegedRoutingTypes() {
-        return supportsRemoteRouting()
-                ? mSupportedRoutingTypes.size() > 1
-                : !mSupportedRoutingTypes.isEmpty();
-    }
-
-    /**
-     * Returns whether this route supports {@link #ROUTING_TYPE_REMOTE remote routing}.
-     */
-    @Hide
-    public boolean supportsRemoteRouting() {
-        return mSupportedRoutingTypes.contains(ROUTING_TYPE_REMOTE);
+    public boolean isRemoteRoute() {
+        return mRoutingType == ROUTING_TYPE_REMOTE;
     }
 
     /**
@@ -1236,10 +1234,7 @@ public final class MediaRoute2Info implements Parcelable {
         pw.println(indent + "mName=" + mName);
         pw.println(indent + "mFeatures=" + mFeatures);
         pw.println(indent + "mType=" + getDeviceTypeString(mType));
-        pw.println(
-                indent
-                        + "mSupportedRoutingTypes="
-                        + getSupportedRoutingTypesString(mSupportedRoutingTypes));
+        pw.println(indent + "mRoutingType=" + getRoutingTypeString(mRoutingType));
         pw.println(indent + "mIsSystem=" + mIsSystem);
         pw.println(indent + "mIconUri=" + mIconUri);
         pw.println(indent + "mDescription=" + mDescription);
@@ -1280,7 +1275,7 @@ public final class MediaRoute2Info implements Parcelable {
                 && Objects.equals(mName, other.mName)
                 && Objects.equals(mFeatures, other.mFeatures)
                 && (mType == other.mType)
-                && Objects.equals(mSupportedRoutingTypes, other.mSupportedRoutingTypes)
+                && (mRoutingType == other.mRoutingType)
                 && (mIsSystem == other.mIsSystem)
                 && Objects.equals(mIconUri, other.mIconUri)
                 && Objects.equals(mDescription, other.mDescription)
@@ -1310,7 +1305,7 @@ public final class MediaRoute2Info implements Parcelable {
                 mName,
                 mFeatures,
                 mType,
-                mSupportedRoutingTypes,
+                mRoutingType,
                 mIsSystem,
                 mIconUri,
                 mDescription,
@@ -1342,8 +1337,8 @@ public final class MediaRoute2Info implements Parcelable {
                 .append(getName())
                 .append(", type=")
                 .append(getDeviceTypeString(getType()))
-                .append(", routingTypes=")
-                .append(getSupportedRoutingTypesString(getSupportedRoutingTypes()))
+                .append(", routingType=")
+                .append(getRoutingTypeString(getRoutingType()))
                 .append(", isSystem=")
                 .append(isSystemRoute())
                 .append(", features=")
@@ -1394,7 +1389,7 @@ public final class MediaRoute2Info implements Parcelable {
         TextUtils.writeToParcel(mName, dest, flags);
         dest.writeStringList(mFeatures);
         dest.writeInt(mType);
-        dest.writeIntArray(mSupportedRoutingTypes.stream().mapToInt(Integer::intValue).toArray());
+        dest.writeInt(mRoutingType);
         dest.writeBoolean(mIsSystem);
         dest.writeParcelable(mIconUri, flags);
         TextUtils.writeToParcel(mDescription, dest, flags);
@@ -1515,11 +1510,9 @@ public final class MediaRoute2Info implements Parcelable {
         }
     }
 
-    /**
-     * Returns a human-readable representation of the given {@code routingTypes}.
-     */
+    /** Returns a human-readable representation of the given {@code routingTypes}. */
     @Hide
-    public static String getSupportedRoutingTypesString(Set<@RoutingType Integer> routingTypes) {
+    public static String getRoutingTypesString(@NonNull Set<@RoutingType Integer> routingTypes) {
         List<String> typeStrings = new ArrayList<>();
         for (@RoutingType int type : routingTypes) {
             typeStrings.add(getRoutingTypeString(type));
@@ -1563,30 +1556,45 @@ public final class MediaRoute2Info implements Parcelable {
     }
 
     /**
-     * Validates the given {@code routingTypes}.
+     * Validates the given {@code routingType}.
      *
-     * @throws IllegalArgumentException if the given set contains an invalid routing type, or if
-     *     it's empty and {@code allowEmpty} is false.
+     * @throws IllegalArgumentException if the given routing type is invalid.
      */
     @Hide
-    public static Set<@RoutingType Integer> validateRoutingTypes(
+    public static @RoutingType int validateRoutingType(@RoutingType int routingType) {
+        switch (routingType) {
+            case ROUTING_TYPE_OTHER:
+            case ROUTING_TYPE_REMOTE:
+            case ROUTING_TYPE_AUDIO_PROJECTION:
+            case ROUTING_TYPE_DISPLAY_MIRRORING:
+            case ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION:
+            case ROUTING_TYPE_DISPLAY_EXTENSION:
+            case ROUTING_TYPE_APP_PROJECTION:
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid routing type: " + routingType);
+        }
+        return routingType;
+    }
+
+    /**
+     * Validates that the provided routing types are valid.
+     *
+     * @param routingTypes The routing types to validate.
+     * @param allowEmpty Whether an empty set of routing types is valid.
+     * @return The original set of routing types, if they are valid.
+     * @throws IllegalArgumentException If the provided {@code routingTypes} is null, empty and
+     *     {@code allowEmpty} is false, or if one of the contained ints is not one of the supported
+     *     {@code ROUTING_TYPE_*} constants.
+     */
+    @Hide
+    public static Set<Integer> validateRoutingTypes(
             Set<@RoutingType Integer> routingTypes, boolean allowEmpty) {
         if (!allowEmpty && routingTypes.isEmpty()) {
-            throw new IllegalArgumentException("routingTypes must not be empty");
+            throw new IllegalArgumentException("Routing types cannot be empty");
         }
         for (int type : routingTypes) {
-            switch (type) {
-                case ROUTING_TYPE_OTHER:
-                case ROUTING_TYPE_REMOTE:
-                case ROUTING_TYPE_AUDIO_PROJECTION:
-                case ROUTING_TYPE_DISPLAY_MIRRORING:
-                case ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION:
-                case ROUTING_TYPE_DISPLAY_EXTENSION:
-                case ROUTING_TYPE_APP_PROJECTION:
-                    break;
-                default:
-                    throw new IllegalArgumentException("Invalid routing type: " + type);
-            }
+            validateRoutingType(type);
         }
         return routingTypes;
     }
@@ -1601,7 +1609,7 @@ public final class MediaRoute2Info implements Parcelable {
 
         @Type
         private int mType = TYPE_UNKNOWN;
-        private Set<Integer> mSupportedRoutingTypes = Set.of(ROUTING_TYPE_REMOTE);
+        @RoutingType private int mRoutingType = ROUTING_TYPE_REMOTE;
         private boolean mIsSystem;
         private Uri mIconUri;
         private CharSequence mDescription;
@@ -1682,7 +1690,7 @@ public final class MediaRoute2Info implements Parcelable {
             mName = routeInfo.mName;
             mFeatures = new ArrayList<>(routeInfo.mFeatures);
             mType = routeInfo.mType;
-            mSupportedRoutingTypes = routeInfo.mSupportedRoutingTypes;
+            mRoutingType = routeInfo.mRoutingType;
             mIsSystem = routeInfo.mIsSystem;
             mIconUri = routeInfo.mIconUri;
             mDescription = routeInfo.mDescription;
@@ -1765,19 +1773,18 @@ public final class MediaRoute2Info implements Parcelable {
         }
 
         /**
-         * Sets the routing types that this route supports.
+         * Sets the routing type of this route.
          *
-         * <p>By default, the only supported routing type is {@link #ROUTING_TYPE_REMOTE}.
+         * <p>By default, the routing type is {@link #ROUTING_TYPE_REMOTE}.
          *
-         * @see MediaRoute2Info#getSupportedRoutingTypes()
-         * @throws IllegalArgumentException If the provided {@code routingTypes} is empty, or if one
-         *     of the contained ints is not one of the supported {@code ROUTING_TYPE_*} constants.
+         * @see MediaRoute2Info#getRoutingType()
+         * @throws IllegalArgumentException If the provided {@code routingType} is not one of the
+         *     supported {@code ROUTING_TYPE_*} constants.
          */
         @NonNull
         @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-        public Builder setSupportedRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
-            mSupportedRoutingTypes =
-                    validateRoutingTypes(Set.copyOf(routingTypes), /* allowEmpty= */ false);
+        public Builder setRoutingType(@RoutingType int routingType) {
+            mRoutingType = validateRoutingType(routingType);
             return this;
         }
 

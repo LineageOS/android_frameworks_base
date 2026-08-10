@@ -117,8 +117,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
     }
 
     /**
-     * Gets the {@link MediaRoute2Info#getSupportedRoutingTypes() routing types} for which there's a
-     * scan request.
+     * Gets the {@link MediaRoute2Info#getRoutingType() routing types} for which there's a scan
+     * request.
      *
      * <p>It is ok to {@link MediaRoute2ProviderService#notifyRoutes publish routes} with routing
      * types that are not in this set.
@@ -196,9 +196,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
         pw.println(indent + "mShouldPerformActiveScan=" + mShouldPerformActiveScan);
         pw.println(indent + "mPreferredFeatures=" + mPreferredFeatures);
         pw.println(
-                indent
-                        + "mRoutingTypes="
-                        + MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes));
+                indent + "mRoutingTypes=" + MediaRoute2Info.getRoutingTypesString(mRoutingTypes));
         pw.println(indent + "mPackageOrder=" + mPackageOrder);
     }
 
@@ -209,7 +207,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
                 + String.join(", ", mPreferredFeatures)
                 + "}"
                 + ", routingTypes={"
-                + MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes)
+                + MediaRoute2Info.getRoutingTypesString(mRoutingTypes)
                 + "}"
                 + ", activeScan="
                 + mShouldPerformActiveScan
@@ -312,7 +310,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
         }
 
         /**
-         * Sets the {@link MediaRoute2Info#getSupportedRoutingTypes() routing types} to discover.
+         * Sets the {@link MediaRoute2Info#getRoutingType() routing types} to discover.
          *
          * <p>The default value is a singleton set with {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}.
          *

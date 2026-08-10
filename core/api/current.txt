@@ -27781,8 +27781,8 @@ package android.media {
     method @NonNull public CharSequence getName();
     method @Nullable public String getProviderPackageName();
     method @NonNull public java.util.List<java.util.Set<String>> getRequiredPermissions();
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public int getRoutingType();
     method @FlaggedApi("com.android.media.flags.enable_built_in_speaker_route_suitability_statuses") public int getSuitabilityStatus();
-    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public java.util.Set<Integer> getSupportedRoutingTypes();
     method public int getType();
     method public int getVolume();
     method public int getVolumeHandling();
@@ -27858,8 +27858,8 @@ package android.media {
     method @NonNull public android.media.MediaRoute2Info.Builder setIconUri(@Nullable android.net.Uri);
     method @NonNull public android.media.MediaRoute2Info.Builder setRequiredPermissions(@NonNull java.util.List<java.util.Set<String>>);
     method @NonNull public android.media.MediaRoute2Info.Builder setRequiredPermissions(@NonNull java.util.Set<String>);
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public android.media.MediaRoute2Info.Builder setRoutingType(int);
     method @FlaggedApi("com.android.media.flags.enable_built_in_speaker_route_suitability_statuses") @NonNull public android.media.MediaRoute2Info.Builder setSuitabilityStatus(int);
-    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public android.media.MediaRoute2Info.Builder setSupportedRoutingTypes(@NonNull java.util.Set<Integer>);
     method @NonNull public android.media.MediaRoute2Info.Builder setType(int);
     method @NonNull public android.media.MediaRoute2Info.Builder setVisibilityPublic();
     method @NonNull public android.media.MediaRoute2Info.Builder setVisibilityRestricted(@NonNull java.util.Set<String>);
@@ -27903,7 +27903,6 @@ package android.media {
   @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final class MediaRoute2ProviderService.SessionCreationParams {
     method @NonNull public String getInitiallySelectedRouteId();
     method public long getRequestId();
-    method public int getRoutingType();
     method @Nullable public android.os.Bundle getSessionHints();
     method @NonNull public String getTargetPackageName();
   }
@@ -27911,7 +27910,6 @@ package android.media {
   @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final class MediaRoute2ProviderService.SessionCreationParams.Builder {
     ctor public MediaRoute2ProviderService.SessionCreationParams.Builder(long, @NonNull String, @NonNull String);
     method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams build();
-    method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams.Builder setRoutingType(int);
     method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams.Builder setSessionHints(@Nullable android.os.Bundle);
   }
 
