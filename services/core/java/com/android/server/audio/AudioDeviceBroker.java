@@ -85,8 +85,10 @@ import android.media.ICommunicationDeviceDispatcher;
 import android.media.IStrategyNonDefaultDevicesDispatcher;
 import android.media.IStrategyPreferredDevicesDispatcher;
 import android.media.MediaMetrics;
+import android.media.audio.AudioModeSessionRequest;
 import android.media.audio.DeviceIdentity;
 import android.media.audio.IAudioModeSession;
+import android.media.audio.IAudioModeSessionCallback;
 import android.media.audiopolicy.AudioProductStrategy;
 import android.os.Binder;
 import android.os.Handler;
@@ -590,6 +592,17 @@ public class AudioDeviceBroker {
         return commDevices;
     }
 
+    /* package */ static List<IAudioModeSession.Route> getAvailableCommunicationRoutes() {
+        List<AudioDeviceInfo> devices = getAvailableCommunicationDevices();
+        List<IAudioModeSession.Route> routes = new ArrayList<>(devices.size());
+        for (AudioDeviceInfo device : devices) {
+            if (device.isSink()) {
+                routes.add(toRoute(device));
+            }
+        }
+        return routes;
+    }
+
     private @Nullable AudioDeviceInfo getCommunicationDeviceOfType(int type) {
         return getAvailableCommunicationDevices().stream().filter(d -> d.getType() == type)
                 .findFirst().orElse(null);
@@ -650,6 +663,11 @@ public class AudioDeviceBroker {
             }
         }
         return device;
+    }
+
+    @GuardedBy("mDeviceStateLock")
+    private @Nullable IAudioModeSession.Route getCommunicationRouteInt() {
+        return toRoute(getCommunicationDeviceInt());
     }
 
     /**
@@ -1308,18 +1326,21 @@ public class AudioDeviceBroker {
         return mDeviceInventory.getPreferredDevicesForStrategy(strategy);
     }
 
-    public @Nullable AudioDeviceInfo getPreferredCommunicationDevice() {
+    public @Nullable AudioDeviceAttributes getPreferredCommunicationDeviceAttributes() {
         if (mCommunicationStrategyId == -1) {
             initRoutingStrategyIds();
         }
         List<AudioDeviceAttributes> devices =
                 mDeviceInventory.getExternalPreferredDevicesForStrategy(mCommunicationStrategyId);
         if (devices != null && !devices.isEmpty()) {
-            AudioDeviceAttributes attr = devices.get(0);
-            // TODO remove dependency on device info
-            return AudioManager.getDeviceInfoFromTypeAndAddress(attr.getType(), attr.getAddress());
+            return devices.get(0);
         }
         return null;
+    }
+
+    public @Nullable IAudioModeSession.Route getPreferredCommunicationRoute() {
+        AudioDeviceAttributes attr = getPreferredCommunicationDeviceAttributes();
+        return toRoute(attr);
     }
 
     /*package*/ int removePreferredDevicesForStrategySync(int strategy) {
@@ -2062,7 +2083,7 @@ public class AudioDeviceBroker {
                     {
                         SessionDeviceInfo deviceInfo = (SessionDeviceInfo) msg.obj;
                         boolean success = false;
-                        AudioDeviceInfo appliedDevice = null;
+                        IAudioModeSession.Route appliedRoute = null;
                         final String eventSource = "setCommunicationDeviceForSession";
 
                         try {
@@ -2076,10 +2097,12 @@ public class AudioDeviceBroker {
                                         Slog.e(TAG, eventSource + ": client not found");
                                         return;
                                     }
+                                    boolean wasSco =
+                                            isScoRequestedForClient(Optional.of(client));
 
-                                    boolean wasSco = isScoRequestedForClient(Optional.of(client));
-
-                                    client.setDevice(Optional.ofNullable(deviceInfo.device()));
+                                    IAudioModeSession.Route route =
+                                            deviceInfo != null ? deviceInfo.route() : null;
+                                    client.setRoute(Optional.ofNullable(route));
 
                                     Optional<RouteClient> topClient =
                                             mCommunicationStack.topClient();
@@ -2088,13 +2111,9 @@ public class AudioDeviceBroker {
                                         evaluateScoTransition(wasSco, topClient, eventSource);
                                         updateCommunicationRoute(eventSource);
 
-                                        appliedDevice = getCommunicationDeviceInt();
-                                        if (deviceInfo.device() != null) {
-                                            success = appliedDevice != null
-                                                    && appliedDevice.getType()
-                                                            == deviceInfo.device().getType()
-                                                    && Objects.equals(appliedDevice.getAddress(),
-                                                            deviceInfo.device().getAddress());
+                                        appliedRoute = getCommunicationRouteInt();
+                                        if (route != null) {
+                                            success = route.equals(appliedRoute);
                                         } else {
                                             success = true;
                                         }
@@ -2105,7 +2124,7 @@ public class AudioDeviceBroker {
                             Slog.e(TAG, "Exception setting communication device for session", e);
                         } finally {
                             deviceInfo.session().onRequestFulfilled(
-                                    deviceInfo.requestId(), success, appliedDevice);
+                                    deviceInfo.requestId(), success, appliedRoute);
                         }
                     }
                     break;
@@ -2263,7 +2282,14 @@ public class AudioDeviceBroker {
                                 availableDevices = getAvailableCommunicationDevices();
                             }
                         }
-                        session.initializeState(stableDevice, availableDevices);
+                        IAudioModeSession.Route stableRoute = toRoute(stableDevice);
+                        List<IAudioModeSession.Route> availableRoutes = new ArrayList<>();
+                        for (AudioDeviceInfo device : availableDevices) {
+                            if (device.isSink()) {
+                                availableRoutes.add(toRoute(device));
+                            }
+                        }
+                        session.initializeState(stableRoute, availableRoutes);
                         Optional<RouteClient> oldTop;
                         Optional<RouteClient> newTop;
                         synchronized (mSetModeLock) {
@@ -2911,10 +2937,12 @@ public class AudioDeviceBroker {
                 attr = bluetoothScoRequestOwnerAttributionSource();
             }
         }
-        preemptModeSessionsRoute(
-                makeRoute(
+        preemptModeSessionsRoute(new IAudioModeSession.Route(
+                new DeviceIdentity(
+                        AudioDeviceAttributes.ROLE_OUTPUT,
                         AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-                        device != null ? device.getAddress() : null));
+                        device != null ? device.getAddress() : ""),
+                null));
 
         AudioAtomsLog.write(
                 AudioAtomsLog.HFP_AUDIO_DISCONNECT_REPORTED,
@@ -3158,22 +3186,20 @@ public class AudioDeviceBroker {
 
 
         boolean success = false;
-        AudioDeviceInfo appliedDevice = null;
+        IAudioModeSession.Route appliedRoute = null;
         try {
             synchronized (mSetModeLock) {
                 synchronized (mDeviceStateLock) {
                     if (resumeInfo != null) {
-                        newTop.get().setDevice(Optional.ofNullable(resumeInfo.device()));
+                        newTop.get().setRoute(Optional.ofNullable(resumeInfo.route()));
                     }
                     evaluateScoTransition(isScoRequestedForClient(oldTop), newTop, eventSource);
                     updateCommunicationRoute(eventSource);
-                    appliedDevice = getCommunicationDeviceInt();
-                    if (resumeInfo != null && resumeInfo.device() != null) {
-                        success = appliedDevice != null
-                                && appliedDevice.getType() == resumeInfo.device().getType()
-                                && Objects.equals(
-                                        appliedDevice.getAddress(),
-                                        resumeInfo.device().getAddress());
+                    appliedRoute = getCommunicationRouteInt();
+                    IAudioModeSession.Route resumeRoute =
+                            resumeInfo != null ? resumeInfo.route() : null;
+                    if (resumeRoute != null) {
+                        success = resumeRoute.equals(appliedRoute);
                     } else {
                         success = true;
                     }
@@ -3184,16 +3210,16 @@ public class AudioDeviceBroker {
         } finally {
             if (resumeInfo != null) {
                 resumeInfo.session().onRequestFulfilled(
-                        resumeInfo.requestId(), success, appliedDevice);
+                        resumeInfo.requestId(), success, appliedRoute);
             }
         }
     }
 
 
 
-    public android.media.audio.IAudioModeSession createAudioModeSession(
-            @NonNull android.media.audio.AudioModeSessionRequest request,
-            @NonNull android.media.audio.IAudioModeSessionCallback callback) {
+    public IAudioModeSession createAudioModeSession(
+            @NonNull AudioModeSessionRequest request,
+            @NonNull IAudioModeSessionCallback callback) {
         AudioModeSession session =
                 new AudioModeSession(mAudioService, this, request, callback, mSessionExecutor);
         synchronized (mAudioModeSessions) {
@@ -3223,11 +3249,39 @@ public class AudioDeviceBroker {
         }
     }
 
-    private IAudioModeSession.Route makeRoute(int deviceType, @Nullable String address) {
+    public static @Nullable AudioDeviceAttributes toAudioDeviceAttributes(
+            @Nullable IAudioModeSession.Route route) {
+        if (route == null) {
+            return null;
+        }
+        Objects.requireNonNull(
+                route.output, "toAudioDeviceAttributes: route.output must be non-null");
+        return new AudioDeviceAttributes(
+                route.output.role,
+                route.output.type,
+                route.output.address != null ? route.output.address : "");
+    }
+
+    public static @Nullable IAudioModeSession.Route toRoute(
+            @Nullable AudioDeviceAttributes attr) {
+        if (attr == null) {
+            return null;
+        }
+        DeviceIdentity output = new DeviceIdentity(
+                attr.getRole(),
+                attr.getType(),
+                attr.getAddress() != null ? attr.getAddress() : "");
+        return new IAudioModeSession.Route(output, null);
+    }
+
+    public static @Nullable IAudioModeSession.Route toRoute(@Nullable AudioDeviceInfo info) {
+        if (info == null) {
+            return null;
+        }
         DeviceIdentity output = new DeviceIdentity(
                 AudioDeviceAttributes.ROLE_OUTPUT,
-                deviceType,
-                address != null ? address : "");
+                info.getType(),
+                info.getAddress() != null ? info.getAddress() : "");
         return new IAudioModeSession.Route(output, null);
     }
 
@@ -3290,13 +3344,13 @@ public class AudioDeviceBroker {
     }
 
     private void onConnectedDevicesChanged() {
-        List<AudioDeviceInfo> devices = getAvailableCommunicationDevices();
+        List<IAudioModeSession.Route> routes = getAvailableCommunicationRoutes();
         List<AudioModeSession> sessions;
         synchronized (mAudioModeSessions) {
             sessions = new ArrayList<>(mAudioModeSessions);
         }
         for (AudioModeSession session : sessions) {
-            session.onAvailableDevicesChanged(devices);
+            session.onAvailableRoutesChanged(routes);
         }
     }
 

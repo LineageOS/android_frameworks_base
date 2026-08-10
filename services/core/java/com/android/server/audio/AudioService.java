@@ -17997,11 +17997,15 @@ public class AudioService extends IAudioService.Stub
         if (ada == null) {
             return null;
         }
-        if (!AudioSystem.isBluetoothDevice(ada.getInternalType()) || ada.getAddress() == null) {
-            return ada.getAddress();
+        return anonymizeBluetoothAddress(ada.getInternalType(), ada.getAddress());
+    }
+
+    static @Nullable String anonymizeBluetoothAddress(int deviceType, @Nullable String address) {
+        if (address == null) {
+            return null;
         }
-        var address = ada.getAddress();
-        if (address.length() != "AA:BB:CC:DD:EE:FF".length()) {
+        if (!AudioSystem.isBluetoothDevice(deviceType)
+                || address.length() != "AA:BB:CC:DD:EE:FF".length()) {
             return address;
         }
         return "XX:XX:XX:XX" + address.substring("XX:XX:XX:XX".length());
