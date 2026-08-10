@@ -107,3 +107,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_charging_job_quotas"
+    namespace: "backstage_power"
+    description: "Enforce job start rate limits and job count quotas for regular jobs while the device is charging."
+    bug: "407777054"
+}
