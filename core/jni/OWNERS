@@ -140,4 +140,4 @@ per-file com_android_internal_os_KernelAllocationStats.cpp = set noparent
 per-file com_android_internal_os_KernelAllocationStats.cpp = file:/MEMORY_OWNERS
 
 # MemoryBudgetManager
-per-file MemoryBudget* = file:/MEMORY_BUDGET_OWNERS
+per-file *MemoryBudget* = file:/MEMORY_BUDGET_OWNERS
