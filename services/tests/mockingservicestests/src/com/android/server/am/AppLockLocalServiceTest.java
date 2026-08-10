@@ -499,6 +499,19 @@ public class AppLockLocalServiceTest {
     }
 
     @Test
+    public void isPackageLocked_visibleTasksShowWhenLocked_neverLocked_returnsTrue()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package was never unlocked, and visibility is CAN_SHOW_WHEN_LOCKED
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+
+        // THEN isPackageLocked returns true (locked by default)
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isTrue();
+    }
+
+    @Test
     public void isPackageLocked_visibleTasksShowWhenLocked_lastStateUnlocked_returnsFalse()
             throws Exception {
         mAppLockLocalService.systemServicesReady();
@@ -520,6 +533,28 @@ public class AppLockLocalServiceTest {
 
         // THEN isPackageLocked returns false (preserves the previous unlocked state)
         assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void isPackageLocked_deviceLocked_taskVisibilityPermittedWhenLocked_returnsTrue()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        enableAppLockAndAuthenticate(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 1. Device locks
+        mAppLockLocalService.onDeviceLockedStateChanged(/* isDeviceLocked= */ true);
+        mTestHandler.executeRunnables();
+
+        // 2. Secure review activity launches over Keyguard (visibility:
+        // ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED)
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(
+                TEST_PACKAGE_1, TEST_USER_ID_1))
+                .thenReturn(ActivityTaskManagerInternal
+                        .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+
+        // 3. Package remains locked
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isTrue();
     }
 
     @Test
@@ -699,6 +734,24 @@ public class AppLockLocalServiceTest {
     }
 
     @Test
+    public void handleUidChangeLocked_packageNewlyUnlocked_listenerReceivedUnlockedUpdate()
+            throws Exception {
+        enableAppLockAndAuthenticate(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+        UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
+
+        mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
+                PROCESS_STATE_TOP);
+        mTestHandler.executeRunnables();
+
+        assertThat(mListener.mLocked).isFalse();
+        assertThat(mListener.mPackageName).isEqualTo(TEST_PACKAGE_1);
+        assertThat(mListener.mUserId).isEqualTo(TEST_USER_ID_1);
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isFalse();
+    }
+
+    @Test
     public void handleUidChangeLocked_packageNewlyLocked_lockJobQueued() throws Exception {
         mAppLockLocalService.systemServicesReady();
         enableAppLockAndAuthenticate(TEST_PACKAGE_1, TEST_USER_ID_1);
@@ -743,24 +796,6 @@ public class AppLockLocalServiceTest {
         assertThat(mListener.hasDefaultValues()).isTrue(); // Never got sent to listener
         mAppLockLocalService.handleUidChangeLocked(record2, TEST_UID, UidRecord.CHANGE_PROCSTATE,
                 PROCESS_STATE_TOP);
-    }
-
-    @Test
-    public void handleUidChangeLocked_packageNewlyUnlocked_listenerReceivedUnlockedUpdate()
-            throws Exception {
-        enableAppLockAndAuthenticate(TEST_PACKAGE_1, TEST_USER_ID_1);
-        mTestHandler.executeRunnables();
-        UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
-
-        mAppLockLocalService.handleUidChangeLocked(record, TEST_UID, UidRecord.CHANGE_PROCSTATE,
-                PROCESS_STATE_TOP);
-        mTestHandler.executeRunnables();
-
-        assertThat(mListener.mLocked).isFalse();
-        assertThat(mListener.mPackageName).isEqualTo(TEST_PACKAGE_1);
-        assertThat(mListener.mUserId).isEqualTo(TEST_USER_ID_1);
-        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
-                TEST_PACKAGE_1)).isFalse();
     }
 
     @Test
@@ -848,6 +883,36 @@ public class AppLockLocalServiceTest {
 
         // 3. Verify that the listener was not notified again, as there was no state change.
         assertThat(mListener.hasDefaultValues()).isTrue();
+    }
+
+    @Test
+    public void handleUidChangeLocked_procStateTopDueToPermittedBypassActivity_remainsLocked()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        enableAppLockAndAuthenticate(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 1. Device locks
+        mAppLockLocalService.onDeviceLockedStateChanged(/* isDeviceLocked= */ true);
+        mTestHandler.executeRunnables();
+
+        // 2. Secure review activity launches over Keyguard (task visibility is
+        //    ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED)
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(
+                TEST_PACKAGE_1, TEST_USER_ID_1))
+                .thenReturn(ActivityTaskManagerInternal
+                        .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+
+        // 3. Process moves to PROCESS_STATE_TOP due to the secure activity
+        final UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
+        mListener.mLockedPackages.clear();
+        mAppLockLocalService.handleUidChangeLocked(
+                record, TEST_UID, UidRecord.CHANGE_PROCSTATE, PROCESS_STATE_TOP);
+        mTestHandler.executeRunnables();
+
+        // 4. Package remains locked and no unlocked listener update is sent
+        assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isTrue();
+        assertThat(mListener.mLockedPackages).doesNotContain(TEST_PACKAGE_1);
     }
 
     @Test

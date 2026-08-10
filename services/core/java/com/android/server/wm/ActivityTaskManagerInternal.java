@@ -117,6 +117,8 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
      * All the visible non-overlay activities belonging to the App Lock enabled package can be shown
      * when locked.
      */
+    // TODO(b/539542067): Rename APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED to
+    // APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_PERMITTED_TO_BYPASS.
     public static final int APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED = 1;
     /** All App Lock enabled package tasks have an App Lock overlay. */
     public static final int APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY = 2;
