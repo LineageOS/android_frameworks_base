@@ -97,7 +97,6 @@ package android.graphics.drawable exp
 package android.hardware exp
 package android.inputmethodservice exp
 package android.tracing exp
-package android.transition exp
 package android.util exp
 package android.view exp
 package android.widget exp
@@ -171,7 +170,7 @@ class android.content.UndoOperation exp
 class android.content.res.AssetManager
     method getLoaders exp # let it return an empty loader
 
-class android.view.SurfaceControl
+class android.view.SurfaceControl exp
     method nativeGetNativeSurfaceControlFinalizer i #experimental -- ignore native methods
     method nativeGetNativeTransactionFinalizer i    #experimental -- ignore native methods
     method nativeCreateTransaction i                #experimental -- ignore native methods
@@ -278,6 +277,12 @@ class android.view.SurfaceControl
     method nativeRelease i #experimental -- ignore native methods
     method nativeGetTransactionId i #experimental -- ignore native methods
 
+    method nativeCreate @android.view.SurfaceControl_ravenwood.nativeCreate
+    method nativeGetHandle @android.view.SurfaceControl_ravenwood.nativeGetHandle
+    method nativeGetName @android.view.SurfaceControl_ravenwood.nativeGetName
+    method nativeGetLayerId @android.view.SurfaceControl_ravenwood.nativeGetLayerId
+    method nativeCopyFromSurfaceControl @android.view.SurfaceControl_ravenwood.nativeCopyFromSurfaceControl
+
 class android.graphics.HardwareRenderer exp
     method nCreateHardwareBitmap @android.graphics.HardwareRenderer_ravenwood.nCreateHardwareBitmap
 
@@ -291,9 +296,6 @@ class android.tracing.perfetto.DataSource exp
 class android.tracing.perfetto.Producer exp
     method nativePerfettoProducerInit i #experimental -- ignore native methods
 
-class android.view.SurfaceControl exp
-    method nativeSetTransformHint i #experimental -- ignore native methods
-
 class android.media.AudioManager exp
 class android.os.SystemVibrator exp
 
@@ -301,14 +303,6 @@ class android.view.WindowManager
 # Un-comment this line to disable "client surface", which is a deprecated mode but works for now. Comment out this line to enable "client surface"
 #     method useClientSurface ignore
 
-
-class android.view.SurfaceControl
-    # Replace SurfaceControl native methods.nativeCreate() with SurfaceControl_ravenwood methods.
-    method nativeCreate @android.view.SurfaceControl_ravenwood.nativeCreate
-    method nativeGetHandle @android.view.SurfaceControl_ravenwood.nativeGetHandle
-    method nativeGetName @android.view.SurfaceControl_ravenwood.nativeGetName
-    method nativeGetLayerId @android.view.SurfaceControl_ravenwood.nativeGetLayerId
-    method nativeCopyFromSurfaceControl @android.view.SurfaceControl_ravenwood.nativeCopyFromSurfaceControl
 
 class android.view.Surface
     method nativeCreateFromSurfaceControl @android.view.Surface_ravenwood.nativeCreateFromSurfaceControl

@@ -30,6 +30,10 @@ abstract class Trie<Key, Component, Value> {
         return root.getNearestValue(null, splitToComponents(key))
     }
 
+    fun getExact(key: Key): Value? {
+        return root.getExactValue(splitToComponents(key))
+    }
+
     private class TrieNode<Component, Value> {
         private val children = mutableMapOf<Component, TrieNode<Component, Value>>()
         var value: Value? = null
@@ -52,6 +56,16 @@ abstract class Trie<Key, Component, Value> {
                 child.getNearestValue(newValue, components)
             } else {
                 newValue
+            }
+        }
+
+        fun getExactValue(components: Iterator<Component>): Value? {
+            val n = components.next()
+            val child = children[n] ?: return null
+            return if (components.hasNext()) {
+                child.getExactValue(components)
+            } else {
+                child.value
             }
         }
     }
