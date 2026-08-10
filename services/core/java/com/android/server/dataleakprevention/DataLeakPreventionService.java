@@ -17,6 +17,9 @@
 package com.android.server.dataleakprevention;
 
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
+import static com.android.server.dataleakprevention.DataLeakPreventionUtils.isContentUri;
+import static com.android.server.dataleakprevention.IntentSharingUtils.calculateIntentTextSize;
+import static com.android.server.dataleakprevention.IntentSharingUtils.collectContentUris;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,7 +38,6 @@ import android.app.admin.dataleakprevention.TransferAction;
 import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
 import android.content.ContentProvider;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -508,8 +510,37 @@ public final class DataLeakPreventionService {
                 @Nullable String sourcePackage,
                 @UserIdInt int targetUserId,
                 @Nullable String targetPackage,
-                @Nullable Intent intent) {
-            // TODO: b/519363785 - Implement check intent sharing action against DLP policies.
+                @NonNull Intent intent) {
+            if (sourcePackage == null || targetPackage == null) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            if (!isDataTransferDataLeakPreventionEnabled(sourceUserId)) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            if (isIntentExemptedFromDataLeakPrevention(intent)) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            // Evaluate DLP rules for data transfer.
+            DataLeakPreventionRule rule =
+                    evaluateDataLeakPrevention(
+                            sourceUserId,
+                            sourcePackage,
+                            targetUserId,
+                            targetPackage,
+                            TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+            if (rule != null
+                    && rule.getEnforcementAction().getVerdict()
+                            == EnforcementAction.VERDICT_BLOCKED) {
+                return new DataLeakPreventionVerdictBlock();
+            }
+
+            // TODO: b/519363785 - Validate content URIs in the Intent against files DLP policy.
+            // TODO: b/519363785 - Report DLP event when rule's reporting is enabled.
+
             return new DataLeakPreventionVerdictAllow();
         }
     }
@@ -1302,7 +1333,8 @@ public final class DataLeakPreventionService {
         return totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES;
     }
 
-    private static boolean isContentUri(@Nullable Uri uri) {
-        return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
+    private static boolean isIntentExemptedFromDataLeakPrevention(@NonNull Intent intent) {
+        return collectContentUris(intent).isEmpty()
+                && calculateIntentTextSize(intent) <= DATA_TRANSFER_THRESHOLD_BYTES;
     }
 }
