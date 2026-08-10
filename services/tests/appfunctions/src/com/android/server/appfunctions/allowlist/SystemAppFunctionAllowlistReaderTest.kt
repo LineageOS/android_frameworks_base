@@ -324,6 +324,17 @@ class SystemAppFunctionAllowlistReaderTest {
     }
 
     @Test
+    fun isAllowlisted_queryAllowlistThrowsSynchronousException_returnsFalse() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        `when`(allowlistManager.queryAllowlist(any(), any(), any()))
+            .thenThrow(RuntimeException("Simulated sync exception"))
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
     fun isAllowlisted_multipleCertificates_usesLastCertificateShouldReturnTrue() {
         val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
         val mockSigningInfo = mock(SigningInfo::class.java)
