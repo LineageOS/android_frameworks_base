@@ -83,7 +83,8 @@ class AppCompatController {
                 wmService.mAppCompatConfiguration);
         mDisplayCompatPolicy = new AppCompatDisplayCompatPolicy(activityRecord);
         mResourceOverlayPolicy = new AppCompatResourceOverlayPolicy(activityRecord);
-        mRecreateOnConfigChangePolicy = new AppCompatRecreateOnConfigChangePolicy(activityRecord);
+        mRecreateOnConfigChangePolicy =
+                new AppCompatRecreateOnConfigChangePolicy(activityRecord, mAppCompatOverrides);
     }
 
     @NonNull
