@@ -57,6 +57,7 @@ import static org.mockito.Mockito.verify;
 
 import android.app.ActivityOptions;
 import android.app.TaskInfo;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
@@ -365,7 +366,29 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
                 false /* reuseCandidate */);
         assertGetOrCreateRootTask(windowingMode, ACTIVITY_TYPE_ASSISTANT, candidateTask,
                 false /* reuseCandidate */);
-        assertGetOrCreateRootTask(windowingMode, ACTIVITY_TYPE_DREAM, candidateTask,
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_CREATE_ROOT_TASK_FOR_DREAM)
+    public void testReuseTaskAsRootTask_alwaysCreateRootTaskForDreamEnabled() {
+        final Task candidateTask = createTask(mDisplayContent);
+        final List<Integer> windowingModes = List.of(
+                WINDOWING_MODE_FULLSCREEN,
+                WINDOWING_MODE_UNDEFINED,
+                WINDOWING_MODE_FREEFORM,
+                WINDOWING_MODE_MULTI_WINDOW
+        );
+        for (int windowingMode : windowingModes) {
+            assertGetOrCreateRootTask(windowingMode, ACTIVITY_TYPE_DREAM, candidateTask,
+                    true /* reuseCandidate */);
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALWAYS_CREATE_ROOT_TASK_FOR_DREAM)
+    public void testReuseTaskAsRootTask_alwaysCreateRootTaskForDreamDisabled() {
+        final Task candidateTask = createTask(mDisplayContent);
+        assertGetOrCreateRootTask(WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_DREAM, candidateTask,
                 false /* reuseCandidate */);
     }
 
