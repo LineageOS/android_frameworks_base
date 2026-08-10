@@ -153,6 +153,9 @@ public class ExternalStorageProvider extends FileSystemProvider {
     private static final String ROOT_ID_PRIMARY_EMULATED =
             DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID;
 
+    // TODO(b/522075975): Update this to the Root.FLAG_UNMOUNTABLE when the API has rolled out.
+    private static final int FLAG_UNMOUNTABLE = 1 << 22;
+
     private static final String GET_DOCUMENT_URI_CALL = "get_document_uri";
     private static final String GET_MEDIA_URI_CALL = "get_media_uri";
     private static final String REVOKE_URI_PERMISSION_CALL = "revoke_uri_permission";
@@ -223,6 +226,21 @@ public class ExternalStorageProvider extends FileSystemProvider {
         return super.enforceWritePermissionInner(uri, attributionSource);
     }
 
+    // Returns whether unmountable USB storage feature should be processed.
+    private static boolean isUnmountableUsbFeatureEnabled() {
+        return enableFlagUnmountable() || Flags.enableUnmountableUsb();
+    }
+
+    // TODO(b/522075975): Update this to the Root.FLAG_UNMOUNTABLE when the API has rolled out.
+    private static int getUnmountableRootFlag() {
+        if (Flags.enableUnmountableUsb()) {
+            return FLAG_UNMOUNTABLE;
+        } else if (enableFlagUnmountable()) {
+            return Root.FLAG_UNMOUNTABLE;
+        }
+        return 0;
+    }
+
     public void updateVolumes() {
         synchronized (mRootsLock) {
             updateVolumesLocked();
@@ -237,9 +255,10 @@ public class ExternalStorageProvider extends FileSystemProvider {
         final List<VolumeInfo> volumes = mStorageManager.getVolumes();
         for (VolumeInfo volume : volumes) {
             if (!volume.isMountedReadable() || volume.getMountUserId() != userId) {
-                // Only process unmountable volumes if the flag is enabled and the volume
-                // corresponds to removable storage for the current user.
-                if (enableFlagUnmountable()
+                // Only process unmountable volumes if either the non-API flag or API
+                // flag is enabled and the volume corresponds to removable storage
+                // for the current user.
+                if (isUnmountableUsbFeatureEnabled()
                         && (volume.state == VolumeInfo.STATE_UNMOUNTABLE)
                         && (volume.getMountUserId() == userId)) {
                     final DiskInfo disk = volume.getDisk();
@@ -266,7 +285,7 @@ public class ExternalStorageProvider extends FileSystemProvider {
                                         : getContext().getString(R.string.root_unmountable);
 
                         root.storageUuid = null;
-                        root.flags = Root.FLAG_UNMOUNTABLE | Root.FLAG_HAS_SETTINGS;
+                        root.flags = getUnmountableRootFlag() | Root.FLAG_HAS_SETTINGS;
 
                         if (disk.isSd()) {
                             root.flags |= Root.FLAG_REMOVABLE_SD;
