@@ -1892,7 +1892,7 @@ final class Session
                                         + " when saving="
                                         + mSessionFlags.mShowingSaveUi);
                         if (mSessionFlags.mShowingSaveUi) {
-                            mPresenter.hideFillUi(this);
+                            mPresenter.hideFillDropdown(this);
                         } else {
                             mPresenter.destroyAll(mPendingSaveUi, this, false);
                         }
@@ -2841,7 +2841,7 @@ final class Session
                                 + "would cause loss in logging.");
             }
             // TODO: Add autofill related logging; consider whether to log the index
-            fill(requestId, /* datasetIndex= */ -1, dataset, UI_TYPE_CREDMAN_BOTTOM_SHEET);
+            onFill(requestId, /* datasetIndex= */ -1, dataset, UI_TYPE_CREDMAN_BOTTOM_SHEET);
         } else {
             // TODO: Add logging to log this error case
             Slog.e(
@@ -2886,7 +2886,7 @@ final class Session
 
     // AutofillUiPresenter.PresenterCallback
     @Override
-    public void authenticate(
+    public void onAuthenticate(
             int requestId, int datasetIndex, IntentSender intent, Bundle extras, int uiType) {
         if (sDebug) {
             Slog.d(
@@ -2935,7 +2935,7 @@ final class Session
 
     // AutofillUiPresenter.PresenterCallback
     @Override
-    public void fill(int requestId, int datasetIndex, Dataset dataset, int uiType) {
+    public void onFill(int requestId, int datasetIndex, Dataset dataset, int uiType) {
         synchronized (mLock) {
             if (mDestroyed) {
                 Slog.w(TAG, "Call to Session#fill() rejected - session: " + id + " destroyed");
@@ -2949,7 +2949,7 @@ final class Session
 
     // AutofillUiPresenter.PresenterCallback
     @Override
-    public void save() {
+    public void onSaveTriggered() {
         synchronized (mLock) {
             if (mDestroyed) {
                 Slog.w(TAG, "Call to Session#save() rejected - session: " + id + " destroyed");
@@ -2963,7 +2963,7 @@ final class Session
 
     // AutofillUiPresenter.PresenterCallback
     @Override
-    public void cancelSave() {
+    public void onSaveCancelled() {
         synchronized (mLock) {
             mSessionFlags.mShowingSaveUi = false;
             if (mDestroyed) {
@@ -3100,7 +3100,7 @@ final class Session
     }
 
     @Override
-    public void requestHideFillUiWhenDestroyed(AutofillId id) {
+    public void requestHideFillDropdownWhenDestroyed(AutofillId id) {
         synchronized (mLock) {
             // NOTE: We allow this call in a destroyed state as the UI is
             // asked to go away after we get destroyed, so let it do that.
@@ -5411,7 +5411,7 @@ final class Session
             case ACTION_VIEW_EXITED:
                 if (Objects.equals(mCurrentViewId, viewState.id)) {
                     if (sVerbose) Slog.v(TAG, "Exiting view " + id);
-                    mPresenter.hideFillUi(this);
+                    mPresenter.hideFillDropdown(this);
                     mPresenter.hideFillDialog(this);
                     hideAugmentedAutofillLocked(viewState);
                     // We don't send an empty response to IME so that it doesn't cause UI flicker
@@ -5578,7 +5578,7 @@ final class Session
         }
 
         viewState.setState(ViewState.STATE_CHANGED);
-        getPresenterForShowing().filterFillUi(filterText, this);
+        getPresenterForShowing().setDropdownFilterText(filterText, this);
     }
 
     /**
@@ -5706,7 +5706,7 @@ final class Session
         }
 
         getPresenterForShowing()
-                .showFillUi(
+                .showFillDropdown(
                         filledId,
                         response,
                         filterText,
@@ -6080,7 +6080,7 @@ final class Session
                         new InlineFillUi.InlineSuggestionUiCallback() {
                             @Override
                             public void autofill(@NonNull Dataset dataset, int datasetIndex) {
-                                fill(
+                                onFill(
                                         response.getRequestId(),
                                         datasetIndex,
                                         dataset,
@@ -6089,7 +6089,7 @@ final class Session
 
                             @Override
                             public void authenticate(int requestId, int datasetIndex) {
-                                Session.this.authenticate(
+                                Session.this.onAuthenticate(
                                         response.getRequestId(),
                                         datasetIndex,
                                         response.getAuthentication(),
@@ -6837,7 +6837,7 @@ final class Session
             @NonNull FillResponse newResponse, @Nullable Bundle newClientState, int flags) {
         // Make sure we are hiding the UI which will be shown
         // only if handling the current response requires it.
-        mPresenter.hideAll(this);
+        mPresenter.hideAllUi(this);
 
         if ((newResponse.getFlags() & FillResponse.FLAG_DELAY_FILL) == 0) {
             Slog.d(TAG, "Service did not request to wait for delayed fill response.");
@@ -7833,7 +7833,7 @@ final class Session
                         numOfViewsFiltered);
                 if (!ids.isEmpty()) {
                     if (waitingDatasetAuth) {
-                        mPresenter.hideFillUi(this);
+                        mPresenter.hideFillDropdown(this);
                     }
                     if (sVerbose) {
                         Slog.v(TAG, "Total views to be autofilled: " + ids.size());
