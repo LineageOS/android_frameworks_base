@@ -34,4 +34,16 @@ class AsmUtilsTest {
         test(ACC_PROTECTED or ACC_STATIC, Visibility.PROTECTED)
         test(ACC_STATIC, Visibility.PACKAGE_PRIVATE)
     }
+
+    @Test
+    fun testToHumanReadableMethodSignature() {
+        assertThat(toHumanReadableMethodSignature("myMethod", "()V"))
+            .isEqualTo("void myMethod()")
+        assertThat(toHumanReadableMethodSignature("myMethod", "(IILjava/lang/String;)Z"))
+            .isEqualTo("boolean myMethod(int, int, java.lang.String)")
+        assertThat(toHumanReadableMethodSignature("com/example/Foo", "myMethod", "(IILjava/lang/String;)Z"))
+            .isEqualTo("boolean com.example.Foo.myMethod(int, int, java.lang.String)")
+        assertThat(toHumanReadableMethodSignature("com.example.Bar", "otherMethod", "([I[Ljava/lang/String;)V"))
+            .isEqualTo("void com.example.Bar.otherMethod(int[], java.lang.String[])")
+    }
 }

@@ -11,6 +11,8 @@ package {
     default_team: "trendy_team_ravenwood",
 }
 
+ravenwood_classpath_file = "texts/ravenwood-classpath.txt"
+
 filegroup {
     name: "ravenwood-common-policies",
     srcs: [
@@ -626,7 +628,7 @@ filegroup {
     name: "ravenwood-core-data",
     device_common_srcs: [
         "texts/ravenwood-build.prop",
-        "texts/ravenwood-classpath.txt",
+        ravenwood_classpath_file,
         "texts/ravenwood-binder-services.txt",
         "texts/ravenwood-system-services.txt",
     ],
@@ -687,7 +689,10 @@ android_ravenwood_libgroup {
     data: [
         {
             path: "ravenwood-data",
-            srcs: [":ravenwood-data"],
+            srcs: [
+                ":ravenwood-data",
+                ":ravenwood-runtime-integrity-check",
+            ],
         },
         {
             path: "fonts",
@@ -747,6 +752,44 @@ android_ravenwood_test {
         "ravenwood-runtime",
     ],
     defaults: ["RavenwoodMinimumTest-defaults"],
+}
+
+java_genrule {
+    name: "ravenwood-runtime-integrity-check",
+    tools: ["ravenhelper"],
+    srcs: [
+        ":ravenwood-junit-impl",
+        ":hoststubgen-runtime-helper",
+        ":ravenwood-framework",
+        ":extended-mockito-wrapper",
+        ":mockito-ravenwood-prebuilt",
+        ":framework-minus-apex.ravenwood",
+        ":ext{.jar}",
+        ":apache-xml{.jar}",
+        ":okhttp-for-host",
+        ":services.core.ravenwood-jarjar",
+        ":framework-modules.ravenwood",
+        ":icu4j-icudata-jarjar",
+        ":icu4j-icutzdata-jarjar",
+        ravenwood_classpath_file,
+    ],
+    cmd: "$(location ravenhelper) runtime-check " +
+        "--classpath-file $(location " + ravenwood_classpath_file + ") " +
+        "--in-jar $(location :ravenwood-junit-impl) " +
+        "--in-jar $(location :hoststubgen-runtime-helper) " +
+        "--in-jar $(location :ravenwood-framework) " +
+        "--in-jar $(location :extended-mockito-wrapper) " +
+        "--in-jar $(location :mockito-ravenwood-prebuilt) " +
+        "--in-jar $(location :framework-minus-apex.ravenwood) " +
+        "--in-jar $(location :ext{.jar}) " +
+        "--in-jar $(location :apache-xml{.jar}) " +
+        "--in-jar $(location :okhttp-for-host) " +
+        "--in-jar $(location :services.core.ravenwood-jarjar) " +
+        "--in-jar $(location :framework-modules.ravenwood) " +
+        "--in-jar $(location :icu4j-icudata-jarjar) " +
+        "--in-jar $(location :icu4j-icutzdata-jarjar) " +
+        "--out $(out)",
+    out: ["ravenwood-runtime-integrity-check.txt"],
 }
 
 build = [
