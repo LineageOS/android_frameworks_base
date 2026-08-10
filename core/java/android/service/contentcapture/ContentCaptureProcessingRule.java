@@ -25,6 +25,7 @@ import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
@@ -95,14 +96,14 @@ public abstract class ContentCaptureProcessingRule implements Parcelable {
                 @Override
                 public ContentCaptureProcessingRule createFromParcel(Parcel in) {
                     int type = in.readInt();
-                    // Subclasses such as ContentCaptureProcessingConversationRule will register
-                    // their own
-                    // unparceling logic here.
+                    // Subclasses will register their own unparceling logic here.
                     switch (type) {
                         case TYPE_MEMORY_RECENT_VIEW_RULE:
                             return new MemoryRecentViewRule(in);
                         case TYPE_MEMORY_USER_INPUT_RULE:
                             return new MemoryUserInputRule(in);
+                        case TYPE_CONVERSATION_RULE:
+                            return new ConversationRule(in);
                         default:
                             Log.w(
                                     TAG,
