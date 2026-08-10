@@ -33,6 +33,8 @@ import com.google.android.material.materialswitch.MaterialSwitch
 class BundledNotificationInfo(context: Context?, attrs: AttributeSet?) :
     NotificationInfo(context, attrs) {
 
+    override fun saveImportance() {}
+
     override fun bindInlineControls() {
         val originalChannel =
             mINotificationManager.getNotificationChannel(

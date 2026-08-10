@@ -19,6 +19,7 @@ import android.app.INotificationManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationChannel.SOCIAL_MEDIA_ID
+import android.app.NotificationManager
 import android.app.NotificationManager.IMPORTANCE_LOW
 import android.content.ComponentName
 import android.content.mockPackageManager
@@ -195,6 +196,28 @@ class BundledNotificationInfoTest : SysuiTestCase() {
         testableLooper.processAllMessages()
         verify(mockINotificationManager, never())
             .setAdjustmentSupportedForPackage(anyInt(), anyString(), anyString(), anyBoolean())
+    }
+
+    @Test
+    fun testDone_doesNotUpdateNotificationChannel() {
+        notificationChannel.importance = NotificationManager.IMPORTANCE_DEFAULT
+        notificationChannel.setIsBundleChannel(true)
+        bindNotification()
+
+        underTest.findViewById<View>(R.id.done).performClick()
+        underTest.handleCloseControls(true, false)
+
+        testableLooper.processAllMessages()
+        verify(mockINotificationManager, never())
+            .updateNotificationChannelForPackage(anyString(), anyInt(), any())
+        verify(mockINotificationManager, never())
+            .setNotificationsEnabledWithImportanceLockForPackage(
+                anyString(),
+                anyInt(),
+                anyBoolean(),
+            )
+        assertThat(notificationChannel.importance).isEqualTo(NotificationManager.IMPORTANCE_DEFAULT)
+        assertThat(underTest.shouldBeSavedOnClose()).isFalse()
     }
 
     @Test
