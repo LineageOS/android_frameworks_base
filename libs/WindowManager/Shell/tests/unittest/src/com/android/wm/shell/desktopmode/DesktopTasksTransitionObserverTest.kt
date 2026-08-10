@@ -239,6 +239,7 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
                 DesktopMixedTransitionHandler.PendingMixedTransition.Close(
                     mockTransition,
                     topTransparentTask.taskId,
+                    isHideAndRemove = false,
                 )
             )
     }
@@ -372,6 +373,7 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
                 DesktopMixedTransitionHandler.PendingMixedTransition.Close(
                     mockTransition,
                     topTransparentTask.taskId,
+                    isHideAndRemove = false,
                 )
             )
     }

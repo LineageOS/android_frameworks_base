@@ -501,7 +501,7 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
 
         mTransitionObserver.onTransitionReady(transition, info, startT, finishT);
 
-        verify(mFreeformFallbackTransitionObserver).onTransitionReady(info);
+        verify(mFreeformFallbackTransitionObserver).onTransitionReady(transition, info);
     }
 
     @Test

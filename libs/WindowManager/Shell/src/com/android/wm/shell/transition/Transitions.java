@@ -233,11 +233,6 @@ public class Transitions implements RemoteCallable<Transitions>,
 
     /** Transition type for cancelling split-screen. */
     public static final int TRANSIT_SPLIT_CANCEL = TRANSIT_FIRST_CUSTOM + 26;
-    /**
-     * A special type of {@link WindowManager#TRANSIT_CLOSE} for tasks that start with hiding the
-     * closing task to ensure activities are stopped before the task is eventually removed.
-     */
-    public static final int TRANSIT_HIDE_AND_REMOVE = TRANSIT_FIRST_CUSTOM + 27;
 
     /** Transition type for desktop mode transitions. */
     public static final int TRANSIT_DESKTOP_MODE_TYPES =
@@ -2683,7 +2678,6 @@ public class Transitions implements RemoteCallable<Transitions>,
             case TRANSIT_END_RECENTS_TRANSITION -> "END_RECENTS_TRANSITION";
             case TRANSIT_CONVERT_TO_BUBBLE -> "CONVERT_TO_BUBBLE";
             case TRANSIT_BUBBLE_CONVERT_FLOATING_TO_BAR -> "BUBBLE_CONVERT_FLOATING_TO_BAR";
-            case TRANSIT_HIDE_AND_REMOVE -> "HIDE_AND_REMOVE";
             default -> "";
         };
         if (typeStr.isEmpty()) {
