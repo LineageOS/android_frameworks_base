@@ -291,10 +291,11 @@ public final class UserRestrictionsUtilsTest {
     @Test
     public void testCanProfileOwnerChange_disallowAddUser_multiuserManaged_flagEnabled() {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO);
+        UserRestrictionsUtils.updateMultiUserManagedDevicePolicyProfileOwnerRestrictions();
 
         expect.withMessage(
                         "canProfileOwnerChange(DISALLOW_ADD_USER, notMainUser, orgOwned,"
-                            + " multiuserManaged)")
+                                + " multiuserManaged)")
                 .that(
                         UserRestrictionsUtils.canProfileOwnerChange(
                                 UserManager.DISALLOW_ADD_USER,
@@ -307,10 +308,11 @@ public final class UserRestrictionsUtilsTest {
     @Test
     public void testCanProfileOwnerChange_disallowAddUser_multiuserManaged_flagDisabled() {
         mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO);
+        UserRestrictionsUtils.updateMultiUserManagedDevicePolicyProfileOwnerRestrictions();
 
         expect.withMessage(
                         "canProfileOwnerChange(DISALLOW_ADD_USER, notMainUser, orgOwned,"
-                            + " multiuserManaged)")
+                                + " multiuserManaged)")
                 .that(
                         UserRestrictionsUtils.canProfileOwnerChange(
                                 UserManager.DISALLOW_ADD_USER,
@@ -321,12 +323,13 @@ public final class UserRestrictionsUtilsTest {
     }
 
     @Test
-    public void testCanProfileOwnerChange_disallowAddUser_notMultiuserManaged() {
+    public void testCanProfileOwnerChange_disallowAddUser_notMultiuserManaged() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO);
+        UserRestrictionsUtils.updateMultiUserManagedDevicePolicyProfileOwnerRestrictions();
 
         expect.withMessage(
                         "canProfileOwnerChange(DISALLOW_ADD_USER, notMainUser, orgOwned,"
-                            + " notMultiuserManaged)")
+                                + " notMultiuserManaged)")
                 .that(
                         UserRestrictionsUtils.canProfileOwnerChange(
                                 UserManager.DISALLOW_ADD_USER,

@@ -42,6 +42,7 @@ import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
@@ -385,9 +386,7 @@ public class UserRestrictionsUtils {
             Sets.newArraySet();
 
     static {
-        if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
-            MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.add(UserManager.DISALLOW_ADD_USER);
-        }
+        updateMultiUserManagedDevicePolicyProfileOwnerRestrictions();
     }
 
     /**
@@ -1043,5 +1042,15 @@ public class UserRestrictionsUtils {
         return deviceOwnerUserId != UserHandle.USER_NULL
                 && deviceOwnerUserId != UserHandle.USER_SYSTEM
                 && userManager.hasUserRestriction(restriction, deviceOwnerUserId);
+    }
+
+    @VisibleForTesting
+    static void updateMultiUserManagedDevicePolicyProfileOwnerRestrictions() {
+        if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
+            MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.add(UserManager.DISALLOW_ADD_USER);
+        } else {
+            MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.remove(
+                    UserManager.DISALLOW_ADD_USER);
+        }
     }
 }
