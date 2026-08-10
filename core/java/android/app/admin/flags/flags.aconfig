@@ -462,6 +462,14 @@ flag {
 }
 
 flag {
+  name: "permission_manage_affiliation_ids"
+  namespace: "enterprise"
+  description: "Permission for admins to get and set affiliation ids."
+  bug: "390162247"
+  is_exported: true
+}
+
+flag {
   name: "policy_streamlining_screen_capture"
   namespace: "enterprise"
   description: "Redirect set/getScreenCaptureDisabled to the generic set/getPolicy APIs"
