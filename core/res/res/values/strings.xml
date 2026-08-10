@@ -7494,17 +7494,9 @@
     <!-- Notification content for Do not disturb sync [CHAR LIMIT=NONE] -->
     <string name="do_not_disturb_sync_notification_content">Synced from your nearby device</string>
 
-    <!-- Computer Control Cross-device Notification strings -->
-    <!-- Title of the notification shown for computer control from a remote device [CHAR LIMIT=NONE] -->
-    <string name="computer_control_notification_title">Working on automating the task on <xliff:g id="device_name" example="Chromebook">%1$s</xliff:g></string>
-    <!-- Text of the notification shown for computer control from a remote device [CHAR LIMIT=NONE] -->
-    <string name="computer_control_notification_text"><xliff:g id="owner_app" example="Phone Hub">%1$s</xliff:g> is automating <xliff:g id="app_list" example="Calculator, Notes">%2$s</xliff:g></string>
-    <!-- Action on the notification that stops the computer control session [CHAR LIMIT=NONE] -->
-    <string name="computer_control_notification_stop_action">Stop task</string>
-    <!-- Text of the notification shown for computer control when disconnected from the remote device [CHAR LIMIT=NONE] -->
-    <string name="computer_control_notification_text_disconnected">Disconnected from <xliff:g id="device_name" example="Phone">%1$s</xliff:g></string>
-    <!-- Name of the computer control notification channel [CHAR LIMIT=NONE] -->
-    <string name="computer_control_notification_channel_name">Cross-device screen automation</string>
+    <!-- Computer Control Cross-device strings -->
+    <!-- Text on the toast shown on the peripheral when disconnected from the hub device [CHAR LIMIT=NONE] -->
+    <string name="computer_control_text_disconnected">Lost connection to <xliff:g id="device_name" example="Phone">%1$s</xliff:g>. Your task is still in progress.</string>
 
     <!-- Universal Clipboard strings -->
     <!-- Toast message shown when a clip is transferred to nearby devices [CHAR LIMIT=NONE] -->
