@@ -1578,6 +1578,7 @@ public class Ravenrunner {
         pb.redirectErrorStream(true);
         try {
             Process process = pb.start();
+            // In order to respect sSummaryOnly, we proxy stdout via log().
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream()))) {
                 String line;

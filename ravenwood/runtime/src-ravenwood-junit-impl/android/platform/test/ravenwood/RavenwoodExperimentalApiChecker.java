@@ -208,14 +208,13 @@ public class RavenwoodExperimentalApiChecker {
     @SuppressWarnings("unused")
     public static boolean onExperimentalApiCalledFromHostStubGen(
             Class<?> clazz, String method, String desc) {
-        var mi = new MethodInfo(clazz, method, desc);
-        maybeLogExperimentalApiCall(mi);
         // Even when experimental APIs are disabled, we don't want to throw from <clinit>.
         // because that'd make the class unloadable. Instead, we return false to skip the rest of
         // the code.
         if ("<clinit>".equals(method)) {
             return isExperimentalApiEnabled();
         }
+        var mi = new MethodInfo(clazz, method, desc);
         onExperimentalApiCalledInner(mi);
         return true;
     }
@@ -288,7 +287,6 @@ public class RavenwoodExperimentalApiChecker {
     private static void onExperimentalApiCalled(StackWalker.StackFrame frame) {
         if (frame != null) {
             var mi = new MethodInfo(frame);
-            maybeLogExperimentalApiCall(mi);
             onExperimentalApiCalledInner(mi);
         }
     }
@@ -299,7 +297,6 @@ public class RavenwoodExperimentalApiChecker {
      */
     public static void onExperimentalApiCalledFromProxy(Method method) {
         var mi = new MethodInfo(method);
-        maybeLogExperimentalApiCall(mi);
         onExperimentalApiCalledInner(mi);
     }
 
@@ -307,6 +304,7 @@ public class RavenwoodExperimentalApiChecker {
         if (!isExperimentalApiEnabled()) {
             throw new RavenwoodUnsupportedApiException().setReason(mi.toShortString());
         }
+        maybeLogExperimentalApiCall(mi);
     }
 
     /**

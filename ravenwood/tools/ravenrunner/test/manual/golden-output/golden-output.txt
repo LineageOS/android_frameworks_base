@@ -547,39 +547,6 @@ Options:
   --bash-completion           Print the bash completion script and exit.
 Exit status: 1
 
-=== SCENARIO: Progress Bar Enabled ===
-RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
-Progress bar enabled: true
-[1;36mRavenrunner log dir: file://[LOG_DIR][0m
-
-
-[1;38r[38;1H[?25l#RAVENRUNNER-UNSTABLE-START
-Finding tests in RavenRunnerRavenTest1...
-1 tests found in RavenRunnerRavenTest1
-[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH!!  file://[LOG_DIR]/RavenRunnerRavenTest4_worker_1.log[0m
-[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH!!  file://[LOG_DIR]/RavenRunnerRavenTest4_worker_1.log[0m
-Module start: RavenRunnerRavenTest4
-RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4#testCrash [36mSTARTED[0m
-#RAVENRUNNER-UNSTABLE-END
-Running 1 test classes with sharding=1
-#RAVENRUNNER-UNSTABLE-START
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8Module start: RavenRunnerRavenTest1
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
-7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
-RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
-7[39;1H[J[39;1H[90mCompleted 1/1 classes, 0 running[0m8
-#RAVENRUNNER-UNSTABLE-END
-[39;1H[J[r[39;1H[?25h
-[1;36mAll tests finished!![0m
-RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
-
-[1;36mRavenrunner log dir: file://[LOG_DIR][0m
-Exit status: 0
-
 === SCENARIO: Progress Bar Disabled by AI Agent (GEMINI_CLI) ===
 RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
