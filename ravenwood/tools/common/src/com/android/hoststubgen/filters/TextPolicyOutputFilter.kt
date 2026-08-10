@@ -23,90 +23,9 @@ import com.android.hoststubgen.asm.toHumanReadableClassName
 // TODO: Validate all input names.
 
 /**
- * [InMemoryOutputFilter] basically handles the "text file policies", which handles
- * package, class, field and method policies.
- *
- * This filter basically takes precedence over other filters such as [AnnotationBasedFilter],
- * with the following exceptions.
- *
- * - This will _not_ override more narrowly scoped policies from other filters.
- *   For example, in the following case:
- *
- *   Class definition:
- *     @KeepPartialClass
- *     class C {
- *         @Throw
- *         void foo() {}
- *
- *         void bar() {}
- *     }
- *
- *   Policy:
- *     class C keepclass
- *
- *   The C will have "KeepClass" and method "bar()" will get Keep. However, the text policy
- *   will not override foo()'s annotation, so the method will still throw.
- *
- *   In order to "keep" foo() as well, set an explicit policy on the method, like so:
- *
- *   Policy:
- *     class C keepclass
- *       method foo keep
- *
- * - Similarly, package policies will never override class-level annotations, or class-level
- *   text policies.
- *
- * - "Experimental" text policy will never override "supported" policy.
- *   For example, in the following case:
- *
- *     @KeepPartialClass
- *     class C {
- *         @Keep
- *         void foo() {}
- *
- *         void bar() {}
- *
- *         @Ignore
- *         void baz() {}
- *     }
- *
- *   Policy:
- *     class C
- *       method foo experimental
- *
- *   foo() will just be "Kept", not made "experimental", even though the text policy is set on the
- *   same scope as the annotation (== method).
- *
- *   A more complicated example -- with the same class, if you have the following text policy:
- *
- *   Policy:
- *     class C experimental # Mark the entire class as "experimental"
- *
- *  the result will be:
- *     @KeepPartialClass // class is "supported", so it's still "supported".
- *     class C {
- *         @Keep
- *         void foo() {}
- *
- *         // This will be marked as "experimental" from the text policy file.
- *         void bar() {}
- *
- *         // This policy is "unsupported" policy, but the class-wide experimental policy won't
- *         // override it.
- *         @Ignore
- *         void baz() {}
- *     }
- *
- *   If you want to make baz() as experimental, add en explicit method policy:
- *
- *     class C experimental # Mark the entire class as "experimental"
- *       method baz experimental # buz() will be "experimental, not "ignore".
- */
-
-/**
  * Filter that keeps policies parsed from policy files in memory.
  */
-class InMemoryOutputFilter(
+class TextPolicyOutputFilter(
     private val classes: ClassNodes,
     fallback: OutputFilter,
     private val policies: Map<String, FilterPolicyWithReason> = emptyMap(),
