@@ -2297,6 +2297,26 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 });
 
+        if (Flags.killOnUsageStatsPermissionRevocation()) {
+            mAppOpsService.startWatchingMode(AppOpsManager.OP_GET_USAGE_STATS, null,
+                    new IAppOpsCallback.Stub() {
+                        @Override public void opChanged(int op, int uid, String packageName,
+                                String persistentDeviceId) {
+                            if (op == AppOpsManager.OP_GET_USAGE_STATS && uid >= 0
+                                    // Ensure system core components cannot be killed.
+                                    && !UserHandle.isCore(uid)) {
+                                if (mUidObserverController.hasUidObservers(uid)
+                                        && !hasUsageStatsPermission(packageName, uid,
+                                                /* callingUid= */ -1, /* noteOperation= */ false)) {
+                                    killUidForPermissionChange(UserHandle.getAppId(uid),
+                                            UserHandle.getUserId(uid),
+                                            "usage stats permission revoked");
+                                }
+                            }
+                        }
+                    });
+        }
+
         final int[] cameraOp = {AppOpsManager.OP_CAMERA};
         mAppOpsService.startWatchingActive(cameraOp, new IAppOpsActiveCallback.Stub() {
             @Override
@@ -3918,9 +3938,18 @@ public class ActivityManagerService extends IActivityManager.Stub
         mActivityTaskManager.setPackageScreenCompatMode(packageName, mode);
     }
 
-    private boolean hasUsageStatsPermission(String callingPackage, int callingUid, int callingPid) {
-        final int mode = mAppOpsService.noteOperation(AppOpsManager.OP_GET_USAGE_STATS,
-                callingUid, callingPackage, null, false, "", false).getOpMode();
+    /**
+     * @param noteOperation whether to actively note the operation in AppOps (which updates
+     *                      the "last used" timestamps). Should be {@code false} for passive
+     *                      background checks.
+     */
+    private boolean hasUsageStatsPermission(String callingPackage, int callingUid, int callingPid,
+            boolean noteOperation) {
+        final int mode = noteOperation
+                ? mAppOpsService.noteOperation(AppOpsManager.OP_GET_USAGE_STATS,
+                        callingUid, callingPackage, null, false, "", false).getOpMode()
+                : getAppOpsManager().checkOpNoThrow(AppOpsManager.OP_GET_USAGE_STATS,
+                        callingUid, callingPackage);
         if (mode == AppOpsManager.MODE_DEFAULT) {
             return checkPermission(Manifest.permission.PACKAGE_USAGE_STATS, callingPid, callingUid)
                     == PackageManager.PERMISSION_GRANTED;
@@ -3930,12 +3959,13 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     private boolean hasUsageStatsPermission(String callingPackage) {
         return hasUsageStatsPermission(callingPackage,
-                Binder.getCallingUid(), Binder.getCallingPid());
+                Binder.getCallingUid(), Binder.getCallingPid(), /* noteOperation= */ true);
     }
 
     private void enforceUsageStatsPermission(String callingPackage,
             int callingUid, int callingPid, String operation) {
-        if (!hasUsageStatsPermission(callingPackage, callingUid, callingPid)) {
+        if (!hasUsageStatsPermission(
+                callingPackage, callingUid, callingPid, /* noteOperation= */ true)) {
             final String errorMsg = "Permission denial for <" + operation + "> from pid="
                     + Binder.getCallingPid() + ", uid=" + Binder.getCallingUid()
                     + " which requires PACKAGE_USAGE_STATS permission";
