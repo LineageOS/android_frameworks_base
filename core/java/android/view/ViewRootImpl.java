@@ -2501,6 +2501,9 @@ public final class ViewRootImpl implements ViewParent,
             if (shouldKeepSystemApplicationOverlay(mWindowAttributes, attrs)) {
                 attrs.privateFlags |= PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY;
             }
+            if (mView instanceof DecorView) {
+                attrs.privateFlags |= PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED;
+            }
 
             final int changes = mWindowAttributes.copyFrom(attrs);
             if ((changes & WindowManager.LayoutParams.TRANSLUCENT_FLAGS_CHANGED) != 0) {
