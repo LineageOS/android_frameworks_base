@@ -34,6 +34,7 @@ import com.android.systemui.activity.data.repository.fake
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.kosmos.collectLastValue
@@ -1420,14 +1421,14 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // THEN the "notif" chip keeps showing time
         val chip = latest!![0]
-        assertThat(latest!![0].content)
-            .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
+        assertThat(chip.content).isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
 
         assertIsNotifChip(chip, context, "notif")
     }
 
     @Test
-    fun chips_hasHeadsUpByUser_forThisNotif_onlyShowsIcon() = kosmos.runTest {
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chips_hasHeadsUpByUser_forThisNotif_whenHeadlineDisabled_onlyShowsIcon() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
         val currentTime = 30.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
@@ -1435,6 +1436,15 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val promotedContentBuilder =
             PromotedNotificationContentBuilder("notif").applyToShared {
                 this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
+                this.compactContent =
+                    Notification.ResolvedBasicCompactContent(
+                        COMPACT_ICON,
+                        TimeDifference.forTimer(
+                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
+                            TimeDifference.FORMAT_CHRONOMETER,
+                        ),
+                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                    )
             }
         setNotifs(
             listOf(
@@ -1455,8 +1465,54 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // THEN the chip shrinks to icon only
-        assertThat(latest!![0].content)
-            .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
+        val chip = latest!![0]
+        assertThat(chip.content).isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
+
+        assertIsNotifChip(chip, context, "notif")
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chips_hasHeadsUpByUser_forThisNotif_whenHeadlineEnabled_showsTimer() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chips)
+        val currentTime = 30.minutes.inWholeMilliseconds
+        fakeSystemClock.setCurrentTimeMillis(currentTime)
+
+        val promotedContentBuilder =
+            PromotedNotificationContentBuilder("notif").applyToShared {
+                this.compactContent =
+                    Notification.ResolvedBasicCompactContent(
+                        COMPACT_ICON,
+                        TimeDifference.forTimer(
+                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
+                            TimeDifference.FORMAT_CHRONOMETER,
+                        ),
+                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                    )
+            }
+        setNotifs(
+            listOf(
+                activeNotificationModel(
+                    key = "notif",
+                    statusBarChipIcon = null,
+                    promotedContent = promotedContentBuilder.build(),
+                )
+            )
+        )
+
+        // WHEN this notification is pinned by the user
+        kosmos.headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "notif",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
+            )
+        )
+
+        // THEN the "notif" chip keeps showing time
+        val chip = latest!![0]
+        assertThat(chip.content).isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
+
+        assertIsNotifChip(chip, context, "notif")
     }
 
     @Test
@@ -1798,8 +1854,9 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(
-                android.app.Flags.FLAG_API_NOTIFICATION_CHIP
+            return FlagsParameterization.progressionOf(
+                StatusBarHeadline.FLAG_NAME,
+                android.app.Flags.FLAG_API_NOTIFICATION_CHIP,
             )
         }
 

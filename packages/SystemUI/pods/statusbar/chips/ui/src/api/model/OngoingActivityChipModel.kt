@@ -91,6 +91,8 @@ sealed class OngoingActivityChipModel {
          * which apps are in the foreground and whether there is an ongoing transition.
          */
         val isHidden: Boolean = false,
+        /** Whether the heads up notification associated with the chip is being shown. */
+        val isShowingHeadsUp: Boolean = false,
         /** Whether the transition from hidden to shown should be animated. */
         val shouldAnimate: Boolean = true,
         /** A decorative icon to show on the end side of the chip. */
