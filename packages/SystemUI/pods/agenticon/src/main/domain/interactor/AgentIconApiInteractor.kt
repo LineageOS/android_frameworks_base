@@ -146,7 +146,6 @@ constructor(
     }
 
     private fun AgentTaskState.toInternalModel(packageName: String): AgentTaskStateModel {
-        // TODO: b/514310130 - Pass along shouldInterruptPreviousAnimation.
         return AgentTaskStateModel(
             icon =
                 UntrustedIconModel(
@@ -156,6 +155,7 @@ constructor(
                 ),
             clickAction = clickAction,
             shouldLoopAnimation = shouldLoopAnimation(),
+            shouldInterruptPreviousAnimation = shouldInterruptPreviousAnimation(),
         )
     }
 

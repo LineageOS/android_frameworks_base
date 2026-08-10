@@ -26,12 +26,19 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -205,6 +212,80 @@ class IconSceneRepositoryTest : SysuiTestCase() {
             )
         underTest.setToDefaultIcon(defaultState)
         assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
+    }
+
+    @Test
+    fun setToTaskIcon_multipleStates_processedSequentially() = kosmos.runTest {
+        val stateA = AgentTaskStateModel(icon, fakeClickAction)
+        val stateB = AgentTaskStateModel(icon, fakeClickAction)
+
+        val deferredA = testScope.async { underTest.setToTaskIcon(stateA) }
+        runCurrent()
+        assertThat(deferredA.isCompleted).isTrue() // A is set immediately
+
+        val deferredB = testScope.async { underTest.setToTaskIcon(stateB) }
+        runCurrent()
+        assertThat(deferredB.isCompleted).isFalse() // B is buffered in channel
+
+        // Finish animation A
+        underTest.onStateIconAnimationFinished(stateA.icon)
+        runCurrent()
+        assertThat(deferredB.isCompleted).isTrue() // B is now popped and set
+    }
+
+    @Test
+    fun setToTaskIcon_animatedState_animationTimesOut() = kosmos.runTest {
+        val stateA = AgentTaskStateModel(icon, fakeClickAction)
+        val stateB = AgentTaskStateModel(icon, fakeClickAction)
+
+        val deferredA = testScope.async { underTest.setToTaskIcon(stateA) }
+        runCurrent()
+        assertThat(deferredA.isCompleted).isTrue() // A is set immediately
+
+        val deferredB = testScope.async { underTest.setToTaskIcon(stateB) }
+        runCurrent()
+        assertThat(deferredB.isCompleted).isFalse() // B is buffered in channel
+
+        // Wait for 2.9 seconds
+        advanceTimeBy(2.seconds + 900.milliseconds)
+        runCurrent()
+        assertThat(deferredB.isCompleted).isFalse()
+
+        // Wait 100ms more (reaches 3 seconds safety timeout)
+        advanceTimeBy(100.milliseconds)
+        runCurrent()
+        assertThat(deferredB.isCompleted).isTrue() // B is now popped and set due to timeout
+    }
+
+    @Test
+    fun clearIconQueue_cancelsAllAndDrains() = kosmos.runTest {
+        val stateA = AgentTaskStateModel(icon, fakeClickAction)
+        val stateB = AgentTaskStateModel(icon, fakeClickAction)
+        val stateC = AgentTaskStateModel(icon, fakeClickAction)
+
+        val deferredA = testScope.async { underTest.setToTaskIcon(stateA) }
+        runCurrent()
+        assertThat(deferredA.isCompleted).isTrue() // A is set immediately
+
+        val deferredB = testScope.async { underTest.setToTaskIcon(stateB) }
+        val deferredC = testScope.async { underTest.setToTaskIcon(stateC) }
+        runCurrent()
+        assertThat(deferredB.isCompleted).isFalse() // Buffered
+        assertThat(deferredC.isCompleted).isFalse() // Buffered
+
+        // Clear queue
+        underTest.clearIconQueue()
+        runCurrent()
+
+        // B and C should be completed immediately as cancelled
+        assertThat(deferredB.isCompleted).isTrue()
+        assertThat(deferredC.isCompleted).isTrue()
+
+        val resB = deferredB.await() as SetAgentTaskResultModel.Outcome
+        val resC = deferredC.await() as SetAgentTaskResultModel.Outcome
+
+        assertThat(resB.wasStateChanged).isFalse()
+        assertThat(resC.wasStateChanged).isFalse()
     }
 
     companion object {
