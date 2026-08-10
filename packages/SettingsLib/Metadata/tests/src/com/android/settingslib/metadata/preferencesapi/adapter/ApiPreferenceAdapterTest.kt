@@ -297,6 +297,23 @@ class ApiPreferenceAdapterTest {
     }
 
     @Test
+    fun testAdapter_GeneralWritePermitPrecedenceInValuePreconditions() {
+        runBlocking {
+            val fakePref = FakeWritePermitPreference()
+
+            // Set 3-param general permit to ALLOW, while 4-param permit is DISALLOW
+            fakePref.generalPermitVal = ReadWritePermit.ALLOW
+            fakePref.permitVal = ReadWritePermit.DISALLOW
+
+            val adapter =
+                ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
+
+            // When general 3-param write permit is non-null, valuePreconditions should be empty
+            assertThat(adapter.set!!.valuePreconditions).isEmpty()
+        }
+    }
+
+    @Test
     fun testAdapter_GeneralWritePermitMapping() {
         runBlocking {
             val fakePref = FakeWritePermitPreference()

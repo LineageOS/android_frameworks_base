@@ -172,25 +172,35 @@ class ApiPreferenceAdapter<InternalType : Any, ExternalType : Any>(
             )
         }
 
-        val valuePreconditions = listOf(
-            ValuePreconditionConfig<ExternalType>(
-                description = "Legacy getWritePermit check",
-            ) { value ->
-                val permit = v1Pref.getWritePermit(
+        val valuePreconditions = buildList {
+            if (
+                v1Pref.getWritePermit(
                     this@ApiPreferenceAdapter.context,
-                    value,
                     Binder.getCallingPid(),
                     Binder.getCallingUid()
+                ) == null
+            ) {
+                add(
+                    ValuePreconditionConfig<ExternalType>(
+                        description = "Legacy getWritePermit check",
+                    ) { value ->
+                        val permit = v1Pref.getWritePermit(
+                            this@ApiPreferenceAdapter.context,
+                            value,
+                            Binder.getCallingPid(),
+                            Binder.getCallingUid()
+                        )
+                        if (permit == ReadWritePermit.ALLOW) {
+                            Allowed
+                        } else {
+                            val description = v1Pref.getEnabledDescription()
+                            val reason = if (description.isNullOrEmpty()) "Write disallowed" else description
+                            Custom(reason, PreconditionStability.UNSTABLE)
+                        }
+                    }
                 )
-                if (permit == ReadWritePermit.ALLOW) {
-                    Allowed
-                } else {
-                    val description = v1Pref.getEnabledDescription()
-                    val reason = if (description.isNullOrEmpty()) "Write disallowed" else description
-                    Custom(reason, PreconditionStability.UNSTABLE)
-                }
             }
-        )
+        }
 
         return SetConfig(
             valuePreconditions = valuePreconditions,
