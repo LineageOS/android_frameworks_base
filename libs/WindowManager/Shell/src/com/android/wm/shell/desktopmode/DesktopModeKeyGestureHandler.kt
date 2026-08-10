@@ -268,11 +268,7 @@ class DesktopModeKeyGestureHandler(
                     "Key gesture KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK is handled",
                 )
                 val focusedTask = getGloballyFocusedTaskToClose() ?: return
-                mainExecutor.execute {
-                    handleA11y(a11yAnnounceTextClosing)
-                    // TODO(b/448484440): Call DesktopTasksController#closeTask instead.
-                    desktopModeWindowDecorViewModel.get().closeTask(focusedTask)
-                }
+                closeTaskAndAnnounce(focusedTask)
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN -> {
                 ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture TOGGLE_FULLSCREEN is handled")
@@ -316,8 +312,17 @@ class DesktopModeKeyGestureHandler(
             "Found focused desktop task %d to close",
             focusedTask.taskId,
         )
-        mainExecutor.execute { desktopModeWindowDecorViewModel.get().closeTask(focusedTask) }
+        closeTaskAndAnnounce(focusedTask)
         return true
+    }
+
+    private fun closeTaskAndAnnounce(task: RunningTaskInfo) {
+        mainExecutor.execute {
+            val result = desktopTasksController.get().closeTask(task)
+            if (result.isClosed) {
+                handleA11y(a11yAnnounceTextClosing)
+            }
+        }
     }
 
     //  TODO: b/364154795 - wait for the completion of moveToNextDisplay transition, otherwise it

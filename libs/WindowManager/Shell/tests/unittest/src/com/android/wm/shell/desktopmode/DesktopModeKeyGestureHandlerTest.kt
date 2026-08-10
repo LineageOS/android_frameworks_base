@@ -26,6 +26,7 @@ import android.graphics.Rect
 import android.hardware.input.InputManager
 import android.hardware.input.InputManager.KeyGestureEventHandler
 import android.hardware.input.KeyGestureEvent
+import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -389,6 +390,8 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         task.isFocused = true
         whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
         whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+        whenever(desktopTasksController.closeTask(task))
+            .thenReturn(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
 
         val event =
             KeyGestureEvent.Builder()
@@ -399,7 +402,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         keyGestureEventHandler.handleKeyGestureEvent(event, null)
         testExecutor.flushAll()
 
-        verify(desktopModeWindowDecorViewModel).closeTask(task)
+        verify(desktopTasksController).closeTask(task)
     }
 
     @Test
@@ -409,6 +412,8 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         whenever(accessibilityManager.isEnabled).thenReturn(true)
         whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
         whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+        whenever(desktopTasksController.closeTask(task))
+            .thenReturn(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
 
         val event =
             KeyGestureEvent.Builder()
@@ -423,14 +428,42 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun keyGestureQuitFocusedDesktopTask_overlayFocused_shouldNotQuitTaskOrSendA11y() {
+        val task = setUpDesktopTask()
+        task.isFocused = true
+        whenever(accessibilityManager.isEnabled).thenReturn(true)
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+        whenever(desktopTasksController.closeTask(task))
+            .thenReturn(DesktopTasksController.CloseTaskResult.NOT_CLOSED_UNKNOWN_TASK)
+
+        val overlayToken = mock<IBinder>()
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_Q))
+                .setModifierState(KeyEvent.META_META_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, overlayToken)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController).closeTask(task)
+        verify(accessibilityManager, never()).sendAccessibilityEvent(any())
+    }
+
+    @Test
     fun keyGestureQuitFocusedDesktopTask_shouldQuitFullscreenTask() {
         // Setup a focused fullscreen task
         val task = setUpFullscreenTask()
+        whenever(accessibilityManager.isEnabled).thenReturn(true)
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(task.displayId)
         whenever(
                 desktopTasksController.getFocusedNonDesktopTasks(task.displayId, repository.userId)
             )
             .thenReturn(listOf(task))
+        whenever(desktopTasksController.closeTask(task))
+            .thenReturn(DesktopTasksController.CloseTaskResult.CLOSED_FULLSCREEN)
 
         // Create and handle the key gesture event
         val event =
@@ -442,8 +475,9 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         keyGestureEventHandler.handleKeyGestureEvent(event, null)
         testExecutor.flushAll()
 
-        // Verify closeTask is called
-        verify(desktopModeWindowDecorViewModel).closeTask(task)
+        // Verify closeTask and a11y announcement are called
+        verify(desktopTasksController).closeTask(task)
+        verify(accessibilityManager).sendAccessibilityEvent(any())
     }
 
     @Test
@@ -452,11 +486,14 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         val task = setUpSplitScreenTask()
         val splitRoot = setUpFullscreenTask()
         task.parentTaskId = splitRoot.taskId
+        whenever(accessibilityManager.isEnabled).thenReturn(true)
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(task.displayId)
         whenever(
                 desktopTasksController.getFocusedNonDesktopTasks(task.displayId, repository.userId)
             )
             .thenReturn(listOf(splitRoot, task))
+        whenever(desktopTasksController.closeTask(task))
+            .thenReturn(DesktopTasksController.CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN)
 
         // Create and handle the key gesture event
         val event =
@@ -468,8 +505,9 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         keyGestureEventHandler.handleKeyGestureEvent(event, null)
         testExecutor.flushAll()
 
-        // Verify closeTask is called
-        verify(desktopModeWindowDecorViewModel).closeTask(task)
+        // Verify closeTask and a11y announcement are called
+        verify(desktopTasksController).closeTask(task)
+        verify(accessibilityManager).sendAccessibilityEvent(any())
     }
 
     @Test

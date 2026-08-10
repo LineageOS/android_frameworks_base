@@ -2731,7 +2731,22 @@ class DesktopTasksController(
         // Closed task in fullscreen
         CLOSED_FULLSCREEN,
         // Closed task in desktop mode
-        CLOSED_DESKTOP,
+        CLOSED_DESKTOP;
+
+        /** Returns whether the task was closed or requested to close in splitscreen. */
+        val isClosed: Boolean
+            get() =
+                when (this) {
+                    CLOSED_DESKTOP,
+                    CLOSED_FULLSCREEN,
+                    CLOSE_REQUESTED_SPLIT_SCREEN -> true
+                    NOT_CLOSED_TASK_LOCKED,
+                    NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
+                    NOT_CLOSED_MINIMIZED,
+                    NOT_CLOSED_DIVIDER_FLINGING,
+                    NOT_CLOSED_NO_OTHER_TASK,
+                    NOT_CLOSED_UNKNOWN_TASK -> false
+                }
     }
 
     /**
