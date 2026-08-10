@@ -178,7 +178,7 @@
     <string name="bluetooth_le_audio_profile_summary_use_for" msgid="884531243640434826">"LE Audio के लिए इस्तेमाल करें"</string>
     <string name="bluetooth_pairing_accept" msgid="2054232610815498004">"जोड़ें"</string>
     <string name="bluetooth_pairing_accept_all_caps" msgid="2734383073450506220">"जोड़ें"</string>
-    <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"रद्द करें"</string>
+    <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"रहने दें"</string>
     <string name="bluetooth_pairing_will_share_phonebook" msgid="3064334458659165176">"कनेक्ट होने पर, पेयरिंग से आपके संपर्कों और कॉल इतिहास तक पहुंचा जा सकता है."</string>
     <string name="bluetooth_pairing_error_message" msgid="6626399020672335565">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> के साथ युग्‍मित नहीं हो सका."</string>
     <string name="bluetooth_pairing_pin_error_message" msgid="264422127613704940">"गलत पिन या पासकी की वजह से <xliff:g id="DEVICE_NAME">%1$s</xliff:g> से नहीं जोड़ा जा सका."</string>
@@ -582,12 +582,9 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"सिस्टम की भाषाओं का इस्तेमाल करें"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"<xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> के लिए सेटिंग खोलने में विफल रहा"</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"इनपुट का यह तरीका, आपके पासवर्ड और क्रेडिट कार्ड नंबर जैसे निजी डेटा के साथ-साथ उस सभी डेटा को इकट्ठा कर सकता है जिसे आप लिखते हैं. यह <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> ऐप्लिकेशन से आता है. इनपुट के इस तरीके का इस्तेमाल करें?"</string>
-    <!-- no translation found for ime_unsupported_warning_dialog_title (2576875553403155408) -->
-    <skip />
-    <!-- no translation found for ime_unsupported_warning_dialog_message (5499610895681406104) -->
-    <skip />
-    <!-- no translation found for ime_unsupported_warning_dialog_turn_on_anyway_button_label (7411819925156774234) -->
-    <skip />
+    <string name="ime_unsupported_warning_dialog_title" msgid="2576875553403155408">"<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>, इसके साथ पूरी तरह से काम नहीं करता"</string>
+    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"ऐसा हो सकता है कि कुछ कुंजियां ठीक से काम न करें."</string>
+    <string name="ime_unsupported_warning_dialog_turn_on_anyway_button_label" msgid="7411819925156774234">"फिर भी चालू करें"</string>
     <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"ध्यान दें: डिवाइस को फिर से चालू करने के बाद, यह ऐप्लिकेशन तब तक शुरू नहीं होगा, जब तक कि आप अपना डिवाइस अनलॉक न कर दें"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"IMS रजिस्ट्रेशन की स्थिति"</string>
     <string name="ims_reg_status_registered" msgid="884916398194885457">"रजिस्टर है"</string>
