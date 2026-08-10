@@ -211,4 +211,9 @@
     <item msgid="1066087104657394367">"غير مفعّل"</item>
     <item msgid="176718350035680369">"مفعّل"</item>
   </string-array>
+  <string-array name="tile_states_wireless_connected_displays">
+    <item msgid="4170106548524445911">"غير متوفّر"</item>
+    <item msgid="2531047695718710881">"غير مفعّل"</item>
+    <item msgid="1806920602179573721">"مفعّل"</item>
+  </string-array>
 </resources>
