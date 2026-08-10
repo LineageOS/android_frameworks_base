@@ -8379,7 +8379,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final CallerIdentity caller = getCallerIdentity();
         Preconditions.checkCallAuthorization(hasFullCrossUsersPermission(caller, userHandle));
-        Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(BIND_DEVICE_ADMIN));
+        // TODO(b/527813986): Migrate to a new permission specific to the login screen in
+        // the future.
+        Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(BIND_DEVICE_ADMIN)
+                || hasCallingOrSelfPermission(permission.MANAGE_DEVICE_ADMINS));
 
         // TODO(b/535140688): We will audit the security log enabling check under MUM
         //  environment, given it will be a per-user check.

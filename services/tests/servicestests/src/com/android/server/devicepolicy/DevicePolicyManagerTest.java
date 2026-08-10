@@ -11717,4 +11717,19 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 .isEqualTo(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE);
         assertThat(capturedIntent.getPackage()).isEqualTo("com.example.dc");
     }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_successWithManageDeviceAdminsPermission() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
+        try {
+            when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+            dpm.reportUserLoginAttempt(
+                    UserHandle.USER_SYSTEM, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS);
+        } finally {
+            mContext.callerPermissions.remove(permission.MANAGE_DEVICE_ADMINS);
+            reset(getServices().settings);
+        }
+    }
 }

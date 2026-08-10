@@ -10290,10 +10290,20 @@ public class DevicePolicyManager {
      * @param status indicates whether this is a successful or failed login,
      *               must be one of {@link #LOGIN_ATTEMPT_STATUS_SUCCESS} or
      *               {@link #LOGIN_ATTEMPT_STATUS_FAILED}.
+     * @throws SecurityException if the caller does not hold
+     *         {@link android.Manifest.permission#BIND_DEVICE_ADMIN} or
+     *         {@link android.Manifest.permission#MANAGE_DEVICE_ADMINS}, or lacks
+     *         cross-user permissions.
      */
+    // TODO(b/527813986): Migrate to a new permission specific to the login screen in
+    // the future.
     @Hide
     @TestApi
     @FlaggedApi(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.BIND_DEVICE_ADMIN,
+            android.Manifest.permission.MANAGE_DEVICE_ADMINS
+    })
     public void reportUserLoginAttempt(@UserIdInt int userHandle, @LoginAttemptStatus int status) {
         if (mService != null) {
             try {
