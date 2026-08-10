@@ -18,7 +18,6 @@ package com.android.server.power.thermal;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -30,16 +29,10 @@ import android.hardware.thermal.TemperatureType;
 import android.hardware.thermal.ThrottlingSeverity;
 import android.os.Binder;
 import android.os.CoolingDevice;
-import android.os.Flags;
 import android.os.RemoteException;
 import android.os.Temperature;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import org.junit.Before;
-import org.junit.ClassRule;
-import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -54,10 +47,6 @@ import java.util.concurrent.TimeUnit;
 
 
 public class ThermalManagerServiceMockingTest {
-    @ClassRule
-    public static final SetFlagsRule.ClassRule mSetFlagsClassRule = new SetFlagsRule.ClassRule();
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = mSetFlagsClassRule.createSetFlagsRule();
 
     @Mock
     private IThermal mAidlHalMock;
@@ -93,7 +82,6 @@ public class ThermalManagerServiceMockingTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK})
     public void setCallback_aidl() throws Exception {
         Mockito.verify(mAidlHalMock, Mockito.times(1)).registerThermalChangedCallback(
                 mAidlCallbackCaptor.capture());
@@ -129,24 +117,6 @@ public class ThermalManagerServiceMockingTest {
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK})
-    public void setCallback_aidl_allow_thermal_thresholds_callback_false() throws Exception {
-        Mockito.verify(mAidlHalMock, Mockito.times(1)).registerThermalChangedCallback(
-                mAidlCallbackCaptor.capture());
-        android.hardware.thermal.TemperatureThreshold halThreshold =
-                new android.hardware.thermal.TemperatureThreshold();
-        halThreshold.type = TemperatureType.SOC;
-        halThreshold.name = "test";
-        halThreshold.hotThrottlingThresholds = new float[ThrottlingSeverity.SHUTDOWN + 1];
-        Arrays.fill(halThreshold.hotThrottlingThresholds, Float.NaN);
-        halThreshold.hotThrottlingThresholds[ThrottlingSeverity.SEVERE] = 44.0f;
-
-        mAidlCallbackCaptor.getValue().notifyThresholdChanged(halThreshold);
-        Thread.sleep(1000);
-        assertFalse(mThresholdFuture.isDone());
-    }
-
-    @Test
     public void setCallback_illegalState_aidl() throws Exception {
         Mockito.doThrow(new IllegalStateException()).when(
                 mAidlHalMock).registerThermalChangedCallback(Mockito.any());
@@ -159,7 +129,6 @@ public class ThermalManagerServiceMockingTest {
                 mAidlHalMock).registerThermalChangedCallback(Mockito.any());
         verifyWrapperStatusOnCallbackError();
     }
-
 
     void verifyWrapperStatusOnCallbackError() throws RemoteException {
         android.hardware.thermal.Temperature halT1 = new android.hardware.thermal.Temperature();
