@@ -7447,6 +7447,13 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                     if (!nextWindow.canReceiveKeys()) {
                         return false; /* continue */
                     }
+                    if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                        if ((nextWindow.mAttrs.inputFeatures
+                                & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH)
+                                        != 0) {
+                            return false;
+                        }
+                    }
                 } else {
                     Task task = nextWindow.getTask();
                     if (task == null || !task.isTaskId(taskId)) {
