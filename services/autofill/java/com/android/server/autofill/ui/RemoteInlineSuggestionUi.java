@@ -33,6 +33,8 @@ import android.view.SurfaceControlViewHost;
 
 import com.android.internal.view.inline.IInlineContentCallback;
 
+import java.lang.ref.WeakReference;
+
 /**
  * The instance of this class lives in the system server, orchestrating the communication between
  * the remote process owning embedded view (i.e. ExtServices) and the remote process hosting the
@@ -94,7 +96,7 @@ final class RemoteInlineSuggestionUi {
         mRemoteInlineSuggestionViewConnector = remoteInlineSuggestionViewConnector;
         mWidth = width;
         mHeight = height;
-        mInlineSuggestionUiCallback = new InlineSuggestionUiCallbackImpl();
+        mInlineSuggestionUiCallback = new InlineSuggestionUiCallbackImpl(this);
     }
 
     /**
@@ -265,37 +267,65 @@ final class RemoteInlineSuggestionUi {
     /**
      * Responsible for communicating with the inline suggestion view owning process.
      */
-    private class InlineSuggestionUiCallbackImpl extends IInlineSuggestionUiCallback.Stub {
+    private static final class InlineSuggestionUiCallbackImpl extends
+            IInlineSuggestionUiCallback.Stub {
+
+        private final WeakReference<RemoteInlineSuggestionUi> mRemoteInlineSuggestionUi;
+
+        private InlineSuggestionUiCallbackImpl(
+                RemoteInlineSuggestionUi remoteInlineSuggestionUi) {
+            mRemoteInlineSuggestionUi = new WeakReference<>(remoteInlineSuggestionUi);
+        }
 
         @Override
         public void onClick() {
-            mHandler.post(RemoteInlineSuggestionUi.this::handleOnClick);
+            final RemoteInlineSuggestionUi remoteUi = mRemoteInlineSuggestionUi.get();
+            if (remoteUi != null) {
+                remoteUi.mHandler.post(remoteUi::handleOnClick);
+            }
         }
 
         @Override
         public void onLongClick() {
-            mHandler.post(RemoteInlineSuggestionUi.this::handleOnLongClick);
+            final RemoteInlineSuggestionUi remoteUi = mRemoteInlineSuggestionUi.get();
+            if (remoteUi != null) {
+                remoteUi.mHandler.post(remoteUi::handleOnLongClick);
+            }
         }
 
         @Override
         public void onContent(IInlineSuggestionUi content,
                 SurfaceControlViewHost.SurfacePackage surface, int width, int height) {
-            mHandler.post(() -> handleInlineSuggestionUiReady(content, surface, width, height));
+            final RemoteInlineSuggestionUi remoteUi = mRemoteInlineSuggestionUi.get();
+            if (remoteUi != null) {
+                remoteUi.mHandler.post(() -> remoteUi.handleInlineSuggestionUiReady(
+                        content, surface, width, height));
+            }
         }
 
         @Override
         public void onError() {
-            mHandler.post(RemoteInlineSuggestionUi.this::handleOnError);
+            final RemoteInlineSuggestionUi remoteUi = mRemoteInlineSuggestionUi.get();
+            if (remoteUi != null) {
+                remoteUi.mHandler.post(remoteUi::handleOnError);
+            }
         }
 
         @Override
         public void onTransferTouchFocusToImeWindow(IBinder sourceInputToken, int displayId) {
-            mHandler.post(() -> handleOnTransferTouchFocusToImeWindow(sourceInputToken, displayId));
+            final RemoteInlineSuggestionUi remoteUi = mRemoteInlineSuggestionUi.get();
+            if (remoteUi != null) {
+                remoteUi.mHandler.post(() -> remoteUi.handleOnTransferTouchFocusToImeWindow(
+                        sourceInputToken, displayId));
+            }
         }
 
         @Override
         public void onStartIntentSender(IntentSender intentSender) {
-            mHandler.post(() -> handleOnStartIntentSender(intentSender));
+            final RemoteInlineSuggestionUi remoteUi = mRemoteInlineSuggestionUi.get();
+            if (remoteUi != null) {
+                remoteUi.mHandler.post(() -> remoteUi.handleOnStartIntentSender(intentSender));
+            }
         }
     }
 }
