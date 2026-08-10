@@ -53,6 +53,7 @@ import com.android.server.LocalServices;
 import com.android.server.contentcapture.ContentCaptureConfigurationFetcher;
 import com.android.server.contentcapture.ContentCaptureProcessingRuleSet;
 import com.android.server.contentcapture.processing.ephemeral_memory.EphemeralMemoryModule;
+import com.android.server.contentcapture.processing.modules.conversation.recognition.ConversationProcessingModule;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 
 import java.io.IOException;
@@ -70,8 +71,20 @@ public final class ContentCaptureProcessingService {
     private final SparseArray<ContentCaptureProcessingSession> mSessions = new SparseArray<>();
     private final List<ContentCaptureProcessingModule> mModules = new ArrayList<>();
     private final Handler mHandler;
+    private final ContentCaptureProcessingModule.HintCallback mHintCallback =
+            new ContentCaptureProcessingModule.HintCallback() {
+                @Override
+                public void sendHint(@NonNull TargetedHint hint) {
+                    mHandler.post(() -> dispatchHint(hint));
+                }
+
+                @Override
+                public void sendHints(@NonNull List<TargetedHint> hints) {
+                    mHandler.post(() -> dispatchHints(hints));
+                }
+            };
     private PersonalContextManagerInternal mPersonalContextManagerInternal;
-    private static final List<String> TEMPORARY_ALLOWLIST = List.of("com.android.chrome");
+    private static final List<String> TEMPORARY_ALLOWLIST = List.of();
     private final IContentCaptureDirectManager.Stub mDirectManager =
             new IContentCaptureDirectManager.Stub() {
                 @RequiresNoPermission
@@ -124,10 +137,8 @@ public final class ContentCaptureProcessingService {
         Slog.d(TAG, "ContentCaptureProcessingService initialized for userId: " + userId);
         if (Flags.enableContentCaptureProcessingService()) {
             Slog.d(TAG, "Starting ContentCaptureConfigurationFetcher");
-            mConfigurationFetcher =
-                    new ContentCaptureConfigurationFetcher(context, userId);
-            mConfigurationFetcher.setListener(
-                    () -> mHandler.post(this::updateWhitelist));
+            mConfigurationFetcher = new ContentCaptureConfigurationFetcher(context, userId);
+            mConfigurationFetcher.setListener(() -> mHandler.post(this::updateWhitelist));
             mConfigurationFetcher.start();
         } else {
             mConfigurationFetcher = null;
@@ -137,38 +148,24 @@ public final class ContentCaptureProcessingService {
     public void notifyContentCaptureProcessingConfigurationChanged(@NonNull String packageName) {
         mHandler.post(
                 () -> {
-        if (mConfigurationFetcher != null) {
-            mConfigurationFetcher.refetchConfiguration(packageName);
-        }
+                    if (mConfigurationFetcher != null) {
+                        mConfigurationFetcher.refetchConfiguration(packageName);
+                    }
                 });
     }
 
     private void registerModules() {
-        mModules.add(
-                new EphemeralMemoryModule(
-                        mHandler,
-                        new ContentCaptureProcessingModule.HintCallback() {
-                            @Override
-                            public void sendHint(@NonNull TargetedHint hint) {
-                                mHandler.post(() -> dispatchHint(hint));
-                            }
-
-                            @Override
-                            public void sendHints(@NonNull List<TargetedHint> hints) {
-                                mHandler.post(() -> dispatchHints(hints));
-                            }
-                        }));
+        mModules.add(new EphemeralMemoryModule(mHandler, mHintCallback));
+        mModules.add(new ConversationProcessingModule(mContext, mHandler, mHintCallback));
     }
 
     @WorkerThread
     private void updateWhitelist() {
         Slog.d(
                 TAG,
-                "ContentCaptureConfigurationFetcher listener invoked"
-                    + " onConfigurationFetched");
+                "ContentCaptureConfigurationFetcher listener invoked" + " onConfigurationFetched");
         if (mCallback != null) {
-            Set<ContentCaptureAllowlistEntry> entries =
-                    mConfigurationFetcher.getAllowlist();
+            Set<ContentCaptureAllowlistEntry> entries = mConfigurationFetcher.getAllowlist();
             if (entries != null) {
                 List<String> packages = new ArrayList<>();
                 List<ComponentName> components = new ArrayList<>();
@@ -208,8 +205,12 @@ public final class ContentCaptureProcessingService {
                 continue;
             }
             if (!(obj instanceof ContentCaptureEvent)) {
-                Slog.w(TAG, "processEvents: event at index " + i + " is not a ContentCaptureEvent: "
-                        + obj.getClass().getName());
+                Slog.w(
+                        TAG,
+                        "processEvents: event at index "
+                                + i
+                                + " is not a ContentCaptureEvent: "
+                                + obj.getClass().getName());
                 continue;
             }
             final ContentCaptureEvent event = (ContentCaptureEvent) obj;
@@ -235,7 +236,7 @@ public final class ContentCaptureProcessingService {
             return;
         }
         if (DEBUG) {
-            Slog.d(TAG, "processEvent: processing event in visual hierarchy: " + event);
+            Slog.d(TAG, "processEvent: processing event in visual hierarchy, type=" + event.getType());
         }
         session.processEvent(event);
         final ContentCaptureProcessingSessionMetadata metadata = session.getMetadata();
@@ -284,15 +285,14 @@ public final class ContentCaptureProcessingService {
     @WorkerThread
     private void sendHintToACE(@NonNull ContextHint hint) {
         if (DEBUG) {
-            Slog.d(TAG, "sendHintToACE: sending hint: " + hint);
+            Slog.d(TAG, "sendHintToACE: sending hint of type: " + hint.getClass().getSimpleName());
         }
         PersonalContextManagerInternal managerInternal = getPersonalContextManagerInternal();
         if (managerInternal != null) {
             try {
                 Set<ContextHint> hints = new HashSet<>();
                 hints.add(hint);
-                managerInternal.publishTriggeringHint(
-                        hints, Collections.emptySet(), mUserId);
+                managerInternal.publishTriggeringHint(hints, Collections.emptySet(), mUserId);
             } catch (Exception e) {
                 Slog.e(TAG, "Error sending hint to ACE", e);
             }
@@ -311,7 +311,8 @@ public final class ContentCaptureProcessingService {
             int uid,
             @NonNull IResultReceiver clientReceiver,
             int initialState) {
-        mHandler.post(() -> handleSessionStarted(context, sessionId, uid, clientReceiver, initialState));
+        mHandler.post(
+                () -> handleSessionStarted(context, sessionId, uid, clientReceiver, initialState));
     }
 
     @WorkerThread
@@ -335,9 +336,7 @@ public final class ContentCaptureProcessingService {
         }
         try {
             final Bundle extras = new Bundle();
-            extras.putBinder(
-                    ContentCaptureSession.EXTRA_BINDER,
-                    mDirectManager.asBinder());
+            extras.putBinder(ContentCaptureSession.EXTRA_BINDER, mDirectManager.asBinder());
             clientReceiver.send(initialState, extras);
         } catch (RemoteException e) {
             Slog.w(TAG, "Error async reporting result to client: " + e);
