@@ -51,7 +51,7 @@ public class RampAnimatorTest {
 
     @Before
     public void setUp() {
-        mRampAnimator = new RampAnimator<>(mTestObject, mTestProperty, () -> 0);
+        mRampAnimator = new RampAnimator<>(mTestObject, mTestProperty, () -> 0, () -> 1.0f);
     }
 
     @Test

@@ -26,6 +26,7 @@ import android.view.Choreographer.VsyncCallback;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessUtils;
 
 /**
@@ -39,6 +40,7 @@ class RampAnimator<T> {
     private final FloatProperty<T> mProperty;
 
     private final Clock mClock;
+    private final AnimationScaleProvider mAnimationScaleProvider;
 
     // current brightness in HLG space
     private float mCurrentValue;
@@ -70,13 +72,16 @@ class RampAnimator<T> {
     private boolean mFirstTime = true;
 
     RampAnimator(T object, FloatProperty<T> property) {
-        this(object, property, System::nanoTime);
+        this(object, property, System::nanoTime, ValueAnimator::getDurationScale);
     }
 
-    RampAnimator(T object, FloatProperty<T> property, Clock clock) {
+    @VisibleForTesting
+    RampAnimator(T object, FloatProperty<T> property, Clock clock,
+            AnimationScaleProvider animationScaleProvider) {
         mObject = object;
         mProperty = property;
         mClock = clock;
+        mAnimationScaleProvider = animationScaleProvider;
     }
 
     /**
@@ -254,7 +259,7 @@ class RampAnimator<T> {
         // and clamp to the target. This gives us the new current value but
         // we keep the animated value around to allow for fractional increments
         // towards the target.
-        final float scale = ValueAnimator.getDurationScale();
+        final float scale = mAnimationScaleProvider.getDurationScale();
         if (scale == 0) {
             // Animation off.
             mAnimatedValue = mTargetHlgValue;
@@ -312,6 +317,13 @@ class RampAnimator<T> {
          * Returns current system time in nanoseconds.
          */
         long nanoTime();
+    }
+
+    interface AnimationScaleProvider {
+        /**
+         * Returns current duration scale for animations.
+         */
+        float getDurationScale();
     }
 
     static class DualRampAnimator<T> {
