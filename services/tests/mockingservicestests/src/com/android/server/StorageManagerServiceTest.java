@@ -47,7 +47,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.IVold;
-import android.os.SystemProperties;
 import android.os.UserManager;
 import android.os.storage.DiskInfo;
 import android.os.storage.VolumeInfo;
@@ -57,6 +56,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.internal.os.BackgroundThread;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.flags.Flags;
 import com.android.server.storage.WatchedVolumeInfo;
 
@@ -89,9 +89,9 @@ public class StorageManagerServiceTest {
     @Rule
     public final ExtendedMockitoRule extendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .spyStatic(UserManager.class)
-            .spyStatic(SystemProperties.class)
             .spyStatic(ActivityManager.class)
             .spyStatic(BackgroundThread.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
 
     @Rule
@@ -142,8 +142,7 @@ public class StorageManagerServiceTest {
     public void testWaitForCheckpointReady() throws Exception {
         // Set up that checkpointing is required
         doReturn(true).when(mStorageManagerService).needsCheckpoint();
-        doReturn("0")
-                .when(() -> SystemProperties.get(eq("vold.checkpoint_committed"), anyString()));
+        TestableSystemProperties.set("vold.checkpoint_committed", "0");
 
         CountDownLatch syncStartedLatch = new CountDownLatch(1);
         CountDownLatch syncFinishLatch = new CountDownLatch(1);
