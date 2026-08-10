@@ -134,4 +134,44 @@ public class StatusBarWindowView extends FrameLayout {
 
         return super.restoreDefaultFocus();
     }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus) {
+            boolean isDesktopModeSupported = getContext().getResources().getBoolean(
+                    com.android.internal.R.bool.config_isDesktopModeSupported);
+            if (!isDesktopModeSupported) {
+                return;
+            }
+
+            // TODO(b/543945100): Fix focus restoration issues natively in Jetpack Compose
+            // (e.g. AndroidComposeView) when window focus is gained, so we don't need this
+            // workaround. Under the hood, Jetpack Compose suppresses focus highlights unless
+            // InputMode is Keyboard and the window has finished recomposing with hasWindowFocus =
+            // true. By waiting for the next Choreographer frame and posting, clearing focus to
+            // avoid no-ops when returning to the window, and dispatching an inert KEYCODE_UNKNOWN,
+            // we force Compose into Keyboard mode and immediately display the focus ring on the
+            // first focused item.
+            android.view.Choreographer.getInstance().postFrameCallback(frameTimeNanos -> {
+                post(() -> {
+                    if (isInTouchMode()) {
+                        requestFocusFromTouch();
+                    } else {
+                        clearFocus();
+                        restoreDefaultFocus();
+                        View focused = findFocus();
+                        if (focused != null) {
+                            focused.dispatchKeyEvent(new android.view.KeyEvent(
+                                    android.view.KeyEvent.ACTION_DOWN,
+                                    android.view.KeyEvent.KEYCODE_UNKNOWN));
+                            focused.dispatchKeyEvent(new android.view.KeyEvent(
+                                    android.view.KeyEvent.ACTION_UP,
+                                    android.view.KeyEvent.KEYCODE_UNKNOWN));
+                        }
+                    }
+                });
+            });
+        }
+    }
 }
