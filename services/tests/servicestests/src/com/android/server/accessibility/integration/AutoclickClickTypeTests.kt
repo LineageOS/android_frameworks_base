@@ -18,6 +18,7 @@ package com.android.server.accessibility.integration
 import android.app.Activity
 import android.app.Instrumentation
 import android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+import android.graphics.Point
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Display.DEFAULT_DISPLAY
@@ -95,6 +96,7 @@ class AutoclickClickTypeTests {
     private fun moveMouseToView(view: View) {
         val (centerX, centerY) = getViewCenter(view)
         desktopMouseTestRule.move(LogicalDisplayPointPx(DEFAULT_DISPLAY, centerX, centerY))
+        lastMousePos = Point(centerX, centerY)
     }
 
     // Move the mouse a given distance away from the center of the view.
@@ -103,19 +105,135 @@ class AutoclickClickTypeTests {
         desktopMouseTestRule.move(
             LogicalDisplayPointPx(DEFAULT_DISPLAY, centerX + deltaX, centerY + deltaY)
         )
+        lastMousePos = Point(centerX + deltaX, centerY + deltaY)
     }
 
+    private var lastMousePos: Point? = null
+
     private fun moveMouseToScrollButton(resourceId: String) {
-        val scrollButton = findObject(
-            uiDevice, By.res(resourceId)
+        val scrollButton = findObject(uiDevice, By.res(resourceId))
+
+        // The Autoclick scroll panel draws multiple directional hover-buttons around
+        // a center EXIT button.
+        // Because DesktopMouseTestRule.move() simulates a real human dragging a cursor
+        // across the screen
+        // (rather than instantly teleporting), drawing a straight diagonal line between two buttons
+        // will often sweep the cursor directly over the center EXIT button or
+        // adjacent directional buttons.
+        // Even a millisecond transit across the EXIT button instantly closes the
+        // panel, ruining the test.
+        //
+        // To fix this, we build a safe "roundabout" path. We mathematically locate the 4 tiny empty
+        // spaces ("gaps") resting between the directional arrows and the center EXIT button.
+        // By anchoring waypoints inside these 4 gaps, the mouse navigates smoothly
+        // around the center EXIT button in a U-shape without accidentally
+        // triggering any hover boundaries!
+
+        // Retrieve the bounds of the panel buttons to define our safe inner gaps
+        val leftBtn = findObject(uiDevice, By.res(SCROLL_LEFT_BUTTON_LAYOUT_ID))
+        val rightBtn = findObject(uiDevice, By.res(SCROLL_RIGHT_BUTTON_LAYOUT_ID))
+        val upBtn = findObject(uiDevice, By.res(SCROLL_UP_BUTTON_LAYOUT_ID))
+        val downBtn = findObject(uiDevice, By.res(SCROLL_DOWN_BUTTON_LAYOUT_ID))
+        val exitBtn = findObject(uiDevice, By.res(SCROLL_EXIT_BUTTON_LAYOUT_ID))
+
+        // Create safe waypoints directly in the center of the 4 interior gaps
+        val cornerTopLeft = Point(
+            (leftBtn.visibleBounds.right + exitBtn.visibleBounds.left) / 2,
+            (upBtn.visibleBounds.bottom + exitBtn.visibleBounds.top) / 2
         )
+        val cornerTopRight = Point(
+            (rightBtn.visibleBounds.left + exitBtn.visibleBounds.right) / 2,
+            (upBtn.visibleBounds.bottom + exitBtn.visibleBounds.top) / 2
+        )
+        val cornerBottomLeft = Point(
+            (leftBtn.visibleBounds.right + exitBtn.visibleBounds.left) / 2,
+            (downBtn.visibleBounds.top + exitBtn.visibleBounds.bottom) / 2
+        )
+        val cornerBottomRight = Point(
+            (rightBtn.visibleBounds.left + exitBtn.visibleBounds.right) / 2,
+            (downBtn.visibleBounds.top + exitBtn.visibleBounds.bottom) / 2
+        )
+
+        val corners = listOf(cornerTopLeft, cornerTopRight, cornerBottomLeft, cornerBottomRight)
+
+        val target = scrollButton.visibleCenter
+
+        // If we don't have a last position, assume we are starting from the test click button center
+        val start = lastMousePos ?: run {
+            val (sx, sy) = getViewCenter(testClickButton)
+            Point(sx, sy)
+        }
+
+        val getClosestCorner = { point: Point ->
+            corners.minByOrNull { c ->
+                val dx = (c.x - point.x).toLong()
+                val dy = (c.y - point.y).toLong()
+                dx * dx + dy * dy
+            } ?: corners[0]
+        }
+
+        // 1. Get off the starting button by jumping to the closest safe gap
+        val bestStartCorner = getClosestCorner(start)
         desktopMouseTestRule.move(
             LogicalDisplayPointPx(
                 DEFAULT_DISPLAY,
-                scrollButton.visibleCenter.x,
-                scrollButton.visibleCenter.y,
+                bestStartCorner.x,
+                bestStartCorner.y
             )
         )
+
+        // 2. Identify the gap closest to our final button destination
+        val bestTargetCorner = getClosestCorner(target)
+
+        // 3. Drive across safely: if we need to cross the panel diagonally, we hug the perimeter to
+        // avoid dragging across the center EXIT button. (e.g. TL -> TR, instead of TL -> BR)
+        if (bestStartCorner == cornerTopLeft && bestTargetCorner == cornerBottomRight) {
+            desktopMouseTestRule.move(
+                LogicalDisplayPointPx(
+                    DEFAULT_DISPLAY,
+                    cornerTopRight.x,
+                    cornerTopRight.y
+                )
+            )
+        } else if (bestStartCorner == cornerBottomRight && bestTargetCorner == cornerTopLeft) {
+            desktopMouseTestRule.move(
+                LogicalDisplayPointPx(
+                    DEFAULT_DISPLAY,
+                    cornerBottomLeft.x,
+                    cornerBottomLeft.y
+                )
+            )
+        } else if (bestStartCorner == cornerTopRight && bestTargetCorner == cornerBottomLeft) {
+            desktopMouseTestRule.move(
+                LogicalDisplayPointPx(
+                    DEFAULT_DISPLAY,
+                    cornerTopLeft.x,
+                    cornerTopLeft.y
+                )
+            )
+        } else if (bestStartCorner == cornerBottomLeft && bestTargetCorner == cornerTopRight) {
+            desktopMouseTestRule.move(
+                LogicalDisplayPointPx(
+                    DEFAULT_DISPLAY,
+                    cornerBottomRight.x,
+                    cornerBottomRight.y
+                )
+            )
+        }
+
+        // 4. Move to the target safe corner
+        desktopMouseTestRule.move(
+            LogicalDisplayPointPx(
+                DEFAULT_DISPLAY,
+                bestTargetCorner.x,
+                bestTargetCorner.y
+            )
+        )
+
+        // 5. Finally, plunge directly from the safe gap into the target button itself
+        desktopMouseTestRule.move(LogicalDisplayPointPx(DEFAULT_DISPLAY, target.x, target.y))
+
+        lastMousePos = target
     }
 
     @Test
@@ -268,7 +386,8 @@ class AutoclickClickTypeTests {
                     }
 
                     MotionEvent.ACTION_MOVE -> {
-                        // Set buttons's new position directly based on mouse's raw position and initial offset.
+                        // Set button's new position directly based on mouse's
+                        // raw position and initial offset.
                         view.x = event.rawX - initialX
                         view.y = event.rawY - initialY
                     }
@@ -294,7 +413,8 @@ class AutoclickClickTypeTests {
                             testButton.text = SCROLL_RIGHT_TEXT
                         }
                         true
-                    } else if (motionEvent.action == MotionEvent.ACTION_BUTTON_PRESS && motionEvent.actionButton == MotionEvent.BUTTON_SECONDARY) {
+                    } else if (motionEvent.action == MotionEvent.ACTION_BUTTON_PRESS
+                            && motionEvent.actionButton == MotionEvent.BUTTON_SECONDARY) {
                         testButton.text = RIGHT_CLICK_TEXT
                         true
                     }
