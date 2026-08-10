@@ -68,8 +68,8 @@ public class SafeActivityOptions {
 
     private final int mOriginalCallingPid;
     private final int mOriginalCallingUid;
-    private int mRealCallingPid;
-    private int mRealCallingUid;
+    private int mRealCallingPid = Process.INVALID_PID;
+    private int mRealCallingUid = Process.INVALID_UID;
     private final @Nullable ActivityOptions mOriginalOptions;
     private @Nullable ActivityOptions mCallerOptions;
 
