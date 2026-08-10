@@ -35,6 +35,7 @@ import static org.mockito.Mockito.verify;
 import android.graphics.Insets;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.ViewTreeObserver;
 import android.view.ViewTreeObserver.OnWindowFocusChangeListener;
@@ -175,6 +176,25 @@ public class TvPipMenuControllerTest extends ShellTestCase {
     }
 
     @Test
+    public void testOnCloseMenu_MoveMode() {
+        showAndAssertMoveMenu(true);
+
+        mTvPipMenuController.onCloseMenu();
+        mFocusChangeListener.onWindowFocusChanged(false);
+        assertMenuClosed();
+        verify(mMockDelegate, times(2)).onInMoveModeChanged();
+    }
+
+    @Test
+    public void testOnCloseMenu_AllActionsMode() {
+        showAndAssertAllActionsMenu(true);
+
+        mTvPipMenuController.onCloseMenu();
+        mFocusChangeListener.onWindowFocusChanged(false);
+        assertMenuClosed();
+    }
+
+    @Test
     public void testOnPipMovement_NoMenuMode() {
         moveAndAssertMoveSuccessful(false);
     }
@@ -223,6 +243,17 @@ public class TvPipMenuControllerTest extends ShellTestCase {
         // attach() is called in setUp()
         verify(mMockTvPipBoundsState).setPipMenuPermanentDecorInsets(any(Insets.class));
         verify(mMockTvPipBoundsState, never()).setPipMenuTemporaryDecorInsets(any(Insets.class));
+    }
+
+    @Test
+    public void testHandlePointerEvent_dispatchesToMenuView() {
+        // Simulate clicking down on (x=50px, y=50px) in the PiP window's local
+        // coordinates, representing a touch point inside the PiP window bounds.
+        MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 50f, 50f, 0);
+        mTvPipMenuController.handlePointerEvent(event);
+
+        verify(mMockTvPipMenuView).dispatchTouchEvent(any(MotionEvent.class));
+        event.recycle();
     }
 
     private void showAndAssertMoveMenu(boolean focusChange) {
