@@ -49,15 +49,16 @@ class BubbleHelperImplTest : ShellTestCase() {
     private val shellInit = mock<ShellInit>()
     private val taskOrganizer = mock<ShellTaskOrganizer>()
     val bubbleData = mock<BubbleData>()
+    private val bubblePositioner = mock<BubblePositioner>()
     private val bubbleFeatureConfig = FakeBubbleFeatureConfig()
 
     private lateinit var bubbleRootTask: BubbleRootTask
-    private lateinit var bubbleHelper: BubbleHelper
+    private lateinit var bubbleHelperImpl: BubbleHelperImpl
 
     @Before
     fun setUp() {
         bubbleRootTask = BubbleRootTask(mContext, shellInit, taskOrganizer, bubbleFeatureConfig)
-        bubbleHelper = BubbleHelperImpl(bubbleRootTask, bubbleData)
+        bubbleHelperImpl = BubbleHelperImpl(bubbleRootTask, bubbleData, bubblePositioner)
     }
 
     @Test
@@ -65,7 +66,7 @@ class BubbleHelperImplTest : ShellTestCase() {
         val token = MockToken.token()
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 123, bubbleRootToken = token)
 
-        assertThat(bubbleHelper.getAppBubbleRootTaskToken()).isEqualTo(token)
+        assertThat(bubbleHelperImpl.getAppBubbleRootTaskToken()).isEqualTo(token)
     }
 
     @Test
@@ -81,7 +82,7 @@ class BubbleHelperImplTest : ShellTestCase() {
         }
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 123)
 
-        assertThat(bubbleHelper.getAppBubbleVisibilityBarrierToken()).isEqualTo(taskToken)
+        assertThat(bubbleHelperImpl.getAppBubbleVisibilityBarrierToken()).isEqualTo(taskToken)
     }
 
     @Test
@@ -90,12 +91,11 @@ class BubbleHelperImplTest : ShellTestCase() {
         val taskInfo0 = ActivityManager.RunningTaskInfo().apply { taskId = 456 }
         val taskInfo1 = ActivityManager.RunningTaskInfo().apply { taskId = 123 }
 
-        assertThat(bubbleHelper.isAppBubbleRootTask(777)).isFalse()
-        assertThat(bubbleHelper.isAppBubbleRootTask(123)).isTrue()
-        assertThat(bubbleHelper.isAppBubbleRootTask(taskInfo0)).isFalse()
-        assertThat(bubbleHelper.isAppBubbleRootTask(taskInfo1)).isTrue()
-        assertThat(bubbleHelper.isAppBubbleRootTask(null as ActivityManager.RunningTaskInfo?))
-            .isFalse()
+        assertThat(bubbleHelperImpl.isAppBubbleRootTask(777)).isFalse()
+        assertThat(bubbleHelperImpl.isAppBubbleRootTask(123)).isTrue()
+        assertThat(bubbleHelperImpl.isAppBubbleRootTask(taskInfo0)).isFalse()
+        assertThat(bubbleHelperImpl.isAppBubbleRootTask(taskInfo1)).isTrue()
+        assertThat(bubbleHelperImpl.isAppBubbleRootTask(null)).isFalse()
     }
 
     @Test
@@ -104,7 +104,7 @@ class BubbleHelperImplTest : ShellTestCase() {
 
         val taskInfo = ActivityManager.RunningTaskInfo().apply { parentTaskId = 777 }
 
-        assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isTrue()
+        assertThat(bubbleHelperImpl.isAppBubbleTask(taskInfo)).isTrue()
     }
 
     @Test
@@ -113,13 +113,13 @@ class BubbleHelperImplTest : ShellTestCase() {
 
         val taskInfo = ActivityManager.RunningTaskInfo().apply { parentTaskId = 456 }
 
-        assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isFalse()
+        assertThat(bubbleHelperImpl.isAppBubbleTask(taskInfo)).isFalse()
     }
 
     @Test
     fun isAppBubbleTask_nullInfo_returnsFalse() {
         // Verifies that a null task info is safely handled and returns false
-        assertThat(bubbleHelper.isAppBubbleTask(null)).isFalse()
+        assertThat(bubbleHelperImpl.isAppBubbleTask(null)).isFalse()
     }
 
     @Test
@@ -173,7 +173,7 @@ class BubbleHelperImplTest : ShellTestCase() {
                 addRoot(TransitionInfo.Root(0, mock(), 0, 0))
             }
 
-        assertThat(bubbleHelper.getEnterBubbleTask(info)).isEqualTo(bubble2)
+        assertThat(bubbleHelperImpl.getEnterBubbleTask(info)).isEqualTo(bubble2)
     }
 
     @Test
@@ -214,7 +214,7 @@ class BubbleHelperImplTest : ShellTestCase() {
                 addRoot(TransitionInfo.Root(0, mock(), 0, 0))
             }
 
-        assertThat(bubbleHelper.getEnterBubbleTask(info)).isEqualTo(bubble1)
+        assertThat(bubbleHelperImpl.getEnterBubbleTask(info)).isEqualTo(bubble1)
     }
 
     @Test
@@ -268,7 +268,7 @@ class BubbleHelperImplTest : ShellTestCase() {
                 addRoot(TransitionInfo.Root(0, mock(), 0, 0))
             }
 
-        assertThat(bubbleHelper.getClosingBubbleTask(info)).isEqualTo(bubble2)
+        assertThat(bubbleHelperImpl.getClosingBubbleTask(info)).isEqualTo(bubble2)
     }
 
     @Test
@@ -276,7 +276,7 @@ class BubbleHelperImplTest : ShellTestCase() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 666)
         val taskInfo = ActivityManager.RunningTaskInfo().apply { parentTaskId = 666 }
 
-        assertThat(bubbleHelper.isBubbleTask(taskInfo)).isTrue()
+        assertThat(bubbleHelperImpl.isBubbleTask(taskInfo)).isTrue()
     }
 
     @Test
@@ -288,7 +288,7 @@ class BubbleHelperImplTest : ShellTestCase() {
                 taskId = 786
             }
 
-        assertThat(bubbleHelper.isBubbleTask(taskInfo)).isTrue()
+        assertThat(bubbleHelperImpl.isBubbleTask(taskInfo)).isTrue()
     }
 
     @Test
@@ -299,12 +299,50 @@ class BubbleHelperImplTest : ShellTestCase() {
                 taskId = 786
             }
 
-        assertThat(bubbleHelper.isBubbleTask(taskInfo)).isFalse()
+        assertThat(bubbleHelperImpl.isBubbleTask(taskInfo)).isFalse()
     }
 
     @Test
     fun isBubbleTask_nullInfo_returnsFalse() {
         // Verifies that a null task info is safely handled and returns false
-        assertThat(bubbleHelper.isBubbleTask(null)).isFalse()
+        assertThat(bubbleHelperImpl.isBubbleTask(null)).isFalse()
+    }
+
+    @Test
+    fun hasStableBubbleForTask_whenBubbleIsCollapsed_returnsTrue() {
+        val taskId = 777
+        val bubble = mock<Bubble>()
+        bubbleData.stub { on { getBubbleInStackWithTaskId(taskId) } doReturn bubble }
+
+        assertThat(bubbleHelperImpl.hasStableBubbleForTask(taskId)).isTrue()
+    }
+
+    @Test
+    fun hasStableBubbleForTask_whenBubbleInTransition_returnsFalse() {
+        val taskId = 777
+        val bubble = mock<Bubble> { on { currentTransition } doReturn mock() }
+        bubbleData.stub { on { getBubbleInStackWithTaskId(taskId) } doReturn bubble }
+
+        assertThat(bubbleHelperImpl.hasStableBubbleForTask(taskId)).isFalse()
+    }
+
+    @Test
+    fun hasStableBubbleForTask_noBubble_returnsFalse() {
+        assertThat(bubbleHelperImpl.hasStableBubbleForTask(777)).isFalse()
+    }
+
+    @Test
+    fun getBubbleCornerRadius_whenBubbleExists_returnsRadius() {
+        val taskId = 777
+        val bubble = mock<Bubble>()
+        bubbleData.stub { on { getBubbleInStackWithTaskId(taskId) } doReturn bubble }
+        bubblePositioner.stub { on { cornerRadius } doReturn 16f }
+
+        assertThat(bubbleHelperImpl.getBubbleCornerRadius(taskId)).isEqualTo(16f)
+    }
+
+    @Test
+    fun getBubbleCornerRadius_noBubble() {
+        assertThat(bubbleHelperImpl.getBubbleCornerRadius(777)).isEqualTo(-1f)
     }
 }
