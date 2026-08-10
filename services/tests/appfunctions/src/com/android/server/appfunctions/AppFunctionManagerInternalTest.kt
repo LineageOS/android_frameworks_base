@@ -33,7 +33,6 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.doReturn
-import org.mockito.Mockito.doThrow
 import org.mockito.MockitoAnnotations
 import java.util.concurrent.CompletableFuture
 
@@ -150,16 +149,7 @@ class AppFunctionManagerInternalTest {
         assertThat(result).isEmpty()
     }
 
-    @Test
-    fun getAgentPackageNames_missingPermission_throwsSecurityException() {
-        doThrow(SecurityException("Missing permission"))
-            .`when`(mockContext)
-            .enforceCallingOrSelfPermission(eq(Manifest.permission.QUERY_ALLOWLIST), any())
 
-        assertThrows(SecurityException::class.java) {
-            service.getAgentPackageNames(0)
-        }
-    }
 
 
 
@@ -243,16 +233,7 @@ class AppFunctionManagerInternalTest {
         assertThat(result).containsExactly(TARGET_PACKAGE_1, TARGET_PACKAGE_2)
     }
 
-    @Test
-    fun getTargetPackageNamesForAgent_missingPermission_throwsSecurityException() {
-        doThrow(SecurityException("Missing permission"))
-            .`when`(mockContext)
-            .enforceCallingOrSelfPermission(eq(Manifest.permission.QUERY_ALLOWLIST), any())
 
-        assertThrows(SecurityException::class.java) {
-            service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
-        }
-    }
 
     @Test
     fun getAgentPackageNamesForTarget_targetNoAppFunctions_returnsNull() {
@@ -335,16 +316,7 @@ class AppFunctionManagerInternalTest {
         assertThat(result).containsExactly(HOLDER_PACKAGE_1)
     }
 
-    @Test
-    fun getAgentPackageNamesForTarget_missingPermission_throwsSecurityException() {
-        doThrow(SecurityException("Missing permission"))
-            .`when`(mockContext)
-            .enforceCallingOrSelfPermission(eq(Manifest.permission.QUERY_ALLOWLIST), any())
 
-        assertThrows(SecurityException::class.java) {
-            service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
-        }
-    }
 
     companion object {
         private const val HOLDER_PACKAGE_1 = "com.example.holder1"

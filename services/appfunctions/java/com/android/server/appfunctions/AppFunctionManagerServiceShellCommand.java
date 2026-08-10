@@ -941,13 +941,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             return -1;
         }
 
-        final long token = Binder.clearCallingIdentity();
-        try {
-            List<String> agents = internalService.getAgentPackageNames(userId);
-            pw.println(new JSONArray(agents).toString(/* indentSpaces= */ 2));
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
+        List<String> agents = internalService.getAgentPackageNames(userId);
+        pw.println(new JSONArray(agents).toString(/* indentSpaces= */ 2));
         pw.flush();
         return 0;
     }
@@ -984,17 +979,12 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             return -1;
         }
 
-        final long token = Binder.clearCallingIdentity();
-        try {
-            List<String> targets =
-                    internalService.getTargetPackageNamesForAgent(agentPackage, userId);
-            if (targets == null) {
-                pw.println("null (Agent not allowlisted)");
-            } else {
-                pw.println(new JSONArray(targets).toString(/* indentSpaces= */ 2));
-            }
-        } finally {
-            Binder.restoreCallingIdentity(token);
+        List<String> targets =
+                internalService.getTargetPackageNamesForAgent(agentPackage, userId);
+        if (targets == null) {
+            pw.println("null (Agent not allowlisted)");
+        } else {
+            pw.println(new JSONArray(targets).toString(/* indentSpaces= */ 2));
         }
         pw.flush();
         return 0;
@@ -1032,17 +1022,12 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             return -1;
         }
 
-        final long token = Binder.clearCallingIdentity();
-        try {
-            List<String> agents =
-                    internalService.getAgentPackageNamesForTarget(targetPackage, userId);
-            if (agents == null) {
-                pw.println("null (Target not a valid app function host)");
-            } else {
-                pw.println(new JSONArray(agents).toString(/* indentSpaces= */ 2));
-            }
-        } finally {
-            Binder.restoreCallingIdentity(token);
+        List<String> agents =
+                internalService.getAgentPackageNamesForTarget(targetPackage, userId);
+        if (agents == null) {
+            pw.println("null (Target not a valid app function host)");
+        } else {
+            pw.println(new JSONArray(agents).toString(/* indentSpaces= */ 2));
         }
         pw.flush();
         return 0;
