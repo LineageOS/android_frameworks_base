@@ -16,22 +16,40 @@
 
 package com.android.wm.shell.transition;
 
+import static android.app.ActivityOptions.ANIM_CLIP_REVEAL;
+import static android.app.ActivityOptions.ANIM_CUSTOM;
 import static android.app.ActivityOptions.ANIM_FROM_STYLE;
 import static android.app.ActivityOptions.ANIM_NONE;
+import static android.app.ActivityOptions.ANIM_OPEN_CROSS_PROFILE_APPS;
+import static android.app.ActivityOptions.ANIM_SCALE_UP;
+import static android.app.ActivityOptions.ANIM_SCENE_TRANSITION;
+import static android.app.ActivityOptions.ANIM_THUMBNAIL_SCALE_DOWN;
+import static android.app.ActivityOptions.ANIM_THUMBNAIL_SCALE_UP;
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_CLOSE_PREPARE_BACK_NAVIGATION;
+import static android.view.WindowManager.TRANSIT_KEYGUARD_UNOCCLUDE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_PREPARE_BACK_NAVIGATION;
+import static android.view.WindowManager.TRANSIT_RELAUNCH;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAGS_IS_NON_APP_WINDOW;
+import static android.window.TransitionInfo.FLAG_CROSS_PROFILE_OWNER_THUMBNAIL;
+import static android.window.TransitionInfo.FLAG_CROSS_PROFILE_WORK_THUMBNAIL;
 import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
+import static android.window.TransitionInfo.FLAG_IS_VOICE_INTERACTION;
 import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
+import static android.window.TransitionInfo.FLAG_SHOW_WALLPAPER;
+import static android.window.TransitionInfo.FLAG_STARTING_WINDOW_TRANSFER_RECIPIENT;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
+import static com.android.internal.policy.TransitionAnimation.MAX_ANIMATION_DURATION;
+import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_CHANGE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_CLOSE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_CLOSE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_OPEN;
+import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_NONE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_OPEN;
 import static com.android.wm.shell.transition.Transitions.transitTypeToString;
 
@@ -39,9 +57,13 @@ import android.annotation.ColorInt;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.hardware.HardwareBuffer;
+import android.os.UserHandle;
 import android.util.SparseArray;
 import android.view.InsetsSource;
 import android.view.InsetsState;
@@ -56,11 +78,200 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
 import com.android.wm.shell.common.DisplayLayout;
+import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
+import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
+
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /** The helper class that provides methods for adding styles to transition animations. */
 public class TransitionAnimationHelper {
+    private static Optional<WindowAnimation> attachCrossProfileThumbnailAnimation(
+            @NonNull Consumer<WindowAnimation> finishCallback,
+            TransitionInfo.Change change, float cornerRadius,
+            TransitionAnimation mTransitionAnimation, Context mContext,
+            @Nullable Drawable mEnterpriseThumbnailDrawable, TransactionPool mTransactionPool,
+            ShellExecutor mMainExecutor, float mTransitionAnimationScaleSetting,
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedContentBounds) {
+        final Rect bounds = change.getEndAbsBounds();
+        // Show the right drawable depending on the user we're transitioning to.
+        final Drawable thumbnailDrawable = change.hasFlags(FLAG_CROSS_PROFILE_OWNER_THUMBNAIL)
+                ? mContext.getDrawable(R.drawable.ic_account_circle)
+                : change.hasFlags(FLAG_CROSS_PROFILE_WORK_THUMBNAIL)
+                        ? mEnterpriseThumbnailDrawable : null;
+        if (thumbnailDrawable == null) {
+            return Optional.empty();
+        }
+        final HardwareBuffer thumbnail = mTransitionAnimation.createCrossProfileAppsThumbnail(
+                thumbnailDrawable, bounds);
+        if (thumbnail == null) {
+            return Optional.empty();
+        }
+        final Animation a =
+                mTransitionAnimation.createCrossProfileAppsThumbnailAnimationLocked(bounds);
+
+        return startThumbnailAnimation(finishCallback, change, cornerRadius, thumbnail, a,
+                mTransactionPool, mMainExecutor, mTransitionAnimationScaleSetting,
+                roundedContentBounds);
+    }
+
+    private static Optional<WindowAnimation> attachThumbnailAnimation(
+            @NonNull Consumer<WindowAnimation> finishCallback,
+            TransitionInfo.Change change, TransitionInfo.AnimationOptions options,
+            float cornerRadius, TransitionAnimation mTransitionAnimation, Context mContext,
+            Rect mInsets, TransactionPool mTransactionPool, ShellExecutor mMainExecutor,
+            float mTransitionAnimationScaleSetting,
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedContentBounds) {
+        final Rect bounds = change.getEndAbsBounds();
+        final int orientation = mContext.getResources().getConfiguration().orientation;
+        final Animation a = mTransitionAnimation.createThumbnailAspectScaleAnimationLocked(bounds,
+                mInsets, options.getThumbnail(), orientation, null /* startRect */,
+                options.getTransitionBounds(), options.getType() == ANIM_THUMBNAIL_SCALE_UP);
+
+        return startThumbnailAnimation(finishCallback, change, cornerRadius,
+                options.getThumbnail(), a, mTransactionPool, mMainExecutor,
+                mTransitionAnimationScaleSetting, roundedContentBounds);
+    }
+
+    /** Create an animation for attaching thumbnail. */
+    public static Optional<WindowAnimation> attachThumbnail(
+            @NonNull Consumer<WindowAnimation> finishCallback,
+            TransitionInfo.Change change, TransitionInfo.AnimationOptions options,
+            float cornerRadius, TransitionAnimation mTransitionAnimation, Context mContext,
+            @Nullable Drawable mEnterpriseThumbnailDrawable, Rect mInsets,
+            TransactionPool mTransactionPool, ShellExecutor mMainExecutor,
+            float mTransitionAnimationScaleSetting,
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedContentBounds) {
+        final boolean isOpen = TransitionUtil.isOpeningType(change.getMode());
+        final boolean isClose = TransitionUtil.isClosingType(change.getMode());
+        if (isOpen) {
+            if (options.getType() == ANIM_OPEN_CROSS_PROFILE_APPS) {
+                return attachCrossProfileThumbnailAnimation(finishCallback, change,
+                        cornerRadius, mTransitionAnimation, mContext, mEnterpriseThumbnailDrawable,
+                        mTransactionPool, mMainExecutor, mTransitionAnimationScaleSetting,
+                        roundedContentBounds);
+            } else if (options.getType() == ANIM_THUMBNAIL_SCALE_UP) {
+                return attachThumbnailAnimation(finishCallback, change, options,
+                        cornerRadius, mTransitionAnimation, mContext, mInsets, mTransactionPool,
+                        mMainExecutor, mTransitionAnimationScaleSetting, roundedContentBounds);
+            }
+        } else if (isClose && options.getType() == ANIM_THUMBNAIL_SCALE_DOWN) {
+            return attachThumbnailAnimation(finishCallback, change, options,
+                    cornerRadius, mTransitionAnimation, mContext, mInsets, mTransactionPool,
+                    mMainExecutor, mTransitionAnimationScaleSetting, roundedContentBounds);
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<WindowAnimation> startThumbnailAnimation(
+            @NonNull Consumer<WindowAnimation> finishCallback,
+            TransitionInfo.Change change, float cornerRadius,
+            HardwareBuffer thumbnail, Animation a, TransactionPool mTransactionPool,
+            ShellExecutor mMainExecutor, float mTransitionAnimationScaleSetting,
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedContentBounds) {
+        if (thumbnail == null || a == null) {
+            return Optional.empty();
+        }
+        final SurfaceControl.Transaction transaction = mTransactionPool.acquire();
+        final WindowThumbnail wt = WindowThumbnail.createAndAttach(
+                change.getLeash(), thumbnail, transaction);
+        final Consumer<WindowAnimation> finisher = (wAnim) -> {
+            wt.destroy(transaction);
+            mTransactionPool.release(transaction);
+            finishCallback.accept(wAnim);
+        };
+        a.restrictDuration(MAX_ANIMATION_DURATION);
+        a.scaleCurrentDuration(mTransitionAnimationScaleSetting);
+        return Optional.of(WindowAnimation.Builder
+                .withAnimation(change, a, mTransactionPool, wt.getSurface())
+                .setEndBounds(change.getEndRelOffset(), change.getEndAbsBounds())
+                .setCornerRadius(cornerRadius)
+                .setRoundedBounds(roundedContentBounds)
+                .setFinishCallback(finisher, mMainExecutor)
+                .build());
+    }
+
+    /** Loads the animation that for the given transition change. */
+    @Nullable
+    public static Animation loadAnimation(@WindowManager.TransitionType int type,
+            @NonNull TransitionInfo info, @NonNull TransitionInfo.Change change,
+            int wallpaperTransit, boolean isDreamTransition,
+            @NonNull  TransitionAnimation transitionAnimation,
+            @NonNull  CounterRotatorHelper rotatorHelper,
+            Rect mInsets, float animationScale) {
+        Animation a;
+        final int flags = info.getFlags();
+        final int changeMode = change.getMode();
+        final int changeFlags = change.getFlags();
+        final boolean isOpeningType = TransitionUtil.isOpeningType(type);
+        final boolean enter = TransitionUtil.isOpeningType(changeMode);
+        final boolean isTask = change.getTaskInfo() != null;
+        final TransitionInfo.AnimationOptions options = change.getAnimationOptions();
+        final int overrideType = options != null ? options.getType() : ANIM_NONE;
+        final int userId = options != null ? options.getUserId() : UserHandle.USER_CURRENT;
+        final Rect endBounds = TransitionUtil.isClosingType(changeMode)
+                ? rotatorHelper.getEndBoundsInStartRotation(change)
+                : change.getEndAbsBounds();
+
+        if (info.isKeyguardGoingAway()) {
+            a = transitionAnimation.loadKeyguardExitAnimation(flags,
+                    (changeFlags & FLAG_SHOW_WALLPAPER) != 0);
+        } else if (type == TRANSIT_KEYGUARD_UNOCCLUDE) {
+            a = transitionAnimation.loadKeyguardUnoccludeAnimation(userId);
+        } else if ((changeFlags & FLAG_IS_VOICE_INTERACTION) != 0) {
+            if (isOpeningType) {
+                a = transitionAnimation.loadVoiceActivityOpenAnimation(enter, userId);
+            } else {
+                a = transitionAnimation.loadVoiceActivityExitAnimation(enter, userId);
+            }
+        } else if (changeMode == TRANSIT_CHANGE) {
+            // Apply end state directly by default.
+            return null;
+        } else if (type == TRANSIT_RELAUNCH) {
+            a = transitionAnimation.createRelaunchAnimation(endBounds, mInsets, endBounds);
+        } else if (overrideType == ANIM_CUSTOM
+                && (!isTask || options.getOverrideTaskTransition())) {
+            a = transitionAnimation.loadAnimationRes(options.getPackageName(), enter
+                    ? options.getEnterResId() : options.getExitResId(), userId);
+        } else if (overrideType == ANIM_OPEN_CROSS_PROFILE_APPS && enter) {
+            a = transitionAnimation.loadCrossProfileAppEnterAnimation(userId);
+        } else if (overrideType == ANIM_CLIP_REVEAL) {
+            a = transitionAnimation.createClipRevealAnimationLocked(type, wallpaperTransit, enter,
+                    endBounds, endBounds, options.getTransitionBounds());
+        } else if (overrideType == ANIM_SCALE_UP) {
+            a = transitionAnimation.createScaleUpAnimationLocked(type, wallpaperTransit, enter,
+                    endBounds, options.getTransitionBounds());
+        } else if (overrideType == ANIM_THUMBNAIL_SCALE_UP
+                || overrideType == ANIM_THUMBNAIL_SCALE_DOWN) {
+            final boolean scaleUp = overrideType == ANIM_THUMBNAIL_SCALE_UP;
+            a = transitionAnimation.createThumbnailEnterExitAnimationLocked(enter, scaleUp,
+                    endBounds, type, wallpaperTransit, options.getThumbnail(),
+                    options.getTransitionBounds());
+        } else if ((changeFlags & FLAG_STARTING_WINDOW_TRANSFER_RECIPIENT) != 0 && isOpeningType) {
+            // This received a transferred starting window, so don't animate
+            return null;
+        } else if (overrideType == ANIM_SCENE_TRANSITION) {
+            // If there's a scene-transition, then jump-cut.
+            return null;
+        } else {
+            a = loadAttributeAnimation(
+                    type, info, change, wallpaperTransit, transitionAnimation, isDreamTransition);
+        }
+
+        if (a != null) {
+            if (!a.isInitialized()) {
+                final Rect animationRange = TransitionUtil.isClosingType(changeMode)
+                        ? change.getStartAbsBounds() : change.getEndAbsBounds();
+                a.initialize(animationRange.width(), animationRange.height(),
+                        endBounds.width(), endBounds.height());
+            }
+            a.restrictDuration(MAX_ANIMATION_DURATION);
+            a.scaleCurrentDuration(animationScale);
+        }
+        return a;
+    }
 
     /** Loads the animation that is defined through attribute id for the given transition. */
     @Nullable
@@ -196,6 +407,19 @@ public class TransitionAnimationHelper {
                 transitTypeToString(type),
                 enter);
         return a;
+    }
+
+    /**
+     * Check if animations are disabled for display
+     */
+    public static boolean isAnimationsDisabledForAnyDisplay(@NonNull TransitionInfo info,
+            @NonNull DisplayController displayController) {
+        boolean disabled = false;
+        int rootCount = info.getRootCount();
+        for (int i = 0; i < rootCount; i++) {
+            disabled |= displayController.isAnimationsDisabled(info.getRoot(i).getDisplayId());
+        }
+        return disabled;
     }
 
     static TransitionInfo.AnimationOptions.CustomActivityTransition getCustomActivityTransition(
@@ -412,6 +636,39 @@ public class TransitionAnimationHelper {
             if (listener != null) {
                 mDisplayInsetsController.removeInsetsChangedListener(displayId, listener);
             }
+        }
+    }
+
+    /** Get the wallpaper transit tye from transition info. */
+    public static int getWallpaperTransitType(TransitionInfo info) {
+        boolean hasWallpaper = false;
+        boolean hasOpenWallpaper = false;
+        boolean hasCloseWallpaper = false;
+
+        for (int i = info.getChanges().size() - 1; i >= 0; --i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if ((change.getFlags() & FLAG_SHOW_WALLPAPER) != 0
+                    || (change.getFlags() & FLAG_IS_WALLPAPER) != 0) {
+                hasWallpaper = true;
+                if (TransitionUtil.isOpeningType(change.getMode())) {
+                    hasOpenWallpaper = true;
+                } else if (TransitionUtil.isClosingType(change.getMode())) {
+                    hasCloseWallpaper = true;
+                }
+            }
+        }
+
+        if (hasOpenWallpaper && hasCloseWallpaper) {
+            return TransitionUtil.isOpeningType(info.getType())
+                    ? WALLPAPER_TRANSITION_INTRA_OPEN : WALLPAPER_TRANSITION_INTRA_CLOSE;
+        } else if (hasOpenWallpaper) {
+            return WALLPAPER_TRANSITION_OPEN;
+        } else if (hasCloseWallpaper) {
+            return WALLPAPER_TRANSITION_CLOSE;
+        } else if (hasWallpaper) {
+            return WALLPAPER_TRANSITION_CHANGE;
+        } else {
+            return WALLPAPER_TRANSITION_NONE;
         }
     }
 }

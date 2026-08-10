@@ -28,10 +28,10 @@ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_CLOSE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_OPEN;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_NONE;
-import static com.android.wm.shell.transition.DefaultTransitionHandler.getWallpaperTransitType;
-import static com.android.wm.shell.transition.DefaultTransitionHandler.isAnimationsDisabledForAnyDisplay;
-import static com.android.wm.shell.transition.DefaultTransitionHandler.loadAnimation;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionBackgroundColorIfSet;
+import static com.android.wm.shell.transition.TransitionAnimationHelper.getWallpaperTransitType;
+import static com.android.wm.shell.transition.TransitionAnimationHelper.isAnimationsDisabledForAnyDisplay;
+import static com.android.wm.shell.transition.TransitionAnimationHelper.loadAnimation;
 
 import android.annotation.ColorInt;
 import android.annotation.NonNull;
@@ -221,7 +221,7 @@ public class DefaultPlanner implements ITransitionPlanner {
                         change.getEndDisplayId() == android.view.Display.INVALID_DISPLAY
                                 ? null
                                 : mRoundedContentBounds.forDisplay(change.getEndDisplayId());
-                Optional<WindowAnimation> thumbAnim = DefaultTransitionHandler.attachThumbnail(
+                Optional<WindowAnimation> thumbAnim = TransitionAnimationHelper.attachThumbnail(
                         (wAnim) -> {
                         },
                         change, options, winAnim.getCornerRadius(), mTransitionAnimation,
