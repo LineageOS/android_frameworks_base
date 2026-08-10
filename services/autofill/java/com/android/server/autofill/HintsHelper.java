@@ -88,31 +88,29 @@ public class HintsHelper {
     public static Set<String> getHintsForSaveType(int saveType) {
         ArraySet<String> hintSet = new ArraySet<>();
         switch (saveType) {
-            case SAVE_DATA_TYPE_PASSWORD:
+            case SAVE_DATA_TYPE_PASSWORD -> {
                 hintSet.add(AUTOFILL_HINT_NEW_USERNAME);
                 hintSet.add(AUTOFILL_HINT_USERNAME);
                 hintSet.add(AUTOFILL_HINT_NEW_PASSWORD);
                 hintSet.add(AUTOFILL_HINT_PASSWORD);
-                return hintSet;
-            case SAVE_DATA_TYPE_USERNAME:
+            }
+            case SAVE_DATA_TYPE_USERNAME -> {
                 hintSet.add(AUTOFILL_HINT_NEW_USERNAME);
                 hintSet.add(AUTOFILL_HINT_USERNAME);
-                return hintSet;
-            case SAVE_DATA_TYPE_EMAIL_ADDRESS:
-                hintSet.add(AUTOFILL_HINT_EMAIL_ADDRESS);
-                return hintSet;
-            case SAVE_DATA_TYPE_CREDIT_CARD:
-            case SAVE_DATA_TYPE_DEBIT_CARD:
-            case SAVE_DATA_TYPE_PAYMENT_CARD:
-            case SAVE_DATA_TYPE_GENERIC_CARD:
+            }
+            case SAVE_DATA_TYPE_EMAIL_ADDRESS -> hintSet.add(AUTOFILL_HINT_EMAIL_ADDRESS);
+            case SAVE_DATA_TYPE_CREDIT_CARD,
+                    SAVE_DATA_TYPE_DEBIT_CARD,
+                    SAVE_DATA_TYPE_PAYMENT_CARD,
+                    SAVE_DATA_TYPE_GENERIC_CARD -> {
                 hintSet.add(AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DATE);
                 hintSet.add(AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DAY);
                 hintSet.add(AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_MONTH);
                 hintSet.add(AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_YEAR);
                 hintSet.add(AUTOFILL_HINT_CREDIT_CARD_NUMBER);
                 hintSet.add(AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE);
-                return hintSet;
-            case SAVE_DATA_TYPE_ADDRESS:
+            }
+            case SAVE_DATA_TYPE_ADDRESS -> {
                 hintSet.add(AUTOFILL_HINT_POSTAL_ADDRESS);
                 hintSet.add(AUTOFILL_HINT_POSTAL_ADDRESS_APT_NUMBER);
                 hintSet.add(AUTOFILL_HINT_POSTAL_ADDRESS_COUNTRY);
@@ -123,9 +121,10 @@ public class HintsHelper {
                 hintSet.add(AUTOFILL_HINT_POSTAL_ADDRESS_REGION);
                 hintSet.add(AUTOFILL_HINT_POSTAL_ADDRESS_STREET_ADDRESS);
                 hintSet.add(AUTOFILL_HINT_POSTAL_CODE);
-                return hintSet;
-            default:
-                return hintSet;
+            }
+            default -> {
+            }
         }
+        return hintSet;
     }
 }

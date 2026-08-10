@@ -517,21 +517,11 @@ final class DialogFillUi {
         pw.print(prefix); pw.print("app: "); pw.println(mComponentName.toShortString());
         pw.print(prefix); pw.print("theme id: "); pw.print(mThemeId);
         switch (mThemeId) {
-            case THEME_ID_DARK:
-                pw.println(" (dark)");
-                break;
-            case THEME_ID_LIGHT:
-                pw.println(" (light)");
-                break;
-            case THEME_ID_EXPRESSIVE_DARK:
-                pw.println(" (expressive dark)");
-                break;
-            case THEME_ID_EXPRESSIVE_LIGHT:
-                pw.println(" (expressive light)");
-                break;
-            default:
-                pw.println("(UNKNOWN_MODE)");
-                break;
+            case THEME_ID_DARK -> pw.println(" (dark)");
+            case THEME_ID_LIGHT -> pw.println(" (light)");
+            case THEME_ID_EXPRESSIVE_DARK -> pw.println(" (expressive dark)");
+            case THEME_ID_EXPRESSIVE_LIGHT -> pw.println(" (expressive light)");
+            default -> pw.println("(UNKNOWN_MODE)");
         }
         final View view = mDialog.getWindow().getDecorView();
         final int[] loc = view.getLocationOnScreen();
