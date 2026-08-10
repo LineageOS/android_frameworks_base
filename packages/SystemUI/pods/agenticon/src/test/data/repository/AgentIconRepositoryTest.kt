@@ -33,6 +33,7 @@ import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.settings.fakeSettings
+import com.android.systemui.util.time.timeSource
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,7 @@ class AgentIconRepositoryTest : SysuiTestCase() {
                 AgentIconRepository(
                         mainResources,
                         fakeSettings,
+                        timeSource,
                         backgroundScope,
                         testDispatcher,
                         userRepository,
@@ -72,6 +74,7 @@ class AgentIconRepositoryTest : SysuiTestCase() {
                 AgentIconRepository(
                         mainResources,
                         fakeSettings,
+                        timeSource,
                         backgroundScope,
                         testDispatcher,
                         userRepository,

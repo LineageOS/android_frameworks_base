@@ -25,11 +25,13 @@ import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.settings.fakeSettings
+import com.android.systemui.util.time.timeSource
 
 val Kosmos.agentIconRepository by Kosmos.Fixture {
     AgentIconRepository(
         mainResources,
         fakeSettings,
+        timeSource,
         backgroundScope,
         testDispatcher,
         userRepository,

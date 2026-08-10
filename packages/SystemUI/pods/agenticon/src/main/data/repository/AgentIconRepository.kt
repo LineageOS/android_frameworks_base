@@ -23,10 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.data.WhisperTimeoutTimer
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
-import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
@@ -36,6 +36,7 @@ import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -51,6 +52,7 @@ class AgentIconRepository
 constructor(
     @Main resources: Resources,
     private val secureSettings: SecureSettings,
+    private val timeSource: TimeSource,
     @Background private val backgroundScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val userRepository: UserRepository,
@@ -59,21 +61,17 @@ constructor(
     val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
 
     /**
+     * Timer managing the visibility duration, suppression rules, and lifecycle for short whispers.
+     */
+    val whisperTimer = WhisperTimeoutTimer(timeSource)
+
+    /**
      * Represents the default state that should be used if no on-demand agent tasks have been sent.
      *
      * If null, then the agent icon UI will be effectively disabled, since an agent needs to set up
      * a default state in order to support on-demand task states.
      */
     var defaultState: AgentDefaultStateModel? = null
-
-    /**
-     * An interruptable job that holds a timer that will trigger a transition back from the Whisper
-     * scene after the timer has run out.
-     *
-     * This job should be completed with the correct result value based on whether the whisper
-     * and/or state was shown.
-     */
-    var whisperTimeoutJob: Deferred<SetAgentTaskResultModel>? = null
 
     /**
      * An interruptable job that tracks the time for the currently enqueued contextual event, while
