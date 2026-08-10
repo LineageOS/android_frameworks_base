@@ -37,12 +37,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import android.annotation.RequiresPermission;
 
 /**
  * Implementation of {@link AppFunctionManagerInternal}.
  */
-// Suppress permission check warning since this is a local service running in system server process.
-@SuppressWarnings("AndroidFrameworkRequiresPermission")
 public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     private static final String TAG = AppFunctionManagerInternalImpl.class.getSimpleName();
 
@@ -65,7 +64,15 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Override
     @NonNull
     @WorkerThread
+    @RequiresPermission(
+            allOf = {
+                android.Manifest.permission.QUERY_ALLOWLIST,
+                android.Manifest.permission.INTERACT_ACROSS_USERS
+            })
     public List<String> getAgentPackageNames(int userId) {
+        mContext.enforceCallingOrSelfPermission(
+                Manifest.permission.QUERY_ALLOWLIST,
+                "getAgentPackageNames");
         Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
         PackageManager pm = userContext.getPackageManager();
         List<PackageInfo> packages = pm.getPackagesHoldingPermissions(
@@ -97,8 +104,16 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Override
     @Nullable
     @WorkerThread
+    @RequiresPermission(
+            allOf = {
+                android.Manifest.permission.QUERY_ALLOWLIST,
+                android.Manifest.permission.INTERACT_ACROSS_USERS
+            })
     public List<String> getTargetPackageNamesForAgent(
             @NonNull String packageName, int userId) {
+        mContext.enforceCallingOrSelfPermission(
+                Manifest.permission.QUERY_ALLOWLIST,
+                "getTargetPackageNamesForAgent");
         Objects.requireNonNull(packageName);
 
         Set<String> allowlistedTargets;
@@ -141,8 +156,16 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Override
     @Nullable
     @WorkerThread
+    @RequiresPermission(
+            allOf = {
+                android.Manifest.permission.QUERY_ALLOWLIST,
+                android.Manifest.permission.INTERACT_ACROSS_USERS
+            })
     public List<String> getAgentPackageNamesForTarget(
             @NonNull String targetPackageName, int userId) {
+        mContext.enforceCallingOrSelfPermission(
+                Manifest.permission.QUERY_ALLOWLIST,
+                "getAgentPackageNamesForTarget");
         Objects.requireNonNull(targetPackageName);
         // 1. Verify target has app functions
         if (!mPackageUtils.hasAppFunctions(targetPackageName, userId)) {

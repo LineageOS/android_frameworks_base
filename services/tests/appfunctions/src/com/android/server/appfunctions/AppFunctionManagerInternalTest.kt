@@ -33,6 +33,7 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.doThrow
 import org.mockito.MockitoAnnotations
 import java.util.concurrent.CompletableFuture
 
@@ -149,6 +150,17 @@ class AppFunctionManagerInternalTest {
         assertThat(result).isEmpty()
     }
 
+    @Test
+    fun getAgentPackageNames_missingPermission_throwsSecurityException() {
+        doThrow(SecurityException("Missing permission"))
+            .`when`(mockContext)
+            .enforceCallingOrSelfPermission(eq(Manifest.permission.QUERY_ALLOWLIST), any())
+
+        assertThrows(SecurityException::class.java) {
+            service.getAgentPackageNames(0)
+        }
+    }
+
 
 
     @Test
@@ -232,6 +244,17 @@ class AppFunctionManagerInternalTest {
     }
 
     @Test
+    fun getTargetPackageNamesForAgent_missingPermission_throwsSecurityException() {
+        doThrow(SecurityException("Missing permission"))
+            .`when`(mockContext)
+            .enforceCallingOrSelfPermission(eq(Manifest.permission.QUERY_ALLOWLIST), any())
+
+        assertThrows(SecurityException::class.java) {
+            service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
+        }
+    }
+
+    @Test
     fun getAgentPackageNamesForTarget_targetNoAppFunctions_returnsNull() {
         doReturn(false).`when`(mockPackageUtils).hasAppFunctions(eq(TARGET_PACKAGE_1), anyInt())
 
@@ -310,6 +333,17 @@ class AppFunctionManagerInternalTest {
         val result = service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
 
         assertThat(result).containsExactly(HOLDER_PACKAGE_1)
+    }
+
+    @Test
+    fun getAgentPackageNamesForTarget_missingPermission_throwsSecurityException() {
+        doThrow(SecurityException("Missing permission"))
+            .`when`(mockContext)
+            .enforceCallingOrSelfPermission(eq(Manifest.permission.QUERY_ALLOWLIST), any())
+
+        assertThrows(SecurityException::class.java) {
+            service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
+        }
     }
 
     companion object {
