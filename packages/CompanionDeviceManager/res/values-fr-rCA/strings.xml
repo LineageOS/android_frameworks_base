@@ -20,9 +20,12 @@
     <string name="confirmation_title" msgid="2244241995958340998">"Autoriser l\'appli &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; à accéder à &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Assurez-vous que le paramètre <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> est activé sur votre <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> et gardez <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> à proximité."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Aucun appareil détecté. Veuillez réessayer plus tard."</string>
-    <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
-    <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
-    <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth et Wi-Fi"</string>
+    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
+    <skip />
+    <!-- no translation found for discovery_wifi (203079717036368373) -->
+    <skip />
+    <!-- no translation found for discovery_mixed (5090043863840050277) -->
+    <skip />
     <string name="profile_name_watch" msgid="8908790865722968970">"une montre"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"votre montre"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Choisir un appareil qui sera géré par &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
@@ -104,7 +107,7 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablette"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"télévision"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"appareil"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Confirmer le NIP pour associer l\'appli &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; avec &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Confirmer le NIP pour associer l\'appli &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; avec votre &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"L\'association permet d\'utiliser des fonctionnalités sur plusieurs appareils, même lorsque le téléphone est verrouillé."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Confirmer le NIP pour l\'association avec votre &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatisation de l\'écran"</string>

@@ -20,9 +20,12 @@
     <string name="confirmation_title" msgid="2244241995958340998">"要允许“&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;”应用访问“&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;”吗？"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"请确保此<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>已开启<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>，并将<xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>放在附近。"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"未找到设备，请稍后重试。"</string>
-    <string name="discovery_bluetooth" msgid="5693557668470016164">"蓝牙"</string>
-    <string name="discovery_wifi" msgid="1551782459721758773">"WLAN"</string>
-    <string name="discovery_mixed" msgid="7071466134150760127">"蓝牙和 WLAN"</string>
+    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
+    <skip />
+    <!-- no translation found for discovery_wifi (203079717036368373) -->
+    <skip />
+    <!-- no translation found for discovery_mixed (5090043863840050277) -->
+    <skip />
     <string name="profile_name_watch" msgid="8908790865722968970">"手表"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"您的手表"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"选择要由“&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;”管理的设备"</string>
@@ -37,14 +40,14 @@
     <string name="summary_glasses" msgid="5469208629679579157">"该应用将能获得您<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>上的以下权限"</string>
     <string name="profile_name_medical" msgid="2430189417021222794">"医疗设备"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"您的医疗设备"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"要允许&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;在您的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;之间串流应用和系统功能吗？"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"要允许&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;在您的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;之间无缝传输应用和系统功能吗？"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”将获得以下权限："</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”正代表<xliff:g id="DEVICE_NAME">%2$s</xliff:g>申请权限，以便在设备之间串流应用和系统功能"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”正代表<xliff:g id="DEVICE_NAME">%2$s</xliff:g>申请权限，以便在设备之间无缝传输应用和系统功能"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"允许&lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt;访问您<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>中的这项信息"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”正代表您的“<xliff:g id="DEVICE_NAME">%2$s</xliff:g>”请求访问您<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>上的照片、媒体内容和通知"</string>
-    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"要允许&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;在您的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;之间串流应用和系统功能吗？"</string>
+    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"要允许&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;在您的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;之间无缝传输应用和系统功能吗？"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”将获得以下权限："</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”正代表<xliff:g id="DEVICE_NAME">%2$s</xliff:g>申请从您的<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>串流应用的权限"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"要允许&lt;strong&gt;“<xliff:g id="APP_NAME">%1$s</xliff:g>”&lt;/strong&gt;在<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>和&lt;strong&gt;“<xliff:g id="DEVICE_NAME">%2$s</xliff:g>”&lt;/strong&gt;之间流式传输音频和系统功能吗？"</string>
@@ -104,9 +107,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"平板电脑"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"电视"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"设备"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"确认 PIN 码，以便将应用&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;配对？"</string>
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"要确认 PIN 码并将应用&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;配对吗？"</string>
     <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"配对后，即使手机处于锁定状态，您也可以跨设备使用各种功能。"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"确认 PIN 码，以便与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;配对？"</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"要确认 PIN 码并与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;配对吗？"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"屏幕自动化操作"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI 助理可帮助您在手机上完成任务，即使手机处于锁定状态也无妨。"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"主动协助"</string>
