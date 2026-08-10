@@ -18,6 +18,7 @@ package com.android.server.companion.virtual.computercontrol;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyString;
@@ -33,6 +34,8 @@ import android.companion.CompanionDeviceManager;
 import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.content.AttributionSource;
 import android.content.Context;
+import android.os.Handler;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.proto.ProtoOutputStream;
 
@@ -68,6 +71,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
     @Mock
     private AttributionSource mAttributionSource;
     @Mock
+    private Handler mMockHandler;
+    @Mock
     private NotificationManager mNotificationManager;
     @Mock
     private NotificationManagerInternal mNotificationManagerInternal;
@@ -76,6 +81,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
     private ComputerControlPeripheralNotificationController mController;
     private AutoCloseable mMockitoSession;
+    private long mCurrentTimeMillis;
+    private Runnable mEvictionRunnable;
 
     @Before
     public void setUp() throws Exception {
@@ -84,8 +91,18 @@ public class ComputerControlPeripheralNotificationControllerTest {
         LocalServices.removeServiceForTest(NotificationManagerInternal.class);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
 
+        when(mMockHandler.postDelayed(any(Runnable.class), anyLong())).thenAnswer(invocation -> {
+            mEvictionRunnable = invocation.getArgument(0);
+            return true;
+        });
+        when(mMockHandler.postAtTime(any(Runnable.class), anyLong())).thenAnswer(invocation -> {
+            mEvictionRunnable = invocation.getArgument(0);
+            return true;
+        });
+
+        mCurrentTimeMillis = SystemClock.uptimeMillis();
         mController = new ComputerControlPeripheralNotificationController(
-                mContext, mCompanionDeviceManager);
+                mContext, mCompanionDeviceManager, mMockHandler, () -> mCurrentTimeMillis);
 
         when(mAttributionSource.getPackageName()).thenReturn(PACKAGE_NAME);
 
@@ -104,7 +121,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_validToken_hasNotification() {
+    public void setNotification_validToken_setsNotification() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -116,7 +133,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_invalidToken_doesNotHaveNotification() {
+    public void setNotification_invalidToken_doesNotSetNotification() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(null);
 
@@ -140,19 +157,15 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void onMessageReceived_activeState_showsNotificationAndDoesNotRemoveEntry() {
+    public void onMessageReceived_activeState_showsNotificationAndDoesNotRemoveNotification() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
         mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
 
-        ProtoOutputStream proto = new ProtoOutputStream();
-        proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
-                PACKAGE_NAME);
-        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
-                ComputerControlCrossDevicePayloadProto.ACTIVE);
-
-        mController.onMessageReceived(ASSOCIATION_ID, proto.getBytes());
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
 
         verify(mNotificationManager).notifyAsPackage(eq(PACKAGE_NAME), eq(NOTIFICATION_TAG),
                 eq(NOTIFICATION_ID), eq(mNotification));
@@ -161,19 +174,21 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void onMessageReceived_closedState_makesNotificationDismissibleAndRemovesEntry() {
+    public void onMessageReceived_closedState_makesNotificationDismissibleAndRemovesNotification() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
         mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
 
-        ProtoOutputStream proto = new ProtoOutputStream();
-        proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
-                PACKAGE_NAME);
-        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
-                ComputerControlCrossDevicePayloadProto.CLOSED);
+        // Session active.
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
 
-        mController.onMessageReceived(ASSOCIATION_ID, proto.getBytes());
+        // Session closed.
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.CLOSED)
+                        .getBytes());
 
         verify(mNotificationManagerInternal).removeComputerControlFlagFromNotification(
                 eq(PACKAGE_NAME), eq(NOTIFICATION_ID), eq(USER_ID));
@@ -188,10 +203,9 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 .thenReturn(createAssociation());
         mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
 
-        ProtoOutputStream proto = new ProtoOutputStream();
+        final ProtoOutputStream proto = new ProtoOutputStream();
         proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
                 ComputerControlCrossDevicePayloadProto.ACTIVE);
-
         mController.onMessageReceived(ASSOCIATION_ID, proto.getBytes());
 
         verify(mNotificationManager, never())
@@ -207,13 +221,9 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 .thenReturn(createAssociation());
         mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
 
-        ProtoOutputStream proto = new ProtoOutputStream();
-        proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
-                PACKAGE_NAME);
-        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
-                ComputerControlCrossDevicePayloadProto.UNKNOWN);
-
-        mController.onMessageReceived(ASSOCIATION_ID, proto.getBytes());
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.UNKNOWN)
+                        .getBytes());
 
         verify(mNotificationManager, never())
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
@@ -223,9 +233,90 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
     }
 
+    @Test
+    public void setNotification_maxPendingNotifications_removesOldestNotification() {
+        final int numNotifications =
+                ComputerControlPeripheralNotificationController.MAX_PENDING_NOTIFICATIONS + 1;
+
+        for (int i = 0; i <= numNotifications; i++) {
+            UUID token = UUID.randomUUID();
+            AssociationInfo info = new AssociationInfo.Builder(ASSOCIATION_ID + i, USER_ID,
+                    PACKAGE_NAME + i)
+                    .setDisplayName("Device")
+                    .build();
+            when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(info);
+
+            AttributionSource attrSource = new AttributionSource(1001, PACKAGE_NAME + i, null);
+            mController.setComputerControlPeripheralNotification(token, mParams, attrSource);
+
+            // Increment the time slightly to simulate sequential insertions.
+            mCurrentTimeMillis += 500L;
+        }
+
+        // The first inserted entry should be dropped.
+        assertThat(mController.hasComputerControlPeripheralNotification(PACKAGE_NAME + 0, USER_ID,
+                ASSOCIATION_ID)).isFalse();
+        // The last inserted entry should be present.
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME + numNotifications, USER_ID,
+                ASSOCIATION_ID + numNotifications)).isTrue();
+    }
+
+    @Test
+    public void setNotification_afterTtl_removesNotification() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+
+        // Fast-forward time past entry TTL.
+        mCurrentTimeMillis += ComputerControlPeripheralNotificationController.ENTRY_TTL_MS + 1;
+
+        // Trigger the handler's eviction runnable
+        mEvictionRunnable.run();
+
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+    }
+
+    @Test
+    public void setNotification_sessionActiveBeforeTtl_doesNotRemoveNotification() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        // Session active.
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+
+        // Fast-forward time past entry TTL.
+        mCurrentTimeMillis += ComputerControlPeripheralNotificationController.ENTRY_TTL_MS + 1;
+
+        // Trigger the handler's eviction runnable
+        mEvictionRunnable.run();
+
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+    }
+
     private static AssociationInfo createAssociation() {
         return new AssociationInfo.Builder(ASSOCIATION_ID, USER_ID, PACKAGE_NAME)
                 .setDisplayName("Device")
                 .build();
+    }
+
+    private static ProtoOutputStream createMessageWithSessionState(int state) {
+        final ProtoOutputStream proto = new ProtoOutputStream();
+        proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
+                PACKAGE_NAME);
+        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE, state);
+        return proto;
     }
 }
