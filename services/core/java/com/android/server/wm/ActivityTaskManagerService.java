@@ -1436,8 +1436,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 return false;
             }
 
-            mAmInternal.addCreatorToken(intent, r.packageName);
-
             intent = new Intent(intent);
             // Remove existing mismatch flag so it can be properly updated later
             intent.removeExtendedFlags(Intent.EXTENDED_FLAG_FILTER_MISMATCH);
@@ -1494,6 +1492,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     | Intent.FLAG_ACTIVITY_CLEAR_TOP
                     | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
                     | FLAG_ACTIVITY_NEW_TASK));
+
+            mAmInternal.addCreatorToken(intent, r.packageName);
 
             // Okay now we need to start the new activity, replacing the currently running activity.
             // This is a little tricky because we want to start the new one as if the current one is
