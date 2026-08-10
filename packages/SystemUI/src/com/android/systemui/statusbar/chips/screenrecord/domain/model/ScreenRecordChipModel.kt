@@ -17,14 +17,19 @@
 package com.android.systemui.statusbar.chips.screenrecord.domain.model
 
 import android.app.ActivityManager
+import com.android.systemui.statusbar.chips.domain.model.PrivacySensitiveChipModel
 
 /** Represents the status of screen record needed to show a chip in the status bar. */
-sealed interface ScreenRecordChipModel {
+sealed interface ScreenRecordChipModel : PrivacySensitiveChipModel {
     /** There's nothing related to screen recording happening. */
-    data object DoingNothing : ScreenRecordChipModel
+    data object DoingNothing : ScreenRecordChipModel {
+        override val isPrivacySensitive = false
+    }
 
     /** A screen recording will begin in [millisUntilStarted] ms. */
-    data class Starting(val millisUntilStarted: Long) : ScreenRecordChipModel
+    data class Starting(val millisUntilStarted: Long) : ScreenRecordChipModel {
+        override val isPrivacySensitive = true
+    }
 
     /**
      * There's an active screen recording happening.
@@ -37,5 +42,7 @@ sealed interface ScreenRecordChipModel {
     data class Recording(
         val hostPackage: String?,
         val recordedTask: ActivityManager.RunningTaskInfo?,
-    ) : ScreenRecordChipModel
+    ) : ScreenRecordChipModel {
+        override val isPrivacySensitive = true
+    }
 }

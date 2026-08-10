@@ -16,15 +16,21 @@
 
 package com.android.systemui.statusbar.chips.casttootherdevice.domain.model
 
+import com.android.systemui.statusbar.chips.domain.model.PrivacySensitiveChipModel
+
 /** Represents the current casting state, according to MediaRouter APIs. */
-sealed interface MediaRouterCastModel {
+sealed interface MediaRouterCastModel : PrivacySensitiveChipModel {
     /** MediaRouter isn't aware of any active cast. */
-    data object DoingNothing : MediaRouterCastModel
+    data object DoingNothing : MediaRouterCastModel {
+        override val isPrivacySensitive = false
+    }
 
     /**
      * MediaRouter has an active cast.
      *
      * @property deviceName the name of the device receiving the cast.
      */
-    data class Casting(val deviceName: String?) : MediaRouterCastModel
+    data class Casting(val deviceName: String?) : MediaRouterCastModel {
+        override val isPrivacySensitive = true
+    }
 }
