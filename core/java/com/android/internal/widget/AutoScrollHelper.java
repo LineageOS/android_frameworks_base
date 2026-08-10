@@ -20,6 +20,7 @@ import android.companion.virtualdevice.flags.Flags;
 import android.content.res.Resources;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
+import android.util.TimeUtils;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -512,7 +513,11 @@ public abstract class AutoScrollHelper implements View.OnTouchListener {
         if (!mAlreadyDelayed && mActivationDelay > 0) {
             mTarget.postOnAnimationDelayed(mRunnable, mActivationDelay);
         } else {
-            mRunnable.run();
+            if (android.view.flags.Flags.noMoreResync()) {
+                mTarget.postOnAnimation(mRunnable);
+            } else {
+                mRunnable.run();
+            }
         }
 
         // If we start animating again before the user lifts their finger, we
@@ -761,7 +766,9 @@ public abstract class AutoScrollHelper implements View.OnTouchListener {
          * Starts the scroller at the current animation time.
          */
         public void start() {
-            mStartTime = AnimationUtils.currentAnimationTimeMillis();
+            mStartTime = android.view.flags.Flags.noMoreResync()
+                    ? AnimationUtils.getAnimationTimeNanos() / TimeUtils.NANOS_PER_MS
+                    : AnimationUtils.currentAnimationTimeMillis();
             mStopTime = -1;
             mDeltaTime = mStartTime;
             mStopValue = 0.5f;
@@ -773,15 +780,19 @@ public abstract class AutoScrollHelper implements View.OnTouchListener {
          * Stops the scroller at the current animation time.
          */
         public void requestStop() {
-            final long currentTime = AnimationUtils.currentAnimationTimeMillis();
+            final long currentTime = android.view.flags.Flags.noMoreResync()
+                    ? AnimationUtils.getAnimationTimeNanos() / TimeUtils.NANOS_PER_MS
+                    : AnimationUtils.currentAnimationTimeMillis();
             mEffectiveRampDown = constrain((int) (currentTime - mStartTime), 0, mRampDownDuration);
             mStopValue = getValueAt(currentTime);
             mStopTime = currentTime;
         }
 
         public boolean isFinished() {
-            return mStopTime > 0
-                    && AnimationUtils.currentAnimationTimeMillis() > mStopTime + mEffectiveRampDown;
+            final long currentTime = android.view.flags.Flags.noMoreResync()
+                    ? AnimationUtils.getAnimationTimeNanos() / TimeUtils.NANOS_PER_MS
+                    : AnimationUtils.currentAnimationTimeMillis();
+            return mStopTime > 0 && currentTime > mStopTime + mEffectiveRampDown;
         }
 
         private float getValueAt(long currentTime) {
@@ -820,7 +831,9 @@ public abstract class AutoScrollHelper implements View.OnTouchListener {
                 throw new RuntimeException("Cannot compute scroll delta before calling start()");
             }
 
-            final long currentTime = AnimationUtils.currentAnimationTimeMillis();
+            final long currentTime = android.view.flags.Flags.noMoreResync()
+                    ? AnimationUtils.getAnimationTimeNanos() / TimeUtils.NANOS_PER_MS
+                    : AnimationUtils.currentAnimationTimeMillis();
             final float value = getValueAt(currentTime);
             final float scale = interpolateValue(value);
             final long elapsedSinceDelta = currentTime - mDeltaTime;

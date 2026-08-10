@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import static android.view.flags.Flags.noMoreResync;
 import static android.view.flags.Flags.physicalScrolling;
 import static android.view.flags.Flags.physicalScrollingFeature;
 import static android.view.flags.Flags.physicalScrollingHorizontal;
@@ -105,7 +106,10 @@ public class OverScroller {
     @Hide
     @UnsupportedAppUsage
     public OverScroller(Context context, Interpolator interpolator, boolean flywheel) {
-        this(context, interpolator, flywheel, AnimationUtils::currentAnimationTimeMillis);
+        this(context, interpolator, flywheel, noMoreResync()
+                ? () -> AnimationUtils.getAnimationTimeNanosOrNowOutsideOfAnimations()
+                        / android.util.TimeUtils.NANOS_PER_MS
+                : AnimationUtils::currentAnimationTimeMillis);
     }
 
     @Hide
@@ -988,7 +992,7 @@ public class OverScroller {
         }
 
         void notifyEdgeReached(int start, int end, int over) {
-            // mState is used to detect successive notifications 
+            // mState is used to detect successive notifications
             if (mState == SPLINE || mState == KINEMATIC_FLING) {
                 mOver = over;
                 mStartTime = mClock.getAsLong();
@@ -1135,8 +1139,8 @@ public class OverScroller {
                     final float t = (float) (currentTime) / mDuration;
                     final float t2 = t * t;
                     final float sign = Math.signum(mVelocity);
-                    distance = sign * mOver * (3.0f * t2 - 2.0f * t * t2); 
-                    mCurrVelocity = sign * mOver * 6.0f * (- t + t2); 
+                    distance = sign * mOver * (3.0f * t2 - 2.0f * t * t2);
+                    mCurrVelocity = sign * mOver * 6.0f * (- t + t2);
                     break;
                 }
             }
