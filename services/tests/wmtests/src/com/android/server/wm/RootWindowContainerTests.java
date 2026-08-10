@@ -98,6 +98,7 @@ import android.view.IFocusListener;
 import androidx.test.filters.MediumTest;
 
 import com.android.internal.app.ResolverActivity;
+import com.android.internal.os.BackgroundThread;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -2328,6 +2329,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
             mRootWindowContainer.updateFocusedWindowLocked(
                     WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
             waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(BackgroundThread.getHandler());
 
             // Verify listener got notified about the new globally focused display
             verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
@@ -2370,6 +2372,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
         try {
             waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(BackgroundThread.getHandler());
             verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
             reset(mockListener);
 
@@ -2380,6 +2383,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
             mRootWindowContainer.updateFocusedWindowLocked(
                     WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
             waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(BackgroundThread.getHandler());
 
             // Verify listener notified of DEFAULT_DISPLAY
             verify(mockListener).onFocusedDisplayChanged(mDefaultDisplay.getDisplayId());
@@ -2430,6 +2434,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
         try {
             waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(BackgroundThread.getHandler());
             verify(mockListener).onFocusedDisplayChanged(mDefaultDisplay.getDisplayId());
             reset(mockListener);
 
@@ -2441,6 +2446,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
             mRootWindowContainer.updateFocusedWindowLocked(
                     WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
             waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(BackgroundThread.getHandler());
 
             // Verify listener notified of secondDisplay ID
             verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
@@ -2487,6 +2493,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
         try {
             waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(BackgroundThread.getHandler());
             verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
             reset(mockListener);
 
@@ -2497,7 +2504,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
             mRootWindowContainer.updateFocusedWindowLocked(
                     WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
             waitHandlerIdle(mWm.mH);
-            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+            waitHandlerIdle(BackgroundThread.getHandler());
 
             // Verify listener notified of mDefaultDisplay ID
             verify(mockListener).onFocusedDisplayChanged(mDefaultDisplay.getDisplayId());
