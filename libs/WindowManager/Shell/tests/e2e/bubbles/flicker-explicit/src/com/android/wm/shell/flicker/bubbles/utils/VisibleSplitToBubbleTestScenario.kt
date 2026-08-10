@@ -188,6 +188,7 @@ data class VisibleSplitToBubbleTestScenario(
                 tearDownAfterTransition = {
                     toBubbleApp.exit(wmHelper)
                     toFullscreenApp.exit(wmHelper)
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, launchingToBubbleApp.appName)
                 },
             )
         }

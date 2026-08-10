@@ -44,6 +44,7 @@ abstract class EnterSplitScreenByDragFromShortcutBenchmark(override val flicker:
 
     @After
     fun after() {
+        SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, secondaryApp.appName)
         tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 

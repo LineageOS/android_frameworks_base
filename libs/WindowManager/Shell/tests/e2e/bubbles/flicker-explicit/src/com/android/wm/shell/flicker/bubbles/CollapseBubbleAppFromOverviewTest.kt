@@ -30,6 +30,7 @@ import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.collap
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.launchBubbleViaBubbleMenu
 import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
 import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
+import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -85,6 +86,7 @@ class CollapseBubbleAppFromOverviewTest(navBar: NavBar) :
                 },
                 tearDownAfterTransition = {
                     testApp.exit()
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, testApp.appName)
                     tapl.goHome()
                 },
             )
