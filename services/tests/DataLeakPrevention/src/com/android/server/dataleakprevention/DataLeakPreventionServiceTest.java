@@ -1076,17 +1076,22 @@ public class DataLeakPreventionServiceTest {
                                 EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
+        DataLeakPreventionEvent[] capturedEvent = new DataLeakPreventionEvent[1];
+        ExtendedMockito.doAnswer(
+                        invocation -> {
+                            capturedEvent[0] = invocation.getArgument(0);
+                            return 0;
+                        })
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(any()));
+
         DataLeakPreventionVerdict verdict =
                 mInternalService.checkScreenCaptureAction(
                         /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
 
-        ArgumentCaptor<DataLeakPreventionEvent> captor =
-                ArgumentCaptor.forClass(DataLeakPreventionEvent.class);
-        ExtendedMockito.verify(() -> SecurityLog.writeDataLeakPreventionEvent(captor.capture()));
-
-        DataLeakPreventionEvent event = captor.getValue();
+        DataLeakPreventionEvent event = capturedEvent[0];
+        assertThat(event).isNotNull();
         ScreenCaptureImagePayload payload = (ScreenCaptureImagePayload) event.getPayload();
         List<String> reportedPackages =
                 payload.getItems().stream().map(ScreenCaptureItem::getPackageName).toList();
@@ -1110,6 +1115,14 @@ public class DataLeakPreventionServiceTest {
                                 EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
+        DataLeakPreventionEvent[] capturedEvent = new DataLeakPreventionEvent[1];
+        ExtendedMockito.doAnswer(
+                        invocation -> {
+                            capturedEvent[0] = invocation.getArgument(0);
+                            return 0;
+                        })
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(any()));
+
         DataLeakPreventionVerdict verdict =
                 mInternalService.checkScreenRecordingAction(
                         /* sourceUids= */ List.of(SOURCE_UID),
@@ -1120,11 +1133,8 @@ public class DataLeakPreventionServiceTest {
         DataLeakPreventionVerdictRedact redactVerdict = (DataLeakPreventionVerdictRedact) verdict;
         assertThat(redactVerdict.getRedactAppUids()).containsExactly(SOURCE_UID);
 
-        ArgumentCaptor<DataLeakPreventionEvent> captor =
-                ArgumentCaptor.forClass(DataLeakPreventionEvent.class);
-        ExtendedMockito.verify(() -> SecurityLog.writeDataLeakPreventionEvent(captor.capture()));
-
-        DataLeakPreventionEvent event = captor.getValue();
+        DataLeakPreventionEvent event = capturedEvent[0];
+        assertThat(event).isNotNull();
         ScreenCaptureVideoPayload payload = (ScreenCaptureVideoPayload) event.getPayload();
         List<String> reportedPackages =
                 payload.getItems().stream().map(ScreenCaptureItem::getPackageName).toList();
