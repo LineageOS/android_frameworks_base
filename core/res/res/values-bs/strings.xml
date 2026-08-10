@@ -421,7 +421,7 @@
     <string name="dream_preview_title" msgid="5570751491996100804">"Pregled, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"odbacivanje"</string>
     <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"pokretanje aktivnosti na ekranu za prijavu"</string>
-    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Dozvoljava aplikaciji da pokreće aktivnosti na ekranu za prijavu (neutralni prostor koji hostira namjenski meni za prijavu; ovo se razlikuje od zaključanog ekrana ili promjene korisnika)."</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Dozvoljava aplikaciji da pokreće aktivnosti na ekranu za prijavu (neutralni prostor na kojem se nalazi namjenski meni za prijavu; ovo se razlikuje od zaključanog ekrana ili promjene korisnika)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"onemogućavanje ili mijenjanje statusne trake"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Dozvoljava aplikaciji onemogućavanje statusne trake ili dodavanje i uklanjanje sistemskih ikona."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"funkcioniranje u vidu statusne trake"</string>
@@ -2762,11 +2762,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacija je pauzirana"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Dosegnuto je današnje vremensko ograničenje za aplikaciju <xliff:g id="APP_NAME">%1$s</xliff:g> na ovom uređaju. Ovo ograničenje je postavio roditelj i ono će ponovo početi sutra."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Prikaži ograničenja aplikacije"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> će se uskoro pauzirati"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Još <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Emitiraj drugima"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Emitiraj drugima"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Dijeljenje veze putem USB-a neće funkcionirati"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Povezani uređaj koristi nepodržani standard dijeljenja internetske veze putem USB-a. Umjesto toga razmislite o korištenju WiFi-ja."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"razdjelnik koji se može prevući"</string>

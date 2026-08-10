@@ -2202,7 +2202,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> na <xliff:g id="APP3">%3$s</xliff:g> zinalindwa kwa kutumia kipengele cha kufunga programu"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} na programu nyingine # zinalindwa kwa kutumia kipengele cha kufunga programu}other{{app1}, {app2}, {app3} na programu nyingine # zinalindwa kwa kutumia kipengele cha kufunga programu}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Ili ufikie programu kwenye skrini hii, kwanza thibitisha kuwa ni wewe katika kifaa chako kingine"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Ungependa kuweka mipangilio ya kufunga programu kwenye <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Ungependa kuweka mbinu ya kufunga <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Ili kuimarisha usalama wako, ni wewe pekee unaweza kufikia programu hii ukitumia PIN yako"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Ili kuimarisha usalama wako, ni wewe pekee unaweza kufikia programu hii ukitumia mchoro wako"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Ili kuimarisha usalama wako, ni wewe pekee unaweza kufikia programu hii ukitumia nenosiri lako"</string>
@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Programu Imesitishwa"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Umefikia kikomo cha muda wa kutumia <xliff:g id="APP_NAME">%1$s</xliff:g> leo kwenye kifaa hiki. Kikomo hiki kiliwekwa na mzazi wako na kitaanza tena kesho."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Angalia vikomo vya muda wa kutumia"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> itasitishwa hivi karibuni"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Zimesalia dakika <xliff:g id="TIME_LEFT">%1$d</xliff:g>"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Tuma kwa wengine"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Tuma kwa wengine"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Kifaa cha kusambaza mtandao ukitumia USB hakitafanya kazi"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Kifaa kilichounganishwa kinatumia kiwango cha kusambaza mtandao kupitia USB ambacho hakiruhusiwi. Tunapendekeza utumie Wi-Fi badala yake."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"kitenganishi kinachoweza kuburutwa"</string>

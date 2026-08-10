@@ -104,7 +104,7 @@
     <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : กลุ่ม \"LOAD\", กลุ่ม \"RELRO\" และไลบรารีที่ไม่ได้บีบอัดมีปัญหาด้านการจัดเรียง&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : ข้อผิดพลาดที่ไม่รู้จัก&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"ไม่มีการนำเสนอบริการ"</string>
-    <string name="CLIRPermanent" msgid="166443681876381118">"คุณไม่สามารถเปลี่ยนการตั้งค่าหมายเลขผู้โทร"</string>
+    <string name="CLIRPermanent" msgid="166443681876381118">"คุณไม่สามารถเปลี่ยนการตั้งค่าบริการระบุตัวตนผู้โทร"</string>
     <string name="auto_data_switch_title" msgid="3286350716870518297">"เปลี่ยนไปใช้อินเทอร์เน็ตมือถือของ <xliff:g id="CARRIERDISPLAY">%s</xliff:g> แล้ว"</string>
     <string name="auto_data_switch_content" msgid="803557715007110959">"คุณเปลี่ยนตัวเลือกนี้ได้ทุกเมื่อในการตั้งค่า"</string>
     <string name="RestrictedOnDataTitle" msgid="1500576417268169774">"ไม่มีบริการเน็ตมือถือ"</string>
@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"แอปหยุดชั่วคราว"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"วันนี้คุณใช้งาน <xliff:g id="APP_NAME">%1$s</xliff:g> บนอุปกรณ์นี้ถึงขีดจำกัดเวลาแล้ว ขีดจำกัดนี้ตั้งค่าโดยผู้ปกครองของคุณและจะเริ่มอีกครั้งในวันพรุ่งนี้"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ดูการจำกัดการใช้แอป"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> จะหยุดชั่วคราวเร็วๆ นี้"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"เหลืออีก <xliff:g id="TIME_LEFT">%1$d</xliff:g> นาที"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"แคสต์ไปยังอุปกรณ์อื่นๆ"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"แคสต์ไปยังอุปกรณ์อื่นๆ"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"อุปกรณ์เชื่อมต่ออินเทอร์เน็ตผ่าน USB จะไม่ทำงาน"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"อุปกรณ์ที่เชื่อมต่อใช้มาตรฐานการเชื่อมต่ออินเทอร์เน็ตผ่าน USB ที่ไม่รองรับ ลองใช้ Wi-Fi แทน"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ตัวแบ่งที่ลากได้"</string>
@@ -2779,7 +2779,7 @@
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ห้ามรบกวน"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ซิงค์จากอุปกรณ์ที่อยู่ใกล้เคียงแล้ว"</string>
     <string name="computer_control_notification_title" msgid="8992885174364290126">"กำลังทำงานเพื่อทำให้งานใน <xliff:g id="DEVICE_NAME">%1$s</xliff:g> เป็นแบบอัตโนมัติ"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> กำลังทำงานอัตโนมัติ <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> กำลังทำให้ <xliff:g id="APP_LIST">%2$s</xliff:g> ทำงานโดยอัตโนมัติ"</string>
     <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"หยุดงาน"</string>
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ยกเลิกการเชื่อมต่อกับ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"การโต้ตอบกับเนื้อหาบนหน้าจอโดยอัตโนมัติข้ามอุปกรณ์"</string>
