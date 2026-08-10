@@ -113,6 +113,13 @@ public final class ProcessCachedOptimizerRecord {
     private long mFreezeUnfreezeTime;
 
     /**
+     * Reason why the app was most recently unfrozen.
+     */
+    @GuardedBy("mProcLock")
+    private @CachedAppOptimizer.UnfreezeReason int mUnfreezeReason =
+            CachedAppOptimizer.UNFREEZE_REASON_NONE;
+
+    /**
      * This process has been scheduled for freezing
      */
     @GuardedBy("mProcLock")
@@ -274,6 +281,17 @@ public final class ProcessCachedOptimizerRecord {
     @GuardedBy("mProcLock")
     void setFreezeUnfreezeTime(long freezeUnfreezeTime) {
         mFreezeUnfreezeTime = freezeUnfreezeTime;
+    }
+
+    @GuardedBy("mProcLock")
+    @CachedAppOptimizer.UnfreezeReason
+    int getUnfreezeReason() {
+        return mUnfreezeReason;
+    }
+
+    @GuardedBy("mProcLock")
+    void setUnfreezeReason(@CachedAppOptimizer.UnfreezeReason int reason) {
+        mUnfreezeReason = reason;
     }
 
     @GuardedBy("mProcLock")

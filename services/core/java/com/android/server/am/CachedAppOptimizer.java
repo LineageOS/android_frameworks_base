@@ -189,6 +189,7 @@ public class CachedAppOptimizer {
     @VisibleForTesting static final String KEY_FREEZER_BINDER_ASYNC_THRESHOLD =
             "freeze_binder_async_threshold";
 
+    // LINT.IfChange(UnfreezeReasonCode)
     static final int UNFREEZE_REASON_NONE =
             FrameworkStatsLog.APP_FREEZE_CHANGED__UNFREEZE_REASON_V2__UFR_NONE;
     static final int UNFREEZE_REASON_ACTIVITY =
@@ -255,7 +256,12 @@ public class CachedAppOptimizer {
             .APP_FREEZE_CHANGED__UNFREEZE_REASON_V2__UFR_OOM_ADJ_REASON_SERVICE_BINDER_CALL;
     static final int UNFREEZE_REASON_OOM_ADJ_BATCH_UPDATE_REQUEST = FrameworkStatsLog
             .APP_FREEZE_CHANGED__UNFREEZE_REASON_V2__UFR_OOM_ADJ_REASON_BATCH_UPDATE_REQUEST;
+    // LINT.ThenChange(
+    //   :UnfreezeReasonIntDef,
+    //   proto/tracing/frameworks_base_common.proto:UnfreezeReasonEnum
+    // )
 
+    // LINT.IfChange(UnfreezeReasonIntDef)
     @IntDef(prefix = {"UNFREEZE_REASON_"}, value = {
         UNFREEZE_REASON_NONE,
         UNFREEZE_REASON_ACTIVITY,
@@ -293,6 +299,7 @@ public class CachedAppOptimizer {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface UnfreezeReason {}
+    // LINT.ThenChange(UnfreezeReasonCode)
 
     // RSS Indices
     private static final int RSS_TOTAL_INDEX = 0;
@@ -1676,6 +1683,7 @@ public class CachedAppOptimizer {
             mFreezer.setProcessFrozen(pid, app.getCgroupUid(), false);
 
             opt.setFreezeUnfreezeTime(SystemClock.uptimeMillis());
+            opt.setUnfreezeReason(reason);
             opt.setFrozen(false);
             final boolean wasZramWrittenBack = app.isZramWrittenBack();
             mAm.mProcessStateController.setIsZramWrittenBack(app, false);
@@ -2912,6 +2920,7 @@ public class CachedAppOptimizer {
                     traceAppFreeze(proc.processName, pid, -1);
                     mFreezer.setProcessFrozen(pid, proc.getCgroupUid(), true);
                     opt.setFreezeUnfreezeTime(SystemClock.uptimeMillis());
+                    opt.setUnfreezeReason(UNFREEZE_REASON_NONE);
                     opt.setFrozen(true);
                     opt.setHasCollectedFrozenPSS(false);
                     mFrozenProcesses.put(pid, proc);
