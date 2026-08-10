@@ -10290,10 +10290,20 @@ public class DevicePolicyManager {
      * @param status indicates whether this is a successful or failed login,
      *               must be one of {@link #LOGIN_ATTEMPT_STATUS_SUCCESS} or
      *               {@link #LOGIN_ATTEMPT_STATUS_FAILED}.
+     * @throws SecurityException if the caller does not hold
+     *         {@link android.Manifest.permission#BIND_DEVICE_ADMIN} or
+     *         {@link android.Manifest.permission#MANAGE_DEVICE_ADMINS}, or lacks
+     *         cross-user permissions.
      */
+    // TODO(b/527813986): Migrate to a new permission specific to the login screen in
+    // the future.
     @Hide
     @TestApi
     @FlaggedApi(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.BIND_DEVICE_ADMIN,
+            android.Manifest.permission.MANAGE_DEVICE_ADMINS
+    })
     public void reportUserLoginAttempt(@UserIdInt int userHandle, @LoginAttemptStatus int status) {
         if (mService != null) {
             try {
@@ -11504,6 +11514,8 @@ public class DevicePolicyManager {
      * @param settings A {@link Bundle} to be parsed by the receiving application, conveying a new
      *            set of active restrictions.
      * @throws SecurityException if {@code admin} is not a device or profile owner.
+     * @throws IllegalStateException if the maximum number of packages with active application
+     *     restrictions across all admins for the user has been reached.
      * @see #setDelegatedScopes
      * @see #DELEGATION_APP_RESTRICTIONS
      * @see UserManager#KEY_RESTRICTIONS_PENDING
@@ -15753,6 +15765,56 @@ public class DevicePolicyManager {
         throwIfParentInstance("clearAuditLogEventCallback");
         try {
             mService.setAuditLogEventsCallback(mContext.getPackageName(), null);
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets network log event callback. Only one callback per UID is active at any time, when a new
+     * callback is set, the previous one is forgotten. Should only be called when network log policy
+     * is enforced by the caller. Disabling the policy clears the callback. Each time a new callback
+     * is set, it will first be invoked with all the network log events available at the time.
+     *
+     * <p>Once the callback function is set,
+     * {@link DeviceAdminReceiver#onNetworkLogsAvailable} callback will no longer be invoked and all
+     * data flow will go through the streaming callback function.
+     *
+     * @param callback The callback to invoke when new network log events become available.
+     * @param executor The executor through which the callback should be invoked.
+     */
+    @FlaggedApi(Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED)
+    @RequiresPermission(permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING)
+    public void setNetworkLogEventCallback(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull Consumer<List<NetworkEvent>> callback) {
+        throwIfParentInstance("setNetworkLogEventCallback");
+        final INetworkLogEventsCallback wrappedCallback =
+                new INetworkLogEventsCallback.Stub() {
+                    @Override
+                    public void onNewNetworkLogEvents(ParceledListSlice<NetworkEvent> events) {
+                        final List<NetworkEvent> list = (events != null)
+                                ? events.getList() : Collections.emptyList();
+                        executor.execute(() -> callback.accept(list));
+                    }
+                };
+        try {
+            mService.setNetworkLogEventsCallback(mContext.getPackageName(), wrappedCallback);
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Clears network log event callback. If a callback was set previously, it may still get invoked
+     * after this call returns if it was already scheduled.
+     */
+    @FlaggedApi(Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED)
+    @RequiresPermission(permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING)
+    public void clearNetworkLogEventCallback() {
+        throwIfParentInstance("clearNetworkLogEventCallback");
+        try {
+            mService.setNetworkLogEventsCallback(mContext.getPackageName(), null);
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }

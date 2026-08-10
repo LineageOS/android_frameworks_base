@@ -57,13 +57,14 @@ typealias ShadeBlurChangedListener = (BlurEffect) -> Unit
 class WindowRootViewBlurInteractor
 @Inject
 constructor(
-    @Application private val applicationScope: CoroutineScope,
-    @Main private val resources: Resources,
+    @param:Application private val applicationScope: CoroutineScope,
+    @param:Main private val resources: Resources,
     keyguardInteractor: KeyguardInteractor,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val communalInteractor: CommunalInteractor,
     private val repository: WindowRootViewBlurRepository,
-    @Named("ShadeWindowBlurChoreographer") private val blurChoreographer: Lazy<BlurChoreographer>,
+    @param:Named("ShadeWindowBlurChoreographer")
+    private val blurChoreographer: Lazy<BlurChoreographer>,
 ) {
     private var shadeBlurChangedListener: ShadeBlurChangedListener? = null
 
@@ -114,7 +115,9 @@ constructor(
      */
     val isBlurCurrentlySupported: StateFlow<Boolean> = repository.isBlurSupported
 
-    /** Whether the blurred wallpaper is supported. This feature is disabled on desktop. */
+    /**
+     * Whether the blurred wallpaper is supported when the shade is expanded. `false` on Desktop.
+     */
     val isBlurredWallpaperOnShadeSupported: Boolean
         get() = resources.getBoolean(R.bool.config_supportBlurredWallpaper)
 

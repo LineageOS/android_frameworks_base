@@ -26,11 +26,12 @@ fun TransitionBuilder.lockscreenToNotificationsShadeTransition(
     useSharedElementTransitions: Boolean,
     shadeExpansionMotion: VerticalExpandContainerSpec,
     revealHaptics: ContainerRevealHaptics,
-    isBlurredWallpaperOnShadeSupported: Boolean = false,
+    hideLockscreenContents: Boolean,
 ) {
-    fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
-    if (isBlurredWallpaperOnShadeSupported) {
-        fade(LockscreenElementKeys.Root)
+    if (hideLockscreenContents) {
+        lockscreenFadeOutTransition(durationScale = durationScale)
+    } else {
+        fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
     }
     toNotificationsShadeTransition(
         durationScale = durationScale,

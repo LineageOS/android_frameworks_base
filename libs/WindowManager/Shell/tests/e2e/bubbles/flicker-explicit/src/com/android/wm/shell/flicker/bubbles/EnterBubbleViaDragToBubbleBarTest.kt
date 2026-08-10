@@ -75,7 +75,10 @@ class EnterBubbleViaDragToBubbleBarTest(navBar: NavBar) :
                     SplitScreenUtils.createShortcutOnHotseatIfNotExist(tapl, testApp.appName)
                 },
                 transition = { launchBubbleViaDragToBubbleBar(testApp, tapl, wmHelper) },
-                tearDownAfterTransition = { testApp.exit(wmHelper) },
+                tearDownAfterTransition = {
+                    testApp.exit(wmHelper)
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, testApp.appName)
+                },
             )
 
         @Parameters(name = "{0}") @JvmStatic fun data(): List<NavBar> = NavBar.entries

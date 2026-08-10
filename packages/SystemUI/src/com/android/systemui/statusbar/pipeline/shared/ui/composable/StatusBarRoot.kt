@@ -347,20 +347,7 @@ fun StatusBarRoot(
                 0.dp
             }
         }
-    Box(
-        modifier =
-            Modifier.thenIf(StatusBarEventForwardingModernization.isEnabled) {
-                    Modifier.forwardVerticalDragAndSwipeToShadeRootView(
-                        shadeWindowRootView,
-                        touchSlop,
-                    ) { position, size ->
-                        // This call is needed to make sure the shade is preemptively moved to
-                        // the display that the user is currently interacting with.
-                        statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
-                    }
-                }
-                .padding(top = paddingTop)
-    ) {
+    Box(modifier = Modifier.padding(top = paddingTop)) {
         if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
@@ -508,36 +495,45 @@ fun StatusBarRoot(
                     .onPlaced { statusBarPositionInRoot = it.positionInRoot() }
                     .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                         Modifier.pointerInput(Unit) {
-                            val isClickOnExpandedHeadline: (Offset) -> Boolean = { offset ->
-                                val uiBounds = headlineViewModel?.uiBounds ?: ComposeRect.Zero
-                                headlineViewModel?.format == HeadlineFormat.EXPANDED &&
-                                    !uiBounds.isEmpty &&
-                                    ComposeRect(
-                                            uiBounds.left - statusBarPositionInRoot.x,
-                                            uiBounds.top - statusBarPositionInRoot.y,
-                                            uiBounds.right - statusBarPositionInRoot.x,
-                                            uiBounds.bottom - statusBarPositionInRoot.y,
-                                        )
-                                        .contains(offset)
-                            }
+                                val isClickOnExpandedHeadline: (Offset) -> Boolean = { offset ->
+                                    val uiBounds = headlineViewModel?.uiBounds ?: ComposeRect.Zero
+                                    headlineViewModel?.format == HeadlineFormat.EXPANDED &&
+                                        !uiBounds.isEmpty &&
+                                        ComposeRect(
+                                                uiBounds.left - statusBarPositionInRoot.x,
+                                                uiBounds.top - statusBarPositionInRoot.y,
+                                                uiBounds.right - statusBarPositionInRoot.x,
+                                                uiBounds.bottom - statusBarPositionInRoot.y,
+                                            )
+                                            .contains(offset)
+                                }
 
-                            if (Flags.scrollToTopFeature()) {
-                                detectTapGesturesStrict(
-                                    onTap = { statusBarViewModel.onStatusBarTap(it.x) },
-                                    onLongPress = { offset ->
+                                if (Flags.scrollToTopFeature()) {
+                                    detectTapGesturesStrict(
+                                        onTap = { statusBarViewModel.onStatusBarTap(it.x) },
+                                        onLongPress = { offset ->
+                                            if (!isClickOnExpandedHeadline(offset)) {
+                                                statusBarViewModel.onStatusBarLongPressed()
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    detectLongPressGesture { offset ->
                                         if (!isClickOnExpandedHeadline(offset)) {
                                             statusBarViewModel.onStatusBarLongPressed()
                                         }
-                                    },
-                                )
-                            } else {
-                                detectLongPressGesture { offset ->
-                                    if (!isClickOnExpandedHeadline(offset)) {
-                                        statusBarViewModel.onStatusBarLongPressed()
                                     }
                                 }
                             }
-                        }
+                            .forwardVerticalDragAndSwipeToShadeRootView(
+                                shadeWindowRootView,
+                                touchSlop,
+                            ) { position, size ->
+                                // This call is needed to make sure the shade is preemptively moved
+                                // to
+                                // the display that the user is currently interacting with.
+                                statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
+                            }
                     }
                     .drawWithHeadlineScrim(headlineViewModel),
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
@@ -1006,7 +1002,6 @@ fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
 
             val cachedEvents = mutableListOf<MotionEvent>()
             var isIntercepting = false
-            var isAborted = false
 
             // Always cache the down event.
             currentEvent.motionEvent?.let {
@@ -1024,38 +1019,24 @@ fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
                     if (isIntercepting) {
                         // If we are already intercepting, dispatch and consume.
                         dispatchAndConsume(event, view)
-                    } else if (!isAborted) {
-                        val deltaX = mainChange.position.x - down.position.x
-                        val deltaY = mainChange.position.y - down.position.y
-                        val absDeltaX = kotlin.math.abs(deltaX)
-                        val absDeltaY = kotlin.math.abs(deltaY)
-
-                        // Check if we started a vertical swipe. These are forwarded to the shade.
-                        if (absDeltaY > touchSlop && absDeltaY > absDeltaX) {
+                    } else {
+                        // If not intercepting, check if we should start.
+                        if (mainChange.exceedsTouchSlop(down.position, touchSlop)) {
                             isIntercepting = true
-                            TouchLogger.logCachedGestureAccepted()
 
                             // The initial down was consumed, but we are now intercepting a drag.
                             // Re-trigger the down callback to ensure the expansion intent is set.
                             onDragStarted(down.position, size)
 
-                            // Slop exceeded vertically. Dispatch the cached events...
+                            // Slop exceeded. Dispatch the cached events...
                             cachedEvents.forEach {
                                 val result = view.dispatchTouchEvent(it)
                                 TouchLogger.logDispatchTouch("StatusBarRoot(cached)", it, result)
                             }
                             // ...and the current event, then consume it.
                             dispatchAndConsume(event, view)
-                        } else if (absDeltaX > touchSlop) {
-                            // If horizontal side swipe exceeds touch slop first, abort interception
-                            // and release cached events.
-                            isAborted = true
-                            TouchLogger.logCachedGestureCancelled()
-                            cachedEvents.forEach { it.recycle() }
-                            cachedEvents.clear()
                         } else {
-                            // Slop not exceeded yet in any dominant direction, just cache the
-                            // event.
+                            // Slop not exceeded, just cache the event.
                             event.motionEvent?.let {
                                 val copy = MotionEvent.obtain(it)
                                 cachedEvents.add(copy)

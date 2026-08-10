@@ -201,6 +201,7 @@ interface INotificationManager
     ComponentName getAllowedNotificationAssistantForUser(int userId);
     ComponentName getAllowedNotificationAssistant();
     ComponentName getDefaultNotificationAssistant();
+    // TODO(b/538101579): remove when nm_old_nas_migration_cleanup is cleaned up
     void setNASMigrationDoneAndResetDefault(int userId, boolean loadFromConfig);
     boolean hasEnabledNotificationListener(String packageName, int userId);
 

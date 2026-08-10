@@ -2559,11 +2559,9 @@ public class MediaSessionService extends SystemService implements Monitor {
                                     direction = AudioManager.ADJUST_TOGGLE_MUTE;
                                     break;
                             }
-                            boolean useSuggested =
-                                    Flags.useSuggestForControllerActivityHwVolAdjust();
                             record.adjustVolume(packageName, opPackageName, pid, uid,
                                     true /* asSystemService */, direction,
-                                    AudioManager.FLAG_SHOW_UI, useSuggested);
+                                    AudioManager.FLAG_SHOW_UI, false /* useSuggested */);
                             break;
                         }
 
@@ -2571,10 +2569,8 @@ public class MediaSessionService extends SystemService implements Monitor {
                             final int flags =
                                     AudioManager.FLAG_PLAY_SOUND | AudioManager.FLAG_VIBRATE
                                             | AudioManager.FLAG_FROM_KEY;
-                            boolean useSuggested =
-                                    Flags.useSuggestForControllerActivityHwVolAdjust();
                             record.adjustVolume(packageName, opPackageName, pid, uid,
-                                    true /* asSystemService */, 0, flags, useSuggested);
+                                    true /* asSystemService */, 0, flags, false /* useSuggested */);
                         }
                     }
                 }

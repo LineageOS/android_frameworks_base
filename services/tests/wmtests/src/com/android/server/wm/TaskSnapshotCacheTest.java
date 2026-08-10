@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.view.WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
@@ -26,10 +27,12 @@ import static junit.framework.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.spy;
 
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.window.TaskSnapshot;
+import android.window.TaskSnapshotManager;
 
 import androidx.test.filters.SmallTest;
 
@@ -151,5 +154,31 @@ public class TaskSnapshotCacheTest extends TaskSnapshotPersisterTestBase {
                 false /* isLowResolution */));
         mCache.clearRunningCache();
         assertNull(mCache.getSnapshot(window.getTask().mTaskId, false /* isLowResolution */));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_ONLY_CACHE_LOW_RES_TASK_SNAPSHOT,
+            Flags.FLAG_PREFER_HIGH_RES_SNAPSHOT_STARTING_WINDOW})
+    public void testGetSnapshotHighResFromDeferRemoveCache() {
+        final WindowState window = newWindowBuilder("window", FIRST_APPLICATION_WINDOW).build();
+        final Task task = window.getTask();
+        final int taskId = task.mTaskId;
+
+        final TaskSnapshot highResSnapshot = spy(createSnapshot());
+        doReturn(false).when(highResSnapshot).isLowResolution();
+
+        final TaskSnapshot lowResSnapshot = spy(createSnapshot());
+        doReturn(true).when(lowResSnapshot).isLowResolution();
+
+        // Put high-res in running cache first
+        mCache.putSnapshot(task, highResSnapshot);
+        // Replace with low-res snapshot (moves highResSnapshot into mDeferRemoveCache)
+        mCache.putSnapshot(task, lowResSnapshot);
+
+        final TaskSnapshot result = mCache.getSnapshot(taskId, TaskSnapshotManager.RESOLUTION_HIGH,
+                TaskSnapshot.REFERENCE_NONE);
+
+        assertNotNull(result);
+        assertEquals(highResSnapshot, result);
     }
 }

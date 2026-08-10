@@ -517,7 +517,7 @@ final class InputMonitor {
             return;
         }
 
-        if (!focus.mWinAnimator.hasSurface() || !focus.mInputWindowHandle.isFocusable()) {
+        if (focus.mWinAnimator.mSurfaceControl == null || !focus.mInputWindowHandle.isFocusable()) {
             ProtoLog.v(WM_DEBUG_FOCUS_LIGHT, "Focus not requested for window=%s"
                     + " because it has no surface or is not focusable.", focus);
             mInputFocus = null;
@@ -659,13 +659,13 @@ final class InputMonitor {
         @Override
         public void accept(WindowState w) {
             final InputWindowHandleWrapper inputWindowHandle = w.mInputWindowHandle;
+            final SurfaceControl sc = w.mWinAnimator.mSurfaceControl;
             if (w.mInputChannelToken == null || w.mRemoved || !w.canReceiveTouchInput()) {
-                if (w.mWinAnimator.hasSurface()) {
+                if (sc != null) {
                     // Make sure the input info can't receive input event. It may be omitted from
                     // occlusion detection depending on the type or if it's a trusted overlay.
                     populateOverlayInputInfo(inputWindowHandle, w);
-                    setInputWindowInfoIfNeeded(mInputTransaction,
-                            w.mWinAnimator.mSurfaceControl, inputWindowHandle);
+                    setInputWindowInfoIfNeeded(mInputTransaction, sc, inputWindowHandle);
                     return;
                 }
                 // Skip this window because it cannot possibly receive input.
@@ -692,10 +692,9 @@ final class InputMonitor {
             mService.mKeyInterceptionInfoForToken.put(w.mInputChannelToken,
                     w.getKeyInterceptionInfo());
 
-            if (w.mWinAnimator.hasSurface()) {
+            if (sc != null) {
                 populateInputWindowHandle(inputWindowHandle, w);
-                setInputWindowInfoIfNeeded(mInputTransaction,
-                        w.mWinAnimator.mSurfaceControl, inputWindowHandle);
+                setInputWindowInfoIfNeeded(mInputTransaction, sc, inputWindowHandle);
             }
         }
     }

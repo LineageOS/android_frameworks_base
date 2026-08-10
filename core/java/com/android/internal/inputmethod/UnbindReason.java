@@ -34,7 +34,8 @@ import java.lang.annotation.Retention;
         UnbindReason.DISCONNECT_IME,
         UnbindReason.NO_IME,
         UnbindReason.SWITCH_IME_FAILED,
-        UnbindReason.SWITCH_USER
+        UnbindReason.SWITCH_USER,
+        UnbindReason.SWITCH_USER_PROFILE_WARM,
 })
 public @interface UnbindReason {
     /**
@@ -67,4 +68,9 @@ public @interface UnbindReason {
      * user's active IME.
      */
     int SWITCH_USER = 6;
+    /**
+     * Same as SWITCH_USER, but in this case the IME service binding is kept alive (warm)
+     * in the background to improve profile switching performance.
+     */
+    int SWITCH_USER_PROFILE_WARM = 7;
 }

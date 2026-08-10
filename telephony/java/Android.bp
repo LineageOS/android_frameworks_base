@@ -14,7 +14,11 @@ filegroup {
         "**/*.java",
         "**/*.aidl",
     ],
-    visibility: ["//frameworks/base"],
+    visibility: [
+        // To help detect AIDL stub calls -> API impls call in xTS tests.
+        "//cts/tools/shell-api-extractor",
+        "//frameworks/base",
+    ],
 }
 
 filegroup {

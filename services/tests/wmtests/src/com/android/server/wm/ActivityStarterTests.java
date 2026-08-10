@@ -56,6 +56,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.times;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
+import static com.android.window.flags.Flags.FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS;
 import static com.android.server.wm.ActivityStarter.canEmbedActivity;
 import static com.android.server.wm.TaskFragment.EMBEDDING_ALLOWED;
 import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_MIN_DIMENSION_VIOLATION;
@@ -82,6 +83,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 
 import android.app.ActivityManagerInternal;
@@ -2304,6 +2306,18 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         final int result = starter.execute();
 
         assertEquals(START_ABORTED, result);
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS)
+    public void testExecute_calculatesDisplay_usesLaunchParamsControllerV2() {
+        final ActivityStarter starter = prepareStarter(FLAG_ACTIVITY_NEW_TASK);
+        spyOn(mAtm.getLaunchParamsControllerV2());
+
+        starter.execute();
+
+        verify(mAtm.getLaunchParamsControllerV2(), atLeastOnce())
+                .calculateDisplay(any(LaunchArgs.class));
     }
 
     private ActivityRecord createBubbledActivity() {

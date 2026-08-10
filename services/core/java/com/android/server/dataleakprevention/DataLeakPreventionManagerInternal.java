@@ -260,5 +260,5 @@ public abstract class DataLeakPreventionManagerInternal {
             @Nullable String sourcePackage,
             @UserIdInt int targetUserId,
             @Nullable String targetPackage,
-            @Nullable Intent intent);
+            @NonNull Intent intent);
 }

@@ -2,6 +2,13 @@ package: "com.android.internal.content.storage.flags"
 container: "system"
 
 flag {
+    name: "enable_unmountable_usb"
+    namespace: "documentsui"
+    description: "Enable unmountable USB storage support."
+    bug: "522075975"
+}
+
+flag {
     name: "use_file_system_provider_search_limits"
     namespace: "documentsui"
     description: "Enable FileSystemProvider to obey search limit specifications from DocumentsUI."

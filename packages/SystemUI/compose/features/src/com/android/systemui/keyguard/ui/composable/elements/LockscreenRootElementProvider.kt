@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import com.android.compose.animation.scene.BaseContentScope
@@ -203,8 +203,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     isUdfpsSupported: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val isBlurredWallpaperOnShadeSupported =
-        LocalResources.current.getBoolean(R.bool.config_supportBlurredWallpaper)
+    val isBlurredWallpaperOnShadeSupported = booleanResource(R.bool.config_supportBlurredWallpaper)
 
     // LINT.IfChange
     Layout(
@@ -223,7 +222,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
         modifier =
             modifier.thenIf(
                 contentScope.isIdleWithBouncer() ||
-                (isBlurredWallpaperOnShadeSupported && contentScope.isIdleWithOverlay())
+                    (isBlurredWallpaperOnShadeSupported && contentScope.isIdleWithOverlay())
             ) {
                 Modifier.graphicsLayer { alpha = 0f }
             },

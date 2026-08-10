@@ -85,7 +85,10 @@ class RelaunchVisibleFullscreenAppToBubbleTest(navBar: NavBar) :
                 transition = {
                     launchBubbleViaBubbleMenu(testApp, tapl, wmHelper, fromSource = FROM_TASK_BAR)
                 },
-                tearDownAfterTransition = { testApp.exit(wmHelper) },
+                tearDownAfterTransition = {
+                    testApp.exit(wmHelper)
+                    SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, testApp.appName)
+                },
             )
 
         @Parameters(name = "{0}") @JvmStatic fun data(): List<NavBar> = NavBar.entries

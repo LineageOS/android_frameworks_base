@@ -230,7 +230,7 @@ class ApiPreferenceAdapterTest {
         // Verify tags delegate and "api-first" is appended
         assertThat(adapter.tags(context))
             .asList()
-            .containsExactly("pref_tag", API_BAKLAVA, "api-first")
+            .containsExactly("pref_tag", API_BAKLAVA, "api-first-adapted")
 
         // Verify preconditions list is empty for default preference that does not override isEnabled or restriction
         assertThat(adapter.preconditions).isEmpty()
@@ -293,6 +293,23 @@ class ApiPreferenceAdapterTest {
             val resultEmptyDesc = precondition.evaluate(opContext, true)
             assertThat(resultEmptyDesc).isInstanceOf(Custom::class.java)
             assertThat((resultEmptyDesc as Custom).getReason(context)).isEqualTo("Write disallowed")
+        }
+    }
+
+    @Test
+    fun testAdapter_GeneralWritePermitPrecedenceInValuePreconditions() {
+        runBlocking {
+            val fakePref = FakeWritePermitPreference()
+
+            // Set 3-param general permit to ALLOW, while 4-param permit is DISALLOW
+            fakePref.generalPermitVal = ReadWritePermit.ALLOW
+            fakePref.permitVal = ReadWritePermit.DISALLOW
+
+            val adapter =
+                ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
+
+            // When general 3-param write permit is non-null, valuePreconditions should be empty
+            assertThat(adapter.set!!.valuePreconditions).isEmpty()
         }
     }
 

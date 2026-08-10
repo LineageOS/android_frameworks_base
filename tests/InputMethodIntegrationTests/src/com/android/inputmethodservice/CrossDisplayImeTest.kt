@@ -38,7 +38,6 @@ import com.android.internal.R
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,24 +53,6 @@ import platform.test.desktop.PeripheralType
 @RunWith(AndroidJUnit4::class)
 class CrossDisplayImeTest {
 
-    companion object {
-        @BeforeClass
-        @JvmStatic
-        fun setUpClass() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            assumeTrue(
-                "The device should support activities on secondary display for this test",
-                context.packageManager.hasSystemFeature(
-                    PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS
-                ),
-            )
-            assumeTrue(
-                "The device should support desktop mode for this test",
-                context.resources.getBoolean(R.bool.config_isDesktopModeSupported)
-            )
-        }
-    }
-
     @get:Rule val peripheralDeviceRule = PeripheralDeviceTestRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -82,6 +63,17 @@ class CrossDisplayImeTest {
 
     @Before
     fun setUp() {
+        assumeTrue(
+            "The device should support activities on secondary display for this test",
+            context.packageManager.hasSystemFeature(
+                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS
+            ),
+        )
+        assumeTrue(
+            "The device should support desktop mode for this test",
+            context.resources.getBoolean(R.bool.config_isDesktopModeSupported)
+        )
+
         mockImeSession =
             MockImeSession.create(context, instrumentation.uiAutomation, ImeSettings.Builder())
     }

@@ -304,4 +304,50 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
             focusTransitionObserver = mockFocusTransitionObserver,
             decorThemeUtilFactory = decorThemeUtilFactory,
         )
+
+    @Test
+    fun bindData_hasGlobalFocusTrue_updatesA11yStateDescriptionToFocused() {
+        val viewHolder = createViewHolder()
+        val appName = "Test App"
+        viewHolder.setAppName(appName)
+
+        // Bind data with global focus enabled
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        // Verify caption handle state description is updated to focused text
+        val captionHandle = viewHolder.rootView.requireViewById<View>(R.id.caption_handle)
+        val expectedDescription =
+            mContext.getString(R.string.desktop_mode_talkback_state_focused, appName)
+        assertEquals(expectedDescription, captionHandle.stateDescription)
+    }
+
+    @Test
+    fun bindData_hasGlobalFocusFalse_updatesA11yStateDescriptionToNotFocused() {
+        val viewHolder = createViewHolder()
+        val appName = "Test App"
+        viewHolder.setAppName(appName)
+
+        // Bind data with global focus disabled
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = false,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        // Verify caption handle state description is updated to not focused text
+        val captionHandle = viewHolder.rootView.requireViewById<View>(R.id.caption_handle)
+        val expectedDescription =
+            mContext.getString(R.string.desktop_mode_talkback_state_not_focused, appName)
+        assertEquals(expectedDescription, captionHandle.stateDescription)
+    }
 }

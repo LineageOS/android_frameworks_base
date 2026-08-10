@@ -81,8 +81,9 @@ public class HintsHelper {
 
     /**
      * Converts saveType to Autofill HintsConstants.
-     * @param saveType
-     * @return
+     *
+     * @param saveType save type flag to convert
+     * @return set of autofill hints corresponding to the saveType
      */
     public static Set<String> getHintsForSaveType(int saveType) {
         ArraySet<String> hintSet = new ArraySet<>();

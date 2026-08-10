@@ -1267,7 +1267,7 @@ public final class InputMethodManager {
                             return;
                         }
                         clearAllAccessibilityBindingLocked();
-                        clearBindingLocked();
+                        clearBindingLocked(reason);
                         // If we were actively using the last input method, then
                         // we would like to re-connect to the next input method.
                         final View servedView = getServedViewLocked();
@@ -2193,10 +2193,22 @@ public final class InputMethodManager {
      * Reset all of the state associated with being bound to an input method.
      */
     @GuardedBy("mH")
-    private void clearBindingLocked() {
+    private void clearBindingLocked(@UnbindReason int unbindReason) {
         ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing binding!");
         clearConnectionLocked();
-        updateInputChannelLocked(null);
+
+        if (!zeroDupInputChannel()) {
+            updateInputChannelLocked(null);
+        } else {
+            // Flag is ON
+            // Keep the current input channel. Only reset it when the IME disconnects.
+            if (unbindReason == UnbindReason.SWITCH_CLIENT
+                    || unbindReason == UnbindReason.SWITCH_USER_PROFILE_WARM) {
+                // Keep the current input channel / InputEventSender.
+            } else {
+                updateInputChannelLocked(null);
+            }
+        }
         // We only reset sequence number for input method, but not accessibility.
         mCurBindState = null;
         mFocusRequestedAfterImeSessionReset = false;
@@ -4464,7 +4476,14 @@ public final class InputMethodManager {
     // Must be called on the main looper
     @GuardedBy("mH")
     private int sendInputEventOnMainLooperLocked(PendingEvent p) {
-        if (mCurSender != null) {
+        final boolean canSendToIme;
+        if (zeroDupInputChannel()) {
+            canSendToIme = mCurSender != null && isImeSessionAvailableLocked();
+        } else {
+            canSendToIme = mCurSender != null;
+        }
+
+        if (canSendToIme) {
             final InputEvent event = p.mEvent;
             final int seq = event.getSequenceNumber();
             if (mCurSender.sendInputEvent(seq, event)) {

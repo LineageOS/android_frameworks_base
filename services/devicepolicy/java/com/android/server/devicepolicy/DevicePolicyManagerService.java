@@ -350,6 +350,7 @@ import android.app.admin.IAuditLogEventsCallback;
 import android.app.admin.IDevicePolicyManager;
 import android.app.admin.IDevicePolicyValueCallback;
 import android.app.admin.IDeviceProvisioningCallback;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.IntegerPolicyValue;
 import android.app.admin.IntentFilterPolicyKey;
 import android.app.admin.LockTaskPolicy;
@@ -797,6 +798,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * unattended.
      */
     private static final int UNATTENDED_MANAGED_KIOSK_MS = 30000;
+
+    /**
+     * The maximum number of packages that can have active application restrictions simultaneously.
+     * This limit is enforced globally per-user, meaning it applies cumulatively across
+     * all admins for a given user.
+     * In addition, different admins setting restrictions on the same target app will be considered
+     * independent entries for this limit.
+     */
+    private static final int MAX_PACKAGES_WITH_APP_RESTRICTIONS = 1000;
 
     /**
      * Strings logged with {@link
@@ -8379,7 +8389,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final CallerIdentity caller = getCallerIdentity();
         Preconditions.checkCallAuthorization(hasFullCrossUsersPermission(caller, userHandle));
-        Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(BIND_DEVICE_ADMIN));
+        // TODO(b/527813986): Migrate to a new permission specific to the login screen in
+        // the future.
+        Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(BIND_DEVICE_ADMIN)
+                || hasCallingOrSelfPermission(permission.MANAGE_DEVICE_ADMINS));
 
         // TODO(b/535140688): We will audit the security log enabling check under MUM
         //  environment, given it will be a per-user check.
@@ -11621,6 +11634,22 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return delegatePackages.size() > 0 ? delegatePackages.get(0) : null;
     }
 
+    private void enforceMaxRestrictedPackagesForEngine(
+            EnforcingAdmin admin, int userId, String packageName, Bundle restrictions) {
+        if (restrictions == null || restrictions.isEmpty()) {
+            return;
+        }
+        Set<PolicyKey> restrictedPackages = mDevicePolicyEngine.getLocalPolicyKeysSetByAllAdmins(
+                PolicyDefinition.GENERIC_APPLICATION_RESTRICTIONS, userId);
+        if (restrictedPackages.size() >= MAX_PACKAGES_WITH_APP_RESTRICTIONS
+                && !restrictedPackages.contains(new PackagePolicyKey(
+                        DevicePolicyIdentifiers.APPLICATION_RESTRICTIONS_POLICY, packageName))) {
+            throw new IllegalStateException("Cannot set application restrictions on more than "
+                    + MAX_PACKAGES_WITH_APP_RESTRICTIONS + " packages");
+        }
+    }
+
+
     @Override
     public boolean isCallerApplicationRestrictionsManagingPackage(String callerPackage) {
         return isCallerDelegate(callerPackage, getCallerIdentity().getUid(),
@@ -11661,15 +11690,23 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
 
-        mDevicePolicyEngine.setOrRemoveLocalPolicy(
-                PolicyDefinition.APPLICATION_RESTRICTIONS(packageName), enforcingAdmin,
-                affectedUserId, BundlePolicyValue.createIfNotNullOrEmpty(restrictions))
-                .thenAccept((result) -> {
-                    if (com.android.internal.telephony.flags.Flags.secureAccessToRestrictedRcsMessages()
-                            && (result == RESULT_POLICY_SET || result == RESULT_POLICY_CLEARED)) {
-                        mRcsArchivalAppTracker.onRestrictionsChanged(packageName, affectedUserId);
-                    }
-                });
+        synchronized (getLockObject()) {
+            enforceMaxRestrictedPackagesForEngine(
+                    enforcingAdmin, affectedUserId, packageName, restrictions);
+
+            mDevicePolicyEngine.setOrRemoveLocalPolicy(
+                    PolicyDefinition.APPLICATION_RESTRICTIONS(packageName), enforcingAdmin,
+                    affectedUserId, BundlePolicyValue.createIfNotNullOrEmpty(restrictions))
+                    .thenAccept((result) -> {
+                        if (com.android.internal.telephony.flags.Flags
+                                .secureAccessToRestrictedRcsMessages()
+                                && (result == RESULT_POLICY_SET
+                                        || result == RESULT_POLICY_CLEARED)) {
+                            mRcsArchivalAppTracker.onRestrictionsChanged(
+                                    packageName, affectedUserId);
+                        }
+                    });
+        }
 
         DevicePolicyEventLogger
                 .createEvent(DevicePolicyEnums.SET_APPLICATION_RESTRICTIONS)
@@ -18879,6 +18916,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         mSecurityLogMonitor.setAuditLogEventsCallback(caller.getUid(), callback);
+    }
+
+    @Override
+    public void setNetworkLogEventsCallback(
+            String callingPackage, INetworkLogEventsCallback callback) {
+        if (!mHasFeature) {
+            return;
+        }
+        // TODO(b/532837736): Implement in a follow-up CL.
     }
 
     @Override

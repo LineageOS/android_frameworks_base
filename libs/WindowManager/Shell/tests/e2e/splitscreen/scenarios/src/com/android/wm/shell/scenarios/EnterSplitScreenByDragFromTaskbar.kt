@@ -74,6 +74,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
     fun teardown() {
         primaryApp.exit(wmHelper)
         secondaryApp.exit(wmHelper)
+        SplitScreenUtils.cleanUpShortcutOnHotseat(tapl, secondaryApp.appName)
         tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 }

@@ -209,7 +209,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             ) {
                 lockscreenToSplitShadeTransition(
                     transitionDistancePx = lockscreenToShadeTransitionDistancePx,
-                    isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                    hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                 )
                 sharedElement(Shade.Elements.BackgroundScrim, enabled = false)
             }
@@ -380,7 +380,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 reversed {
                     lockscreenToSplitShadeTransition(
                         transitionDistancePx = lockscreenToShadeTransitionDistancePx,
-                        isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                        hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                     )
                 }
                 sharedElement(Notifications.Elements.StackPlaceholder, enabled = false)
@@ -678,7 +678,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                     useSharedElementTransitions = true,
                     shadeExpansionMotion = shadeExpansionMotion,
                     revealHaptics = revealHaptics,
-                    isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                    hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                 )
             }
             from(
@@ -693,7 +693,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                     useSharedElementTransitions = true,
                     shadeExpansionMotion = shadeExpansionMotion,
                     revealHaptics = revealHaptics,
-                    isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                    hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                 )
             }
             from(
@@ -705,7 +705,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 lockscreenToQuickSettingsOverlayTransition(
                     shadeExpansionMotion = shadeExpansionMotion,
                     revealHaptics = revealHaptics,
-                    isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                    hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                 )
             }
             from(
@@ -719,7 +719,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                     durationScale = 0.9,
                     shadeExpansionMotion = shadeExpansionMotion,
                     revealHaptics = revealHaptics,
-                    isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                    hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                 )
             }
             from(
@@ -733,7 +733,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                         useSharedElementTransitions = false,
                         shadeExpansionMotion = shadeExpansionMotion,
                         revealHaptics = revealHaptics,
-                        isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                        hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                     )
                 }
             }
@@ -750,7 +750,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                         useSharedElementTransitions = false,
                         shadeExpansionMotion = shadeExpansionMotion,
                         revealHaptics = revealHaptics,
-                        isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                        hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                     )
                 }
             }
@@ -764,7 +764,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                     lockscreenToQuickSettingsOverlayTransition(
                         shadeExpansionMotion = shadeExpansionMotion,
                         revealHaptics = revealHaptics,
-                        isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                        hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                     )
                 }
             }
@@ -780,7 +780,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                         durationScale = 0.9,
                         shadeExpansionMotion = shadeExpansionMotion,
                         revealHaptics = revealHaptics,
-                        isBlurredWallpaperOnShadeSupported = isBlurredWallpaperOnShadeSupported,
+                        hideLockscreenContents = isBlurredWallpaperOnShadeSupported,
                     )
                 }
             }

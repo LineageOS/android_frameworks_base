@@ -59,10 +59,14 @@ public final class GestureIntent {
      */
     public static final int ACTION_DISMISS = 2;
 
+    @Hide
+    public static final int ACTION_MAX = ACTION_DISMISS;
+
     @IntDef(
             prefix = {"ACTION_"},
             value = {ACTION_PRIMARY, ACTION_DISMISS})
     @Retention(RetentionPolicy.SOURCE)
+    @Hide
     public @interface GestureAction {}
 
     private final AidlGestureIntent mAidlGestureIntent;
@@ -79,12 +83,12 @@ public final class GestureIntent {
         mAidlGestureIntent.eventTime = eventTime;
     }
 
-    /** @hide */
+    @Hide
     public GestureIntent(@NonNull AidlGestureIntent aidlGestureIntent) {
         mAidlGestureIntent = Objects.requireNonNull(aidlGestureIntent);
     }
 
-    /** @hide */
+    @Hide
     public AidlGestureIntent getAidlObject() {
         return mAidlGestureIntent;
     }

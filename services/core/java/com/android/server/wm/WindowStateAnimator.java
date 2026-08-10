@@ -270,14 +270,6 @@ class WindowStateAnimator {
         mWin.mActivityRecord.clearAllDrawn();
     }
 
-    boolean hasSurface() {
-        return mSurfaceControl != null;
-    }
-
-    void getSurfaceControl(SurfaceControl outSurfaceControl) {
-        outSurfaceControl.copyFrom(mSurfaceControl, "WindowStateAnimator.getSurfaceControl");
-    }
-
     void destroySurfaceLocked(SurfaceControl.Transaction t) {
         if (mSurfaceControl == null) {
             return;
@@ -304,7 +296,7 @@ class WindowStateAnimator {
 
     void prepareSurfaceLocked(SurfaceControl.Transaction t) {
         final WindowState w = mWin;
-        if (!hasSurface()) {
+        if (mSurfaceControl == null) {
             return;
         }
 

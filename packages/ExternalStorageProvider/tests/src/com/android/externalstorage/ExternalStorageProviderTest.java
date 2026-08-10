@@ -24,6 +24,7 @@ import static android.provider.Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE;
 import static com.android.externalstorage.ExternalStorageProvider.AUTHORITY;
 import static com.android.externalstorage.ExternalStorageProvider.getPathFromDocId;
 import static com.android.externalstorage.ExternalStorageProvider.normalizeAndFilterDefaultIgnorableCodepoints;
+import static com.android.internal.content.storage.flags.Flags.FLAG_ENABLE_UNMOUNTABLE_USB;
 import static com.android.providers.media.flags.Flags.FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API;
 
 import static org.junit.Assert.assertEquals;
@@ -1164,6 +1165,7 @@ public class ExternalStorageProviderTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @DisableFlags(FLAG_ENABLE_UNMOUNTABLE_USB)
     public void testUpdateVolumesLocked_enableFlagTrue() throws Exception {
         ExternalStorageProvider provider =
                 setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ true);
@@ -1190,7 +1192,59 @@ public class ExternalStorageProviderTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_UNMOUNTABLE_USB)
     @DisableFlags(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    public void testUpdateVolumesLocked_nonApiFlagTrue() throws Exception {
+        ExternalStorageProvider provider =
+                setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ true);
+
+        try (Cursor c = provider.queryRoots(/* projection= */ null)) {
+            boolean found = false;
+            while (c.moveToNext()) {
+                if (UNMOUNTABLE_ROOT_ID.equals(
+                        c.getString(c.getColumnIndex(Root.COLUMN_ROOT_ID)))) {
+                    found = true;
+                    assertEquals(
+                            UMOUNTABLE_ROOT_TITLE,
+                            c.getString(c.getColumnIndex(Root.COLUMN_TITLE)));
+                    int flags = c.getInt(c.getColumnIndex(Root.COLUMN_FLAGS));
+                    assertEquals(
+                            Root.FLAG_REMOVABLE_USB | (1 << 22) | Root.FLAG_HAS_SETTINGS, flags);
+                }
+            }
+            assertTrue("Unmountable root should be added when non-API flag is enabled", found);
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_FLAG_UNMOUNTABLE, FLAG_ENABLE_UNMOUNTABLE_USB})
+    public void testUpdateVolumesLocked_bothFlagsTrue() throws Exception {
+        ExternalStorageProvider provider =
+                setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ true);
+
+        try (Cursor c = provider.queryRoots(/* projection= */ null)) {
+            boolean found = false;
+            while (c.moveToNext()) {
+                if (UNMOUNTABLE_ROOT_ID.equals(
+                        c.getString(c.getColumnIndex(Root.COLUMN_ROOT_ID)))) {
+                    found = true;
+                    assertEquals(
+                            UMOUNTABLE_ROOT_TITLE,
+                            c.getString(c.getColumnIndex(Root.COLUMN_TITLE)));
+                    int flags = c.getInt(c.getColumnIndex(Root.COLUMN_FLAGS));
+                    assertEquals(
+                            Root.FLAG_REMOVABLE_USB
+                                    | Root.FLAG_UNMOUNTABLE
+                                    | Root.FLAG_HAS_SETTINGS,
+                            flags);
+                }
+            }
+            assertTrue("Unmountable root should be added when both flags are enabled", found);
+        }
+    }
+
+    @Test
+    @DisableFlags({FLAG_ENABLE_FLAG_UNMOUNTABLE, FLAG_ENABLE_UNMOUNTABLE_USB})
     public void testUpdateVolumesLocked_enableFlagFalse() throws Exception {
         ExternalStorageProvider provider =
                 setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ true);
@@ -1208,7 +1262,7 @@ public class ExternalStorageProviderTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({FLAG_ENABLE_FLAG_UNMOUNTABLE, FLAG_ENABLE_UNMOUNTABLE_USB})
     public void testUpdateVolumesLocked_unmountableNotUsbOrSd_isSkipped() throws Exception {
         ExternalStorageProvider provider =
                 setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ false);

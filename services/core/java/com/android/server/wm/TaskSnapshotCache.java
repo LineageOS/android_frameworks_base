@@ -108,14 +108,18 @@ class TaskSnapshotCache extends SnapshotCache<Task> {
                 return snapshot;
             }
         }
-        if (mDeferRemoveCache != null && usage != TaskSnapshot.REFERENCE_NONE) {
+        if (mDeferRemoveCache != null
+                && (com.android.window.flags.Flags.preferHighResSnapshotStartingWindow()
+                || usage != TaskSnapshot.REFERENCE_NONE)) {
             synchronized (mDeferRemoveCache.mLock) {
                 final TaskSnapshot snapshot = mDeferRemoveCache.getSnapshotInner(taskId);
                 if (snapshot == null) {
                     return null;
                 }
                 if (TaskSnapshotManager.isResolutionMatch(snapshot, retrieveResolution)) {
-                    snapshot.addReference(usage);
+                    if (usage != TaskSnapshot.REFERENCE_NONE) {
+                        snapshot.addReference(usage);
+                    }
                     return snapshot;
                 }
             }

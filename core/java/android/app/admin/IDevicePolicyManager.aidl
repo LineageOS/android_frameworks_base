@@ -33,6 +33,7 @@ import android.app.admin.PackagePolicy;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.IAuditLogEventsCallback;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.ManagedProfileProvisioningParams;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
@@ -187,6 +188,9 @@ interface IDevicePolicyManager {
     void reportSuccessfulBiometricAttempt(int userHandle);
     void reportKeyguardDismissed(int userHandle);
     void reportKeyguardSecured(int userHandle);
+    // TODO(b/527813986): Migrate to a new permission specific to the login screen in
+    // the future.
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(anyOf = {android.Manifest.permission.BIND_DEVICE_ADMIN, android.Manifest.permission.MANAGE_DEVICE_ADMINS})")
     void reportUserLoginAttempt(int userHandle, int status);
 
     boolean setDeviceOwner(in ComponentName who, int userId, boolean setProfileOwnerOnCurrentUserIfNecessary);
@@ -476,6 +480,7 @@ interface IDevicePolicyManager {
     void setAuditLogEnabled(String callerPackage, boolean enabled);
     boolean isAuditLogEnabled(String callerPackage);
     void setAuditLogEventsCallback(String callerPackage, in IAuditLogEventsCallback callback);
+    void setNetworkLogEventsCallback(String callerPackage, in INetworkLogEventsCallback callback);
 
     boolean isUninstallInQueue(String packageName);
     void uninstallPackageWithActiveAdmins(String packageName);

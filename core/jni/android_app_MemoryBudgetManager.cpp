@@ -224,7 +224,7 @@ static jlong doRegisterWatcher(JNIEnv* env, jobject watcherObj, int32_t eventMas
 
     MemoryBudgetWatcher* watcher =
             MemoryBudgetWatcher_create(reinterpret_cast<ALooper*>(looper.get()), eventMask,
-                                       /* debounce_millis */ 0, onEventsCallback,
+                                       /* debounce_millis */ 1'000, onEventsCallback,
                                        reinterpret_cast<void*>(watcherId));
 
     if (!watcher) {

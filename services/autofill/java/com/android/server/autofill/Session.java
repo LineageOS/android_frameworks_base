@@ -206,7 +206,7 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.LocalServices;
-import com.android.server.autofill.ui.AutoFillUI;
+import com.android.server.autofill.ui.AutofillUiPresenter;
 import com.android.server.autofill.ui.InlineFillUi;
 import com.android.server.autofill.ui.PendingUi;
 import com.android.server.inputmethod.InputMethodManagerInternal;
@@ -247,7 +247,7 @@ import java.util.function.Function;
 final class Session
         implements RemoteFillService.FillServiceCallbacks,
                 ViewState.Listener,
-                AutoFillUI.AutoFillUiCallback,
+                AutofillUiPresenter.PresenterCallback,
                 ValueFinder,
                 RemoteFieldClassificationService.FieldClassificationServiceCallbacks {
     private static final String TAG = "AutofillSession";
@@ -275,7 +275,7 @@ final class Session
 
     private final AutofillManagerServiceImpl mService;
     private final Handler mHandler;
-    private final AutoFillUI mUi;
+    private final AutofillUiPresenter mPresenter;
 
     /**
      * Context associated with the session, it has the same {@link Context#getDisplayId() displayId}
@@ -1677,7 +1677,7 @@ final class Session
 
     Session(
             @NonNull AutofillManagerServiceImpl service,
-            @NonNull AutoFillUI ui,
+            @NonNull AutofillUiPresenter presenter,
             @NonNull Context context,
             @NonNull Handler handler,
             int userId,
@@ -1709,7 +1709,7 @@ final class Session
         this.uid = uid;
         mService = service;
         mLock = lock;
-        mUi = ui;
+        mPresenter = presenter;
         mHandler = handler;
         mNoiseInjectionMasterSeed = noiseInjectionMasterSeed;
 
@@ -1892,9 +1892,9 @@ final class Session
                                         + " when saving="
                                         + mSessionFlags.mShowingSaveUi);
                         if (mSessionFlags.mShowingSaveUi) {
-                            mUi.hideFillUi(this);
+                            mPresenter.hideFillDropdown(this);
                         } else {
-                            mUi.destroyAll(mPendingSaveUi, this, false);
+                            mPresenter.destroyAllUi(mPendingSaveUi, this, false);
                         }
                     }
                 };
@@ -2371,8 +2371,8 @@ final class Session
      * populated in the provided container for them to be later merged with the PCC eligible
      * datasets based on preference strategy.
      *
-     * @param response
-     * @param container
+     * @param response the fill response containing provider datasets
+     * @param container the container to populate with computed datasets
      */
     private void computeDatasetsForProviderAndUpdateContainer(
             FillResponse response, DatasetComputationContainer container) {
@@ -2479,8 +2479,8 @@ final class Session
      * populated in the provided container for them to be later merged with the provider eligible
      * datasets based on preference strategy.
      *
-     * @param response
-     * @param container
+     * @param response the fill response containing PCC datasets
+     * @param container the container to populate with computed datasets
      */
     private void computeDatasetsForPccAndUpdateContainer(
             FillResponse response, DatasetComputationContainer container) {
@@ -2737,7 +2737,7 @@ final class Session
         notifyUnavailableToClient(
                 AutofillManager.STATE_UNKNOWN_FAILED, /* autofillableIds= */ null);
         if (showMessage) {
-            getUiForShowing().showError(message, this);
+            getPresenterForShowing().showError(message, this);
         }
         removeFromService();
     }
@@ -2819,7 +2819,7 @@ final class Session
         mMetricsLogger.write(log);
 
         if (showMessage) {
-            getUiForShowing().showError(message, this);
+            getPresenterForShowing().showError(message, this);
         }
         removeFromService();
     }
@@ -2841,7 +2841,7 @@ final class Session
                                 + "would cause loss in logging.");
             }
             // TODO: Add autofill related logging; consider whether to log the index
-            fill(requestId, /* datasetIndex= */ -1, dataset, UI_TYPE_CREDMAN_BOTTOM_SHEET);
+            onFill(requestId, /* datasetIndex= */ -1, dataset, UI_TYPE_CREDMAN_BOTTOM_SHEET);
         } else {
             // TODO: Add logging to log this error case
             Slog.e(
@@ -2884,9 +2884,9 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
-    public void authenticate(
+    public void onAuthenticate(
             int requestId, int datasetIndex, IntentSender intent, Bundle extras, int uiType) {
         if (sDebug) {
             Slog.d(
@@ -2933,9 +2933,9 @@ final class Session
                         /* authenticateInline= */ uiType == UI_TYPE_INLINE));
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
-    public void fill(int requestId, int datasetIndex, Dataset dataset, int uiType) {
+    public void onFill(int requestId, int datasetIndex, Dataset dataset, int uiType) {
         synchronized (mLock) {
             if (mDestroyed) {
                 Slog.w(TAG, "Call to Session#fill() rejected - session: " + id + " destroyed");
@@ -2947,9 +2947,9 @@ final class Session
                         Session::autoFill, this, requestId, datasetIndex, dataset, true, uiType));
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
-    public void save() {
+    public void onSaveTriggered() {
         synchronized (mLock) {
             if (mDestroyed) {
                 Slog.w(TAG, "Call to Session#save() rejected - session: " + id + " destroyed");
@@ -2961,9 +2961,9 @@ final class Session
                 obtainMessage(AutofillManagerServiceImpl::handleSessionSave, mService, this));
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
-    public void cancelSave() {
+    public void onSaveCancelled() {
         synchronized (mLock) {
             mSessionFlags.mShowingSaveUi = false;
             if (mDestroyed) {
@@ -2976,7 +2976,7 @@ final class Session
         mHandler.sendMessage(obtainMessage(Session::removeFromService, this));
     }
 
-    // AutofillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void onShown(int uiType, int numDatasetsShown) {
         synchronized (mLock) {
@@ -3017,7 +3017,7 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void requestShowFillUi(
             AutofillId id, int width, int height, IAutofillWindowPresenter presenter) {
@@ -3052,7 +3052,7 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void dispatchUnhandledKey(AutofillId id, KeyEvent keyEvent) {
         synchronized (mLock) {
@@ -3082,7 +3082,7 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void requestHideFillUi(AutofillId id) {
         synchronized (mLock) {
@@ -3100,7 +3100,7 @@ final class Session
     }
 
     @Override
-    public void requestHideFillUiWhenDestroyed(AutofillId id) {
+    public void requestHideFillDropdownWhenDestroyed(AutofillId id) {
         synchronized (mLock) {
             // NOTE: We allow this call in a destroyed state as the UI is
             // asked to go away after we get destroyed, so let it do that.
@@ -3114,7 +3114,7 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void cancelSession() {
         synchronized (mLock) {
@@ -3122,13 +3122,13 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void startIntentSenderAndFinishSession(IntentSender intentSender) {
         startIntentSender(intentSender, null);
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void startIntentSender(IntentSender intentSender, Intent intent) {
         synchronized (mLock) {
@@ -3148,7 +3148,7 @@ final class Session
                 obtainMessage(Session::doStartIntentSender, this, intentSender, intent));
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void requestShowSoftInput(AutofillId id) {
         IAutoFillManagerClient client = getClient();
@@ -3161,7 +3161,7 @@ final class Session
         }
     }
 
-    // AutoFillUiCallback
+    // AutofillUiPresenter.PresenterCallback
     @Override
     public void requestFallbackFromFillDialog() {
         setFillDialogDisabled();
@@ -4608,7 +4608,7 @@ final class Session
                             /* removeSession= */ true,
                             Event.NO_SAVE_UI_REASON_NONE);
                 }
-                getUiForShowing()
+                getPresenterForShowing()
                         .showSaveUi(
                                 serviceLabel,
                                 serviceIcon,
@@ -5411,8 +5411,7 @@ final class Session
             case ACTION_VIEW_EXITED:
                 if (Objects.equals(mCurrentViewId, viewState.id)) {
                     if (sVerbose) Slog.v(TAG, "Exiting view " + id);
-                    mUi.hideFillUi(this);
-                    mUi.hideFillDialog(this);
+                    mPresenter.hideAllFillUi(this);
                     hideAugmentedAutofillLocked(viewState);
                     // We don't send an empty response to IME so that it doesn't cause UI flicker
                     // on the IME side if it arrives before the input view is finished on the IME.
@@ -5578,7 +5577,7 @@ final class Session
         }
 
         viewState.setState(ViewState.STATE_CHANGED);
-        getUiForShowing().filterFillUi(filterText, this);
+        getPresenterForShowing().setDropdownFilterText(filterText, this);
     }
 
     /**
@@ -5705,8 +5704,8 @@ final class Session
             }
         }
 
-        getUiForShowing()
-                .showFillUi(
+        getPresenterForShowing()
+                .showFillDropdown(
                         filledId,
                         response,
                         filterText,
@@ -5813,7 +5812,7 @@ final class Session
     }
 
     private void setFillDialogDisabledAndStartInput() {
-        if (getUiForShowing().isFillDialogShowing()) {
+        if (getPresenterForShowing().isFillDialogShowing()) {
             setFillDialogDisabled();
             final AutofillId id;
             synchronized (mLock) {
@@ -5939,7 +5938,7 @@ final class Session
             logger = mPresentationStatsEventLogger;
         }
 
-        getUiForShowing().showFillDialog(filledId, response, filterText,
+        getPresenterForShowing().showFillDialog(filledId, response, filterText,
                 mService.getServicePackageName(), mComponentName, serviceIcon, this, mContext,
                 id, mCompatMode, logger, mLock);
     }
@@ -6080,7 +6079,7 @@ final class Session
                         new InlineFillUi.InlineSuggestionUiCallback() {
                             @Override
                             public void autofill(@NonNull Dataset dataset, int datasetIndex) {
-                                fill(
+                                onFill(
                                         response.getRequestId(),
                                         datasetIndex,
                                         dataset,
@@ -6089,7 +6088,7 @@ final class Session
 
                             @Override
                             public void authenticate(int requestId, int datasetIndex) {
-                                Session.this.authenticate(
+                                Session.this.onAuthenticate(
                                         response.getRequestId(),
                                         datasetIndex,
                                         response.getAuthentication(),
@@ -6423,7 +6422,7 @@ final class Session
     private void processNullResponseLocked(int requestId, int flags) {
         unregisterDelayedFillBroadcastLocked();
         if ((flags & FLAG_MANUAL_REQUEST) != 0) {
-            getUiForShowing().showError(R.string.autofill_error_cannot_autofill, this);
+            getPresenterForShowing().showError(R.string.autofill_error_cannot_autofill, this);
         }
 
         final FillContext context = getFillContextByRequestIdLocked(requestId);
@@ -6743,8 +6742,8 @@ final class Session
      * If the session is null or has been destroyed, log the error msg, and return true. This is a
      * helper function intended to be called when de-referencing from a weak reference.
      *
-     * @param session
-     * @param logPrefix
+     * @param session session to check
+     * @param logPrefix prefix string to include in the log
      * @return true if the session is null, false otherwise.
      */
     private static boolean logIfSessionNull(Session session, String logPrefix) {
@@ -6837,7 +6836,7 @@ final class Session
             @NonNull FillResponse newResponse, @Nullable Bundle newClientState, int flags) {
         // Make sure we are hiding the UI which will be shown
         // only if handling the current response requires it.
-        mUi.hideAll(this);
+        mPresenter.hideAllUi(this);
 
         if ((newResponse.getFlags() & FillResponse.FLAG_DELAY_FILL) == 0) {
             Slog.d(TAG, "Service did not request to wait for delayed fill response.");
@@ -7833,7 +7832,7 @@ final class Session
                         numOfViewsFiltered);
                 if (!ids.isEmpty()) {
                     if (waitingDatasetAuth) {
-                        mUi.hideFillUi(this);
+                        mPresenter.hideFillDropdown(this);
                     }
                     if (sVerbose) {
                         Slog.v(TAG, "Total views to be autofilled: " + ids.size());
@@ -7867,10 +7866,10 @@ final class Session
         mPresentationStatsEventLogger.maybeUpdateViewFillablesForRefillAttempt(ids);
     }
 
-    private AutoFillUI getUiForShowing() {
+    private AutofillUiPresenter getPresenterForShowing() {
         synchronized (mLock) {
-            mUi.setCallback(this);
-            return mUi;
+            mPresenter.setCallback(this);
+            return mPresenter;
         }
     }
 
@@ -7906,6 +7905,9 @@ final class Session
      * </ul>
      */
     @GuardedBy("mLock")
+    // ErrorProne wants mInlineSessionController.mLock for the destroyLocked() call below, but it is
+    // the same lock instance as mLock.
+    @SuppressWarnings("GuardedBy")
     RemoteFillService destroyLocked() {
         // Log unlogged events.
         if (sVerbose) {
@@ -7921,8 +7923,8 @@ final class Session
         unregisterDelayedFillBroadcastLocked();
 
         unlinkClientVultureLocked();
-        mUi.destroyAll(mPendingSaveUi, this, true);
-        mUi.clearCallback(this);
+        mPresenter.destroyAllUi(mPendingSaveUi, this, true);
+        mPresenter.clearCallback(this);
         if (mCurrentViewId != null) {
             mInlineSessionController.destroyLocked(mCurrentViewId);
         } else if (Flags.fixGhostInlineSuggestionChips()) {
@@ -8005,7 +8007,7 @@ final class Session
         final boolean isPendingSaveUi = isSaveUiPendingLocked();
         mPendingSaveUi = null;
         removeFromServiceLocked();
-        mUi.destroyAll(mPendingSaveUi, this, false);
+        mPresenter.destroyAllUi(mPendingSaveUi, this, false);
         if (!isPendingSaveUi) {
             try {
                 mClient.setSessionFinished(clientState, /* autofillableIds= */ null);
@@ -8087,7 +8089,7 @@ final class Session
     }
 
     void onPendingSaveUi(int operation, @NonNull IBinder token) {
-        getUiForShowing().onPendingSaveUi(operation, token);
+        getPresenterForShowing().onPendingSaveUi(operation, token);
     }
 
     /**

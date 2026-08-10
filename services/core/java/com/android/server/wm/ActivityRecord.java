@@ -59,6 +59,7 @@ import static android.content.pm.ActivityInfo.CONFIG_ORIENTATION;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_LAYOUT;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE;
 import static android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE;
+import static android.content.pm.ActivityInfo.SIZE_CONFIG_MASK;
 import static android.content.pm.ActivityInfo.CONFIG_WINDOW_CONFIGURATION;
 import static android.content.pm.ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS;
 import static android.content.pm.ActivityInfo.FLAG_IMMERSIVE;
@@ -316,7 +317,6 @@ import android.window.SplashScreenView;
 import android.window.SplashScreenView.SplashScreenViewParcelable;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskSnapshot;
-import android.window.TaskSnapshotManager;
 import android.window.TransitionInfo.AnimationOptions;
 import android.window.WindowContainerToken;
 import android.window.WindowOnBackInvokedDispatcher;
@@ -325,6 +325,7 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.NotGuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.app.IntentForwarderActivity;
 import com.android.internal.app.ResolverActivity;
 import com.android.internal.content.ReferrerIntent;
 import com.android.internal.os.TimeoutRecord;
@@ -1835,12 +1836,22 @@ final class ActivityRecord extends WindowToken {
         return r == null || r.getRootTask() == null ? null : r;
     }
 
-    static boolean isResolverActivity(String className) {
+    private static boolean isResolverActivity(String className) {
         return ResolverActivity.class.getName().equals(className);
     }
 
+    private static boolean isIntentForwarderActivity(String className) {
+        return IntentForwarderActivity.class.getName().equals(className)
+                || IntentForwarderActivity.FORWARD_INTENT_TO_PARENT.equals(className)
+                || IntentForwarderActivity.FORWARD_INTENT_TO_MANAGED_PROFILE.equals(className);
+    }
+
+    static boolean isResolverOrForwarderActivity(String className) {
+        return isResolverActivity(className) || isIntentForwarderActivity(className);
+    }
+
     boolean isResolverOrDelegateActivity() {
-        return isResolverActivity(mActivityComponent.getClassName()) || Objects.equals(
+        return isResolverOrForwarderActivity(mActivityComponent.getClassName()) || Objects.equals(
                 mActivityComponent, mAtmService.mTaskSupervisor.getSystemChooserActivity());
     }
 
@@ -2434,10 +2445,7 @@ final class ActivityRecord extends WindowToken {
             return false;
         }
 
-        final TaskSnapshot snapshot = mWmService.mTaskSnapshotController.getSnapshot(task.mTaskId,
-                Flags.onlyCacheLowResTaskSnapshot()
-                        ? TaskSnapshotManager.RESOLUTION_ANY
-                        : TaskSnapshotManager.RESOLUTION_HIGH);
+        final TaskSnapshot snapshot = StartingSurfaceController.getTaskSnapshotForStarting(task);
         final int type = getStartingWindowType(newTask, taskSwitch, processRunning,
                 allowTaskSnapshot, activityCreated, activityAllDrawn, snapshot);
 
@@ -8860,11 +8868,14 @@ final class ActivityRecord extends WindowToken {
         }
 
         // Figure out how to handle the changes between the configurations.
-        ProtoLog.v(WM_DEBUG_CONFIGURATION, "Checking to restart %s: changed=%s, "
-                + "handles=%s, not-handles=%s, new config=%s", this,
+        ProtoLog.v(
+                WM_DEBUG_CONFIGURATION,
+                "Checking to restart %s: changed=%s, "
+                        + "handles=%s, not-handles=%s, new config=%s",
+                this,
                 Configuration.configurationDiffToString(changes),
-                Configuration.configurationDiffToString(info.getRealConfigChanged()),
-                Configuration.configurationDiffToString(changes & ~(info.getRealConfigChanged())),
+                Configuration.configurationDiffToString(getHandledConfigChanges()),
+                Configuration.configurationDiffToString(changes & ~getHandledConfigChanges()),
                 mLastReportedConfiguration);
 
         if (mAppCompatController.getRecreateOnConfigChangePolicy().shouldRelaunchLocked(
@@ -8873,12 +8884,10 @@ final class ActivityRecord extends WindowToken {
                     != getWindowConfiguration().getDisplayRotation()
                     || !mTmpConfig.windowConfiguration.getMaxBounds().equals(
                             getWindowConfiguration().getMaxBounds());
-            final boolean isAppResizeOnly = !displayMayChange
-                    && (changes & ~(CONFIG_SCREEN_SIZE | CONFIG_SMALLEST_SCREEN_SIZE
-                            | CONFIG_ORIENTATION | CONFIG_SCREEN_LAYOUT)) == 0;
+            final boolean isAppResizeOnly = !displayMayChange && (changes & ~SIZE_CONFIG_MASK) == 0;
             // TODO(b/258618073): Always preserve if possible.
             final boolean preserveWindow = isAppResizeOnly;
-            final boolean hasResizeChange = hasResizeChange(changes & ~info.getRealConfigChanged());
+            final boolean hasResizeChange = hasResizeChange(changes & ~getHandledConfigChanges());
             if (hasResizeChange) {
                 final boolean isDragResizing = task.isDragResizing();
                 mRelaunchReason = isDragResizing ? RELAUNCH_REASON_FREE_RESIZE
@@ -8960,6 +8969,38 @@ final class ActivityRecord extends WindowToken {
         return (Flags.enableLessActivityRecreationOnConfigChange()
                 && info.isChangeEnabled(ActivityInfo.SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE))
                 || mWmService.mSkipActivityRelaunchWhenDocking;
+    }
+
+    /**
+     * Returns the bitmask of configuration changes handled by this activity.
+     *
+     * <p>If size config changes consolidation is enabled and the activity declared at least one
+     * size-related configuration flag (e.g. orientation), the returned bitmask is synthesized to
+     * handle all flags in {@link ActivityInfo#SIZE_CONFIG_MASK} to suppress activity relaunching.
+     */
+    int getHandledConfigChanges() {
+        int handled = info.getRealConfigChanged();
+        if (shouldConsolidateSizeConfigChanges()) {
+            handled |= ActivityInfo.SIZE_CONFIG_MASK;
+        }
+        return handled;
+    }
+
+    /**
+     * Returns true if size config changes should be consolidated for this activity.
+     *
+     * <p>Consolidation is active when {@link Flags#FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES} is
+     * enabled, the activity declared at least one size-related configuration flag, the app has not
+     * opted out via {@link ActivityInfo#PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES}, and
+     * {@link ActivityInfo#FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES} is enabled for the app.
+     */
+    private boolean shouldConsolidateSizeConfigChanges() {
+        return Flags.consolidateSizeConfigChanges()
+                && (info.getRealConfigChanged() & ActivityInfo.SIZE_CONFIG_MASK) != 0
+                && !mAppCompatController
+                        .getRecreateOnConfigChangePolicy()
+                        .isConsolidateSizeConfigChangesOptOut()
+                && info.isChangeEnabled(ActivityInfo.FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES);
     }
 
     private int getConfigurationChanges(Configuration lastReportedConfig) {

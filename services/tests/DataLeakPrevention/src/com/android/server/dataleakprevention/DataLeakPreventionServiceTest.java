@@ -1076,17 +1076,22 @@ public class DataLeakPreventionServiceTest {
                                 EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
+        DataLeakPreventionEvent[] capturedEvent = new DataLeakPreventionEvent[1];
+        ExtendedMockito.doAnswer(
+                        invocation -> {
+                            capturedEvent[0] = invocation.getArgument(0);
+                            return 0;
+                        })
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(any()));
+
         DataLeakPreventionVerdict verdict =
                 mInternalService.checkScreenCaptureAction(
                         /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
 
-        ArgumentCaptor<DataLeakPreventionEvent> captor =
-                ArgumentCaptor.forClass(DataLeakPreventionEvent.class);
-        ExtendedMockito.verify(() -> SecurityLog.writeDataLeakPreventionEvent(captor.capture()));
-
-        DataLeakPreventionEvent event = captor.getValue();
+        DataLeakPreventionEvent event = capturedEvent[0];
+        assertThat(event).isNotNull();
         ScreenCaptureImagePayload payload = (ScreenCaptureImagePayload) event.getPayload();
         List<String> reportedPackages =
                 payload.getItems().stream().map(ScreenCaptureItem::getPackageName).toList();
@@ -1110,6 +1115,14 @@ public class DataLeakPreventionServiceTest {
                                 EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
+        DataLeakPreventionEvent[] capturedEvent = new DataLeakPreventionEvent[1];
+        ExtendedMockito.doAnswer(
+                        invocation -> {
+                            capturedEvent[0] = invocation.getArgument(0);
+                            return 0;
+                        })
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(any()));
+
         DataLeakPreventionVerdict verdict =
                 mInternalService.checkScreenRecordingAction(
                         /* sourceUids= */ List.of(SOURCE_UID),
@@ -1120,11 +1133,8 @@ public class DataLeakPreventionServiceTest {
         DataLeakPreventionVerdictRedact redactVerdict = (DataLeakPreventionVerdictRedact) verdict;
         assertThat(redactVerdict.getRedactAppUids()).containsExactly(SOURCE_UID);
 
-        ArgumentCaptor<DataLeakPreventionEvent> captor =
-                ArgumentCaptor.forClass(DataLeakPreventionEvent.class);
-        ExtendedMockito.verify(() -> SecurityLog.writeDataLeakPreventionEvent(captor.capture()));
-
-        DataLeakPreventionEvent event = captor.getValue();
+        DataLeakPreventionEvent event = capturedEvent[0];
+        assertThat(event).isNotNull();
         ScreenCaptureVideoPayload payload = (ScreenCaptureVideoPayload) event.getPayload();
         List<String> reportedPackages =
                 payload.getItems().stream().map(ScreenCaptureItem::getPackageName).toList();
@@ -2804,5 +2814,86 @@ public class DataLeakPreventionServiceTest {
                 mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_nullArguments_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        assertThat(
+                        mInternalService.checkIntentSharingAction(
+                                USER_ID_1, null, USER_ID_1, TARGET_PACKAGE, new Intent()))
+                .isInstanceOf(DataLeakPreventionVerdictAllow.class);
+
+        assertThat(
+                        mInternalService.checkIntentSharingAction(
+                                USER_ID_1, SOURCE_PACKAGE, USER_ID_1, null, new Intent()))
+                .isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_sameUserAndPackage_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://com.example/test"));
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_smallTextNoUri_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setClipData(createClipData(100)); // 100 bytes < 200 threshold
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_largeTextWithBlockPolicy_returnsBlock() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        // createClipData("label" (5 bytes) + 200 bytes) = 205 bytes > 200 threshold
+        intent.setClipData(createClipData(200));
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_withContentUriAndBlockPolicy_returnsBlock() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://com.example/test"));
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_withNonContentUri_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("https://www.example.com")); // Not scheme "content"
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 }

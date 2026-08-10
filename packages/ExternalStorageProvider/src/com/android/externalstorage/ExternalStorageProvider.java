@@ -101,6 +101,9 @@ public class ExternalStorageProvider extends FileSystemProvider {
 
     public static final String AUTHORITY = DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY;
 
+    private static final String EXTRA_URI = "uri";
+    private static final String EXTRA_URI_PERMISSIONS = "uriPermissions";
+
     private static final Uri BASE_URI =
             new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(AUTHORITY).build();
 
@@ -150,8 +153,10 @@ public class ExternalStorageProvider extends FileSystemProvider {
         public String volumeName;
     }
 
-    private static final String ROOT_ID_PRIMARY_EMULATED =
-            DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID;
+    private static final String ROOT_ID_PRIMARY_EMULATED = "primary";
+
+    // TODO(b/522075975): Update this to the Root.FLAG_UNMOUNTABLE when the API has rolled out.
+    private static final int FLAG_UNMOUNTABLE = 1 << 22;
 
     private static final String GET_DOCUMENT_URI_CALL = "get_document_uri";
     private static final String GET_MEDIA_URI_CALL = "get_media_uri";
@@ -223,6 +228,21 @@ public class ExternalStorageProvider extends FileSystemProvider {
         return super.enforceWritePermissionInner(uri, attributionSource);
     }
 
+    // Returns whether unmountable USB storage feature should be processed.
+    private static boolean isUnmountableUsbFeatureEnabled() {
+        return enableFlagUnmountable() || Flags.enableUnmountableUsb();
+    }
+
+    // TODO(b/522075975): Update this to the Root.FLAG_UNMOUNTABLE when the API has rolled out.
+    private static int getUnmountableRootFlag() {
+        if (Flags.enableUnmountableUsb()) {
+            return FLAG_UNMOUNTABLE;
+        } else if (enableFlagUnmountable()) {
+            return Root.FLAG_UNMOUNTABLE;
+        }
+        return 0;
+    }
+
     public void updateVolumes() {
         synchronized (mRootsLock) {
             updateVolumesLocked();
@@ -237,9 +257,10 @@ public class ExternalStorageProvider extends FileSystemProvider {
         final List<VolumeInfo> volumes = mStorageManager.getVolumes();
         for (VolumeInfo volume : volumes) {
             if (!volume.isMountedReadable() || volume.getMountUserId() != userId) {
-                // Only process unmountable volumes if the flag is enabled and the volume
-                // corresponds to removable storage for the current user.
-                if (enableFlagUnmountable()
+                // Only process unmountable volumes if either the non-API flag or API
+                // flag is enabled and the volume corresponds to removable storage
+                // for the current user.
+                if (isUnmountableUsbFeatureEnabled()
                         && (volume.state == VolumeInfo.STATE_UNMOUNTABLE)
                         && (volume.getMountUserId() == userId)) {
                     final DiskInfo disk = volume.getDisk();
@@ -266,7 +287,7 @@ public class ExternalStorageProvider extends FileSystemProvider {
                                         : getContext().getString(R.string.root_unmountable);
 
                         root.storageUuid = null;
-                        root.flags = Root.FLAG_UNMOUNTABLE | Root.FLAG_HAS_SETTINGS;
+                        root.flags = getUnmountableRootFlag() | Root.FLAG_HAS_SETTINGS;
 
                         if (disk.isSd()) {
                             root.flags |= Root.FLAG_REMOVABLE_SD;
@@ -1057,16 +1078,15 @@ public class ExternalStorageProvider extends FileSystemProvider {
                     // All callers must go through MediaProvider
                     getContext().enforceCallingPermission(
                             android.Manifest.permission.WRITE_MEDIA_STORAGE, TAG);
-
-                    final Uri fileUri = extras.getParcelable(DocumentsContract.EXTRA_URI);
-                    final List<UriPermission> accessUriPermissions = extras
-                            .getParcelableArrayList(DocumentsContract.EXTRA_URI_PERMISSIONS);
+                    final Uri fileUri = extras.getParcelable(EXTRA_URI);
+                    final List<UriPermission> accessUriPermissions =
+                            extras.getParcelableArrayList(EXTRA_URI_PERMISSIONS);
 
                     final String path = fileUri.getPath();
                     try {
                         final Bundle out = new Bundle();
                         final Uri uri = getDocumentUri(path, accessUriPermissions);
-                        out.putParcelable(DocumentsContract.EXTRA_URI, uri);
+                        out.putParcelable(EXTRA_URI, uri);
                         return out;
                     } catch (FileNotFoundException e) {
                         throw new IllegalStateException("File in " + path + " is not found.", e);
@@ -1077,12 +1097,12 @@ public class ExternalStorageProvider extends FileSystemProvider {
                     getContext().enforceCallingPermission(
                             android.Manifest.permission.WRITE_MEDIA_STORAGE, TAG);
 
-                    final Uri documentUri = extras.getParcelable(DocumentsContract.EXTRA_URI);
+                    final Uri documentUri = extras.getParcelable(EXTRA_URI);
                     final String docId = DocumentsContract.getDocumentId(documentUri);
                     try {
                         final Bundle out = new Bundle();
                         final Uri uri = Uri.fromFile(getFileForDocId(docId, true));
-                        out.putParcelable(DocumentsContract.EXTRA_URI, uri);
+                        out.putParcelable(EXTRA_URI, uri);
                         return out;
                     } catch (FileNotFoundException e) {
                         throw new IllegalStateException(e);

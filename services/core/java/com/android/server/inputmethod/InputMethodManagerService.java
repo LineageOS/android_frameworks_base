@@ -1412,8 +1412,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         // Note that in b/197848765 we want to see if we can keep the binding alive for better
         // profile switching.
         final var bindingController = getInputMethodBindingController(prevUserId);
+        final @UnbindReason int unbindReason;
         if (Flags.warmWorkProfileIme() && profileSwitch && !mPreventImeStartupUnlessTextEditor) {
             bindingController.setInactive();
+            unbindReason = UnbindReason.SWITCH_USER_PROFILE_WARM;
         } else if (Flags.warmWorkProfileIme() && !mPreventImeStartupUnlessTextEditor) {
             // Unbind the IMEs of all profiles of the previous user, if still bound,
             // and restores the default active state.
@@ -1422,11 +1424,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 controller.unbindIme();
                 controller.setActive();
             }
+            unbindReason = UnbindReason.SWITCH_USER;
         } else {
             bindingController.unbindIme();
+            unbindReason = UnbindReason.SWITCH_USER;
         }
 
-        unbindCurrentClientLocked(UnbindReason.SWITCH_USER, prevUserId);
+        unbindCurrentClientLocked(unbindReason, prevUserId);
 
         // Hereafter we start initializing things for "newUserId".
 

@@ -94,6 +94,8 @@ public final class InputMethodDebug {
                 return "SWITCH_IME_FAILED";
             case UnbindReason.SWITCH_USER:
                 return "SWITCH_USER";
+            case UnbindReason.SWITCH_USER_PROFILE_WARM:
+                return "SWITCH_USER_PROFILE_WARM";
             default:
                 return "Unknown=" + reason;
         }
