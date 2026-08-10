@@ -4,10 +4,12 @@
       "name": "CtsMediaRouterTestCases"
     },
     {
-      "name": "CtsMediaSessionTestCases"
-    },
-    {
       "name": "MediaRouterServiceTests"
+    }
+  ],
+  "imports": [
+    {
+      "path": "cts/tests/tests/media/session"
     }
   ]
 }
