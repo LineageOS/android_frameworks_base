@@ -1518,8 +1518,7 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"La sessió multimèdia actual no es pot amagar."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Amaga"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"Configuració del contingut multimèdia"</string>
-    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
-    <skip />
+    <string name="controls_media_playing_item_description_no_artist" msgid="7818195975843677755">"<xliff:g id="SONG_NAME">%1$s</xliff:g> s\'està reproduint des de <xliff:g id="APP_LABEL">%2$s</xliff:g>"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> (<xliff:g id="ARTIST_NAME">%2$s</xliff:g>) s\'està reproduint des de l\'aplicació <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> de <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> s\'està executant"</string>
@@ -1556,10 +1555,8 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Aplicació desconeguda"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Atura l\'emissió"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Dispositius disponibles per a la sortida d\'àudio."</string>
-    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
-    <skip />
-    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
-    <skip />
+    <string name="media_input_dialog_accessibility_title" msgid="3550797072128388384">"Dispositius disponibles per a l\'entrada d\'àudio."</string>
+    <string name="media_output_and_input_dialog_accessibility_title" msgid="5624231345766281467">"Dispositius disponibles per a l\'entrada i la sortida d\'àudio."</string>
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"Volum"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"Per veure més dispositius, és possible que hagis de concedir permisos per a <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>"</string>
@@ -1629,6 +1626,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"En curs"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"desplegar la notificació"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"replegar la notificació"</string>
+    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <skip />
+    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
+    <skip />
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"Dades mòbils"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"Connectat"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"Connexió temporal"</string>
