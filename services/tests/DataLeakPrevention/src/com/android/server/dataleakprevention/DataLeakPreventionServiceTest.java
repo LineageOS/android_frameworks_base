@@ -2815,4 +2815,85 @@ public class DataLeakPreventionServiceTest {
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
+
+    @Test
+    public void testCheckIntentSharingAction_nullArguments_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        assertThat(
+                        mInternalService.checkIntentSharingAction(
+                                USER_ID_1, null, USER_ID_1, TARGET_PACKAGE, new Intent()))
+                .isInstanceOf(DataLeakPreventionVerdictAllow.class);
+
+        assertThat(
+                        mInternalService.checkIntentSharingAction(
+                                USER_ID_1, SOURCE_PACKAGE, USER_ID_1, null, new Intent()))
+                .isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_sameUserAndPackage_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://com.example/test"));
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_smallTextNoUri_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setClipData(createClipData(100)); // 100 bytes < 200 threshold
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_largeTextWithBlockPolicy_returnsBlock() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        // createClipData("label" (5 bytes) + 200 bytes) = 205 bytes > 200 threshold
+        intent.setClipData(createClipData(200));
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_withContentUriAndBlockPolicy_returnsBlock() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://com.example/test"));
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_withNonContentUri_returnsAllow() {
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("https://www.example.com")); // Not scheme "content"
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
 }
