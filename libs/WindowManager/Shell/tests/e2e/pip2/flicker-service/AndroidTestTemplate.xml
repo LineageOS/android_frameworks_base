@@ -37,6 +37,8 @@
         <option name="set-secure-setting" key="show_ime_with_hard_keyboard" value="1"/>
         <option name="set-system-setting" key="show_touches" value="1"/>
         <option name="set-system-setting" key="pointer_location" value="1"/>
+        <!-- Turn off background Bluetooth scanning -->
+        <option name="set-global-setting" key="ble_scan_always_enabled" value="0" />
         <!-- Automatically restore all settings modified by DeviceSetup -->
         <option name="restore-settings" value="true"/>
         <!-- disable betterbug as it's log collection dialogues cause flakes in e2e tests -->
