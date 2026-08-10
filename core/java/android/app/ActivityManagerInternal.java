@@ -97,25 +97,44 @@ public abstract class ActivityManagerInternal {
     // Access modes for handleIncomingUser.
     /**
      * Allows access to a caller with {@link android.Manifest.permission#INTERACT_ACROSS_USERS}.
+     *
+     * @deprecated Use {@link com.android.server.pm.UserManagerInternal#ACCESS_MODE_IAU_STANDARD}
+     *             instead.
      */
+    @Deprecated
     public static final int ALLOW_NON_FULL = 0;
+
     /**
      * Allows access to a caller with {@link android.Manifest.permission#INTERACT_ACROSS_USERS}
      * if in the same profile group.
      * Otherwise, {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} is required.
+     *
+     * @deprecated Use {@link com.android.server.pm.UserManagerInternal#ACCESS_MODE_IAU_IN_PROFILE}
+     *             instead.
      */
+    @Deprecated
     public static final int ALLOW_NON_FULL_IN_PROFILE = 1;
+
     /**
      * Allows access to a caller only if it has the full
      * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
+     *
+     * @deprecated Use {@link com.android.server.pm.UserManagerInternal#ACCESS_MODE_IAU_FULL_ONLY}
+     *             instead.
      */
+    @Deprecated
     public static final int ALLOW_FULL_ONLY = 2;
+
     /**
      * Allows access to a caller with {@link android.Manifest.permission#INTERACT_ACROSS_PROFILES}
      * if in the same profile group.
      * Otherwise, {@link android.Manifest.permission#INTERACT_ACROSS_USERS} is required and suffices
      * as in {@link #ALLOW_NON_FULL}.
+     *
+     * @deprecated Use {@link com.android.server.pm.UserManagerInternal#ACCESS_MODE_IAP_OR_IAU}
+     *             instead.
      */
+    @Deprecated
     public static final int ALLOW_PROFILES_OR_NON_FULL = 3;
 
     /**
@@ -342,7 +361,12 @@ public abstract class ActivityManagerInternal {
     /**
      * Checks to see if the calling pid is allowed to handle the user. Returns adjusted user id as
      * needed.
+     *
+     * @deprecated Cross-user validation has been consolidated in {@code UserManagerInternal}. Use
+     *             {@code UserManagerInternal#resolveIncomingUser} or
+     *             {@code UserManagerInternal#enforceCrossUserCallPermission} instead.
      */
+    @Deprecated
     public abstract @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
             @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,
             boolean allowAll, int allowMode, String name, String callerPackage);

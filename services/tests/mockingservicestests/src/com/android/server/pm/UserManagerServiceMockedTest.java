@@ -92,6 +92,7 @@ import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.Process;
 import android.os.ServiceSpecificException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -2930,5 +2931,96 @@ public final class UserManagerServiceMockedTest {
         public String toString() {
             return "TestUserData[" + info.toFullString() + "]";
         }
+    }
+
+    // =========================================================================
+    // Cross-User Check Engine Unit Tests
+    // =========================================================================
+
+    private static final int UNPRIVILEGED_UID = UserHandle.getUid(0, 34567);
+
+    @Test
+    public void testCrossUser_sameUser_withoutFlag_isAuthorized() {
+        boolean authorized = mUmi.isValidCrossUserCall(
+                1234, UNPRIVILEGED_UID /* User 0 UID */, 0 /* targetUserId */,
+                UserManagerInternal.ACCESS_MODE_IAU_ANY,
+                UserManagerInternal.FLAG_NONE,
+                "com.android.test");
+        assertThat(authorized).isTrue();
+    }
+
+    @Test
+    public void testCrossUser_rootAndSystemUid_isAuthorized() {
+        boolean rootAuthorized = mUmi.isValidCrossUserCall(
+                1234, Process.ROOT_UID, 10,
+                UserManagerInternal.ACCESS_MODE_IAU_FULL_ONLY,
+                UserManagerInternal.FLAG_NONE,
+                "com.android.test");
+        assertThat(rootAuthorized).isTrue();
+
+        boolean systemAuthorized = mUmi.isValidCrossUserCall(
+                1234, Process.SYSTEM_UID, 10,
+                UserManagerInternal.ACCESS_MODE_IAU_FULL_ONLY,
+                UserManagerInternal.FLAG_NONE,
+                "com.android.test");
+        assertThat(systemAuthorized).isTrue();
+    }
+
+    @Test
+    public void testCrossUser_specialUserWithoutAllowAll_isDenied() {
+        boolean authorized = mUmi.isValidCrossUserCall(
+                1234, UNPRIVILEGED_UID, UserHandle.USER_ALL,
+                UserManagerInternal.ACCESS_MODE_IAU_ANY,
+                UserManagerInternal.FLAG_NONE,
+                "com.android.test");
+        assertThat(authorized).isFalse();
+    }
+
+    @Test
+    public void testCrossUser_enforceSpecialUser_unauthorized_throwsSecurityException() {
+        assertThrows(SecurityException.class, () -> {
+            mUmi.enforceCrossUserCallPermission(
+                    1234, UNPRIVILEGED_UID, UserHandle.USER_ALL,
+                    UserManagerInternal.ACCESS_MODE_IAU_ANY,
+                    UserManagerInternal.FLAG_NONE,
+                    "testOp", "com.android.test");
+        });
+    }
+
+    @Test
+    public void testCrossUser_resolveSpecialUserWithoutAllowAll_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            mUmi.resolveIncomingUser(
+                    1234, Process.ROOT_UID, UserHandle.USER_ALL,
+                    UserManagerInternal.ACCESS_MODE_IAU_ANY,
+                    UserManagerInternal.FLAG_NONE,
+                    "testOp", "com.android.test");
+        });
+    }
+
+    @Test
+    public void testCrossUser_enforceUnauthorized_throwsSecurityException() {
+        SecurityException thrown = assertThrows(SecurityException.class, () -> {
+            mUmi.enforceCrossUserCallPermission(
+                    1234, UNPRIVILEGED_UID, 10,
+                    UserManagerInternal.ACCESS_MODE_IAU_ANY,
+                    UserManagerInternal.FLAG_NONE,
+                    "queryData", "com.android.test");
+        });
+        assertThat(thrown).hasMessageThat().contains("Permission Denial: queryData");
+        assertThat(thrown).hasMessageThat().contains("asks to run as user 10");
+    }
+
+    @Test
+    public void testCrossUser_enforceFullOnlyMode_throwsSecurityExceptionIndicatingFullStrictly() {
+        SecurityException thrown = assertThrows(SecurityException.class, () -> {
+            mUmi.enforceCrossUserCallPermission(
+                    1234, UNPRIVILEGED_UID, 10,
+                    UserManagerInternal.ACCESS_MODE_IAU_FULL_ONLY,
+                    UserManagerInternal.FLAG_NONE,
+                    "deleteUser", "com.android.test");
+        });
+        assertThat(thrown).hasMessageThat()
+                .contains("; this requires android.permission.INTERACT_ACROSS_USERS_FULL");
     }
 }

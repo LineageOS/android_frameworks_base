@@ -67,6 +67,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.SpecialUsers.CanBeCURRENT;
+import android.annotation.SpecialUsers.CanBeCURRENT_OR_SELF;
 import android.annotation.SpecialUsers.CanBeNULL;
 import android.annotation.StringRes;
 import android.annotation.UserIdInt;
@@ -93,6 +94,7 @@ import android.content.IIntentReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.IntentSender;
+import android.content.PermissionChecker;
 import android.content.pm.LauncherUserInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
@@ -191,6 +193,7 @@ import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemService;
+import com.android.server.am.ActivityManagerService;
 import com.android.server.am.UserState;
 import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.pm.GenericAllowlist.AllowlistMode;
@@ -442,6 +445,7 @@ public class UserManagerService extends IUserManager.Stub {
     private PackageManagerInternal mPmInternal;
     private DevicePolicyManagerInternal mDevicePolicyManagerInternal;
     private ActivityManagerInternal mAmInternal;
+    private volatile ActivityTaskManagerInternal mAtmInternal;
     private LockSettingsInternal mLockSettingsInternal;
     private StorageManagerInternal mStorageManagerInternal;
 
@@ -4812,9 +4816,13 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     private static boolean hasPermissionGranted(String permission, int uid) {
-        return ActivityManager.checkComponentPermission(
-                permission, uid, /* owningUid = */-1, /* exported = */ true) ==
-                PackageManager.PERMISSION_GRANTED;
+        return hasPermissionGranted(permission, /* pid = */ -1, uid);
+    }
+
+    private static boolean hasPermissionGranted(String permission, int pid, int uid) {
+        return ActivityManagerService.checkComponentPermission(
+                permission, pid, uid, /* owningUid = */ -1, /* exported = */ true)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     /**
@@ -9529,7 +9537,276 @@ public class UserManagerService extends IUserManager.Stub {
             }
         }
 
+        @Override
+        public boolean isSameProfileGroup(@UserIdInt int userId, @UserIdInt int otherUserId) {
+            return isSameProfileGroupNoChecks(userId, otherUserId);
+        }
+
+        @Override
+        public boolean isValidCrossUserCall(
+                int callingPid,
+                int callingUid,
+                @CanBeALL @UserIdInt int targetUserId,
+                @UserManagerInternal.CrossUserAccessMode int accessMode,
+                @UserManagerInternal.CrossUserCheckFlags int checkFlags,
+                @Nullable String callerPackage) {
+            return checkCrossUserCallInternal(
+                    callingPid, callingUid, targetUserId, accessMode, checkFlags, callerPackage)
+                    == RESULT_AUTHORIZED;
+        }
+
+        @Override
+        public void enforceCrossUserCallPermission(
+                int callingPid,
+                int callingUid,
+                @CanBeALL @UserIdInt int userId,
+                @UserManagerInternal.CrossUserAccessMode int accessMode,
+                @UserManagerInternal.CrossUserCheckFlags int checkFlags,
+                @NonNull String name,
+                @Nullable String callerPackage) {
+            final int result = checkCrossUserCallInternal(
+                    callingPid, callingUid, userId, accessMode, checkFlags, callerPackage);
+            if (result != RESULT_AUTHORIZED) {
+                throwCrossUserException(
+                        result, name, callerPackage, userId, callingUid, accessMode);
+            }
+        }
+
+        @Override
+        public int resolveIncomingUser(
+                int callingPid,
+                int callingUid,
+                @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,
+                @UserManagerInternal.CrossUserAccessMode int accessMode,
+                @UserManagerInternal.CrossUserCheckFlags int checkFlags,
+                @NonNull String name,
+                @Nullable String callerPackage) {
+            final int targetUserId;
+            if (userId == UserHandle.USER_CURRENT
+                    || userId == UserHandle.USER_CURRENT_OR_SELF) {
+                final int currentUserId = getCurrentUserId();
+                // In legacy UserController, mCurrentUserId defaults to UserHandle.USER_SYSTEM (0).
+                // During early boot or in unit tests where ActivityManagerInternal is not yet
+                // initialized, getCurrentUserId() returns USER_NULL (-10000); fall back to
+                // USER_SYSTEM to preserve legacy behavior.
+                targetUserId = (currentUserId >= 0) ? currentUserId : UserHandle.USER_SYSTEM;
+            } else {
+                targetUserId = userId;
+            }
+
+            final int result = checkCrossUserCallInternal(
+                    callingPid, callingUid, targetUserId, accessMode, checkFlags, callerPackage);
+
+            if (result == RESULT_AUTHORIZED) {
+                if (targetUserId < 0) {
+                    if ((checkFlags & UserManagerInternal.FLAG_ALLOW_ALL) == 0) {
+                        throwCrossUserException(
+                                RESULT_ERR_INVALID_TARGET_USER, name, callerPackage,
+                                targetUserId, callingUid, accessMode);
+                    }
+                    if (targetUserId != UserHandle.USER_ALL) {
+                        // Allow non-USER_ALL special user IDs here to keep the legacy behavior
+                        // of handleIncomingUser (which permitted them when allowAll was set),
+                        // such as USER_NULL during early boot in Headless System User Mode (HSUM)
+                        // when querying getMainUserId() before the main user is initialized.
+                        // This should return RESULT_ERR_INVALID_TARGET_USER, but we log
+                        // a warning to detect unexpected usages while preserving compatibility.
+                        Slogf.w(LOG_TAG,
+                                "Call from pid %d, uid %d (%s) passed special targetUserId %d "
+                                        + "(not USER_ALL) with FLAG_ALLOW_ALL\n%s",
+                                callingPid, callingUid, callerPackage, targetUserId,
+                                Debug.getCallers(5));
+                    }
+                }
+                return targetUserId;
+            }
+
+            if (userId == UserHandle.USER_CURRENT_OR_SELF) {
+                return UserHandle.getUserId(callingUid);
+            }
+
+            throwCrossUserException(
+                    result, name, callerPackage, targetUserId, callingUid, accessMode);
+            return targetUserId;
+        }
+
     } // class LocalService
+
+    // =========================================================================
+    // Cross-User Check Engine Constants and Methods
+    // =========================================================================
+
+    private static final int RESULT_AUTHORIZED = 0;
+    private static final int RESULT_ERR_INVALID_TARGET_USER = 1;
+    private static final int RESULT_ERR_SHELL_DEBUGGING_RESTRICTED = 2;
+    private static final int RESULT_ERR_REQUIRES_FULL_ONLY = 3;
+    private static final int RESULT_ERR_REQUIRES_FULL_OR_SINGLETON = 4;
+    private static final int RESULT_ERR_REQUIRES_SAME_PROFILE_GROUP = 5;
+    private static final int RESULT_ERR_MISSING_CROSS_USER_PERMISSION = 6;
+
+    /**
+     * Single internal validation engine evaluated across all cross-user check APIs.
+     */
+    @SuppressWarnings("SwitchIntDef")
+    @VisibleForTesting
+    int checkCrossUserCallInternal(
+            int callingPid,
+            int callingUid,
+            @CanBeALL @UserIdInt int targetUserId,
+            @UserManagerInternal.CrossUserAccessMode int accessMode,
+            @UserManagerInternal.CrossUserCheckFlags int checkFlags,
+            @Nullable String callerPackage) {
+
+        // 1. Allow calls within the same user, unless
+        // FLAG_REQUIRE_PERMISSION_EVEN_SAME_USER is set.
+        final int callingUserId = UserHandle.getUserId(callingUid);
+        final boolean requirePermissionEvenSameUser =
+                (checkFlags
+                        & UserManagerInternal.FLAG_REQUIRE_PERMISSION_EVEN_SAME_USER) != 0;
+        if (!requirePermissionEvenSameUser && callingUserId == targetUserId) {
+            return RESULT_AUTHORIZED;
+        }
+
+        // 2. Allow root (UID 0) and system (UID 1000).
+        if (callingUid == Process.ROOT_UID || callingUid == Process.SYSTEM_UID) {
+            return RESULT_AUTHORIZED;
+        }
+
+        // 3. Disallow shell caller if debugging features are restricted on the target user,
+        // unless FLAG_BYPASS_SHELL_DEBUGGING_RESTRICTIONS is set.
+        final boolean bypassShell =
+                (checkFlags
+                        & UserManagerInternal.FLAG_BYPASS_SHELL_DEBUGGING_RESTRICTIONS) != 0;
+        if (!bypassShell && callingUid == Process.SHELL_UID && targetUserId >= 0
+                && mLocalService.hasUserRestriction(
+                        UserManager.DISALLOW_DEBUGGING_FEATURES, targetUserId)) {
+            return RESULT_ERR_SHELL_DEBUGGING_RESTRICTED;
+        }
+
+        // 4. Allow recents caller if target user is in the same profile group.
+        final ActivityTaskManagerInternal atmi = getActivityTaskManagerInternal();
+        final boolean isCallerRecents = atmi != null && atmi.isCallerRecents(callingUid);
+        if (isCallerRecents && isSameProfileGroupNoChecks(callingUserId, targetUserId)) {
+            return RESULT_AUTHORIZED;
+        }
+
+        // 5. Allow if INTERACT_ACROSS_USERS_FULL is granted. Else if FULL_ONLY mode, deny since
+        // caller lacks FULL.
+        if (hasPermissionGranted(
+                Manifest.permission.INTERACT_ACROSS_USERS_FULL, callingPid, callingUid)) {
+            return RESULT_AUTHORIZED;
+        } else if (accessMode == UserManagerInternal.ACCESS_MODE_IAU_FULL_ONLY) {
+            return RESULT_ERR_REQUIRES_FULL_ONLY;
+        }
+
+        // 6. Allow if INTERACT_ACROSS_USERS_SINGLETON is granted. Else if FULL_OR_SINGLETON mode,
+        // deny since caller lacks both.
+        if (Flags.singletonProcessPermissionFeature()
+                && hasPermissionGranted(
+                        Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON,
+                        callingPid, callingUid)) {
+            return RESULT_AUTHORIZED;
+        } else if (accessMode == UserManagerInternal.ACCESS_MODE_IAU_FULL_OR_SINGLETON) {
+            return RESULT_ERR_REQUIRES_FULL_OR_SINGLETON;
+        }
+
+        // 7. Allow if INTERACT_ACROSS_PROFILES is granted and target user is in the same
+        // profile group (IAP_OR_IAU mode only).
+        final boolean isSameProfileGroup = isSameProfileGroupNoChecks(callingUserId, targetUserId);
+        if (canInteractWithAcrossProfilesPermission(accessMode, isSameProfileGroup,
+                callingPid, callingUid, callerPackage)) {
+            return RESULT_AUTHORIZED;
+        }
+
+        // 8. If INTERACT_ACROSS_USERS is granted, evaluate remaining access modes.
+        // Note: ACCESS_MODE_IAU_FULL_ONLY and ACCESS_MODE_IAU_FULL_OR_SINGLETON are handled above.
+        if (hasPermissionGranted(
+                Manifest.permission.INTERACT_ACROSS_USERS, callingPid, callingUid)) {
+            return switch (accessMode) {
+                case UserManagerInternal.ACCESS_MODE_IAU_ANY,
+                     UserManagerInternal.ACCESS_MODE_IAP_OR_IAU -> RESULT_AUTHORIZED;
+                case UserManagerInternal.ACCESS_MODE_IAU_IN_PROFILE -> isSameProfileGroup
+                        ? RESULT_AUTHORIZED
+                        : RESULT_ERR_REQUIRES_SAME_PROFILE_GROUP;
+                default -> throw new IllegalArgumentException("Unknown accessMode: " + accessMode);
+            };
+        }
+
+        return RESULT_ERR_MISSING_CROSS_USER_PERMISSION;
+    }
+
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    private boolean canInteractWithAcrossProfilesPermission(
+            @UserManagerInternal.CrossUserAccessMode int accessMode,
+            boolean isSameProfileGroup,
+            int callingPid,
+            int callingUid,
+            @Nullable String callerPackage) {
+        if (accessMode != UserManagerInternal.ACCESS_MODE_IAP_OR_IAU || !isSameProfileGroup) {
+            return false;
+        }
+        return PermissionChecker.checkPermissionForPreflight(mContext,
+                Manifest.permission.INTERACT_ACROSS_PROFILES,
+                callingPid, callingUid, callerPackage)
+                == PermissionChecker.PERMISSION_GRANTED;
+    }
+
+    private void throwCrossUserException(
+            int result,
+            String name,
+            @Nullable String callerPackage,
+            int targetUserId,
+            int callingUid,
+            @UserManagerInternal.CrossUserAccessMode int accessMode) {
+
+        if (result == RESULT_ERR_INVALID_TARGET_USER) {
+            throw new IllegalArgumentException(
+                    "Call does not support special user #" + targetUserId);
+        }
+
+        if (result == RESULT_ERR_SHELL_DEBUGGING_RESTRICTED) {
+            final String msg = "Shell does not have permission to access user "
+                    + targetUserId + "\n " + Debug.getCallers(3);
+            Slogf.w(LOG_TAG, msg);
+            throw new SecurityException(msg);
+        }
+
+        final int callingUserId = UserHandle.getUserId(callingUid);
+        final boolean isSameProfileGroup = isSameProfileGroupNoChecks(callingUserId, targetUserId);
+
+        final StringBuilder sb = new StringBuilder(256);
+        sb.append("Permission Denial: ").append(name);
+        if (callerPackage != null) {
+            sb.append(" from ").append(callerPackage);
+        }
+        sb.append(" asks to run as user ").append(targetUserId);
+        sb.append(" but is calling from uid ");
+        UserHandle.formatUid(sb, callingUid);
+        sb.append("; this requires ");
+        sb.append(Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+
+        if (accessMode != UserManagerInternal.ACCESS_MODE_IAU_FULL_ONLY
+                && accessMode != UserManagerInternal.ACCESS_MODE_IAU_FULL_OR_SINGLETON) {
+            if (accessMode == UserManagerInternal.ACCESS_MODE_IAU_ANY
+                    || accessMode == UserManagerInternal.ACCESS_MODE_IAP_OR_IAU
+                    || (accessMode == UserManagerInternal.ACCESS_MODE_IAU_IN_PROFILE
+                            && isSameProfileGroup)) {
+                sb.append(" or ").append(Manifest.permission.INTERACT_ACROSS_USERS);
+            }
+            if (isSameProfileGroup && accessMode == UserManagerInternal.ACCESS_MODE_IAP_OR_IAU) {
+                sb.append(" or ").append(Manifest.permission.INTERACT_ACROSS_PROFILES);
+            }
+        }
+
+        if (Flags.singletonProcessPermissionFeature()
+                && accessMode == UserManagerInternal.ACCESS_MODE_IAU_FULL_OR_SINGLETON) {
+            sb.append(" or ").append(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+        }
+
+        final String msg = sb.toString();
+        Slogf.w(LOG_TAG, msg);
+        throw new SecurityException(msg);
+    }
 
     /**
      * Check if user has restrictions
@@ -9639,6 +9916,14 @@ public class UserManagerService extends IUserManager.Stub {
             mAmInternal = LocalServices.getService(ActivityManagerInternal.class);
         }
         return mAmInternal;
+    }
+
+    /** Returns the internal activity task manager interface. */
+    private @Nullable ActivityTaskManagerInternal getActivityTaskManagerInternal() {
+        if (mAtmInternal == null) {
+            mAtmInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
+        }
+        return mAtmInternal;
     }
 
     /** Returns the internal lock settings interface. */

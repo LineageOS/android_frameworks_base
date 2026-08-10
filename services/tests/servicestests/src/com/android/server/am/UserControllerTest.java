@@ -107,6 +107,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -2387,6 +2388,7 @@ public class UserControllerTest {
 
     /** Tests handleIncomingUser() for a variety of permissions and situations. */
     @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_CONSOLIDATE_CROSS_USER_PERMISSION_CHECKS)
     public void testHandleIncomingUser() throws Exception {
         final UserInfo user1a = new UserInfo(111, "user1a", 0);
         final UserInfo user1b = new UserInfo(112, "user1b", 0);
