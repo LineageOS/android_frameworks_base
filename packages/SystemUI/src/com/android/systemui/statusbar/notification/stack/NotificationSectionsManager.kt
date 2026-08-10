@@ -397,7 +397,7 @@ constructor(
         @JvmStatic
         val ROUNDED_CLUSTERS_ENABLED_SECTION = SourceType.from("Rounded Clusters Enabled Section")
         val BUNDLE = SourceType.from("Bundle")
-        val PREVIOUS = SourceType.from("Previous view bottom rounded")
-        val FOLLOWING = SourceType.from("Following view top rounded")
+        @JvmStatic val PREVIOUS = SourceType.from("Previous view bottom rounded")
+        @JvmStatic val FOLLOWING = SourceType.from("Following view top rounded")
     }
 }
