@@ -41,6 +41,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.statusbar.chips.domain.interactor.PrivacySensitiveChipInteractor
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.time.Duration
@@ -64,6 +65,7 @@ constructor(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val shortWhisperSceneRepository: ShortWhisperSceneRepository,
+    private val privacySensitiveChipInteractor: PrivacySensitiveChipInteractor,
     private val timeSource: TimeSource,
     @Background private val backgroundScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
@@ -85,6 +87,21 @@ constructor(
         backgroundScope.launch {
             snapshotFlow { isAgentIconSettingEnabled }
                 .collect { isEnabled -> onAgentIconSettingChanged(isEnabled) }
+        }
+        backgroundScope.launch {
+            privacySensitiveChipInteractor.hasPrivacySensitiveChip.collect { isWhisperSuppressed ->
+                if (
+                    isWhisperSuppressed && stlState.currentScene == AgentIconStl.Scenes.ShortWhisper
+                ) {
+                    launchTransitionToScene(getRestingScene())
+                } else if (
+                    !isWhisperSuppressed &&
+                        whisperTimeoutJob?.isActive == true &&
+                        stlState.currentScene != AgentIconStl.Scenes.ShortWhisper
+                ) {
+                    launchTransitionToScene(AgentIconStl.Scenes.ShortWhisper)
+                }
+            }
         }
     }
 
@@ -138,6 +155,9 @@ constructor(
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
+
+    override val isAgentWhispering: Boolean
+        get() = stlState.currentScene == AgentIconStl.Scenes.ShortWhisper
 
     override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {
         iconSceneRepository.updateAgentIconBounds(displayId, bounds)
@@ -304,7 +324,11 @@ constructor(
 
         val whisperJob =
             backgroundScope.async(mainDispatcher) {
-                transitionToScene(AgentIconStl.Scenes.ShortWhisper)
+                if (!privacySensitiveChipInteractor.hasPrivacySensitiveChip.value) {
+                    transitionToScene(AgentIconStl.Scenes.ShortWhisper)
+                } else {
+                    logger.i({ "Whisper hidden due to headline suppression" }) {}
+                }
 
                 delay(duration)
 
@@ -342,13 +366,7 @@ constructor(
                         }
                     }
                 } else {
-                    val targetScene =
-                        if (iconSceneRepository.icon != null) {
-                            AgentIconStl.Scenes.Icon
-                        } else {
-                            AgentIconStl.Scenes.Gone
-                        }
-                    transitionToScene(targetScene)
+                    transitionToScene(getRestingScene())
                 }
                 SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = true)
             }
@@ -600,6 +618,9 @@ constructor(
             else -> this
         }
     }
+
+    private fun getRestingScene(): SceneKey =
+        if (iconSceneRepository.icon != null) AgentIconStl.Scenes.Icon else AgentIconStl.Scenes.Gone
 
     /**
      * Check if there is any possible error when trying to set the state

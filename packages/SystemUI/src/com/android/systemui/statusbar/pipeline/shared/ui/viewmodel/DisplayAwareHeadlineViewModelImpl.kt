@@ -17,8 +17,11 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.Context
+import android.view.Display
 import android.widget.ImageView
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.animation.Expandable
 import com.android.systemui.camera.domain.interactor.CameraProtectionInteractor
 import com.android.systemui.common.shared.model.Text.Loaded
@@ -45,6 +48,8 @@ import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedD
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -52,7 +57,7 @@ class DisplayAwareHeadlineViewModelImpl
 @AssistedInject
 constructor(
     @DisplayAware private val context: Context,
-    @field:DisplayId @DisplayAware thisDisplayId: Int,
+    @field:DisplayId @DisplayAware private val thisDisplayId: Int,
     @DisplayAware private val adapter: HeadlineItemsAdapter,
     @DisplayAware private val displayStateInteractor: DisplayStateInteractor,
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
@@ -60,6 +65,7 @@ constructor(
     private val briefsInteractor: NotificationBriefsInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val cameraProtectionInteractor: CameraProtectionInteractor,
+    private val agentIconInteractor: AgentIconInteractor,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
@@ -96,25 +102,43 @@ constructor(
     override suspend fun onActivated() {
         coroutineScope {
             launch { iconViewStore.activate() }
-            launch { adapter.chips.collect { delegateViewModel.updateChips(it) } }
+
+            // TODO(b/545155922): Move the suppression logic to other class?
+            val isSuppressedFlow =
+                if (thisDisplayId == Display.DEFAULT_DISPLAY) {
+                    snapshotFlow { agentIconInteractor.isAgentWhispering }
+                } else {
+                    flowOf(false)
+                }
+
+            launch {
+                combine(adapter.chips, isSuppressedFlow) { chips, isSuppressed ->
+                        if (isSuppressed) emptyList() else chips
+                    }
+                    .collect { delegateViewModel.updateChips(it) }
+            }
             if (NotificationBriefs.isEnabled) {
                 launch {
-                    briefsInteractor.currentBrief.collect { brief ->
-                        delegateViewModel.updateBriefs(
-                            brief?.let {
-                                val cachedExpandable = briefExpandable
-                                val expandable =
-                                    if (cachedExpandable?.first != it.key) {
-                                        val newExpandable = Expandable.empty()
-                                        briefExpandable = Pair(it.key, newExpandable)
-                                        newExpandable
-                                    } else {
-                                        cachedExpandable.second
-                                    }
-                                listOf(briefItem(brief, expandable))
-                            } ?: emptyList()
-                        )
-                    }
+                    combine(briefsInteractor.currentBrief, isSuppressedFlow) { brief, isSuppressed
+                            ->
+                            if (isSuppressed) null else brief
+                        }
+                        .collect { brief ->
+                            delegateViewModel.updateBriefs(
+                                brief?.let {
+                                    val cachedExpandable = briefExpandable
+                                    val expandable =
+                                        if (cachedExpandable?.first != it.key) {
+                                            val newExpandable = Expandable.empty()
+                                            briefExpandable = Pair(it.key, newExpandable)
+                                            newExpandable
+                                        } else {
+                                            cachedExpandable.second
+                                        }
+                                    listOf(briefItem(brief, expandable))
+                                } ?: emptyList()
+                            )
+                        }
                 }
             }
             launch { adapter.hasVisibleHun.collect { delegateViewModel.updateHasVisibleHun(it) } }
