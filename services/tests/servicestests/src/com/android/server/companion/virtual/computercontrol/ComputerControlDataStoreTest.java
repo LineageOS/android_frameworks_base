@@ -17,6 +17,7 @@
 package com.android.server.companion.virtual.computercontrol;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
@@ -183,5 +184,12 @@ public class ComputerControlDataStoreTest {
         Map<String, Integer> resultTargets = resultAgentMap.get(agentPkg);
         assertEquals(1, resultTargets.size());
         assertEquals(ComputerControlConsentManager.ALLOWED, (int) resultTargets.get(targetPkg));
+    }
+
+    @Test
+    public void testGetInstance_returnsSingleton() {
+        ComputerControlDataStore instance1 = ComputerControlDataStore.getInstance();
+        ComputerControlDataStore instance2 = ComputerControlDataStore.getInstance();
+        assertSame(instance1, instance2);
     }
 }

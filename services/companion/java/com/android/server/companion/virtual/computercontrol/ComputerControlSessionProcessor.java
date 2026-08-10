@@ -72,8 +72,6 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.util.ArraySet;
 import android.util.Slog;
-import android.util.SparseArray;
-import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -688,15 +686,6 @@ public final class ComputerControlSessionProcessor {
      */
     public Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName) {
         return mConsentController.getUserConsents(agentUid, agentPackageName);
-    }
-
-    /**
-     * Returns a map of agent UID to target UIDs and their corresponding consent states
-     * across all users.
-     */
-    @NonNull
-    public SparseArray<SparseIntArray> getComputerControlConsentStates() {
-        return mConsentController.getComputerControlConsentStates();
     }
 
     /**
