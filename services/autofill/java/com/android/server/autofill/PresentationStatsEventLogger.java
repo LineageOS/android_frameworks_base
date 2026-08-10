@@ -915,7 +915,8 @@ public final class PresentationStatsEventLogger {
 
     /**
      * Set fill_dialog_not_shown_reason
-     * @param reason
+     *
+     * @param reason reason why the fill dialog was not shown
      */
     public void maybeSetFillDialogNotShownReason(@FillDialogNotShownReason int reason) {
         mEventInternal.ifPresent(event -> {
@@ -933,7 +934,8 @@ public final class PresentationStatsEventLogger {
 
     /**
      * Set fill_dialog_ready_to_show_ms
-     * @param val
+     *
+     * @param val timestamp when fill dialog was ready to show
      */
     public void maybeSetFillDialogReadyToShowMs(long val) {
         mEventInternal.ifPresent(event -> {
@@ -943,7 +945,8 @@ public final class PresentationStatsEventLogger {
 
     /**
      * Set ime_animation_finish_ms
-     * @param val
+     *
+     * @param val timestamp when IME animation finished
      */
     public void maybeSetImeAnimationFinishMs(long val) {
         mEventInternal.ifPresent(event -> {

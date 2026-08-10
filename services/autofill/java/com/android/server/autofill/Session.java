@@ -2371,8 +2371,8 @@ final class Session
      * populated in the provided container for them to be later merged with the PCC eligible
      * datasets based on preference strategy.
      *
-     * @param response
-     * @param container
+     * @param response the fill response containing provider datasets
+     * @param container the container to populate with computed datasets
      */
     private void computeDatasetsForProviderAndUpdateContainer(
             FillResponse response, DatasetComputationContainer container) {
@@ -2479,8 +2479,8 @@ final class Session
      * populated in the provided container for them to be later merged with the provider eligible
      * datasets based on preference strategy.
      *
-     * @param response
-     * @param container
+     * @param response the fill response containing PCC datasets
+     * @param container the container to populate with computed datasets
      */
     private void computeDatasetsForPccAndUpdateContainer(
             FillResponse response, DatasetComputationContainer container) {
@@ -6742,8 +6742,8 @@ final class Session
      * If the session is null or has been destroyed, log the error msg, and return true. This is a
      * helper function intended to be called when de-referencing from a weak reference.
      *
-     * @param session
-     * @param logPrefix
+     * @param session session to check
+     * @param logPrefix prefix string to include in the log
      * @return true if the session is null, false otherwise.
      */
     private static boolean logIfSessionNull(Session session, String logPrefix) {
