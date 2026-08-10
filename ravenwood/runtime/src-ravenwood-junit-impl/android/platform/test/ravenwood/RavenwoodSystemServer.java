@@ -380,6 +380,7 @@ public class RavenwoodSystemServer {
 
         private static void fillAddWindowResult(WindowManager.LayoutParams attrs,
                 AddWindowResult addWindowResult) {
+            addWindowResult.returnCode = WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
             addWindowResult.relayoutResult = new WindowRelayoutResult();
             var driver = android.app.RavenwoodAppDriver.getInstance();
             fillWindowRelayoutResult(addWindowResult.relayoutResult,
@@ -399,15 +400,19 @@ public class RavenwoodSystemServer {
                 newExperimentalProxy(IWindowSession.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
                         case "getWindowId" -> (Object) null;
+                        // In IWindowSession.aidl, addToDisplay and addToDisplayAsUser return
+                        // AddWindowResult directly.
                         case "addToDisplay" -> {
-                            fillAddWindowResult((WindowManager.LayoutParams) args[1],
-                                    (AddWindowResult) args[5]);
-                            yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+                            var addWindowResult = new AddWindowResult();
+                            fillAddWindowResult(
+                                    (WindowManager.LayoutParams) args[1], addWindowResult);
+                            yield addWindowResult;
                         }
                         case "addToDisplayAsUser" -> {
-                            fillAddWindowResult((WindowManager.LayoutParams) args[1],
-                                    (AddWindowResult) args[6]);
-                            yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+                            var addWindowResult = new AddWindowResult();
+                            fillAddWindowResult(
+                                    (WindowManager.LayoutParams) args[1], addWindowResult);
+                            yield addWindowResult;
                         }
                         case "relayout", "relayout2" -> {
                             // Fixed ClassCastException for RavenwoodUiTest_exp.
