@@ -2193,6 +2193,16 @@ public class StatsPullAtomService extends SystemService {
                         }
                         pulledData.add(FrameworkStatsLog.buildStatsEvent(atomTag, key, buckets));
                     }
+                    case BpfMapReader.KEY_TYPE_NO_KEY -> {
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        pulledData.add(StatsEvent.newBuilder()
+                                        .setAtomId(atomTag)
+                                        .writeIntArray(buckets)
+                                        .build());
+                    }
                     default -> {
                         Slog.e(TAG, "Cannot pull kernel accumulator from: " + mapPath);
                         return StatsManager.PULL_SKIP;
