@@ -230,7 +230,7 @@ class ApiPreferenceAdapterTest {
         // Verify tags delegate and "api-first" is appended
         assertThat(adapter.tags(context))
             .asList()
-            .containsExactly("pref_tag", API_BAKLAVA, "api-first")
+            .containsExactly("pref_tag", API_BAKLAVA, "api-first-adapted")
 
         // Verify preconditions list is empty for default preference that does not override isEnabled or restriction
         assertThat(adapter.preconditions).isEmpty()
