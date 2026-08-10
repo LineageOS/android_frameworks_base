@@ -125,6 +125,7 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeT
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.UnminimizeReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.getEnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.getExitReason
+import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.getEnterTransitionType
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum
 import com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.DragStartState
 import com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType
@@ -252,6 +253,7 @@ class DesktopTasksController(
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
     private val toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler,
     private val dragToDesktopTransitionHandler: DragToDesktopTransitionHandler,
+    private val desktopTransitionPlanner: DesktopTransitionPlanner,
     private val desktopImmersiveController: Optional<DesktopImmersiveController>,
     private val desktopFullscreenRequestHandler: DesktopFullscreenRequestHandler,
     private val userRepositories: DesktopUserRepositories,
@@ -495,6 +497,7 @@ class DesktopTasksController(
         enterDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         exitDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         dragToDesktopTransitionHandler.onTaskResizeAnimationListener = listener
+        desktopTransitionPlanner.onTaskResizeAnimationListener = listener
         if (!Flags.disableDesktopWindowingFullImmersive()) {
             desktopImmersiveController.ifPresent { it.onTaskResizeAnimationListener = listener }
         }
@@ -2094,8 +2097,14 @@ class DesktopTasksController(
                         currentDesk,
                         deskId,
                     )
-                // TODO(343149901): Add DPI changes for task launch
-                else -> enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource)
+                else ->
+                    // TODO(343149901): Add DPI changes for task launch
+                    if (useMixpatcher()) {
+                        val type = transitionSource.getEnterTransitionType()
+                        transitions.startMixpatcherTransition(type, wct, null /*interest*/)
+                    } else {
+                        enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource)
+                    }
             }
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
@@ -8757,6 +8766,8 @@ class DesktopTasksController(
         private val APP_HANDLE_DRAG_CUJ_TIMEOUT_MS: Long = TimeUnit.SECONDS.toMillis(10L)
 
         private const val TAG = "DesktopTasksController"
+
+        fun useMixpatcher() = Flags.transitMixpatcherBase() && Flags.transitMixpatcherDesktop()
 
         private fun DesktopTaskToFrontReason.toUnminimizeReason(): UnminimizeReason =
             when (this) {

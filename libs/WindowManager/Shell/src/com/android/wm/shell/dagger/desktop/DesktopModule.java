@@ -33,10 +33,12 @@ import com.android.wm.shell.dagger.WMSingleton;
 import com.android.wm.shell.desktopmode.DesktopModeShellCommandHandler;
 import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.DesktopTransitionPlanner;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.ShellDesktopState;
 import com.android.wm.shell.desktopmode.SlideToDeskFromFullscreenTransitionHandler;
 import com.android.wm.shell.desktopmode.SnapController;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
@@ -245,5 +247,24 @@ public class DesktopModule {
             @DynamicOverride @NonNull DesktopUserRepositories desktopUserRepositories) {
         return new DeskExitPolicy(desktopState, rootTaskDisplayAreaOrganizer,
                 desktopUserRepositories);
+    }
+
+    @WMSingleton
+    @Provides
+    static DesktopTransitionPlanner provideDesktopTransitionPlanner(
+            Context context,
+            @DynamicOverride DesksOrganizer desksOrganizer,
+            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
+            @ShellMainThread Handler shellMainHandler,
+            InteractionJankMonitor interactionJankMonitor,
+            DesktopConfig desktopConfig,
+            Transitions transitions,
+            ShellInit shellInit,
+            DesktopState desktopState,
+            DesktopModeAnimationConfig desktopAnimConfig) {
+        return new DesktopTransitionPlanner(
+                context, desksOrganizer, desktopUserRepositories, shellMainHandler,
+                interactionJankMonitor, transitions, shellInit, desktopState, desktopConfig,
+                desktopAnimConfig);
     }
 }

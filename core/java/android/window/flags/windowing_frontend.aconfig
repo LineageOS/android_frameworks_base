@@ -808,3 +808,11 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "transit_mixpatcher_desktop"
+    namespace: "windowing_frontend"
+    description: "Migrate desktop transitions to mixpatcher"
+    bug: "526742491"
+}
+
