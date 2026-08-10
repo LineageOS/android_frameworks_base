@@ -138,6 +138,8 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         reset(listener);
         when(listener.asBinder()).thenReturn(mockBinder);
 
+        // Ensure state transition to a new display ID
+        mController.setFocusedDisplay(Display.DEFAULT_DISPLAY);
         mController.setFocusedDisplay(1);
 
         waitHandlerIdle(BackgroundThread.getHandler());
