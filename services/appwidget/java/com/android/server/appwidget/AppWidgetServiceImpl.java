@@ -100,6 +100,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerExecutor;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Parcel;
@@ -109,7 +110,6 @@ import android.os.RemoteException;
 import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.Trace;
-import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
@@ -187,6 +187,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -1437,7 +1438,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         proto.write(
                 WidgetProto.IS_CROSS_PROFILE,
                 widget.host.getUserId() != widget.provider.getUserId());
-        proto.write(WidgetProto.IS_HOST_STOPPED, widget.host.callbacks == null);
+        proto.write(WidgetProto.IS_HOST_STOPPED, widget.host.getCallbacks() == null);
         proto.write(WidgetProto.HOST_PACKAGE, widget.host.id.packageName);
         proto.write(
                 WidgetProto.PROVIDER_PACKAGE, widget.provider.id.componentName.getPackageName());
@@ -1518,7 +1519,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             // sure the caller can only access hosts it owns.
             HostId id = new HostId(Binder.getCallingUid(), hostId, callingPackage);
             Host host = lookupOrAddHostLocked(id);
-            host.callbacks = callbacks;
+            host.setCallbacks(callbacks);
 
             long updateSequenceNo = UPDATE_COUNTER.incrementAndGet();
             int N = appWidgetIds.length;
@@ -1569,7 +1570,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Host host = lookupHostLocked(id);
 
             if (host != null) {
-                host.callbacks = null;
+                host.setCallbacks(null);
                 pruneHostLocked(host);
                 mAppOpsManagerInternal.updateAppWidgetVisibility(
                         host.getWidgetUidsIfBound(), false);
@@ -3012,7 +3013,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         mHosts.remove(host);
 
         // it's gone or going away, abruptly drop the callback connection
-        host.callbacks = null;
+        host.setCallbacks(null);
     }
 
     private void deleteAppWidgetLocked(Widget widget) {
@@ -3174,7 +3175,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3197,19 +3198,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.d(TAG, "Trying to notify widget update deferred for id: " + appWidgetId);
             callbacks.updateAppWidgetDeferred(appWidgetId);
             host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (TransactionTooLargeException e) {
-            Slog.e(
-                    TAG,
-                    "Transaction too large notifying widget update deferred for id: "
-                            + appWidgetId
-                            + ", host: "
-                            + host.id,
-                    e);
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3228,19 +3218,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                             + appWidgetId);
             callbacks.updateAppWidget(appWidgetId, views);
             host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (TransactionTooLargeException e) {
-            Slog.e(
-                    TAG,
-                    "Transaction too large notifying widget update for id: "
-                            + appWidgetId
-                            + ", host: "
-                            + host.id,
-                    e);
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3254,7 +3233,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3276,19 +3255,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.d(TAG, "Trying to notify provider update");
             callbacks.providerChanged(appWidgetId, info);
             host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (TransactionTooLargeException e) {
-            Slog.e(
-                    TAG,
-                    "Transaction too large notifying provider changed for id: "
-                            + appWidgetId
-                            + ", host: "
-                            + host.id,
-                    e);
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3310,7 +3278,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3329,10 +3297,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             callbacks.appWidgetRemoved(appWidgetId);
             host.lastWidgetUpdateSequenceNo = requestId;
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3342,7 +3307,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         final int N = mHosts.size();
         for (int i = N - 1; i >= 0; i--) {
             Host host = mHosts.get(i);
-            if (host.zombie || host.callbacks == null) {
+            if (host.zombie || host.getCallbacks() == null) {
                 continue;
             }
             for (final int profileId : profileIds) {
@@ -3360,10 +3325,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.d(TAG, "Trying to notify widget providers changed");
             callbacks.providersChanged();
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3372,7 +3334,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3394,10 +3356,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             callbacks.appWidgetOptionsChanged(appWidgetId, options);
             host.lastWidgetUpdateSequenceNo = requestId;
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3474,7 +3433,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
     }
 
     private void pruneHostLocked(Host host) {
-        if (host.widgets.size() == 0 && host.callbacks == null) {
+        if (host.widgets.size() == 0 && host.getCallbacks() == null) {
             if (DEBUG) {
                 Slog.i(TAG, "Pruning host " + host.id);
             }
@@ -3801,7 +3760,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         pw.print("] hostId=");
         pw.println(host.id);
         pw.print("    callbacks=");
-        pw.println(host.callbacks);
+        pw.println(host.getCallbacks());
         pw.print("    widgets.size=");
         pw.print(host.widgets.size());
         pw.print(" zombie=");
@@ -3831,7 +3790,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
         if (widget.host != null) {
             pw.print("    host.callbacks=");
-            pw.println(widget.host.callbacks);
+            pw.println(widget.host.getCallbacks());
         }
         if (widget.views != null) {
             pw.print("    views=");
@@ -6040,7 +5999,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 int what, Host host, int widgetId, long requestId, Object data) {
             SomeArgs args = SomeArgs.obtain();
             args.arg1 = host;
-            args.arg2 = host.callbacks;
             args.arg3 = data;
             args.argl1 = requestId;
             args.argi1 = widgetId;
@@ -6056,11 +6014,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             int appWidgetId = args.argi1;
             args.recycle();
 
-            IAppWidgetHost callbacks;
-            synchronized (mLock) {
-                // Use latest callbacks in the referenced host object.
-                callbacks = host.callbacks;
-            }
+            IAppWidgetHost callbacks = host.getCallbacks();
             if (callbacks == null) {
                 return;
             }
@@ -6576,10 +6530,10 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
     }
 
-    static final class Host {
+    static final class Host implements IBinder.DeathRecipient {
         HostId id;
         ArrayList<Widget> widgets = new ArrayList<>();
-        IAppWidgetHost callbacks;
+        private IAppWidgetHost mCallbacks;
         boolean zombie; // if we're in safe mode, don't prune this just because nobody references it
 
         private static final boolean DEBUG = false;
@@ -6674,6 +6628,53 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         @Override
         public String toString() {
             return "Host{" + id + (zombie ? " Z" : "") + '}';
+        }
+
+        public synchronized IAppWidgetHost getCallbacks() {
+            return mCallbacks;
+        }
+
+        public synchronized void setCallbacks(IAppWidgetHost newCallbacks) {
+            if (mCallbacks != null) {
+                IBinder binder = mCallbacks.asBinder();
+                if (binder != null) {
+                    try {
+                        binder.unlinkToDeath(this, /* flags= */ 0);
+                    } catch (NoSuchElementException ignored) {
+                        // Binder is already dead or was unlinked.
+                    }
+                }
+            }
+            if (newCallbacks != null) {
+                IBinder binder = newCallbacks.asBinder();
+                if (binder != null) {
+                    try {
+                        binder.linkToDeath(this, /* flags= */ 0);
+                        mCallbacks = newCallbacks;
+                    } catch (RemoteException e) {
+                        // Binder is already dead, keep callbacks null
+                        mCallbacks = null;
+                    }
+                } else {
+                    mCallbacks = newCallbacks;
+                }
+            } else {
+                mCallbacks = null;
+            }
+        }
+
+        @Override
+        public synchronized void binderDied() {
+            Slog.i(TAG, "Widget host process died (fallback): " + id);
+            mCallbacks = null;
+        }
+
+        @Override
+        public synchronized void binderDied(@NonNull IBinder who) {
+            if (mCallbacks != null && mCallbacks.asBinder() == who) {
+                Slog.i(TAG, "Widget host process died: " + id);
+                mCallbacks = null;
+            }
         }
     }
 
