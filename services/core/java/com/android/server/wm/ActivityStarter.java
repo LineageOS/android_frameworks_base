@@ -92,6 +92,7 @@ import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.window.flags.Flags.balReportAbortedActivityStarts;
 import static com.android.window.flags.Flags.removeActivityStarterObjectPool;
+import static com.android.window.flags.Flags.shellControlledLaunchParams;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -104,7 +105,6 @@ import android.app.PendingIntent;
 import android.app.ProfilerInfo;
 import android.app.WaitResult;
 import android.app.WindowConfiguration;
-
 import android.content.IIntentSender;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -129,7 +129,6 @@ import android.service.voice.IVoiceInteractionSession;
 import android.text.TextUtils;
 import android.util.Pools.SynchronizedPool;
 import android.util.Slog;
-
 import android.window.RemoteTransition;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -137,7 +136,6 @@ import com.android.internal.app.HeavyWeightSwitcherActivity;
 import com.android.internal.app.IVoiceInteractor;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.FrameworkStatsLog;
-
 import com.android.server.am.ActivityManagerService.IntentCreatorToken;
 import com.android.server.am.PendingIntentRecord;
 import com.android.server.pm.InstantAppResolver;
@@ -1323,7 +1321,7 @@ class ActivityStarter {
         ActivityOptions checkedOptions = options != null
                 ? options.getOptions(intent, aInfo, callerApp, mSupervisor) : null;
         final TaskDisplayArea suggestedLaunchDisplayArea = computeSuggestedLaunchDisplayArea(inTask,
-                null /* startActivity */, sourceRecord, checkedOptions);
+                null /* startActivity */, sourceRecord, checkedOptions, "earlyResolution");
 
         // TODO(b/412177078): remove null check once hsuAllowlistActivities() is gone
         if (err == START_SUCCESS && mUserHelper != null) {
@@ -2392,8 +2390,16 @@ class ActivityStarter {
         }
     }
 
+    // TODO(b/537930888): Restructure the activity launch sequence (e.g. resolve target task early
+    //  before evaluating app compat constraints) to avoid redundant calls.
     private TaskDisplayArea computeSuggestedLaunchDisplayArea(Task task,
-            ActivityRecord startActivity, ActivityRecord source, ActivityOptions options) {
+            ActivityRecord startActivity, ActivityRecord source, ActivityOptions options,
+            @NonNull String reason) {
+        if (shellControlledLaunchParams()) {
+            final LaunchArgs args =
+                    new LaunchArgs(reason, task, startActivity, source, options, mRequest);
+            return mService.getLaunchParamsControllerV2().calculateDisplay(args);
+        }
         final WindowLayout layout = startActivity != null ? startActivity.info.windowLayout : null;
         mSupervisor.getLaunchParamsController().calculate(task, layout, startActivity, source,
                 options, mRequest, PHASE_DISPLAY, mLaunchParams);
@@ -2409,7 +2415,7 @@ class ActivityStarter {
             ActivityRecord sourceRecord, Task targetTask) {
         if (Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()) {
             final TaskDisplayArea preferredTaskDisplayArea = computeSuggestedLaunchDisplayArea(
-                    targetTask, r, sourceRecord, mOptions);
+                    targetTask, r, sourceRecord, mOptions, "postTargetTask");
             if (preferredTaskDisplayArea != null) {
                 r.mDisplayContent = preferredTaskDisplayArea.getDisplayContent();
             }
@@ -2961,7 +2967,7 @@ class ActivityStarter {
         // Preferred display id is the only state we need for now and it could be updated again
         // after we located a reusable task (which might be resided in another display).
         mPreferredTaskDisplayArea = computeSuggestedLaunchDisplayArea(inTask, r,
-                sourceRecord, options);
+                sourceRecord, options, "setInitialState");
 
         mLaunchMode = r.launchMode;
 
