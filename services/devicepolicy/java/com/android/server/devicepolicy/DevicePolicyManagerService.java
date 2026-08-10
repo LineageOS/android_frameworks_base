@@ -350,6 +350,7 @@ import android.app.admin.IAuditLogEventsCallback;
 import android.app.admin.IDevicePolicyManager;
 import android.app.admin.IDevicePolicyValueCallback;
 import android.app.admin.IDeviceProvisioningCallback;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.IntegerPolicyValue;
 import android.app.admin.IntentFilterPolicyKey;
 import android.app.admin.LockTaskPolicy;
@@ -18882,6 +18883,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         mSecurityLogMonitor.setAuditLogEventsCallback(caller.getUid(), callback);
+    }
+
+    @Override
+    public void setNetworkLogEventsCallback(
+            String callingPackage, INetworkLogEventsCallback callback) {
+        if (!mHasFeature) {
+            return;
+        }
+        // TODO(b/532837736): Implement in a follow-up CL.
     }
 
     @Override
