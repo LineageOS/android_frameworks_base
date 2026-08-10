@@ -16,6 +16,7 @@
 package com.android.server.notification;
 
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
+import static android.app.Flags.FLAG_NM_OLD_NAS_MIGRATION_CLEANUP;
 import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationManager.SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED;
@@ -79,6 +80,7 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -654,6 +656,7 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_userNotSet_differentDefaultNAS() {
         ComponentName oldDefaultComponent = ComponentName.unflattenFromString("package/Component1");
         ComponentName newDefaultComponent = ComponentName.unflattenFromString("package/Component2");
@@ -693,6 +696,7 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_userNotSet_sameDefaultNAS() {
         ComponentName defaultComponent = ComponentName.unflattenFromString("package/Component1");
 
@@ -720,6 +724,7 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_userNotSet_defaultNASNone() {
         ComponentName oldDefaultComponent = ComponentName.unflattenFromString("package/Component1");
         for (UserInfo user : mUsers) {
