@@ -110,7 +110,6 @@ import com.android.systemui.dock.DockManager;
 import com.android.systemui.keyguard.KeyguardIndication;
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController;
 import com.android.systemui.keyguard.ScreenLifecycle;
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags;
 import com.android.systemui.keyguard.util.IndicationHelper;
 import com.android.systemui.log.core.LogLevel;
@@ -198,7 +197,6 @@ public class KeyguardIndicationController {
     public KeyguardIndicationRotateTextViewController mRotateTextViewController;
     private BroadcastReceiver mBroadcastReceiver;
     private StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
-    private final KeyguardInteractor mKeyguardInteractor;
     private final BiometricMessageInteractor mBiometricMessageInteractor;
     private final DeviceEntryFingerprintAuthInteractor mDeviceEntryFingerprintAuthInteractor;
     private final DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
@@ -329,7 +327,6 @@ public class KeyguardIndicationController {
             BouncerMessageInteractor bouncerMessageInteractor,
             IndicationHelper indicationHelper,
             DeviceEntryBiometricSettingsInteractor deviceEntryBiometricSettingsInteractor,
-            KeyguardInteractor keyguardInteractor,
             BiometricMessageInteractor biometricMessageInteractor,
             DeviceEntryFingerprintAuthInteractor deviceEntryFingerprintAuthInteractor,
             DeviceEntryFaceAuthInteractor deviceEntryFaceAuthInteractor,
@@ -364,7 +361,6 @@ public class KeyguardIndicationController {
         mBouncerMessageInteractor = bouncerMessageInteractor;
         mIndicationHelper = indicationHelper;
         mDeviceEntryBiometricSettingsInteractor = deviceEntryBiometricSettingsInteractor;
-        mKeyguardInteractor = keyguardInteractor;
         mBiometricMessageInteractor = biometricMessageInteractor;
         mDeviceEntryFingerprintAuthInteractor = deviceEntryFingerprintAuthInteractor;
         mDeviceEntryFaceAuthInteractor = deviceEntryFaceAuthInteractor;
