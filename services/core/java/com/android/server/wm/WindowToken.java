@@ -228,10 +228,7 @@ class WindowToken extends WindowContainer<WindowState> {
 
     @Override
     void removeIfPossible() {
-        if (mTransitionController.isPlayingTarget(this)) {
-            // Defer removing this container until the transition is finished. So the removal can
-            // execute after the finish transaction (see Transition#buildFinishTransaction) which
-            // may reparent it to original parent.
+        if (shouldDeferRemoval()) {
             setRemovalRequested(true);
             return;
         }
@@ -249,6 +246,13 @@ class WindowToken extends WindowContainer<WindowState> {
             removeIfPossible();
         }
         return super.handleCompleteDeferredRemoval();
+    }
+
+    boolean shouldDeferRemoval() {
+        // Defer removing this container until the transition is finished. So the removal can
+        // execute after the finish transaction (see Transition#buildFinishTransaction) which
+        // may reparent it to original parent.
+        return mTransitionController.isPlayingTarget(this);
     }
 
     @Override

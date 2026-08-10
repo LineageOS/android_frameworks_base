@@ -2054,6 +2054,24 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertTrue(activity.mTaskSupervisor.mFinishingActivities.contains(activity));
     }
 
+    @Test
+    @RequiresFlagsEnabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testShouldDeferRemoval_waitsForAppToProcessOnDestroy() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+
+        activity.setState(DESTROYING, "test");
+        assertTrue(activity.shouldDeferRemoval());
+        activity.removeIfPossible();
+        // Since removal is deferred, the activity should not be removed from its parent.
+        assertNotNull(activity.getParent());
+
+        activity.setState(DESTROYED, "test");
+        assertFalse(activity.shouldDeferRemoval());
+        activity.removeIfPossible();
+        // Now it should be removed from its parent
+        assertNull(activity.getParent());
+    }
+
     /**
      * Verify that complete finish request for visible activity must resume next home stack before
      * destroying it immediately if it is the last running activity on a display with a home stack.
