@@ -31,6 +31,7 @@ import android.content.pm.PackageManagerInternal
 import android.os.IBinder
 import android.os.UserHandle
 import android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_INTERACTION_API
+import android.app.appfunctions.flags.Flags.FLAG_FIX_GET_PACKAGE_UID_IN_LOGGING
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
@@ -102,6 +103,14 @@ class AppFunctionsLoggingTest {
     @Before
     fun setup() {
         whenever(mMockPackageManager.getPackageUid(eq(TEST_TARGET_PACKAGE), any<Int>()))
+            .thenReturn(TEST_TARGET_UID)
+        whenever(
+            mMockPackageManager.getPackageUidAsUser(
+                eq(TEST_TARGET_PACKAGE),
+                any<Int>(),
+                eq(UserHandle.CURRENT.identifier)
+            )
+        )
             .thenReturn(TEST_TARGET_UID)
     }
 
@@ -485,6 +494,61 @@ class AppFunctionsLoggingTest {
                 /* requestOverheadMs= */ any(),
                 /* interactionType= */ any(),
                 /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_DYNAMIC_GLOBAL),
+            )
+        }
+    }
+
+    @RequiresFlagsEnabled(FLAG_FIX_GET_PACKAGE_UID_IN_LOGGING)
+    @Test
+    fun testLogging_usesCorrectUserIdForTargetPackageUid() {
+        val targetUserId = 10
+        val userHandle = UserHandle.of(targetUserId)
+        whenever(
+            mMockPackageManager.getPackageUidAsUser(
+                eq(TEST_TARGET_PACKAGE),
+                any<Int>(),
+                eq(targetUserId)
+            )
+        )
+            .thenReturn(TEST_TARGET_UID)
+        val aidlRequest =
+            ExecuteAppFunctionAidlRequest(
+                ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID).build(),
+                userHandle,
+                TEST_CALLING_PKG,
+                TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
+            )
+        val safeCallback =
+            mServiceImpl.initializeSafeExecuteAppFunctionCallback(
+                aidlRequest,
+                mock<IExecuteAppFunctionCallback>(),
+                TEST_CALLING_UID,
+            )
+        safeCallback.setExecutionStartTimeAfterBindMillis(TEST_EXECUTION_TIME_AFTER_BIND_MILLIS)
+        val response =
+            ExecuteAppFunctionResponse(
+                GenericDocument.Builder<GenericDocument.Builder<*>>("", "", "")
+                    .setPropertyLong("longProperty", 42L)
+                    .build()
+            )
+
+        safeCallback.onResult(response)
+
+        ExtendedMockito.verify {
+            AppFunctionsStatsLog.write(
+                /* atomId= */ eq<Int>(AppFunctionsStatsLog.APP_FUNCTIONS_REQUEST_REPORTED),
+                /* callerPackageUid= */ eq<Int>(TEST_CALLING_UID),
+                /* targetPackageUid= */ eq<Int>(TEST_TARGET_UID),
+                /* errorCode= */ eq<Int>(AppFunctionsLoggerWrapper.SUCCESS_RESPONSE_CODE),
+                /* requestSizeBytes= */ eq<Int>(aidlRequest.clientRequest.requestDataSize),
+                /* responseSizeBytes= */ eq<Int>(response.responseDataSize),
+                /* requestDurationMs= */ eq<Long>(TEST_EXPECTED_E2E_DURATION_MILLIS),
+                /* requestOverheadMs= */ eq<Long>(TEST_EXPECTED_OVERHEAD_DURATION_MILLIS),
+                /* interactionType= */ eq<Int>(
+                    AppFunctionsLoggerWrapper.INTERACTION_TYPE_UNSPECIFIED
+                ),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
             )
         }
     }

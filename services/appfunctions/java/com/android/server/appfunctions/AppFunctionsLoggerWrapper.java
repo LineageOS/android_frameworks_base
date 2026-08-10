@@ -26,6 +26,7 @@ import android.app.appfunctions.ExecuteAppFunctionResponse;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -131,7 +132,8 @@ public class AppFunctionsLoggerWrapper {
                                 AppFunctionsStatsLog.APP_FUNCTIONS_REQUEST_REPORTED,
                                 /* callerPackageUid= */ callingUid,
                                 /* targetPackageUid= */ getPackageUid(
-                                        request.getClientRequest().getTargetPackageName()),
+                                        request.getClientRequest().getTargetPackageName(),
+                                        request.getUserHandle()),
                                 /* errorCode= */ errorCode,
                                 /* requestSizeBytes= */ request.getClientRequest()
                                         .getRequestDataSize(),
@@ -142,11 +144,21 @@ public class AppFunctionsLoggerWrapper {
                                 /* functionType= */ functionType));
     }
 
-    private int getPackageUid(String packageName) {
-        try {
-            return mPackageManager.getPackageUid(packageName, 0);
-        } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "Package uid not found for " + packageName);
+    private int getPackageUid(String packageName, UserHandle userHandle) {
+        if (android.app.appfunctions.flags.Flags.fixGetPackageUidInLogging()) {
+            try {
+                return mPackageManager.getPackageUidAsUser(
+                        packageName, /* flags= */ 0, userHandle.getIdentifier());
+            } catch (PackageManager.NameNotFoundException e) {
+                Slog.e(TAG, "Package uid not found for " + packageName
+                        + " user " + userHandle.getIdentifier());
+            }
+        } else {
+            try {
+                return mPackageManager.getPackageUid(packageName, 0);
+            } catch (PackageManager.NameNotFoundException e) {
+                Slog.e(TAG, "Package uid not found for " + packageName);
+            }
         }
         return 0;
     }
