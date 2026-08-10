@@ -127,7 +127,25 @@ final class ComputerControlPeripheralNotificationController implements
     @Override
     public void onAgentConnectionStopped(int associationId) {
         Slog.v(TAG, "onAgentConnectionStopped called for associationId " + associationId);
-        // TODO(b/522271783): Make all agent notifications dismissible for this associationId.
+        final List<NotificationKey> keys = mPendingAgentNotificationMap.keys();
+        for (int i = 0; i < keys.size(); i++) {
+            final NotificationKey key = keys.get(i);
+            if (key.associationId() == associationId) {
+                mPendingAgentNotificationMap.remove(key);
+            }
+        }
+        final List<NotificationKey> activeKeys = new ArrayList<>();
+        synchronized (mActiveAgentNotificationMap) {
+            for (int i = 0; i < mActiveAgentNotificationMap.size(); i++) {
+                final NotificationKey key = mActiveAgentNotificationMap.keyAt(i);
+                if (key.associationId() == associationId) {
+                    activeKeys.add(key);
+                }
+            }
+        }
+        for (int i = 0; i < activeKeys.size(); i++) {
+            makeNotificationDismissibleForUser(activeKeys.get(i));
+        }
     }
 
     void setComputerControlPeripheralNotification(@NonNull UUID token,

@@ -121,7 +121,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_validToken_setsNotification() {
+    public void setNotification_validToken_setsNotificationEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -133,7 +133,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_invalidToken_doesNotSetNotification() {
+    public void setNotification_invalidToken_doesNotSetNotificationEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(null);
 
@@ -144,7 +144,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_nullPackageName_doesNotHaveNotification() {
+    public void setNotification_nullPackageName_doesNotSetNotificationEntry() {
         UUID token = UUID.randomUUID();
         when(mAttributionSource.getPackageName()).thenReturn(null);
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
@@ -157,7 +157,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void onMessageReceived_activeState_showsNotificationAndDoesNotRemoveNotification() {
+    public void onMessageReceived_activeState_showsNotificationAndDoesNotRemoveEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -174,7 +174,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void onMessageReceived_closedState_makesNotificationDismissibleAndRemovesNotification() {
+    public void onMessageReceived_closedState_makesNotificationDismissibleAndRemovesEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -234,7 +234,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_maxPendingNotifications_removesOldestNotification() {
+    public void setNotification_maxPendingNotifications_removesOldestNotificationEntry() {
         final int numNotifications =
                 ComputerControlPeripheralNotificationController.MAX_PENDING_NOTIFICATIONS + 1;
 
@@ -263,7 +263,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_afterTtl_removesNotification() {
+    public void setNotification_afterTtl_removesNotificationEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -284,7 +284,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_sessionActiveBeforeTtl_doesNotRemoveNotification() {
+    public void setNotification_sessionActiveBeforeTtl_doesNotRemoveNotificationEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -304,6 +304,43 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+    }
+
+    @Test
+    public void onAgentConnectionStopped_sessionActive_makesNotificationDismissibleAndRemovesEntry() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        ProtoOutputStream activeProto = new ProtoOutputStream();
+        activeProto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
+                PACKAGE_NAME);
+        activeProto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
+                ComputerControlCrossDevicePayloadProto.ACTIVE);
+        mController.onMessageReceived(ASSOCIATION_ID, activeProto.getBytes());
+
+        mController.onAgentConnectionStopped(ASSOCIATION_ID);
+
+        verify(mNotificationManagerInternal).removeComputerControlFlagFromNotification(
+                eq(PACKAGE_NAME), eq(NOTIFICATION_ID), eq(USER_ID));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+    }
+
+    @Test
+    public void onAgentConnectionStopped_pendingNotification_removesNotificationEntry() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        mController.onAgentConnectionStopped(ASSOCIATION_ID);
+
+        verify(mNotificationManagerInternal, never()).removeComputerControlFlagFromNotification(
+                anyString(), anyInt(), anyInt());
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
     }
 
     private static AssociationInfo createAssociation() {
