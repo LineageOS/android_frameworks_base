@@ -28,6 +28,7 @@ import static android.app.admin.DevicePolicyManager.NOTIFICATION_BUGREPORT_START
 import static com.android.server.devicepolicy.DevicePolicyManagerService.LOG_TAG;
 
 import android.annotation.IntDef;
+import android.app.ActivityOptions;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.admin.DeviceAdminReceiver;
@@ -146,6 +147,10 @@ public class RemoteBugreportManager {
             Slogf.wtf(LOG_TAG, "Failed to resolve intent for remote bugreport dialog");
         }
 
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setPendingIntentCreatorBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+
         // Simple notification clicks are immutable
         final PendingIntent pendingDialogIntent =
                 PendingIntent.getActivityAsUser(
@@ -153,7 +158,7 @@ public class RemoteBugreportManager {
                         type,
                         dialogIntent,
                         PendingIntent.FLAG_IMMUTABLE,
-                        null,
+                        options.toBundle(),
                         UserHandle.CURRENT);
 
         final Notification.Builder builder =
