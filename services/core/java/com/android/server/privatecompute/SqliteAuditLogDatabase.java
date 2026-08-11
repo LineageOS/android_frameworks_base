@@ -752,6 +752,35 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
     }
 
+    void deleteNonLimitedDataAndVacuum() {
+        synchronized (mLock) {
+            try {
+                SQLiteDatabase db = mSqliteHelper.getWritableDatabase();
+                int deletedRows = deleteNonLimitedData(db);
+                if (deletedRows > 0) {
+                    db.execSQL("VACUUM;");
+                }
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error deleting non-limited data and vacuuming", e);
+            }
+        }
+    }
+
+    @VisibleForTesting
+    int deleteNonLimitedData(SQLiteDatabase db) {
+        String whereClause = SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA + " = ?";
+        String[] whereArgs = new String[] {"0"};
+
+        int deletedRows = db.delete(SqliteAuditLogSchema.TABLE_NAME, whereClause, whereArgs);
+        if (deletedRows > 0) {
+            Log.d(TAG, "Deleted " + deletedRows + " non-limited audit log entries.");
+            synchronized (mLock) {
+                mCachedDbSize = -1;
+            }
+        }
+        return deletedRows;
+    }
+
     /**
      * Deletes rows given their individual retention period ({@link #RETENTION_MODE_ALL_MILLIS}
      * for data in "All" mode, {@link #RETENTION_MODE_LIMITED_MILLIS} for data in "Limited" mode).
