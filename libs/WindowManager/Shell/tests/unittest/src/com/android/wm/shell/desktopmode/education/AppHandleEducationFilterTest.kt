@@ -244,4 +244,22 @@ class AppHandleEducationFilterTest : ShellTestCase() {
 
         assertThat(result).isTrue()
     }
+
+    @Test
+    fun shouldShowAppHandleEducation_forceHideSettingEnabled_returnsFalse() = runTest {
+        Secure.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
+
+        val result = educationFilter.shouldShowAppHandleEducation()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun shouldShowDesktopModeEducation_forceHideSettingEnabled_returnsFalse() = runTest {
+        Secure.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
+
+        val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
+
+        assertThat(result).isFalse()
+    }
 }

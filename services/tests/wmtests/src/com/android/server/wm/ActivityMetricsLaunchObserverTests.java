@@ -511,6 +511,28 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
     }
 
     @Test
+    public void testTrampolineToAlreadyDrawnActivity_cancelledOnRemove() {
+        // In setUp, mTopActivity is added above mTrampolineActivity in the same task.
+        // Swap their roles locally so mTopActivity acts as the newly launched trampoline
+        // and mTrampolineActivity acts as the underlying existing activity in the task.
+        final ActivityRecord trampoline = mTopActivity;
+        final ActivityRecord existingActivity = mTrampolineActivity;
+
+        // The existing activity is invisible (transition not ready) and already drawn.
+        existingActivity.setVisible(false);
+        doReturn(true).when(existingActivity).isReportedDrawn();
+
+        onActivityLaunched(trampoline);
+        trampoline.setState(ActivityRecord.State.RESUMED, "test");
+        trampoline.makeFinishingLocked();
+        trampoline.setVisibility(false);
+        trampoline.removeImmediately();
+
+        verifyAsync(mLaunchObserver).onActivityLaunchCancelled(eqLastStartedId(trampoline));
+        verifyNoMoreInteractions(mLaunchObserver);
+    }
+
+    @Test
     public void testActivityDrawnBeforeTransition() {
         mTopActivity.setVisible(false);
         onIntentStarted(mTopActivity.intent);

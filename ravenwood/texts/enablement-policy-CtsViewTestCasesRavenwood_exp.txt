@@ -42,11 +42,11 @@ android.view.cts.KeyEventTest#testNativeToJavaConverterMemoryLeak never # @Disab
 ################################################################################
 
 # Class-level stats:
-# Total=112 Ran=109 Passed=72 CannotInit=0 Skipped=3
-# Pass rate: 64.29%
+# Total=112 Ran=109 Passed=71 CannotInit=0 Skipped=3
+# Pass rate: 63.39%
 # Method-level stats:
-# Total=1189 Passed=961 Failed=212 Skipped=16
-# Pass rate: 81.93%
+# Total=1196 Passed=959 Failed=218 Skipped=19
+# Pass rate: 81.48%
 
 android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testAccelerateDecelerateInterpolator enable :large
 android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testConstructor enable
@@ -104,7 +104,7 @@ android.view.animation.cts.AnimatorInflaterTest#testLoadAnimator enable
 android.view.animation.cts.AnimatorInflaterTest#testLoadAnimatorWithDifferentInterpolators enable
 android.view.animation.cts.AnimatorInflaterTest#testLoadChangingStateListAnimator enable
 android.view.animation.cts.AnimatorInflaterTest#testLoadStateListAnimator enable
-android.view.animation.cts.AnimatorInflaterTest#testLoadStateListAnimatorWithChangingResetState enable
+android.view.animation.cts.AnimatorInflaterTest#testLoadStateListAnimatorWithChangingResetState enable :large
 android.view.animation.cts.AnimatorInflaterTest#testReloadedAnimatorIsNotModified enable
 android.view.animation.cts.AnticipateInterpolatorTest#testConstructor enable
 android.view.animation.cts.CycleInterpolatorTest#testConstructors enable
@@ -158,24 +158,26 @@ android.view.cts.AbsSavedStateTest#testConstructorNullParcel enable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcelAndClassLoader enable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcelable enable
 android.view.cts.AbsSavedStateTest#testCreator enable
-android.view.cts.AbsSavedStateTest#testWriteToParcel enable
+android.view.cts.AbsSavedStateTest#testWriteToParcel enable :large
 android.view.cts.ActionModeCallback2Test#testCallbackOnGetContentRectDefaultWithView enable
 android.view.cts.ActionModeCallback2Test#testCallbackOnGetContentRectDefaultWithoutView enable
+android.view.cts.ActionModeTest#testClearTextSelection disable
 android.view.cts.ActionModeTest#testHide enable
 android.view.cts.ActionModeTest#testInvalidateContentRectDoesNotInvalidateFull enable
-android.view.cts.ActionModeTest#testInvalidateContentRectOnFloatingCallsCallback disable
+android.view.cts.ActionModeTest#testInvalidateContentRectOnFloatingCallsCallback disable :large
 android.view.cts.ActionModeTest#testIsTitleOptional enable
 android.view.cts.ActionModeTest#testIsUiFocusable enable
 android.view.cts.ActionModeTest#testOnWindowFocusChanged enable
 android.view.cts.ActionModeTest#testSetAndGetTag enable
 android.view.cts.ActionModeTest#testSetAndGetTitleOptionalHint enable
+android.view.cts.ActionModeTest#testSetTextSelection disable
 android.view.cts.ActionModeTest#testSetType enable
 android.view.cts.AutoHandwritingTest#autoHandwriting_setToFalse enable
 android.view.cts.AutoHandwritingTest#autoHandwriting_setToFalseInXml enable
 android.view.cts.AutoHandwritingTest#autoHandwriting_setToTrue enable
 android.view.cts.AutoHandwritingTest#autoHandwriting_setToTrueInXml enable
 android.view.cts.AutoHandwritingTest#autoHandwriting_textView_defaultValueIsTrue enable
-android.view.cts.ContentPaneFocusTest#testAccessActionBar enable
+android.view.cts.ContentPaneFocusTest#testAccessActionBar enable :large
 android.view.cts.ContentPaneFocusTest#testNoFocusablesInContent enable
 android.view.cts.ContextThemeWrapperTest#testAccessTheme enable
 android.view.cts.ContextThemeWrapperTest#testApplyOverrideConfiguration enable
@@ -202,7 +204,7 @@ android.view.cts.FrameRateVelocityPointTest#testDescribeContents enable
 android.view.cts.FrameRateVelocityPointTest#testEqualsAndHashCode enable
 android.view.cts.FrameRateVelocityPointTest#testParcelable enable
 android.view.cts.GestureDetectorTest#testConstructor enable
-android.view.cts.GestureDetectorTest#testConstructorNullListener enable
+android.view.cts.GestureDetectorTest#testConstructorNullListener enable :large
 android.view.cts.GestureDetectorTest#testLongpressEnabled enable
 android.view.cts.GestureDetectorTest#testOnContextClick enable
 android.view.cts.GestureDetectorTest#testOnGenericMotionEvent enable
@@ -255,7 +257,7 @@ android.view.cts.KeyEventTest#testChangeFlags enable
 android.view.cts.KeyEventTest#testChangeTimeRepeat enable
 android.view.cts.KeyEventTest#testConstructor enable
 android.view.cts.KeyEventTest#testDescribeContents enable
-android.view.cts.KeyEventTest#testDispatch enable
+android.view.cts.KeyEventTest#testDispatch enable :large
 android.view.cts.KeyEventTest#testGetAction enable
 android.view.cts.KeyEventTest#testGetCharacters enable
 android.view.cts.KeyEventTest#testGetDeadChar enable
@@ -315,8 +317,10 @@ android.view.cts.KinematicScrollerSystemTest#estimateStablePosition_isAdvancedPo
 android.view.cts.KinematicScrollerSystemTest#estimateStablePosition_whileAccumulating_isAdvancedPosition enable
 android.view.cts.KinematicScrollerSystemTest#estimateStableTimeMillis_isAdvancedTime enable
 android.view.cts.KinematicScrollerSystemTest#estimateStableTimeMillis_whileAccumulating_isAdvancedTime enable
+android.view.cts.KinematicScrollerSystemTest#getDragMultiplier_isCorrectValue enable
 android.view.cts.KinematicScrollerSystemTest#isStable_initiallyFalse enable
 android.view.cts.KinematicScrollerSystemTest#reset_doesNotCrash enable
+android.view.cts.KinematicScrollerSystemTest#setDragMultiplier_higherMultiplier_travelsLessAndDeceleratesFaster enable
 android.view.cts.KinematicScrollerSystemTest#setInitialState_currentStateIsInitialState enable
 android.view.cts.LayoutInflaterTest#testAccessLayoutInflaterProperties enable
 android.view.cts.LayoutInflaterTest#testCreateView enable
@@ -589,7 +593,7 @@ android.view.cts.TooltipTest#testShortClickDoesNotShowTooltip disable
 android.view.cts.TooltipTest#testShortKeyPressDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testStylusHoverWithJitter disable
 android.view.cts.TooltipTest#testTooltipHidesOnActivityFocusChange enable
-android.view.cts.TooltipTest#testTooltipHidesOnWindowFocusChange disable :large
+android.view.cts.TooltipTest#testTooltipHidesOnWindowFocusChange disable
 android.view.cts.TooltipTest#testTooltipInPopup disable
 android.view.cts.TooltipTest#testTooltipOnDisabledView disable
 android.view.cts.TooltipTest#testTouchscreenHoverWithJitter disable
@@ -639,7 +643,7 @@ android.view.cts.ViewGroupChildDrawingOrderTest#testPublicGetChildDrawingOrderWi
 android.view.cts.ViewGroupOverlayTest#testAddNullView enable
 android.view.cts.ViewGroupOverlayTest#testBasics enable
 android.view.cts.ViewGroupOverlayTest#testOverlayReparenting enable
-android.view.cts.ViewGroupOverlayTest#testOverlayViewNoClicks disable
+android.view.cts.ViewGroupOverlayTest#testOverlayViewNoClicks disable :large
 android.view.cts.ViewGroupOverlayTest#testOverlayWithNonOverlappingViewAndDrawable enable
 android.view.cts.ViewGroupOverlayTest#testOverlayWithNonOverlappingViews enable
 android.view.cts.ViewGroupOverlayTest#testOverlayWithOneView enable
@@ -655,7 +659,7 @@ android.view.cts.ViewGroupTest#onInterceptTouchEvent_horizontalCantScroll_doesnt
 android.view.cts.ViewGroupTest#onInterceptTouchEvent_verticalCanScroll_intercepts enable
 android.view.cts.ViewGroupTest#onInterceptTouchEvent_verticalCantScroll_doesntIntercept enable
 android.view.cts.ViewGroupTest#onResolvePointerIcon_horizontalCanScroll_pointerIsArrow enable
-android.view.cts.ViewGroupTest#onResolvePointerIcon_horizontalCantScroll_pointerIsProperty enable
+android.view.cts.ViewGroupTest#onResolvePointerIcon_horizontalCantScroll_pointerIsProperty enable :large
 android.view.cts.ViewGroupTest#onResolvePointerIcon_verticalCanScroll_pointerIsArrow enable
 android.view.cts.ViewGroupTest#onResolvePointerIcon_verticalCantScroll_pointerIsProperty enable
 android.view.cts.ViewGroupTest#testAddExtraDataToAccessibilityNodeInfo_populatesExtraRenderingInfo disable
@@ -772,7 +776,7 @@ android.view.cts.ViewGroupTest#testSetChildrenDrawnWithCacheEnabled enable
 android.view.cts.ViewGroupTest#testSetClipChildren enable
 android.view.cts.ViewGroupTest#testSetClipToPadding enable
 android.view.cts.ViewGroupTest#testSetDescendantFocusability enable
-android.view.cts.ViewGroupTest#testSetOnHierarchyChangeListener enable
+android.view.cts.ViewGroupTest#testSetOnHierarchyChangeListener enable :large
 android.view.cts.ViewGroupTest#testSetPadding enable
 android.view.cts.ViewGroupTest#testSetPaddingRelative enable
 android.view.cts.ViewGroupTest#testSetPersistentDrawingCache enable
@@ -815,7 +819,7 @@ android.view.cts.ViewOverlayTest#testOverlayWithOverlappingDrawables enable
 android.view.cts.ViewOverlayTest#testRemoveNullDrawable enable
 android.view.cts.ViewOverlayTest#testRemoveTheSameDrawableTwice enable
 android.view.cts.ViewPaddingTest#testPadding enable
-android.view.cts.ViewReceiveContentTest#testOnDragEvent_noOnReceiveContentListener enable
+android.view.cts.ViewReceiveContentTest#testOnDragEvent_noOnReceiveContentListener enable :large
 android.view.cts.ViewReceiveContentTest#testOnDragEvent_withOnReceiveContentListener enable
 android.view.cts.ViewReceiveContentTest#testOnDragEvent_withOnReceiveContentListener_noneOfTheContentAccepted enable
 android.view.cts.ViewReceiveContentTest#testOnDragEvent_withOnReceiveContentListener_someOfTheContentAccepted enable
@@ -824,7 +828,7 @@ android.view.cts.ViewReceiveContentTest#testOnReceiveContent_mimeTypes enable
 android.view.cts.ViewReceiveContentTest#testPerformReceiveContent enable
 android.view.cts.ViewScrollToTopTest#testViewDispatchScrollToTop_callsOnScrollToTop enable
 android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_callsChild enable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_consumedEventStopsPropagation enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_consumedEventStopsPropagation enable :large
 android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithMargin enable
 android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithPadding enable
 android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithRotation enable
@@ -872,7 +876,7 @@ android.view.cts.ViewTest#testAccessNextFocusDownId enable
 android.view.cts.ViewTest#testAccessNextFocusLeftId enable
 android.view.cts.ViewTest#testAccessNextFocusRightId enable
 android.view.cts.ViewTest#testAccessNextFocusUpId enable
-android.view.cts.ViewTest#testAccessOnFocusChangeListener enable
+android.view.cts.ViewTest#testAccessOnFocusChangeListener enable :large
 android.view.cts.ViewTest#testAccessPointerIcon enable
 android.view.cts.ViewTest#testAccessPressed enable
 android.view.cts.ViewTest#testAccessSaveEnabled enable
@@ -995,7 +999,7 @@ android.view.cts.ViewTest#testOnFocusChanged enable
 android.view.cts.ViewTest#testOnFocusChanged_callsRequestRectangleOnScreen enable
 android.view.cts.ViewTest#testOnFocusChanged_withScrollOffsets_cancelsScrollOffsets enable
 android.view.cts.ViewTest#testOnHoverEvent enable
-android.view.cts.ViewTest#testOnKeyDownOrUp enable
+android.view.cts.ViewTest#testOnKeyDownOrUp enable :large
 android.view.cts.ViewTest#testOnKeyMultiple enable
 android.view.cts.ViewTest#testOnKeyShortcut enable
 android.view.cts.ViewTest#testOnSizeChanged enable
@@ -1024,7 +1028,7 @@ android.view.cts.ViewTest#testPostDelayed enable
 android.view.cts.ViewTest#testPostInvalidate1 enable
 android.view.cts.ViewTest#testPostInvalidate2 enable
 android.view.cts.ViewTest#testPostInvalidateDelayed enable
-android.view.cts.ViewTest#testRemoveCallbacks enable :large
+android.view.cts.ViewTest#testRemoveCallbacks enable
 android.view.cts.ViewTest#testRequestFocusFromTouch enable
 android.view.cts.ViewTest#testRequestLayout enable
 android.view.cts.ViewTest#testRequestRectangleOnScreen1 enable
@@ -1113,12 +1117,12 @@ android.view.cts.ViewTreeObserverTest#testAddOnScrollChangedListener enable
 android.view.cts.ViewTreeObserverTest#testAddOnTouchModeChangeListener disable
 android.view.cts.ViewTreeObserverTest#testFrameCommitListener disable :large
 android.view.cts.ViewTreeObserverTest#testIsAlive enable
-android.view.cts.ViewTreeObserverTest#testRemoveGlobalOnLayoutListener enable :large
+android.view.cts.ViewTreeObserverTest#testRemoveGlobalOnLayoutListener enable
 android.view.cts.ViewTreeObserverTest#testRemoveOnDrawListenerInDispatch enable
-android.view.cts.ViewTreeObserverTest#testRemoveOnGlobalFocusChangeListener enable :large
-android.view.cts.ViewTreeObserverTest#testRemoveOnGlobalLayoutListener enable :large
-android.view.cts.ViewTreeObserverTest#testRemoveOnPreDrawListener enable :large
-android.view.cts.ViewTreeObserverTest#testRemoveOnScrollChangedListener enable :large
+android.view.cts.ViewTreeObserverTest#testRemoveOnGlobalFocusChangeListener enable
+android.view.cts.ViewTreeObserverTest#testRemoveOnGlobalLayoutListener enable
+android.view.cts.ViewTreeObserverTest#testRemoveOnPreDrawListener enable
+android.view.cts.ViewTreeObserverTest#testRemoveOnScrollChangedListener enable
 android.view.cts.ViewTreeObserverTest#testRemoveOnTouchModeChangeListener disable
 android.view.cts.ViewUnbufferedTest#testNormalTouch disable
 android.view.cts.ViewUnbufferedTest#testUnbufferedHover disable
@@ -1138,7 +1142,7 @@ android.view.cts.View_BaseSavedStateTest#testConstructorNullParcelAndLoader enab
 android.view.cts.View_BaseSavedStateTest#testConstructorNullParcelable enable
 android.view.cts.View_BaseSavedStateTest#testConstructors enable
 android.view.cts.View_BaseSavedStateTest#testCreator enable
-android.view.cts.View_BaseSavedStateTest#testWriteToParcel enable
+android.view.cts.View_BaseSavedStateTest#testWriteToParcel enable :large
 android.view.cts.View_DefaultFocusHighlightTest#testInflating enable
 android.view.cts.View_DefaultFocusHighlightTest#testIsDefaultFocusHighlightNeeded enable
 android.view.cts.View_DefaultFocusHighlightTest#testSettersAndGetters enable
@@ -1174,7 +1178,7 @@ android.view.cts.View_MeasureSpecTest#testToString enable
 android.view.cts.View_UsingViewsTest#testSetFocus enable
 android.view.cts.View_UsingViewsTest#testSetProperties enable
 android.view.cts.View_UsingViewsTest#testSetVisibility enable
-android.view.cts.View_UsingViewsTest#testSetupListeners disable
+android.view.cts.View_UsingViewsTest#testSetupListeners disable :large
 android.view.cts.WindowTest#testFrameRateBoostOnTouchEnabled enable
 android.view.cts.WindowTest#testFrameRatePowerSavingsBalanced enable
 android.view.cts.WindowTest#testSetGetDesiredHdrHeadroom enable

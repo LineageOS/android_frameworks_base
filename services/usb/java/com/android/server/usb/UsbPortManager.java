@@ -1508,7 +1508,9 @@ public class UsbPortManager implements IBinder.DeathRecipient {
 
     private void sendDpAltModeCallbackLocked(PortInfo portInfo, IndentingPrintWriter pw) {
         String portId = portInfo.mUsbPort.getId();
-        DisplayPortAltModeInfo info = portInfo.mUsbPortStatus.getDisplayPortAltModeInfo();
+        DisplayPortAltModeInfo info = portInfo.mUsbPortStatus == null
+                ? new DisplayPortAltModeInfo()
+                : portInfo.mUsbPortStatus.getDisplayPortAltModeInfo();
 
         if (portId == null) {
             logAndPrint(Log.ERROR, pw, "sendDpAltModeCallbackLocked attempted to make callback "

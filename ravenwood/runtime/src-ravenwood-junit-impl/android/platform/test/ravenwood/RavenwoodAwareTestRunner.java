@@ -377,10 +377,16 @@ public final class RavenwoodAwareTestRunner extends RavenwoodAwareTestRunnerBase
                 @Override
                 public void evaluate() throws Throwable {
                     getCurrentRunner().mState.enterTestMethod(methodDesc);
+                    long startTimeNanos = System.nanoTime();
+                    Throwable testThrowable = null;
                     try {
                         base.evaluate();
+                    } catch (Throwable t) {
+                        testThrowable = t;
+                        throw t;
                     } finally {
-                        getCurrentRunner().mState.exitTestMethod(methodDesc);
+                        getCurrentRunner().mState.exitTestMethod(
+                                methodDesc, startTimeNanos, testThrowable);
                     }
                 }
             };

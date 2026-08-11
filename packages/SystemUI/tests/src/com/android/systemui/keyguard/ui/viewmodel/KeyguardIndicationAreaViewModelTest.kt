@@ -162,6 +162,7 @@ class KeyguardIndicationAreaViewModelTest : SysuiTestCase() {
     @Test
     fun visible_inShadeLocked_singleShade_isFalse() = kosmos.runTest {
         enableSingleShade()
+        whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
         runCurrent()
 
         fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
@@ -198,7 +199,7 @@ class KeyguardIndicationAreaViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_DUAL_SHADE)
-    fun visible_inKeyguard_splitShade_blurSupported_isShadeExpanded_isFalse() = kosmos.runTest {
+    fun visible_inKeyguard_splitShade_blurSupported_isShadeExpanded_isTrue() = kosmos.runTest {
         enableSplitShade()
         whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
         shadeTestUtil.setShadeExpansion(0.5f)
@@ -207,7 +208,7 @@ class KeyguardIndicationAreaViewModelTest : SysuiTestCase() {
         fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
         val visible by collectLastValue(underTest.visible)
 
-        assertThat(visible).isFalse()
+        assertThat(visible).isTrue()
     }
 
     @Test
@@ -255,7 +256,7 @@ class KeyguardIndicationAreaViewModelTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     @EnableFlags(Flags.FLAG_DUAL_SHADE)
-    fun visible_inKeyguard_dualShade_blurSupported_isShadeExpanded_isFalse() = kosmos.runTest {
+    fun visible_inKeyguard_dualShade_blurSupported_isShadeExpanded_isTrue() = kosmos.runTest {
         enableDualShade()
         whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
         shadeTestUtil.setShadeExpansion(0.5f)
@@ -264,7 +265,7 @@ class KeyguardIndicationAreaViewModelTest : SysuiTestCase() {
         fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
         val visible by collectLastValue(underTest.visible)
 
-        assertThat(visible).isFalse()
+        assertThat(visible).isTrue()
     }
 
     @Test

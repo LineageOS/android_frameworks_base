@@ -25,9 +25,6 @@ import android.app.UiAutomation;
 import android.content.Context;
 import android.os.Process;
 import android.os.SystemClock;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
-import android.timezone.flags.Flags;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -44,16 +41,10 @@ import java.util.TimeZone;
 
 /** White-box unit tests for {@link NotifyingTimeZoneOffsetChangeStatusChangeListener}. */
 @RunWith(JUnit4.class)
-@EnableFlags({
-    Flags.FLAG_ENABLE_TIME_ZONE_OFFSET_CHANGE_BROADCAST,
-    Flags.FLAG_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS
-})
 public class NotifyingTimeZoneOffsetChangeListenerTest {
 
     private static final String INTERACT_ACROSS_USERS_FULL_PERMISSION =
             "android.permission.INTERACT_ACROSS_USERS_FULL";
-
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Context mContext;
     private UiAutomation mUiAutomation;

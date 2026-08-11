@@ -166,7 +166,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                     requestId,
                     packageName,
                     routeOriginalId,
-                    MediaRoute2Info.ROUTING_TYPE_REMOTE,
                     sessionHints);
             updateBinding();
         }
@@ -193,7 +192,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             @RoutingSessionInfo.TransferReason int transferReason,
             @NonNull UserHandle transferInitiatorUserHandle,
             @NonNull String transferInitiatorPackageName,
-            @MediaRoute2Info.RoutingType int routingType,
             @NonNull PrivilegedRoutingSessionCallback callback) {
         if (mConnectionReady) {
             synchronized (mLock) {
@@ -208,7 +206,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 mRequestIdToPrivilegedSessionCallback.put(requestId, callback);
             }
             mActiveConnection.requestCreateSession(
-                    requestId, packageName, routeOriginalId, routingType, sessionHints);
+                    requestId, packageName, routeOriginalId, sessionHints);
             updateBinding();
         }
     }
@@ -788,7 +786,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     /**
      * Callback for events related to privileged sessions.
      *
-     * @see MediaRoute2Info#getSupportedRoutingTypes()
+     * @see MediaRoute2Info#getRoutingType()
      */
     public interface PrivilegedRoutingSessionCallback {
 
@@ -860,11 +858,9 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 long requestId,
                 String packageName,
                 String routeId,
-                int routingType,
                 Bundle sessionHints) {
             try {
-                mService.requestCreateSession(
-                        requestId, packageName, routeId, routingType, sessionHints);
+                mService.requestCreateSession(requestId, packageName, routeId, sessionHints);
             } catch (RemoteException ex) {
                 Slog.e(
                         TAG,
@@ -1006,7 +1002,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                                     + route);
                 }
 
-                if (route.supportsPrivilegedRoutingTypes() && !mAllowPrivilegedMediaRoutes) {
+                if (!route.isRemoteRoute() && !mAllowPrivilegedMediaRoutes) {
                     throw new SecurityException(
                             "This provider is not allowed to publish routes that support privileged"
                                     + " media routing. Disallowed route: "

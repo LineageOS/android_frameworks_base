@@ -19,30 +19,40 @@ package com.android.server.display.config
 import android.content.res.Resources
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.testing.TestableContext
+import android.testing.TestableResources
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.server.display.feature.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
 @RunWith(JUnit4::class)
 class RefreshRateDataTest {
   @get:Rule val setFlagRule = SetFlagsRule()
 
-  private val mResources = mock<Resources>()
+  @get:Rule
+  val mContext: TestableContext = TestableContext(
+      InstrumentationRegistry.getInstrumentation().context
+  )
+
+  private val mTestableResources: TestableResources
+      get() = mContext.getOrCreateTestableResources()
+
+  private val mResources: Resources
+      get() = mTestableResources.resources
 
   @Test
   @EnableFlags(Flags.FLAG_ENABLE_GLOBAL_DEFAULT_WORK_DURATIONS)
   fun load_globalDefaultsEnabled_noPerDisplayConfig_usesGlobalDefaults() {
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
-        .thenReturn(10000000)
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
-        .thenReturn(20000000)
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
-        .thenReturn(30000000)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultLateWorkDuration, 10000000)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration, 20000000)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultAppWorkDuration, 30000000)
 
     val refreshRateData = RefreshRateData.load(null, mResources)
 
@@ -59,12 +69,12 @@ class RefreshRateDataTest {
       refreshRateConfigs { defaultWorkDurations("100000000", "200000000", "300000000") }
     }
 
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
-        .thenReturn(10000001)
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
-        .thenReturn(20000001)
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
-        .thenReturn(30000001)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultLateWorkDuration, 10000001)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration, 20000001)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultAppWorkDuration, 30000001)
     val refreshRateData = RefreshRateData.load(config, mResources)
 
     assertThat(refreshRateData.defaults.workDurations).isNotNull()
@@ -76,12 +86,12 @@ class RefreshRateDataTest {
   @Test
   @EnableFlags(Flags.FLAG_ENABLE_GLOBAL_DEFAULT_WORK_DURATIONS)
   fun load_globalDefaultsEnabled_noPerDisplayConfig_partialGlobalDefaults_doesNotUseGlobalDefaults() {
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultLateWorkDuration))
-        .thenReturn(10)
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration))
-        .thenReturn(-1) // Missing
-    whenever(mResources.getInteger(com.android.internal.R.integer.config_globalDefaultAppWorkDuration))
-        .thenReturn(30)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultLateWorkDuration, 10)
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultEarlyWorkDuration, -1) // Missing
+    mTestableResources.addOverride(
+        com.android.internal.R.integer.config_globalDefaultAppWorkDuration, 30)
 
     val refreshRateData = RefreshRateData.load(null, mResources)
 

@@ -219,7 +219,7 @@ class TextFileFilterPolicyBuilder(
     private val subclassPolicies = mutableMapOf<String, FilterPolicyWithReason>()
     private val subclassLogPolicies = mutableSetOf<String>()
 
-    // State for primary InMemoryOutputFilter
+    // State for primary TextPolicyOutputFilter
     private val policies = mutableMapOf<String, FilterPolicyWithReason>()
     private val packagePolicies = PackageTrie<FilterPolicyWithReason>()
     private val renames = mutableMapOf<String, String>()
@@ -288,7 +288,7 @@ class TextFileFilterPolicyBuilder(
      * Generate the resulting [OutputFilter].
      */
     fun createOutputFilter(fallback: OutputFilter): OutputFilter {
-        return InMemoryOutputFilter(
+        return TextPolicyOutputFilter(
             classes = classes,
             fallback = fallback,
             policies = policies,
@@ -330,7 +330,7 @@ class TextFileFilterPolicyBuilder(
     }
 
     fun createAnnotationAllowedFilter(): OutputFilter {
-        return InMemoryOutputFilter(
+        return TextPolicyOutputFilter(
             classes,
             ConstantFilter(FilterPolicy.Remove.withReason("default disallowed")),
             policies = annotationAllowedPolicies,

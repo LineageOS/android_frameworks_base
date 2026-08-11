@@ -28,6 +28,7 @@ import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED_WHEN_AFFILIATED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.annotation.FlaggedApi;
@@ -125,8 +126,8 @@ public final class Reporting {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED),
+                                            fullUserProfileOwner = ALLOWED_WHEN_AFFILIATED,
+                                            profileOwnerOnUser0 = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = NetworkLoggingValue.class,
             defaultValue = NETWORK_LOGGING_DISABLED,
@@ -158,10 +159,9 @@ public final class Reporting {
     /**
      * Policy that controls whether user-specific security logging is enabled or disabled.
      *
-     * <p>Security logs contain various information intended for security auditing purposes.
-     * Because this policy is user-specific, only events occurring within the target user or
-     * profile boundary are captured; any events occurring outside this boundary are entirely
-     * out of scope.
+     * <p>Security logs contain various information intended for security auditing purposes. Because
+     * this policy is user-specific, only events occurring within the target user or profile
+     * boundary are captured; any events occurring outside this boundary are entirely out of scope.
      *
      * @see android.app.admin.SecurityLog.SecurityEvent
      * @see DevicePolicyManager#retrieveSecurityLogs
@@ -195,22 +195,23 @@ public final class Reporting {
     /**
      * Policy that controls whether device-wide security logging is enabled or disabled.
      *
-     * <p>Security logs contain various information intended for security auditing purposes.
-     * Because this policy is device-wide, it controls the logging of global, non-user-specific
-     * events across the device.
+     * <p>Security logs contain various information intended for security auditing purposes. Because
+     * this policy is device-wide, it controls the logging of global, non-user-specific events
+     * across the device.
      *
-     * <p>All per-user logs are only controlled by {@code USER_SECURITY_LOGGING}, while
-     * {@code DEVICE_SECURITY_LOGGING} controls global events, some of which are still
-     * privacy-sensitive like physical volume mount or user login/logout events.
+     * <p>All per-user logs are only controlled by {@code USER_SECURITY_LOGGING}, while {@code
+     * DEVICE_SECURITY_LOGGING} controls global events, some of which are still privacy-sensitive
+     * like physical volume mount or user login/logout events.
      *
      * <p>{@code DEVICE_SECURITY_LOGGING} operates in two modes: redacting and non-redacting.
-     * Whether it operates in redacting mode depends on whether there is any non-affiliated
-     * user on the device:
+     * Whether it operates in redacting mode depends on whether there is any non-affiliated user on
+     * the device:
+     *
      * <ul>
-     *   <li>For Device Owner (DO) and Device Controller (DC) with only affiliated users, it
-     *       will be non-redacting.
-     *   <li>For COPE Profile Owner (PO) and Device Controller (DC) with non-affiliated users,
-     *       it will be redacting.
+     *   <li>For Device Owner (DO) and Device Controller (DC) with only affiliated users, it will be
+     *       non-redacting.
+     *   <li>For COPE Profile Owner (PO) and Device Controller (DC) with non-affiliated users, it
+     *       will be redacting.
      * </ul>
      *
      * <p>Therefore, for DO, it will need to turn on {@code DEVICE_SECURITY_LOGGING} as well as

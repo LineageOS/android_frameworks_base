@@ -45,6 +45,9 @@ class BiometricDisplayListener(
     override fun onDisplayRemoved(displayId: Int) {}
 
     override fun onDisplayChanged(displayId: Int) {
+        if (displayId != context.display?.displayId) {
+            return
+        }
         traceSection({ "BiometricDisplayListener($sensorType)#onDisplayChanged" }) {
             val rotationChanged = didRotationChange()
 

@@ -17,7 +17,7 @@ package com.android.extensions.computercontrolperipheral {
   public final class ComputerControlPeripheralExtensions {
     method public static int getVersion();
     method public static boolean isAvailable(@NonNull android.content.Context);
-    method public static void setComputerControlSessionNotification(@NonNull android.content.Context, @NonNull java.util.UUID, @NonNull com.android.extensions.computercontrolperipheral.ComputerControlNotificationParams);
+    method @RequiresPermission(android.Manifest.permission.POST_NOTIFICATIONS) public static void setComputerControlSessionNotification(@NonNull android.content.Context, @NonNull java.util.UUID, @NonNull com.android.extensions.computercontrolperipheral.ComputerControlNotificationParams);
   }
 
 }

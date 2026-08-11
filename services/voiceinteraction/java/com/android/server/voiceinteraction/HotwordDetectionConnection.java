@@ -16,7 +16,7 @@
 
 package com.android.server.voiceinteraction;
 
-import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrash;
+import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrashV2;
 
 import static com.android.internal.util.FrameworkStatsLog.HOTWORD_DETECTION_SERVICE_RESTARTED__REASON__AUDIO_SERVICE_DIED;
 import static com.android.internal.util.FrameworkStatsLog.HOTWORD_DETECTION_SERVICE_RESTARTED__REASON__SCHEDULE;
@@ -992,7 +992,7 @@ final class HotwordDetectionConnection {
         }
 
         private boolean isPccBackoffEnabled() {
-            return implementBackoffOnPccServiceCrash() && mServiceType == SERVICE_TYPE_PCC;
+            return implementBackoffOnPccServiceCrashV2() && mServiceType == SERVICE_TYPE_PCC;
         }
 
         @Override

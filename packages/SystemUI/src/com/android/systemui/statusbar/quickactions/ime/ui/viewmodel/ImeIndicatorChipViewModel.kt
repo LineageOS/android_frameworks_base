@@ -24,6 +24,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.display.dagger.DisplayId
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -39,7 +40,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 
 /** View model for the IME indicator chip in the status bar. */
 class ImeIndicatorChipViewModel
@@ -50,6 +51,7 @@ constructor(
     private val sceneInteractor: SceneInteractor,
     private val quickActionsInteractor: QuickActionsInteractor,
     private val imeIndicatorChipInteractor: ImeIndicatorChipInteractor,
+    private val imageLoader: ImageLoader,
 ) : QuickActionChipViewModel, HydratedActivatable() {
 
     override suspend fun onActivated() {
@@ -77,13 +79,13 @@ constructor(
 
     override val chip: QuickActionChipModel by
         imeIndicatorChipInteractor.chipModel
-            .map { toChipModel(it) }
+            .mapLatest { toChipModel(it) }
             .hydratedStateOf(
                 traceName = "imeIndicatorChip",
                 initialValue = QuickActionChipModel.Hidden(QuickActionChipId.ImeIndicator),
             )
 
-    private fun toChipModel(model: ImeIndicatorChipModel): QuickActionChipModel {
+    private suspend fun toChipModel(model: ImeIndicatorChipModel): QuickActionChipModel {
         if (!model.isVisible) {
             return QuickActionChipModel.Hidden(QuickActionChipId.ImeIndicator)
         }
@@ -91,8 +93,14 @@ constructor(
         val subtype = model.selectedSubtype
         val subtypeIcon =
             subtype?.icon?.let { icon ->
-                android.graphics.drawable.Icon.createWithResource(icon.packageName, icon.resId)
-                    .loadDrawable(context)
+                imageLoader
+                    .loadDrawable(
+                        android.graphics.drawable.Icon.createWithResource(
+                            icon.packageName,
+                            icon.resId,
+                        ),
+                        context,
+                    )
                     ?.asIcon(resId = icon.resId, resPackage = icon.packageName)
             }
 

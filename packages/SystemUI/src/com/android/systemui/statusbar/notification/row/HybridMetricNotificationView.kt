@@ -17,8 +17,10 @@
 package com.android.systemui.statusbar.notification.row
 
 import android.content.Context
+import android.text.BidiFormatter
 import android.util.AttributeSet
 import android.widget.Chronometer
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import com.android.systemui.notifications.shared.Metric
@@ -36,9 +38,13 @@ constructor(
     defStyleRes: Int = 0,
 ) : HybridNotificationView(context, attrs, defStyleAttr, defStyleRes) {
 
+    private lateinit var _metricContainer: LinearLayout
+
     private lateinit var _metricLabel: TextView
     val metricLabel: TextView
         get() = _metricLabel
+
+    private val bidiFormatter: BidiFormatter by lazy { BidiFormatter.getInstance() }
 
     private lateinit var _metricValue: TextView
     val metricValue: TextView
@@ -50,6 +56,7 @@ constructor(
 
     override fun onFinishInflate() {
         super.onFinishInflate()
+        _metricContainer = requireViewById(R.id.metric_container_0)
         _metricLabel = requireViewById(R.id.metric_label_0)
         _metricValue = requireViewById(R.id.metric_value_0)
         _metricChronometer = requireViewById(R.id.metric_chronometer_0)
@@ -65,6 +72,8 @@ constructor(
 
     fun bind(title: CharSequence?, metric: Metric?) {
         val metric = metric ?: return super.bind(title, null, null)
+
+        updateMetricContainerDirection(metric.label)
 
         val hasTitle = !title.isNullOrBlank()
         // If the notification has no title, the metric's label is used as the main title.
@@ -96,5 +105,14 @@ constructor(
                 }
             }
         }
+    }
+
+    private fun updateMetricContainerDirection(rawText: CharSequence) {
+        _metricContainer.layoutDirection =
+            if (bidiFormatter.isRtl(rawText)) {
+                LAYOUT_DIRECTION_RTL
+            } else {
+                LAYOUT_DIRECTION_LTR
+            }
     }
 }

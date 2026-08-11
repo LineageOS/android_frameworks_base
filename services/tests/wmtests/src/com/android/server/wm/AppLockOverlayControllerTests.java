@@ -144,7 +144,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void lockActivitiesTasksForAppLock_withInvisibleMixedTask_registersActivities() {
+    public void lockActivitiesTasksForAppLock_withInvisibleMixedTask_addsOneOverlayAndRegisters() {
         // GIVEN an invisible task with multiple locked activities from the same package
         final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible=*/ false);
         final ActivityRecord topLockedActivity = new ActivityBuilder(mAtm)
@@ -155,16 +155,21 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 /* includingParents= */ false);
         // Ensure the task is not visible since adding a new activity may make it visible.
         mixedStateTask.mTask.setVisibleRequested(false);
+        spyOn(mWm.mTaskSnapshotController);
         clearInvocations(mAppLockOverlayController);
 
         // WHEN we try to lock tasks for the locked package
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1,
                 TEST_USER_ID_1);
 
-        // THEN no overlay is added
-        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
+        // THEN overlay is added for the topmost exposed locked activity
+        verify(mAppLockOverlayController).addLockedByAppLockActivityOverlay(eq(topLockedActivity));
+        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(
+                eq(mixedStateTask.mLockedActivity));
         verify(mAppLockOverlayController, never()).addLockedByAppLockTaskOverlay(any(), any(),
                 anyInt());
+        verify(mWm.mTaskSnapshotController).removeAndDeleteSnapshot(
+                eq(mixedStateTask.mTask.mTaskId), eq(TEST_USER_ID_1));
         // AND registers all activities belonging to the locked package
         verify(mAppLockOverlayController).registerActivity(eq(topLockedActivity));
         verify(mAppLockOverlayController).registerActivity(eq(mixedStateTask.mLockedActivity));
@@ -317,6 +322,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
 
+        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
         verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
     }
 
@@ -353,6 +359,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
 
+        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
         verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
     }
 
@@ -373,11 +380,12 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
 
+        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
         verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
     }
 
     @Test
-    public void lockActivitiesTasksForAppLock_mixedHasTranslucent_removesSnapshot() {
+    public void lockActivitiesTasksForAppLock_mixedHasTranslucent_addsOverlayAndRemovesSnapshot() {
         final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
         final ActivityRecord topUnlockedTranslucentActivity = new ActivityBuilder(mAtm)
                 .setComponent(TEST_COMPONENT_2) // This activity's package is not locked
@@ -393,6 +401,8 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
 
+        verify(mAppLockOverlayController).addLockedByAppLockActivityOverlay(
+                eq(mixedStateTask.mLockedActivity));
         verify(mWm.mTaskSnapshotController).removeAndDeleteSnapshot(
                 eq(mixedStateTask.mTask.mTaskId), eq(TEST_USER_ID_1));
     }
@@ -407,6 +417,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
 
+        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
         verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
     }
 
@@ -420,6 +431,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
 
+        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
         verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
     }
 

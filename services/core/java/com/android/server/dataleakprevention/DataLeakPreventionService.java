@@ -17,6 +17,7 @@
 package com.android.server.dataleakprevention;
 
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
+import static com.android.server.dataleakprevention.DataLeakPreventionManagerInternal.EXTRA_CONTENT_URI_MODE_FLAGS;
 import static com.android.server.dataleakprevention.DataLeakPreventionUtils.isContentUri;
 import static com.android.server.dataleakprevention.IntentSharingUtils.calculateIntentTextSize;
 import static com.android.server.dataleakprevention.IntentSharingUtils.collectContentUris;
@@ -493,15 +494,17 @@ public final class DataLeakPreventionService {
         @Override
         public DataLeakPreventionVerdict checkContentUriPermissionGrant(
                 @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
-            // TODO: b/519368323 - Implement check content uri permission grant.
-            return new DataLeakPreventionVerdictAllow();
+            validateUriAndUidForUgms(uri, targetUid);
+            return checkContentUriAccessInternal(
+                    uri, targetUid, extras != null ? extras : Bundle.EMPTY);
         }
 
         @Override
         public DataLeakPreventionVerdict checkContentUriPermissionCheck(
                 @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
-            // TODO: b/519368323 - Implement check content uri permission check.
-            return new DataLeakPreventionVerdictAllow();
+            validateUriAndUidForUgms(uri, targetUid);
+            return checkContentUriAccessInternal(
+                    uri, targetUid, extras != null ? extras : Bundle.EMPTY);
         }
 
         @Override
@@ -510,7 +513,7 @@ public final class DataLeakPreventionService {
                 @Nullable String sourcePackage,
                 @UserIdInt int targetUserId,
                 @Nullable String targetPackage,
-                @NonNull Intent intent) {
+                @Nullable Intent intent) {
             if (sourcePackage == null || targetPackage == null) {
                 return new DataLeakPreventionVerdictAllow();
             }
@@ -543,12 +546,22 @@ public final class DataLeakPreventionService {
 
             return new DataLeakPreventionVerdictAllow();
         }
+
+        private static void validateUriAndUidForUgms(Uri uri, int targetUid) {
+            Objects.requireNonNull(uri);
+            if (!isContentUri(uri)) {
+                throw new IllegalArgumentException("uri must be a content uri: " + uri);
+            }
+            if (targetUid < 0) {
+                throw new IllegalArgumentException("targetUid must be non-negative");
+            }
+        }
     }
 
     private DataLeakPreventionVerdict checkContentUriAccessInternal(
             Uri uri, int uid, Bundle options) {
         uid = resolveOwnerUidForIsolatedOrSandboxUid(uid);
-        int modeFlags = options.getInt("mode_flags");
+        int modeFlags = options.getInt(EXTRA_CONTENT_URI_MODE_FLAGS);
         // The user id of the app that is accessing the URI.
         int requestingUserId = UserHandle.getUserId(uid);
         Context requestingUserContext =

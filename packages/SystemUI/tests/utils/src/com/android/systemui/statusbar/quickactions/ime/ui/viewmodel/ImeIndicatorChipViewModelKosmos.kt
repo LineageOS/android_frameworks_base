@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.ime.ui.viewmodel
 
 import android.content.applicationContext
 import android.view.Display
+import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -31,6 +32,7 @@ val Kosmos.imeIndicatorChipViewModel by Fixture {
         sceneInteractor = sceneInteractor,
         quickActionsInteractor = quickActionsInteractor,
         imeIndicatorChipInteractor = imeIndicatorChipInteractor,
+        imageLoader = imageLoader,
     )
 }
 
@@ -43,6 +45,7 @@ val Kosmos.imeIndicatorChipViewModelFactory: ImeIndicatorChipViewModel.Factory b
                 sceneInteractor = sceneInteractor,
                 quickActionsInteractor = quickActionsInteractor,
                 imeIndicatorChipInteractor = imeIndicatorChipInteractor,
+                imageLoader = imageLoader,
             )
     }
 }

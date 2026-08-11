@@ -1497,6 +1497,11 @@ public class UserManager {
      * <p>Type: Boolean
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_TASK_CONTINUITY_HANDOFF)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.CrossDevice#TASK_CONTINUITY_HANDOFF}. Using both
+     * simultaneously will cause undefined behavior.
+     * }}
      */
     @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)
     public static final String DISALLOW_TASK_CONTINUITY_HANDOFF = "no_task_continuity_handoff";

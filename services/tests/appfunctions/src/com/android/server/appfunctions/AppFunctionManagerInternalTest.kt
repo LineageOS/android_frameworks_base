@@ -151,6 +151,8 @@ class AppFunctionManagerInternalTest {
 
 
 
+
+
     @Test
     fun getTargetPackageNamesForAgent_allowlistEmpty_returnsNull() {
         doReturn(CompletableFuture.completedFuture(null))
@@ -230,6 +232,8 @@ class AppFunctionManagerInternalTest {
 
         assertThat(result).containsExactly(TARGET_PACKAGE_1, TARGET_PACKAGE_2)
     }
+
+
 
     @Test
     fun getAgentPackageNamesForTarget_targetNoAppFunctions_returnsNull() {
@@ -311,6 +315,8 @@ class AppFunctionManagerInternalTest {
 
         assertThat(result).containsExactly(HOLDER_PACKAGE_1)
     }
+
+
 
     companion object {
         private const val HOLDER_PACKAGE_1 = "com.example.holder1"

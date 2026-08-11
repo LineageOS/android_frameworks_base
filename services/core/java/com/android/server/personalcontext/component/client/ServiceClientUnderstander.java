@@ -18,6 +18,8 @@ package com.android.server.personalcontext.component.client;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
+import android.app.personalcontext.PersonalContextManager;
+import android.app.personalcontext.PersonalContextManager.UnderstanderType;
 import android.app.personalcontext.destination.ContextDestination;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -27,8 +29,6 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.PersonalContextManager.UnderstanderType;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -238,5 +238,11 @@ public class ServiceClientUnderstander
                 Slog.w(TAG, this + " handleEvent() failed", e);
             }
         });
+    }
+
+    @Override
+    public String toString() {
+        return super.toString()
+                + " (type=" + PersonalContextManager.understanderTypeToString(mType) + ")";
     }
 }

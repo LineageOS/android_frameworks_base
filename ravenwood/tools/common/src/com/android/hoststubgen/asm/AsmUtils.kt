@@ -206,6 +206,19 @@ fun String.toHumanReadableMethodName(): String {
     return this.replace('/', '.')
 }
 
+fun toHumanReadableMethodSignature(methodName: String, methodDesc: String): String {
+    val returnType = Type.getReturnType(methodDesc).className
+    val argTypes = Type.getArgumentTypes(methodDesc).joinToString(", ") { it.className }
+    return "$returnType $methodName($argTypes)"
+}
+
+fun toHumanReadableMethodSignature(className: String, methodName: String, methodDesc: String): String {
+    val returnType = Type.getReturnType(methodDesc).className
+    val argTypes = Type.getArgumentTypes(methodDesc).joinToString(", ") { it.className }
+    val humanClass = className.toHumanReadableClassName()
+    return "$returnType $humanClass.$methodName($argTypes)"
+}
+
 fun zipEntryNameToClassName(entryFilename: String): String? {
     val suffix = ".class"
     if (!entryFilename.endsWith(suffix)) {

@@ -43,6 +43,9 @@ import com.android.internal.R;
  * the parent before and after the scene change and animating those during the
  * transition.
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class ChangeTransform extends Transition {
 
     private static final String TAG = "ChangeTransform";
@@ -98,8 +101,10 @@ public class ChangeTransform extends Transition {
     private boolean mReparent = true;
     private Matrix mTempMatrix = new Matrix();
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeTransform() {}
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeTransform(Context context, AttributeSet attrs) {
         super(context, attrs);
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.ChangeTransform);

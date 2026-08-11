@@ -184,19 +184,16 @@ public abstract class MediaRoute2ProviderService extends Service {
         private final long mRequestId;
         private final String mTargetPackageName;
         private final String mInitialRouteId;
-        private final @MediaRoute2Info.RoutingType int mRoutingType;
-        private final @Nullable Bundle mSessionHints;
+        @Nullable private final Bundle mSessionHints;
 
         private SessionCreationParams(
                 long requestId,
                 @NonNull String targetPackageName,
                 @NonNull String initialRouteId,
-                @MediaRoute2Info.RoutingType int routingType,
                 @Nullable Bundle sessionHints) {
             mRequestId = requestId;
             mTargetPackageName = requireNonNull(targetPackageName);
             mInitialRouteId = requireNonNull(initialRouteId);
-            mRoutingType = routingType;
             mSessionHints = sessionHints;
         }
 
@@ -229,18 +226,6 @@ public abstract class MediaRoute2ProviderService extends Service {
         }
 
         /**
-         * Returns the routing type of the session to create.
-         *
-         * <p>The returned value will be one of the {@link
-         * MediaRoute2Info#getSupportedRoutingTypes() routing types supported} by the route with id
-         * {@link #getInitiallySelectedRouteId}.
-         */
-        @MediaRoute2Info.RoutingType
-        public int getRoutingType() {
-            return mRoutingType;
-        }
-
-        /**
          * Returns an optional bundle of opaque arguments.
          *
          * <p>Populated by {@link MediaRouter2.OnGetControllerHintsListener}.
@@ -253,8 +238,7 @@ public abstract class MediaRoute2ProviderService extends Service {
          *   <li>The application passed a null bundle to {@link
          *       MediaRouter2.OnGetControllerHintsListener}.
          *   <li>The session to create doesn't involve session hints. For example, in the case of
-         *       privileged routing sessions. See {@link
-         *       MediaRoute2Info#getSupportedRoutingTypes()}.
+         *       privileged routing sessions. See {@link MediaRoute2Info#getRoutingType()}.
          * </ul>
          *
          * <p>This bundle can be used by AndroidX MediaRouter to implement backwards compatible
@@ -273,7 +257,6 @@ public abstract class MediaRoute2ProviderService extends Service {
             private final long mRequestId;
             private final String mTargetPackageName;
             private final String mInitialRouteId;
-            private @MediaRoute2Info.RoutingType int mRoutingType;
             private @Nullable Bundle mSessionHints;
 
             /**
@@ -292,19 +275,7 @@ public abstract class MediaRoute2ProviderService extends Service {
                 mRequestId = requestId;
                 mTargetPackageName = requireNonNull(targetPackageName);
                 mInitialRouteId = requireNonNull(initiallySelectedRouteId);
-                mRoutingType = MediaRoute2Info.ROUTING_TYPE_REMOTE;
                 mSessionHints = null;
-            }
-
-            /**
-             * Sets the routing type of the session to create.
-             *
-             * @see #getInitiallySelectedRouteId
-             */
-            @NonNull
-            public Builder setRoutingType(@MediaRoute2Info.RoutingType int routingType) {
-                mRoutingType = routingType;
-                return this;
             }
 
             /**
@@ -325,7 +296,6 @@ public abstract class MediaRoute2ProviderService extends Service {
                         mRequestId,
                         mTargetPackageName,
                         mInitialRouteId,
-                        mRoutingType,
                         mSessionHints);
             }
         }
@@ -904,7 +874,6 @@ public abstract class MediaRoute2ProviderService extends Service {
                 long requestId,
                 String packageName,
                 String routeId,
-                @MediaRoute2Info.RoutingType int routingType,
                 @Nullable Bundle sessionControlHints) {
             if (!checkCallerIsSystem()) {
                 return;
@@ -920,7 +889,7 @@ public abstract class MediaRoute2ProviderService extends Service {
                 // over the sessionControlHints bundle.
                 SessionCreationParams params =
                         new SessionCreationParams(
-                                requestId, packageName, routeId, routingType, sessionControlHints);
+                                requestId, packageName, routeId, sessionControlHints);
                 mHandler.sendMessage(
                         obtainMessage(
                                 MediaRoute2ProviderService::onCreateSession,

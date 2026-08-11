@@ -361,7 +361,8 @@ public final class SystemServiceManager implements Dumpable {
                                     + mCurrentPhase, ex);
                         }
                         warnIfTooLong(SystemClock.elapsedRealtime() - time, service, "onBootPhase");
-                    }, "OnBootPhase_" + phase + "_" + service.getClass().getName());
+                    }, "OnBootPhase_" + phase + "_" + service.getClass().getName(),
+                            /* suppressExecutionLogs = */ true);
                 }
                 for (int i = 0; i < futures.length; i++) {
                     try {

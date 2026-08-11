@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.systemstatusicons.profile.ui.viewmodel
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -29,6 +31,7 @@ import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Scenes
@@ -73,6 +76,56 @@ class ManagedProfileIconViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun icon_managedProfileActiveWithNullDescription_usesFallbackAccessibilityString() =
+        kosmos.runTest {
+            setDeviceAsEntered()
+
+            // WHEN profile info has null content description
+            managedProfileRepository.currentProfileInfo.value =
+                ProfileInfo(
+                    userId = TEST_USER_ID,
+                    iconDrawable = testDrawable,
+                    contentDescription = null,
+                )
+
+            // THEN fallback string from resources is used
+            val expectedFallback =
+                Icon.Loaded(
+                    drawable = testDrawable,
+                    contentDescription =
+                        ContentDescription.Loaded(
+                            context.resources.getString(R.string.accessibility_managed_profile)
+                        ),
+                )
+            assertThat(underTest.icon).isEqualTo(expectedFallback)
+        }
+
+    @Test
+    fun icon_managedProfileActiveWithBlankDescription_usesFallbackAccessibilityString() =
+        kosmos.runTest {
+            setDeviceAsEntered()
+
+            // WHEN profile info has blank content description
+            managedProfileRepository.currentProfileInfo.value =
+                ProfileInfo(
+                    userId = TEST_USER_ID,
+                    iconDrawable = testDrawable,
+                    contentDescription = "",
+                )
+
+            // THEN fallback string from resources is used
+            val expectedFallback =
+                Icon.Loaded(
+                    drawable = testDrawable,
+                    contentDescription =
+                        ContentDescription.Loaded(
+                            context.resources.getString(R.string.accessibility_managed_profile)
+                        ),
+                )
+            assertThat(underTest.icon).isEqualTo(expectedFallback)
+        }
+
+    @Test
     fun icon_updatesWhenManagedProfileStatusChanges() =
         kosmos.runTest {
             // GIVEN keyguard is unlocked
@@ -105,19 +158,19 @@ class ManagedProfileIconViewModelTest : SysuiTestCase() {
 
     companion object {
         private const val TEST_USER_ID = 10
-        private const val TEST_ICON_RES_ID = 12345
         private const val TEST_ACCESSIBILITY_STRING = "Work profile"
+        private val testDrawable = ColorDrawable(Color.TRANSPARENT)
 
         private val testProfileInfo =
             ProfileInfo(
                 userId = TEST_USER_ID,
-                iconResId = TEST_ICON_RES_ID,
+                iconDrawable = testDrawable,
                 contentDescription = TEST_ACCESSIBILITY_STRING,
             )
 
         private val expectedManagedProfileIcon =
-            Icon.Resource(
-                resId = TEST_ICON_RES_ID,
+            Icon.Loaded(
+                drawable = testDrawable,
                 contentDescription = ContentDescription.Loaded(TEST_ACCESSIBILITY_STRING),
             )
     }

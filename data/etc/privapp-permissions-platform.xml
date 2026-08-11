@@ -53,16 +53,6 @@ applications that come with the platform
         <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE" />
     </privapp-permissions>
 
-    <privapp-permissions package="com.android.launcher3">
-        <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
-        <permission name="android.permission.READ_SYSTEM_GRAMMATICAL_GENDER"/>
-        <permission name="android.permission.READ_REMOTE_TASKS"/>
-        <permission name="android.permission.REQUEST_TASK_HANDOFF"/>
-        <permission name="android.permission.INTERNAL_SYSTEM_WINDOW"/>
-        <permission name="android.permission.GET_ROLE_HOLDERS"/>
-        <permission name="android.permission.OBSERVE_ROLE_HOLDERS"/>
-    </privapp-permissions>
-
     <privapp-permissions package="com.android.location.fused">
         <permission name="android.permission.INSTALL_LOCATION_PROVIDER"/>
         <permission name="android.permission.UPDATE_DEVICE_STATS"/>

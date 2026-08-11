@@ -126,10 +126,11 @@ void RenderThread::frameCallback(int64_t vsyncId, int64_t frameDeadline, int64_t
 
             // We now know a frame is very likely to be produced, so give it enough time.
             const auto callbacksDuration = estimateCallbacksExpectedDuration();
-            if (callbacksDuration > timeUntilDeadline) {
-                return defaultRunAt;
-            }
-            return (frameTimeTimePoint + (timeUntilDeadline - callbacksDuration));
+            const auto calculatedRunAt =
+                    frameTimeTimePoint + (timeUntilDeadline - callbacksDuration);
+            // Clamp so runAt is never earlier than defaultRunAt, ensuring the UI thread
+            // is always given at least the default time window to produce a frame.
+            return std::max(defaultRunAt, calculatedRunAt);
         }();
 
         ATRACE_FORMAT_INSTANT("queue mFrameCallbackTask to run after %.2fms",
@@ -290,7 +291,10 @@ void RenderThread::requireVkContext() {
     if (vulkanManager().hasVkContext() && mGrContext) {
         return;
     }
-    mVkManager->initialize();
+    if (!mVkManager->initialize()) {
+        LOG_ALWAYS_FATAL("Failed to initialize Vulkan: %s",
+                         VulkanManager::getInitFailedReason().c_str());
+    }
     GrContextOptions options;
     initGrContextOptions(options);
     auto vkDriverVersion = mVkManager->getDriverVersion();
@@ -349,7 +353,14 @@ void RenderThread::dumpGraphicsMemory(int fd, bool includeProfileData) {
 
     String8 cachesOutput;
     mCacheManager->dumpMemoryUsage(cachesOutput, mRenderState);
-    dprintf(fd, "\nPipeline=%s\n%s", pipelineToString(), cachesOutput.c_str());
+    dprintf(fd, "\nPipeline=%s\n", pipelineToString());
+    if (Properties::getRenderPipelineType() == RenderPipelineType::SkiaGL) {
+        const std::string& vkError = VulkanManager::getInitFailedReason();
+        if (!vkError.empty()) {
+            dprintf(fd, "Vulkan initialization failed: %s\n", vkError.c_str());
+        }
+    }
+    dprintf(fd, "%s", cachesOutput.c_str());
     for (auto&& context : mCacheManager->mCanvasContexts) {
         context->visitAllRenderNodes([&](const RenderNode& node) {
             if (node.isTextureView()) {

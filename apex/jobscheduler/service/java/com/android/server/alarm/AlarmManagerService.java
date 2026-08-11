@@ -1964,9 +1964,7 @@ public class AlarmManagerService extends SystemService {
 
             mMetricsHelper.registerPuller(() -> mAlarmStore);
 
-            if (android.timezone.flags.Flags.enableTimeZoneOffsetChangeBroadcast()) {
-                mTimeZoneOffsetHelper.scheduleNextTzOffsetTransition(/* newTimeZone= */ null);
-            }
+            mTimeZoneOffsetHelper.scheduleNextTzOffsetTransition(/* newTimeZone= */ null);
         }
     }
 
@@ -1985,9 +1983,7 @@ public class AlarmManagerService extends SystemService {
         synchronized (mLock) {
             mInjector.setCurrentTimeMillis(newSystemClockTimeMillis, confidence, logMsg);
 
-            if (android.timezone.flags.Flags.enableTimeZoneOffsetChangeBroadcast()) {
-                mTimeZoneOffsetHelper.scheduleNextTzOffsetTransition(/* newTimeZone= */ null);
-            }
+            mTimeZoneOffsetHelper.scheduleNextTzOffsetTransition(/* newTimeZone= */ null);
 
             // The native implementation of setKernelTime can return -1 even when the kernel
             // time was set correctly, so assume setting kernel time was successful and always
@@ -2020,9 +2016,7 @@ public class AlarmManagerService extends SystemService {
             // Don't wait for broadcasts to update our midnight alarm
             mClockReceiver.scheduleDateChangedEvent();
 
-            if (android.timezone.flags.Flags.enableTimeZoneOffsetChangeBroadcast()) {
-                mTimeZoneOffsetHelper.scheduleNextTzOffsetTransition(newZone);
-            }
+            mTimeZoneOffsetHelper.scheduleNextTzOffsetTransition(newZone);
 
             // And now let everyone else know
             Intent intent = new Intent(Intent.ACTION_TIMEZONE_CHANGED);

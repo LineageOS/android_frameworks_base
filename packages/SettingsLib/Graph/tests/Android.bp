@@ -5,15 +5,20 @@ package {
 android_app {
     name: "SettingsLibGraphShell",
     platform_apis: true,
+    static_libs: [
+        "SettingsLibGraph",
+    ],
 }
 
 android_robolectric_test {
     name: "SettingsLibGraphTest",
+    test_suites: ["general-tests"],
     srcs: ["src/**/*.kt"],
     static_libs: [
         "SettingsLibGraph",
         "androidx.test.ext.junit",
         "truth",
+        "flag-junit",
     ],
     associates: ["SettingsLibGraph"],
     coverage_libs: ["SettingsLibGraph"],

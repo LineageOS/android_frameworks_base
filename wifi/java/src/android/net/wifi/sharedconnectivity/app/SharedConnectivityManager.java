@@ -408,7 +408,14 @@ public class SharedConnectivityManager {
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) {
                 Log.i(TAG, "onReceive: ACTION_USER_UNLOCKED");
-                context.unregisterReceiver(mBroadcastReceiver);
+                try {
+                    // Unregister the broadcast receiver.
+                    context.unregisterReceiver(mBroadcastReceiver);
+                } catch (IllegalArgumentException e) {
+                    // This is fine, it means the receiver was never registered or was already
+                    // unregistered.
+                    Log.e(TAG, "Exception in unregisterReceiver", e);
+                }
                 bind();
             } else {
                 Log.w(TAG, "onReceive: unexpected action, value=" + intent.getAction());

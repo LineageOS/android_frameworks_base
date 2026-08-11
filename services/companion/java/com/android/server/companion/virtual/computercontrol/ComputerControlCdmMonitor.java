@@ -133,7 +133,7 @@ class ComputerControlCdmMonitor {
     /**
      * Sends an arbitrary byte payload over the CDM channel to the given association.
      */
-    void sendPayload(int associationId, @NonNull byte[] payload) {
+    private void sendPayload(int associationId, @NonNull byte[] payload) {
         postIfNeeded(() -> {
             final boolean transportReady = mAttachedTransports.contains(associationId)
                     || mCompanionDeviceManager.isSystemDataTransportAttached(associationId);

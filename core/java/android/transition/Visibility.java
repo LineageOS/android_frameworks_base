@@ -48,6 +48,9 @@ import java.lang.annotation.RetentionPolicy;
  * {@link #onAppear(ViewGroup, View, TransitionValues, TransitionValues)},
  * {@link #onDisappear(ViewGroup, View, TransitionValues, TransitionValues)}.
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public abstract class Visibility extends Transition {
 
     static final String PROPNAME_VISIBILITY = "android:visibility:visibility";
@@ -95,8 +98,10 @@ public abstract class Visibility extends Transition {
     private int mMode = MODE_IN | MODE_OUT;
     private boolean mSuppressLayout = true;
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public Visibility() {}
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public Visibility(Context context, AttributeSet attrs) {
         super(context, attrs);
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.VisibilityTransition);
@@ -124,6 +129,7 @@ public abstract class Visibility extends Transition {
      *             {@link #MODE_IN} and {@link #MODE_OUT}.
      * @attr ref android.R.styleable#VisibilityTransition_transitionVisibilityMode
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public void setMode(@VisibilityMode int mode) {
         if ((mode & ~(MODE_IN | MODE_OUT)) != 0) {
             throw new IllegalArgumentException("Only MODE_IN and MODE_OUT flags are allowed");
@@ -139,6 +145,7 @@ public abstract class Visibility extends Transition {
      * @attr ref android.R.styleable#VisibilityTransition_transitionVisibilityMode
      */
     @VisibilityMode
+    @android.ravenwood.annotation.RavenwoodKeep
     public int getMode() {
         return mMode;
     }

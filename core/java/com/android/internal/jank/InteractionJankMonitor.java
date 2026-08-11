@@ -178,14 +178,15 @@ public class InteractionJankMonitor {
 
     private static class InstanceHolder {
         public static final InteractionJankMonitor INSTANCE =
-            new InteractionJankMonitor(new HandlerThread(DEFAULT_WORKER_NAME));
+                new InteractionJankMonitor();
     }
 
     @GuardedBy("mLock")
     private final SparseArray<RunningTracker> mRunningTrackers = new SparseArray<>();
-    private final Handler mWorker;
+    private Handler mWorker;
+    private HandlerThread mWorkerThread;
     private final Application mCurrentApplication;
-    private final DisplayResolutionTracker mDisplayResolutionTracker;
+    private DisplayResolutionTracker mDisplayResolutionTracker;
     private final Object mLock = new Object();
     private @ColorInt int mDebugBgColor = Color.CYAN;
     private double mDebugYOffset = 0.1;
@@ -245,6 +246,83 @@ public class InteractionJankMonitor {
     }
 
     /**
+     * Default constructor for testing. Initializes the monitor but defers
+     * the creation of the worker thread until monitoring begins.
+     */
+    @VisibleForTesting
+    @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
+    public InteractionJankMonitor() {
+        mCurrentApplication = ActivityThread.currentApplication();
+        mWorker = null;
+        mWorkerThread = null;
+        mDisplayResolutionTracker = null;
+
+        if (mCurrentApplication == null || mCurrentApplication.checkCallingOrSelfPermission(
+                READ_DEVICE_CONFIG) != PERMISSION_GRANTED) {
+            Log.w(TAG, "Initializing without READ_DEVICE_CONFIG permission."
+                    + " enabled=" + mEnabled + ", interval=" + mSamplingInterval
+                    + ", missedFrameThreshold=" + mTraceThresholdMissedFrames
+                    + ", frameTimeThreshold=" + mTraceThresholdFrameTimeMillis
+                    + ", package=" + (mCurrentApplication == null ? "null"
+                    : mCurrentApplication.getPackageName()));
+            return;
+        }
+
+        try {
+            mEnabled = DeviceConfig.getBoolean(NAMESPACE_INTERACTION_JANK_MONITOR,
+                    SETTINGS_ENABLED_KEY, DEFAULT_ENABLED);
+            updateProperties(DeviceConfig.getProperties(NAMESPACE_INTERACTION_JANK_MONITOR));
+            DeviceConfig.addOnPropertiesChangedListener(NAMESPACE_INTERACTION_JANK_MONITOR,
+                    com.android.internal.os.BackgroundThread.getExecutor(),
+                    this::updateProperties);
+        } catch (SecurityException ex) {
+            Log.d(TAG, "Can't get properties: READ_DEVICE_CONFIG granted="
+                    + mCurrentApplication.checkCallingOrSelfPermission(READ_DEVICE_CONFIG)
+                    + ", package=" + mCurrentApplication.getPackageName());
+        }
+    }
+
+    private synchronized Handler getWorker() {
+        if (mWorker == null) {
+            mWorkerThread = new HandlerThread(DEFAULT_WORKER_NAME);
+            mWorkerThread.start();
+            mWorker = mWorkerThread.getThreadHandler();
+        }
+        return mWorker;
+    }
+
+    private synchronized DisplayResolutionTracker getDisplayResolutionTracker() {
+        if (mDisplayResolutionTracker == null) {
+            mDisplayResolutionTracker = new DisplayResolutionTracker(getWorker());
+        }
+        return mDisplayResolutionTracker;
+    }
+
+    /**
+     * Returns the worker handler. Used for testing thread lifecycle.
+     */
+    @VisibleForTesting
+    public Handler getWorkerForTesting() {
+        return mWorker;
+    }
+
+    /**
+     * Returns the worker handler thread. Used for testing thread lifecycle.
+     */
+    @VisibleForTesting
+    public HandlerThread getWorkerThreadForTesting() {
+        return mWorkerThread;
+    }
+
+    /**
+     * Sets whether the monitor is enabled. Used to mock disabled state in tests.
+     */
+    @VisibleForTesting
+    public void setEnabledForTesting(boolean enabled) {
+        mEnabled = enabled;
+    }
+
+    /**
      * Creates a {@link FrameTracker} instance.
      *
      * @param config the conifg associates with this tracker
@@ -269,12 +347,12 @@ public class InteractionJankMonitor {
 
             @Override
             public void triggerPerfetto(Configuration config) {
-                mWorker.post(() -> PerfettoTrigger.trigger(config.getPerfettoTrigger()));
+                getWorker().post(() -> PerfettoTrigger.trigger(config.getPerfettoTrigger()));
             }
         };
 
         return new FrameTracker(config, viewRoot, surfaceControl, choreographer,
-                new FrameTracker.StatsLogWrapper(mDisplayResolutionTracker),
+                new FrameTracker.StatsLogWrapper(getDisplayResolutionTracker()),
                 mTraceThresholdMissedFrames, mTraceThresholdFrameTimeMillis,
                 eventsListener);
     }
@@ -395,6 +473,9 @@ public class InteractionJankMonitor {
      * @return boolean true if the tracker is begun successfully, false otherwise.
      */
     public boolean begin(@NonNull Configuration.Builder builder) {
+        if (!shouldMonitor()) {
+            return false;
+        }
         Trace.beginSection("InteractionJankMonitor#begin");
         try {
             final Configuration config = builder.build();
@@ -467,15 +548,15 @@ public class InteractionJankMonitor {
      * @return boolean true if the tracker is ended successfully, false otherwise.
      */
     public boolean end(@Cuj.CujType int cujType) {
-        postEventLogToWorkerThread((unixNanos, elapsedNanos, realtimeNanos) -> {
-            EventLogTags.writeJankCujEventsEndRequest(
-                    cujType, unixNanos, elapsedNanos, realtimeNanos);
-        });
         RunningTracker tracker = getTracker(cujType);
         // Skip this call since we haven't started a trace yet.
         if (tracker == null) {
             return false;
         }
+        postEventLogToWorkerThread((unixNanos, elapsedNanos, realtimeNanos) -> {
+            EventLogTags.writeJankCujEventsEndRequest(
+                    cujType, unixNanos, elapsedNanos, realtimeNanos);
+        });
         try {
             final TrackerResult result = new TrackerResult();
             final boolean success = tracker.mConfig.getHandler().runWithScissors(
@@ -506,6 +587,9 @@ public class InteractionJankMonitor {
      * @return boolean true if the tracker is cancelled successfully, false otherwise.
      */
     public boolean cancel(@Cuj.CujType int cujType) {
+        if (getTracker(cujType) == null) {
+            return false;
+        }
         postEventLogToWorkerThread((unixNanos, elapsedNanos, realtimeNanos) -> {
             EventLogTags.writeJankCujEventsCancelRequest(
                     cujType, unixNanos, elapsedNanos, realtimeNanos);
@@ -633,7 +717,7 @@ public class InteractionJankMonitor {
                         if (debugOverlayEnabled && mDebugOverlay == null) {
                             // Use the worker thread as the UI thread for the debug overlay:
                             mDebugOverlay = new InteractionMonitorDebugOverlay(
-                                    mCurrentApplication, mWorker, mDebugBgColor, mDebugYOffset);
+                                    mCurrentApplication, getWorker(), mDebugBgColor, mDebugYOffset);
                         } else if (!debugOverlayEnabled && mDebugOverlay != null) {
                             mDebugOverlay.dispose();
                             mDebugOverlay = null;
@@ -690,7 +774,7 @@ public class InteractionJankMonitor {
         final long elapsedNanos = SystemClock.elapsedRealtimeNanos();
         final long realtimeNanos = SystemClock.uptimeNanos();
 
-        mWorker.post(() -> logFunction.invoke(unixNanos, elapsedNanos, realtimeNanos));
+        getWorker().post(() -> logFunction.invoke(unixNanos, elapsedNanos, realtimeNanos));
     }
 
     private static class TrackerResult {

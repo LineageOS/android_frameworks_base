@@ -16,31 +16,17 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.Mockito.when;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.IntentFilter;
+import android.companion.AssociationInfo;
+import android.companion.CompanionDeviceManager;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
+import android.content.AttributionSource;
 import android.os.UserHandle;
-import android.util.proto.ProtoOutputStream;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-
-import com.android.internal.R;
 
 import org.junit.After;
 import org.junit.Before;
@@ -49,21 +35,21 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
+import java.util.UUID;
 
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlPeripheralNotificationControllerTest {
 
     private static final int ASSOCIATION_ID = 1;
-    private static final int VIRTUAL_DEVICE_ID = 10;
+    private static final int USER_ID = UserHandle.myUserId();
+    private static final String PACKAGE_NAME = "com.test.pkg";
 
     @Mock
-    private NotificationManager mNotificationManager;
+    private CompanionDeviceManager mCompanionDeviceManager;
     @Mock
-    private ComputerControlCdmMonitor mCdmMonitor;
+    private ComputerControlNotificationParams mParams;
     @Mock
-    private ComputerControlPeripheralNotificationController.PendingIntentFactory
-            mPendingIntentFactory;
+    private AttributionSource mAttributionSource;
 
     private ComputerControlPeripheralNotificationController mController;
     private AutoCloseable mMockitoSession;
@@ -71,31 +57,9 @@ public class ComputerControlPeripheralNotificationControllerTest {
     @Before
     public void setUp() throws Exception {
         mMockitoSession = MockitoAnnotations.openMocks(this);
-        Context context = spy(new ContextWrapper(
-                InstrumentationRegistry.getInstrumentation().getTargetContext()));
-        doReturn(mNotificationManager).when(context).getSystemService(NotificationManager.class);
-        doReturn("com.example").when(context).getPackageName();
-        doReturn(UserHandle.SYSTEM).when(context).getUser();
-        doReturn("Title").when(context)
-                .getString(eq(R.string.computer_control_notification_title), anyString());
-        doReturn("Text").when(context)
-                .getString(eq(R.string.computer_control_notification_text), anyString());
-        doReturn("Stop").when(context)
-                .getString(eq(R.string.computer_control_notification_stop_action), anyString());
-        doReturn("Channel").when(context)
-                .getString(eq(R.string.computer_control_notification_channel_name), anyString());
-        when(mPendingIntentFactory.createBroadcast(anyInt(), any(), anyInt())).thenReturn(
-                mock(PendingIntent.class));
+        mController = new ComputerControlPeripheralNotificationController(mCompanionDeviceManager);
 
-        mController = new ComputerControlPeripheralNotificationController(context, mCdmMonitor,
-                mPendingIntentFactory);
-
-        // Verify channel created
-        verify(mNotificationManager).createNotificationChannel(any(NotificationChannel.class));
-        // Verify broadcast receiver registered
-        verify(context).registerReceiverForAllUsers(any(BroadcastReceiver.class),
-                any(IntentFilter.class),
-                any(), any(), eq(Context.RECEIVER_NOT_EXPORTED));
+        when(mAttributionSource.getPackageName()).thenReturn(PACKAGE_NAME);
     }
 
     @After
@@ -104,50 +68,44 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void onMessageReceived_activeSession_showsNotification() {
-        byte[] payload = createPayload(
-                ComputerControlCrossDeviceNotificationProto.ACTIVE,
-                "DeviceName", "OwnerApp", List.of("TargetApp"));
+    public void setNotification_validToken_hasNotification() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
 
-        mController.onMessageReceived(ASSOCIATION_ID, payload);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
 
-        verify(mNotificationManager).notify(
-                eq("ComputerControlPeripheralNotification"), anyInt(), any(Notification.class));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
     }
 
     @Test
-    public void onMessageReceived_closedSession_cancelsNotification() {
-        byte[] payloadActive = createPayload(
-                ComputerControlCrossDeviceNotificationProto.ACTIVE,
-                "DeviceName", "OwnerApp", List.of("TargetApp"));
-        mController.onMessageReceived(ASSOCIATION_ID, payloadActive);
+    public void setNotification_invalidToken_doesNotHaveNotification() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(null);
 
-        byte[] payloadClosed = createPayload(
-                ComputerControlCrossDeviceNotificationProto.CLOSED,
-                null, null, List.of());
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
 
-        mController.onMessageReceived(ASSOCIATION_ID, payloadClosed);
-
-        verify(mNotificationManager).cancel(
-                eq("ComputerControlPeripheralNotification"), anyInt());
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
     }
 
-    private static byte[] createPayload(int sessionState, String deviceName,
-            String ownerAppName, List<String> targetAppNames) {
-        ProtoOutputStream proto = new ProtoOutputStream();
-        proto.write(ComputerControlCrossDeviceNotificationProto.VIRTUAL_DEVICE_ID,
-                ComputerControlPeripheralNotificationControllerTest.VIRTUAL_DEVICE_ID);
-        if (deviceName != null) {
-            proto.write(ComputerControlCrossDeviceNotificationProto.DEVICE_NAME, deviceName);
-        }
-        if (ownerAppName != null) {
-            proto.write(ComputerControlCrossDeviceNotificationProto.OWNER_APP_NAME, ownerAppName);
-        }
-        proto.write(ComputerControlCrossDeviceNotificationProto.SESSION_STATE, sessionState);
-        for (String targetAppName : targetAppNames) {
-            proto.write(ComputerControlCrossDeviceNotificationProto.TARGET_APP_NAMES,
-                    targetAppName);
-        }
-        return proto.getBytes();
+    @Test
+    public void setNotification_nullPackageName_doesNotHaveNotification() {
+        UUID token = UUID.randomUUID();
+        when(mAttributionSource.getPackageName()).thenReturn(null);
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+    }
+
+    private static AssociationInfo createAssociation() {
+        return new AssociationInfo.Builder(ASSOCIATION_ID, USER_ID, PACKAGE_NAME)
+                .setDisplayName("Device")
+                .build();
     }
 }

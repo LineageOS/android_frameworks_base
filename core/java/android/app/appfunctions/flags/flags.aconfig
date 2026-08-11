@@ -111,3 +111,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_get_package_uid_in_logging"
+    namespace: "app_function"
+    description: "Fix package UID resolution for secondary users in AppFunctions logging."
+    bug: "543907810"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -27,6 +27,7 @@
 
 #include "Debug.h"
 #include "HWUIProperties.sysprop.h"
+#include "renderthread/VulkanManager.h"
 #include "src/core/SkTraceEventCommon.h"
 
 namespace hwui_flags = com::android::graphics::hwui::flags;
@@ -212,12 +213,48 @@ RenderPipelineType Properties::peekRenderPipelineType() {
     if (sRenderPipelineType != RenderPipelineType::NotInitialized) {
         return sRenderPipelineType;
     }
-    bool useVulkan = use_vulkan().value_or(false);
-    std::string rendererProperty = base::GetProperty(PROPERTY_RENDERER, useVulkan ? "skiavk" : "skiagl");
-    if (rendererProperty == "skiavk") {
-        return RenderPipelineType::SkiaVulkan;
+
+#ifdef __ANDROID__
+    if (hwui_flags::vulkan_default_and_fallback()) {
+        std::optional<bool> useVulkanSysprop = use_vulkan();
+        std::string debugRenderer = base::GetProperty(PROPERTY_RENDERER, "");
+
+        bool useVulkan = useVulkanSysprop.value_or(true);
+        if (!debugRenderer.empty()) {
+            useVulkan = (debugRenderer == "skiavk");
+        }
+
+        bool explicitlyRequested = (useVulkanSysprop.has_value() && useVulkanSysprop.value()) ||
+                                   (debugRenderer == "skiavk");
+
+        if (useVulkan) {
+            if (renderthread::VulkanManager::getInstance()->initialize()) {
+                return RenderPipelineType::SkiaVulkan;
+            } else {
+                if (explicitlyRequested) {
+                    LOG_ALWAYS_FATAL("Vulkan explicitly requested but initialization failed: %s",
+                                     renderthread::VulkanManager::getInitFailedReason().c_str());
+                } else {
+                    ALOGW("Vulkan enabled by default but initialization failed, falling back to GL."
+                          " Reason: %s",
+                          renderthread::VulkanManager::getInitFailedReason().c_str());
+                    return RenderPipelineType::SkiaGL;
+                }
+            }
+        }
+        return RenderPipelineType::SkiaGL;
+    } else {
+        bool useVulkan = use_vulkan().value_or(false);
+        std::string rendererProperty =
+                base::GetProperty(PROPERTY_RENDERER, useVulkan ? "skiavk" : "skiagl");
+        if (rendererProperty == "skiavk") {
+            return RenderPipelineType::SkiaVulkan;
+        }
+        return RenderPipelineType::SkiaGL;
     }
-    return RenderPipelineType::SkiaGL;
+#else
+    return RenderPipelineType::SkiaCpu;
+#endif
 }
 
 RenderPipelineType Properties::getRenderPipelineType() {

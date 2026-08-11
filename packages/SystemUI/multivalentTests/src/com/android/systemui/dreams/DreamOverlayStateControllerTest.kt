@@ -309,45 +309,63 @@ class DreamOverlayStateControllerTest : SysuiTestCase() {
         }
 
     @Test
-    fun testHomeControlsDoNotShowIfNotAvailable_featureEnabled() =
-        kosmos.runTest {
-            val underTest = prepareDreamOverlayStateController(alwaysShowHomeControls = true)
-            underTest.shouldShowComplications = true
+    fun testHomeControlsDoNotShowIfNotAvailable_featureEnabled() = kosmos.runTest {
+        val underTest = prepareDreamOverlayStateController(alwaysShowHomeControls = true)
+        underTest.shouldShowComplications = true
 
-            val homeControlsComplication: Complication =
-                createComplicationMock(Complication.COMPLICATION_TYPE_HOME_CONTROLS)
+        val homeControlsComplication: Complication =
+            createComplicationMock(Complication.COMPLICATION_TYPE_HOME_CONTROLS)
 
-            underTest.addComplication(homeControlsComplication)
+        underTest.addComplication(homeControlsComplication)
 
-            val callback: DreamOverlayStateController.Callback = mock()
+        val callback: DreamOverlayStateController.Callback = mock()
 
-            underTest.addCallback(callback)
+        underTest.addCallback(callback)
 
-            // No home controls since it is not available.
-            Truth.assertThat(underTest.complications).doesNotContain(homeControlsComplication)
+        // No home controls since it is not available.
+        Truth.assertThat(underTest.complications).doesNotContain(homeControlsComplication)
 
-            underTest.availableComplicationTypes =
-                (Complication.COMPLICATION_TYPE_HOME_CONTROLS or
-                    Complication.COMPLICATION_TYPE_WEATHER)
-            Truth.assertThat(underTest.complications).contains(homeControlsComplication)
-        }
+        underTest.availableComplicationTypes =
+            (Complication.COMPLICATION_TYPE_HOME_CONTROLS or Complication.COMPLICATION_TYPE_WEATHER)
+        Truth.assertThat(underTest.complications).contains(homeControlsComplication)
+    }
 
     @Test
-    fun testCallbacksIgnoredWhenWeakReferenceCleared() =
-        kosmos.runTest {
-            val callback1: DreamOverlayStateController.Callback = mock()
-            val callback2: DreamOverlayStateController.Callback = mock()
+    fun testCallbacksIgnoredWhenWeakReferenceCleared() = kosmos.runTest {
+        val callback1: DreamOverlayStateController.Callback = mock()
+        val callback2: DreamOverlayStateController.Callback = mock()
 
-            underTest.addCallback(callback1)
-            underTest.addCallback(callback2)
+        underTest.addCallback(callback1)
+        underTest.addCallback(callback2)
 
-            // Simulate callback1 getting GC'd by clearing the reference
-            dreamOverlayStateControllerWeakReferenceFactory.clear(callback1)
-            underTest.isOverlayActive = true
+        // Simulate callback1 getting GC'd by clearing the reference
+        dreamOverlayStateControllerWeakReferenceFactory.clear(callback1)
+        underTest.isOverlayActive = true
 
-            // Callback2 should still be called, but never callback1
-            verify(callback1, never()).onStateChanged()
-            verify(callback2).onStateChanged()
-            Truth.assertThat(underTest.isOverlayActive).isTrue()
-        }
+        // Callback2 should still be called, but never callback1
+        verify(callback1, never()).onStateChanged()
+        verify(callback2).onStateChanged()
+        Truth.assertThat(underTest.isOverlayActive).isTrue()
+    }
+
+    @Test
+    fun testNotifyExitAnimationsRunningChanged() = kosmos.runTest {
+        underTest.addCallback(callback)
+        Truth.assertThat(underTest.areExitAnimationsRunning()).isFalse()
+
+        underTest.setExitAnimationsRunning(true)
+
+        verify(callback, times(1)).onStateChanged()
+        Truth.assertThat(underTest.areExitAnimationsRunning()).isTrue()
+    }
+
+    @Test
+    fun testRemoveCallback() = kosmos.runTest {
+        underTest.addCallback(callback)
+        underTest.removeCallback(callback)
+
+        underTest.isOverlayActive = true
+
+        verify(callback, never()).onStateChanged()
+    }
 }

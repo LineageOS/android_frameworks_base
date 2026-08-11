@@ -413,6 +413,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             mOnAllowlistChangedListener = new OnAllowlistChangedListener();
         }
         Bundle requestData = new Bundle();
+        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
         AllowlistRequest request =
                 new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, requestData);
 
@@ -465,22 +466,27 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     private AndroidFuture<Map<SignedPackage, AllowlistEntry>> queryAllowlistFuture(
             @NonNull AllowlistRequest request) {
         AndroidFuture<Map<SignedPackage, AllowlistEntry>> future = new AndroidFuture<>();
-        mAllowlistManager.queryAllowlist(
-                request,
-                THREAD_POOL_EXECUTOR,
-                new Consumer<>() {
-                    @Override
-                    public void accept(@NonNull AllowlistResponse response) {
-                        if (response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
-                            future.completeExceptionally(
-                                    new AllowlistResponseException(
-                                            "Unable to resolve allowlist from remote source.",
-                                            response.getStatus()));
-                            return;
+        try {
+            mAllowlistManager.queryAllowlist(
+                    request,
+                    THREAD_POOL_EXECUTOR,
+                    new Consumer<>() {
+                        @Override
+                        public void accept(@NonNull AllowlistResponse response) {
+                            if (response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
+                                future.completeExceptionally(
+                                        new AllowlistResponseException(
+                                                "Unable to resolve allowlist from remote source.",
+                                                response.getStatus()));
+                                return;
+                            }
+                            future.complete(parseAllowlistMap(response));
                         }
-                        future.complete(parseAllowlistMap(response));
-                    }
-                });
+                    });
+        } catch (Throwable t) {
+            Slog.e(TAG, "Synchronous exception during queryAllowlist", t);
+            future.completeExceptionally(t);
+        }
         return future;
     }
 
@@ -689,6 +695,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                 AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, filterAgentPackages);
         requestData.putParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, new ArrayList<>());
+        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
         return new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, requestData);
     }
 

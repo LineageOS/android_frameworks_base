@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack
 
+import android.app.Flags
 import android.content.testableContext
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
@@ -305,5 +306,30 @@ class NotificationSectionsManagerTest : SysuiTestCase() {
             .doesNotContain(NotificationSectionsManager.SECTION)
         assertThat(row1.getBottomRoundnessSources())
             .doesNotContain(NotificationSectionsManager.SECTION)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    fun hasRoundedCorners_dueToBundleProximity_addedToGroup_clearsBundleRounding() {
+        // GIVEN - Notification is in silent section next to bundle
+        val bundle = kosmos.createRowBundle(BundleSpec.NEWS)
+        val notif =
+            kosmos.createRowWithEntry(kosmos.buildNotificationEntry { setBucket(BUCKET_SILENT) })
+
+        // WHEN - NSSL updates sections rounding
+        sectionsManager.updateFirstAndLastViewsForAllSections(listOf(bundle, notif))
+
+        // THEN - notification is top rounded.
+        assertThat(notif.hasRoundedTopCorners()).isTrue()
+
+        // GIVEN - Notification is grouped.
+        val group = kosmos.createRowGroup()
+        group.addChildNotification(notif, 2)
+
+        // WHEN - NSSL updates sections rounding
+        sectionsManager.updateFirstAndLastViewsForAllSections(listOf(bundle, group))
+
+        // THEN - FGS notification is not rounded on the top.
+        assertThat(notif.hasRoundedTopCorners()).isFalse()
     }
 }

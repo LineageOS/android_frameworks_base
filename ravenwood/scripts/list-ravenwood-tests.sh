@@ -19,7 +19,8 @@ set -e
 
 fbr_only=0
 device_test=0
-while getopts "rD" opt; do
+host_test=0
+while getopts "rDT" opt; do
 case "$opt" in
     r)
         # Only print tests under frameworks/base/ravenwood/
@@ -30,6 +31,11 @@ case "$opt" in
         fbr_only=1
         device_test=1
         ;;
+    T)
+        # Print (non-ravenwood) host side tests under f/b/r.
+        fbr_only=1
+        host_test=1
+        ;;
     '?')
         exit 1
         ;;
@@ -38,12 +44,14 @@ done
 shift $(($OPTIND - 1))
 
 in="$OUT/module-info.json"
-cache="$OUT/ravenwood-test-list-fbr${fbr_only}-dev${device_test}.cached.txt"
+cache="$OUT/ravenwood-test-list-fbr${fbr_only}-dev${device_test}-host${host_test}.cached.txt"
 cache_temp="${cache}.tmp"
 
-suite="ravenwood-tests"
+suite_select='select( .value.compatibility_suites | index("ravenwood-tests") )'
 if (( $device_test )) ; then
-    suite="device-tests"
+    suite_select='select( .value.compatibility_suites | index("device-tests") )'
+elif (( $host_test )) ; then
+    suite_select='select( (.value.compatibility_suites | length > 0) and (.value.compatibility_suites | (index("ravenwood-tests") or index("device-tests") or index("robolectric-tests") | not)) )'
 fi
 
 extra_select=""
@@ -74,7 +82,7 @@ if [[ "$in" -nt "$cache" ]] || [[ "$0" -nt "$cache" ]] ; then
     # First, create to a temp file, and once it's completed, rename it
     # to the actual cache file, so that if the command failed or is interrupted,
     # we don't update the cache.
-    run jq -r 'to_entries[] | select( .value.compatibility_suites | index("'$suite'") ) '"$extra_select"' | .key' \
+    run jq -r 'to_entries[] | '"$suite_select"' '"$extra_select"' | .key' \
             "$OUT/module-info.json" | filter | sort > "$cache_temp"
     mv "$cache_temp" "$cache"
 fi

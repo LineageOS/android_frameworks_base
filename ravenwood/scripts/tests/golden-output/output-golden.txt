@@ -22,6 +22,7 @@ Running: unset RAVENWOOD_DIE_TIMEOUT_SECONDS
 =========================================================================
 Running: run-ravenwood-tests-wrapper
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -150,6 +151,8 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Enable sharded run
      -p, --ravenrunner
         Run tests using ravenrunner (disables tools tests, enables sharding)
+     --presubmit
+        run smoke and f/b/r tools tests. Same as no-arg run, but uses ravenrunner.
      -h, --help
         Show help
      --bash-completion
@@ -249,6 +252,8 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Enable sharded run
      -p, --ravenrunner
         Run tests using ravenrunner (disables tools tests, enables sharding)
+     --presubmit
+        run smoke and f/b/r tools tests. Same as no-arg run, but uses ravenrunner.
      -h, --help
         Show help
      --bash-completion
@@ -266,6 +271,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -s
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -315,6 +321,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --smoke
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -364,6 +371,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -L
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -411,6 +419,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --exclude-large
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -458,6 +467,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -r
 
+List test options: -T
 List test options: -r
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -504,6 +514,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --only-fbr
 
+List test options: -T
 List test options: -r
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -550,6 +561,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -r -s
 
+List test options: -T
 List test options: -r
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -599,6 +611,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --only-fbr --smoke
 
+List test options: -T
 List test options: -r
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -648,6 +661,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -s TestX TestY
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -699,6 +713,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --smoke TestX TestY
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -750,6 +765,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -s TestX TestY
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -801,6 +817,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --smoke TestX TestY
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -852,6 +869,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -m TestX -m TestY TestZ -t
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -903,6 +921,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --test-module TestX --test-module TestY TestZ --test
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -954,6 +973,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -f (Test[2345])
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1000,6 +1020,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --include-re (Test[2345])
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1046,6 +1067,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -x (Test[2345])
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1090,6 +1112,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --exclude-re (Test[2345])
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1135,6 +1158,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -D
 
 Warning: Ravenrunner doesn't support device tests! Switching to atest.
+List test options: -T
 List test options: -D
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1170,6 +1194,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --only-device-tests
 
 Warning: Ravenrunner doesn't support device tests! Switching to atest.
+List test options: -T
 List test options: -D
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1206,6 +1231,7 @@ Running: run-ravenwood-tests-wrapper -R
 
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=1
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=0
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1254,6 +1280,7 @@ Running: run-ravenwood-tests-wrapper --run-disabled
 
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=1
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=0
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1303,6 +1330,7 @@ Running: run-ravenwood-tests-wrapper -S
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=1
 Running: export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=0
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1352,6 +1380,7 @@ Running: run-ravenwood-tests-wrapper --run-disabled-as-skip
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=1
 Running: export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=0
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1398,6 +1427,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1445,6 +1475,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -X
 
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=2
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1492,6 +1523,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --only-disabled
 
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=2
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1539,6 +1571,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -c
 
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=1
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1586,6 +1619,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --clean-output
 
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=1
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1632,6 +1666,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -t
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1678,6 +1713,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --test
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1724,6 +1760,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -b
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1770,6 +1807,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --build
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1816,6 +1854,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -p
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1854,6 +1893,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --ravenrunner
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1888,10 +1928,87 @@ ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
 Command finished: Status=0
 
 =========================================================================
+  Test: Presubmit
+=========================================================================
+Running: run-ravenwood-tests-wrapper --presubmit
+
+List test options: -T
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  hoststubgentest
+  tiny-framework-dump-test
+  tiny-framework-dump-default-keep-test
+  tiny-framework-dump-default-throw-test
+  hoststubgen-invoke-test
+  ravenwood-stats-checker
+  ravenhelpertest
+  ravenwood-scripts-sh-golden-test
+  ravenrunner-test
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test tiny-framework-dump-default-keep-test tiny-framework-dump-default-throw-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test
+atest --class-level-report hoststubgentest tiny-framework-dump-test tiny-framework-dump-default-keep-test tiny-framework-dump-default-throw-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test
+List test options: -T
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+smoke_exclude_re=^(CtsIcuTestCasesRavenwood|CarSystemUIRavenTests|SystemUiRavenTests|PowerStatsTestsRavenwood|CarServiceHostUnitTest|CarLibHostUnitTest|CtsViewTestCasesRavenwood_exp|CtsVerifierAudioRtsRavenwoodTest)$
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+Excluded tests:
+< SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+Running: export RAVENWOOD_EXCLUDE_LARGE_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=1
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+** Running with Ravenrunner **
+Running: echo ravenrunner RavenwoodCoreTest Test1 Test2 Test3 --sharding 20
+ravenrunner RavenwoodCoreTest Test1 Test2 Test3 --sharding 20
+Command finished: Status=0
+
+=========================================================================
   Test: Ravenrunner no build
 =========================================================================
 Running: run-ravenwood-tests-wrapper -p -t
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1930,6 +2047,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -p -b
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1968,6 +2086,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -p -b
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2007,6 +2126,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -p -w
 
 Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2054,6 +2174,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -p -D
 
 Warning: Ravenrunner doesn't support device tests! Switching to atest.
+List test options: -T
 List test options: -D
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2091,6 +2212,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --only-tools-tests
 
+List test options: -T
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
@@ -2131,6 +2253,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --only-tools-tests -p
 
+List test options: -T
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
@@ -2171,6 +2294,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --only-tools-tests hoststubgentest RavenwoodCoreTest
 
+List test options: -T
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
@@ -2216,6 +2340,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -T
 
 Running: unset RAVENWOOD_LOG_OUT
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2263,6 +2388,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --no-live-log
 
 Running: unset RAVENWOOD_LOG_OUT
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2310,6 +2436,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -w
 
 Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2357,6 +2484,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --wait-for-debugger
 
 Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2404,6 +2532,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -P
 
 Running: export RAVENWOOD_DUMP_TESTS_ONLY=1
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2451,6 +2580,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --dump-tests-only
 
 Running: export RAVENWOOD_DUMP_TESTS_ONLY=1
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2498,6 +2628,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -F FilterRegex
 
 Running: export RAVENWOOD_FILTER_REGEX=FilterRegex
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2545,6 +2676,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --filter-re FilterRegex
 
 Running: export RAVENWOOD_FILTER_REGEX=FilterRegex
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2593,6 +2725,7 @@ Running: run-ravenwood-tests-wrapper -I FilterRegex
 
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2642,6 +2775,7 @@ Running: run-ravenwood-tests-wrapper --impatient FilterRegex
 
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2693,6 +2827,7 @@ Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2744,6 +2879,7 @@ Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2797,6 +2933,7 @@ Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2850,6 +2987,7 @@ Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2905,6 +3043,7 @@ Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=10
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=5
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2960,6 +3099,7 @@ Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
 Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=10
 Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=5
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3007,6 +3147,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper-no-dry
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3054,6 +3195,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -E
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3098,6 +3240,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --no-experimental
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3143,6 +3286,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --skip-expected-failure-stack
 
 Running: export RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3190,6 +3334,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -W 50
 
 Running: export RAVENWOOD_MAX_ALLOWED_WARNINGS=50
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3237,6 +3382,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --max-warnings 50
 
 Running: export RAVENWOOD_MAX_ALLOWED_WARNINGS=50
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3284,6 +3430,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --max-test-warnings 5
 
 Running: export RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=5
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3331,6 +3478,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --logcat-error
 
 Running: export RAVENWOOD_ANDROID_LOG_TAGS=*:E
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3378,6 +3526,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --logcat-warn
 
 Running: export RAVENWOOD_ANDROID_LOG_TAGS=*:W
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3425,6 +3574,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --logcat-info
 
 Running: export RAVENWOOD_ANDROID_LOG_TAGS=*:I
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3472,6 +3622,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --logcat-debug
 
 Running: export RAVENWOOD_ANDROID_LOG_TAGS=*:D
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3519,6 +3670,7 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper --logcat-verbose
 
 Running: export RAVENWOOD_ANDROID_LOG_TAGS=*:V
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3565,6 +3717,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper-no-dry -m TestX
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3611,6 +3764,7 @@ Command finished: Status=1
 =========================================================================
 Running: run-ravenwood-tests-wrapper-no-dry --test-module TestX
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3658,6 +3812,7 @@ Command finished: Status=1
 Running: run-ravenwood-tests-wrapper TestX TestY TestZ -t --wait-for-debugger
 
 Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3709,6 +3864,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --sharding 4
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -3757,6 +3913,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -p --sharding 0
 
+List test options: -T
 Sharding disabled: Force enabling atest
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
@@ -3804,6 +3961,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --sharding 0
 
+List test options: -T
 Sharding disabled: Force enabling atest
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
@@ -3851,6 +4009,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -p --sharding 10
 
+List test options: -T
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0

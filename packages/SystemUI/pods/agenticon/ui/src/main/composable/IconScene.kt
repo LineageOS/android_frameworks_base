@@ -20,6 +20,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
+import android.view.View
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,16 +62,17 @@ import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
+import com.android.systemui.agenticon.shared.model.MAXIMUM_ICON_ANIMATION
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val ICON_ANIMATION_DURATION = 3.seconds
 private val LOOPING_ICON_ANIMATION_DURATION = 60.seconds
 private const val TAG_LOOPING = "LOOPING"
 private const val TAG_ONE_SHOT = "ONE_SHOT"
@@ -207,14 +209,22 @@ private fun rememberIconDrawablePainter(
 
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.icon, context) {
-            val iconModel = viewModel.icon ?: return@produceState
-            value = imageLoader?.let { loader ->
+            val iconModel = viewModel.icon
+            if (iconModel == null) {
+                value = null
+                return@produceState
+            }
+            val loaded = imageLoader?.let { loader ->
                 iconModel.loadDrawable(
                     context = context,
                     imageLoader = loader,
                     coroutineContext = imageLoaderCoroutineContext,
                     dimensions = ImageLoaderDimensions.createSquareDimensions(sizePx),
                 )
+            }
+            value = loaded
+            if (viewModel.shouldPlayAnimation && (loaded == null || loaded !is Animatable)) {
+                viewModel.onIconAnimated(iconModel)
             }
         }
     val painter = rememberDrawablePainter(drawable)
@@ -226,42 +236,67 @@ private fun rememberIconDrawablePainter(
             if (loadedDrawable is Animatable && !viewModel.iconAnimatedAtLeastOnce) {
                 val animationDuration =
                     if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
-                    else ICON_ANIMATION_DURATION
+                    else MAXIMUM_ICON_ANIMATION
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
-                // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
-                // is true, we should re-play the finite animation until 60 seconds is reached.
-                animatedIconJob = scope.launch {
-                    try {
-                        if (loadedDrawable is AnimatedVectorDrawable) {
-                            loadedDrawable.forceAnimationOnUI()
-                        } else {
-                            loadedDrawable.start()
-                        }
-
-                        InteractionJankMonitor.getInstance().traceJank(
-                            cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
-                            view = view,
-                            timeoutMs = (ICON_ANIMATION_DURATION * 2).inWholeMilliseconds,
-                            tag = tag,
-                        ) {
-                            // Only trace the first loop of the animation for the CUJ, even if the
-                            // animation will end up repeating numerous times.
-                            delay(ICON_ANIMATION_DURATION)
-                        }
-
-                        val remainingDuration = animationDuration - ICON_ANIMATION_DURATION
-                        if (remainingDuration > 0.seconds) {
-                            delay(remainingDuration)
-                        }
-                    } finally {
-                        viewModel.onIconAnimated()
-                        loadedDrawable.stop()
-                    }
-                }
+                animatedIconJob =
+                    startAnimatedIconJob(
+                        scope = scope,
+                        loadedDrawable = loadedDrawable,
+                        animationDuration = animationDuration,
+                        tag = tag,
+                        view = view,
+                        viewModel = viewModel,
+                    )
+            } else if (loadedDrawable != null && viewModel.iconAnimatedAtLeastOnce) {
+                // No-op
             }
             onDispose { animatedIconJob?.cancel() }
         }
+    } else {
+        val currentIcon = viewModel.icon
+        viewModel.onIconAnimated(currentIcon)
     }
     return painter
+}
+
+private fun startAnimatedIconJob(
+    scope: CoroutineScope,
+    loadedDrawable: Animatable,
+    animationDuration: kotlin.time.Duration,
+    tag: String,
+    view: View,
+    viewModel: IconSceneViewModel,
+): Job {
+    // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
+    // is true, we should re-play the finite animation until 60 seconds is reached.
+    val targetIcon = viewModel.icon
+    return scope.launch {
+        try {
+            if (loadedDrawable is AnimatedVectorDrawable) {
+                loadedDrawable.forceAnimationOnUI()
+            } else {
+                loadedDrawable.start()
+            }
+
+            InteractionJankMonitor.getInstance().traceJank(
+                cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
+                view = view,
+                timeoutMs = (MAXIMUM_ICON_ANIMATION * 2).inWholeMilliseconds,
+                tag = tag,
+            ) {
+                // Only trace the first loop of the animation for the CUJ, even if the
+                // animation will end up repeating numerous times.
+                delay(MAXIMUM_ICON_ANIMATION)
+            }
+
+            val remainingDuration = animationDuration - MAXIMUM_ICON_ANIMATION
+            if (remainingDuration > 0.seconds) {
+                delay(remainingDuration)
+            }
+        } finally {
+            viewModel.onIconAnimated(targetIcon)
+            loadedDrawable.stop()
+        }
+    }
 }

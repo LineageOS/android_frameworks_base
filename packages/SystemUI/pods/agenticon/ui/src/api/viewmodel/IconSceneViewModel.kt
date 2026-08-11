@@ -43,7 +43,7 @@ interface IconSceneViewModel {
     val iconAnimatedAtLeastOnce: Boolean
 
     /** Called after the icon has finished animating. */
-    fun onIconAnimated()
+    fun onIconAnimated(forIcon: UntrustedIconModel?)
 
     /** True if the current icon has a valid click action and false otherwise. */
     val hasClickAction: Boolean

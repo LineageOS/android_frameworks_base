@@ -1,2 +1,5 @@
 include /services/core/java/com/android/server/am/OWNERS
 include /ACTIVITY_MANAGER_OWNERS
+
+# Perfetto Data Sources
+per-file ProcessStateDataSourceTest.java = file:/PERFETTO_OWNERS

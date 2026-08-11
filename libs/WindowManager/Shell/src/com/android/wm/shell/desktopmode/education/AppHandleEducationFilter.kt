@@ -50,6 +50,7 @@ class AppHandleEducationFilter(
      * If [FORCE_SHOW_DESKTOP_MODE_EDUCATION] is true, this method will always return true.
      */
     fun shouldShowAppHandleEducation(): Boolean {
+        if (isEducationForceHidden()) return false
         if (FORCE_SHOW_DESKTOP_MODE_EDUCATION) return true
         // TODO (b/532654855) fix issue with incorrect returned value from isOtherEducationShowing
         return isUserSetupComplete()
@@ -63,6 +64,7 @@ class AppHandleEducationFilter(
      * If [FORCE_SHOW_DESKTOP_MODE_EDUCATION] is true, this method will always return true.
      */
     private suspend fun shouldShowDesktopModeEducation(taskInfo: RunningTaskInfo): Boolean {
+        if (isEducationForceHidden()) return false
         if (FORCE_SHOW_DESKTOP_MODE_EDUCATION) return true
 
         val focusAppPackageName = taskInfo.topActivityInfo?.packageName ?: return false
@@ -74,6 +76,9 @@ class AppHandleEducationFilter(
             hasSufficientTimeSinceSetup() &&
             hasMinAppUsage(windowingEducationProto, focusAppPackageName)
     }
+
+    private fun isEducationForceHidden(): Boolean =
+        Secure.getInt(context.contentResolver, FORCE_HIDE_DESKTOP_MODE_EDUCATION_SETTING, 0) != 0
 
     private fun isFocusAppInAllowlist(focusAppPackageName: String): Boolean =
         focusAppPackageName in
@@ -152,4 +157,8 @@ class AppHandleEducationFilter(
         Duration.ofSeconds(context.resources.getInteger(resourceId).toLong())
 
     private fun currentTimeInDuration(): Duration = Duration.ofMillis(System.currentTimeMillis())
+
+    private companion object {
+        const val FORCE_HIDE_DESKTOP_MODE_EDUCATION_SETTING = "force_hide_desktop_mode_education"
+    }
 }

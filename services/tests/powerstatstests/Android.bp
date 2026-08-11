@@ -108,3 +108,13 @@ test_module_config {
     ],
     include_filters: ["com.android.server.power.stats"],
 }
+
+test_module_config {
+    name: "PowerStatsTests_server_powerstats",
+    base: "PowerStatsTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.powerstats"],
+}

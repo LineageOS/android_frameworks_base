@@ -28,6 +28,7 @@ import com.android.hoststubgen.log
 import com.android.hoststubgen.logOptions
 import com.android.hoststubgen.runMainWithBoilerplate
 import com.android.platform.test.ravenwood.ravenhelper.policytoannot.PtaProcessor
+import com.android.platform.test.ravenwood.ravenhelper.runtimecheck.RuntimeCheckHandler
 import com.android.platform.test.ravenwood.ravenhelper.sourcemap.MarkMethodHandler
 import com.android.platform.test.ravenwood.ravenhelper.stats.StatsHandler
 
@@ -48,6 +49,8 @@ fun usage() {
                       to methods.
 
           stats:      "generate stats" Generate several stats files.
+
+          runtime-check: Run integrity checks on classes.
 
         """.trimIndent())
 }
@@ -70,6 +73,7 @@ fun main(args: Array<String>) {
             "pta" -> PtaProcessor()
             "mm" -> MarkMethodHandler()
             "stats" -> StatsHandler()
+            "runtime-check" -> RuntimeCheckHandler()
             else -> {
                 usage()
                 throw GeneralUserErrorException("Unknown subcommand '$subcommand'")

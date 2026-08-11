@@ -40,9 +40,11 @@ import java.io.IOException;
 import java.util.Map;
 
 /**
- * Manages persistent data for computer control.
+ * Manages persistent consent data for computer control.
+ *
+ * <p>This is a singleton class allowing access to stored consent data within system server.
  */
-class ComputerControlDataStore {
+public class ComputerControlDataStore {
     private static final String TAG = "ComputerControlDataStore";
 
     private static final String COMPUTER_CONTROL_DIR = "computercontrol";
@@ -57,8 +59,23 @@ class ComputerControlDataStore {
     private static final String ATTR_TARGET_PACKAGE = "package";
     private static final String ATTR_TARGET_CONSENT = "consent";
 
-    private final AtomicFile mAtomicFile;
+    private static ComputerControlDataStore sInstance;
 
+    private final AtomicFile mAtomicFile;
+    private final Object mLock = new Object();
+
+    /**
+     * Gets the singleton instance of {@link ComputerControlDataStore}.
+     */
+    @NonNull
+    public static synchronized ComputerControlDataStore getInstance() {
+        if (sInstance == null) {
+            sInstance = new ComputerControlDataStore();
+        }
+        return sInstance;
+    }
+
+    @VisibleForTesting
     ComputerControlDataStore() {
         this(new File(
                 new File(Environment.getDataSystemDeDirectory(UserHandle.SYSTEM.getIdentifier()),
@@ -78,27 +95,28 @@ class ComputerControlDataStore {
      * consent state.
      */
     @NonNull
-    synchronized SparseArray<Map<String, Map<String, Integer>>> readAutomatableAppList() {
-        SparseArray<Map<String, Map<String, Integer>>> automatableApps = new SparseArray<>();
-        if (!mAtomicFile.exists()) {
+    public SparseArray<Map<String, Map<String, Integer>>> readAutomatableAppList() {
+        synchronized (mLock) {
+            SparseArray<Map<String, Map<String, Integer>>> automatableApps = new SparseArray<>();
+            if (!mAtomicFile.exists()) {
+                return automatableApps;
+            }
+            try (FileInputStream stream = mAtomicFile.openRead()) {
+                TypedXmlPullParser parser = Xml.resolvePullParser(stream);
+                int type;
+                while ((type = parser.next()) != XmlPullParser.END_DOCUMENT) {
+                    if (type != XmlPullParser.START_TAG) {
+                        continue;
+                    }
+                    if (TAG_ROOT.equals(parser.getName())) {
+                        readAllAgentDataFromXml(parser, automatableApps);
+                    }
+                }
+            } catch (IOException | XmlPullParserException e) {
+                Slog.e(TAG, "Failed to read automatable apps from disk", e);
+            }
             return automatableApps;
         }
-
-        try (FileInputStream stream = mAtomicFile.openRead()) {
-            TypedXmlPullParser parser = Xml.resolvePullParser(stream);
-            int type;
-            while ((type = parser.next()) != XmlPullParser.END_DOCUMENT) {
-                if (type != XmlPullParser.START_TAG) {
-                    continue;
-                }
-                if (TAG_ROOT.equals(parser.getName())) {
-                    readAllAgentDataFromXml(parser, automatableApps);
-                }
-            }
-        } catch (IOException | XmlPullParserException e) {
-            Slog.e(TAG, "Failed to read automatable apps from disk", e);
-        }
-        return automatableApps;
     }
 
     /**
@@ -107,33 +125,36 @@ class ComputerControlDataStore {
      * @param automatableApps A map of agent UID to a map of agent package name to a map of target
      *                        package name to consent state.
      */
-    synchronized void writeAutomatableAppList(
+    void writeAutomatableAppList(
             @NonNull SparseArray<Map<String, Map<String, Integer>>> automatableApps) {
-        FileOutputStream stream = null;
-        try {
-            stream = mAtomicFile.startWrite();
-            TypedXmlSerializer serializer = Xml.resolveSerializer(stream);
-            serializer.startDocument(null, true);
-            serializer.startTag(null, TAG_ROOT);
+        synchronized (mLock) {
+            FileOutputStream stream = null;
+            try {
+                stream = mAtomicFile.startWrite();
+                TypedXmlSerializer serializer = Xml.resolveSerializer(stream);
+                serializer.startDocument(null, true);
+                serializer.startTag(null, TAG_ROOT);
 
-            for (int i = 0; i < automatableApps.size(); i++) {
-                int agentUid = automatableApps.keyAt(i);
-                Map<String, Map<String, Integer>> agentMap = automatableApps.valueAt(i);
-                for (Map.Entry<String, Map<String, Integer>> packageEntry : agentMap.entrySet()) {
-                    String agentPackageName = packageEntry.getKey();
-                    Map<String, Integer> targetPackages = packageEntry.getValue();
-                    writeAgentAutomatableListToXml(serializer, agentUid, agentPackageName,
-                            targetPackages);
+                for (int i = 0; i < automatableApps.size(); i++) {
+                    int agentUid = automatableApps.keyAt(i);
+                    Map<String, Map<String, Integer>> agentMap = automatableApps.valueAt(i);
+                    for (Map.Entry<String, Map<String, Integer>> packageEntry :
+                            agentMap.entrySet()) {
+                        String agentPackageName = packageEntry.getKey();
+                        Map<String, Integer> targetPackages = packageEntry.getValue();
+                        writeAgentAutomatableListToXml(serializer, agentUid, agentPackageName,
+                                targetPackages);
+                    }
                 }
-            }
 
-            serializer.endTag(null, TAG_ROOT);
-            serializer.endDocument();
-            mAtomicFile.finishWrite(stream);
-        } catch (IOException e) {
-            Slog.e(TAG, "Failed to write automatable apps to disk", e);
-            if (stream != null) {
-                mAtomicFile.failWrite(stream);
+                serializer.endTag(null, TAG_ROOT);
+                serializer.endDocument();
+                mAtomicFile.finishWrite(stream);
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to write automatable apps to disk", e);
+                if (stream != null) {
+                    mAtomicFile.failWrite(stream);
+                }
             }
         }
     }

@@ -169,11 +169,13 @@ import android.os.RemoteException;
 import android.os.SimpleClock;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
@@ -262,6 +264,8 @@ import java.util.stream.Collectors;
 public class NetworkPolicyManagerServiceTest {
     private static final String TAG = "NetworkPolicyManagerServiceTest";
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
@@ -2664,6 +2668,56 @@ public class NetworkPolicyManagerServiceTest {
                 actualPolicy.template.getSubscriberIds().size(), 0);
         assertEquals("Unexpected template meteredness in network policies",
                 METERED_NO, actualPolicy.template.getMeteredness());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESET_DATA_WARNING_ON_FACTORY_RESET)
+    @NetPolicyXml("network-policy-mobile.xml")
+    public void testFactoryReset_resetsWarningBytes() throws Exception {
+        NetworkPolicy[] policies = mService.getNetworkPolicies(
+                mServiceContext.getOpPackageName());
+        assertEquals(1, policies.length);
+        NetworkPolicy policy = policies[0];
+
+        // Set custom warning and limit bytes
+        policy.warningBytes = 5000L;
+        policy.limitBytes = 10000L;
+        mService.setNetworkPolicies(policies);
+
+        // Perform factory reset for subscriber
+        final String subscriberId = policy.template.getSubscriberIds().iterator().next();
+        mService.factoryResetInternal(subscriberId);
+
+        // Verify warningBytes is reset to platform default and limitBytes is disabled
+        policies = mService.getNetworkPolicies(mServiceContext.getOpPackageName());
+        assertEquals(1, policies.length);
+        assertEquals(LIMIT_DISABLED, policies[0].limitBytes);
+        assertEquals(mService.getPlatformDefaultWarningBytes(), policies[0].warningBytes);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RESET_DATA_WARNING_ON_FACTORY_RESET)
+    @NetPolicyXml("network-policy-mobile.xml")
+    public void testFactoryReset_whenFlagDisabled_doesNotResetWarningBytes() throws Exception {
+        NetworkPolicy[] policies = mService.getNetworkPolicies(
+                mServiceContext.getOpPackageName());
+        assertEquals(1, policies.length);
+        NetworkPolicy policy = policies[0];
+
+        // Set custom warning and limit bytes
+        policy.warningBytes = 5000L;
+        policy.limitBytes = 10000L;
+        mService.setNetworkPolicies(policies);
+
+        // Perform factory reset for subscriber
+        final String subscriberId = policy.template.getSubscriberIds().iterator().next();
+        mService.factoryResetInternal(subscriberId);
+
+        // Verify warningBytes remains unchanged at 5000L and limitBytes is disabled
+        policies = mService.getNetworkPolicies(mServiceContext.getOpPackageName());
+        assertEquals(1, policies.length);
+        assertEquals(LIMIT_DISABLED, policies[0].limitBytes);
+        assertEquals(5000L, policies[0].warningBytes);
     }
 
     @Test

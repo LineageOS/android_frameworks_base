@@ -135,6 +135,15 @@ public final class PowerStatsHALWrapper {
          * @return true if connection to power stats HAL was correctly established.
          */
         boolean isInitialized();
+
+        /**
+         * Returns the underlying binder for the HAL service, if applicable.
+         *
+         * @return IBinder interface to the HAL service, or null if not applicable.
+         */
+        default IBinder getBinder() {
+            return null;
+        }
     }
 
     /**
@@ -164,8 +173,11 @@ public final class PowerStatsHALWrapper {
 
             if (sVintfPowerStats != null) {
                 try {
-                    powerEntityHAL = sVintfPowerStats.get().getPowerEntityInfo();
-                } catch (RemoteException e) {
+                    IPowerStats stats = sVintfPowerStats.get();
+                    if (stats != null) {
+                        powerEntityHAL = stats.getPowerEntityInfo();
+                    }
+                } catch (RemoteException | RuntimeException e) {
                     Slog.w(TAG, "Failed to get power entity info: ", e);
                 }
             }
@@ -180,9 +192,11 @@ public final class PowerStatsHALWrapper {
 
             if (sVintfPowerStats != null) {
                 try {
-                    stateResidencyResultHAL =
-                        sVintfPowerStats.get().getStateResidency(powerEntityIds);
-                } catch (RemoteException e) {
+                    IPowerStats stats = sVintfPowerStats.get();
+                    if (stats != null) {
+                        stateResidencyResultHAL = stats.getStateResidency(powerEntityIds);
+                    }
+                } catch (RemoteException | RuntimeException e) {
                     Slog.w(TAG, "Failed to get state residency: ", e);
                 }
             }
@@ -196,8 +210,11 @@ public final class PowerStatsHALWrapper {
 
             if (sVintfPowerStats != null) {
                 try {
-                    energyConsumerHAL = sVintfPowerStats.get().getEnergyConsumerInfo();
-                } catch (RemoteException e) {
+                    IPowerStats stats = sVintfPowerStats.get();
+                    if (stats != null) {
+                        energyConsumerHAL = stats.getEnergyConsumerInfo();
+                    }
+                } catch (RemoteException | RuntimeException e) {
                     Slog.w(TAG, "Failed to get energy consumer info: ", e);
                 }
             }
@@ -212,9 +229,11 @@ public final class PowerStatsHALWrapper {
 
             if (sVintfPowerStats != null) {
                 try {
-                    energyConsumedHAL =
-                        sVintfPowerStats.get().getEnergyConsumed(energyConsumerIds);
-                } catch (RemoteException e) {
+                    IPowerStats stats = sVintfPowerStats.get();
+                    if (stats != null) {
+                        energyConsumedHAL = stats.getEnergyConsumed(energyConsumerIds);
+                    }
+                } catch (RemoteException | RuntimeException e) {
                     Slog.w(TAG, "Failed to get energy consumer results: ", e);
                 }
             }
@@ -228,8 +247,11 @@ public final class PowerStatsHALWrapper {
 
             if (sVintfPowerStats != null) {
                 try {
-                    energyMeterInfoHAL = sVintfPowerStats.get().getEnergyMeterInfo();
-                } catch (RemoteException e) {
+                    IPowerStats stats = sVintfPowerStats.get();
+                    if (stats != null) {
+                        energyMeterInfoHAL = stats.getEnergyMeterInfo();
+                    }
+                } catch (RemoteException | RuntimeException e) {
                     Slog.w(TAG, "Failed to get energy meter info: ", e);
                 }
             }
@@ -243,14 +265,27 @@ public final class PowerStatsHALWrapper {
 
             if (sVintfPowerStats != null) {
                 try {
-                    energyMeasurementHAL =
-                        sVintfPowerStats.get().readEnergyMeter(channelIds);
-                } catch (RemoteException e) {
+                    IPowerStats stats = sVintfPowerStats.get();
+                    if (stats != null) {
+                        energyMeasurementHAL = stats.readEnergyMeter(channelIds);
+                    }
+                } catch (RemoteException | RuntimeException e) {
                     Slog.w(TAG, "Failed to get energy measurements: ", e);
                 }
             }
 
             return energyMeasurementHAL;
+        }
+
+        @Override
+        public IBinder getBinder() {
+            if (sVintfPowerStats != null) {
+                IPowerStats stats = sVintfPowerStats.get();
+                if (stats != null) {
+                    return stats.asBinder();
+                }
+            }
+            return null;
         }
 
         @Override

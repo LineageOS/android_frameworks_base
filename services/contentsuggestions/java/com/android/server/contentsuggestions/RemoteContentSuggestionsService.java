@@ -16,7 +16,7 @@
 
 package com.android.server.contentsuggestions;
 
-import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrash;
+import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrashV2;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -63,7 +63,7 @@ public class RemoteContentSuggestionsService extends
 
     @Override
     protected boolean shouldBackoffOnCrash() {
-        if (!implementBackoffOnPccServiceCrash()) {
+        if (!implementBackoffOnPccServiceCrashV2()) {
             return false;
         }
         if (!mIsPccServiceInitialized) {

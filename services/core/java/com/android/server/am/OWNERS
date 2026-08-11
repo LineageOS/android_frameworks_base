@@ -98,6 +98,9 @@ per-file MemoryUsageStats.java = file:/MEMORY_OWNERS
 # ANRs
 per-file *Anr*.java = file:/PERFORMANCE_OWNERS
 
+# Perfetto Data Sources
+per-file ProcessStateDataSource.java = file:/PERFETTO_OWNERS
+
 # Default
 yamasani@google.com #{LAST_RESORT_SUGGESTION}
 hackbod@google.com #{LAST_RESORT_SUGGESTION}

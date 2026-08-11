@@ -1782,6 +1782,10 @@ public class NotificationChildrenContainer extends ViewGroup
                 child.requestRoundnessReset(
                         NotificationSectionsManager.getROUNDED_CLUSTERS_ENABLED_SECTION());
             }
+            if (android.app.Flags.nmContextualDisplayLaunch()) {
+                child.requestRoundnessReset(NotificationSectionsManager.getPREVIOUS());
+                child.requestRoundnessReset(NotificationSectionsManager.getFOLLOWING());
+            }
             child.requestRoundness(
                     /* top = */ 0f,
                     /* bottom = */ last ? getBottomRoundness() : 0f,

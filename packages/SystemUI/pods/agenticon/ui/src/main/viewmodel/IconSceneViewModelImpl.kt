@@ -37,8 +37,8 @@ constructor(
     override val iconAnimatedAtLeastOnce: Boolean
         get() = interactor.iconAnimatedAtLeastOnce
 
-    override fun onIconAnimated() {
-        interactor.onIconAnimated()
+    override fun onIconAnimated(forIcon: UntrustedIconModel?) {
+        interactor.onIconAnimated(forIcon)
     }
 
     override val shouldLoopAnimation: Boolean

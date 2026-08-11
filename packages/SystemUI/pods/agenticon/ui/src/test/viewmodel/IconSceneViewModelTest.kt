@@ -153,7 +153,7 @@ class IconSceneViewModelTest : SysuiTestCase() {
         runCurrent()
         assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
 
-        underTest.onIconAnimated()
+        underTest.onIconAnimated(underTest.icon)
 
         assertThat(iconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }

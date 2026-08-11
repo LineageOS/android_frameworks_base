@@ -324,6 +324,16 @@ flag {
 }
 
 flag {
+    name: "kill_on_usage_stats_permission_revocation"
+    namespace: "backstage_power"
+    description: "Kill process when OP_GET_USAGE_STATS permission is revoked"
+    bug: "312200347"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "randomize_am_restart_delay"
     namespace: "backstage_power"
     description: "Randomize the restart delay for AM services"

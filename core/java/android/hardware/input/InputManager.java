@@ -93,17 +93,25 @@ public final class InputManager {
 
     // The following are layer numbers used for z-ordering the input overlay layers on the display.
     // This is used for ordering layers inside {@code DisplayContent#getInputOverlayLayer()}.
-    //
-    // The layer where gesture monitors are added.
+
+    /**
+     * The layer where gesture monitors are added.
+     */
     @Hide
     public static final int INPUT_OVERLAY_LAYER_GESTURE_MONITOR = 1;
-    // Place the handwriting layer above gesture monitors so that styluses cannot trigger
-    // system gestures (e.g. navigation bar, edge-back, etc) while there is an active
-    // handwriting session.
+
+    /**
+     * Place the handwriting layer above gesture monitors so that styluses cannot trigger
+     * system gestures (e.g. navigation bar, edge-back, etc) while there is an active
+     * handwriting session.
+     */
     @Hide
     public static final int INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE = 2;
-    // The layer where the pointer event dispatcher is added by WindowManager to get an
-    // uninterrupted stream of all pointer events on each display.
+
+    /**
+     * The layer where the pointer event dispatcher is added by WindowManager to get an
+     * uninterrupted stream of all pointer events on each display.
+     */
     @Hide
     public static final int INPUT_OVERLAY_POINTER_EVENT_DISPATCHER = Integer.MAX_VALUE;
 

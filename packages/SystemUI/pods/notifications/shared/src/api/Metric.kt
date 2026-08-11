@@ -132,12 +132,9 @@ private fun formatBidiMetricLabel(
     unit: String?,
 ): CharSequence {
     val bidi = BidiFormatter.getInstance()
-    return bidi.unicodeWrap(
-        context.getString(
-            R.string.notification_metric_label_unit,
-            label,
-            bidi.unicodeWrap(unit, FIRSTSTRONG_LTR)
-        ),
-        FIRSTSTRONG_LTR
+    return context.getString(
+        R.string.notification_metric_label_unit,
+        label,
+        bidi.unicodeWrap(unit, FIRSTSTRONG_LTR),
     )
 }

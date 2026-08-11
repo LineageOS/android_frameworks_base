@@ -244,11 +244,7 @@ public final class TimeZoneDetectorStrategyImpl
         mFusedTimeZoneDetector = Objects.requireNonNull(fusedTimeZoneDetector);
         mFusedTimeZoneDetector.setTimeZoneSetter(this);
 
-        if (ExperimentHelper.isTimeZoneOffsetChangeNotificationEnabled()) {
-            mTimeZoneOffsetChangeListener = Objects.requireNonNull(timeZoneOffsetChangeListener);
-        } else {
-            mTimeZoneOffsetChangeListener = null;
-        }
+        mTimeZoneOffsetChangeListener = Objects.requireNonNull(timeZoneOffsetChangeListener);
 
         // Start with telephony fallback enabled.
         mTelephonyTimeZoneFallbackEnabled =

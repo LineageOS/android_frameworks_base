@@ -28,8 +28,8 @@ package com.android.settingslib.graph
  * @property pageToken Token for retrieving the next page of results in a paginated query.
  */
 data class GetPreferencesRequest(
-    val includeFilters: Set<GetPreferencesFilter> = emptySet(),
-    val excludeFilters: Set<GetPreferencesFilter> = emptySet(),
+    val includeFilters: Set<GetFilter> = emptySet(),
+    val excludeFilters: Set<GetFilter> = emptySet(),
     val dynamicDataIncluded: Boolean = false,
     val typeSpecsIncluded: Boolean = false,
     val preconditionsIncluded: Boolean = true,

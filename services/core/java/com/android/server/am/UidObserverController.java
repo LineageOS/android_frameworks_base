@@ -112,6 +112,20 @@ public class UidObserverController {
         }
     }
 
+    boolean hasUidObservers(int uid) {
+        synchronized (mLock) {
+            final int count = mUidObservers.getRegisteredCallbackCount();
+            for (int i = 0; i < count; i++) {
+                final UidObserverRegistration reg = (UidObserverRegistration)
+                        mUidObservers.getRegisteredCallbackCookie(i);
+                if (reg.mUid == uid) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     final void addUidToObserver(@NonNull IBinder observerToken, int uid) {
         Message msg = Message.obtain(mHandler, ActivityManagerService.ADD_UID_TO_OBSERVER_MSG,
                 uid, /*arg2*/ 0, observerToken);

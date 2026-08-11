@@ -16,6 +16,7 @@
 
 #include <GraphicsJNI.h>
 #include <SkGraphics.h>
+#include <hwui/CodecRegistration.h>
 
 #include <unordered_map>
 #include <vector>
@@ -198,6 +199,7 @@ using namespace android;
 using namespace android::uirenderer;
 
 void init_android_graphics() {
+    EnsureDecodersRegistered();
     Properties::overrideRenderPipelineType(RenderPipelineType::SkiaCpu);
     SkGraphics::Init();
 }

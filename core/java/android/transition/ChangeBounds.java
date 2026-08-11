@@ -53,6 +53,9 @@ import java.util.Map;
  * {@link android.R.styleable#ChangeBounds} along with the other standard
  * attributes of {@link android.R.styleable#Transition}.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class ChangeBounds extends Transition {
 
     private static final String PROPNAME_BOUNDS = "android:changeBounds:bounds";
@@ -172,8 +175,10 @@ public class ChangeBounds extends Transition {
 
     private static RectEvaluator sRectEvaluator = new RectEvaluator();
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeBounds() {}
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public ChangeBounds(Context context, AttributeSet attrs) {
         super(context, attrs);
 
@@ -202,6 +207,7 @@ public class ChangeBounds extends Transition {
      * @see android.view.View#setClipBounds(android.graphics.Rect)
      * @attr ref android.R.styleable#ChangeBounds_resizeClip
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public void setResizeClip(boolean resizeClip) {
         mResizeClip = resizeClip;
     }

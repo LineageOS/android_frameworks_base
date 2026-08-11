@@ -9311,6 +9311,25 @@ package android.app.admin {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.NetworkEvent> CREATOR;
   }
 
+  @FlaggedApi("android.app.admin.flags.package_failure_security_logging_enabled") public final class PackageDetails {
+    method @Nullable public String getDisplayName();
+    method public int getInstallationSource();
+    method @Nullable public String getInstallerPackageName();
+    method @NonNull public String getPackageName();
+    method @NonNull public java.util.Collection<String> getSigningKeyCerts();
+    method public int getUserFacingType();
+    method public long getVersionCode();
+    method @Nullable public String getVersionName();
+    field public static final int INSTALLATION_SOURCE_CUSTOM = 4; // 0x4
+    field public static final int INSTALLATION_SOURCE_PRIVILEGED_INSTALLER = 3; // 0x3
+    field public static final int INSTALLATION_SOURCE_SYSTEM_APP_FACTORY = 1; // 0x1
+    field public static final int INSTALLATION_SOURCE_SYSTEM_APP_UPDATED = 2; // 0x2
+    field public static final int INSTALLATION_SOURCE_UNSPECIFIED = 0; // 0x0
+    field public static final int USER_FACING_TYPE_NOT_USER_FACING = 2; // 0x2
+    field public static final int USER_FACING_TYPE_UNSPECIFIED = 0; // 0x0
+    field public static final int USER_FACING_TYPE_USER_FACING = 1; // 0x1
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PackageIdentifier {
     ctor public PackageIdentifier(@NonNull String);
     method @NonNull public String getPackageName();
@@ -9777,6 +9796,12 @@ package android.app.admin.policy {
   @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") public class Branding {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> LOCK_SCREEN_MESSAGE;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_short_support_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE;
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public final class CrossDevice {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> TASK_CONTINUITY_HANDOFF;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public static final int TASK_CONTINUITY_HANDOFF_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public static final int TASK_CONTINUITY_HANDOFF_DISALLOWED = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public class DataLeakPrevention {
@@ -13879,7 +13904,7 @@ package android.content {
     field public static final String ACTION_SYNC = "android.intent.action.SYNC";
     field public static final String ACTION_SYSTEM_TUTORIAL = "android.intent.action.SYSTEM_TUTORIAL";
     field public static final String ACTION_TIMEZONE_CHANGED = "android.intent.action.TIMEZONE_CHANGED";
-    field @FlaggedApi("android.timezone.flags.enable_time_zone_offset_change_broadcast") public static final String ACTION_TIMEZONE_OFFSET_CHANGED = "android.intent.action.TIMEZONE_OFFSET_CHANGED";
+    field public static final String ACTION_TIMEZONE_OFFSET_CHANGED = "android.intent.action.TIMEZONE_OFFSET_CHANGED";
     field public static final String ACTION_TIME_CHANGED = "android.intent.action.TIME_SET";
     field public static final String ACTION_TIME_TICK = "android.intent.action.TIME_TICK";
     field public static final String ACTION_TRANSLATE = "android.intent.action.TRANSLATE";
@@ -14010,9 +14035,9 @@ package android.content {
     field public static final String EXTRA_LOCUS_ID = "android.intent.extra.LOCUS_ID";
     field public static final String EXTRA_METADATA_TEXT = "android.intent.extra.METADATA_TEXT";
     field public static final String EXTRA_MIME_TYPES = "android.intent.extra.MIME_TYPES";
-    field @FlaggedApi("android.timezone.flags.enable_time_zone_offset_change_broadcast") public static final String EXTRA_NEW_TIMEZONE_OFFSET = "android.intent.extra.NEW_TIMEZONE_OFFSET";
+    field public static final String EXTRA_NEW_TIMEZONE_OFFSET = "android.intent.extra.NEW_TIMEZONE_OFFSET";
     field public static final String EXTRA_NOT_UNKNOWN_SOURCE = "android.intent.extra.NOT_UNKNOWN_SOURCE";
-    field @FlaggedApi("android.timezone.flags.enable_time_zone_offset_change_broadcast") public static final String EXTRA_OLD_TIMEZONE_OFFSET = "android.intent.extra.OLD_TIMEZONE_OFFSET";
+    field public static final String EXTRA_OLD_TIMEZONE_OFFSET = "android.intent.extra.OLD_TIMEZONE_OFFSET";
     field public static final String EXTRA_ORIGINATING_URI = "android.intent.extra.ORIGINATING_URI";
     field public static final String EXTRA_PACKAGES = "android.intent.extra.PACKAGES";
     field public static final String EXTRA_PACKAGE_NAME = "android.intent.extra.PACKAGE_NAME";
@@ -27781,8 +27806,8 @@ package android.media {
     method @NonNull public CharSequence getName();
     method @Nullable public String getProviderPackageName();
     method @NonNull public java.util.List<java.util.Set<String>> getRequiredPermissions();
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public int getRoutingType();
     method @FlaggedApi("com.android.media.flags.enable_built_in_speaker_route_suitability_statuses") public int getSuitabilityStatus();
-    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public java.util.Set<Integer> getSupportedRoutingTypes();
     method public int getType();
     method public int getVolume();
     method public int getVolumeHandling();
@@ -27858,8 +27883,8 @@ package android.media {
     method @NonNull public android.media.MediaRoute2Info.Builder setIconUri(@Nullable android.net.Uri);
     method @NonNull public android.media.MediaRoute2Info.Builder setRequiredPermissions(@NonNull java.util.List<java.util.Set<String>>);
     method @NonNull public android.media.MediaRoute2Info.Builder setRequiredPermissions(@NonNull java.util.Set<String>);
+    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public android.media.MediaRoute2Info.Builder setRoutingType(int);
     method @FlaggedApi("com.android.media.flags.enable_built_in_speaker_route_suitability_statuses") @NonNull public android.media.MediaRoute2Info.Builder setSuitabilityStatus(int);
-    method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public android.media.MediaRoute2Info.Builder setSupportedRoutingTypes(@NonNull java.util.Set<Integer>);
     method @NonNull public android.media.MediaRoute2Info.Builder setType(int);
     method @NonNull public android.media.MediaRoute2Info.Builder setVisibilityPublic();
     method @NonNull public android.media.MediaRoute2Info.Builder setVisibilityRestricted(@NonNull java.util.Set<String>);
@@ -27903,7 +27928,6 @@ package android.media {
   @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final class MediaRoute2ProviderService.SessionCreationParams {
     method @NonNull public String getInitiallySelectedRouteId();
     method public long getRequestId();
-    method public int getRoutingType();
     method @Nullable public android.os.Bundle getSessionHints();
     method @NonNull public String getTargetPackageName();
   }
@@ -27911,7 +27935,6 @@ package android.media {
   @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final class MediaRoute2ProviderService.SessionCreationParams.Builder {
     ctor public MediaRoute2ProviderService.SessionCreationParams.Builder(long, @NonNull String, @NonNull String);
     method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams build();
-    method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams.Builder setRoutingType(int);
     method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams.Builder setSessionHints(@Nullable android.os.Bundle);
   }
 
@@ -37693,8 +37716,8 @@ package android.os {
   }
 
   public final class PowerManager {
-    method @FlaggedApi("android.os.allow_thermal_thresholds_callback") public void addThermalHeadroomListener(@NonNull android.os.PowerManager.OnThermalHeadroomChangedListener);
-    method @FlaggedApi("android.os.allow_thermal_thresholds_callback") public void addThermalHeadroomListener(@NonNull java.util.concurrent.Executor, @NonNull android.os.PowerManager.OnThermalHeadroomChangedListener);
+    method public void addThermalHeadroomListener(@NonNull android.os.PowerManager.OnThermalHeadroomChangedListener);
+    method public void addThermalHeadroomListener(@NonNull java.util.concurrent.Executor, @NonNull android.os.PowerManager.OnThermalHeadroomChangedListener);
     method public void addThermalStatusListener(@NonNull android.os.PowerManager.OnThermalStatusChangedListener);
     method public void addThermalStatusListener(@NonNull java.util.concurrent.Executor, @NonNull android.os.PowerManager.OnThermalStatusChangedListener);
     method @Nullable public java.time.Duration getBatteryDischargePrediction();
@@ -37718,7 +37741,7 @@ package android.os {
     method public boolean isWakeLockLevelSupported(int);
     method public android.os.PowerManager.WakeLock newWakeLock(int, String);
     method @RequiresPermission(android.Manifest.permission.REBOOT) public void reboot(@Nullable String);
-    method @FlaggedApi("android.os.allow_thermal_thresholds_callback") public void removeThermalHeadroomListener(@NonNull android.os.PowerManager.OnThermalHeadroomChangedListener);
+    method public void removeThermalHeadroomListener(@NonNull android.os.PowerManager.OnThermalHeadroomChangedListener);
     method public void removeThermalStatusListener(@NonNull android.os.PowerManager.OnThermalStatusChangedListener);
     field @Deprecated @RequiresPermission(value=android.Manifest.permission.TURN_SCREEN_ON, conditional=true) public static final int ACQUIRE_CAUSES_WAKEUP = 268435456; // 0x10000000
     field public static final String ACTION_DEVICE_IDLE_MODE_CHANGED = "android.os.action.DEVICE_IDLE_MODE_CHANGED";
@@ -37751,7 +37774,7 @@ package android.os {
     field public static final int THERMAL_STATUS_SHUTDOWN = 6; // 0x6
   }
 
-  @FlaggedApi("android.os.allow_thermal_thresholds_callback") public static interface PowerManager.OnThermalHeadroomChangedListener {
+  public static interface PowerManager.OnThermalHeadroomChangedListener {
     method public void onThermalHeadroomChanged(@FloatRange(from=0.0f) float, @FloatRange(from=0.0f) float, @IntRange(from=0) int, @NonNull java.util.Map<Integer, Float>);
   }
 
@@ -47664,7 +47687,7 @@ package android.telephony {
     field public static final String KEY_DISABLE_CHARGE_INDICATION_BOOL = "disable_charge_indication_bool";
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_system_apis") public static final String KEY_DISABLE_DUN_APN_WHILE_ROAMING_WITH_PRESET_APN_BOOL = "disable_dun_apn_while_roaming_with_preset_apn_bool";
     field public static final String KEY_DISABLE_SUPPLEMENTARY_SERVICES_IN_AIRPLANE_MODE_BOOL = "disable_supplementary_services_in_airplane_mode_bool";
-    field @FlaggedApi("com.android.internal.telephony.flags.enable_carrier_config_apn_string_restriction") public static final String KEY_DISALLOW_ADDING_APN_STRING_ARRAY = "disallow_adding_apn_string_array";
+    field public static final String KEY_DISALLOW_ADDING_APN_STRING_ARRAY = "disallow_adding_apn_string_array";
     field public static final String KEY_DISCONNECT_CAUSE_PLAY_BUSYTONE_INT_ARRAY = "disconnect_cause_play_busytone_int_array";
     field public static final String KEY_DISPLAY_CALL_STRENGTH_INDICATOR_BOOL = "display_call_strength_indicator_bool";
     field public static final String KEY_DISPLAY_HD_AUDIO_PROPERTY_BOOL = "display_hd_audio_property_bool";

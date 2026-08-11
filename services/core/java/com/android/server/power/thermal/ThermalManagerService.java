@@ -500,7 +500,7 @@ public class ThermalManagerService extends SystemService {
         if (DEBUG) {
             Slog.d(TAG, "Temperature changed: " + temperature);
         }
-        if (sendCallback && Flags.allowThermalThresholdsCallback()
+        if (sendCallback
                 && temperature.getType() == Temperature.TYPE_SKIN) {
             synchronized (mLock) {
                 if (mThermalHeadroomListeners.getRegisteredCallbackCount() == 0) {
@@ -1346,10 +1346,8 @@ public class ThermalManagerService extends SystemService {
 
                     @Override
                     public void notifyThresholdChanged(TemperatureThreshold threshold) {
-                        if (Flags.allowThermalThresholdsCallback()) {
-                            if (threshold.type == TemperatureType.SKIN) {
-                                mCallback.onThresholdChanged(threshold);
-                            }
+                        if (threshold.type == TemperatureType.SKIN) {
+                            mCallback.onThresholdChanged(threshold);
                         }
                     }
 

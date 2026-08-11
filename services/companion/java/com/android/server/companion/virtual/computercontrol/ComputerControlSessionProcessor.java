@@ -72,8 +72,6 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.util.ArraySet;
 import android.util.Slog;
-import android.util.SparseArray;
-import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -96,6 +94,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Handles creation and lifecycle of {@link ComputerControlSession}s.
@@ -165,6 +164,8 @@ public final class ComputerControlSessionProcessor {
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
     @Nullable
     private ComputerControlCdmMonitor mCdmMonitor;
+    @Nullable
+    private ComputerControlPeripheralNotificationController mPeripheralNotificationController;
 
     /** Listener for state updates across all running ComputerControlSessions. */
     public interface SessionLifecycleListener {
@@ -277,12 +278,26 @@ public final class ComputerControlSessionProcessor {
             addTargetPackagesListener(hostController);
         }
 
-        final ComputerControlPeripheralNotificationController peripheralNotificationController =
-                new ComputerControlPeripheralNotificationController(
-                        mContext, mCdmMonitor);
-        mCdmMonitor.addListener(peripheralNotificationController);
+        mPeripheralNotificationController =
+                new ComputerControlPeripheralNotificationController(mCompanionDeviceManager);
 
         mCdmMonitor.start();
+    }
+
+    /**
+     * Returns whether there is a computer control peripheral notification set by an agent with
+     * the given {@code packageName} running on the given {@code userId} with a connected device
+     * having the given {@code associationId}.
+     */
+    public boolean hasComputerControlPeripheralNotification(@NonNull String packageName,
+            int userId, int associationId) {
+        if (mPeripheralNotificationController == null) {
+            Slog.w(TAG,
+                    "hasComputerControlPeripheralNotification: peripheral controller not present");
+            return false;
+        }
+        return mPeripheralNotificationController.hasComputerControlPeripheralNotification(
+                packageName, userId, associationId);
     }
 
     /** Listen to state changes for all ComputerControlSessions. */
@@ -297,6 +312,23 @@ public final class ComputerControlSessionProcessor {
         synchronized (mTargetPackagesListeners) {
             mTargetPackagesListeners.add(listener);
         }
+    }
+
+    /**
+     * Sets the {@link ComputerControlNotificationParams} for a peripheral agent with the given
+     * x-device token.
+     */
+    public void setComputerControlPeripheralNotification(@NonNull UUID token,
+            @NonNull ComputerControlNotificationParams params,
+            @NonNull AttributionSource attributionSource) {
+        if (mPeripheralNotificationController == null) {
+            Slog.w(TAG,
+                    "setComputerControlPeripheralNotification: Computer control peripheral "
+                            + "notification controller unavailable");
+            return;
+        }
+        mPeripheralNotificationController.setComputerControlPeripheralNotification(
+                token, params, attributionSource);
     }
 
     @Nullable
@@ -688,15 +720,6 @@ public final class ComputerControlSessionProcessor {
      */
     public Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName) {
         return mConsentController.getUserConsents(agentUid, agentPackageName);
-    }
-
-    /**
-     * Returns a map of agent UID to target UIDs and their corresponding consent states
-     * across all users.
-     */
-    @NonNull
-    public SparseArray<SparseIntArray> getComputerControlConsentStates() {
-        return mConsentController.getComputerControlConsentStates();
     }
 
     /**

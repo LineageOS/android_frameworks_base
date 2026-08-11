@@ -16,7 +16,6 @@
 
 package com.android.systemui.agenticon.ui.composable
 
-import android.graphics.drawable.AnimationDrawable
 import android.graphics.drawable.Icon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,10 +37,7 @@ import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInt
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
-import com.android.systemui.agenticon.ui.viewmodel.fakeIconSceneViewModel
-import com.android.systemui.graphics.FakeImageLoader
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
@@ -151,69 +147,5 @@ class AgentIconTest : SysuiTestCase() {
         runCurrent()
 
         assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
-    }
-
-    @Test
-    fun agentIconContent_hasNotAnimatedOnce_setsIconAnimatedAtLeastOnceTrue() = kosmos.runTest {
-        val fakeAnimatableImageLoader = FakeImageLoader(AnimationDrawable())
-        fakeIconSceneViewModel.icon =
-            UntrustedIconModel(
-                icon = Icon.createWithResource("android", android.R.drawable.ic_popup_sync),
-                contentDescription = "Test Icon",
-                appPackageName = "android",
-            )
-        fakeIconSceneViewModel.shouldPlayAnimation = true
-        assertThat(fakeIconSceneViewModel.iconAnimatedAtLeastOnce).isFalse()
-
-        composeTestRule.setContent {
-            AgentIconContent(
-                viewModel = fakeIconSceneViewModel,
-                iconColor = Color.Black,
-                insetStart = 0.dp,
-                onAgentIconBoundsChangedForExternalApp = {},
-                modifier = Modifier.fillMaxSize(),
-                imageLoader = fakeAnimatableImageLoader,
-                imageLoaderCoroutineContext = backgroundCoroutineContext,
-            )
-        }
-
-        composeTestRule.waitForIdle()
-        // 4000 ms here and below because in IconScene non-looping animations run for 3000 ms so we
-        // advance the virtual clock past that threshold.
-        composeTestRule.mainClock.advanceTimeBy(4000)
-        runCurrent()
-
-        assertThat(fakeIconSceneViewModel.iconAnimatedAtLeastOnce).isTrue()
-    }
-
-    @Test
-    fun agentIconContent_hasAnimatedOnce_iconAnimatedAtLeastOnceStaysTrue() = kosmos.runTest {
-        val fakeAnimatableImageLoader = FakeImageLoader(AnimationDrawable())
-        fakeIconSceneViewModel.icon =
-            UntrustedIconModel(
-                icon = Icon.createWithResource("android", android.R.drawable.ic_popup_sync),
-                contentDescription = "Test Icon",
-                appPackageName = "android",
-            )
-        fakeIconSceneViewModel.shouldPlayAnimation = true
-        fakeIconSceneViewModel.onIconAnimated()
-
-        composeTestRule.setContent {
-            AgentIconContent(
-                viewModel = fakeIconSceneViewModel,
-                iconColor = Color.Black,
-                insetStart = 0.dp,
-                onAgentIconBoundsChangedForExternalApp = {},
-                modifier = Modifier.fillMaxSize(),
-                imageLoader = fakeAnimatableImageLoader,
-                imageLoaderCoroutineContext = backgroundCoroutineContext,
-            )
-        }
-
-        composeTestRule.waitForIdle()
-        composeTestRule.mainClock.advanceTimeBy(4000)
-        runCurrent()
-
-        assertThat(fakeIconSceneViewModel.iconAnimatedAtLeastOnce).isTrue()
     }
 }

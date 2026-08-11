@@ -59,7 +59,6 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.power.thermal.ThermalManagerService.TemperatureWatcher;
 import com.android.server.power.thermal.ThermalManagerService.ThermalHalWrapper;
@@ -456,7 +455,6 @@ public class ThermalManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK})
     public void testNotifyThrottling_headroomCallback() throws Exception {
         TemperatureWatcher watcher = mService.mTemperatureWatcher;
         // Reduce the inactivity threshold to speed up testing
@@ -729,8 +727,7 @@ public class ThermalManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_HAL_SKIN_FORECAST,
-            Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK})
+    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_HAL_SKIN_FORECAST})
     public void testGetThermalHeadroom_halForecast_disabledOnMultiThresholdsCallback()
             throws RemoteException {
         mFakeHal.mForecastSkinTemperaturesCalled = 0;
@@ -775,8 +772,7 @@ public class ThermalManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK,
-            Flags.FLAG_ALLOW_THERMAL_HEADROOM_THRESHOLDS})
+    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_HEADROOM_THRESHOLDS})
     public void testTemperatureWatcherUpdateSevereThresholds_withoutHeadroomListener() {
         // if no listeners, threshold update should not trigger headroom calculation
         TemperatureThreshold newThreshold = new TemperatureThreshold();
@@ -792,8 +788,7 @@ public class ThermalManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK,
-            Flags.FLAG_ALLOW_THERMAL_HEADROOM_THRESHOLDS})
+    @EnableFlags({Flags.FLAG_ALLOW_THERMAL_HEADROOM_THRESHOLDS})
     public void testTemperatureWatcherUpdateSevereThresholds_withHeadroomListener()
             throws Exception {
         TemperatureWatcher watcher = mService.mTemperatureWatcher;

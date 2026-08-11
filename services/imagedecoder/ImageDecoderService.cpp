@@ -16,23 +16,20 @@
 
 #define LOG_TAG "ImageDecoderService"
 
-#include <fcntl.h>
-#include <linux/memfd.h>
-#include <unistd.h>
-#include <log/log.h>
-#include <sys/mman.h>
-#include <sys/syscall.h>
-
-#include <android/binder_ibinder.h>
-#include <android/native_service.h>
-
-#include <aidl/android/graphics/BnImageDecoderService.h>
-
-#include <hwui/ImageDecoder.h>
-
 #include <SkAndroidCodec.h>
 #include <SkCodec.h>
 #include <SkStream.h>
+#include <aidl/android/graphics/BnImageDecoderService.h>
+#include <android/binder_ibinder.h>
+#include <android/native_service.h>
+#include <fcntl.h>
+#include <hwui/CodecRegistration.h>
+#include <hwui/ImageDecoder.h>
+#include <linux/memfd.h>
+#include <log/log.h>
+#include <sys/mman.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 using namespace aidl::android::graphics;
 using namespace android;
@@ -75,5 +72,6 @@ extern "C" AIBinder* native_service_onBind(ANativeService* /*service*/, uint64_t
 
 extern "C" void native_service_createService(ANativeService* service) {
     ALOGI("%s", __func__);
+    EnsureDecodersRegistered();
     ANativeService_setOnBindCallback(service, native_service_onBind);
 }

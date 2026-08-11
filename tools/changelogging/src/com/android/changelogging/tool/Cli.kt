@@ -81,16 +81,9 @@ class Cli {
         }
         requireArgs(!inputFiles.isEmpty()) { "No input files provided" }
 
-        if (inputFiles.size == 1) {
-            val inputFile = inputFiles[0]
-            requireArgs(inputFile.name.endsWith(".srcjar") || inputFile.name.endsWith(".java")) {
-                "Input file must be a .srcjar or .java file"
-            }
-        } else {
-            inputFiles.forEach { file ->
-                requireArgs(file.name.endsWith(".java")) {
-                    "Input file $file must be a .java file when multiple input files are provided"
-                }
+        inputFiles.forEach { file ->
+            requireArgs(file.name.endsWith(".srcjar") || file.name.endsWith(".java")) {
+                "Input file $file must be a .srcjar or .java file"
             }
         }
 
@@ -106,10 +99,7 @@ class Cli {
 
     fun printUsage() {
         println(
-            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--emit-companion-classes] [--noop] <input.srcjar>"
-        )
-        println(
-            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--emit-companion-classes] [--noop] [<input.java>, ...]"
+            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--emit-companion-classes] [--noop] [<input.srcjar> | <input.java> ...]"
         )
     }
 

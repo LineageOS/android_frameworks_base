@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.Manifest;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -25,6 +26,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.multiuser.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Slog;
@@ -77,6 +79,7 @@ public final class UserProperties implements Parcelable {
     private static final String ATTR_PROFILE_API_VISIBILITY = "profileApiVisibility";
     private static final String ATTR_ITEMS_RESTRICTED_ON_HOME_SCREEN =
             "itemsRestrictedOnHomeScreen";
+    private static final String ATTR_ACCEPT_SHARED_TOKENS = "acceptSharedTokens";
 
     /** Index values of each property (to indicate whether they are present in this object). */
     @IntDef(prefix = "INDEX_", value = {
@@ -99,7 +102,8 @@ public final class UserProperties implements Parcelable {
             INDEX_ALLOW_STOPPING_USER_WITH_DELAYED_LOCKING,
             INDEX_PROFILE_API_VISIBILITY,
             INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN,
-            INDEX_SHOW_IN_USER_SWITCHER
+            INDEX_SHOW_IN_USER_SWITCHER,
+            INDEX_ACCEPT_SHARED_TOKENS
     })
     @Retention(RetentionPolicy.SOURCE)
     private @interface PropertyIndex {
@@ -124,6 +128,7 @@ public final class UserProperties implements Parcelable {
     private static final int INDEX_PROFILE_API_VISIBILITY = 17;
     private static final int INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN = 18;
     private static final int INDEX_SHOW_IN_USER_SWITCHER = 19;
+    private static final int INDEX_ACCEPT_SHARED_TOKENS = 20;
     /** A bit set, mapping each PropertyIndex to whether it is present (1) or absent (0). */
     private long mPropertiesPresent = 0;
 
@@ -557,6 +562,9 @@ public final class UserProperties implements Parcelable {
             setDeleteAppWithParent(orig.getDeleteAppWithParent());
             setAlwaysVisible(orig.getAlwaysVisible());
             setAllowStoppingUserWithDelayedLocking(orig.getAllowStoppingUserWithDelayedLocking());
+            if (Flags.addUserPropertyAcceptSharedTokens()) {
+                setAcceptSharedTokens(orig.getAcceptSharedTokens());
+            }
         }
         if (hasManagePermission) {
             // Add items that require MANAGE_USERS or stronger.
@@ -1125,6 +1133,27 @@ public final class UserProperties implements Parcelable {
     }
     private boolean mItemsRestrictedOnHomeScreen;
 
+    /**
+     * Returns whether the user is allowed to accept shared tokens from other users.
+     *
+     * Only available to the SYSTEM uid.
+     */
+    @FlaggedApi(Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
+    @Hide
+    public boolean getAcceptSharedTokens() {
+        if (isPresent(INDEX_ACCEPT_SHARED_TOKENS)) return mAcceptSharedTokens;
+        if (mDefaultProperties != null) return mDefaultProperties.mAcceptSharedTokens;
+        throw new SecurityException("You don't have permission to query acceptSharedTokens");
+    }
+
+    @FlaggedApi(Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
+    @Hide
+    public void setAcceptSharedTokens(boolean val) {
+        this.mAcceptSharedTokens = val;
+        setPresent(INDEX_ACCEPT_SHARED_TOKENS);
+    }
+    private boolean mAcceptSharedTokens;
+
     @Override
     public String toString() {
         StringBuilder s = new StringBuilder();
@@ -1167,6 +1196,9 @@ public final class UserProperties implements Parcelable {
         s.append(", mProfileApiVisibility="); s.append(getProfileApiVisibility());
         s.append(", mItemsRestrictedOnHomeScreen="); s.append(areItemsRestrictedOnHomeScreen());
         s.append(", mShowInUserSwitcher="); s.append(getShowInUserSwitcher());
+        if (Flags.addUserPropertyAcceptSharedTokens()) {
+            s.append(", mAcceptSharedTokens="); s.append(getAcceptSharedTokens());
+        }
 
         return s;
     }
@@ -1204,6 +1236,9 @@ public final class UserProperties implements Parcelable {
         pw.println(prefix + "    mProfileApiVisibility=" + getProfileApiVisibility());
         pw.println(prefix + "    mItemsRestrictedOnHomeScreen=" + areItemsRestrictedOnHomeScreen());
         pw.println(prefix + "    mShowInUserSwitcher=" + getShowInUserSwitcher());
+        if (Flags.addUserPropertyAcceptSharedTokens()) {
+            pw.println(prefix + "    mAcceptSharedTokens=" + getAcceptSharedTokens());
+        }
     }
 
     /**
@@ -1296,6 +1331,11 @@ public final class UserProperties implements Parcelable {
                     break;
                 case ATTR_ITEMS_RESTRICTED_ON_HOME_SCREEN:
                     setItemsRestrictedOnHomeScreen(parser.getAttributeBoolean(i));
+                    break;
+                case ATTR_ACCEPT_SHARED_TOKENS:
+                    if (Flags.addUserPropertyAcceptSharedTokens()) {
+                        setAcceptSharedTokens(parser.getAttributeBoolean(i));
+                    }
                     break;
                 default:
                     Slog.w(LOG_TAG, "Skipping unknown property " + attributeName);
@@ -1390,6 +1430,10 @@ public final class UserProperties implements Parcelable {
             serializer.attributeBoolean(null, ATTR_ITEMS_RESTRICTED_ON_HOME_SCREEN,
                     mItemsRestrictedOnHomeScreen);
         }
+        if (Flags.addUserPropertyAcceptSharedTokens() && isPresent(INDEX_ACCEPT_SHARED_TOKENS)) {
+            serializer.attributeBoolean(null, ATTR_ACCEPT_SHARED_TOKENS,
+                    mAcceptSharedTokens);
+        }
     }
 
     // For use only with an object that has already had any permission-lacking fields stripped out.
@@ -1416,6 +1460,9 @@ public final class UserProperties implements Parcelable {
         dest.writeInt(mCrossProfileContentSharingStrategy);
         dest.writeInt(mProfileApiVisibility);
         dest.writeBoolean(mItemsRestrictedOnHomeScreen);
+        if (Flags.addUserPropertyAcceptSharedTokens()) {
+            dest.writeBoolean(mAcceptSharedTokens);
+        }
     }
 
     /**
@@ -1446,6 +1493,9 @@ public final class UserProperties implements Parcelable {
         mCrossProfileContentSharingStrategy = source.readInt();
         mProfileApiVisibility = source.readInt();
         mItemsRestrictedOnHomeScreen = source.readBoolean();
+        if (Flags.addUserPropertyAcceptSharedTokens()) {
+            mAcceptSharedTokens = source.readBoolean();
+        }
     }
 
     @Override
@@ -1497,6 +1547,7 @@ public final class UserProperties implements Parcelable {
                 CROSS_PROFILE_CONTENT_SHARING_NO_DELEGATION;
         private @ProfileApiVisibility int mProfileApiVisibility = 0;
         private boolean mItemsRestrictedOnHomeScreen = false;
+        private boolean mAcceptSharedTokens = false;
 
         @SuppressLint("UnflaggedApi") // b/306636213
         @TestApi
@@ -1684,6 +1735,18 @@ public final class UserProperties implements Parcelable {
         }
 
         /**
+         * Sets the value for {@link #mAcceptSharedTokens}
+         */
+        @FlaggedApi(Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
+        @Hide
+        @NonNull
+        public Builder setAcceptSharedTokens(
+                boolean acceptSharedTokens) {
+            mAcceptSharedTokens = acceptSharedTokens;
+            return this;
+        }
+
+        /**
          * Builds a UserProperties object with *all* values populated.
          */
         @TestApi
@@ -1710,7 +1773,8 @@ public final class UserProperties implements Parcelable {
                     mAlwaysVisible,
                     mCrossProfileContentSharingStrategy,
                     mProfileApiVisibility,
-                    mItemsRestrictedOnHomeScreen);
+                    mItemsRestrictedOnHomeScreen,
+                    mAcceptSharedTokens);
         }
     } // end Builder
 
@@ -1734,7 +1798,8 @@ public final class UserProperties implements Parcelable {
             boolean alwaysVisible,
             @CrossProfileContentSharingStrategy int crossProfileContentSharingStrategy,
             @ProfileApiVisibility int profileApiVisibility,
-            boolean itemsRestrictedOnHomeScreen) {
+            boolean itemsRestrictedOnHomeScreen,
+            boolean acceptSharedTokens) {
         mDefaultProperties = null;
         setShowInLauncher(showInLauncher);
         setStartWithParent(startWithParent);
@@ -1757,5 +1822,8 @@ public final class UserProperties implements Parcelable {
         setCrossProfileContentSharingStrategy(crossProfileContentSharingStrategy);
         setProfileApiVisibility(profileApiVisibility);
         setItemsRestrictedOnHomeScreen(itemsRestrictedOnHomeScreen);
+        if (Flags.addUserPropertyAcceptSharedTokens()) {
+            setAcceptSharedTokens(acceptSharedTokens);
+        }
     }
 }

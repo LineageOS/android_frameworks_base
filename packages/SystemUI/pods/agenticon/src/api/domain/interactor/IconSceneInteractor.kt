@@ -34,5 +34,5 @@ interface IconSceneInteractor {
     val iconAnimatedAtLeastOnce: Boolean
 
     /** Called after the icon has finished animating. */
-    fun onIconAnimated()
+    fun onIconAnimated(forIcon: UntrustedIconModel?)
 }

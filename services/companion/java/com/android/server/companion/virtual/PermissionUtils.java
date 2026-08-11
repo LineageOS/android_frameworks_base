@@ -16,12 +16,16 @@
 
 package com.android.server.companion.virtual;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Process;
 import android.os.UserHandle;
 import android.util.Slog;
+
+import java.util.Objects;
 
 /**
  * Utility methods for checking permissions required for VirtualDeviceManager operations.
@@ -34,18 +38,19 @@ final class PermissionUtils {
     }
 
     /**
-     * Verifies whether the calling package name matches the calling app uid.
+     * Verifies whether the calling package name matches the calling app uid, throws
+     * {@link SecurityException} otherwise.
      *
-     * @param context the context
+     * @param context        the context
      * @param callingPackage the calling application package name
-     * @return {@code true} if the package name matches {@link Binder#getCallingUid()}, or
-     *   {@code false} otherwise
      */
-    public static boolean validateCallingPackageName(Context context, String callingPackage) {
+    static void validateCallingPackageName(@NonNull Context context,
+            @Nullable String callingPackage) {
         final int callingUid = Binder.getCallingUid();
         if (callingUid == Process.SYSTEM_UID) {
-            return true;
+            return;
         }
+        Objects.requireNonNull(callingPackage);
         final long token = Binder.clearCallingIdentity();
         try {
             int packageUid = context.getPackageManager()
@@ -53,15 +58,17 @@ final class PermissionUtils {
             if (packageUid != callingUid) {
                 Slog.e(LOG_TAG, "validatePackageName: App with package name " + callingPackage
                         + " is UID " + packageUid + " but caller is " + callingUid);
-                return false;
+                throw new SecurityException(
+                        "Package uid for calling package " + callingPackage
+                                + " is different from the calling uid " + callingUid);
             }
         } catch (PackageManager.NameNotFoundException e) {
             Slog.e(LOG_TAG, "validatePackageName: App with package name " + callingPackage
                     + " does not exist");
-            return false;
+            throw new SecurityException(
+                    "Calling package " + callingPackage + " does not exist");
         } finally {
             Binder.restoreCallingIdentity(token);
         }
-        return true;
     }
 }
