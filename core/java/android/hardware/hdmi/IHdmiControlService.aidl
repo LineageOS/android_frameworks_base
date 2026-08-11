@@ -99,4 +99,7 @@ interface IHdmiControlService {
     void setCecSettingStringValue(String name, String value);
     int getCecSettingIntValue(String name);
     void setCecSettingIntValue(String name, int value);
+    int addVendorCommandForStandby(int deviceType, int targetAddress, in byte[] params,
+            boolean hasVendorId);
+    void removeVendorCommandForStandby(int id);
 }
