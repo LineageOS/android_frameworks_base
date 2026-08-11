@@ -2023,7 +2023,6 @@ public class CarrierConfigManager {
      *
      * Note: If the preset APN contains these strings, then adding or editing is not allowed.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_CARRIER_CONFIG_APN_STRING_RESTRICTION)
     public static final String KEY_DISALLOW_ADDING_APN_STRING_ARRAY =
             "disallow_adding_apn_string_array";
 
