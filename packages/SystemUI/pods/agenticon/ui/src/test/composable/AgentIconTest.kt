@@ -20,13 +20,16 @@ import android.graphics.drawable.Icon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeWithVelocity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -140,6 +143,95 @@ class AgentIconTest : SysuiTestCase() {
             swipeWithVelocity(
                 start = Offset(50f, 50f),
                 end = Offset(300f, 50f),
+                endVelocity = 1000f,
+            )
+        }
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        runCurrent()
+
+        assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
+    fun whisperScene_swipeStartInRtl_transitionsToIconScene() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                val viewModel =
+                    rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
+                Box(Modifier.size(400.dp, 100.dp)) {
+                    AgentIconImpl(
+                            imageLoader = imageLoader,
+                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                        )
+                        .Content(
+                            viewModel = viewModel,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(agentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+
+        composeTestRule.onRoot().performTouchInput {
+            swipeWithVelocity(
+                start = Offset(50f, 50f),
+                end = Offset(300f, 50f),
+                endVelocity = 1000f,
+            )
+        }
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        runCurrent()
+
+        assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
+    fun whisperScene_swipeEndInRtl_transitionsToIconScene() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                val viewModel =
+                    rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
+                Box(Modifier.size(400.dp, 100.dp)) {
+                    AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
+                        .Content(
+                            viewModel = viewModel,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(agentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+
+        composeTestRule.onRoot().performTouchInput {
+            swipeWithVelocity(
+                start = Offset(300f, 50f),
+                end = Offset(50f, 50f),
                 endVelocity = 1000f,
             )
         }

@@ -883,7 +883,7 @@ private class LayoutNode(
             }
         }
 
-        return layout(width, height) { placeable.place(0, 0) }
+        return layout(width, height) { placeable.placeRelative(0, 0) }
     }
 }
 

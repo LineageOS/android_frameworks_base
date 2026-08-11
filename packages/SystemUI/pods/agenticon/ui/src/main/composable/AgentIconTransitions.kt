@@ -32,10 +32,13 @@ import kotlin.math.max
 internal val SwipeStartDismissKey = TransitionKey("SwipeLeftDismiss")
 internal val SwipeEndDismissKey = TransitionKey("SwipeRightDismiss")
 
-internal fun agentIconTransitions(): SceneTransitions {
+internal fun agentIconTransitions(isRtl: Boolean): SceneTransitions {
 
     val dismissDistance = 150.dp
     val translateX = 150.dp
+    val pivotX = if (isRtl) 1f else 0f
+    val swipeStartTranslateX = if (isRtl) translateX else -translateX
+    val swipeEndTranslateX = if (isRtl) -translateX else translateX
 
     return transitions {
         from(
@@ -44,7 +47,7 @@ internal fun agentIconTransitions(): SceneTransitions {
             cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
             cujTag = AgentIconStl.CujTags.FROM_ICON,
         ) {
-            shortWhisperWiggleTransition()
+            shortWhisperWiggleTransition(isRtl)
         }
 
         from(
@@ -57,7 +60,7 @@ internal fun agentIconTransitions(): SceneTransitions {
             distance = FixedDistance(dismissDistance)
             spec = tween(durationMillis = 300)
 
-            translate(AgentIconStl.Elements.ShortWhisper, x = translateX * -1)
+            translate(AgentIconStl.Elements.ShortWhisper, x = swipeStartTranslateX)
             timestampRange(startMillis = 30, endMillis = 150) {
                 fade(AgentIconStl.Elements.ShortWhisper)
             }
@@ -74,7 +77,7 @@ internal fun agentIconTransitions(): SceneTransitions {
             distance = FixedDistance(dismissDistance)
             spec = tween(durationMillis = 300)
 
-            translate(AgentIconStl.Elements.ShortWhisper, x = translateX)
+            translate(AgentIconStl.Elements.ShortWhisper, x = swipeEndTranslateX)
             timestampRange(startMillis = 30, endMillis = 150) {
                 fade(AgentIconStl.Elements.ShortWhisper)
             }
@@ -92,7 +95,7 @@ internal fun agentIconTransitions(): SceneTransitions {
                 matcher = AgentIconStl.Elements.ShortWhisper,
                 scaleX = 0f,
                 scaleY = 0f,
-                pivot = Offset(0f, 0.5f),
+                pivot = Offset(pivotX, 0.5f),
             )
             fade(AgentIconStl.Elements.ShortWhisper)
         }
@@ -105,7 +108,7 @@ internal fun agentIconTransitions(): SceneTransitions {
     }
 }
 
-private fun TransitionBuilder.shortWhisperWiggleTransition() {
+private fun TransitionBuilder.shortWhisperWiggleTransition(isRtl: Boolean) {
     spec = tween(durationMillis = 500)
 
     val turningPoint = 0.2f
@@ -118,14 +121,19 @@ private fun TransitionBuilder.shortWhisperWiggleTransition() {
             -0.25f + 1.25f * progressInSegment
         }
     }
-    fractionRange(easing = wiggleEasing) { translate(AgentIconStl.Elements.Icon, x = 60.dp) }
+    val wiggleTranslationX = if (isRtl) (-60).dp else 60.dp
+    val pivotX = if (isRtl) 1f else 0f
+
+    fractionRange(easing = wiggleEasing) {
+        translate(AgentIconStl.Elements.Icon, x = wiggleTranslationX)
+    }
 
     fractionRange(start = turningPoint) {
         scaleDraw(
             matcher = AgentIconStl.Elements.ShortWhisper,
             scaleX = 0f,
             scaleY = 0f,
-            pivot = Offset(0f, 0.5f),
+            pivot = Offset(pivotX, 0.5f),
         )
         fade(AgentIconStl.Elements.ShortWhisper)
     }

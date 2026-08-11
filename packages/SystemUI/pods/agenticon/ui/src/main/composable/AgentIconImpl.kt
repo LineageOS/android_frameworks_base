@@ -28,8 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.compose.animation.scene.SceneTransitionLayout
@@ -105,7 +107,8 @@ private fun AgentUi(
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
-    val transitions = remember { agentIconTransitions() }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val transitions = remember(isRtl) { agentIconTransitions(isRtl) }
 
     // TODO(b/514310130): Move this logic into interactor instead of using callback lambda
     val isIdleOnGone = viewModel.stlState.isIdle(AgentIconStl.Scenes.Gone)
