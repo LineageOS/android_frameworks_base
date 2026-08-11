@@ -17,6 +17,7 @@
 package com.android.server.backup.restore;
 
 import static android.app.backup.BackupAnnotations.OperationType.RESTORE;
+import static android.content.pm.Flags.enablePendingRestoreShortcutSyncSuppression;
 
 import static com.android.server.backup.BackupManagerService.DEBUG;
 import static com.android.server.backup.BackupManagerService.TAG;
@@ -46,6 +47,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ShortcutServiceInternal;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
@@ -421,6 +423,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
             // If we're starting a full-system restore, set up to begin widget ID remapping
             if (mIsSystemRestore) {
                 AppWidgetBackupBridge.systemRestoreStarting(mUserId);
+                notifyShortcutServiceForSystemRestore();
                 Bundle monitoringExtras = addRestoreOperationTypeToEvent(/* extras= */ null);
                 mBackupManagerMonitorEventSender.monitorEvent(
                         BackupManagerMonitor.LOG_EVENT_ID_START_SYSTEM_RESTORE,
@@ -525,8 +528,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
             }
 
             // Success; cache the metadata and continue as expected with the
-            // next state already enqueued
-
+            // next state already enqueued.
         } catch (Exception e) {
             // If we lost the transport at any time, halt
             Slog.e(TAG, "Unable to contact transport for restore: " + e.getMessage());
@@ -1372,6 +1374,8 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
         if (mIsSystemRestore) {
             // Kick off any work that may be needed regarding app widget restores
             AppWidgetBackupBridge.systemRestoreFinished(mUserId);
+
+            notifyShortcutServiceForSystemRestoreFinished();
         }
 
         // If this was a full-system restore, record the ancestral
@@ -1474,6 +1478,8 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
         // The caller is responsible for reestablishing the state machine; our
         // responsibility here is to clear the decks for whatever comes next.
         backupManagerService.getBackupHandler().removeMessages(MSG_RESTORE_OPERATION_TIMEOUT, this);
+
+        notifyShortcutServiceForPackageRestoreFinished();
     }
 
     @Override
@@ -1823,6 +1829,57 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                     packageNames, RESTORE);
         } catch (RemoteException e) {
             Slog.i(TAG, "Failed to retrieve restricted mode packages from transport");
+        }
+    }
+
+    /**
+     * Pass the list of all packages queued for restore to the ShortcutService.
+     * This allows the service to suppress shortcut synchronizations for these
+     * packages during the restore process, preventing listeners (like Launcher)
+     * from syncing incomplete shortcut states while the data is actively being rewritten.
+     */
+    @VisibleForTesting
+    void notifyShortcutServiceForSystemRestore() {
+        if (!mIsSystemRestore || !enablePendingRestoreShortcutSyncSuppression()
+                || mAcceptedPackages == null) {
+            return;
+        }
+        ShortcutServiceInternal shortcutService =
+                LocalServices.getService(ShortcutServiceInternal.class);
+        if (shortcutService != null) {
+            List<String> acceptedPackageNames =
+                    new ArrayList<>(mAcceptedPackages.size());
+            for (PackageInfo info : mAcceptedPackages) {
+                if (info.packageName != null
+                        && !PACKAGE_MANAGER_SENTINEL.equals(info.packageName)) {
+                    acceptedPackageNames.add(info.packageName);
+                }
+            }
+            shortcutService.systemRestoreStarting(acceptedPackageNames, mUserId);
+        }
+    }
+
+    @VisibleForTesting
+    void notifyShortcutServiceForSystemRestoreFinished() {
+        if (enablePendingRestoreShortcutSyncSuppression()) {
+            ShortcutServiceInternal shortcutService =
+                    LocalServices.getService(ShortcutServiceInternal.class);
+            if (shortcutService != null) {
+                shortcutService.systemRestoreFinished(mUserId);
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void notifyShortcutServiceForPackageRestoreFinished() {
+        if (!mIsSystemRestore || !enablePendingRestoreShortcutSyncSuppression()
+                || mCurrentPackage == null || mCurrentPackage.packageName == null) {
+            return;
+        }
+        ShortcutServiceInternal shortcutService =
+                LocalServices.getService(ShortcutServiceInternal.class);
+        if (shortcutService != null) {
+            shortcutService.packageRestoreFinished(mCurrentPackage.packageName, mUserId);
         }
     }
 }

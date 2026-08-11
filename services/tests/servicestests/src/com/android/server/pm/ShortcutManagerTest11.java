@@ -45,11 +45,11 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.pm.ShortcutService.ConfigConstants;
 
-import org.mockito.ArgumentCaptor;
 import org.junit.ClassRule;
 import org.junit.Rule;
-import org.junit.runner.RunWith;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 
@@ -996,8 +996,333 @@ public class ShortcutManagerTest11 extends BaseShortcutManagerTest {
         });
     }
 
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testShortcutChangeCallback_systemRestore_flagEnabled_suppressesCallback() {
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        // Suppress sync
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s2", "s3")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(0)).onShortcutsAddedOrUpdated(any(), any(), any());
+            verify(callback, times(0)).onShortcutsRemoved(any(), any(), any());
+        });
+
+        // Unsuppress sync
+        mInternal.systemRestoreFinished(USER_10);
+
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s3", "s4")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            ArgumentCaptor<List> changedShortcuts = ArgumentCaptor.forClass(List.class);
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), changedShortcuts.capture(), eq(HANDLE_USER_10));
+
+            ArgumentCaptor<List> removedShortcuts = ArgumentCaptor.forClass(List.class);
+            verify(callback, times(1)).onShortcutsRemoved(
+                    eq(CALLING_PACKAGE_1), removedShortcuts.capture(), eq(HANDLE_USER_10));
+
+            assertWith(changedShortcuts.getValue())
+                    .areAllWithKeyFieldsOnly()
+                    .haveIds("s3", "s4");
+
+            assertWith(removedShortcuts.getValue())
+                    .areAllWithKeyFieldsOnly()
+                    .haveIds("s2");
+        });
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testShortcutChangeCallback_packageRestore_unsuppressesCallback() {
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        // Suppress sync
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s2", "s3")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(0)).onShortcutsAddedOrUpdated(any(), any(), any());
+            verify(callback, times(0)).onShortcutsRemoved(any(), any(), any());
+        });
+
+        // Unsuppress sync for specific package
+        mInternal.packageRestoreFinished(CALLING_PACKAGE_1, USER_10);
+
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s3", "s4")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            ArgumentCaptor<List> changedShortcuts = ArgumentCaptor.forClass(List.class);
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), changedShortcuts.capture(), eq(HANDLE_USER_10));
+
+            ArgumentCaptor<List> removedShortcuts = ArgumentCaptor.forClass(List.class);
+            verify(callback, times(1)).onShortcutsRemoved(
+                    eq(CALLING_PACKAGE_1), removedShortcuts.capture(), eq(HANDLE_USER_10));
+
+            assertWith(changedShortcuts.getValue())
+                    .areAllWithKeyFieldsOnly()
+                    .haveIds("s3", "s4");
+
+            assertWith(removedShortcuts.getValue())
+                    .areAllWithKeyFieldsOnly()
+                    .haveIds("s2");
+        });
+    }
+
+    @Test
+    @DisableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testShortcutChangeCallback_systemRestore_flagDisabled_triggersCallback() {
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        // Start restore (should do nothing because flag is disabled)
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s2", "s3")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            ArgumentCaptor<List> changedShortcuts = ArgumentCaptor.forClass(List.class);
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), changedShortcuts.capture(), eq(HANDLE_USER_10));
+
+            ArgumentCaptor<List> removedShortcuts = ArgumentCaptor.forClass(List.class);
+            verify(callback, times(1)).onShortcutsRemoved(
+                    eq(CALLING_PACKAGE_1), removedShortcuts.capture(), eq(HANDLE_USER_10));
+
+            assertWith(changedShortcuts.getValue())
+                    .areAllWithKeyFieldsOnly()
+                    .haveIds("s2", "s3");
+
+            assertWith(removedShortcuts.getValue())
+                    .areAllWithKeyFieldsOnly()
+                    .haveIds("s1");
+        });
+    }
+
     private static ShortcutQuery createShortcutQuery(int queryFlags) {
         ShortcutQuery q = new ShortcutQuery();
         return q.setQueryFlags(ShortcutQuery.FLAG_MATCH_ALL_KINDS_WITH_ALL_PINNED);
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_handleStopUser_clearsList() {
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+
+        mService.handleStopUser(USER_10);
+
+        mService.handleUnlockUser(USER_10);
+
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        // Verify the list was cleared by proving that shortcut syncs are no longer suppressed
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), any(), eq(HANDLE_USER_10));
+        });
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_packageRestoreFinished_whenPendingNull_doesNotCrash() {
+        mInternal.packageRestoreFinished(CALLING_PACKAGE_1, USER_10);
+
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        // Verify shortcut syncs are not suppressed (proves list is empty/null)
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), any(), eq(HANDLE_USER_10));
+        });
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_systemRestoreStarting_createsAndAppends() {
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_2), USER_10);
+
+        // Verify BOTH packages are now suppressed
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+        runWithCaller(CALLING_PACKAGE_2, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s3", "s4")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(0)).onShortcutsAddedOrUpdated(any(), any(), any());
+        });
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_packageRestoreFinished_notInList_doesNotCrash() {
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+
+        mInternal.packageRestoreFinished("not.in.list", USER_10);
+
+        // Verify CALLING_PACKAGE_1 is still suppressed because it wasn't the one removed
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(0)).onShortcutsAddedOrUpdated(any(), any(), any());
+        });
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_packageRestoreFinished_removesAndCleansUp() {
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_2), USER_10);
+
+        // This should trigger notifyListeners for CALLING_PACKAGE_1
+        mInternal.packageRestoreFinished(CALLING_PACKAGE_1, USER_10);
+
+        mTestLooper.dispatchAll();
+
+        // Verify callback was triggered because the package was in the list and removed
+        verifyWithRetry(() -> {
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), any(), eq(HANDLE_USER_10));
+        });
+
+        // isEmpty() after removal, should trigger notifyListeners for CALLING_PACKAGE_2
+        mInternal.packageRestoreFinished(CALLING_PACKAGE_2, USER_10);
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_2), any(), eq(HANDLE_USER_10));
+        });
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_systemRestoreFinished_clearsList() {
+        ShortcutChangeCallback callback = mock(ShortcutChangeCallback.class);
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            mLauncherApps.registerShortcutChangeCallback(callback, QUERY_MATCH_ALL,
+                    mTestLooper.getNewExecutor());
+        });
+
+        mInternal.systemRestoreStarting(
+                java.util.Collections.singletonList(CALLING_PACKAGE_1), USER_10);
+
+        mInternal.systemRestoreFinished(USER_10);
+
+        // Verify the list was cleared by proving that shortcut syncs are no longer suppressed
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
+        });
+
+        mTestLooper.dispatchAll();
+
+        verifyWithRetry(() -> {
+            verify(callback, times(1)).onShortcutsAddedOrUpdated(
+                    eq(CALLING_PACKAGE_1), any(), eq(HANDLE_USER_10));
+        });
     }
 }

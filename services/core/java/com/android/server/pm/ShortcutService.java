@@ -16,6 +16,7 @@
 package com.android.server.pm;
 
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS;
+import static android.content.pm.Flags.enablePendingRestoreShortcutSyncSuppression;
 
 import static com.android.server.pm.ShortcutUser.DIRECTORY_LAUNCHERS;
 import static com.android.server.pm.ShortcutUser.DIRECTORY_PACKAGES;
@@ -76,8 +77,6 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Icon;
-import android.icu.text.BreakIterator;
-import android.icu.text.Collator;
 import android.multiuser.Flags;
 import android.net.Uri;
 import android.os.Binder;
@@ -156,9 +155,9 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -407,6 +406,18 @@ public class ShortcutService extends IShortcutService.Stub {
 
     @GuardedBy("mServiceLock")
     private IntArray mDirtyUserIds = new IntArray();
+
+    @GuardedBy("mServiceLock")
+    private final SparseArray<ArraySet<String>> mPendingRestorePackages = new SparseArray<>();
+
+    @GuardedBy("mServiceLock")
+    private boolean isPendingRestoreL(@NonNull String packageName, @UserIdInt int userId) {
+        if (!enablePendingRestoreShortcutSyncSuppression()) {
+            return false;
+        }
+        final ArraySet<String> pendingPackages = mPendingRestorePackages.get(userId);
+        return pendingPackages != null && pendingPackages.contains(packageName);
+    }
 
     private final AtomicBoolean mBootCompleted = new AtomicBoolean();
     private final AtomicBoolean mShutdown = new AtomicBoolean();
@@ -829,6 +840,9 @@ public class ShortcutService extends IShortcutService.Stub {
 
         // Unload
         mUsers.delete(userId);
+        if (enablePendingRestoreShortcutSyncSuppression()) {
+            mPendingRestorePackages.remove(userId);
+        }
     }
 
     /** Return the base state file name */
@@ -1973,6 +1987,9 @@ public class ShortcutService extends IShortcutService.Stub {
                     if (!isUserUnlockedL(userId)) {
                         return;
                     }
+                    if (isPendingRestoreL(packageName, userId)) {
+                        return;
+                    }
 
                     copy = new ArrayList<>(mListeners);
                 }
@@ -1997,6 +2014,9 @@ public class ShortcutService extends IShortcutService.Stub {
                 final ArrayList<LauncherApps.ShortcutChangeCallback> copy;
                 synchronized (mServiceLock) {
                     if (!isUserUnlockedL(userId)) {
+                        return;
+                    }
+                    if (isPendingRestoreL(packageName, userId)) {
                         return;
                     }
 
@@ -3439,6 +3459,13 @@ public class ShortcutService extends IShortcutService.Stub {
                 throwIfUserLockedL(userId);
                 throwIfUserLockedL(launcherUserId);
 
+                if (isPendingRestoreL(callingPackage, launcherUserId)
+                        || isPendingRestoreL(packageName, userId)) {
+                    Slog.i(TAG, "Ignoring pinShortcuts due to pending restore. launcher="
+                            + callingPackage + " pkg=" + packageName);
+                    return;
+                }
+
                 final ShortcutLauncher launcher =
                         getLauncherShortcutsLocked(callingPackage, userId, launcherUserId);
                 launcher.attemptToRestoreIfNeededAndSave();
@@ -3844,6 +3871,22 @@ public class ShortcutService extends IShortcutService.Stub {
                 }
             }
             return true;
+        }
+
+        @Override
+        public void systemRestoreStarting(@NonNull Collection<String> packages,
+                @UserIdInt int userId) {
+            ShortcutService.this.systemRestoreStarting(packages, userId);
+        }
+
+        @Override
+        public void systemRestoreFinished(@UserIdInt int userId) {
+            ShortcutService.this.systemRestoreFinished(userId);
+        }
+
+        @Override
+        public void packageRestoreFinished(@NonNull String packageName, @UserIdInt int userId) {
+            ShortcutService.this.packageRestoreFinished(packageName, userId);
         }
     }
 
@@ -4734,6 +4777,48 @@ public class ShortcutService extends IShortcutService.Stub {
         injectSaveUser(userId);
     }
 
+    void systemRestoreStarting(@NonNull Collection<String> packages, @UserIdInt int userId) {
+        if (!enablePendingRestoreShortcutSyncSuppression()) {
+            return;
+        }
+        synchronized (mServiceLock) {
+            ArraySet<String> pending = mPendingRestorePackages.get(userId);
+            if (pending == null) {
+                pending = new ArraySet<>();
+                mPendingRestorePackages.put(userId, pending);
+            }
+            pending.addAll(packages);
+        }
+    }
+
+    void systemRestoreFinished(@UserIdInt int userId) {
+        if (!enablePendingRestoreShortcutSyncSuppression()) {
+            return;
+        }
+        synchronized (mServiceLock) {
+            mPendingRestorePackages.remove(userId);
+        }
+    }
+
+    void packageRestoreFinished(@NonNull String packageName, @UserIdInt int userId) {
+        if (!enablePendingRestoreShortcutSyncSuppression()) {
+            return;
+        }
+        boolean removed = false;
+        synchronized (mServiceLock) {
+            final ArraySet<String> pending = mPendingRestorePackages.get(userId);
+            if (pending != null) {
+                removed = pending.remove(packageName);
+                if (pending.isEmpty()) {
+                    mPendingRestorePackages.remove(userId);
+                }
+            }
+        }
+        if (removed) {
+            notifyListeners(packageName, userId);
+        }
+    }
+
     // === Dump ===
 
     @Override
@@ -4999,6 +5084,20 @@ public class ShortcutService extends IShortcutService.Stub {
                     user.dump(pw, "  ", filter);
                     pw.println();
                 }
+            }
+
+            if (mPendingRestorePackages.size() > 0) {
+                pw.println("  Pending restore packages:");
+                for (int i = 0; i < mPendingRestorePackages.size(); i++) {
+                    final int userId = mPendingRestorePackages.keyAt(i);
+                    if (filter.isUserMatch(userId)) {
+                        pw.print("    User ");
+                        pw.print(userId);
+                        pw.print(": ");
+                        pw.println(mPendingRestorePackages.valueAt(i));
+                    }
+                }
+                pw.println();
             }
 
             for (int i = 0; i < mShortcutNonPersistentUsers.size(); i++) {

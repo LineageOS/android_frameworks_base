@@ -16,6 +16,8 @@
 
 package com.android.server.backup.restore;
 
+import static android.content.pm.Flags.FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION;
+
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
@@ -23,6 +25,7 @@ import static junit.framework.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,9 +33,13 @@ import android.app.backup.BackupAnnotations;
 import android.app.backup.BackupDataInput;
 import android.app.backup.BackupDataOutput;
 import android.app.backup.BackupTransport;
+import android.app.backup.IBackupManagerMonitor;
+import android.app.backup.IRestoreObserver;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ShortcutServiceInternal;
 import android.os.Build;
 import android.os.Message;
 import android.os.RemoteException;
@@ -46,19 +53,17 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.modules.utils.testing.TestableDeviceConfig;
+import com.android.server.LocalServices;
 import com.android.server.backup.BackupAgentConnectionManager;
+import com.android.server.backup.BackupAgentTimeoutParameters;
 import com.android.server.backup.Flags;
+import com.android.server.backup.OperationStorage;
 import com.android.server.backup.UserBackupManagerService;
 import com.android.server.backup.internal.BackupHandler;
+import com.android.server.backup.internal.OnTaskFinishedListener;
 import com.android.server.backup.transport.BackupTransportClient;
 import com.android.server.backup.transport.TransportConnection;
 import com.android.server.backup.transport.TransportNotAvailableException;
-import android.content.pm.PackageManager;
-import com.android.server.backup.BackupAgentTimeoutParameters;
-import com.android.server.backup.OperationStorage;
-import android.app.backup.IRestoreObserver;
-import android.app.backup.IBackupManagerMonitor;
-import com.android.server.backup.internal.OnTaskFinishedListener;
 import com.android.server.backup.utils.BackupEligibilityRules;
 
 import org.junit.Before;
@@ -490,6 +495,249 @@ public class PerformUnifiedRestoreTaskTest {
         assertEquals(Arrays.asList(packagesToRestore), actualPackageNames);
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_initialState_notifiesShortcutService() throws Exception {
+        BackupEligibilityRules eligibilityRules = Mockito.mock(BackupEligibilityRules.class);
+        when(eligibilityRules.appIsEligibleForBackup(any())).thenReturn(true);
+        when(eligibilityRules.isAppEligibleForRestore(any())).thenReturn(true);
+
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+
+        PackageManager pm = Mockito.mock(PackageManager.class);
+        when(mBackupManagerService.getPackageManager()).thenReturn(pm);
+
+        PackageInfo info1 = new PackageInfo();
+        info1.packageName = "package.one";
+        info1.applicationInfo = new ApplicationInfo();
+        when(pm.getPackageInfoAsUser(eq("package.one"), anyInt(), anyInt())).thenReturn(info1);
+
+        PackageInfo info2 = new PackageInfo();
+        info2.packageName = "package.two";
+        info2.applicationInfo = new ApplicationInfo();
+        when(pm.getPackageInfoAsUser(eq("package.two"), anyInt(), anyInt())).thenReturn(info2);
+
+        String[] packagesToRestore = new String[] {"package.one", "package.two"};
+
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L,   /* restoreSetToken */
+                null,   /* targetPackage */
+                0,      /* pmToken */
+                true,   /* isFullSystemRestore */
+                packagesToRestore,
+                Mockito.mock(OnTaskFinishedListener.class),
+                eligibilityRules
+        );
+
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+
+        try {
+            task.notifyShortcutServiceForSystemRestore();
+            verify(shortcutService).systemRestoreStarting(
+                    eq(Arrays.asList("package.one", "package.two")), anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testNotSystemRestore_initialState_doesNotNotifyShortcutService() throws Exception {
+        BackupEligibilityRules eligibilityRules = Mockito.mock(BackupEligibilityRules.class);
+        when(eligibilityRules.appIsEligibleForBackup(any())).thenReturn(true);
+        when(eligibilityRules.isAppEligibleForRestore(any())).thenReturn(true);
+
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+        PackageInfo targetPkg = new PackageInfo();
+        targetPkg.packageName = "test.package";
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L,   /* restoreSetToken */
+                targetPkg,   /* targetPackage */
+                0,      /* pmToken */
+                false,   /* isFullSystemRestore */
+                null,
+                Mockito.mock(OnTaskFinishedListener.class),
+                eligibilityRules
+        );
+
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+
+        try {
+            task.notifyShortcutServiceForSystemRestore();
+            verify(shortcutService, never()).systemRestoreStarting(any(), anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_initialState_flagDisabled_doesNotNotifyShortcutService()
+            throws Exception {
+        BackupEligibilityRules eligibilityRules = Mockito.mock(BackupEligibilityRules.class);
+        when(eligibilityRules.appIsEligibleForBackup(any())).thenReturn(true);
+        when(eligibilityRules.isAppEligibleForRestore(any())).thenReturn(true);
+
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+        PackageInfo targetPkg = new PackageInfo();
+        targetPkg.packageName = "test.package";
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L,   /* restoreSetToken */
+                targetPkg,   /* targetPackage */
+                0,      /* pmToken */
+                true,   /* isFullSystemRestore */
+                null,
+                Mockito.mock(OnTaskFinishedListener.class),
+                eligibilityRules
+        );
+
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+
+        try {
+            task.notifyShortcutServiceForSystemRestore();
+            verify(shortcutService, never()).systemRestoreStarting(any(), anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
+    @Test
+    @EnableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_finished_notifiesShortcutService() throws Exception {
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L, null, 0, true, new String[] {},
+                Mockito.mock(OnTaskFinishedListener.class),
+                null
+        );
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+        try {
+            task.notifyShortcutServiceForSystemRestoreFinished();
+            verify(shortcutService).systemRestoreFinished(anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_finished_flagDisabled_doesNotNotifyShortcutService()
+            throws Exception {
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L, null, 0, true, new String[] {},
+                Mockito.mock(OnTaskFinishedListener.class),
+                null
+        );
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+        try {
+            task.notifyShortcutServiceForSystemRestoreFinished();
+            verify(shortcutService, never()).systemRestoreFinished(anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_packageRestoreFinished_notifiesShortcutService()
+            throws Exception {
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L, null, 0, true, new String[] {},
+                Mockito.mock(OnTaskFinishedListener.class),
+                null
+        );
+        PackageInfo pkgInfo = new PackageInfo();
+        pkgInfo.packageName = "test.package";
+        task.setCurrentPackageForTesting(pkgInfo);
+
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+        try {
+            task.notifyShortcutServiceForPackageRestoreFinished();
+            verify(shortcutService).packageRestoreFinished(eq("test.package"), anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PENDING_RESTORE_SHORTCUT_SYNC_SUPPRESSION)
+    public void testSystemRestore_packageRestoreFinished_flagDisabled_doesNotNotifyShortcutService()
+            throws Exception {
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(
+                        com.android.server.backup.BackupAgentTimeoutParameters.class));
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L, null, 0, true, new String[] {},
+                Mockito.mock(OnTaskFinishedListener.class),
+                null
+        );
+        PackageInfo pkgInfo = new PackageInfo();
+        pkgInfo.packageName = "test.package";
+        task.setCurrentPackageForTesting(pkgInfo);
+
+        ShortcutServiceInternal shortcutService = Mockito.mock(ShortcutServiceInternal.class);
+        LocalServices.addService(ShortcutServiceInternal.class, shortcutService);
+        try {
+            task.notifyShortcutServiceForPackageRestoreFinished();
+            verify(shortcutService, never()).packageRestoreFinished(any(), anyInt());
+        } finally {
+            LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        }
+    }
     private void setupForRestoreKeyValueState(int transportStatus)
             throws RemoteException, TransportNotAvailableException {
         // Mock BackupHandler to do nothing when executeNextState() is called
