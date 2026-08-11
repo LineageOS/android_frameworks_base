@@ -139,3 +139,9 @@ flag {
   bug: "539407427"
 }
 
+flag {
+  name: "serialize_all_widget_options"
+  namespace: "app_widgets"
+  description: "Serialize widget options and optimize update callbacks"
+  bug: "529632349"
+}

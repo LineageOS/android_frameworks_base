@@ -22,6 +22,7 @@ import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
 import static android.appwidget.flags.Flags.remoteViewsProto;
 import static android.appwidget.flags.Flags.supportResumeRestoreAfterReboot;
 import static android.appwidget.flags.Flags.widgetDisplayChanges;
+import static android.appwidget.flags.Flags.serializeAllWidgetOptions;
 import static android.content.Context.KEYGUARD_SERVICE;
 import static android.content.Intent.EXTRA_USER_ID;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
@@ -101,6 +102,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.Looper;
 import android.os.Message;
+import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
@@ -175,6 +177,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -223,6 +226,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
     // XML tag for widget size options of each individual widget when persisted on disk.
     private static final String KEY_SIZES = "sizes";
+
+    // XML tag for storing serialized widget options.
+    private static final String KEY_WIDGET_OPTIONS = "widget_options";
 
     // Minimum amount of time in millieconds before a widget is updated.
     private static final int MIN_UPDATE_PERIOD = DEBUG ? 0 : 30 * 60 * 1000; // 30 minutes
@@ -365,7 +371,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
     // Handler to the foreground thread that handles broadcasts related to user
     // and package events, as well as various internal events within
     // AppWidgetService.
-    private Handler mCallbackHandler;
+    private CallbackHandler mCallbackHandler;
     // Map of user id to the next app widget id (monotonically increasing integer)
     // that can be allocated for a new app widget.
     // See {@link AppWidgetHost#allocateAppWidgetId}.
@@ -2231,11 +2237,31 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 return;
             }
 
-            // Merge the options.
-            widget.options.putAll(options);
+            // Merge the options and verify data size
+            Bundle newOptions = new Bundle(widget.options);
+            newOptions.putAll(options);
+            Parcel p = Parcel.obtain();
+            try {
+                newOptions.writeToParcel(p, 0);
+                if (p.dataSize() >= RemoteViews.MAX_SINGLE_PARCEL_SIZE) {
+                    Log.e(TAG, "Ignoring options update due to increased size");
+                    return;
+                }
+            } finally {
+                p.recycle();
+            }
 
-            // Send the broacast to notify the provider that options changed.
-            sendOptionsChangedIntentLocked(widget);
+            widget.options = newOptions;
+
+            if (serializeAllWidgetOptions()
+                    && widget.provider != null
+                    && widget.provider.isInPackageForUser(callingPackage, userId)) {
+                // If the update is coming from the provider itself, notify the host instead
+                scheduleNotifyWidgetOptionsChanged(widget);
+            } else {
+                // Send the broadcast to notify the provider that options changed.
+                sendOptionsChangedIntentLocked(widget);
+            }
 
             saveGroupStateAsync(userId);
         }
@@ -2996,7 +3022,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         }
     }
 
-
     private void scheduleNotifyUpdateAppWidgetLocked(Widget widget, RemoteViews updateViews) {
         long requestId = UPDATE_COUNTER.incrementAndGet();
         if (widget != null) {
@@ -3019,23 +3044,16 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             updateViews.setProviderInstanceId(requestId);
         }
 
-        SomeArgs args = SomeArgs.obtain();
-        args.arg1 = widget.host;
-        args.arg2 = widget.host.callbacks;
-        args.arg3 = updateViews;
-        args.arg4 = requestId;
-        args.argi1 = widget.appWidgetId;
-
-        if (updateViews != null && updateViews.isLegacyListRemoteViews()) {
-            mCallbackHandler.obtainMessage(
-                    CallbackHandler.MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED,
-                    args).sendToTarget();
-            return;
-        }
-
-        mCallbackHandler.obtainMessage(
-                CallbackHandler.MSG_NOTIFY_UPDATE_APP_WIDGET,
-                args).sendToTarget();
+        int requestType = updateViews != null && updateViews.isLegacyListRemoteViews()
+                ? CallbackHandler.MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED
+                : CallbackHandler.MSG_NOTIFY_UPDATE_APP_WIDGET;
+        mCallbackHandler.sendHostMessage(
+                requestType,
+                widget.host,
+                widget.appWidgetId,
+                requestId,
+                updateViews
+        );
     }
 
     private void handleNotifyUpdateAppWidgetDeferred(Host host, IAppWidgetHost callbacks,
@@ -3074,7 +3092,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         }
     }
 
-    @GuardedBy("mLock")
     private void scheduleNotifyProviderChangedLocked(Widget widget) {
         long requestId = UPDATE_COUNTER.incrementAndGet();
         if (widget != null) {
@@ -3086,17 +3103,13 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 || widget.host.callbacks == null || widget.host.zombie) {
             return;
         }
-
-        SomeArgs args = SomeArgs.obtain();
-        args.arg1 = widget.host;
-        args.arg2 = widget.host.callbacks;
-        args.arg3 = widget.provider.getInfoLocked(mContext);
-        args.arg4 = requestId;
-        args.argi1 = widget.appWidgetId;
-
-        mCallbackHandler.obtainMessage(
+        mCallbackHandler.sendHostMessage(
                 CallbackHandler.MSG_NOTIFY_PROVIDER_CHANGED,
-                args).sendToTarget();
+                widget.host,
+                widget.appWidgetId,
+                requestId,
+                widget.provider.getInfoLocked(mContext)
+        );
     }
 
     private void handleNotifyProviderChanged(Host host, IAppWidgetHost callbacks,
@@ -3134,16 +3147,12 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 || widget.host.callbacks == null || widget.host.zombie) {
             return;
         }
-
-        SomeArgs args = SomeArgs.obtain();
-        args.arg1 = widget.host;
-        args.arg2 = widget.host.callbacks;
-        args.arg3 = requestId;
-        args.argi1 = widget.appWidgetId;
-
-        mCallbackHandler.obtainMessage(
-            CallbackHandler.MSG_NOTIFY_APP_WIDGET_REMOVED,
-            args).sendToTarget();
+        mCallbackHandler.sendHostMessage(
+                CallbackHandler.MSG_NOTIFY_APP_WIDGET_REMOVED,
+                widget.host,
+                widget.appWidgetId,
+                requestId,
+                null);
     }
 
     private void handleNotifyAppWidgetRemoved(Host host, IAppWidgetHost callbacks, int appWidgetId,
@@ -3166,32 +3175,21 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         final int N = mHosts.size();
         for (int i = N - 1; i >= 0; i--) {
             Host host = mHosts.get(i);
-
-            boolean hostInGroup = false;
-            final int M = profileIds.length;
-            for (int j = 0; j < M; j++) {
-                final int profileId = profileIds[j];
+            if (host.zombie || host.callbacks == null) {
+                continue;
+            }
+            for (final int profileId : profileIds) {
                 if (host.getUserId() == profileId) {
-                    hostInGroup = true;
+                    mCallbackHandler.sendHostMessage(
+                            CallbackHandler.MSG_NOTIFY_PROVIDERS_CHANGED,
+                            host,
+                            -1,
+                            -1,
+                            null
+                    );
                     break;
                 }
             }
-
-            if (!hostInGroup) {
-                continue;
-            }
-
-            if (host == null || host.zombie || host.callbacks == null) {
-                continue;
-            }
-
-            SomeArgs args = SomeArgs.obtain();
-            args.arg1 = host;
-            args.arg2 = host.callbacks;
-
-            mCallbackHandler.obtainMessage(
-                    CallbackHandler.MSG_NOTIFY_PROVIDERS_CHANGED,
-                    args).sendToTarget();
         }
     }
 
@@ -3199,6 +3197,36 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         try {
             Slog.d(TAG, "Trying to notify widget providers changed");
             callbacks.providersChanged();
+        } catch (RemoteException re) {
+            synchronized (mLock) {
+                Slog.e(TAG, "Widget host dead: " + host.id, re);
+                host.callbacks = null;
+            }
+        }
+    }
+
+    private void scheduleNotifyWidgetOptionsChanged(Widget widget) {
+        long requestId = UPDATE_COUNTER.incrementAndGet();
+        if (widget == null || widget.provider == null || widget.provider.zombie
+                || widget.host.callbacks == null || widget.host.zombie) {
+            return;
+        }
+
+        mCallbackHandler.sendHostMessage(CallbackHandler.MSG_NOTIFY_UPDATE_APP_WIDGET_OPTIONS,
+                widget.host,
+                widget.appWidgetId,
+                requestId,
+                widget.options);
+    }
+
+    private void handleNotifyWidgetOptionsChanged(
+            Host host, IAppWidgetHost callbacks, int appWidgetId, Bundle options, long requestId) {
+        if (host == null || options == null) return;
+        if (callbacks == null) return;
+        try {
+            Slog.d(TAG, "Trying to notify widget options changed");
+            callbacks.appWidgetOptionsChanged(appWidgetId, options);
+            host.lastWidgetUpdateSequenceNo = requestId;
         } catch (RemoteException re) {
             synchronized (mLock) {
                 Slog.e(TAG, "Widget host dead: " + host.id, re);
@@ -3656,10 +3684,10 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             int minHeight = widget.options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
             int maxWidth = widget.options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH);
             int maxHeight = widget.options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-            out.attributeIntHex(null, "min_width", (minWidth > 0) ? minWidth : 0);
-            out.attributeIntHex(null, "min_height", (minHeight > 0) ? minHeight : 0);
-            out.attributeIntHex(null, "max_width", (maxWidth > 0) ? maxWidth : 0);
-            out.attributeIntHex(null, "max_height", (maxHeight > 0) ? maxHeight : 0);
+            out.attributeIntHex(null, "min_width", Math.max(minWidth, 0));
+            out.attributeIntHex(null, "min_height", Math.max(minHeight, 0));
+            out.attributeIntHex(null, "max_width", Math.max(maxWidth, 0));
+            out.attributeIntHex(null, "max_height", Math.max(maxHeight, 0));
             out.attributeIntHex(null, "host_category", widget.options.getInt(
                     AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY));
             List<SizeF> sizes = widget.options.getParcelableArrayList(
@@ -3677,13 +3705,37 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                         Display.DEFAULT_DISPLAY);
                 out.attributeIntHex(null, "display_id", displayId);
             }
+
+            if (serializeAllWidgetOptions()) {
+                Intent optionsIntent = new Intent();
+                optionsIntent.putExtras(widget.options);
+                if (!saveRestoreCompleted) {
+                    optionsIntent.removeExtra(AppWidgetManager.OPTION_APPWIDGET_RESTORE_COMPLETED);
+                }
+                out.attribute(null, KEY_WIDGET_OPTIONS, optionsIntent.toUri(0));
+            }
         }
         out.endTag(null, "g");
     }
 
     @VisibleForTesting
     static Bundle parseWidgetIdOptions(TypedXmlPullParser parser) {
-        Bundle options = new Bundle();
+        Bundle options = null;
+        if (serializeAllWidgetOptions()) {
+            String optionsIntentStr = parser.getAttributeValue(null, KEY_WIDGET_OPTIONS);
+            try {
+                if (optionsIntentStr != null) {
+                    options = Intent.parseUri(optionsIntentStr, 0).getExtras();
+                }
+            } catch (URISyntaxException e) {
+                // Ignore
+                Log.d(TAG, "Error parsing widget options", e);
+            }
+        }
+        if (options == null) {
+            options = new Bundle();
+        }
+
         boolean restoreCompleted = parser.getAttributeBoolean(null, "restore_completed", false);
         if (restoreCompleted) {
             options.putBoolean(AppWidgetManager.OPTION_APPWIDGET_RESTORE_COMPLETED, true);
@@ -5672,67 +5724,50 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         public static final int MSG_NOTIFY_PROVIDERS_CHANGED = 3;
         public static final int MSG_NOTIFY_APP_WIDGET_REMOVED = 4;
         public static final int MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED = 5;
+        public static final int MSG_NOTIFY_UPDATE_APP_WIDGET_OPTIONS = 6;
 
         public CallbackHandler(Looper looper) {
             super(looper, null, false);
         }
 
+        public void sendHostMessage(
+                int what, Host host, int widgetId, long requestId, Object data) {
+            SomeArgs args = SomeArgs.obtain();
+            args.arg1 = host;
+            args.arg2 = host.callbacks;
+            args.arg3 = data;
+            args.argl1 = requestId;
+            args.argi1 = widgetId;
+            obtainMessage(what, args).sendToTarget();
+        }
+
         @Override
         public void handleMessage(Message message) {
+            var args = (SomeArgs) message.obj;
+            var host = (Host) args.arg1;
+            var callbacks = (IAppWidgetHost) args.arg2;
+            var data = args.arg3;
+            long requestId = args.argl1;
+            int appWidgetId = args.argi1;
+            args.recycle();
+
             switch (message.what) {
-                case MSG_NOTIFY_UPDATE_APP_WIDGET: {
-                    SomeArgs args = (SomeArgs) message.obj;
-                    Host host = (Host) args.arg1;
-                    IAppWidgetHost callbacks = (IAppWidgetHost) args.arg2;
-                    RemoteViews views = (RemoteViews) args.arg3;
-                    long requestId = (Long) args.arg4;
-                    final int appWidgetId = args.argi1;
-                    args.recycle();
+                case MSG_NOTIFY_UPDATE_APP_WIDGET -> handleNotifyUpdateAppWidget(
+                        host, callbacks, appWidgetId, (RemoteViews) data, requestId);
 
-                    handleNotifyUpdateAppWidget(host, callbacks, appWidgetId, views, requestId);
-                } break;
+                case MSG_NOTIFY_PROVIDER_CHANGED -> handleNotifyProviderChanged(
+                        host, callbacks, appWidgetId, (AppWidgetProviderInfo) data, requestId);
 
-                case MSG_NOTIFY_PROVIDER_CHANGED: {
-                    SomeArgs args = (SomeArgs) message.obj;
-                    Host host = (Host) args.arg1;
-                    IAppWidgetHost callbacks = (IAppWidgetHost) args.arg2;
-                    AppWidgetProviderInfo info = (AppWidgetProviderInfo)args.arg3;
-                    long requestId = (Long) args.arg4;
-                    final int appWidgetId = args.argi1;
-                    args.recycle();
+                case MSG_NOTIFY_APP_WIDGET_REMOVED ->
+                        handleNotifyAppWidgetRemoved(host, callbacks, appWidgetId, requestId);
 
-                    handleNotifyProviderChanged(host, callbacks, appWidgetId, info, requestId);
-                } break;
+                case MSG_NOTIFY_PROVIDERS_CHANGED -> handleNotifyProvidersChanged(host, callbacks);
 
-                case MSG_NOTIFY_APP_WIDGET_REMOVED: {
-                    SomeArgs args = (SomeArgs) message.obj;
-                    Host host = (Host) args.arg1;
-                    IAppWidgetHost callbacks = (IAppWidgetHost) args.arg2;
-                    long requestId = (Long) args.arg3;
-                    final int appWidgetId = args.argi1;
-                    args.recycle();
-                    handleNotifyAppWidgetRemoved(host, callbacks, appWidgetId, requestId);
-                } break;
+                case MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED -> handleNotifyUpdateAppWidgetDeferred(
+                        host, callbacks, appWidgetId, requestId);
 
-                case MSG_NOTIFY_PROVIDERS_CHANGED: {
-                    SomeArgs args = (SomeArgs) message.obj;
-                    Host host = (Host) args.arg1;
-                    IAppWidgetHost callbacks = (IAppWidgetHost) args.arg2;
-                    args.recycle();
-
-                    handleNotifyProvidersChanged(host, callbacks);
-                } break;
-
-                case MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED: {
-                    SomeArgs args = (SomeArgs) message.obj;
-                    Host host = (Host) args.arg1;
-                    IAppWidgetHost callbacks = (IAppWidgetHost) args.arg2;
-                    long requestId = (Long) args.arg4;
-                    final int appWidgetId = args.argi1;
-                    args.recycle();
-
-                    handleNotifyUpdateAppWidgetDeferred(host, callbacks, appWidgetId, requestId);
-                } break;
+                case MSG_NOTIFY_UPDATE_APP_WIDGET_OPTIONS -> handleNotifyWidgetOptionsChanged(
+                        host, callbacks, appWidgetId, (Bundle) data, requestId);
             }
         }
     }

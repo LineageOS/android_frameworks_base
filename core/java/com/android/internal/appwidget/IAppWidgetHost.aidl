@@ -19,6 +19,7 @@ package com.android.internal.appwidget;
 import android.content.pm.ApplicationInfo;
 import android.content.ComponentName;
 import android.appwidget.AppWidgetProviderInfo;
+import android.os.Bundle;
 import android.widget.RemoteViews;
 
 /** @hide */
@@ -28,5 +29,6 @@ oneway interface IAppWidgetHost {
     void providerChanged(int appWidgetId, in AppWidgetProviderInfo info);
     void providersChanged();
     void appWidgetRemoved(int appWidgetId);
+    void appWidgetOptionsChanged(int appWidgetId, in Bundle options);
 }
 

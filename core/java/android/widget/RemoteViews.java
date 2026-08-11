@@ -1551,7 +1551,7 @@ public class RemoteViews implements Parcelable, Filter {
      * directly to the parcel as we did in RemoteViewsService)
      */
     @Hide
-    private static final int MAX_SINGLE_PARCEL_SIZE = (int) (1_000_000 * 0.8);
+    public static final int MAX_SINGLE_PARCEL_SIZE = (int) (1_000_000 * 0.8);
 
     @Hide
     public CompletableFuture<Void> collectAllIntents(int bitmapSizeLimit, boolean invalidateData,
