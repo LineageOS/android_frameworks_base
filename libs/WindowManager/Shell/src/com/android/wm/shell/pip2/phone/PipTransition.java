@@ -104,7 +104,7 @@ public class PipTransition extends PipTransitionController implements
 
     // Used when for ENTERING_PIP state update.
     private static final String PIP_TASK_LEASH = "pip_task_leash";
-    private static final String PIP_TASK_INFO = "pip_task_info";
+    static final String PIP_TASK_INFO = "pip_task_info";
 
     // Used for PiP CHANGING_BOUNDS state update.
     static final String PIP_START_TX = "pip_start_tx";
