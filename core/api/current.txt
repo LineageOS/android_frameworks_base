@@ -9311,6 +9311,25 @@ package android.app.admin {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.NetworkEvent> CREATOR;
   }
 
+  @FlaggedApi("android.app.admin.flags.package_failure_security_logging_enabled") public final class PackageDetails {
+    method @Nullable public String getDisplayName();
+    method public int getInstallationSource();
+    method @Nullable public String getInstallerPackageName();
+    method @NonNull public String getPackageName();
+    method @NonNull public java.util.Collection<String> getSigningKeyCerts();
+    method public int getUserFacingType();
+    method public long getVersionCode();
+    method @Nullable public String getVersionName();
+    field public static final int INSTALLATION_SOURCE_CUSTOM = 4; // 0x4
+    field public static final int INSTALLATION_SOURCE_PRIVILEGED_INSTALLER = 3; // 0x3
+    field public static final int INSTALLATION_SOURCE_SYSTEM_APP_FACTORY = 1; // 0x1
+    field public static final int INSTALLATION_SOURCE_SYSTEM_APP_UPDATED = 2; // 0x2
+    field public static final int INSTALLATION_SOURCE_UNSPECIFIED = 0; // 0x0
+    field public static final int USER_FACING_TYPE_NOT_USER_FACING = 2; // 0x2
+    field public static final int USER_FACING_TYPE_UNSPECIFIED = 0; // 0x0
+    field public static final int USER_FACING_TYPE_USER_FACING = 1; // 0x1
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PackageIdentifier {
     ctor public PackageIdentifier(@NonNull String);
     method @NonNull public String getPackageName();
