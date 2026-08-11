@@ -494,10 +494,12 @@ public final class PolicyEnforcerCallbacks {
                     }
                     PackagePolicyKey parsedKey = (PackagePolicyKey) policyKey;
                     String packageName = Objects.requireNonNull(parsedKey.getPackageName());
-                    IPackageManager packageManager = AppGlobals.getPackageManager();
                     return AndroidFuture.completedFuture(
-                            packageManager.setApplicationHiddenSettingAsUser(
-                                    packageName, hide != null && hide, userId));
+                            context.getPackageManager()
+                                    .setApplicationHiddenSettingAsUser(
+                                            packageName,
+                                            hide != null && hide,
+                                            UserHandle.of(userId)));
                 });
     }
 
