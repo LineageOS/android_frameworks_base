@@ -33,7 +33,9 @@ import android.hardware.power.stats.PowerEntity;
 import android.hardware.power.stats.State;
 import android.hardware.power.stats.StateResidency;
 import android.hardware.power.stats.StateResidencyResult;
+import android.os.Binder;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.IPowerStatsService;
 import android.os.Looper;
 import android.os.PowerMonitor;
@@ -48,6 +50,7 @@ import androidx.test.InstrumentationRegistry;
 
 import com.android.internal.os.Clock;
 import com.android.server.SystemService;
+import com.android.server.flags.Flags;
 import com.android.server.powerstats.PowerStatsHALWrapper.IPowerStatsHALWrapper;
 import com.android.server.powerstats.ProtoStreamUtils.ChannelUtils;
 import com.android.server.powerstats.ProtoStreamUtils.EnergyConsumerUtils;
@@ -82,8 +85,7 @@ import java.util.stream.Collectors;
 /**
  * Tests for {@link com.android.server.powerstats.PowerStatsService}.
  *
- * Build/Install/Run:
- * atest FrameworksServicesTests:PowerStatsServiceTest
+ * <p>Build/Install/Run: atest FrameworksServicesTests:PowerStatsServiceTest
  */
 public class PowerStatsServiceTest {
     private static final String TAG = PowerStatsServiceTest.class.getSimpleName();
@@ -132,108 +134,143 @@ public class PowerStatsServiceTest {
 
     private final IntArray mFinePowerMonitorsPermissionGranted = new IntArray();
 
-    private final PowerStatsService.Injector mInjector = new PowerStatsService.Injector() {
+    private final PowerStatsService.Injector mInjector =
+            new PowerStatsService.Injector() {
 
-        @Override
-        Clock getClock() {
-            return mMockClock;
-        }
-
-        @Override
-        File createDataStoragePath() {
-            if (mDataStorageDir == null) {
-                try {
-                    mDataStorageDir = Files.createTempDirectory(DATA_STORAGE_SUBDIR).toFile();
-                } catch (IOException e) {
-                    fail("Could not create temp directory.");
+                @Override
+                Clock getClock() {
+                    return mMockClock;
                 }
-            }
 
-            return mDataStorageDir;
-        }
+                @Override
+                File createDataStoragePath() {
+                    if (mDataStorageDir == null) {
+                        try {
+                            mDataStorageDir =
+                                    Files.createTempDirectory(DATA_STORAGE_SUBDIR).toFile();
+                        } catch (IOException e) {
+                            throw new AssertionError("Could not create temp directory.", e);
+                        }
+                    }
 
-        @Override
-        String createMeterFilename() {
-            return METER_FILENAME;
-        }
+                    return mDataStorageDir;
+                }
 
-        @Override
-        String createModelFilename() {
-            return MODEL_FILENAME;
-        }
+                @Override
+                String createMeterFilename() {
+                    return METER_FILENAME;
+                }
 
-        @Override
-        String createResidencyFilename() {
-            return RESIDENCY_FILENAME;
-        }
+                @Override
+                String createModelFilename() {
+                    return MODEL_FILENAME;
+                }
 
-        @Override
-        String createMeterCacheFilename() {
-            return METER_CACHE_FILENAME;
-        }
+                @Override
+                String createResidencyFilename() {
+                    return RESIDENCY_FILENAME;
+                }
 
-        @Override
-        String createModelCacheFilename() {
-            return MODEL_CACHE_FILENAME;
-        }
+                @Override
+                String createMeterCacheFilename() {
+                    return METER_CACHE_FILENAME;
+                }
 
-        @Override
-        String createResidencyCacheFilename() {
-            return RESIDENCY_CACHE_FILENAME;
-        }
+                @Override
+                String createModelCacheFilename() {
+                    return MODEL_CACHE_FILENAME;
+                }
 
-        @Override
-        IPowerStatsHALWrapper getPowerStatsHALWrapperImpl() {
-            return mPowerStatsHALWrapper;
-        }
+                @Override
+                String createResidencyCacheFilename() {
+                    return RESIDENCY_CACHE_FILENAME;
+                }
 
-        @Override
-        PowerStatsLogger createPowerStatsLogger(Context context, Looper looper,
-                File dataStoragePath, String meterFilename, String meterCacheFilename,
-                String modelFilename, String modelCacheFilename,
-                String residencyFilename, String residencyCacheFilename,
-                IPowerStatsHALWrapper powerStatsHALWrapper) {
-            mPowerStatsLogger = new PowerStatsLogger(context, looper, dataStoragePath,
-                    meterFilename, meterCacheFilename,
-                    modelFilename, modelCacheFilename,
-                    residencyFilename, residencyCacheFilename,
-                    powerStatsHALWrapper);
-            return mPowerStatsLogger;
-        }
+                @Override
+                IPowerStatsHALWrapper getPowerStatsHALWrapperImpl() {
+                    return mPowerStatsHALWrapper;
+                }
 
-        @Override
-        BatteryTrigger createBatteryTrigger(Context context, PowerStatsLogger powerStatsLogger) {
-            mBatteryTrigger = new BatteryTrigger(context, powerStatsLogger,
-                    false /* trigger enabled */);
-            return mBatteryTrigger;
-        }
+                @Override
+                PowerStatsLogger createPowerStatsLogger(
+                        Context context,
+                        Looper looper,
+                        File dataStoragePath,
+                        String meterFilename,
+                        String meterCacheFilename,
+                        String modelFilename,
+                        String modelCacheFilename,
+                        String residencyFilename,
+                        String residencyCacheFilename,
+                        IPowerStatsHALWrapper powerStatsHALWrapper) {
+                    mPowerStatsLogger =
+                            new PowerStatsLogger(
+                                    context,
+                                    looper,
+                                    dataStoragePath,
+                                    meterFilename,
+                                    meterCacheFilename,
+                                    modelFilename,
+                                    modelCacheFilename,
+                                    residencyFilename,
+                                    residencyCacheFilename,
+                                    powerStatsHALWrapper);
+                    return mPowerStatsLogger;
+                }
 
-        @Override
-        TimerTrigger createTimerTrigger(Context context, PowerStatsLogger powerStatsLogger) {
-            mTimerTrigger = new TimerTrigger(context, powerStatsLogger,
-                    false /* trigger enabled */);
-            return mTimerTrigger;
-        }
+                @Override
+                BatteryTrigger createBatteryTrigger(
+                        Context context, PowerStatsLogger powerStatsLogger) {
+                    mBatteryTrigger =
+                            new BatteryTrigger(
+                                    context, powerStatsLogger, false /* trigger enabled */);
+                    return mBatteryTrigger;
+                }
 
-        DeviceConfigInterface getDeviceConfig() {
-            return mMockDeviceConfig;
-        }
+                @Override
+                TimerTrigger createTimerTrigger(
+                        Context context, PowerStatsLogger powerStatsLogger) {
+                    mTimerTrigger =
+                            new TimerTrigger(
+                                    context, powerStatsLogger, false /* trigger enabled */);
+                    return mTimerTrigger;
+                }
 
-        @Override
-        IntervalRandomNoiseGenerator createIntervalRandomNoiseGenerator() {
-            return mMockNoiseGenerator;
-        }
+                DeviceConfigInterface getDeviceConfig() {
+                    return mMockDeviceConfig;
+                }
 
-        @Override
-        boolean checkFinePowerMonitorsPermission(Context context, int callingUid) {
-            return mFinePowerMonitorsPermissionGranted.contains(callingUid);
-        }
-    };
+                @Override
+                IntervalRandomNoiseGenerator createIntervalRandomNoiseGenerator() {
+                    return mMockNoiseGenerator;
+                }
+
+                @Override
+                boolean checkFinePowerMonitorsPermission(Context context, int callingUid) {
+                    return mFinePowerMonitorsPermissionGranted.contains(callingUid);
+                }
+            };
 
     public static final class TestPowerStatsHALWrapper implements IPowerStatsHALWrapper {
         public RuntimeException exception;
         public EnergyConsumerResult[] energyConsumerResults;
         public EnergyMeasurement[] energyMeasurements;
+        public boolean failBatchQuery = false;
+        public boolean[] failConsumerIds = new boolean[ENERGY_CONSUMER_COUNT];
+        public boolean failMeasurementBatchQuery = false;
+        public boolean[] failMeasurementIds = new boolean[ENERGY_METER_COUNT];
+        public boolean binderAlive = true;
+        public IBinder ibinder =
+                new Binder() {
+                    @Override
+                    public boolean isBinderAlive() {
+                        return binderAlive;
+                    }
+                };
+        public boolean changeBinderOnBatchQuery = false;
+        public boolean changeBinderOnGetEnergyConsumerInfo = false;
+        public int getEnergyConsumedCallCount = 0;
+        public int readEnergyMeterCallCount = 0;
 
         @Override
         public PowerEntity[] getPowerEntityInfo() {
@@ -278,6 +315,10 @@ public class PowerStatsServiceTest {
 
         @Override
         public EnergyConsumer[] getEnergyConsumerInfo() {
+            if (changeBinderOnGetEnergyConsumerInfo) {
+                ibinder = new Binder();
+                changeBinderOnGetEnergyConsumerInfo = false;
+            }
             EnergyConsumer[] energyConsumerList = new EnergyConsumer[ENERGY_CONSUMER_COUNT];
             for (int i = 0; i < energyConsumerList.length; i++) {
                 energyConsumerList[i] = new EnergyConsumer();
@@ -308,10 +349,37 @@ public class PowerStatsServiceTest {
 
         @Override
         public EnergyConsumerResult[] getEnergyConsumed(int[] energyConsumerIds) {
+            getEnergyConsumedCallCount++;
             if (exception != null) {
                 throw exception;
             }
+            if (failBatchQuery && energyConsumerIds.length > 1) {
+                if (changeBinderOnBatchQuery) {
+                    ibinder = new Binder();
+                }
+                throw new IllegalArgumentException("Batch query failed");
+            }
+            if (energyConsumerIds.length == 1) {
+                int id = energyConsumerIds[0];
+                if (id >= 0 && id < failConsumerIds.length && failConsumerIds[id]) {
+                    throw new IllegalArgumentException("Single query failed for ID " + id);
+                }
+                // Return only the requested result
+                if (energyConsumerResults != null) {
+                    for (EnergyConsumerResult result : energyConsumerResults) {
+                        if (result.id == id) {
+                            return new EnergyConsumerResult[] {result};
+                        }
+                    }
+                }
+                return new EnergyConsumerResult[0];
+            }
             return energyConsumerResults;
+        }
+
+        @Override
+        public IBinder getBinder() {
+            return ibinder;
         }
 
         @Override
@@ -339,8 +407,30 @@ public class PowerStatsServiceTest {
 
         @Override
         public EnergyMeasurement[] readEnergyMeter(int[] channelIds) {
+            readEnergyMeterCallCount++;
             if (exception != null) {
                 throw exception;
+            }
+            if (failMeasurementBatchQuery && channelIds.length > 1) {
+                if (changeBinderOnBatchQuery) {
+                    ibinder = new Binder();
+                }
+                throw new IllegalArgumentException("Batch query failed");
+            }
+            if (channelIds.length == 1) {
+                int id = channelIds[0];
+                if (id >= 0 && id < failMeasurementIds.length && failMeasurementIds[id]) {
+                    throw new IllegalArgumentException("Single query failed for ID " + id);
+                }
+                // Return only the requested result
+                if (energyMeasurements != null) {
+                    for (EnergyMeasurement measurement : energyMeasurements) {
+                        if (measurement.id == id) {
+                            return new EnergyMeasurement[] {measurement};
+                        }
+                    }
+                }
+                return new EnergyMeasurement[0];
             }
             return energyMeasurements;
         }
@@ -354,6 +444,7 @@ public class PowerStatsServiceTest {
     @Before
     public void setUp() {
         mService = new PowerStatsService(mContext, mInjector);
+        mSetFlagsRule.enableFlags(Flags.FLAG_POWERSTATS_HAL_CRASH_MITIGATION);
     }
 
     @Test
@@ -394,8 +485,9 @@ public class PowerStatsServiceTest {
         assertTrue(pssProto.energyMeasurement.length == ENERGY_METER_COUNT);
         for (int i = 0; i < pssProto.energyMeasurement.length; i++) {
             assertTrue(pssProto.energyMeasurement[i].id == i);
-            assertTrue(pssProto.energyMeasurement[i].timestampMs ==
-                    i + mPowerStatsLogger.getStartWallTime());
+            assertTrue(
+                    pssProto.energyMeasurement[i].timestampMs
+                            == i + mPowerStatsLogger.getStartWallTime());
             assertTrue(pssProto.energyMeasurement[i].durationMs == i);
             assertTrue(pssProto.energyMeasurement[i].energyUws == i);
         }
@@ -438,11 +530,13 @@ public class PowerStatsServiceTest {
         assertTrue(pssProto.energyConsumerResult.length == ENERGY_CONSUMER_COUNT);
         for (int i = 0; i < pssProto.energyConsumerResult.length; i++) {
             assertTrue(pssProto.energyConsumerResult[i].id == i);
-            assertTrue(pssProto.energyConsumerResult[i].timestampMs ==
-                    i + mPowerStatsLogger.getStartWallTime());
+            assertTrue(
+                    pssProto.energyConsumerResult[i].timestampMs
+                            == i + mPowerStatsLogger.getStartWallTime());
             assertTrue(pssProto.energyConsumerResult[i].energyUws == i);
-            assertTrue(pssProto.energyConsumerResult[i].attribution.length
-                    == ENERGY_CONSUMER_ATTRIBUTION_COUNT);
+            assertTrue(
+                    pssProto.energyConsumerResult[i].attribution.length
+                            == ENERGY_CONSUMER_ATTRIBUTION_COUNT);
             for (int j = 0; j < pssProto.energyConsumerResult[i].attribution.length; j++) {
                 assertTrue(pssProto.energyConsumerResult[i].attribution[j].uid == j);
                 assertTrue(pssProto.energyConsumerResult[i].attribution[j].energyUws == j);
@@ -500,8 +594,9 @@ public class PowerStatsServiceTest {
                 assertTrue(stateResidency.id == j);
                 assertTrue(stateResidency.totalTimeInStateMs == j);
                 assertTrue(stateResidency.totalStateEntryCount == j);
-                assertTrue(stateResidency.lastEntryTimestampMs ==
-                        j + mPowerStatsLogger.getStartWallTime());
+                assertTrue(
+                        stateResidency.lastEntryTimestampMs
+                                == j + mPowerStatsLogger.getStartWallTime());
             }
         }
     }
@@ -1095,8 +1190,9 @@ public class PowerStatsServiceTest {
 
         @Override
         protected void onReceiveResult(int resultCode, Bundle resultData) {
-            powerMonitors = resultData.getParcelableArray(IPowerStatsService.KEY_MONITORS,
-                    PowerMonitor.class);
+            powerMonitors =
+                    resultData.getParcelableArray(
+                            IPowerStatsService.KEY_MONITORS, PowerMonitor.class);
         }
     }
 
@@ -1117,8 +1213,7 @@ public class PowerStatsServiceTest {
         public int resultCode;
         public long[] energyUws;
         public long[] timestamps;
-        @PowerMonitorReadings.PowerMonitorGranularity
-        public int granularity;
+        @PowerMonitorReadings.PowerMonitorGranularity public int granularity;
 
         GetPowerMonitorsResult() {
             super(null);
@@ -1153,15 +1248,15 @@ public class PowerStatsServiceTest {
         mPowerStatsHALWrapper.buildEnergyConsumerResult();
         EnergyConsumerResult[] energyConsumerResults = mPowerStatsHALWrapper.energyConsumerResults;
         for (int i = 0; i < energyConsumerResults.length; i++) {
-            energyConsumerResults[i].energyUWs = 42 + 100 * i;
-            energyConsumerResults[i].timestampMs = mMockClock.realtime + 100 * i;
+            energyConsumerResults[i].energyUWs = 42 + 100L * i;
+            energyConsumerResults[i].timestampMs = mMockClock.realtime + 100L * i;
         }
 
         mPowerStatsHALWrapper.buildEnergyMeasurements();
         EnergyMeasurement[] energyMeasurements = mPowerStatsHALWrapper.energyMeasurements;
         for (int i = 0; i < energyMeasurements.length; i++) {
-            energyMeasurements[i].energyUWs = 314 + 200 * i;
-            energyMeasurements[i].timestampMs = mMockClock.realtime + 200 * i;
+            energyMeasurements[i].energyUWs = 314 + 200L * i;
+            energyMeasurements[i].timestampMs = mMockClock.realtime + 200L * i;
         }
 
         GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
@@ -1177,11 +1272,14 @@ public class PowerStatsServiceTest {
 
         GetPowerMonitorsResult result = new GetPowerMonitorsResult();
         mService.getPowerMonitorReadingsImpl(
-                new int[]{consumer1.index, consumer2.index, measurement1.index,
-                        measurement2.index}, result, APP_UID);
+                new int[] {
+                    consumer1.index, consumer2.index, measurement1.index, measurement2.index
+                },
+                result,
+                APP_UID);
 
-        assertThat(result.energyUws).isEqualTo(new long[]{42, 142, 314, 514});
-        assertThat(result.timestamps).isEqualTo(new long[]{600_000, 600_100, 600_000, 600_200});
+        assertThat(result.energyUws).isEqualTo(new long[] {42, 142, 314, 514});
+        assertThat(result.timestamps).isEqualTo(new long[] {600_000, 600_100, 600_000, 600_200});
         assertThat(result.granularity).isEqualTo(expectedGranularity);
 
         // Test caching/throttling
@@ -1197,28 +1295,31 @@ public class PowerStatsServiceTest {
             energyMeasurement.timestampMs = mMockClock.realtime + 400;
         }
 
-        mService.getPowerMonitorReadingsImpl(new int[]{consumer1.index, measurement1.index},
-                result, APP_UID);
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer1.index, measurement1.index}, result, APP_UID);
 
-        assertThat(result.energyUws).isEqualTo(new long[]{42, 314});
-        assertThat(result.timestamps).isEqualTo(new long[]{600_000, 600_000});
+        assertThat(result.energyUws).isEqualTo(new long[] {42, 314});
+        assertThat(result.timestamps).isEqualTo(new long[] {600_000, 600_000});
         assertThat(result.granularity).isEqualTo(expectedGranularity);
 
         mMockClock.realtime += 10 * 60000;
 
-        mService.getPowerMonitorReadingsImpl(new int[]{consumer1.index, measurement1.index},
-                result, APP_UID);
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer1.index, measurement1.index}, result, APP_UID);
 
         // This time, random noise is added
-        assertThat(result.energyUws).isEqualTo(new long[]{298, 399});
-        assertThat(result.timestamps).isEqualTo(new long[]{600_301, 600_401});
+        assertThat(result.energyUws).isEqualTo(new long[] {298, 399});
+        assertThat(result.timestamps).isEqualTo(new long[] {600_301, 600_401});
         assertThat(result.granularity).isEqualTo(expectedGranularity);
     }
 
     @Test
     public void featureFlag() {
-        mMockDeviceConfig.setProperty(DeviceConfig.NAMESPACE_BATTERY_STATS,
-                PowerStatsService.KEY_POWER_MONITOR_API_ENABLED, "false", false);
+        mMockDeviceConfig.setProperty(
+                DeviceConfig.NAMESPACE_BATTERY_STATS,
+                PowerStatsService.KEY_POWER_MONITOR_API_ENABLED,
+                "false",
+                false);
 
         mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
 
@@ -1229,38 +1330,50 @@ public class PowerStatsServiceTest {
         assertThat(supportedPowerMonitorsResult.powerMonitors).isEmpty();
 
         GetPowerMonitorsResult getPowerMonitorsResult = new GetPowerMonitorsResult();
-        mService.getPowerMonitorReadingsImpl(new int[]{0}, getPowerMonitorsResult, APP_UID);
-        assertThat(getPowerMonitorsResult.resultCode).isEqualTo(
-                IPowerStatsService.RESULT_UNSUPPORTED_POWER_MONITOR);
+        mService.getPowerMonitorReadingsImpl(new int[] {0}, getPowerMonitorsResult, APP_UID);
+        assertThat(getPowerMonitorsResult.resultCode)
+                .isEqualTo(IPowerStatsService.RESULT_UNSUPPORTED_POWER_MONITOR);
 
-        mMockDeviceConfig.setProperty(DeviceConfig.NAMESPACE_BATTERY_STATS,
-                PowerStatsService.KEY_POWER_MONITOR_API_ENABLED, "true", false);
+        mMockDeviceConfig.setProperty(
+                DeviceConfig.NAMESPACE_BATTERY_STATS,
+                PowerStatsService.KEY_POWER_MONITOR_API_ENABLED,
+                "true",
+                false);
         supportedPowerMonitorsResult = new GetSupportedPowerMonitorsResult();
         mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
-        assertThat(Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
-                .map(PowerMonitor::getName).toList()).contains("ENERGYCONSUMER0");
+        assertThat(
+                        Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                                .map(PowerMonitor::getName)
+                                .toList())
+                .contains("ENERGYCONSUMER0");
     }
 
     @Test
     public void testGetSupportedPowerMonitors_withNullArguments() {
         IPowerStatsService iPowerStatsService = mService.getIPowerStatsServiceForTest();
-        assertThrows(NullPointerException.class,
+        assertThrows(
+                NullPointerException.class,
                 () -> iPowerStatsService.getSupportedPowerMonitors(null));
     }
 
     @Test
     public void testGetPowerMonitorReadings_withNullArguments() {
         IPowerStatsService iPowerStatsService = mService.getIPowerStatsServiceForTest();
-        assertThrows(NullPointerException.class, () -> iPowerStatsService.getPowerMonitorReadings(
-                null, new GetPowerMonitorsResult()));
-        assertThrows(NullPointerException.class, () -> iPowerStatsService.getPowerMonitorReadings(
-                new int[] {0}, null));
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        iPowerStatsService.getPowerMonitorReadings(
+                                null, new GetPowerMonitorsResult()));
+        assertThrows(
+                NullPointerException.class,
+                () -> iPowerStatsService.getPowerMonitorReadings(new int[] {0}, null));
     }
+
     @Test
     public void getEnergyConsumedAsync_halException() {
         mPowerStatsHALWrapper.exception = new IllegalArgumentException();
         CompletableFuture<EnergyConsumerResult[]> future =
-                mService.getPowerStatsInternal().getEnergyConsumedAsync(new int[]{1});
+                mService.getPowerStatsInternal().getEnergyConsumedAsync(new int[] {1});
         ExecutionException exception = assertThrows(ExecutionException.class, future::get);
         assertThat(exception.getCause()).isInstanceOf(IllegalArgumentException.class);
     }
@@ -1269,7 +1382,7 @@ public class PowerStatsServiceTest {
     public void getStateResidencyAsync_halException() {
         mPowerStatsHALWrapper.exception = new IllegalArgumentException();
         CompletableFuture<StateResidencyResult[]> future =
-                mService.getPowerStatsInternal().getStateResidencyAsync(new int[]{1});
+                mService.getPowerStatsInternal().getStateResidencyAsync(new int[] {1});
         ExecutionException exception = assertThrows(ExecutionException.class, future::get);
         assertThat(exception.getCause()).isInstanceOf(IllegalArgumentException.class);
     }
@@ -1278,8 +1391,564 @@ public class PowerStatsServiceTest {
     public void readEnergyMeterAsync_halException() {
         mPowerStatsHALWrapper.exception = new IllegalArgumentException();
         CompletableFuture<EnergyMeasurement[]> future =
-                mService.getPowerStatsInternal().readEnergyMeterAsync(new int[]{1});
+                mService.getPowerStatsInternal().readEnergyMeterAsync(new int[] {1});
         ExecutionException exception = assertThrows(ExecutionException.class, future::get);
         assertThat(exception.getCause()).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    public void getPowerMonitorReadings_halException() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer = map.get("ENERGYCONSUMER0");
+        PowerMonitor measurement = map.get("[channelname0]:channelsubsystem0");
+
+        mPowerStatsHALWrapper.exception = new IllegalArgumentException();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        // This should not throw exception
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer.index, measurement.index}, result, APP_UID);
+
+        assertThat(result.energyUws)
+                .isEqualTo(
+                        new long[] {
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE,
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE
+                        });
+    }
+
+    /**
+     * Tests that if a batch query for energy consumers fails with IllegalArgumentException, the
+     * service falls back to querying them individually, isolating the failing one.
+     */
+    @Test
+    public void getPowerMonitorReadings_fallbackToIsolation() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.failConsumerIds[0] = false;
+        mPowerStatsHALWrapper.failConsumerIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        assertThat(result.energyUws)
+                .isEqualTo(new long[] {0, PowerMonitorReadings.ENERGY_UNAVAILABLE});
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that if an energy consumer repeatedly fails during the isolated fallback query, it is
+     * dynamically denylisted to prevent future queries from attempting to call it.
+     */
+    @Test
+    public void getPowerMonitorReadings_denylisting() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.failConsumerIds[0] = false;
+        mPowerStatsHALWrapper.failConsumerIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        mPowerStatsHALWrapper.failConsumerIds[1] = false;
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that when the HAL service restarts (new binder detected), the denylist is cleared and
+     * cached states are reset, allowing previously denylisted consumers to recover.
+     */
+    @Test
+    public void getPowerMonitorReadings_reconnectionRecovery() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.failConsumerIds[0] = false;
+        mPowerStatsHALWrapper.failConsumerIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        mPowerStatsHALWrapper.failConsumerIds[1] = false;
+        mPowerStatsHALWrapper.ibinder = new Binder();
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that if a batch query for energy measurements (channels) fails, the service falls back
+     * to querying them individually, isolating the failing ones.
+     */
+    @Test
+    public void getPowerMonitorReadings_measurementFallbackToIsolation() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor measurement0 = map.get("[channelname0]:channelsubsystem0");
+        PowerMonitor measurement1 = map.get("[channelname1]:channelsubsystem1");
+
+        mPowerStatsHALWrapper.failMeasurementBatchQuery = true;
+        mPowerStatsHALWrapper.failMeasurementIds[0] = false;
+        mPowerStatsHALWrapper.failMeasurementIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyMeasurements();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {measurement0.index, measurement1.index}, result, APP_UID);
+
+        assertThat(result.energyUws)
+                .isEqualTo(new long[] {0, PowerMonitorReadings.ENERGY_UNAVAILABLE});
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {measurement0.index, measurement1.index}, result, APP_UID);
+
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that if an energy measurement repeatedly fails during the isolated fallback, it is
+     * dynamically denylisted to prevent future query attempts.
+     */
+    @Test
+    public void getPowerMonitorReadings_measurementDenylisting() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor measurement0 = map.get("[channelname0]:channelsubsystem0");
+        PowerMonitor measurement1 = map.get("[channelname1]:channelsubsystem1");
+
+        mPowerStatsHALWrapper.failMeasurementBatchQuery = true;
+        mPowerStatsHALWrapper.failMeasurementIds[0] = false;
+        mPowerStatsHALWrapper.failMeasurementIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyMeasurements();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {measurement0.index, measurement1.index}, result, APP_UID);
+
+        mPowerStatsHALWrapper.failMeasurementIds[1] = false;
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {measurement0.index, measurement1.index}, result, APP_UID);
+
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that when the HAL restarts (new binder), the measurement denylist is cleared and cached
+     * states are reset, allowing previously denylisted measurements to recover.
+     */
+    @Test
+    public void getPowerMonitorReadings_measurementReconnectionRecovery() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor measurement0 = map.get("[channelname0]:channelsubsystem0");
+        PowerMonitor measurement1 = map.get("[channelname1]:channelsubsystem1");
+
+        mPowerStatsHALWrapper.failMeasurementBatchQuery = true;
+        mPowerStatsHALWrapper.failMeasurementIds[0] = false;
+        mPowerStatsHALWrapper.failMeasurementIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyMeasurements();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {measurement0.index, measurement1.index}, result, APP_UID);
+
+        mPowerStatsHALWrapper.failMeasurementIds[1] = false;
+        mPowerStatsHALWrapper.ibinder = new Binder();
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {measurement0.index, measurement1.index}, result, APP_UID);
+
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that if the HAL restarts *during* a query cycle (after batch failure but before
+     * denylisting in fallback), the service does NOT denylist the IDs since the failure was likely
+     * due to stale IDs on the new HAL.
+     */
+    @Test
+    public void getPowerMonitorReadings_halRestartDuringQueryDoesNotDenylist() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        // Configure HAL to fail batch and change binder, and also fail individual queries
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.changeBinderOnBatchQuery = true;
+        mPowerStatsHALWrapper.failConsumerIds[0] = true;
+        mPowerStatsHALWrapper.failConsumerIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify that they returned UNAVAILABLE (since they failed)
+        assertThat(result.energyUws)
+                .isEqualTo(
+                        new long[] {
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE,
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE
+                        });
+
+        // Verify that they were NOT denylisted.
+        // We can verify this by making them succeed now.
+        mPowerStatsHALWrapper.failBatchQuery = false;
+        mPowerStatsHALWrapper.failConsumerIds[0] = false;
+        mPowerStatsHALWrapper.failConsumerIds[1] = false;
+
+        mMockClock.realtime += 60000;
+
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // If they were denylisted, they would still return UNAVAILABLE.
+        // Since they were NOT denylisted, they should return valid values now.
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+    }
+
+    /**
+     * Tests that when the backstage_power/powerstats_hal_crash_mitigation flag is disabled, the
+     * mitigation/fallback logic is bypassed, and the HAL's IllegalArgumentException is propagated
+     * normally (which would crash system_server).
+     */
+    @Test
+    public void getPowerMonitorReadings_flagDisabled_propagatesCrash() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        // Disable flag
+        mSetFlagsRule.disableFlags(Flags.FLAG_POWERSTATS_HAL_CRASH_MITIGATION);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        // Configure HAL to fail batch
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+
+        // Verify that it throws IllegalArgumentException
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mService.getPowerMonitorReadingsImpl(
+                                new int[] {consumer0.index, consumer1.index}, result, APP_UID));
+    }
+
+    /**
+     * Tests that query frequency behavior for healthy rails remains throttled by maxAge even when
+     * querying denylisted rails simultaneously.
+     */
+    @Test
+    public void getPowerMonitorReadings_withDenylistedRails_throttlesHealthyRails() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        // Initialize clock to a non-zero value and ensure mock result timestamps align with it
+        mMockClock.realtime = 10 * 60_000;
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        // First query: fail batch and isolate consumer1 so it gets denylisted
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.failConsumerIds[1] = true;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+        // Override mock result timestamps to align with mock clock
+        for (int i = 0; i < ENERGY_CONSUMER_COUNT; i++) {
+            mPowerStatsHALWrapper.energyConsumerResults[i].timestampMs =
+                    mMockClock.realtime + 100L * i;
+        }
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify that consumer0 returned a valid value (0) and consumer1 returned UNAVAILABLE
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+
+        // Reset call count and failBatchQuery (we can keep failBatchQuery false now)
+        mPowerStatsHALWrapper.failBatchQuery = false;
+        mPowerStatsHALWrapper.getEnergyConsumedCallCount = 0;
+
+        // Advance mock clock by a small amount, less than MAX_POWER_MONITOR_AGE_MILLIS (20_000)
+        mMockClock.realtime += 5000;
+
+        // Query again
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify that it did NOT trigger a new HAL query (call count remains 0
+        // because the cache was used)
+        assertThat(mPowerStatsHALWrapper.getEnergyConsumedCallCount).isEqualTo(0);
+
+        // Verify that the returned value for consumer0 is the cached value
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+
+        // Now advance mock clock past MAX_POWER_MONITOR_AGE_MILLIS (20_000)
+        mMockClock.realtime += 25000;
+
+        // Query again
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify that it did trigger a new HAL query (call count should be 1)
+        assertThat(mPowerStatsHALWrapper.getEnergyConsumedCallCount).isEqualTo(1);
+    }
+
+    /**
+     * Tests that if a query fails with a non-IllegalArgumentException RuntimeException (e.g.
+     * IllegalStateException), the service handles it and denylists the failing ID.
+     */
+    @Test
+    public void getPowerMonitorReadings_denylistingOnRuntimeException() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        // Force HAL to throw IllegalStateException for all calls
+        mPowerStatsHALWrapper.exception = new IllegalStateException("Test exception");
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify that they returned UNAVAILABLE
+        assertThat(result.energyUws)
+                .isEqualTo(
+                        new long[] {
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE,
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE
+                        });
+
+        // Now clear the exception (HAL is now healthy)
+        mPowerStatsHALWrapper.exception = null;
+
+        mMockClock.realtime += 60000;
+
+        // Query again. They should still return UNAVAILABLE because they were denylisted.
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        assertThat(result.energyUws)
+                .isEqualTo(
+                        new long[] {
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE,
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE
+                        });
+    }
+
+    @Test
+    public void getPowerMonitorReadings_deadBinderAbortsFallbackLoop() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        // Force batch query failure and simulate dead binder
+        mPowerStatsHALWrapper.failBatchQuery = true;
+        mPowerStatsHALWrapper.binderAlive = false;
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify that they returned UNAVAILABLE
+        assertThat(result.energyUws)
+                .isEqualTo(
+                        new long[] {
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE,
+                            PowerMonitorReadings.ENERGY_UNAVAILABLE
+                        });
+
+        // Verify that getEnergyConsumed was only called once (for the batch query)
+        // and aborted early without making fallback individual calls.
+        assertThat(mPowerStatsHALWrapper.getEnergyConsumedCallCount).isEqualTo(1);
+    }
+
+    @Test
+    public void getPowerMonitorReadings_nullBinderDoesNotDenylist() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+
+        // Set binder to null and configure query to fail (throw exception)
+        mPowerStatsHALWrapper.ibinder = null;
+        mPowerStatsHALWrapper.exception = new RuntimeException("HAL is down");
+
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(new int[] {consumer0.index}, result, APP_UID);
+
+        // Verify that it returned UNAVAILABLE
+        assertThat(result.energyUws[0]).isEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+
+        // Now restore binder and clear exception
+        mPowerStatsHALWrapper.ibinder = new Binder();
+        mPowerStatsHALWrapper.exception = null;
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+
+        mMockClock.realtime += 60000;
+
+        // Query again. Since it was not denylisted, it should now return the valid value (0)
+        mService.getPowerMonitorReadingsImpl(new int[] {consumer0.index}, result, APP_UID);
+        assertThat(result.energyUws[0]).isEqualTo(0);
+    }
+
+    @Test
+    public void ensurePowerMonitors_retryOnHalRestart() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        GetSupportedPowerMonitorsResult supportedPowerMonitorsResult =
+                new GetSupportedPowerMonitorsResult();
+        mService.getSupportedPowerMonitorsImpl(supportedPowerMonitorsResult);
+        Map<String, PowerMonitor> map =
+                Arrays.stream(supportedPowerMonitorsResult.powerMonitors)
+                        .collect(Collectors.toMap(PowerMonitor::getName, pm -> pm));
+        PowerMonitor consumer0 = map.get("ENERGYCONSUMER0");
+        PowerMonitor consumer1 = map.get("BLUETOOTH/1");
+
+        // Force a binder change during getEnergyConsumerInfo inside ensurePowerMonitors
+        mPowerStatsHALWrapper.changeBinderOnGetEnergyConsumerInfo = true;
+
+        // Trigger getPowerMonitorReadingsImpl. Because the binder changes, ensurePowerMonitors
+        // should retry and still successfully initialize consistent layouts.
+        mPowerStatsHALWrapper.buildEnergyConsumerResult();
+        GetPowerMonitorsResult result = new GetPowerMonitorsResult();
+        mService.getPowerMonitorReadingsImpl(
+                new int[] {consumer0.index, consumer1.index}, result, APP_UID);
+
+        // Verify we successfully initialized mPowerMonitors and returned valid values
+        assertThat(result.energyUws[0]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
+        assertThat(result.energyUws[1]).isNotEqualTo(PowerMonitorReadings.ENERGY_UNAVAILABLE);
     }
 }
