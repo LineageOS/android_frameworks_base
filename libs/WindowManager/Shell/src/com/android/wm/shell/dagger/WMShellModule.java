@@ -187,6 +187,7 @@ import com.android.wm.shell.freeform.FreeformTaskTransitionStarter;
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarterInitializer;
 import com.android.wm.shell.freeform.TaskChangeListener;
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler;
+import com.android.wm.shell.fullscreen.FullscreenHideAndRemoveTransitionHandler;
 import com.android.wm.shell.fullscreen.FullscreenReconnectHandler;
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
@@ -952,7 +953,9 @@ public abstract class WMShellModule {
             DesktopScrimController desktopScrimController,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
             Optional<PinnedLayerController> pinnedLayerController,
-            IActivityTaskManager activityTaskManager) {
+            IActivityTaskManager activityTaskManager,
+            Optional<FullscreenHideAndRemoveTransitionHandler>
+                    fullscreenHideAndRemoveTransitionHandler) {
         return new DesktopTasksController(
                 context,
                 desktopAnimationConfiguration,
@@ -1025,7 +1028,8 @@ public abstract class WMShellModule {
                 multiDisplayDragMoveIndicatorController,
                 pinnedLayerController,
                 taskExemptionChangeHandler,
-                activityTaskManager);
+                activityTaskManager,
+                fullscreenHideAndRemoveTransitionHandler.get());
     }
 
     @WMSingleton
@@ -1327,6 +1331,26 @@ public abstract class WMShellModule {
                 pipDisplayTransferHandler,
                 shellInit
         );
+    }
+
+    @WMSingleton
+    @Provides
+    static Optional<FullscreenHideAndRemoveTransitionHandler>
+            provideFullscreenHideAndRemoveTransitionHandler(
+                    DesktopState desktopState,
+                    ShellInit shellInit,
+                    Transitions transitions
+    ) {
+        // This class provides a special type of closing that's initiated from desktop mode specific
+        // logic. Therefore, it isn't necessary if desktop mode is not available.
+        if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
+            return Optional.of(
+                    new FullscreenHideAndRemoveTransitionHandler(
+                            transitions,
+                            shellInit
+                    ));
+        }
+        return Optional.empty();
     }
 
     @WMSingleton
