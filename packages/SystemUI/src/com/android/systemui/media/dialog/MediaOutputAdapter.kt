@@ -465,10 +465,8 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
                         muteDrawable = muteDrawable,
                         sliderVolume = seekBarVolume,
                     )
-                    if (seekBarVolume != currentVolume) {
-                        setLatestVolumeRequest(seekBarVolume)
-                        volumeChangeCallback(seekBarVolume)
-                    }
+                    setLatestVolumeRequest(seekBarVolume)
+                    volumeChangeCallback(seekBarVolume)
                 }
             }
 
