@@ -9779,6 +9779,12 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_short_support_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE;
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public final class CrossDevice {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> TASK_CONTINUITY_HANDOFF;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public static final int TASK_CONTINUITY_HANDOFF_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public static final int TASK_CONTINUITY_HANDOFF_DISALLOWED = 2; // 0x2
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public class DataLeakPrevention {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> ASSIST_CONTENT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_ALLOWED = 2; // 0x2

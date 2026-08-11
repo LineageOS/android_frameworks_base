@@ -23,6 +23,7 @@ import android.annotation.Nullable;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.CrossDevice;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Security;
@@ -93,6 +94,13 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_UNINSTALL_APPS),
                         /* trueValue= */ ApplicationManagement.APP_UNINSTALL_DISALLOWED,
                         /* falseValue= */ ApplicationManagement.APP_UNINSTALL_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        CrossDevice.TASK_CONTINUITY_HANDOFF,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_TASK_CONTINUITY_HANDOFF),
+                        /* trueValue= */ CrossDevice.TASK_CONTINUITY_HANDOFF_DISALLOWED,
+                        /* falseValue= */ CrossDevice.TASK_CONTINUITY_HANDOFF_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         DataLeakPrevention.ASSIST_CONTENT,
