@@ -5960,7 +5960,7 @@ final class Session
         // Try to get the custom Icon, if one was passed through FillResponse
         int iconResourceId = response.getIconResourceId();
         if (iconResourceId != 0) {
-            long token = Binder.clearCallingIdentity();
+            final long token = Binder.clearCallingIdentity();
             try {
                 serviceIcon =
                         mService.getMaster()
@@ -5976,7 +5976,7 @@ final class Session
         // Custom icon wasn't fetched, use the default package icon instead
         if (serviceIcon == null) {
             if (sSupportMultiUserMultiDisplay) {
-                long token = Binder.clearCallingIdentity();
+                final long token = Binder.clearCallingIdentity();
                 try {
                     serviceIcon = mService.getServiceIconLocked();
                 } finally {
@@ -6005,7 +6005,7 @@ final class Session
         // Try to get the custom Service name, if one was passed through FillResponse
         int customServiceNameId = response.getServiceDisplayNameResourceId();
         if (customServiceNameId != 0) {
-            long token = Binder.clearCallingIdentity();
+            final long token = Binder.clearCallingIdentity();
             try {
                 serviceLabel =
                         mService.getMaster()
@@ -6023,7 +6023,7 @@ final class Session
         // Custom label wasn't fetched, use the default package name instead
         if (serviceLabel == null) {
             if (sSupportMultiUserMultiDisplay) {
-                long token = Binder.clearCallingIdentity();
+                final long token = Binder.clearCallingIdentity();
                 try {
                     serviceLabel = mService.getServiceLabelLocked();
                 } finally {
