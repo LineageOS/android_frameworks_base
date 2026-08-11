@@ -2959,6 +2959,57 @@ public class ActivityManagerServiceTest {
                 .onShortFgsAnrTimeoutWarning(eq(serviceRecord), eq(anrId), eq(elapsedTimeMs));
     }
 
+    private static final String TEST_PROCESS_STARTED_PKG = "com.example.app";
+    private static final String TEST_PROCESS_STARTED_NAME = "com.example.app:ui";
+    private static final int TEST_PROCESS_STARTED_PID = 1234;
+    private static final int TEST_PROCESS_STARTED_UID = 10001;
+    private static final int TEST_PROCESS_STARTED_PACKAGE_UID = 10001;
+
+    /**
+     * Spies on the {@link ProcessList}, constructs a mock process start event message
+     * (using {@link SomeArgs}), and delivers it directly to the
+     * {@link ActivityManagerService.UiHandler} to simulate receiving a
+     * {@link ActivityManagerService#DISPATCH_PROCESS_STARTED_UI_MSG}.
+     */
+    private void deliverDefaultDispatchProcessStartedUiMsg() {
+        spyOn(mAms.mProcessList);
+
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = TEST_PROCESS_STARTED_PKG;
+        args.arg2 = TEST_PROCESS_STARTED_NAME;
+        args.argi1 = TEST_PROCESS_STARTED_PID;
+        args.argi2 = TEST_PROCESS_STARTED_UID;
+        args.argi3 = TEST_PROCESS_STARTED_PACKAGE_UID;
+
+        ActivityManagerService.UiHandler uiHandler = mAms.new UiHandler(mHandler.getLooper());
+        Message msg = uiHandler.obtainMessage(
+                ActivityManagerService.DISPATCH_PROCESS_STARTED_UI_MSG, args);
+
+        uiHandler.handleMessage(msg);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    @EnableFlags(com.android.server.am.Flags.FLAG_ASYNC_PROCESS_START_OBSERVER)
+    public void testUiHandler_dispatchProcessStartedUiMsg() {
+        deliverDefaultDispatchProcessStartedUiMsg();
+
+        verify(mAms.mProcessList).dispatchProcessStarted(
+                eq(TEST_PROCESS_STARTED_PID), eq(TEST_PROCESS_STARTED_UID),
+                eq(TEST_PROCESS_STARTED_PACKAGE_UID), eq(TEST_PROCESS_STARTED_PKG),
+                eq(TEST_PROCESS_STARTED_NAME));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    @DisableFlags(com.android.server.am.Flags.FLAG_ASYNC_PROCESS_START_OBSERVER)
+    public void testUiHandler_dispatchProcessStartedUiMsg_flagDisabled() {
+        deliverDefaultDispatchProcessStartedUiMsg();
+
+        verify(mAms.mProcessList, never()).dispatchProcessStarted(
+                anyInt(), anyInt(), anyInt(), any(), any());
+    }
+
     @Test
     public void testCreateAppZygoteForProcessIfNeeded_managedAndNative() throws Exception {
         final int appUid = 10001;

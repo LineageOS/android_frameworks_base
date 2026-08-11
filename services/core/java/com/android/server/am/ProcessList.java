@@ -56,6 +56,7 @@ import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.am.ActivityManagerService.DISPATCH_PROCESSES_CHANGED_UI_MSG;
 import static com.android.server.am.ActivityManagerService.DISPATCH_PROCESS_DIED_UI_MSG;
+import static com.android.server.am.ActivityManagerService.DISPATCH_PROCESS_STARTED_UI_MSG;
 import static com.android.server.am.ActivityManagerService.IDLE_UIDS_MSG;
 import static com.android.server.am.ActivityManagerService.KILL_APP_ZYGOTE_DELAY_MS;
 import static com.android.server.am.ActivityManagerService.KILL_APP_ZYGOTE_MSG;
@@ -170,6 +171,7 @@ import com.android.internal.annotations.CompositeRWLock;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.ProcessMap;
+import com.android.internal.os.SomeArgs;
 import com.android.internal.os.Zygote;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.MemInfoReader;
@@ -3115,7 +3117,12 @@ public final class ProcessList extends ProcessListInternal
                         ? PROC_START_TIMEOUT_WITH_WRAPPER : PROC_START_TIMEOUT);
             }
         }
-        dispatchProcessStarted(app, pid);
+        if (com.android.server.am.Flags.asyncProcessStartObserver()) {
+            scheduleDispatchProcessStartedLocked(app, pid);
+        } else {
+            dispatchProcessStarted(pid, app.uid, app.info.uid, app.info.packageName,
+                    app.processName);
+        }
         checkSlow(app.getStartTime(), "startProcess: done updating pids map");
         return true;
     }
@@ -5447,7 +5454,37 @@ public final class ProcessList extends ProcessListInternal
         }
     }
 
-    void dispatchProcessStarted(ProcessRecord app, int pid) {
+    /**
+     * Schedules the asynchronous dispatch of process-start event notification to
+     * registered {@link IProcessObserver}s via the UI thread handler message queue
+     * to avoid holding AMS lock during outbound synchronous/binder callback invocations.
+     *
+     * @param app The {@link ProcessRecord} of the started process.
+     * @param pid The pid of the started process.
+     */
+    @GuardedBy("mService")
+    void scheduleDispatchProcessStartedLocked(ProcessRecord app, int pid) {
+        final SomeArgs args = SomeArgs.obtain();
+        args.arg1 = app.info.packageName;
+        args.arg2 = app.processName;
+        args.argi1 = pid;
+        args.argi2 = app.uid;
+        args.argi3 = app.info.uid;
+        mService.mUiHandler.obtainMessage(DISPATCH_PROCESS_STARTED_UI_MSG, args)
+                .sendToTarget();
+    }
+
+    /**
+     * Dispatches process-start event notification to registered {@link IProcessObserver}s.
+     *
+     * @param pid The pid of the started process.
+     * @param uid The uid of the process.
+     * @param packageUid The package uid of the application.
+     * @param packageName The package name of the process.
+     * @param processName The name of the process.
+     */
+    void dispatchProcessStarted(int pid, int uid, int packageUid, String packageName,
+            String processName) {
         synchronized (mProcessObservers) {
             int i = mProcessObservers.beginBroadcast();
             while (i > 0) {
@@ -5455,8 +5492,8 @@ public final class ProcessList extends ProcessListInternal
                 final IProcessObserver observer = mProcessObservers.getBroadcastItem(i);
                 if (observer != null) {
                     try {
-                        observer.onProcessStarted(pid, app.uid, app.info.uid,
-                                app.info.packageName, app.processName);
+                        observer.onProcessStarted(pid, uid, packageUid,
+                                packageName, processName);
                     } catch (RemoteException e) {
                     }
                 }

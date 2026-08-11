@@ -403,3 +403,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "async_process_start_observer"
+    namespace: "backstage_power"
+    description: "Notify process observers of process start asynchronously to prevent system deadlock"
+    bug: "544445512"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

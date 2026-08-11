@@ -41,6 +41,8 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
@@ -62,6 +64,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
 
 
 /**
@@ -174,7 +177,7 @@ public class ProcessObserverTest {
 
         @Override
         public Handler getUiHandler(ActivityManagerService service) {
-            return mHandlerThread.getThreadHandler();
+            return service.new UiHandler(mHandlerThread.getLooper());
         }
 
         @Override
@@ -247,6 +250,35 @@ public class ProcessObserverTest {
         verify(mProcessObserver).onProcessStarted(
                 app.getPid(), app.uid, app.info.uid, PACKAGE, PACKAGE);
     }
+
+    /**
+     * Verify that a process start event is dispatched synchronously when the flag is disabled.
+     */
+    @Test
+    @DisableFlags(Flags.FLAG_ASYNC_PROCESS_START_OBSERVER)
+    public void normalProcessStart_flagDisabled() throws Exception {
+        ProcessRecord app = startProcess();
+        verify(mProcessObserver).onProcessStarted(
+                app.getPid(), app.uid, app.info.uid, PACKAGE, PACKAGE);
+    }
+
+    /**
+     * Verify that a process start event is dispatched asynchronously when the flag is enabled.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_ASYNC_PROCESS_START_OBSERVER)
+    public void normalProcessStart_flagEnabled() throws Exception {
+        ProcessRecord app = startProcess();
+
+        // Flush the handler thread queue to ensure the async dispatch message is processed
+        final CountDownLatch latch = new CountDownLatch(1);
+        mHandlerThread.getThreadHandler().post(latch::countDown);
+        latch.await();
+
+        verify(mProcessObserver).onProcessStarted(
+                app.getPid(), app.uid, app.info.uid, PACKAGE, PACKAGE);
+    }
+
 
     /**
      * Verify that a process died event is dispatched to process observers.
