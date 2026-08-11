@@ -158,6 +158,7 @@ import android.os.ReconcileSdkDataArgs;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ServiceManager;
+import android.os.SharedMemory;
 import android.os.ShellCallback;
 import android.os.SystemClock;
 import android.os.SystemProperties;
@@ -172,6 +173,7 @@ import android.permission.PermissionManager;
 import android.provider.DeviceConfig;
 import android.provider.Settings.Global;
 import android.provider.Settings.Secure;
+import android.system.OsConstants;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -282,6 +284,7 @@ import java.io.InputStream;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.Certificate;
@@ -351,6 +354,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     static final String TAG = "PackageManager";
     public static final boolean DEBUG_SETTINGS = false;
+
+
     static final boolean DEBUG_PREFERRED = false;
     static final boolean DEBUG_UPGRADE = false;
     static final boolean DEBUG_DOMAIN_VERIFICATION = false;
@@ -1072,12 +1077,36 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
     }
 
+    private static SharedMemory sPackageInfoCacheBuffer;
+    private static ByteBuffer sPackageInfoCacheByteBuffer;
+
+    private static synchronized void initPackageInvalidationCacheNative() {
+        if (sPackageInfoCacheBuffer != null) return;
+        try {
+            sPackageInfoCacheBuffer = SharedMemory.create(
+                    "PackageInvalidationCacheNative", /* size= */ 4);
+            sPackageInfoCacheByteBuffer = sPackageInfoCacheBuffer.mapReadWrite();
+            sPackageInfoCacheByteBuffer.putInt(0, 0);
+            sPackageInfoCacheBuffer.setProtect(OsConstants.PROT_READ);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to initialize PackageInvalidationCacheNative", e);
+        }
+    }
+
     /**
      * Invalidate the package info cache, which includes updating the cached computer.
      */
     @Hide
     public static void invalidatePackageInfoCache(int invalidationReason) {
         PackageManager.invalidatePackageInfoCache();
+        if (sPackageInfoCacheByteBuffer != null) {
+            try {
+                int version = sPackageInfoCacheByteBuffer.getInt(0) + 1;
+                sPackageInfoCacheByteBuffer.putInt(0, version);
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to increment PackageInvalidationCacheNative", e);
+            }
+        }
         onChanged();
         PackageMetrics.reportCacheInvalidationEvent(
                 PackageMetrics.CACHE_TYPE_APPLICATION_AND_PACKAGE_INFO, invalidationReason);
@@ -7389,6 +7418,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
         public PackageManagerInternalImpl() {
             super(PackageManagerService.this);
+        }
+
+        @Override
+        public ParcelFileDescriptor getPermissionInvalidationCacheFd() throws IOException {
+            initPackageInvalidationCacheNative();
+            return sPackageInfoCacheBuffer != null ? sPackageInfoCacheBuffer.getFdDup() : null;
         }
 
         @NonNull

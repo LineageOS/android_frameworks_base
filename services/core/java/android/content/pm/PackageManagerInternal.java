@@ -41,6 +41,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.storage.StorageManager;
@@ -1711,4 +1712,10 @@ public abstract class PackageManagerInternal {
     @Nullable
     public abstract PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
             @NonNull String packageName, int userId);
+
+    /**
+     * Returns a read-only ParcelFileDescriptor pointing to the SharedMemory region
+     * denoting the PermissionInvalidationCache to be used by native daemons.
+     */
+    public abstract ParcelFileDescriptor getPermissionInvalidationCacheFd() throws IOException;
 }
