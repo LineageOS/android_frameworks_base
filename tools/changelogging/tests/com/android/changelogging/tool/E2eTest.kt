@@ -47,8 +47,6 @@ class E2eTest {
             public void setMyField(int value) {
                 this.myField = value;
             }
-
-            // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
         }
         """
             .trimIndent()

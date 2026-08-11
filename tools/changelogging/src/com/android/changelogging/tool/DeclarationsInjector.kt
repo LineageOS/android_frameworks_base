@@ -17,7 +17,6 @@
 package com.android.changelogging.tool
 
 import com.intellij.psi.PsiClass
-import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SyntaxTraverser
 
@@ -93,20 +92,11 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
             .trimIndent()
 
     private fun createCodeChange(clazz: PsiClass, injectedCode: String): CodeChange {
-        val comment = findPlaceholderComment(clazz)
-        val startOffset = comment.textRange.startOffset
-        val endOffset = comment.textRange.endOffset
-        return CodeChange(startOffset, endOffset, injectedCode)
-    }
-
-    private fun findPlaceholderComment(clazz: PsiClass): PsiComment {
-        val comment =
-            SyntaxTraverser.psiTraverser(clazz)
-                .expand { it === clazz || it !is PsiClass }
-                .filter(PsiComment::class.java)
-                .find { it.text.contains("[CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]") }
-        return requireNotNull(comment) {
-            "Placeholder comment not found in class ${clazz.qualifiedName}"
-        }
+        val closingBrace =
+            requireNotNull(clazz.rBrace) {
+                "Closing brace not found in class ${clazz.qualifiedName}"
+            }
+        val offset = closingBrace.textRange.startOffset
+        return CodeChange(offset, offset, injectedCode)
     }
 }
