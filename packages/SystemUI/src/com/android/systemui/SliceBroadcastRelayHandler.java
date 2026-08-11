@@ -131,13 +131,19 @@ public class SliceBroadcastRelayHandler implements CoreStartable {
         }
 
         public void register(Context context, ComponentName receiver, IntentFilter filter) {
+            boolean wasEmpty = mReceivers.isEmpty();
             mReceivers.add(receiver);
-            context.registerReceiver(this, filter,
-                    Context.RECEIVER_EXPORTED_UNAUDITED);
+            if (wasEmpty) {
+                context.registerReceiver(this, filter,
+                        Context.RECEIVER_EXPORTED_UNAUDITED);
+            }
         }
 
         public void unregister(Context context) {
-            context.unregisterReceiver(this);
+            if (!mReceivers.isEmpty()) {
+                mReceivers.clear();
+                context.unregisterReceiver(this);
+            }
         }
 
         @Override
