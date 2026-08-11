@@ -84,13 +84,34 @@ data class TypeRenameSpec(
     val typeInternalNamePrefix: String,
 )
 
+@ConsistentCopyVisibility
+data class TextPolicySpec private constructor(
+    val className: String,
+    val memberName: String?,
+    val methodDesc: String?,
+) {
+    companion object {
+        operator fun invoke(
+            className: String,
+            memberName: String? = null,
+            methodDesc: String? = null,
+        ): TextPolicySpec {
+            return TextPolicySpec(
+                className.toHumanReadableClassName(),
+                memberName,
+                methodDesc,
+            )
+        }
+    }
+}
+
 // We want to pick the most specific instance for a package name.
 // Since any package with a matching prefix is a valid match, we can use a prefix tree
 // to help us find the nearest matching instance.
 class PackageTrie<T> : Trie<String, String, T>() {
-    // Split package name into individual component
+    // Split class/package name into individual components
     override fun splitToComponents(key: String): Iterator<String> {
-        return key.split('.').iterator()
+        return key.toHumanReadableClassName().split('.').iterator()
     }
 }
 
@@ -220,34 +241,18 @@ class TextFileFilterPolicyBuilder(
     private val subclassLogPolicies = mutableSetOf<String>()
 
     // State for primary TextPolicyOutputFilter
-    private val policies = mutableMapOf<String, FilterPolicyWithReason>()
+    private val policies = mutableMapOf<TextPolicySpec, FilterPolicyWithReason>()
     private val packagePolicies = PackageTrie<FilterPolicyWithReason>()
-    private val renames = mutableMapOf<String, String>()
-    private val redirectionClasses = mutableMapOf<String, String>()
-    private val classLoadHooks = mutableMapOf<String, String>()
+    private val renames = mutableMapOf<TextPolicySpec, String>()
+    private val redirectionClasses = mutableMapOf<TextPolicySpec, String>()
+    private val classLoadHooks = mutableMapOf<TextPolicySpec, String>()
     private val methodCallReplaceSpecs = mutableListOf<MethodCallReplaceSpec>()
     private val typeRenameSpecs = mutableListOf<TypeRenameSpec>()
-    private val methodEnterExitLogs = mutableSetOf<String>()
+    private val methodEnterExitLogs = mutableSetOf<TextPolicySpec>()
     private val packageLogPolicies = PackageTrie<Boolean>()
 
     // State for annotationAllowedInMemoryFilter
-    private val annotationAllowedPolicies = mutableMapOf<String, FilterPolicyWithReason>()
-
-    private fun getPackageKey(packageName: String): String {
-        return packageName.toHumanReadableClassName()
-    }
-
-    private fun getClassKey(className: String): String {
-        return className.toHumanReadableClassName()
-    }
-
-    private fun getFieldKey(className: String, fieldName: String): String {
-        return getClassKey(className) + "." + fieldName
-    }
-
-    private fun getMethodKey(className: String, methodName: String, signature: String): String {
-        return getClassKey(className) + "." + methodName + ";" + signature
-    }
+    private val annotationAllowedPolicies = mutableMapOf<TextPolicySpec, FilterPolicyWithReason>()
 
     private fun checkClass(className: String) {
         if (classes.findClass(className) == null) {
@@ -344,11 +349,11 @@ class TextFileFilterPolicyBuilder(
                     FilterPolicy.AnnotationAllowed.policyStringOrPrefix +
                         " on `package` isn't supported yet.")
             }
-            packagePolicies[getPackageKey(name)] = policy
+            packagePolicies[name] = policy
         }
 
         override fun onPackageLog(packageName: String) {
-            packageLogPolicies[getPackageKey(packageName)] = true
+            packageLogPolicies[packageName] = true
         }
 
         override fun onRename(pattern: Pattern, prefix: String) {
@@ -364,10 +369,10 @@ class TextFileFilterPolicyBuilder(
         override fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason) {
             checkClass(className)
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                annotationAllowedPolicies[getClassKey(className)] = annotationAllowedPolicy
+                annotationAllowedPolicies[TextPolicySpec(className)] = annotationAllowedPolicy
                 return
             }
-            policies[getClassKey(className)] = policy
+            policies[TextPolicySpec(className)] = policy
         }
 
         override fun onSubClassPolicy(
@@ -380,16 +385,16 @@ class TextFileFilterPolicyBuilder(
 
         override fun onRedirectionClass(fromClassName: String, toClassName: String) {
             checkClass(fromClassName)
-            redirectionClasses[getClassKey(fromClassName)] = toClassName.toJvmClassName()
+            redirectionClasses[TextPolicySpec(fromClassName)] = toClassName.toJvmClassName()
         }
 
         override fun onClassLoadHook(className: String, callback: String) {
-            classLoadHooks[getClassKey(className)] = callback.toHumanReadableMethodName()
+            classLoadHooks[TextPolicySpec(className)] = callback.toHumanReadableMethodName()
         }
 
         override fun onClassLog(className: String) {
             checkClass(className)
-            methodEnterExitLogs.add(getClassKey(className))
+            methodEnterExitLogs.add(TextPolicySpec(className))
         }
 
         override fun onSpecialClassPolicy(
@@ -436,7 +441,7 @@ class TextFileFilterPolicyBuilder(
 
         override fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason) {
             checkField(className, fieldName)
-            policies[getFieldKey(className, fieldName)] = policy
+            policies[TextPolicySpec(className, fieldName)] = policy
         }
 
         override fun onSimpleMethodPolicy(
@@ -447,11 +452,11 @@ class TextFileFilterPolicyBuilder(
         ) {
             checkMethod(className, methodName, methodDesc)
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                annotationAllowedPolicies[getMethodKey(className, methodName, methodDesc)] =
+                annotationAllowedPolicies[TextPolicySpec(className, methodName, methodDesc)] =
                     annotationAllowedPolicy
                 return
             }
-            policies[getMethodKey(className, methodName, methodDesc)] = policy
+            policies[TextPolicySpec(className, methodName, methodDesc)] = policy
         }
 
         override fun onMethodInClassReplace(
@@ -462,15 +467,15 @@ class TextFileFilterPolicyBuilder(
             policy: FilterPolicyWithReason,
         ) {
             checkMethod(className, methodName, methodDesc)
-            policies[getMethodKey(className, methodName, methodDesc)] = policy
+            policies[TextPolicySpec(className, methodName, methodDesc)] = policy
 
             // Make sure to keep the target method.
             checkMethod(className, targetName, methodDesc)
-            policies[getMethodKey(className, targetName, methodDesc)] =
+            policies[TextPolicySpec(className, targetName, methodDesc)] =
                 FilterPolicy.Keep.withReason("in-class-replace-target - ${policy.reason}")
 
             // Set up the rename.
-            renames[getMethodKey(className, targetName, methodDesc)] = methodName
+            renames[TextPolicySpec(className, targetName, methodDesc)] = methodName
         }
 
         override fun onMethodOutClassReplace(
@@ -481,7 +486,7 @@ class TextFileFilterPolicyBuilder(
         ) {
             // Keep the source method, because the target method may call it.
             checkMethod(className, methodName, methodDesc)
-            policies[getMethodKey(className, methodName, methodDesc)] =
+            policies[TextPolicySpec(className, methodName, methodDesc)] =
                 FilterPolicy.Keep.withReason(
                     reason("out-class-replace-from", parser.currentInlineComment)
                 )
@@ -494,7 +499,7 @@ class TextFileFilterPolicyBuilder(
             descriptor: String,
         ) {
             checkMethod(className, methodName, descriptor)
-            methodEnterExitLogs.add(getMethodKey(className, methodName, descriptor))
+            methodEnterExitLogs.add(TextPolicySpec(className, methodName, descriptor))
         }
     }
 }

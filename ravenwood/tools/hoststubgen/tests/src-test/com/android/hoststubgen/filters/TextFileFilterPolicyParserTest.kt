@@ -148,4 +148,22 @@ class TextFileFilterPolicyParserTest {
         assertThat(processor.specialClassLogCalls).containsExactly("Aidl", "Sysprops").inOrder()
         assertThat(processor.subclassLogCalls).containsExactly("android.view.View").inOrder()
     }
+
+    @Test
+    fun testTextPolicySpecEquality() {
+        val classSpec1 = TextPolicySpec("android.app.Activity")
+        val classSpec2 = TextPolicySpec("android/app/Activity")
+        assertThat(classSpec1).isEqualTo(classSpec2)
+        assertThat(classSpec1.hashCode()).isEqualTo(classSpec2.hashCode())
+
+        val fieldSpec1 = TextPolicySpec("android.os.Build", "TYPE")
+        val fieldSpec2 = TextPolicySpec("android/os/Build", "TYPE")
+        assertThat(fieldSpec1).isEqualTo(fieldSpec2)
+
+        val methodSpec1 =
+            TextPolicySpec("android.app.Activity", "onCreate", "(Landroid/os/Bundle;)V")
+        val methodSpec2 =
+            TextPolicySpec("android/app/Activity", "onCreate", "(Landroid/os/Bundle;)V")
+        assertThat(methodSpec1).isEqualTo(methodSpec2)
+    }
 }

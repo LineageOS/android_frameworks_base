@@ -15,6 +15,10 @@
  */
 package com.android.hoststubgen.test.tinyframework;
 
+import android.hosttest.annotation.HostSideTestRemove;
+import android.hosttest.annotation.HostSideTestSubstitute;
+import android.hosttest.annotation.HostSideTestThrow;
+
 /**
  * An interface that matches the "AIDL detection heuristics' logic.
  *
@@ -26,11 +30,29 @@ public interface IPretendingAidl {
             return a + 1;
         }
 
+        @HostSideTestThrow
+        public static int throwMethod(int a) {
+            return a;
+        }
+
+        @HostSideTestSubstitute
+        public static int substituteMethod(int a) {
+            return a;
+        }
+
+        public static int substituteMethod_host(int a) {
+            return a + 10;
+        }
+
+        @HostSideTestRemove
+        public static int removeMethod(int a) {
+            return a;
+        }
+
         public static class Proxy {
             public static int addTwo(int a) {
                 return a + 2;
             }
         }
     }
-
 }
