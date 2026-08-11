@@ -23,11 +23,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.SubscriptionType;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import java.util.List;
@@ -127,6 +131,47 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
         mTaskBroadcaster.maybeUpdateRegistration();
 
         verify(mMockActivityTaskManager, never()).unregisterTaskStackListener(any());
+    }
+
+    @Test
+    public void setSubscriber_updatesMapAndBroadcastsTasks() throws RemoteException {
+        List<RemoteTaskInfo> tasks =
+                List.of(
+                        new RemoteTaskInfo(
+                                1, "com.example.app1", true, 100, new HandoffOptions(true, true)));
+        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+
+        mTaskBroadcaster.setSubscriber(1, SubscriptionType.HANDOFF_ELIGIBLE_ONLY);
+
+        assertEquals(
+                SubscriptionType.HANDOFF_ELIGIBLE_ONLY, mTaskBroadcaster.getSubscriptionType(1));
+        verify(mMockTaskContinuityMessenger, times(1))
+                .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
+    }
+
+    @Test
+    public void getSubscriptionType_notFound_returnsNone() {
+        assertEquals(SubscriptionType.NONE, mTaskBroadcaster.getSubscriptionType(1));
+    }
+
+    @Test
+    public void setSubscriber_none_removesFromMap() {
+        mTaskBroadcaster.setSubscriber(1, SubscriptionType.ALL_TASK_CHANGES);
+
+        mTaskBroadcaster.setSubscriber(1, SubscriptionType.NONE);
+
+        assertEquals(SubscriptionType.NONE, mTaskBroadcaster.getSubscriptionType(1));
+    }
+
+    @Test
+    public void pruneSubscribers_prunesInactiveAssociations() {
+        mTaskBroadcaster.setSubscriber(1, SubscriptionType.ALL_TASK_CHANGES);
+        mTaskBroadcaster.setSubscriber(2, SubscriptionType.HANDOFF_ELIGIBLE_ONLY);
+
+        mTaskBroadcaster.pruneSubscribers(List.of(1));
+
+        assertEquals(SubscriptionType.ALL_TASK_CHANGES, mTaskBroadcaster.getSubscriptionType(1));
+        assertEquals(SubscriptionType.NONE, mTaskBroadcaster.getSubscriptionType(2));
     }
 
     private TaskContinuityMessage createExpectedTaskContinuityMessage(List<RemoteTaskInfo> tasks) {
