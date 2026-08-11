@@ -1003,7 +1003,7 @@ final class AutofillManagerServiceImpl
             remoteFillServices.valueAt(i).destroy();
         }
 
-        sendStateToClients(/* resetclient=*/ true);
+        sendStateToClients(/* resetClient=*/ true);
         if (mClients != null) {
             mClients.kill();
             mClients = null;

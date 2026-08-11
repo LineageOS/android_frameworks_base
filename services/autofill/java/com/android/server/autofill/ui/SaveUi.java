@@ -121,7 +121,7 @@ final class SaveUi {
      * <p>It's needed becase {@link #onCancel(IntentSender)} is always called when the Save UI
      * dialog is dismissed.
      */
-    private class OneActionThenDestroyListener implements OnSaveListener {
+    private static class OneActionThenDestroyListener implements OnSaveListener {
 
         private final OnSaveListener mRealListener;
         private boolean mDone;

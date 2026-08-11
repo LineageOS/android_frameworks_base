@@ -143,6 +143,8 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+
+import com.google.errorprone.annotations.FormatMethod;
 import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
 import android.os.Parcel;
@@ -600,7 +602,6 @@ final class Session
     private SessionCommittedEventLogger mSessionCommittedEventLogger;
 
     /** Fill dialog request would likely be sent slightly later. */
-    @NonNull
     @GuardedBy("mLock")
     private boolean mPreviouslyFillDialogPotentiallyStarted;
 
@@ -611,7 +612,6 @@ final class Session
      * <p>This is set to true when entering view - after FillDialog FillRequest or on plain user
      * tap.
      */
-    @NonNull
     @GuardedBy("mLock")
     private boolean mLogViewEntered;
 
@@ -725,7 +725,7 @@ final class Session
     }
 
     /** Collection of flags/booleans that helps determine Session behaviors. */
-    private final class SessionFlags {
+    private static final class SessionFlags {
         /** Whether autofill is disabled by the service */
         private boolean mAutofillDisabled;
 
@@ -1653,6 +1653,7 @@ final class Session
                 Binder.restoreCallingIdentity(identity);
             }
         } catch (RemoteException e) {
+            Slog.w(TAG, "failed to request autofill data for " + mActivityToken, e);
         }
     }
 
@@ -8188,6 +8189,7 @@ final class Session
         return true;
     }
 
+    @FormatMethod
     private void wtf(@Nullable Exception e, String fmt, Object... args) {
         final String message = String.format(fmt, args);
         synchronized (mLock) {
