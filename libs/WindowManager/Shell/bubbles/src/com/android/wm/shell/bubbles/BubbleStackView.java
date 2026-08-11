@@ -2450,6 +2450,13 @@ public class BubbleStackView extends FrameLayout
         final boolean isLastBubble = getBubbleCount() == 1 && indexInStack >= 0;
         if (isLastBubble && isExpanded()) {
             mRemovingLastBubbleWhileExpanded = true;
+
+            // Hide the overflow icon immediately so it doesn't linger over the fullscreen app
+            // while the scrim animates the bubbles away.
+            if (mBubbleOverflow != null) {
+                mBubbleOverflow.setVisible(GONE);
+            }
+
             // We're expanded while the last bubble is being removed. Let the scrim animate away
             // and then remove our views (removing the icon view triggers the removal of the
             // bubble window so do that at the end of the animation so we see the scrim animate).
@@ -3216,15 +3223,18 @@ public class BubbleStackView extends FrameLayout
         final PointF collapsePosition = mStackAnimationController
                 .getStackPositionAlongNearestHorizontalEdge();
         updateOverflowDotVisibility(false /* expanding */);
-        final Runnable collapseBackToStack = () ->
-                mExpandedAnimationController.collapseBackToStack(
-                        collapsePosition,
-                        /* fadeBubblesDuringCollapse= */ mRemovingLastBubbleWhileExpanded,
-                        () -> {
-                            mBubbleContainer.setActiveController(mStackAnimationController);
-                            updateOverflowVisibility();
-                            animateShadows();
-                        });
+        final Runnable collapseBackToStack = () -> {
+            if (mRemovingLastBubbleWhileExpanded) {
+                return;
+            }
+            mExpandedAnimationController.collapseBackToStack(
+                    collapsePosition,
+                    () -> {
+                        mBubbleContainer.setActiveController(mStackAnimationController);
+                        updateOverflowVisibility();
+                        animateShadows();
+                    });
+        };
 
         final Runnable after = () -> {
             final BubbleViewProvider previouslySelected = mExpandedBubble;

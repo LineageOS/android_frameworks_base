@@ -108,7 +108,6 @@ public class ExpandedAnimationController
     private Runnable mAfterExpandAsJumpcutSwitching;
     private Runnable mAfterCollapse;
     private PointF mCollapsePoint;
-    private boolean mFadeBubblesDuringCollapse = false;
 
     /**
      * Whether the dragged out bubble is springing towards the touch point, rather than using the
@@ -218,8 +217,7 @@ public class ExpandedAnimationController
     }
 
     /** Animate collapsing the bubbles back to their stacked position. */
-    public void collapseBackToStack(PointF collapsePoint, boolean fadeBubblesDuringCollapse,
-            Runnable after) {
+    public void collapseBackToStack(PointF collapsePoint, Runnable after) {
         mAnimatingExpand = false;
         mAnimatingExpandAsJumpcutSwitching = false;
         if (mAfterExpand != null || mAfterExpandAsJumpcutSwitching != null) {
@@ -231,7 +229,6 @@ public class ExpandedAnimationController
         mAnimatingCollapse = true;
         mAfterCollapse = after;
         mCollapsePoint = collapsePoint;
-        mFadeBubblesDuringCollapse = fadeBubblesDuringCollapse;
 
         startOrUpdatePathAnimation(false /* expanding */);
     }
@@ -281,7 +278,6 @@ public class ExpandedAnimationController
                 }
 
                 mAfterCollapse = null;
-                mFadeBubblesDuringCollapse = false;
             };
         }
 
@@ -291,7 +287,7 @@ public class ExpandedAnimationController
                         == LAYOUT_DIRECTION_RTL;
 
         // Animate each bubble individually, since each path will end in a different spot.
-        animationsForChildrenFromIndex(0, mFadeBubblesDuringCollapse, (index, animation) -> {
+        animationsForChildrenFromIndex(0, /* fadeChildren= */ false, (index, animation) -> {
             final View bubble = mLayout.getChildAt(index);
 
             // Start a path at the bubble's current position.
@@ -656,6 +652,10 @@ public class ExpandedAnimationController
                     .start();
         }
 
+        if (hasOnlyOverflowBubble()) {
+            return;
+        }
+
         // Animate all the other bubbles to their new positions sans this bubble.
         updateBubblePositions();
     }
@@ -727,5 +727,18 @@ public class ExpandedAnimationController
     /** Returns true if we're in the middle of a collapse or expand animation. */
     boolean isAnimating() {
         return mAnimatingCollapse || mAnimatingExpand;
+    }
+
+    /**
+     * Determines whether the only bubble left in the layout is the overflow button.
+     * @return True if the overflow bubble is the only bubble left. Otherwise, false.
+     */
+    private boolean hasOnlyOverflowBubble() {
+        if (mLayout == null || mLayout.getChildCount() != 1) {
+            return false;
+        }
+        final View child = mLayout.getChildAt(0);
+        return child instanceof BadgedImageView
+                && BubbleOverflow.KEY.equals(((BadgedImageView) child).getKey());
     }
 }

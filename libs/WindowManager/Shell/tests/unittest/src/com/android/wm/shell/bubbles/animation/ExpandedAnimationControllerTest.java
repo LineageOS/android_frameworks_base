@@ -115,7 +115,7 @@ public class ExpandedAnimationControllerTest extends PhysicsAnimationLayoutTestC
 
         final Semaphore semaphore = new Semaphore(0);
         Runnable afterCollapse = semaphore::release;
-        mExpandedController.collapseBackToStack(mExpansionPoint, false, afterCollapse);
+        mExpandedController.collapseBackToStack(mExpansionPoint, afterCollapse);
         assertThat(semaphore.tryAcquire(1, 2, TimeUnit.SECONDS)).isTrue();
         waitForAnimation();
         testStackedAtPosition(mExpansionPoint.x, mExpansionPoint.y);
