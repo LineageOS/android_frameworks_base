@@ -39,6 +39,7 @@ import static com.android.internal.policy.KeyguardState.INTERACTIVE_STATE_AWAKE;
 import static com.android.internal.policy.KeyguardState.INTERACTIVE_STATE_WAKING;
 import static com.android.internal.policy.KeyguardState.SCREEN_STATE_ON;
 import static com.android.internal.policy.KeyguardState.SCREEN_STATE_TURNING_ON;
+import static com.android.systemui.Flags.keyguardStateCallbackStartableRefactor;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -78,14 +79,11 @@ import com.android.keyguard.mediator.ScreenOnCoordinator;
 import com.android.systemui.Flags;
 import com.android.systemui.application.SystemUIApplication;
 import com.android.systemui.dagger.qualifiers.Application;
-import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
-import com.android.systemui.flags.FeatureFlags;
 import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardServiceShowLockscreenInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardStateCallbackInteractor;
-import com.android.systemui.keyguard.domain.interactor.KeyguardWakeDirectlyToGoneInteractor;
 import com.android.systemui.keyguard.ui.binder.KeyguardSurfaceBehindParamsApplier;
 import com.android.systemui.keyguard.ui.binder.KeyguardSurfaceBehindViewBinder;
 import com.android.systemui.keyguard.ui.binder.WindowManagerLockscreenVisibilityViewBinder;
@@ -93,13 +91,10 @@ import com.android.systemui.keyguard.ui.viewmodel.KeyguardSurfaceBehindViewModel
 import com.android.systemui.keyguard.ui.viewmodel.WindowManagerLockscreenVisibilityViewModel;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.power.shared.model.ScreenPowerState;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
 import com.android.systemui.scene.domain.startable.KeyguardStateCallbackStartable;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor;
-import com.android.systemui.settings.DisplayTracker;
 import com.android.wm.shell.shared.CounterRotator;
-import com.android.wm.shell.shared.ShellTransitions;
 import com.android.wm.shell.shared.TransitionUtil;
 
 import dagger.Lazy;
@@ -109,7 +104,6 @@ import kotlinx.coroutines.CoroutineScope;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
 
@@ -117,19 +111,14 @@ public class KeyguardService extends Service {
     static final String TAG = "KeyguardService";
     static final String SCREEN_LOCK_BY_WATCH = "screen_lock_by_watch";
 
-    private final FeatureFlags mFlags;
     private final KeyguardViewMediator mKeyguardViewMediator;
     private final KeyguardLifecyclesDispatcher mKeyguardLifecyclesDispatcher;
     private final ScreenOnCoordinator mScreenOnCoordinator;
-    private final ShellTransitions mShellTransitions;
-    private final DisplayTracker mDisplayTracker;
     private final PowerInteractor mPowerInteractor;
     private final KeyguardInteractor mKeyguardInteractor;
-    private final Lazy<SceneInteractor> mSceneInteractorLazy;
     private final Lazy<DeviceEntryInteractor> mDeviceEntryInteractorLazy;
-    private final Executor mMainExecutor;
     private final Lazy<KeyguardStateCallbackStartable> mKeyguardStateCallbackStartableLazy;
-    private final KeyguardStateCallbackInteractor mKeyguardStateCallbackInteractor;
+    private final Lazy<KeyguardStateCallbackInteractor> mKeyguardStateCallbackInteractorLazy;
     private final Lazy<SecureLockDeviceInteractor> mSecureLockDeviceInteractor;
     private final Lazy<WindowManagerLockscreenVisibilityManager>
             mWindowManagerLockscreenVisibilityManager;
@@ -328,7 +317,6 @@ public class KeyguardService extends Service {
 
     private final WindowManagerOcclusionManager mWmOcclusionManager;
     private final KeyguardEnabledInteractor mKeyguardEnabledInteractor;
-    private final KeyguardWakeDirectlyToGoneInteractor mKeyguardWakeDirectlyToGoneInteractor;
     private final KeyguardServiceShowLockscreenInteractor mKeyguardServiceShowLockscreenInteractor;
     private final KeyguardUpdateMonitor mKeyguardUpdateMonitor;
     private final ActivityManager mActivityManager;
@@ -338,24 +326,18 @@ public class KeyguardService extends Service {
             KeyguardViewMediator keyguardViewMediator,
             KeyguardLifecyclesDispatcher keyguardLifecyclesDispatcher,
             ScreenOnCoordinator screenOnCoordinator,
-            ShellTransitions shellTransitions,
-            DisplayTracker displayTracker,
             WindowManagerLockscreenVisibilityViewModel wmLockscreenVisibilityViewModel,
             WindowManagerLockscreenVisibilityManager wmLockscreenVisibilityManager,
             KeyguardSurfaceBehindViewModel keyguardSurfaceBehindViewModel,
             KeyguardSurfaceBehindParamsApplier keyguardSurfaceBehindAnimator,
             @Application CoroutineScope scope,
-            FeatureFlags featureFlags,
             PowerInteractor powerInteractor,
             WindowManagerOcclusionManager windowManagerOcclusionManager,
-            Lazy<SceneInteractor> sceneInteractorLazy,
-            @Main Executor mainExecutor,
             KeyguardInteractor keyguardInteractor,
             KeyguardEnabledInteractor keyguardEnabledInteractor,
             Lazy<KeyguardStateCallbackStartable> keyguardStateCallbackStartableLazy,
-            KeyguardWakeDirectlyToGoneInteractor keyguardWakeDirectlyToGoneInteractor,
             Lazy<DeviceEntryInteractor> deviceEntryInteractorLazy,
-            KeyguardStateCallbackInteractor keyguardStateCallbackInteractor,
+            Lazy<KeyguardStateCallbackInteractor> keyguardStateCallbackInteractorLazy,
             KeyguardServiceShowLockscreenInteractor keyguardServiceShowLockscreenInteractor,
             KeyguardUpdateMonitor keyguardUpdateMonitor,
             ActivityManager activityManager,
@@ -366,15 +348,10 @@ public class KeyguardService extends Service {
         mKeyguardViewMediator = keyguardViewMediator;
         mKeyguardLifecyclesDispatcher = keyguardLifecyclesDispatcher;
         mScreenOnCoordinator = screenOnCoordinator;
-        mShellTransitions = shellTransitions;
-        mDisplayTracker = displayTracker;
-        mFlags = featureFlags;
         mPowerInteractor = powerInteractor;
         mKeyguardInteractor = keyguardInteractor;
-        mSceneInteractorLazy = sceneInteractorLazy;
-        mMainExecutor = mainExecutor;
         mKeyguardStateCallbackStartableLazy = keyguardStateCallbackStartableLazy;
-        mKeyguardStateCallbackInteractor = keyguardStateCallbackInteractor;
+        mKeyguardStateCallbackInteractorLazy = keyguardStateCallbackInteractorLazy;
         mDeviceEntryInteractorLazy = deviceEntryInteractorLazy;
 
         if (SceneContainerFlag.isEnabled()) {
@@ -391,7 +368,6 @@ public class KeyguardService extends Service {
 
         mWmOcclusionManager = windowManagerOcclusionManager;
         mKeyguardEnabledInteractor = keyguardEnabledInteractor;
-        mKeyguardWakeDirectlyToGoneInteractor = keyguardWakeDirectlyToGoneInteractor;
         mKeyguardServiceShowLockscreenInteractor = keyguardServiceShowLockscreenInteractor;
         mKeyguardUpdateMonitor = keyguardUpdateMonitor;
         mActivityManager = activityManager;
@@ -428,7 +404,9 @@ public class KeyguardService extends Service {
             trace("addStateMonitorCallback");
             if (SceneContainerFlag.isEnabled()) {
                 mKeyguardStateCallbackStartableLazy.get().addCallback(callback);
-                mKeyguardStateCallbackInteractor.addCallback(callback);
+                if (!keyguardStateCallbackStartableRefactor()) {
+                    mKeyguardStateCallbackInteractorLazy.get().addCallback(callback);
+                }
             } else {
                 mKeyguardViewMediator.addStateMonitorCallback(callback);
             }

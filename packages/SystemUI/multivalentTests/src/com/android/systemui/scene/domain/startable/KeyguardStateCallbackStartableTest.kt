@@ -17,12 +17,18 @@
 package com.android.systemui.scene.domain.startable
 
 import android.content.pm.UserInfo
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.os.DeadObjectException
+import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
+import com.android.internal.policy.IKeyguardDismissCallback
 import com.android.internal.policy.IKeyguardStateCallback
+import com.android.systemui.Flags.FLAG_KEYGUARD_STATE_CALLBACK_STARTABLE_REFACTOR
+import com.android.systemui.Flags.keyguardStateCallbackStartableRefactor
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeTrustRepository
+import com.android.systemui.keyguard.dismissCallbackRegistry
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -38,14 +44,34 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(ParameterizedAndroidJunit4::class)
 @EnableSceneContainer
-class KeyguardStateCallbackStartableTest : SysuiTestCase() {
+class KeyguardStateCallbackStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    companion object {
+        private val selectedUser = UserInfo(/* id= */ 100, /* name= */ "First user", /* flags= */ 0)
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                FLAG_KEYGUARD_STATE_CALLBACK_STARTABLE_REFACTOR
+            )
+        }
+    }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-
     private val underTest = kosmos.keyguardStateCallbackStartable
 
     @Test
@@ -117,6 +143,71 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
         assertThat(callback.state.isTrusted).isTrue()
     }
 
+    @Test
+    fun unlockDevice_notifiesDismissSucceeded() = kosmos.runTest {
+        setUpTest(isKeyguardShowing = true)
+        val dismissCallback = mock<IKeyguardDismissCallback>()
+        dismissCallbackRegistry.addCallback(dismissCallback)
+
+        unlockDevice()
+        fakeExecutor.runAllReady()
+
+        if (keyguardStateCallbackStartableRefactor()) {
+            verify(dismissCallback).onDismissSucceeded()
+        } else {
+            verify(dismissCallback, never()).onDismissSucceeded()
+        }
+    }
+
+    @Test
+    fun startUnlocked_doesNotNotifyDismissSucceeded() = kosmos.runTest {
+        setUpTest(isKeyguardShowing = false)
+        val dismissCallback = mock<IKeyguardDismissCallback>()
+        dismissCallbackRegistry.addCallback(dismissCallback)
+
+        fakeExecutor.runAllReady()
+        verify(dismissCallback, never()).onDismissSucceeded()
+    }
+
+    @Test
+    fun userSwitchWhileUnlocked_doesNotNotifyDismissSucceeded() = kosmos.runTest {
+        setUpTest(isKeyguardShowing = false)
+        val dismissCallback = mock<IKeyguardDismissCallback>()
+        dismissCallbackRegistry.addCallback(dismissCallback)
+
+        val secondUser = UserInfo(/* id= */ 101, /* name= */ "Second user", /* flags= */ 0)
+        fakeUserRepository.setUserInfos(listOf(selectedUser, secondUser))
+        fakeUserRepository.setSelectedUserInfo(secondUser)
+        fakeExecutor.runAllReady()
+
+        verify(dismissCallback, never()).onDismissSucceeded()
+    }
+
+    @Test
+    fun remoteException_doesNotThrowOrDisruptOtherCallbacks() = kosmos.runTest {
+        setUpTest(isKeyguardShowing = true)
+        val failingCallback =
+            object : IKeyguardStateCallback.Stub() {
+                override fun onShowingStateChanged(isShowing: Boolean, userId: Int) {
+                    throw DeadObjectException()
+                }
+
+                override fun onInputRestrictedStateChanged(isInputRestricted: Boolean) {}
+
+                override fun onSimSecureStateChanged(isSimSecure: Boolean) {}
+
+                override fun onTrustedChanged(isTrusted: Boolean) {}
+            }
+        val liveCallback = FakeKeyguardStateCallback()
+
+        underTest.addCallback(failingCallback)
+        underTest.addCallback(liveCallback)
+
+        unlockDevice()
+
+        assertThat(liveCallback.state.isShowing).isFalse()
+    }
+
     private suspend fun Kosmos.setUpTest(
         isKeyguardShowing: Boolean = true,
         userId: Int = selectedUser.id,
@@ -151,7 +242,6 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
         }
 
         fakeMobileConnectionsRepository.isAnySimSecure.value = isSimSecure
-
         fakeTrustRepository.setCurrentUserTrusted(isTrusted)
 
         underTest.start()
@@ -205,8 +295,4 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
         val isSimSecure: Boolean,
         val isTrusted: Boolean,
     )
-
-    companion object {
-        private val selectedUser = UserInfo(/* id= */ 100, /* name= */ "First user", /* flags= */ 0)
-    }
 }
