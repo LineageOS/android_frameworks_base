@@ -47,6 +47,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.io.File;
+import java.util.UUID;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -61,6 +62,7 @@ public class InstalldProcessorTest {
     private static final String TEST_PACKAGE = "com.example.app";
     private static final int TEST_UID = 10001;
     private static final int TEST_PCC_UID = 30001; // In FIRST_PCC_UID..LAST_PCC_UID range
+    private static final String TEST_VOLUME_UUID = "12345678-1234-1234-1234-123456789abc";
 
     @Before
     public void setUp() throws Exception {
@@ -80,7 +82,8 @@ public class InstalldProcessorTest {
         aInfo.packageName = TEST_PACKAGE;
         aInfo.pccUid = TEST_PCC_UID;
         aInfo.seInfo = "default";
-        aInfo.volumeUuid = "vol1";
+        aInfo.volumeUuid = TEST_VOLUME_UUID;
+        aInfo.storageUuid = UUID.fromString(TEST_VOLUME_UUID);
         when(mPackageManager.getApplicationInfoAsUser(eq(TEST_PACKAGE), any(), anyInt()))
                 .thenReturn(aInfo);
 
@@ -98,16 +101,17 @@ public class InstalldProcessorTest {
 
         mProcessor.process(ctx, mCallback);
 
-        verify(mInstaller).moveAppDataPath(
-                eq("vol1"),
-                eq(sourceFile.getPath()),
-                any(String.class),
-                anyInt(),
-                anyInt(),
-                eq(aInfo.seInfo),
-                anyInt(),
-                anyInt(),
-                any(IInstalld.IAppDataOperationCallback.class));
+        verify(mInstaller)
+                .moveAppDataPath(
+                        eq(TEST_VOLUME_UUID),
+                        eq(sourceFile.getPath()),
+                        any(String.class),
+                        anyInt(),
+                        anyInt(),
+                        eq(aInfo.seInfo),
+                        anyInt(),
+                        anyInt(),
+                        any(IInstalld.IAppDataOperationCallback.class));
     }
 
     @Test

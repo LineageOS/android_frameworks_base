@@ -12987,6 +12987,8 @@ package android.os {
     method @NonNull public static java.util.Collection<java.io.File> getInternalMediaDirectories();
     method @NonNull public static java.io.File getOdmDirectory();
     method @NonNull public static java.io.File getOemDirectory();
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_data_directory_apis") @NonNull public static java.io.File getPccDataCePackageDirectoryForUser(@NonNull java.util.UUID, @NonNull android.os.UserHandle, @NonNull String);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_data_directory_apis") @NonNull public static java.io.File getPccDataDePackageDirectoryForUser(@NonNull java.util.UUID, @NonNull android.os.UserHandle, @NonNull String);
     method @NonNull public static java.io.File getProductDirectory();
     method @Deprecated @NonNull public static java.io.File getProductServicesDirectory();
     method @NonNull public static java.io.File getSystemExtDirectory();

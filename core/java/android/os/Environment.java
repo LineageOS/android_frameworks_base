@@ -17,6 +17,7 @@
 package android.os;
 
 import android.Manifest;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -657,28 +658,43 @@ public class Environment {
     }
 
     /**
-     * Retrieve the device encrypted data directory for a specific PCC package of a specific user.
+     * Retrieve the device encrypted data directory used to store Private Compute Core (PCC) data
+     * for a specific package of a specific user.
+     *
+     * @param storageUuid The storage volume for this directory, usually retrieved from a {@link
+     *     StorageManager} API or {@link ApplicationInfo#storageUuid}.
+     * @param user The user this directory is for.
+     * @param packageName The package name of the app this directory is for.
+     * @return A file to the directory.
      */
-    @Hide
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_DATA_DIRECTORY_APIS)
+    @SystemApi
     @NonNull
-    public static File getPccDataUserDePackageDirectory(@Nullable String volumeUuid, int userId,
-            @NonNull String packageName) {
-        // TODO: keep consistent with installd
-        String pccPackageName = packageName + PCC_DATA_DIRECTORY_SUFFIX;
-        return newFilePrep(getDataUserDeDirectory(volumeUuid, userId), pccPackageName);
+    public static File getPccDataDePackageDirectoryForUser(
+            @NonNull UUID storageUuid, @NonNull UserHandle user, @NonNull String packageName) {
+        var volumeUuid = StorageManager.convert(storageUuid);
+        return getDataUserDePackageDirectory(
+                volumeUuid, user.getIdentifier(), packageName + PCC_DATA_DIRECTORY_SUFFIX);
     }
 
     /**
-     * Retrieve the credential encrypted data directory for a specific PCC package of a specific
-     * user.
+     * Retrieve the credential encrypted data directory used to store Private Compute Core (PCC)
+     * data for a specific package of a specific user.
+     *
+     * @param storageUuid The storage volume for this directory, usually retrieved from a {@link
+     *     StorageManager} API or {@link ApplicationInfo#storageUuid}.
+     * @param user The user this directory is for.
+     * @param packageName The package name of the app this directory is for.
+     * @return A file to the directory.
      */
-    @Hide
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_DATA_DIRECTORY_APIS)
+    @SystemApi
     @NonNull
-    public static File getPccDataUserCePackageDirectory(@Nullable String volumeUuid, int userId,
-            @NonNull String packageName) {
-        // TODO: keep consistent with installd
-        String pccPackageName = packageName + PCC_DATA_DIRECTORY_SUFFIX;
-        return newFilePrep(getDataUserCeDirectory(volumeUuid, userId), pccPackageName);
+    public static File getPccDataCePackageDirectoryForUser(
+            @NonNull UUID storageUuid, @NonNull UserHandle user, @NonNull String packageName) {
+        var volumeUuid = StorageManager.convert(storageUuid);
+        return getDataUserCePackageDirectory(
+                volumeUuid, user.getIdentifier(), packageName + PCC_DATA_DIRECTORY_SUFFIX);
     }
 
     /**
