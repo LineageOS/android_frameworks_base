@@ -4849,11 +4849,6 @@ public class AppOpsService extends IAppOpsService.Stub {
         if (UserHandle.getAppId(uid) < Process.FIRST_APPLICATION_UID) {
             return;
         }
-        final int sandboxUid = Process.toSdkSandboxUid(uid);
-        if (knownUids != null) {
-            knownUids.put(sandboxUid, true);
-        }
-        getUidStateLocked(sandboxUid, true);
 
         int pccId = packageState.getPccId();
         if (pccId != Process.INVALID_UID) {
@@ -4948,25 +4943,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     }
 
     private int resolveSpecialUidIfNeeded(int uid, String packageName) {
-        final PackageManager pm = mContext.getPackageManager();
-        if (Process.isSdkSandboxUid(uid)) {
-            // SDK sandbox processes run in their own UID range, but their associated
-            // UID for checks should always be the UID of the package implementing SDK sandbox
-            // service.
-            // TODO: We will need to modify the callers of this function instead, so
-            // modifications and checks against the app ops state are done with the
-            // correct UID.
-            try {
-                final String supplementalPackageName = pm.getSdkSandboxPackageName();
-                if (Objects.equals(packageName, supplementalPackageName)) {
-                    uid = pm.getPackageUidAsUser(supplementalPackageName,
-                            PackageManager.PackageInfoFlags.of(0), UserHandle.getUserId(uid));
-                }
-            } catch (PackageManager.NameNotFoundException e) {
-                // Shouldn't happen for the supplemental package
-                e.printStackTrace();
-            }
-        } else if (Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             uid = Process.getAppUidForPrivateComputeCoreUid(uid);
         }
         return uid;
@@ -5171,9 +5148,6 @@ public class AppOpsService extends IAppOpsService.Stub {
     private boolean isPackageNullOrSystem(String packageName, int uid) {
         if (packageName == null) {
             return true;
-        }
-        if (Process.isSdkSandboxUid(uid)) {
-            return false;
         }
         int appId = UserHandle.getAppId(uid);
         if (appId > 0 && appId < Process.FIRST_APPLICATION_UID) {
