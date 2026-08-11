@@ -3323,7 +3323,7 @@ class DesktopTasksController(
                     desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
                 )
             }
-        } else if (deskId != null) {
+        } else if (!Flags.inactiveDesktopReparentTransitionFix() && deskId != null) {
             // Even though the desk is already active, we still need to bring it to front in case
             // it was previously sent to back due to it being empty.
             desksOrganizer.activateDesk(launchTransaction, deskId)

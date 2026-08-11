@@ -4439,6 +4439,36 @@ public class TransitionTests extends WindowTestsBase {
         assertEquals(Transition.PARALLEL_TYPE_NONE, transition.mParallelCollectType);
     }
 
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_INACTIVE_DESKTOP_REPARENT_TRANSITION_FIX)
+    public void testCollectReparentChange_organizedTask_snapshotsWc() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        final Task task = createTask(mDisplayContent);
+        final Task newParent = createTask(mDisplayContent);
+        makeTaskOrganized(task);
+
+        assertFalse(transition.mChanges.containsKey(task));
+        assertFalse(transition.mChanges.containsKey(task.getParent()));
+        transition.collectReparentChange(task, newParent);
+        assertTrue(transition.mChanges.containsKey(task));
+        assertTrue(transition.mChanges.containsKey(task.getParent()));
+        assertEquals(task.getParent(), transition.mChanges.get(task).mStartParent);
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_INACTIVE_DESKTOP_REPARENT_TRANSITION_FIX)
+    public void testCollectReparentChange_unorganizedTask_ignoredIfNotCollected() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        final Task task = createTask(mDisplayContent);
+        final Task newParent = createTask(mDisplayContent);
+
+        assertFalse(transition.mChanges.containsKey(task));
+        assertFalse(transition.mChanges.containsKey(task.getParent()));
+        transition.collectReparentChange(task, newParent);
+        assertFalse(transition.mChanges.containsKey(task));
+        assertFalse(transition.mChanges.containsKey(task.getParent()));
+    }
+
     private void tryFinishTransitionSyncSet(Transition transition) {
         transition.setAllReady();
         transition.start();
