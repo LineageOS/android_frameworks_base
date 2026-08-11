@@ -48,268 +48,259 @@ import org.mockito.kotlin.stub
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class PosturingInteractorTest : SysuiTestCase() {
+class LegacyPosturingInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.posturingInteractor }
 
     @Test
-    fun testNoDebugOverride() =
-        kosmos.runTest {
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
+    fun testNoDebugOverride() = kosmos.runTest {
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
 
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
+            )
+        )
+
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(postured?.isPostured).isTrue()
+    }
+
+    @Test
+    fun testLowConfidenceOrientation() = kosmos.runTest {
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 0.2f),
+            )
+        )
+
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(postured?.isPostured).isFalse()
+    }
+
+    @Test
+    fun testLowConfidenceStationary() = kosmos.runTest {
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 0.2f),
+            )
+        )
+
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(postured?.isPostured).isFalse()
+    }
+
+    @Test
+    fun testSlidingWindow() = kosmos.runTest {
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 0.2f),
+            )
+        )
+
+        advanceTimeBy(PosturingInteractor.SLIDING_WINDOW_DURATION / 2)
+        runCurrent()
+        assertThat(postured?.isPostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
+            )
+        )
+        assertThat(postured?.isPostured).isFalse()
+        advanceTimeBy(PosturingInteractor.SLIDING_WINDOW_DURATION / 2)
+        runCurrent()
+
+        advanceTimeByBatchingDuration()
+
+        // The 0.2 confidence will have fallen out of the sliding window, and we should now flip
+        // to true.
+        assertThat(postured?.isPostured).isTrue()
+
+        advanceTimeBy(9999.hours)
+        // We should remain postured if no other updates are received.
+        assertThat(postured?.isPostured).isTrue()
+    }
+
+    @Test
+    fun testLiftGesture_afterSlidingWindow() = kosmos.runTest {
+        val triggerSensor = stubSensorManager()
+        val sensor = asyncSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE)!!
+
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
+            )
+        )
+
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(postured?.isPostured).isTrue()
+
+        // If we detect a lift gesture, we should transition back to not postured.
+        triggerSensor(sensor)
+        advanceTimeByBatchingDuration()
+        assertThat(postured?.isPostured).isFalse()
+
+        advanceTimeBy(9999.hours)
+        assertThat(postured?.isPostured).isFalse()
+    }
+
+    @Test
+    fun testLiftGesture_overridesSlidingWindow() = kosmos.runTest {
+        val triggerSensor = stubSensorManager()
+        val sensor = asyncSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE)!!
+
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
+
+        // Add multiple stationary + postured events to the sliding window.
+        repeat(100) {
+            advanceTimeBy(1.milliseconds)
             posturingRepository.fake.emitPositionState(
                 PositionState(
                     stationary = ConfidenceLevel.Positive(confidence = 1f),
                     postured = ConfidenceLevel.Positive(confidence = 1f),
                 )
             )
-
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(postured?.isPostured).isTrue()
         }
+
+        advanceTimeByBatchingDuration()
+
+        assertThat(postured?.isPostured).isTrue()
+
+        // If we detect a lift gesture, we should transition back to not postured immediately.
+        triggerSensor(sensor)
+        advanceTimeByBatchingDuration()
+        assertThat(postured?.isPostured).isFalse()
+    }
 
     @Test
-    fun testLowConfidenceOrientation() =
-        kosmos.runTest {
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
+    fun testSignificantMotion_afterSlidingWindow() = kosmos.runTest {
+        val triggerSensor = stubSensorManager()
+        val sensor = asyncSensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)!!
 
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 0.2f),
-                )
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
             )
+        )
 
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(postured?.isPostured).isFalse()
-        }
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(postured?.isPostured).isTrue()
+
+        // If we detect motion, we should transition back to not postured.
+        triggerSensor(sensor)
+        advanceTimeByBatchingDuration()
+        assertThat(postured?.isPostured).isFalse()
+
+        advanceTimeBy(9999.hours)
+        assertThat(postured?.isPostured).isFalse()
+    }
 
     @Test
-    fun testLowConfidenceStationary() =
-        kosmos.runTest {
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
+    fun testOverriddenByDebugValue() = kosmos.runTest {
+        val postured by collectLastValue(underTest.postured)
+        assertThat(postured?.isPostured).isFalse()
 
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 0.2f),
-                )
+        underTest.setValueForDebug(
+            PosturedState.NotPostured(
+                isStationary = false,
+                inOrientation = false,
+                angle = DeviceAngle.UNKNOWN,
             )
+        )
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
+            )
+        )
 
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(postured?.isPostured).isFalse()
-        }
+        // Repository value is overridden by debug value
+        assertThat(postured?.isPostured).isFalse()
+
+        underTest.setValueForDebug(PosturedState.Unknown)
+
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(postured?.isPostured).isTrue()
+    }
 
     @Test
-    fun testSlidingWindow() =
-        kosmos.runTest {
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
+    fun testMayBePostured() = kosmos.runTest {
+        val mayBePostured by collectLastValue(underTest.mayBePostured)
+        val postured by collectLastValue(underTest.postured)
+        assertThat(mayBePostured).isFalse()
+        assertThat(postured?.isPostured).isFalse()
 
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 0.2f),
-                )
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Negative(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
             )
+        )
 
-            advanceTimeBy(PosturingInteractor.SLIDING_WINDOW_DURATION / 2)
-            runCurrent()
-            assertThat(postured?.isPostured).isFalse()
+        advanceTimeByBatchingDuration()
 
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
+        assertThat(mayBePostured).isFalse()
+        assertThat(postured?.isPostured).isFalse()
+
+        // 10ms later, the device becomes stationary with 0.5 confidence.
+        advanceTimeBy(10.milliseconds)
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 0.5f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
             )
-            assertThat(postured?.isPostured).isFalse()
-            advanceTimeBy(PosturingInteractor.SLIDING_WINDOW_DURATION / 2)
-            runCurrent()
+        )
 
-            advanceTimeByBatchingDuration()
+        advanceTimeByBatchingDuration()
 
-            // The 0.2 confidence will have fallen out of the sliding window, and we should now flip
-            // to true.
-            assertThat(postured?.isPostured).isTrue()
+        assertThat(mayBePostured).isFalse()
+        assertThat(postured?.isPostured).isFalse()
 
-            advanceTimeBy(9999.hours)
-            // We should remain postured if no other updates are received.
-            assertThat(postured?.isPostured).isTrue()
-        }
-
-    @Test
-    fun testLiftGesture_afterSlidingWindow() =
-        kosmos.runTest {
-            val triggerSensor = stubSensorManager()
-            val sensor = asyncSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE)!!
-
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
-
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
+        // 20ms later, the device becomes fully stationary with 1.0 confidence.
+        advanceTimeBy(20.milliseconds)
+        posturingRepository.fake.emitPositionState(
+            PositionState(
+                stationary = ConfidenceLevel.Positive(confidence = 1f),
+                postured = ConfidenceLevel.Positive(confidence = 1f),
             )
+        )
 
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(postured?.isPostured).isTrue()
+        advanceTimeByBatchingDuration()
 
-            // If we detect a lift gesture, we should transition back to not postured.
-            triggerSensor(sensor)
-            advanceTimeByBatchingDuration()
-            assertThat(postured?.isPostured).isFalse()
+        assertThat(mayBePostured).isTrue()
+        assertThat(postured?.isPostured).isFalse()
 
-            advanceTimeBy(9999.hours)
-            assertThat(postured?.isPostured).isFalse()
-        }
-
-    @Test
-    fun testLiftGesture_overridesSlidingWindow() =
-        kosmos.runTest {
-            val triggerSensor = stubSensorManager()
-            val sensor = asyncSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE)!!
-
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
-
-            // Add multiple stationary + postured events to the sliding window.
-            repeat(100) {
-                advanceTimeBy(1.milliseconds)
-                posturingRepository.fake.emitPositionState(
-                    PositionState(
-                        stationary = ConfidenceLevel.Positive(confidence = 1f),
-                        postured = ConfidenceLevel.Positive(confidence = 1f),
-                    )
-                )
-            }
-
-            advanceTimeByBatchingDuration()
-
-            assertThat(postured?.isPostured).isTrue()
-
-            // If we detect a lift gesture, we should transition back to not postured immediately.
-            triggerSensor(sensor)
-            advanceTimeByBatchingDuration()
-            assertThat(postured?.isPostured).isFalse()
-        }
-
-    @Test
-    fun testSignificantMotion_afterSlidingWindow() =
-        kosmos.runTest {
-            val triggerSensor = stubSensorManager()
-            val sensor = asyncSensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)!!
-
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
-
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
-            )
-
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(postured?.isPostured).isTrue()
-
-            // If we detect motion, we should transition back to not postured.
-            triggerSensor(sensor)
-            advanceTimeByBatchingDuration()
-            assertThat(postured?.isPostured).isFalse()
-
-            advanceTimeBy(9999.hours)
-            assertThat(postured?.isPostured).isFalse()
-        }
-
-    @Test
-    fun testOverriddenByDebugValue() =
-        kosmos.runTest {
-            val postured by collectLastValue(underTest.postured)
-            assertThat(postured?.isPostured).isFalse()
-
-            underTest.setValueForDebug(
-                PosturedState.NotPostured(
-                    isStationary = false,
-                    inOrientation = false,
-                    angle = DeviceAngle.UNKNOWN,
-                )
-            )
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
-            )
-
-            // Repository value is overridden by debug value
-            assertThat(postured?.isPostured).isFalse()
-
-            underTest.setValueForDebug(PosturedState.Unknown)
-
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(postured?.isPostured).isTrue()
-        }
-
-    @Test
-    fun testMayBePostured() =
-        kosmos.runTest {
-            val mayBePostured by collectLastValue(underTest.mayBePostured)
-            val postured by collectLastValue(underTest.postured)
-            assertThat(mayBePostured).isFalse()
-            assertThat(postured?.isPostured).isFalse()
-
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Negative(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
-            )
-
-            advanceTimeByBatchingDuration()
-
-            assertThat(mayBePostured).isFalse()
-            assertThat(postured?.isPostured).isFalse()
-
-            // 10ms later, the device becomes stationary with 0.5 confidence.
-            advanceTimeBy(10.milliseconds)
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 0.5f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
-            )
-
-            advanceTimeByBatchingDuration()
-
-            assertThat(mayBePostured).isFalse()
-            assertThat(postured?.isPostured).isFalse()
-
-            // 20ms later, the device becomes fully stationary with 1.0 confidence.
-            advanceTimeBy(20.milliseconds)
-            posturingRepository.fake.emitPositionState(
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(confidence = 1f),
-                    postured = ConfidenceLevel.Positive(confidence = 1f),
-                )
-            )
-
-            advanceTimeByBatchingDuration()
-
-            assertThat(mayBePostured).isTrue()
-            assertThat(postured?.isPostured).isFalse()
-
-            advanceTimeBySlidingWindowAndRun()
-            assertThat(mayBePostured).isFalse()
-            assertThat(postured?.isPostured).isTrue()
-        }
+        advanceTimeBySlidingWindowAndRun()
+        assertThat(mayBePostured).isFalse()
+        assertThat(postured?.isPostured).isTrue()
+    }
 
     private fun Kosmos.stubSensorManager(): (sensor: Sensor) -> Unit {
         val callbacks = mutableMapOf<Sensor, List<TriggerEventListener>>()

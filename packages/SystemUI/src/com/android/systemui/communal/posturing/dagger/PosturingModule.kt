@@ -17,9 +17,13 @@
 package com.android.systemui.communal.posturing.dagger
 
 import android.content.Context
+import android.service.dreams.Flags.communalPosturingInteractorRemoveSlidingWindow
 import com.android.systemui.communal.posturing.data.repository.PostureDetectionAlgorithm
 import com.android.systemui.communal.posturing.data.repository.PosturingRepository
 import com.android.systemui.communal.posturing.data.repository.PosturingRepositoryImpl
+import com.android.systemui.communal.posturing.domain.interactor.LegacyPosturingInteractorImpl
+import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractor
+import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractorImpl
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.res.R
 import dagger.Module
@@ -35,9 +39,22 @@ interface PosturingModule {
         @SysUISingleton
         @Provides
         fun providePosturingRepository(
-            implProvider: Provider<PosturingRepositoryImpl>,
+            implProvider: Provider<PosturingRepositoryImpl>
         ): PosturingRepository {
             return implProvider.get()
+        }
+
+        @SysUISingleton
+        @Provides
+        fun providePosturingInteractor(
+            legacy: Provider<LegacyPosturingInteractorImpl>,
+            instant: Provider<PosturingInteractorImpl>,
+        ): PosturingInteractor {
+            return if (communalPosturingInteractorRemoveSlidingWindow()) {
+                instant.get()
+            } else {
+                legacy.get()
+            }
         }
 
         @Provides

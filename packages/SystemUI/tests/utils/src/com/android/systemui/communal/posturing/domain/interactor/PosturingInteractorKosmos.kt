@@ -16,6 +16,7 @@
 
 package com.android.systemui.communal.posturing.domain.interactor
 
+import android.service.dreams.Flags.communalPosturingInteractorRemoveSlidingWindow
 import com.android.systemui.communal.posturing.data.repository.posturingRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
@@ -28,18 +29,36 @@ import com.android.systemui.util.sensors.asyncSensorManager
 import com.android.systemui.util.time.systemClock
 import kotlin.time.Duration.Companion.milliseconds
 
-val Kosmos.posturingInteractor by
-    Kosmos.Fixture<PosturingInteractor> {
-        PosturingInteractor(
-            repository = posturingRepository,
-            asyncSensorManager = asyncSensorManager,
-            applicationScope = applicationCoroutineScope,
-            bgDispatcher = testDispatcher,
-            logBuffer = logcatLogBuffer("PosturingInteractor"),
-            tableLogBuffer = logcatTableLogBuffer(systemClock, "PosturingInteractor"),
-            clock = systemClock,
-        )
+private val Kosmos.posturingInteractorImpl: PosturingInteractorImpl by Kosmos.Fixture {
+    PosturingInteractorImpl(
+        repository = posturingRepository,
+        asyncSensorManager = asyncSensorManager,
+        applicationScope = applicationCoroutineScope,
+        bgDispatcher = testDispatcher,
+        logBuffer = logcatLogBuffer("PosturingInteractor"),
+        tableLogBuffer = logcatTableLogBuffer(systemClock, "PosturingInteractor"),
+    )
+}
+
+private val Kosmos.legacyPosturingInteractor: LegacyPosturingInteractorImpl by Kosmos.Fixture {
+    LegacyPosturingInteractorImpl(
+        repository = posturingRepository,
+        asyncSensorManager = asyncSensorManager,
+        applicationScope = applicationCoroutineScope,
+        bgDispatcher = testDispatcher,
+        logBuffer = logcatLogBuffer("PosturingInteractor"),
+        tableLogBuffer = logcatTableLogBuffer(systemClock, "PosturingInteractor"),
+        clock = systemClock,
+    )
+}
+
+val Kosmos.posturingInteractor: PosturingInteractor by Kosmos.Fixture {
+    if (communalPosturingInteractorRemoveSlidingWindow()) {
+        posturingInteractorImpl
+    } else {
+        legacyPosturingInteractor
     }
+}
 
 fun Kosmos.advanceTimeByBatchingDuration() {
     advanceTimeBy(PosturingInteractor.BATCHING_DEBOUNCE_DURATION)

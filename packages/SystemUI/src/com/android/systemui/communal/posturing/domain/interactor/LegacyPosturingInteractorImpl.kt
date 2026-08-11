@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
 @SysUISingleton
-class PosturingInteractor
+class LegacyPosturingInteractorImpl
 @Inject
 constructor(
     repository: PosturingRepository,
@@ -69,7 +69,7 @@ constructor(
     @param:CommunalLog private val logBuffer: LogBuffer,
     @param:CommunalTableLog private val tableLogBuffer: TableLogBuffer,
     private val clock: SystemClock,
-) {
+) : PosturingInteractor {
     private val logger = Logger(logBuffer, TAG)
 
     private data class OrientationSignal(val confidence: ConfidenceLevel, val angle: DeviceAngle)
@@ -81,7 +81,7 @@ constructor(
 
     private val debugPostured = MutableStateFlow<PosturedState>(PosturedState.Unknown)
 
-    fun setValueForDebug(value: PosturedState) {
+    override fun setValueForDebug(value: PosturedState) {
         debugPostured.value = value
     }
 
@@ -127,7 +127,7 @@ constructor(
      * Posturing is composed of the device being stationary and in the correct orientation. If both
      * conditions are met, then consider it postured.
      */
-    private val posturedSmoothed: StateFlow<PosturedState> =
+    override val posturedState: StateFlow<PosturedState> =
         combine(stationarySmoothed, orientationSmoothed, ::Pair)
             // Add small debounce to batch the processing of stationary and orientation changes
             // which come in very close together.
@@ -178,8 +178,8 @@ constructor(
      * NOTE: Due to smoothing, this signal may be delayed to ensure we have a stable reading before
      * being considered postured.
      */
-    val postured: Flow<PosturingResult> =
-        combine(posturedSmoothed, debugPostured) { postured, debugValue ->
+    override val postured: Flow<PosturingResult> =
+        combine(posturedState, debugPostured) { postured, debugValue ->
             val activeState = if (debugValue != PosturedState.Unknown) debugValue else postured
             PosturingResult(
                 isPostured = activeState.asBoolean() ?: false,
@@ -188,7 +188,9 @@ constructor(
         }
 
     /** Whether the device may become postured soon. */
-    val mayBePostured: Flow<Boolean> = posturedSmoothed.map { it is PosturedState.MayBePostured }
+    override val mayBePostured: Flow<Boolean> = posturedState.map {
+        it is PosturedState.MayBePostured
+    }
 
     /** Helper for windowing signals based on their confidence levels. */
     private inline fun <T> Flow<T>.aggregateSlidingWindow(
@@ -224,11 +226,11 @@ constructor(
     }
 
     private fun AggregatedConfidenceState.isStationary(): Boolean {
-        return avgConfidence >= getThreshold(posturedSmoothed.value.isStationary)
+        return avgConfidence >= getThreshold(posturedState.value.isStationary)
     }
 
     private fun AggregatedConfidenceState.isInOrientation(): Boolean {
-        return avgConfidence >= getThreshold(posturedSmoothed.value.inOrientation)
+        return avgConfidence >= getThreshold(posturedState.value.inOrientation)
     }
 
     private fun getThreshold(currentlyMeetsThreshold: Boolean) =
@@ -274,7 +276,7 @@ constructor(
     }
 
     companion object {
-        const val TAG = "PosturingInteractor"
+        const val TAG = "LegacyPosturingInteractor"
         const val ANGLE_BUCKET_SIZE = 5
         val SLIDING_WINDOW_DURATION = 10.seconds
 
@@ -301,12 +303,5 @@ constructor(
 
         /** Debounce duration to batch the processing of events. */
         val BATCHING_DEBOUNCE_DURATION = 10.milliseconds
-    }
-}
-
-fun PosturedState.asBoolean(): Boolean? {
-    return when (this) {
-        PosturedState.Unknown -> null
-        else -> isStationary && inOrientation
     }
 }
