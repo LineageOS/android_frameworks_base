@@ -256,8 +256,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
         mTaskStackTransitionObserver.addTaskStackTransitionObserverListener(this,
                 mMainExecutor);
         if (!enableLaterIsLockedCheck()) {
-            mContext.getSystemService(KeyguardManager.class).addKeyguardLockedStateListener(
-                    mMainExecutor, isKeyguardLocked -> notifyRecentTasksChanged());
+            mContext.getSystemService(KeyguardManager.class).addDeviceLockedStateListener(
+                    mMainExecutor, isDeviceLocked -> notifyRecentTasksChanged());
         }
         mFocusTransitionObserver.setLocalFocusTransitionListener(this, mMainExecutor);
     }
