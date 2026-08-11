@@ -188,6 +188,7 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
 
     private void onAspectRatioChanged(float ratio) {
         mPipBoundsState.setAspectRatio(ratio);
+        mPipBoundsState.updateMinMaxSize(ratio);
 
         final Rect destinationBounds = mPipBoundsAlgorithm.getAdjustedDestinationBounds(
                 mPipBoundsState.getBounds(), mPipBoundsState.getAspectRatio());

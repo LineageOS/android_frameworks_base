@@ -261,6 +261,9 @@ public class PipTaskListenerTest {
         when(mMockPipBoundsAlgorithm
                 .isValidPictureInPictureAspectRatio(anyFloat()))
                 .thenReturn(true);
+        when(mMockPipBoundsAlgorithm
+                .getAdjustedDestinationBounds(any(), anyFloat()))
+                .thenReturn(new Rect(0, 0, 100, 100));
 
         Rational aspectRatio = new Rational(4, 3);
         when(mMockPipBoundsState.getAspectRatio()).thenReturn(aspectRatio.toFloat());
@@ -272,7 +275,13 @@ public class PipTaskListenerTest {
         aspectRatio = new Rational(16, 9);
         mPipTaskListener.onTaskInfoChanged(getTaskInfo(aspectRatio, action1));
 
-        verify(mMockPipTransitionState).setOnIdlePipTransitionStateRunnable(any(Runnable.class));
+        final ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockPipTransitionState).setOnIdlePipTransitionStateRunnable(
+                runnableCaptor.capture());
+        runnableCaptor.getValue().run();
+        assertEquals(aspectRatio, mPipTaskListener.getPictureInPictureParams().getAspectRatio());
+        verify(mMockPipBoundsState).setAspectRatio(eq(aspectRatio.toFloat()));
+        verify(mMockPipBoundsState).updateMinMaxSize(eq(aspectRatio.toFloat()));
         verifyNoMoreInteractions(mMockPipParamsChangedCallback);
     }
 
