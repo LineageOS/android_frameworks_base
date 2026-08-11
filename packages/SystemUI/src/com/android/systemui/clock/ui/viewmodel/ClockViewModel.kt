@@ -66,10 +66,7 @@ constructor(
             } else {
                 formatted.clockTextAmPmGone
             }
-        return ClockTexts(
-            clockText = clockText,
-            contentDescriptionText = formatted.contentDescription,
-        )
+        return ClockTexts(clockText = clockText)
     }
 
     private fun toDateTexts(formatted: FormattedDateTexts): DateTexts {
@@ -86,7 +83,7 @@ constructor(
 }
 
 /** Holds texts to be used for the time on the UI. */
-data class ClockTexts(val clockText: String, val contentDescriptionText: String)
+data class ClockTexts(val clockText: String)
 
 /** Holds texts to be used for the date part on the UI. */
 data class DateTexts(val longerDateText: String, val shorterDateText: String)

@@ -19,7 +19,6 @@ package com.android.systemui.clock.domain.interactor
 import android.content.Context
 import android.content.Intent
 import android.icu.text.DateFormat
-import android.icu.text.DateTimePatternGenerator
 import android.icu.text.DisplayContext
 import android.provider.AlarmClock
 import com.android.systemui.clock.data.repository.ClockRepository
@@ -116,7 +115,6 @@ constructor(
         return FormattedClockTexts(
             clockTextAmPmShown = formatters.clockTextAmPmShown.format(currentTime),
             clockTextAmPmGone = formatters.clockTextAmPmGone.format(currentTime),
-            contentDescription = formatters.contentDescription.format(currentTime),
         )
     }
 
@@ -144,8 +142,6 @@ constructor(
                 createSimpleDateFormat(
                     getClockTextFormatString(showSeconds = showSeconds, amPmShown = false)
                 ),
-            contentDescription =
-                createSimpleDateFormat(getContentDescriptionFormatString(showSeconds)),
             longerDate = createDateFormat(longerDateFormatString),
             shorterDate = createDateFormat(shorterDateFormatString),
         )
@@ -170,21 +166,6 @@ constructor(
         }
 
         return formatString
-    }
-
-    private fun getContentDescriptionFormatString(showSeconds: Boolean): String {
-        // For content description, we use `DateTimePatternGenerator` to generate the best time
-        // format
-        // for all the locales. For clock time, since we want to utilize removing AM/PM marker for
-        // `AmPmStyle.Gone`, we will just use `SimpleDateFormat` instead.
-        val dateTimePatternGenerator = DateTimePatternGenerator.getInstance(Locale.getDefault())
-
-        var formatSkeleton = if (dateFormatUtil.is24HourFormat) "Hm" else "hm"
-        if (showSeconds) {
-            formatSkeleton += "s"
-        }
-
-        return dateTimePatternGenerator.getBestPattern(formatSkeleton)
     }
 
     private fun createSimpleDateFormat(formatString: String): SimpleDateFormat {
@@ -213,9 +194,6 @@ private data class ClockFormatters(
     /** Formats the visible text on the clock, with AM/PM gone. */
     val clockTextAmPmGone: SimpleDateFormat,
 
-    /** Formats the `contentDescription` of the clock. */
-    val contentDescription: SimpleDateFormat,
-
     /** Formats a longer representation of the current date. */
     val longerDate: DateFormat,
 
@@ -224,11 +202,7 @@ private data class ClockFormatters(
 )
 
 /** Holds texts to be used for the time on the UI. */
-data class FormattedClockTexts(
-    val clockTextAmPmShown: String,
-    val clockTextAmPmGone: String,
-    val contentDescription: String,
-)
+data class FormattedClockTexts(val clockTextAmPmShown: String, val clockTextAmPmGone: String)
 
 /** Holds texts to be used for the date part on the UI. */
 data class FormattedDateTexts(val longerDate: String, val shorterDate: String)
