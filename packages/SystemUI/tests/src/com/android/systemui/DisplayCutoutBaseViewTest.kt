@@ -16,7 +16,6 @@
 
 package com.android.systemui
 
-import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Insets
 import android.graphics.Path
@@ -24,15 +23,16 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
 import android.platform.test.annotations.DisableFlags
+import android.testing.TestableLooper
 import android.view.Display
 import android.view.DisplayCutout
 import android.view.DisplayInfo
+import android.view.Surface
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.never
 import com.android.internal.R
-import com.android.systemui.util.mockito.eq
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -42,15 +42,28 @@ import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.eq
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
 class DisplayCutoutBaseViewTest : SysuiTestCase() {
+
+    companion object {
+        private const val MOCK_DISPLAY_UNIQUE_ID = "mockDisplayUniqueId"
+
+        private const val PROTECTION_PROGRESS_MAX = 1.0f
+
+        private const val LOGICAL_DISPLAY_WIDTH = 1080
+        private const val LOGICAL_DISPLAY_HEIGHT = 2400
+
+        private val PROTECTION_BOUNDS_UPDATED = Rect(0, 0, 20, 20)
+        private val PROTECTION_BOUNDS_LARGE = Rect(0, 0, 100, 100)
+    }
 
     @Mock private lateinit var mockCanvas: Canvas
     @Mock private lateinit var mockRootView: View
     @Mock private lateinit var mockDisplay: Display
-    @Mock private lateinit var mockContext: Context
 
     private lateinit var cutoutBaseView: DisplayCutoutBaseView
     private val cutout: DisplayCutout =
@@ -138,11 +151,8 @@ class DisplayCutoutBaseViewTest : SysuiTestCase() {
         val pathBounds = RectF(bounds)
         path.addRect(pathBounds, Path.Direction.CCW)
 
-        context.mainExecutor.execute {
-            cutoutBaseView.setProtection(path, bounds)
-            cutoutBaseView.enableShowProtection(true)
-        }
-        waitForIdleSync()
+        cutoutBaseView.setProtection(path, bounds)
+        cutoutBaseView.enableShowProtection(true)
 
         assertThat(cutoutBaseView.protectionPath.isRect(pathBounds)).isTrue()
         assertThat(cutoutBaseView.protectionRect).isEqualTo(pathBounds)
@@ -157,14 +167,74 @@ class DisplayCutoutBaseViewTest : SysuiTestCase() {
         val pathBounds = RectF(bounds)
         path.addRect(pathBounds, Path.Direction.CCW)
 
-        context.mainExecutor.execute {
-            cutoutBaseView.setProtection(path, bounds)
-            cutoutBaseView.enableShowProtection(true)
-        }
-        waitForIdleSync()
+        cutoutBaseView.setProtection(path, bounds)
+        cutoutBaseView.enableShowProtection(true)
 
         assertThat(cutoutBaseView.protectionPath.isRect(pathBounds)).isTrue()
         assertThat(cutoutBaseView.protectionRect).isEqualTo(RectF(0f, 0f, 5f, 5f))
+    }
+
+    @Test
+    fun setProtection_updatesProtectionPathAndBounds() {
+        setupDisplayCutoutBaseView(true /* fillCutout */, true /* hasCutout */)
+        val path = Path().apply { addRect(RectF(PROTECTION_BOUNDS_UPDATED), Path.Direction.CW) }
+        val bounds = PROTECTION_BOUNDS_UPDATED
+
+        cutoutBaseView.setProtection(path, bounds)
+        cutoutBaseView.updateRotation(Surface.ROTATION_0)
+
+        assertThat(cutoutBaseView.protectionRect.width())
+            .isEqualTo(PROTECTION_BOUNDS_UPDATED.width().toFloat())
+        assertThat(cutoutBaseView.protectionRect.height())
+            .isEqualTo(PROTECTION_BOUNDS_UPDATED.height().toFloat())
+    }
+
+    @Test
+    fun enableShowProtection_togglesProtectionState() {
+        setupDisplayCutoutBaseView(true /* fillCutout */, true /* hasCutout */)
+        val path = Path().apply { addRect(RectF(PROTECTION_BOUNDS_UPDATED), Path.Direction.CW) }
+        val bounds = PROTECTION_BOUNDS_UPDATED
+        cutoutBaseView.setProtection(path, bounds)
+
+        val animatorField =
+            DisplayCutoutBaseView::class.java.getDeclaredField("cameraProtectionAnimator").apply {
+                isAccessible = true
+            }
+
+        cutoutBaseView.enableShowProtection(true)
+        (animatorField.get(cutoutBaseView) as android.animation.ValueAnimator?)?.end()
+        assertThat(cutoutBaseView.cameraProtectionProgress).isEqualTo(PROTECTION_PROGRESS_MAX)
+
+        cutoutBaseView.enableShowProtection(false)
+        (animatorField.get(cutoutBaseView) as android.animation.ValueAnimator?)?.end()
+        assertThat(cutoutBaseView.cameraProtectionProgress)
+            .isEqualTo(DisplayCutoutBaseView.HIDDEN_CAMERA_PROTECTION_SCALE)
+    }
+
+    @Test
+    fun updateRotation_rotation90_transformsProtectionBounds() {
+        setupDisplayCutoutBaseView(true /* fillCutout */, true /* hasCutout */)
+        cutoutBaseView.displayInfo.logicalWidth = LOGICAL_DISPLAY_WIDTH
+        cutoutBaseView.displayInfo.logicalHeight = LOGICAL_DISPLAY_HEIGHT
+
+        whenever(mockDisplay.getDisplayInfo(eq(cutoutBaseView.displayInfo))).then {
+            val info = it.getArgument<DisplayInfo>(0)
+            info.displayCutout = cutout
+            info.rotation = Surface.ROTATION_90
+            return@then true
+        }
+
+        val path = Path().apply { addRect(RectF(PROTECTION_BOUNDS_LARGE), Path.Direction.CW) }
+        val bounds = PROTECTION_BOUNDS_LARGE
+        cutoutBaseView.setProtection(path, bounds)
+
+        val originalRect = RectF(cutoutBaseView.protectionRect)
+        cutoutBaseView.updateRotation(Surface.ROTATION_90)
+
+        // Verifying exactly that the 100x100 rect rotated 90 degrees logically places it
+        // at the bounds described by the transformation (0f, 2300f, 100f, 2400f) on a 1080x2400
+        // display
+        assertThat(cutoutBaseView.protectionRect).isEqualTo(RectF(0f, 2300f, 100f, 2400f))
     }
 
     private fun setupDisplayCutoutBaseView(fillCutout: Boolean, hasCutout: Boolean) {
@@ -177,11 +247,11 @@ class DisplayCutoutBaseViewTest : SysuiTestCase() {
             fillCutout,
         )
 
+        whenever(mockDisplay.uniqueId).thenReturn(MOCK_DISPLAY_UNIQUE_ID)
+        mContext.setDisplay(mockDisplay)
+
         cutoutBaseView = spy(DisplayCutoutBaseView(mContext))
 
-        whenever(cutoutBaseView.context).thenReturn(mockContext)
-        whenever(mockContext.display).thenReturn(mockDisplay)
-        whenever(mockDisplay.uniqueId).thenReturn("mockDisplayUniqueId")
         whenever(cutoutBaseView.rootView).thenReturn(mockRootView)
         whenever(cutoutBaseView.getPhysicalPixelDisplaySizeRatio()).thenReturn(1f)
         whenever(mockDisplay.getDisplayInfo(eq(cutoutBaseView.displayInfo))).then {
@@ -189,5 +259,6 @@ class DisplayCutoutBaseViewTest : SysuiTestCase() {
             info.displayCutout = if (hasCutout) cutout else null
             return@then true
         }
+        cutoutBaseView.updateDisplayUniqueId(MOCK_DISPLAY_UNIQUE_ID)
     }
 }
