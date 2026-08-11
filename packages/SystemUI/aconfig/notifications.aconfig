@@ -117,6 +117,16 @@ flag {
 }
 
 flag {
+    name: "notification_row_hardware_uri_decoding"
+    namespace: "notifications"
+    description: "Decode URI-backed icons in notification layouts directly into hardware bitmaps."
+    bug: "488984571"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "notification_show_bad_removal_for_non_primary"
     namespace: "notifications"
     description: "Warn users of unsafe removal of non primary storage volumes"
