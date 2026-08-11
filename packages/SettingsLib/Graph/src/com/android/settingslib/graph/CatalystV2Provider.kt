@@ -798,24 +798,24 @@ constructor(
         callingUid: Int,
     ): SetResult {
         val prefKey = request.preferenceKey
-        val preference =
-            PreferenceScreenRegistry.getScreenKeyForPreference(application, prefKey)
-                ?.let { screenKey ->
-                    PreferenceScreenRegistry.createScreenInstanceForMetadata(
-                        application,
-                        screenKey,
-                        apiContext
-                    ) as? PreferencesApiScreen
-                }
-                ?.preferences
-                ?.firstOrNull { it.key == prefKey }
-                ?: return SetResult(
-                    request.preferenceKey,
-                    SetResult.STATUS_FAILURE_UNKNOWN,
-                    "Preference key not found"
-                )
 
         return try {
+            val preference =
+                PreferenceScreenRegistry.getScreenKeyForPreference(application, prefKey)
+                    ?.let { screenKey ->
+                        val validatedParams =
+                            resolveValidatedParameters(screenKey, request.parametersMap)
+                        getScreenInstance(application, screenKey, validatedParams, apiContext)
+                                as? PreferencesApiScreen
+                    }
+                    ?.preferences
+                    ?.firstOrNull { it.key == prefKey }
+                    ?: return SetResult(
+                        request.preferenceKey,
+                        SetResult.STATUS_FAILURE_UNKNOWN,
+                        "Preference key not found"
+                    )
+
             validateWriteAccess(
                 preference = preference,
                 requestValue = request.value,
@@ -834,7 +834,9 @@ constructor(
 
                 is WriteValidationException.PreconditionDisallowed,
                 is WriteValidationException.ValuePreconditionDisallowed,
-                is WriteValidationException.UnsupportedValue ->
+                is WriteValidationException.UnsupportedValue,
+                is WriteValidationException.InvalidParameters,
+                is WriteValidationException.NonParameterizedScreen ->
                     SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
             }
 
@@ -845,6 +847,28 @@ constructor(
                 SetResult.STATUS_FAILURE_INTERNAL_ERROR,
                 e.message
             )
+        }
+    }
+
+    private fun resolveValidatedParameters(
+        screenKey: String,
+        parametersMap: ParametersMap?
+    ): ValidatedKeyParameters {
+        val schema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
+
+        if (schema == null) {
+            if (parametersMap != null && parametersMap.params.isNotEmpty()) {
+                throw WriteValidationException.NonParameterizedScreen(screenKey)
+            }
+            return ValidatedKeyParameters.EMPTY
+        }
+
+        val stringMap = parametersMap?.toStringMap() ?: emptyMap()
+        return try {
+            schema.prepare(stringMap)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to prepare parameters for screen $screenKey", e)
+            throw WriteValidationException.InvalidParameters(screenKey)
         }
     }
 
@@ -957,6 +981,12 @@ constructor(
 
         class UnsupportedValue(key: String) :
             WriteValidationException("Unsupported or invalid value provided for preference $key")
+
+        class InvalidParameters(val screenKey: String) :
+            WriteValidationException("Failed to prepare parameters for screen $screenKey")
+
+        class NonParameterizedScreen(val screenKey: String) :
+            WriteValidationException("Parameters provided for non-parameterized screen $screenKey")
     }
 
     private fun writeToStorage(
@@ -2300,6 +2330,7 @@ private suspend fun getScreenInstance(
     }
 }
 
+// TODO(b/548040106): Support non-string parameter values
 private fun ParametersMap.toStringMap(): Map<String, String> {
     return this.params?.mapValues {
         val basicVal = it.value.value
