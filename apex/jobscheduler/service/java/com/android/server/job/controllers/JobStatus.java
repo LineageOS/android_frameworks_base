@@ -2625,9 +2625,12 @@ public final class JobStatus {
 
         if (restriction != null) {
             // Currently only ThermalStatusRestriction extends the JobRestriction class and
-            // returns PENDING_JOB_REASON_DEVICE_STATE if the job is restricted because of thermal.
+            // returns a device state pending reason if the job is restricted because of thermal.
             @JobScheduler.PendingJobReason final int reason = restriction.getPendingReason();
-            if (!reasons.contains(reason)) {
+            if (com.android.server.job.Flags.prioritizeActiveRestrictionsOverSoftConstraints()) {
+                reasons.remove(Integer.valueOf(reason));
+                reasons.addFirst(reason);
+            } else if (!reasons.contains(reason)) {
                 reasons.addLast(reason);
             }
         }
