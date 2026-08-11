@@ -18,6 +18,7 @@ package android.app;
 
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.app.ConfigurationController.createNewConfigAndUpdateIfNotNull;
+import static android.app.Flags.cleanUpSpuriousProviderConnections;
 import static android.app.Flags.customBackupagentCreation;
 import static android.app.Flags.skipBgMemTrimOnFgApp;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
@@ -8974,12 +8975,19 @@ public final class ActivityThread extends ClientTransactionHandler
         // Note that we cannot hold the lock while acquiring and installing the
         // provider since it might take a long time to run and it could also potentially
         // be re-entrant in the case where the provider is in the same process.
-        ContentProviderHolder holder;
+        ContentProviderHolder holder = null;
+        IBinder connection = null;
         final ProviderKey key = getGetProviderKey(auth, userId);
+        boolean interrupted = false;
         try {
             synchronized (key) {
                 holder = ActivityManager.getService().getContentProvider(
                         getApplicationThread(), c.getOpPackageName(), auth, userId, stable);
+                if (cleanUpSpuriousProviderConnections() && holder != null) {
+                    // Keep a copy of the connection binder so we can release it in AMS
+                    // if this acquisition gets interrupted or times out.
+                    connection = holder.connection;
+                }
                 // If the returned holder is non-null but its provider is null and it's not
                 // local, we'll need to wait for the publishing of the provider.
                 if (holder != null && holder.provider == null && !holder.mLocal) {
@@ -9003,6 +9011,12 @@ public final class ActivityThread extends ClientTransactionHandler
             throw ex.rethrowFromSystemServer();
         } catch (InterruptedException e) {
             holder = null;
+            if (cleanUpSpuriousProviderConnections()) {
+                // Defer restoring the thread's interrupted status until all cleanup inside the
+                // block below (like removeContentProvider) completes. This avoids execution of
+                // cleanup transactions on an interrupted thread.
+                interrupted = true;
+            }
         } finally {
             // Clear the holder from the key since the key itself is never cleared.
             synchronized (key.mLock) {
@@ -9010,10 +9024,22 @@ public final class ActivityThread extends ClientTransactionHandler
             }
         }
         if (holder == null) {
+            if (cleanUpSpuriousProviderConnections() && connection != null) {
+                try {
+                    // Release the registered connection since we failed to install the provider.
+                    ActivityManager.getService().removeContentProvider(connection, stable);
+                } catch (RemoteException ignored) {
+                    // Do nothing, system server is dead anyway.
+                }
+            }
             if (UserManager.get(c).isUserUnlocked(userId)) {
                 Slog.e(TAG, "Failed to find provider info for " + auth);
             } else {
                 Slog.w(TAG, "Failed to find provider info for " + auth + " (user not unlocked)");
+            }
+            if (interrupted) {
+                // Restore the interrupted flag for standard Java concurrency hygiene.
+                Thread.currentThread().interrupt();
             }
             return null;
         }

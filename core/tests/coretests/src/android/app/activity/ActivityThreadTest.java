@@ -35,8 +35,11 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -49,6 +52,13 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
+import android.app.ContentProviderHolder;
+import android.app.Flags;
+import android.app.IActivityManager;
+import android.content.IContentProvider;
+import android.content.pm.ProviderInfo;
+import android.os.IBinder;
+import android.util.Singleton;
 import android.app.ActivityThread.ActivityClientRecord;
 import android.app.ActivityThread.ReceiverData;
 import android.app.Application;
@@ -77,16 +87,17 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.os.Bundle;
 import android.os.Debug;
-import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteCallback;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.PollingCheck;
 import android.util.MergedConfiguration;
 import android.view.Display;
 import android.view.Surface;
@@ -1182,7 +1193,7 @@ public class ActivityThreadTest {
      * Verifies that {@link ActivityThread#handleApplicationInfoChanged} does send updates to the
      * system context, when given the system application info.
      */
-    @RequiresFlagsEnabled(android.content.res.Flags.FLAG_SYSTEM_CONTEXT_HANDLE_APP_INFO_CHANGED)
+    @EnableFlags(android.content.res.Flags.FLAG_SYSTEM_CONTEXT_HANDLE_APP_INFO_CHANGED)
     @Test
     public void testHandleApplicationInfoChanged_systemContext() {
         Looper.prepare();
@@ -1888,5 +1899,214 @@ HardwareBuffer (malloced):        2                           1024
                 """;
 
         assertThat(result).isEqualTo(expected);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS)
+    public void testAcquireProviderInterrupted_releasesConnection() throws Exception {
+        verifyAcquireProviderInterruptedBehavior(/* flagEnabled= */ true);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS)
+    public void testAcquireProviderInterrupted_doesNotReleaseConnection_flagDisabled()
+            throws Exception {
+        verifyAcquireProviderInterruptedBehavior(/* flagEnabled= */ false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS)
+    public void testAcquireProviderTimeout_releasesConnection() throws Exception {
+        verifyAcquireProviderTimeoutBehavior(/* flagEnabled= */ true);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS)
+    public void testAcquireProviderTimeout_doesNotReleaseConnection_flagDisabled()
+            throws Exception {
+        verifyAcquireProviderTimeoutBehavior(/* flagEnabled= */ false);
+    }
+
+    /**
+     * Interface representing a test action to be executed within the context of
+     * {@link #runAcquireProviderTest(boolean, AcquireProviderTestRunnable)}.
+     */
+    private interface AcquireProviderTestRunnable {
+        /**
+         * Runs the test action.
+         *
+         * @param context the target context for the test.
+         * @param mockAm the mocked {@link IActivityManager} instance.
+         * @param mockConnection the mocked {@link IBinder} connection.
+         * @throws Exception if any error occurs during execution.
+         */
+        void run(Context context, IActivityManager mockAm, IBinder mockConnection)
+                throws Exception;
+    }
+
+    /**
+     * Helper method to run a test for {@link ActivityThread#acquireProvider} behavior.
+     *
+     * <p>This method sets up a mocked {@link IActivityManager} and a mocked provider connection,
+     * executes the provided test {@code runnable}, and verifies whether the provider connection
+     * was cleaned up (removed) based on the {@code flagEnabled} status.
+     *
+     * @param flagEnabled {@code true} if {@link Flags#FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS}
+     *                    is enabled and cleanup is expected; {@code false} otherwise.
+     * @param runnable the test action to execute.
+     * @throws Exception if any error occurs during reflection setup or test execution.
+     */
+    private void runAcquireProviderTest(boolean flagEnabled, AcquireProviderTestRunnable runnable)
+            throws Exception {
+        final IActivityManager originalAm = ActivityManager.getService();
+        final IActivityManager mockAm = mock(IActivityManager.class);
+        final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        // Setup mock connection and content provider holder
+        final ContentProviderHolder holder = new ContentProviderHolder(new ProviderInfo());
+        final IBinder mockConnection = mock(IBinder.class);
+        holder.connection = mockConnection;
+        holder.provider = null; // Forces waiting on the content provider
+        holder.mLocal = false;
+
+        when(mockAm.getContentProvider(any(), any(), any(), anyInt(), anyBoolean()))
+                .thenReturn(holder);
+        doAnswer(invocation -> {
+            assertThat(Thread.currentThread().isInterrupted()).isFalse();
+            return null;
+        }).when(mockAm).removeContentProvider(any(), anyBoolean());
+
+        // Substitute the Mock ActivityManager
+        final Field field = ActivityManager.class.getDeclaredField("IActivityManagerSingleton");
+        field.setAccessible(true);
+        final Singleton<IActivityManager> singleton = (Singleton<IActivityManager>) field.get(null);
+        final Field valField = Singleton.class.getDeclaredField("mInstance");
+        valField.setAccessible(true);
+        valField.set(singleton, mockAm);
+
+        try {
+            runnable.run(context, mockAm, mockConnection);
+
+            if (flagEnabled) {
+                // Verify that removeContentProvider was called to clean up the registered
+                // connection
+                verify(mockAm).removeContentProvider(mockConnection, true);
+            } else {
+                // Verify that removeContentProvider was NEVER called when flag is disabled
+                verify(mockAm, never()).removeContentProvider(any(), anyBoolean());
+            }
+        } finally {
+            // Restore original ActivityManager
+            valField.set(singleton, originalAm);
+        }
+    }
+
+    /**
+     * Helper method to verify the behavior of {@link ActivityThread#acquireProvider} when
+     * the calling thread is interrupted while waiting for the target provider.
+     *
+     * <p>When a provider is being acquired, if the provider is not yet ready, the acquiring
+     * thread blocks. If the thread is interrupted during this block:
+     * <ul>
+     *   <li>With {@code flagEnabled} set to {@code true}, the registered connection is removed and
+     *       the interrupted status of the thread is restored.
+     *   <li>With {@code flagEnabled} set to {@code false}, the connection is not cleaned up and
+     *       the thread's interrupted status is cleared.
+     * </ul>
+     *
+     * @param flagEnabled {@code true} if {@link Flags#FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS}
+     *                    is enabled; {@code false} otherwise.
+     * @throws Exception if any error occurs during reflection or provider acquisition mock setups.
+     */
+    private void verifyAcquireProviderInterruptedBehavior(boolean flagEnabled) throws Exception {
+        runAcquireProviderTest(flagEnabled, (context, mockAm, mockConnection) -> {
+            try {
+                // Set the thread interrupted status so `wait()` throws immediately
+                Thread.currentThread().interrupt();
+
+                final IContentProvider provider = ActivityThread.currentActivityThread()
+                        .acquireProvider(context, "test-auth", 0, true);
+
+                // The provider acquisition must fail and return null
+                assertThat(provider).isNull();
+
+                if (flagEnabled) {
+                    // Verify the interrupted status is restored
+                    assertThat(Thread.currentThread().isInterrupted()).isTrue();
+                } else {
+                    // Verify the interrupted status is NOT restored when flag is disabled
+                    assertThat(Thread.currentThread().isInterrupted()).isFalse();
+                }
+            } finally {
+                // Clear interrupted status of the current thread just in case
+                Thread.interrupted();
+            }
+        });
+    }
+
+    /**
+     * Helper method to verify the behavior of {@link ActivityThread#acquireProvider} when
+     * a timeout (or failure) occurs while waiting for the target provider to be published.
+     *
+     * <p>When a provider is being acquired, if the provider is not yet ready, the acquiring
+     * thread blocks. This method simulates a timeout/failure to publish the provider:
+     * <ul>
+     *   <li>With {@code flagEnabled} set to {@code true}, the registered connection must be
+     *       removed (cleaned up).
+     *   <li>With {@code flagEnabled} set to {@code false}, the connection is not cleaned up.
+     * </ul>
+     *
+     * @param flagEnabled {@code true} if {@link Flags#FLAG_CLEAN_UP_SPURIOUS_PROVIDER_CONNECTIONS}
+     *                    is enabled; {@code false} otherwise.
+     * @throws Exception if any error occurs during execution.
+     */
+    private void verifyAcquireProviderTimeoutBehavior(boolean flagEnabled) throws Exception {
+        runAcquireProviderTest(flagEnabled, (context, mockAm, mockConnection) -> {
+            final IContentProvider[] acquiredProvider = new IContentProvider[1];
+            final Exception[] exception = new Exception[1];
+            final CountDownLatch latch = new CountDownLatch(1);
+
+            // Start a separate thread to acquire the provider, as it will block
+            Thread thread = new Thread(() -> {
+                try {
+                    latch.countDown();
+                    acquiredProvider[0] = ActivityThread.currentActivityThread()
+                            .acquireProvider(context, "test-auth", 0, true);
+                } catch (Exception e) {
+                    exception[0] = e;
+                }
+            });
+
+            thread.start();
+            latch.await();
+
+            // Wait for the thread to enter TIMED_WAITING state (waiting on the provider lock)
+            PollingCheck.waitFor(2000, () -> thread.getState() == Thread.State.TIMED_WAITING);
+
+            // Simulate timeout/failure to publish by notifying the thread with a holder that
+            // has a null provider. This will cause acquireProvider to return null and trigger
+            // cleanup.
+            ContentProviderHolder failedHolder = new ContentProviderHolder(new ProviderInfo());
+            failedHolder.provider = null;
+
+            IApplicationThread appThread = ActivityThread.currentActivityThread()
+                    .getApplicationThread();
+            // published=false signals failure to publish to the waiting thread
+            appThread.notifyContentProviderPublishStatus(failedHolder, "test-auth", 0, false);
+
+            thread.join(5000);
+
+            if (thread.isAlive()) {
+                thread.interrupt();
+                fail("Thread did not wake up after notification");
+            }
+
+            if (exception[0] != null) {
+                throw exception[0];
+            }
+
+            // The acquireProvider call should have returned null due to the timeout/failure
+            assertThat(acquiredProvider[0]).isNull();
+        });
     }
 }
