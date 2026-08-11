@@ -105,6 +105,21 @@ public final class ConfigUpdate {
             = "android.os.action.UPDATE_CARRIER_ID_DB";
 
     /**
+     * Broadcast intent action indicating that the updated carrier privileges config is available.
+     * <p>Extra: "VERSION" the numeric version of the new data. Devices should only install if the
+     * update version is newer than the current one.
+     * <p>Extra: "REQUIRED_HASH" the hash of the current update data.
+     * <p>Input: {@link android.content.Intent#getData} is URI of downloaded carrier privileges
+     * file. Devices should pick up the downloaded file and persist to the database
+     * {@link com.android.providers.telephony.CarrierPrivilegesProvider}.
+     */
+    @SystemApi
+    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_CARRIER_PRIVILEGE_SEGMENTATION)
+    public static final String ACTION_UPDATE_CARRIER_PRIVILEGES_DB
+            = "android.os.action.UPDATE_CARRIER_PRIVILEGES_DB";
+
+    /**
     * Update the emergency number database into the devices.
     * <p>Extra: {@link #EXTRA_VERSION} the numeric version of the database.
     * <p>Extra: {@link #EXTRA_REQUIRED_HASH} hash of the database, which is encoded by base-16
