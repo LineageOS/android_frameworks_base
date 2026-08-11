@@ -29,11 +29,15 @@ import com.android.systemui.dock.DockManager
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.DozeInteractor
 import com.android.systemui.plugins.FalsingManager
-import com.android.systemui.plugins.statusbar.StatusBarStateController
+import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.power.data.repository.FakePowerRepository
-import com.android.systemui.power.domain.interactor.PowerInteractorFactory
+import com.android.systemui.power.data.repository.fakePowerRepository
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.SysuiStatusBarStateController
 import com.android.systemui.statusbar.phone.ScreenOffAnimationController
+import com.android.systemui.statusbar.phone.screenOffAnimationController
+import com.android.systemui.testKosmos
 import com.android.systemui.tuner.TunerService
 import com.android.systemui.tuner.TunerService.Tunable
 import com.android.systemui.util.mockito.eq
@@ -46,33 +50,27 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
-import org.mockito.MockitoAnnotations
 import org.mockito.Mockito.`when` as whenever
+import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper(setAsMainLooper = true)
 @SmallTest
 class PulsingGestureListenerTest : SysuiTestCase() {
-    @Mock
-    private lateinit var dockManager: DockManager
-    @Mock
-    private lateinit var falsingManager: FalsingManager
-    @Mock
-    private lateinit var ambientDisplayConfiguration: AmbientDisplayConfiguration
-    @Mock
-    private lateinit var tunerService: TunerService
-    @Mock
-    private lateinit var dumpManager: DumpManager
-    @Mock
-    private lateinit var statusBarStateController: StatusBarStateController
-    @Mock
-    private lateinit var shadeLogger: ShadeLogger
-    @Mock
-    private lateinit var userTracker: UserTracker
-    @Mock
-    private lateinit var dozeInteractor: DozeInteractor
-    @Mock
+    @Mock private lateinit var dockManager: DockManager
+    @Mock private lateinit var falsingManager: FalsingManager
+    @Mock private lateinit var ambientDisplayConfiguration: AmbientDisplayConfiguration
+    @Mock private lateinit var tunerService: TunerService
+    @Mock private lateinit var dumpManager: DumpManager
+    private lateinit var statusBarStateController: SysuiStatusBarStateController
+    @Mock private lateinit var shadeLogger: ShadeLogger
+    @Mock private lateinit var userTracker: UserTracker
+    @Mock private lateinit var dozeInteractor: DozeInteractor
     private lateinit var screenOffAnimationController: ScreenOffAnimationController
+
+    private val kosmos =
+        testKosmos().also { it.statusBarStateController = mock<SysuiStatusBarStateController>() }
 
     private lateinit var powerRepository: FakePowerRepository
     private lateinit var tunableCaptor: ArgumentCaptor<Tunable>
@@ -82,24 +80,23 @@ class PulsingGestureListenerTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
 
-        powerRepository = FakePowerRepository()
+        powerRepository = kosmos.fakePowerRepository
+        screenOffAnimationController = kosmos.screenOffAnimationController
+        statusBarStateController = kosmos.statusBarStateController
 
-        underTest = PulsingGestureListener(
+        underTest =
+            PulsingGestureListener(
                 falsingManager,
                 dockManager,
-                PowerInteractorFactory.create(
-                    repository = powerRepository,
-                    statusBarStateController = statusBarStateController,
-                    screenOffAnimationController = screenOffAnimationController,
-                ).powerInteractor,
+                kosmos.powerInteractor,
                 ambientDisplayConfiguration,
                 statusBarStateController,
                 shadeLogger,
                 dozeInteractor,
                 userTracker,
                 tunerService,
-                dumpManager
-        )
+                dumpManager,
+            )
         whenever(dockManager.isDocked).thenReturn(false)
         whenever(screenOffAnimationController.allowWakeUpIfDozing()).thenReturn(true)
     }
@@ -266,10 +263,12 @@ class PulsingGestureListenerTest : SysuiTestCase() {
 
     fun updateSettings() {
         tunableCaptor = ArgumentCaptor.forClass(Tunable::class.java)
-        verify(tunerService).addTunable(
+        verify(tunerService)
+            .addTunable(
                 tunableCaptor.capture(),
                 eq(DOZE_DOUBLE_TAP_GESTURE),
-                eq(DOZE_TAP_SCREEN_GESTURE))
+                eq(DOZE_TAP_SCREEN_GESTURE),
+            )
         tunableCaptor.value.onTuningChanged(DOZE_DOUBLE_TAP_GESTURE, "")
         tunableCaptor.value.onTuningChanged(DOZE_TAP_SCREEN_GESTURE, "")
     }

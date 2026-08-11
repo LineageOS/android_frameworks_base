@@ -37,7 +37,7 @@ import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
-import com.android.systemui.power.domain.interactor.PowerInteractorFactory
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeLockscreenInteractor
@@ -109,7 +109,7 @@ class UdfpsKeyguardInteractorTest(flags: FlagsParameterization) : SysuiTestCase(
                 kosmos.configurationInteractor,
                 kosmos.keyguardInteractor,
             )
-        powerInteractor = PowerInteractorFactory.create().powerInteractor
+        powerInteractor = kosmos.powerInteractor
 
         underTest =
             UdfpsKeyguardInteractor(
@@ -122,99 +122,92 @@ class UdfpsKeyguardInteractorTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    fun dozeChanges_updatesUdfpsAodModel() =
-        testScope.runTest {
-            val burnInOffsets by collectLastValue(underTest.burnInOffsets)
-            initializeBurnInOffsets()
+    fun dozeChanges_updatesUdfpsAodModel() = testScope.runTest {
+        val burnInOffsets by collectLastValue(underTest.burnInOffsets)
+        initializeBurnInOffsets()
 
-            // WHEN we're not dozing
-            setAwake()
-            runCurrent()
+        // WHEN we're not dozing
+        setAwake()
+        runCurrent()
 
-            // THEN burn in offsets are 0
-            assertThat(burnInOffsets?.progress).isEqualTo(0f)
-            assertThat(burnInOffsets?.y).isEqualTo(0)
-            assertThat(burnInOffsets?.x).isEqualTo(0)
+        // THEN burn in offsets are 0
+        assertThat(burnInOffsets?.progress).isEqualTo(0f)
+        assertThat(burnInOffsets?.y).isEqualTo(0)
+        assertThat(burnInOffsets?.x).isEqualTo(0)
 
-            // WHEN we're in the middle of the doze amount change
-            sendTransitionSteps(
-                TransitionStep(to = DOZING, value = 0.0f, transitionState = STARTED),
-                TransitionStep(to = DOZING, value = 0.5f, transitionState = RUNNING),
-            )
+        // WHEN we're in the middle of the doze amount change
+        sendTransitionSteps(
+            TransitionStep(to = DOZING, value = 0.0f, transitionState = STARTED),
+            TransitionStep(to = DOZING, value = 0.5f, transitionState = RUNNING),
+        )
 
-            // THEN burn in is updated (between 0 and the full offset)
-            assertThat(burnInOffsets?.progress).isGreaterThan(0f)
-            assertThat(burnInOffsets?.y).isGreaterThan(0)
-            assertThat(burnInOffsets?.x).isGreaterThan(0)
-            assertThat(burnInOffsets?.progress).isLessThan(burnInProgress)
-            assertThat(burnInOffsets?.y).isLessThan(burnInYOffset)
-            assertThat(burnInOffsets?.x).isLessThan(burnInXOffset)
+        // THEN burn in is updated (between 0 and the full offset)
+        assertThat(burnInOffsets?.progress).isGreaterThan(0f)
+        assertThat(burnInOffsets?.y).isGreaterThan(0)
+        assertThat(burnInOffsets?.x).isGreaterThan(0)
+        assertThat(burnInOffsets?.progress).isLessThan(burnInProgress)
+        assertThat(burnInOffsets?.y).isLessThan(burnInYOffset)
+        assertThat(burnInOffsets?.x).isLessThan(burnInXOffset)
 
-            // WHEN we're fully dozing
-            sendTransitionSteps(
-                TransitionStep(to = DOZING, value = 1.0f, transitionState = FINISHED)
-            )
+        // WHEN we're fully dozing
+        sendTransitionSteps(TransitionStep(to = DOZING, value = 1.0f, transitionState = FINISHED))
 
-            // THEN burn in offsets are updated to final current values (for the given time)
-            assertThat(burnInOffsets?.progress).isEqualTo(burnInProgress)
-            assertThat(burnInOffsets?.y).isEqualTo(burnInYOffset)
-            assertThat(burnInOffsets?.x).isEqualTo(burnInXOffset)
-        }
+        // THEN burn in offsets are updated to final current values (for the given time)
+        assertThat(burnInOffsets?.progress).isEqualTo(burnInProgress)
+        assertThat(burnInOffsets?.y).isEqualTo(burnInYOffset)
+        assertThat(burnInOffsets?.x).isEqualTo(burnInXOffset)
+    }
 
     @Test
-    fun dialogHideAffordances() =
-        testScope.runTest {
-            val dialogHideAffordancesRequest by
-                collectLastValue(underTest.dialogHideAffordancesRequest)
-            runCurrent()
-            val captor = argumentCaptor<SystemUIDialogManager.Listener>()
-            verify(dialogManager).registerListener(captor.capture())
+    fun dialogHideAffordances() = testScope.runTest {
+        val dialogHideAffordancesRequest by collectLastValue(underTest.dialogHideAffordancesRequest)
+        runCurrent()
+        val captor = argumentCaptor<SystemUIDialogManager.Listener>()
+        verify(dialogManager).registerListener(captor.capture())
 
-            captor.value.shouldHideAffordances(false)
-            assertThat(dialogHideAffordancesRequest).isEqualTo(false)
+        captor.value.shouldHideAffordances(false)
+        assertThat(dialogHideAffordancesRequest).isEqualTo(false)
 
-            captor.value.shouldHideAffordances(true)
-            assertThat(dialogHideAffordancesRequest).isEqualTo(true)
+        captor.value.shouldHideAffordances(true)
+        assertThat(dialogHideAffordancesRequest).isEqualTo(true)
 
-            captor.value.shouldHideAffordances(false)
-            assertThat(dialogHideAffordancesRequest).isEqualTo(false)
-        }
+        captor.value.shouldHideAffordances(false)
+        assertThat(dialogHideAffordancesRequest).isEqualTo(false)
+    }
 
     @Test
-    fun shadeExpansion_updates() =
-        testScope.runTest {
-            keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            val shadeExpansion by collectLastValue(underTest.shadeExpansion)
-            assertThat(shadeExpansion).isEqualTo(0f)
+    fun shadeExpansion_updates() = testScope.runTest {
+        keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        val shadeExpansion by collectLastValue(underTest.shadeExpansion)
+        assertThat(shadeExpansion).isEqualTo(0f)
 
-            shadeRepository.setUdfpsTransitionToFullShadeProgress(.5f)
-            assertThat(shadeExpansion).isEqualTo(.5f)
+        shadeRepository.setUdfpsTransitionToFullShadeProgress(.5f)
+        assertThat(shadeExpansion).isEqualTo(.5f)
 
-            shadeRepository.setUdfpsTransitionToFullShadeProgress(.7f)
-            assertThat(shadeExpansion).isEqualTo(.7f)
+        shadeRepository.setUdfpsTransitionToFullShadeProgress(.7f)
+        assertThat(shadeExpansion).isEqualTo(.7f)
 
-            shadeRepository.setUdfpsTransitionToFullShadeProgress(.22f)
-            assertThat(shadeExpansion).isEqualTo(.22f)
+        shadeRepository.setUdfpsTransitionToFullShadeProgress(.22f)
+        assertThat(shadeExpansion).isEqualTo(.22f)
 
-            keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
-            assertThat(shadeExpansion).isEqualTo(1f)
-        }
+        keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
+        assertThat(shadeExpansion).isEqualTo(1f)
+    }
 
     @Test
-    fun qsProgress_updates() =
-        testScope.runTest {
-            val qsProgress by collectLastValue(underTest.qsProgress)
-            assertThat(qsProgress).isEqualTo(0f)
+    fun qsProgress_updates() = testScope.runTest {
+        val qsProgress by collectLastValue(underTest.qsProgress)
+        assertThat(qsProgress).isEqualTo(0f)
 
-            shadeTestUtil.setQsExpansion(.22f)
-            assertThat(qsProgress).isEqualTo(.44f)
+        shadeTestUtil.setQsExpansion(.22f)
+        assertThat(qsProgress).isEqualTo(.44f)
 
-            shadeTestUtil.setQsExpansion(.5f)
-            assertThat(qsProgress).isEqualTo(1f)
+        shadeTestUtil.setQsExpansion(.5f)
+        assertThat(qsProgress).isEqualTo(1f)
 
-            shadeTestUtil.setQsExpansion(.7f)
-            assertThat(qsProgress).isEqualTo(1f)
-        }
+        shadeTestUtil.setQsExpansion(.7f)
+        assertThat(qsProgress).isEqualTo(1f)
+    }
 
     private fun initializeBurnInOffsets() {
         whenever(burnInHelper.burnInProgressOffset()).thenReturn(burnInProgress)

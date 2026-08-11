@@ -37,7 +37,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
-import com.android.systemui.power.domain.interactor.PowerInteractorFactory
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.shared.system.SysUiStatsLog
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.testKosmos
@@ -79,7 +79,7 @@ class DisplaySwitchLatencyTrackerTest : SysuiTestCase() {
     private val testScope: TestScope = kosmos.testScope
 
     private val resources = mock<Resources>()
-    private val powerInteractor = PowerInteractorFactory.create().powerInteractor
+    private val powerInteractor = kosmos.powerInteractor
     private val keyguardInteractor = mock<KeyguardInteractor>()
     private val displaySwitchLatencyLogger = mock<DisplaySwitchLatencyLogger>()
     private val screenTimeoutPolicyRepository = mock<ScreenTimeoutPolicyRepository>()
