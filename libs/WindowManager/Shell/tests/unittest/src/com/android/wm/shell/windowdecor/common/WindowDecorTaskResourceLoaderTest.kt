@@ -321,6 +321,7 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
 
         assertThat(loader.taskToResourceCache[task.taskId]?.appName).isNull()
         assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNull()
+        assertThat(loader.localeListOnCache[task.taskId]).isNull()
     }
 
     @Test
@@ -410,6 +411,132 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
         assertThat(result.first).isNotEqualTo("TaskDescription Label")
         assertThat(loader.taskToResourceCache[task.taskId]?.appName)
             .isNotEqualTo("TaskDescription Label")
+    }
+
+    @Test
+    fun testGetAppName_loadsOnlyNameWithoutIcons() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+
+        val name = loader.getAppName(task)
+        advanceUntilIdle()
+
+        assertThat(name).isEqualTo(ACTIVITY_LABEL)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(ACTIVITY_LABEL)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.veilIcon).isNull()
+        assertThat(loader.localeListOnCache[task.taskId]).isEqualTo(task.configuration.locales)
+        verifyNoMoreInteractions(mockIconProvider, mockHeaderIconFactory, mockVeilIconFactory)
+    }
+
+    @Test
+    fun testGetAppName_cached_returnsFromCache() = runTest {
+        val task = createTaskInfo(context.userId)
+        task.configuration.setLocales(LocaleList(Locale.US))
+        loader.onWindowDecorCreated(task)
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(
+                appName = ACTIVITY_LABEL,
+                densityDpi = DENSITY_DPI,
+                shouldCacheResult = true,
+            )
+        loader.localeListOnCache[task.taskId] = LocaleList(Locale.US)
+
+        val name = loader.getAppName(task)
+
+        assertThat(name).isEqualTo(ACTIVITY_LABEL)
+        verifyNoMoreInteractions(mockPackageManager, mockIconProvider, mockHeaderIconFactory)
+    }
+
+    @Test
+    fun testGetAppName_cached_localesChanged_loadsResourceAndCaches() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(
+                appName = ACTIVITY_LABEL,
+                densityDpi = DENSITY_DPI,
+                shouldCacheResult = true,
+            )
+        loader.localeListOnCache[task.taskId] = LocaleList(Locale.US, Locale.FRANCE)
+        task.configuration.setLocales(LocaleList(Locale.FRANCE, Locale.US))
+        val frenchActivityLabel = "Le nom de l'activité"
+        doReturn(frenchActivityLabel).whenever(mockPackageManager).getText(any(), any(), any())
+
+        val result = loader.getAppName(task)
+        advanceUntilIdle()
+
+        assertThat(result).isEqualTo(frenchActivityLabel)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(frenchActivityLabel)
+        assertThat(loader.localeListOnCache[task.taskId])
+            .isEqualTo(LocaleList(Locale.FRANCE, Locale.US))
+    }
+
+    @Test
+    fun testGetAppName_afterGetNameAndHeaderIcon_localesChanged_updatesCache() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+        val mockIcon = mock<Bitmap>()
+        val mockVeilIcon = mock<Bitmap>()
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(ACTIVITY_LABEL, mockIcon, mockVeilIcon, DENSITY_DPI, true)
+        loader.localeListOnCache[task.taskId] = LocaleList(Locale.US, Locale.FRANCE)
+        task.configuration.setLocales(LocaleList(Locale.FRANCE, Locale.US))
+        val frenchAppLabel = "Le nom de l'activité"
+        doReturn(frenchAppLabel).whenever(mockPackageManager).getText(any(), any(), any())
+
+        val result = loader.getAppName(task)
+        advanceUntilIdle()
+
+        assertThat(result).isEqualTo(frenchAppLabel)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(frenchAppLabel)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isEqualTo(mockIcon)
+        assertThat(loader.taskToResourceCache[task.taskId]?.veilIcon).isEqualTo(mockVeilIcon)
+        assertThat(loader.localeListOnCache[task.taskId])
+            .isEqualTo(LocaleList(Locale.FRANCE, Locale.US))
+    }
+
+    @Test
+    fun testGetNameAndHeaderIcon_afterGetAppName_loadsAndCachesIcons() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(
+                appName = ACTIVITY_LABEL,
+                densityDpi = DENSITY_DPI,
+                shouldCacheResult = true,
+            )
+        loader.localeListOnCache[task.taskId] = task.configuration.locales
+
+        val result = loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        verify(mockIconProvider).getIcon(task.topActivityInfo, DENSITY_DPI)
+        verify(mockHeaderIconFactory).createIconBitmap(any(), any(), any(), any())
+        assertThat(result.first).isEqualTo(ACTIVITY_LABEL)
+        assertThat(result.second).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.veilIcon).isNotNull()
+    }
+
+    @Test
+    fun testGetVeilIcon_afterGetAppName_loadsAndCachesIcons() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(
+                appName = ACTIVITY_LABEL,
+                densityDpi = DENSITY_DPI,
+                shouldCacheResult = true,
+            )
+        loader.localeListOnCache[task.taskId] = task.configuration.locales
+
+        val result = loader.getVeilIcon(task)
+
+        verify(mockVeilIconFactory).createScaledBitmap(any(), any())
+        assertThat(result).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.veilIcon).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNotNull()
     }
 
     private fun createTaskInfo(

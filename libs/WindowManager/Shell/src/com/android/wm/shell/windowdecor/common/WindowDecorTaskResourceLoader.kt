@@ -22,6 +22,18 @@ import android.graphics.Bitmap
 interface WindowDecorTaskResourceLoader {
 
     /**
+     * Suspending function that returns the user readable name for use by the app handle for this
+     * task.
+     */
+    suspend fun getAppName(taskInfo: RunningTaskInfo): CharSequence
+
+    /**
+     * Non-suspending function that returns the user readable name for use by the app handle for
+     * this task.
+     */
+    fun getAppName(taskInfo: RunningTaskInfo, callback: (CharSequence) -> Unit)
+
+    /**
      * Suspending function that returns the user readable name and icon for use by the app header
      * and menus for this task.
      */

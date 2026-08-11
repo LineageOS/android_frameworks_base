@@ -362,6 +362,11 @@ object WindowDecorationTestHelper {
             callback: (CharSequence, Bitmap) -> Unit,
         ) = callback.invoke("Test", mock())
 
+        override suspend fun getAppName(taskInfo: RunningTaskInfo) = "Test"
+
+        override fun getAppName(taskInfo: RunningTaskInfo, callback: (CharSequence) -> Unit) =
+            callback.invoke("Test")
+
         override suspend fun getVeilIcon(taskInfo: RunningTaskInfo): Bitmap = mock()
 
         override fun onWindowDecorCreated(taskInfo: RunningTaskInfo) {
