@@ -42,6 +42,7 @@ import android.database.ContentObserver;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.IServiceManager;
 import android.os.ParcelUuid;
 import android.os.ParcelableException;
 import android.os.PermissionEnforcer;
@@ -359,7 +360,9 @@ public class PersonalContextManagerService extends SystemService {
     public void onStart() {
         publishBinderService(
                 Context.PERSONAL_CONTEXT_SERVICE,
-                new BinderService(this, mPackageManager));
+                new BinderService(this, mPackageManager),
+                /* allowIsolated= */ false,
+                IServiceManager.DUMP_FLAG_PRIORITY_NORMAL);
         publishLocalService(PersonalContextManagerInternal.class, mInternalService);
         Slog.i(TAG, "Personal Context Service started");
         mPackageMonitorProxy.addProvider(mPackageMonitorProxyProvider);
