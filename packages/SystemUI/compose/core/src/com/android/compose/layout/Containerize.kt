@@ -72,7 +72,6 @@ import com.android.internal.R
  * @param layout The [ContainerLayout] (HORIZONTAL/VERTICAL) to map long/short edges to axes.
  * @param insets The [WindowInsets] to be consumed internally.
  */
-@Composable
 fun Modifier.containerize(
     config: ContainerConfig,
     layout: ContainerLayout,
