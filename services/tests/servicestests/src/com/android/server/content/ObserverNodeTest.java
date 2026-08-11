@@ -16,6 +16,8 @@
 
 package com.android.server.content;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -25,8 +27,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import static com.google.common.truth.Truth.assertThat;
 
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -43,7 +43,6 @@ import android.util.ArraySet;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
-import com.android.server.content.ContentService.ObserverCollector;
 import com.android.server.content.ContentService.ObserverNode;
 
 import org.junit.Test;
@@ -90,7 +89,7 @@ public class ObserverNodeTest {
         }
 
         for (int i = nums.length - 1; i >=0; --i) {
-            final ObserverCollector collector = mock(ObserverCollector.class);
+            final ContentObserverCollector collector = mock(ContentObserverCollector.class);
             root.collectObserversLocked(uris[i], 0, null, false, 0, myUserHandle, collector);
             verify(collector, times(nums[i])).collect(
                     any(), anyInt(), anyBoolean(), any(), anyInt(), anyInt());
@@ -120,7 +119,7 @@ public class ObserverNodeTest {
         }
 
         for (int i = uris.length - 1; i >=0; --i) {
-            final ObserverCollector collector = mock(ObserverCollector.class);
+            final ContentObserverCollector collector = mock(ContentObserverCollector.class);
             root.collectObserversLocked(uris[i], 0, null, false, 0, myUserHandle, collector);
             verify(collector, times(nums[i])).collect(
                     any(), anyInt(), anyBoolean(), any(), anyInt(), anyInt());
@@ -145,7 +144,7 @@ public class ObserverNodeTest {
         root.addObserverLocked(Uri.parse("content://authority/"), observer,
                 true, root, 0, 1000, myUserHandle);
 
-        final ObserverCollector collector = new ObserverCollector();
+        final ContentObserverCollector collector = new ContentObserverCollector();
         root.collectObserversLocked(Uri.parse("content://authority/1"), 0, null, false,
                 0, myUserHandle, collector);
         root.collectObserversLocked(Uri.parse("content://authority/1"), 0, null, false,
