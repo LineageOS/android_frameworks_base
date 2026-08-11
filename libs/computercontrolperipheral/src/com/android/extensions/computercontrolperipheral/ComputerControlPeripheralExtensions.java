@@ -16,6 +16,8 @@
 
 package com.android.extensions.computercontrolperipheral;
 
+import android.Manifest;
+import android.annotation.RequiresPermission;
 import android.companion.virtual.VirtualDeviceManager;
 import android.content.Context;
 import android.os.OutcomeReceiver;
@@ -61,6 +63,7 @@ public final class ComputerControlPeripheralExtensions {
      * @param params {@link ComputerControlNotificationParams} for the notification
      */
     // TODO(b/522271783): Update javadoc once the behavior is implemented.
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     public static void setComputerControlSessionNotification(
             @NonNull Context context,
             @NonNull UUID token,

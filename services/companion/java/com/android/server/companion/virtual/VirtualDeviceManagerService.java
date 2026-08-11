@@ -29,6 +29,7 @@ import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_NORMAL;
 
 import static com.android.server.wm.ActivityInterceptorCallback.VIRTUAL_DEVICE_SERVICE_ORDERED_ID;
 
+import android.Manifest;
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -182,6 +183,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     private final VirtualDeviceManagerImpl mImpl;
     private final VirtualDeviceManagerNativeImpl mNativeImpl;
     private final VirtualDeviceManagerInternal mLocalService;
+    private final ComputerControlPeripheralManagerInternal mComputerControlPeripheralService;
     private final VirtualDeviceLog mVirtualDeviceLog = new VirtualDeviceLog(getContext());
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final PendingTrampolineMap mPendingTrampolines = new PendingTrampolineMap(mHandler);
@@ -248,6 +250,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         mImpl = new VirtualDeviceManagerImpl();
         mNativeImpl = new VirtualDeviceManagerNativeImpl();
         mLocalService = new LocalService();
+        mComputerControlPeripheralService = new ComputerControlPeripheralLocalService();
         mComputerControlSessionProcessor =
                 new ComputerControlSessionProcessor(context, mLocalService,
                         (token, attributionSource, params) ->
@@ -324,9 +327,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
     @Initializer
     @Override
-    @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
+    @RequiresPermission(Manifest.permission.MANAGE_COMPANION_DEVICES)
     public void onStart() {
         mComputerControlSessionProcessor.initialize();
+        publishLocalService(
+                ComputerControlPeripheralManagerInternal.class, mComputerControlPeripheralService);
 
         final Context context = getContext();
         final boolean isWatch =
@@ -832,7 +837,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             return mComputerControlConsentManager;
         }
 
-        @EnforcePermission(android.Manifest.permission.CREATE_VIRTUAL_DEVICE)
+        @EnforcePermission(Manifest.permission.CREATE_VIRTUAL_DEVICE)
         @Override // Binder call
         public IVirtualDevice createVirtualDevice(
                 IBinder token,
@@ -877,20 +882,16 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         private IVirtualDevice createVirtualDevice(
                 IBinder token,
-                AttributionSource attributionSource,
+                @NonNull AttributionSource attributionSource,
                 @Nullable AssociationInfo associationInfo,
                 @NonNull VirtualDeviceParams params,
                 @NonNull IVirtualDeviceActivityListener activityListener,
                 @Nullable IVirtualDeviceSoundEffectListener soundEffectListener,
                 @DeviceProfile int deviceProfile) {
             attributionSource.enforceCallingUid();
-
             final String packageName = attributionSource.getPackageName();
-            if (!PermissionUtils.validateCallingPackageName(getContext(), packageName)) {
-                throw new SecurityException(
-                        "Package name " + packageName + " does not belong to calling uid "
-                                + getCallingUid());
-            }
+            PermissionUtils.validateCallingPackageName(getContext(), packageName);
+
             Objects.requireNonNull(params);
             if (deviceProfile == VirtualDevice.DEVICE_PROFILE_UNKNOWN) {
                 throw new IllegalArgumentException("Device profile must be specified");
@@ -1242,7 +1243,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @EnforcePermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public boolean isPackageApprovedToRunComputerControlAutomation(@NonNull String packageName,
                 int userId) {
             isPackageApprovedToRunComputerControlAutomation_enforcePermission();
@@ -1259,26 +1260,25 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 @NonNull String targetPackageName, int userId,
                 @NonNull AttributionSource attributionSource) {
             Objects.requireNonNull(targetPackageName);
-            int callingUid = Binder.getCallingUid();
-            if (callingUid != attributionSource.getUid()) {
-                throw new SecurityException(
-                        "AttributionSource UID does not match calling UID");
-            }
-            String callingPackage = attributionSource.getPackageName();
-            if (!PermissionUtils.validateCallingPackageName(getContext(), callingPackage)) {
-                throw new SecurityException("Package name does not match calling UID");
-            }
+            attributionSource.enforceCallingUid();
+            final String callingPackage = attributionSource.getPackageName();
+            Objects.requireNonNull(callingPackage);
+            PermissionUtils.validateCallingPackageName(getContext(), callingPackage);
             return mComputerControlSessionProcessor.isPackageTargetableForAutomation(
-                    targetPackageName, userId, callingUid, callingPackage);
+                    targetPackageName, userId, Binder.getCallingUid(), callingPackage);
         }
 
         @Override // Binder call
+        @EnforcePermission(Manifest.permission.POST_NOTIFICATIONS)
         public void setComputerControlPeripheralNotification(@NonNull ParcelUuid token,
                 @NonNull ComputerControlNotificationParams params,
                 @NonNull AttributionSource attributionSource) {
-            Slog.i(TAG, "setComputerControlPeripheralNotification called");
-            // TODO(b/522271783): Store this till the host device sends a CDM message to post the
-            //  notification and make it non-dismissible.
+            setComputerControlPeripheralNotification_enforcePermission();
+            attributionSource.enforceCallingUid();
+            PermissionUtils.validateCallingPackageName(getContext(),
+                    attributionSource.getPackageName());
+            mComputerControlSessionProcessor.setComputerControlPeripheralNotification(
+                    token.getUuid(), params, attributionSource);
         }
 
         @Nullable
@@ -1358,7 +1358,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             IComputerControlConsentManager.Stub {
 
         @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @EnforcePermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public void setUserConsent(int agentUid, @NonNull String agentPackageName,
                 @NonNull String targetPackageName, int consentState) {
             setUserConsent_enforcePermission();
@@ -1374,14 +1374,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             // Allow agents to query its own consent state
             final int callingUid = Binder.getCallingUid();
             if (callingUid == agentUid) {
-                if (!PermissionUtils.validateCallingPackageName(getContext(), agentPackageName)) {
-                    throw new SecurityException(
-                            "Package name " + agentPackageName + " does not belong to calling uid "
-                                    + callingUid);
-                }
+                PermissionUtils.validateCallingPackageName(getContext(), agentPackageName);
             } else {
                 getContext().enforceCallingOrSelfPermission(
-                        android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+                        Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
                         "getUserConsent");
             }
             return mComputerControlSessionProcessor.getUserConsent(agentUid, agentPackageName,
@@ -1389,7 +1385,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @EnforcePermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public void clearAllUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             clearAllUserConsents_enforcePermission();
@@ -1398,7 +1394,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @EnforcePermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public Map getUserConsents(int agentUid, @NonNull String agentPackageName) {
             getUserConsents_enforcePermission();
             return mComputerControlSessionProcessor.getUserConsents(agentUid, agentPackageName);
@@ -1737,6 +1733,16 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             } else {
                 Slog.w(TAG, "setAppOpsRestricted: Virtual device " + deviceId + " not found");
             }
+        }
+    }
+
+    private final class ComputerControlPeripheralLocalService
+            extends ComputerControlPeripheralManagerInternal {
+        @Override
+        public boolean hasComputerControlPeripheralNotification(
+                @NonNull String packageName, int userId, int associationId) {
+            return mComputerControlSessionProcessor.hasComputerControlPeripheralNotification(
+                    packageName, userId, associationId);
         }
     }
 

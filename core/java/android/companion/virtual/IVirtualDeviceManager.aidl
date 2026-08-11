@@ -193,8 +193,8 @@ interface IVirtualDeviceManager {
 
     /**
      * Sets the peripheral notification for a computer control session.
-     * @hide
      */
+    @EnforcePermission("POST_NOTIFICATIONS")
     void setComputerControlPeripheralNotification(
             in ParcelUuid token, in ComputerControlNotificationParams params,
             in AttributionSource attributionSource);

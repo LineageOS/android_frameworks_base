@@ -259,7 +259,7 @@ public final class VirtualDeviceManager {
      * @return The created virtual device.
      */
     @SystemApi
-    @RequiresPermission(android.Manifest.permission.CREATE_VIRTUAL_DEVICE)
+    @RequiresPermission(Manifest.permission.CREATE_VIRTUAL_DEVICE)
     @NonNull
     public VirtualDevice createVirtualDevice(
             int associationId,
@@ -766,7 +766,7 @@ public final class VirtualDeviceManager {
      * Returns whether the given package is allowed to be a computer control agent.
      */
     @Hide
-    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+    @RequiresPermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
     public boolean isPackageApprovedToRunComputerControlAutomation(@NonNull String packageName,
             int userId) {
         if (mService == null) {
@@ -784,8 +784,8 @@ public final class VirtualDeviceManager {
      */
     @Hide
     @RequiresPermission(anyOf = {
-            android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
-            android.Manifest.permission.ACCESS_COMPUTER_CONTROL
+            Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+            Manifest.permission.ACCESS_COMPUTER_CONTROL
     })
     public boolean isPackageTargetableForComputerControlAutomation(@NonNull String packageName,
             int userId) {
@@ -809,6 +809,7 @@ public final class VirtualDeviceManager {
      */
     // TODO(b/522271783): Update javadoc once the behavior is implemented.
     @Hide
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     public void setComputerControlPeripheralNotification(@NonNull UUID token,
             @NonNull ComputerControlNotificationParams params) {
         Objects.requireNonNull(token);
@@ -844,7 +845,7 @@ public final class VirtualDeviceManager {
 
         private final VirtualDeviceInternal mVirtualDeviceInternal;
 
-        @RequiresPermission(android.Manifest.permission.CREATE_VIRTUAL_DEVICE)
+        @RequiresPermission(Manifest.permission.CREATE_VIRTUAL_DEVICE)
         private VirtualDevice(
                 IVirtualDeviceManager service,
                 Context context,
@@ -1842,7 +1843,7 @@ public final class VirtualDeviceManager {
         }
 
         @Override
-        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @RequiresPermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public void setUserConsent(int agentUid, @NonNull String agentPackageName,
                 @NonNull String targetPackageName,
                 @ComputerControlConsentManager.ConsentState int consentState) {
@@ -1857,8 +1858,8 @@ public final class VirtualDeviceManager {
         @Override
         @ComputerControlConsentManager.ConsentState
         @RequiresPermission(anyOf = {
-                android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
-                android.Manifest.permission.ACCESS_COMPUTER_CONTROL
+                Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+                Manifest.permission.ACCESS_COMPUTER_CONTROL
         })
         public int getUserConsent(int agentUid, @NonNull String agentPackageName,
                 @NonNull String targetPackageName) {
@@ -1871,7 +1872,7 @@ public final class VirtualDeviceManager {
         }
 
         @Override
-        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @RequiresPermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public void clearAllUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             try {
@@ -1883,7 +1884,7 @@ public final class VirtualDeviceManager {
 
         @Override
         @NonNull
-        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        @RequiresPermission(Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public Map<String, Integer> getUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             try {
