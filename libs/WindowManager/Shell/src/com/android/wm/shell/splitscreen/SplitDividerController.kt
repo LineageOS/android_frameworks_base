@@ -24,6 +24,8 @@ import com.android.internal.annotations.VisibleForTesting
 import android.graphics.Rect
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
+import com.android.wm.shell.R
+import android.view.SurfaceControl
 import android.view.View
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
@@ -49,9 +51,16 @@ class SplitDividerController(
     }
 
     val dividerWindowWidth: Int = context.resources.getDimensionPixelSize(
-        com.android.wm.shell.R.dimen.split_divider_handle_region_width
-    )
+            R.dimen.split_divider_bar_width
+        )
 
+    /**
+     * The [Container] representing the target display hosting this divider controller.
+     *
+     * Used to create the display-scoped [Context] for inflating and measuring [MultiDividerView],
+     * and serves as the parent surface for the divider's [ViewOverlayContainer] to ensure the
+     * divider bar is rendered directly on the top-level display root above task layers.
+     */
     private var displayContainer: Container? = null
 
     private val verticalDividers = ArrayList<DividerViewInfo>()
@@ -159,12 +168,12 @@ class SplitDividerController(
         )
         val displayContext = displayContainer?.props<DisplayContainerProperties>()?.
                 createWindowContext(context) ?: context
-        
+
         val dividerView = MultiDividerView(displayContext).apply {
             isVerticalDivider = true
             addCallback(dividerCallbacks)
         }
-        
+
         val overlay = ViewOverlayContainer(
             WindowContainerToken.createProxy(":split_vertical_divider_$index"),
             { _, _ -> dividerView },
@@ -250,7 +259,10 @@ class SplitDividerController(
         this.childRoots = childRoots
     }
 
-    fun updateDividersLayout(layout: LayoutResult, rootBounds: Rect) {
+    fun updateDividersLayout(
+        layout: LayoutResult,
+        rootBounds: Rect
+    ) {
         val root = splitRoot ?: return
         val dividerWindowWidth = delegate.getDividerWindowWidth(displayId)
 
@@ -261,14 +273,12 @@ class SplitDividerController(
         if (layout.shouldShowVerticalDivider) {
             val divider = getOrCreateVerticalDivider(0, dividerWindowWidth, rootBounds, root)
             divider.dividerView?.visibility = View.VISIBLE
-            divider.overlay?.surface?.let { surface ->
-                val tx = android.view.SurfaceControl.Transaction()
-                surface.setBounds(tx, android.graphics.RectF(layout.verticalDividerBounds))
-                surface.setLayer(tx, Integer.MAX_VALUE)
-                surface.setCrop(tx, layout.verticalDividerCrop ?: android.graphics.Rect())
-                surface.show(tx)
-                tx.apply()
-            }
+            updateDividerOverlaySurface(
+                divider,
+                layout.verticalDividerBounds,
+                layout.verticalDividerCrop,
+                root.leash
+            )
             val activeLength = layout.verticalDividerCrop?.height() ?: rootBounds.height()
             divider.dividerView?.updateHandleLayout(activeLength)
         }
@@ -276,17 +286,51 @@ class SplitDividerController(
         if (layout.shouldShowHorizontalDivider) {
             val divider = getOrCreateHorizontalDivider(0, dividerWindowWidth, rootBounds, root)
             divider.dividerView?.visibility = View.VISIBLE
-            divider.overlay?.surface?.let { surface ->
-                val tx = android.view.SurfaceControl.Transaction()
-                surface.setBounds(tx, android.graphics.RectF(layout.horizontalDividerBounds))
-                surface.setLayer(tx, Integer.MAX_VALUE)
-                surface.setCrop(tx, layout.horizontalDividerCrop ?: android.graphics.Rect())
-                surface.show(tx)
-                tx.apply()
-            }
+            updateDividerOverlaySurface(
+                divider,
+                layout.horizontalDividerBounds,
+                layout.horizontalDividerCrop,
+                root.leash
+            )
             val activeLength = layout.horizontalDividerCrop?.width() ?: rootBounds.width()
             divider.dividerView?.updateHandleLayout(activeLength)
         }
+    }
+
+    /**
+     * Updates divider overlay bounds and reparents to [rootLeash] at top z-order using a
+     * standalone transaction so changes take effect immediately in SurfaceFlinger.
+     *
+     * @param divider The target divider's view and overlay container info.
+     * @param bounds The absolute bounds on screen where the divider surface should be positioned.
+     * @param crop Optional crop rectangle to apply to the divider surface during animations.
+     * @param rootLeash The top-level display split root surface leash to parent the overlay to.
+     */
+    private fun updateDividerOverlaySurface(
+        divider: DividerViewInfo,
+        bounds: Rect,
+        crop: Rect?,
+        rootLeash: SurfaceControl
+    ) {
+        val overlay = divider.overlay ?: return
+        val surface = overlay.surface
+
+        // Keep overlay container configuration bounds in sync with divider bounds
+        overlay.props.config.windowConfiguration.setBounds(bounds)
+
+        val tx = SurfaceControl.Transaction()
+        if (rootLeash.isValid) {
+            overlay.leash?.let { overlayLeash ->
+                tx.reparent(overlayLeash, rootLeash)
+            }
+            tx.show(rootLeash)
+        }
+
+        surface.setBounds(tx, android.graphics.RectF(bounds))
+        surface.setLayer(tx, Integer.MAX_VALUE)
+        surface.setCrop(tx, crop)
+        surface.show(tx)
+        tx.apply()
     }
 
     fun onDrag(isVerticalDivider: Boolean, delta: Int, finished: Boolean) {

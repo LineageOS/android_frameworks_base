@@ -139,6 +139,11 @@ abstract class ContainerHierarchyModule {
         @WMSingleton
         @Provides
         fun provideInitialHierarchyPopulator(
+            // Requested first so HandheldCapabilities registers its ShellInit callback before
+            // InitialHierarchyPopulator. This ensures modes receive onDisplayAdded correctly
+            // during initial hierarchy population.
+            // TODO(b/543049398): remove when resolved.
+            formFactorCapabilities: FormFactorCapabilities,
             shellTaskOrganizer: ShellTaskOrganizer,
             rootDisplayAreaOrganizer: RootDisplayAreaOrganizer,
             taskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,

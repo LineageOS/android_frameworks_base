@@ -76,6 +76,8 @@ class SplitModeTest : ShellTestCase() {
 
         containerManager = SplitHierarchyManager(context, mockUpdateRequester)
         layoutManager = mock()
+        val mockDividerController = mock<SplitDividerController>()
+        whenever(layoutManager.getDividerController(any())).thenReturn(mockDividerController)
         splitMode = SplitMode(context, hierarchy, mockUpdateRequester, containerManager,
             layoutManager)
     }

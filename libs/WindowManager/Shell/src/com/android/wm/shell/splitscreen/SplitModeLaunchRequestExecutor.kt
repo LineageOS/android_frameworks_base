@@ -80,6 +80,13 @@ class SplitModeLaunchRequestExecutor(
             SplitLaunchRequestExecutor.processLeaf(appContext.packageName, leaf, wct, token)
         }
 
+        for (i in leaves.size until nodes.size) {
+            val unusedNode = nodes[i]
+            for (child in unusedNode.children) {
+                child.token?.let { wct.reparent(it, null, false /* onTop */) }
+            }
+        }
+
         val activeNodes = nodes.take(leaves.size)
         layoutManager.initLaunchLayout(splitRoot, leaves, activeNodes)
         layoutManager.layoutChildren(splitRoot, activeNodes, wct)

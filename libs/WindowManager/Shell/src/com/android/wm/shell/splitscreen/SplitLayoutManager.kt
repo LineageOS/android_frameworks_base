@@ -147,7 +147,7 @@ class SplitLayoutManager(
 
     @VisibleForTesting
     val dividerController: SplitDividerController
-        get() = getDividerController(android.view.Display.DEFAULT_DISPLAY)
+        get() = getDividerController(DEFAULT_DISPLAY)
 
     override fun layoutChildren(
         root: Container,
