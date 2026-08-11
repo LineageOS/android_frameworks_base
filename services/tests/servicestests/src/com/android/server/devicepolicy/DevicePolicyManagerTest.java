@@ -3297,6 +3297,78 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    public void testSetApplicationHiddenBySystem_setsPolicy() throws Exception {
+        String packageName = "com.google.android.test";
+        mockEmptyPolicyExemptApps();
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isTrue();
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_policyExemptApp_doesNotSetPolicy()
+            throws Exception {
+        String packageName = "com.google.android.test";
+        mockPolicyExemptApps(packageName);
+        mockVendorPolicyExemptApps();
+        mockApplicationHiddenPolicyExemptApps();
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isNull();
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_vendorPolicyExemptApp_doesNotSetPolicy()
+            throws Exception {
+        String packageName = "com.google.android.test";
+        mockPolicyExemptApps();
+        mockVendorPolicyExemptApps(packageName);
+        mockApplicationHiddenPolicyExemptApps();
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isNull();
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_applicationHiddenExemptApp_doesNotSetPolicy()
+            throws Exception {
+        String packageName = "com.google.android.test";
+        mockEmptyPolicyExemptApps();
+        mockApplicationHiddenPolicyExemptApps(packageName);
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isNull();
+    }
+
+    @Test
     public void testGetMacAddress() throws Exception {
         mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
         mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
@@ -11253,11 +11325,19 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         when(mContext.resources.getStringArray(R.array.vendor_policy_exempt_apps)).thenReturn(apps);
     }
 
+    private void mockApplicationHiddenPolicyExemptApps(String... apps) {
+        Log.d(
+                TAG,
+                "Mocking R.array.application_hidden_policy_exempt_apps to return "
+                        + Arrays.toString(apps));
+        when(mContext.resources.getStringArray(R.array.application_hidden_policy_exempt_apps))
+                .thenReturn(apps);
+    }
+
     private void mockEmptyPolicyExemptApps() {
-        when(mContext.getResources().getStringArray(R.array.policy_exempt_apps))
-                .thenReturn(new String[0]);
-        when(mContext.getResources().getStringArray(R.array.vendor_policy_exempt_apps))
-                .thenReturn(new String[0]);
+        mockPolicyExemptApps();
+        mockVendorPolicyExemptApps();
+        mockApplicationHiddenPolicyExemptApps();
     }
 
     private boolean isDeprecatedPasswordApisSupported() {
