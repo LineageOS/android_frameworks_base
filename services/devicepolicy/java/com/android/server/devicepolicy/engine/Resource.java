@@ -23,9 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Represents a resource that can be affected by a policy.
  *
- * While policy resource constants in DevicePolicyManager (RESOURCE_DEVICE_WIDE, RESOURCE_PER_USER)
- * are abstract--they don't specify a particular user, these values are concrete: Resource.User
- * references a particular user, whose resource may be subject to the policy.
+ * <p>While policy resource constants in DevicePolicyManager (RESOURCE_DEVICE_WIDE,
+ * RESOURCE_PER_USER) are abstract--they don't specify a particular user, these values are concrete:
+ * Resource.User references a particular user, whose resource may be subject to the policy.
  */
 public sealed interface Resource permits Resource.DeviceWide, Resource.PerUser {
 
@@ -36,23 +36,17 @@ public sealed interface Resource permits Resource.DeviceWide, Resource.PerUser {
 
     /** Represents a specific user as a resource. */
     record PerUser(int userId) implements Resource {
-        /**
-         * Cache to avoid allocating many objects for the same user.
-         */
+        /** Cache to avoid allocating many objects for the same user. */
         private static final ConcurrentHashMap<Integer, PerUser> sUserResourceCache =
                 new ConcurrentHashMap<>();
     }
 
-    /**
-     * Returns a cached resource representing the specified user.
-     */
+    /** Returns a cached resource representing the specified user. */
     static @NonNull Resource.PerUser perUser(int userId) {
         return PerUser.sUserResourceCache.computeIfAbsent(userId, PerUser::new);
     }
 
-    /**
-     * Returns the singleton resource representing the entire device.
-     */
+    /** Returns the singleton resource representing the entire device. */
     static @NonNull Resource.DeviceWide deviceWide() {
         return DeviceWide.sDeviceResource;
     }
