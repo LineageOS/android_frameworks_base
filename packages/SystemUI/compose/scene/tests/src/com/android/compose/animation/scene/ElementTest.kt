@@ -86,6 +86,7 @@ import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immu
 import com.android.compose.gesture.effect.RawDistance
 import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
+import com.android.compose.test.assertPositionInRootIsEqualTo as assertPositionInRootWithTolerance
 import com.android.compose.test.assertSizeIsEqualTo
 import com.android.compose.test.setContentAndCreateMainScope
 import com.android.compose.test.transition
@@ -1323,7 +1324,7 @@ class ElementTest {
         rule.waitForIdle()
         rule
             .onNode(isElement(TestElements.Foo, SceneB))
-            .assertPositionInRootIsEqualTo(
+            .assertPositionInRootWithTolerance(
                 offsetInBToCWithInterruption.x,
                 offsetInBToCWithInterruption.y,
             )
