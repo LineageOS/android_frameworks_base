@@ -1176,7 +1176,7 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
             bounds.left = bounds.right - mBarExpViewDropTargetWidth;
         }
         bounds.bottom = mScreenRect.bottom - mBarExpViewDropTargetPaddingBottom;
-        bounds.top = bounds.bottom - mBarExpViewDropTargetHeight;
+        bounds.top = Math.max(getAvailableRect().top, bounds.bottom - mBarExpViewDropTargetHeight);
         return bounds;
     }
 
