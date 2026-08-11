@@ -59,8 +59,6 @@ import static android.service.notification.Condition.SOURCE_USER_ACTION;
 import static android.service.notification.Condition.STATE_FALSE;
 import static android.service.notification.Condition.STATE_TRUE;
 import static android.service.notification.Flags.splitSoundVibrationForNotificationBreakthrough;
-import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_CALL_EFFECTS;
-import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS;
 import static android.service.notification.ZenModeConfig.EVERY_NIGHT_DEFAULT_RULE_ID;
 import static android.service.notification.ZenModeConfig.ORIGIN_SYSTEM;
 
@@ -162,7 +160,6 @@ import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 import android.testing.TestableResources;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.Pair;
 
 import androidx.test.InstrumentationRegistry;
@@ -178,10 +175,10 @@ import com.android.server.notification.ManagedServices;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 
+import com.google.android.collect.Lists;
+
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
-
-import com.google.android.collect.Lists;
 
 import org.junit.After;
 import org.junit.Before;
@@ -2911,6 +2908,9 @@ public class ContextualModeManagerServiceTest {
 
         // should not throw an exception
         mBinderService.matchesCallFilter(null);
+
+        verify(mNotificationManager).hasEnabledNotificationListener(
+                anyString(), eq(Binder.getCallingUserHandle()));
     }
 
     @Test
@@ -2924,6 +2924,17 @@ public class ContextualModeManagerServiceTest {
                 eq("android.permission.READ_CONTACTS"), anyString());
 
         // should not throw an exception
+        mBinderService.matchesCallFilter(null);
+    }
+
+    @Test
+    @EnableFlags(FLAG_REFACTOR_MODES_CODE)
+    public void testMatchesCallFilter_nullPackageNames_hasContactsPermission() throws Exception {
+        when(mPackageManager.getPackagesForUid(anyInt())).thenReturn(null);
+        doNothing().when(mContext).enforceCallingPermission(
+                eq("android.permission.READ_CONTACTS"), anyString());
+
+        // should not throw NullPointerException
         mBinderService.matchesCallFilter(null);
     }
 

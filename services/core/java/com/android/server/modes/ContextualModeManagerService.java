@@ -145,7 +145,6 @@ import com.android.server.notification.ManagedServices;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.notification.NotificationManagerService;
 import com.android.server.notification.NotificationRecord;
-import com.android.server.pm.UserFilter;
 import com.android.server.pm.UserManagerInternal;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -2369,12 +2368,15 @@ public final class ContextualModeManagerService extends SystemService {
             try {
                 NotificationManager nm = getContext().getSystemService(NotificationManager.class);
                 String[] pkgNames = mPackageManager.getPackagesForUid(Binder.getCallingUid());
-                for (int i = 0; i < pkgNames.length; i++) {
-                    // in most cases there should only be one package here
-                    int finalI = i;
-                    listenerAccess |= Binder.withCleanCallingIdentity(() ->
-                            nm.hasEnabledNotificationListener(
-                                    pkgNames[finalI], Binder.getCallingUserHandle()));
+                UserHandle callingUser = Binder.getCallingUserHandle();
+                if (pkgNames != null) {
+                    for (String pkgName : pkgNames) {
+                        if (Binder.withCleanCallingIdentity(() ->
+                                nm.hasEnabledNotificationListener(pkgName, callingUser))) {
+                            listenerAccess = true;
+                            break;
+                        }
+                    }
                 }
             } finally {
                 if (!systemAccess && !listenerAccess) {
