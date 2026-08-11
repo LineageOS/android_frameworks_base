@@ -429,6 +429,46 @@ class ExternalRawTypeFinderTest : TestBase() {
         check(internalCode, externalCode, expectedTypes)
     }
 
+    @Test
+    fun findExternalTypesWithIdentityHashProto() {
+        val internalCode =
+            """
+            package com.example;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
+            import com.external.ExternalA;
+
+            @TrackedType
+            class Input {
+                @TrackedField(proto = android.protos.WindowStateProto.NESTED_FIELD)
+                ExternalA mFieldA;
+            }
+            """
+
+        val externalCode =
+            listOf(
+                """
+            package com.external;
+
+            import android.tracing.changelogging.TrackedType;
+
+            @TrackedType(
+                identityHashProto = {
+                    android.protos.WindowStateProto.IDENTIFIER,
+                    android.protos.WindowStateProto.HASH_CODE
+                }
+            )
+            public class ExternalA {
+            }
+            """
+            )
+
+        val expectedTypes =
+            listOf(RawType("com.external.ExternalA", identityHashProto = listOf("13L", "14L")))
+
+        check(internalCode, externalCode, expectedTypes)
+    }
+
     private fun check(
         internalCode: String,
         externalCode: List<String> = emptyList(),

@@ -34,6 +34,7 @@ class TrackedGraph(
         val fqn: String,
         val entryPointProto: List<String>,
         var isPolymorphic: Boolean,
+        val identityHashProto: List<String>,
         val isInstrumentable: Boolean,
     ) {
         lateinit var fields: List<Field>
@@ -128,6 +129,7 @@ class TrackedGraph(
                         fqn = rawType.classFqn,
                         entryPointProto = rawType.entryPointProto,
                         isPolymorphic = rawType.isPolymorphic,
+                        identityHashProto = rawType.identityHashProto,
                         isInstrumentable = true,
                     )
                 }
@@ -137,6 +139,7 @@ class TrackedGraph(
                         fqn = nonInstrumentableType.fqn,
                         entryPointProto = emptyList(),
                         isPolymorphic = false,
+                        identityHashProto = emptyList(),
                         isInstrumentable = false,
                     )
                     .also { it.changeTracking = nonInstrumentableType.changeTracking }

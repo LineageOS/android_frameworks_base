@@ -107,6 +107,13 @@ abstract class AbstractRawTypeFinder {
         var isPolymorphic =
             annotation.findDeclaredAttributeValue("isPolymorphic")?.text?.toBooleanStrict()
         val entryPointProto = parseProtoPath(annotation.findAttributeValue("entryPointProto"))
+        val identityHashProto = parseProtoPath(annotation.findAttributeValue("identityHashProto"))
+
+        if (clazz.isInterface && identityHashProto.isNotEmpty()) {
+            throw IllegalArgumentException(
+                "Cannot specify \"identityHashProto\" on an interface: ${clazz.qualifiedName}"
+            )
+        }
 
         if (isPolymorphic == false && entryPointProto.isNotEmpty()) {
             throw IllegalArgumentException(
@@ -141,6 +148,7 @@ abstract class AbstractRawTypeFinder {
             parentClassFqn = parentClassFqn,
             entryPointProto = entryPointProto,
             isPolymorphic = isPolymorphic,
+            identityHashProto = identityHashProto,
             parent = parent,
             fields = fields,
         )

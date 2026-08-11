@@ -31,6 +31,18 @@ class GeneratorLogAllMethod {
             statements.add(superCallWrapped)
         }
 
+        if (type.identityHashProto.isNotEmpty()) {
+            val lastProto = type.identityHashProto.last()
+            val logStatement =
+                "${InjectedNames.WRITER_VARIABLE}.logChange($lastProto, System.identityHashCode(this));"
+            val wrapped =
+                GeneratorUtils.wrapWithProtoSections(
+                    logStatement,
+                    type.identityHashProto.dropLast(1),
+                )
+            statements.add(wrapped)
+        }
+
         for (field in type.fields.sortedBy { it.name }) {
             statements.add(GeneratorUtils.generateFieldLogAllStatement(field))
         }
