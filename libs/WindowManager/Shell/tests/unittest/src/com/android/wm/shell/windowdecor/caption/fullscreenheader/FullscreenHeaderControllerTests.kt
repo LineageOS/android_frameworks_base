@@ -24,6 +24,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
 import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.PointF
@@ -38,7 +39,6 @@ import android.view.Display
 import android.view.InsetsState
 import android.view.SurfaceControl
 import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
-import android.window.WindowContainerTransaction
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
@@ -215,6 +215,9 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         whenever(mockDisplayController.getInsetsState(anyInt())).thenReturn(mockInsetsState)
         whenever(mockInsetsState.calculateInsets(any<Rect>(), any<Rect>(), anyInt(), anyBoolean()))
             .thenReturn(Insets.NONE)
+        whenever(mockTaskOrganizer.getRunningTaskInfo(anyInt())).thenAnswer { invocation ->
+            createFullscreenTask().apply { taskId = invocation.arguments[0] as Int }
+        }
         whenever(mockViewHostSupplier.acquire(any(), any())).thenReturn(mockViewHost)
         shellInit.init()
 
@@ -440,7 +443,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         val taskInfo = createFullscreenTask()
         val mockLoader = mock<WindowDecorTaskResourceLoader>()
-        whenever(mockLoader.getNameAndHeaderIcon(taskInfo)).thenReturn(Pair("Test", mock()))
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("App", mock<Bitmap>()))
 
         val controller =
             createFullscreenHeaderController(
@@ -452,9 +455,6 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         // Trigger relayout which launches a coroutine to fetch the name and icon
         controller.relayout(taskInfo)
 
-        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
-        // should start immediately and call getNameAndHeaderIcon without waiting for the
-        // main test scheduler to advance.
         verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(taskInfo)
     }
 
@@ -801,6 +801,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_REDUCE_HEADER_AND_TASKBAR_REVEAL_DELAY)
     fun shouldShowCaption_staysVisibleWhileMenuOpen() = runTest {
         val taskInfo = createFullscreenTask()
         var statusBarHovered = false
@@ -814,6 +815,12 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
                 onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
             )
         controller.relayout(taskInfo)
+
+        // Advance past initial visibility delay
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        onCaptionVisibilityChangedCalled = false
 
         // 1. Hover to make it visible
         statusBarHovered = true
@@ -1246,8 +1253,9 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             ),
         windowDecorCaptionRepository: WindowDecorCaptionRepository = mock(),
         desktopUserRepositories: DesktopUserRepositories = userRepositories,
-    ) =
-        FullscreenHeaderController(
+    ): FullscreenHeaderController {
+        whenever(mockTaskOrganizer.getRunningTaskInfo(eq(taskInfo.taskId))).thenReturn(taskInfo)
+        return FullscreenHeaderController(
             taskInfo = taskInfo,
             windowDecorViewHostSupplier = mockViewHostSupplier,
             userContext = context,
@@ -1288,6 +1296,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             syncQueue = mock(),
             bubbleFeatureConfig = mock(),
         )
+    }
 
     private fun FullscreenHeaderController.relayout(taskInfo: RunningTaskInfo) {
         relayout(
@@ -1507,4 +1516,29 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             verify(mockViewHolder, atLeastOnce())
                 .bindData(argThat { !inFullImmersiveState && enableMaximizeLongClick })
         }
+
+    @Test
+    fun updateViewHolder_delegatesToResourceLoaderLoadIfInvalid() = runTest {
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("App", mock<Bitmap>()))
+        val task = createFullscreenTask()
+        val controller = createFullscreenHeaderController(task, taskResourceLoader = mockLoader)
+
+        // Initial relayout creates caption view and loads initial name/icon
+        controller.relayout(task)
+        advanceUntilIdle()
+        verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(task)
+
+        // Subsequent relayout calls loadIfInvalid on the resource loader
+        clearInvocations(mockLoader)
+        controller.relayout(task)
+        advanceUntilIdle()
+        verify(mockLoader).loadIfInvalid(eq(task), any())
+    }
+
+    companion object {
+        private const val APP_NAME = "App"
+        private const val UPDATED_LABEL = "Updated Label"
+        private const val HACKED_LABEL = "Hacked Label"
+    }
 }
