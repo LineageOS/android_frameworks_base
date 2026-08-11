@@ -439,14 +439,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
     fun testHandleRemoveRootTask() {
         // Add existing container in hierarchy
         val wct = WindowContainerToken.createProxy("test")
-        val container = StubContainer(wct)
+        val container = StubContainer(wct).apply { leash = mock<SurfaceControl>() }
         container.parent = hierarchy.root
 
         updater.handleRemoveRootTask(wct)
 
-        // Ensure that a container was removed
+        // Ensure that a container was removed and leash is released
         assertThat(hierarchy.getContainer(wct)).isNull()
         assertThat(container.parent).isNull()
+        verify(container.leash).release()
     }
 
     @Test
@@ -822,6 +823,93 @@ class HierarchyUpdaterTest : ShellTestCase() {
 
         // Verify leash is NOT released because it was reopened
         verify(container.leash, never()).release()
+    }
+
+    @Test
+    fun testTemporaryAnimatingContainersLeashesReleasedAfterTransitionsIdle() {
+        val token = WindowContainerToken.createProxy("tempAnimating")
+        val tempContainer =
+            StubContainer(token).apply {
+                leash = mock<SurfaceControl>()
+                isTemporaryAnimatingContainer = true
+            }
+        tempContainer.parent = displayArea
+
+        var idleCallback: Runnable? = null
+        transitions.stub {
+            on { runOnIdle(any()) } doAnswer { idleCallback = it.getArgument<Runnable>(0) }
+        }
+
+        val info = TransitionInfo(TRANSIT_CHANGE, 0)
+        val animationPlan = mock<AnimationPlan>()
+        updater.planTransition(animationPlan, info, info)
+
+        // Verify leash is not released yet before transitions idle
+        verify(tempContainer.leash, never()).release()
+
+        // Trigger transitions idle callback
+        idleCallback!!.run()
+
+        // Verify leash is released and parent is cleared
+        verify(tempContainer.leash).release()
+        assertThat(tempContainer.parent).isNull()
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat { reason == "Removing temporary animating containers" },
+                any(),
+                isNull(),
+            )
+    }
+
+    @Test
+    fun testMultipleRemovedContainersLeashesReleasedAfterTransitionsIdle() {
+        val token1 = WindowContainerToken.createProxy("removed1")
+        val token2 = WindowContainerToken.createProxy("removed2")
+        val container1 = StubContainer(token1).apply { leash = mock<SurfaceControl>() }
+        val container2 = StubContainer(token2).apply { leash = mock<SurfaceControl>() }
+        container1.parent = displayArea
+        container2.parent = displayArea
+        updater.lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
+
+        val info =
+            TransitionInfo(TRANSIT_CLOSE, 0).apply {
+                val change1 =
+                    TransitionInfo.Change(token1, container1.leash).apply { mode = TRANSIT_CLOSE }
+                val change2 =
+                    TransitionInfo.Change(token2, container2.leash).apply { mode = TRANSIT_CLOSE }
+                addChange(change1)
+                addChange(change2)
+            }
+
+        var idleCallback: Runnable? = null
+        transitions.stub {
+            on { runOnIdle(any()) } doAnswer { idleCallback = it.getArgument<Runnable>(0) }
+        }
+        val animationPlan = mock<AnimationPlan>()
+
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>(),
+        )
+
+        // Verify both are removed from hierarchy but not yet released
+        assertThat(hierarchy.getContainer(token1)).isNull()
+        assertThat(hierarchy.getContainer(token2)).isNull()
+        verify(container1.leash, never()).release()
+        verify(container2.leash, never()).release()
+
+        updater.planTransition(animationPlan, info, info)
+
+        // Run the idle callback
+        idleCallback!!.run()
+
+        // Verify both leashes are released
+        verify(container1.leash).release()
+        verify(container2.leash).release()
     }
 
     private fun isGlobalSnapshot(
