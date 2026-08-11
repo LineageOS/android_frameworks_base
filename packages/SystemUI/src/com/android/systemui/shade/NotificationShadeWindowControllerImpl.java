@@ -57,6 +57,7 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.domain.interactor.KeyguardSurfaceBehindInteractor;
 import com.android.systemui.log.dagger.NotificationShadeWindowTableLog;
@@ -531,7 +532,9 @@ public class NotificationShadeWindowControllerImpl
                 && (state.shadeOrQsExpanded || isQuickActionsVisible);
         if (state.bouncerShowing && (state.keyguardOccluded || state.keyguardNeedsInput)
                 || (ENABLE_REMOTE_INPUT && state.remoteInputActive)
-                || state.glanceableHubShowing) {
+                || state.glanceableHubShowing
+                || (StatusBarHeadline.isEnabled()
+                        && state.headsUpPinnedStatus == PinnedStatus.PinnedByUser)) {
             mLpChanged.flags &= ~LayoutParams.FLAG_NOT_FOCUSABLE;
             mLpChanged.flags &= ~LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         } else if (state.isKeyguardShowingAndNotOccluded() || panelFocusable) {
