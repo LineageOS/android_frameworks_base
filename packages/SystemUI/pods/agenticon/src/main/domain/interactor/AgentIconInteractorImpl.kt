@@ -58,37 +58,19 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 @SysUISingleton
-class AgentIconInteractorImpl(
+class AgentIconInteractorImpl
+@Inject
+constructor(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val shortWhisperSceneRepository: ShortWhisperSceneRepository,
     private val timeSource: TimeSource,
-    private val backgroundScope: CoroutineScope,
-    private val mainDispatcher: CoroutineDispatcher,
-    logBuffer: LogBuffer,
+    @Background private val backgroundScope: CoroutineScope,
+    @Main private val mainDispatcher: CoroutineDispatcher,
+    @AgentIconLog logBuffer: LogBuffer,
     /** Dispatcher for scene transitions; defaults to [mainDispatcher], overridable in tests. */
-    private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
+    @Main private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
 ) : AgentIconInteractor, CoreStartable {
-
-    @Inject
-    constructor(
-        agentIconRepository: AgentIconRepository,
-        iconSceneRepository: IconSceneRepository,
-        shortWhisperSceneRepository: ShortWhisperSceneRepository,
-        timeSource: TimeSource,
-        @Background backgroundScope: CoroutineScope,
-        @Main mainDispatcher: CoroutineDispatcher,
-        @AgentIconLog logBuffer: LogBuffer,
-    ) : this(
-        agentIconRepository = agentIconRepository,
-        iconSceneRepository = iconSceneRepository,
-        shortWhisperSceneRepository = shortWhisperSceneRepository,
-        timeSource = timeSource,
-        backgroundScope = backgroundScope,
-        mainDispatcher = mainDispatcher,
-        logBuffer = logBuffer,
-        uiDispatcher = mainDispatcher,
-    )
 
     private val logger = Logger(logBuffer, tag = "Interactor")
 
