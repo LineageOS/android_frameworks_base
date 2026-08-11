@@ -67,6 +67,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
 import android.os.UserHandle;
+import android.print.PrintJobInfo;
 import android.provider.DocumentsContract;
 import android.stats.dataleakprevention.ActionType;
 import android.stats.dataleakprevention.CacheStatus;
@@ -2071,6 +2072,14 @@ public class DataLeakPreventionServiceTest {
         assertThat(pulledState.getManagedAndroidUserId()).isEqualTo(USER_ID_1);
         assertThat(pulledState.getRuleCount()).isEqualTo(1);
         assertThat(pulledState.getPolicySizeBytes()).isGreaterThan(0);
+    }
+
+    @Test
+    public void testCheckPrintingAction_defaultAllow() {
+        PrintJobInfo info = new PrintJobInfo();
+        DataLeakPreventionVerdict verdict = mInternalService.checkPrintingAction(USER_ID_1, info);
+        assertThat(verdict).isNotNull();
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     @Test
