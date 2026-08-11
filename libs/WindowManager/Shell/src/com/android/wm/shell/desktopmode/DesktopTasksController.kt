@@ -690,10 +690,7 @@ class DesktopTasksController(
         }
     }
 
-    private fun isInHomeWithoutActiveDesk(
-        displayId: Int,
-        userId: Int,
-    ): Boolean {
+    private fun isInHomeWithoutActiveDesk(displayId: Int, userId: Int): Boolean {
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(displayId)
         return activeDeskId == null && getFocusedNonDesktopTasks(displayId, userId).isEmpty()
@@ -1315,8 +1312,8 @@ class DesktopTasksController(
             destinationDisplayId,
             userId,
         )
-        // Otherwise, reparent it to the destination display.
-        val toTop = deskTasks.contains(focusTransitionObserver.globallyFocusedTaskId)
+        // If reparented desk is active, it will be active post-disconnect
+        val toTop = desktopRepository.isDeskActive(deskId)
         desksOrganizer.moveDeskToDisplay(wct, deskId, destinationDisplayId, toTop)
         val taskIds = desktopRepository.getActiveTaskIdsInDesk(deskId)
         for (taskId in taskIds) {
