@@ -59,13 +59,14 @@ constructor(@Application private val context: Context, interactor: ManagedProfil
     override val icon: Icon?
         get() = profileInfo?.toIcon()
 
-    private fun ProfileInfo.toIcon(): Icon {
+    private fun ProfileInfo.toIcon(): Icon? {
+        val rawDrawable = iconDrawable ?: return null
         val contentDescriptionString =
             contentDescription.takeUnless { it.isNullOrBlank() }
                 ?: context.resources.getString(R.string.accessibility_managed_profile)
 
-        return Icon.Resource(
-            resId = iconResId,
+        return Icon.Loaded(
+            drawable = rawDrawable,
             contentDescription = ContentDescription.Loaded(contentDescriptionString),
         )
     }

@@ -192,7 +192,10 @@ object SystemStatusIconsViewModelHelper {
         managedProfileRepository.currentProfileInfo.value =
             ProfileInfo(
                 userId = 10,
-                iconResId = com.android.internal.R.drawable.stat_sys_managed_profile_status,
+                iconDrawable =
+                    testableContext.getDrawable(
+                        com.android.internal.R.drawable.stat_sys_managed_profile_status
+                    ),
                 contentDescription = "Work profile",
             )
     }

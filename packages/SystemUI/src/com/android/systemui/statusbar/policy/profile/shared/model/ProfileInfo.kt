@@ -16,8 +16,14 @@
 
 package com.android.systemui.statusbar.policy.profile.shared.model
 
+import android.graphics.drawable.Drawable
+
 /**
  * Data class representing information about a managed profile. Used to display an associated icon
  * in the status bar.
  */
-data class ProfileInfo(val userId: Int, val iconResId: Int, val contentDescription: String?)
+data class ProfileInfo(
+    val userId: Int,
+    val iconDrawable: Drawable?,
+    val contentDescription: String?,
+)
