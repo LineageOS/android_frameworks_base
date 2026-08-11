@@ -43,6 +43,8 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENT
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DISPLAY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
@@ -62,9 +64,9 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MODIFY_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_NEARBY_COMMUNICATION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PRINTING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILES;
@@ -78,9 +80,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SMS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STATUS_BAR;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SUPPORT_MESSAGE;
@@ -90,6 +89,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_THREAD_NETWORK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_TIME;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WALLPAPER;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
@@ -103,10 +103,10 @@ import static android.app.admin.DevicePolicyManager.DELEGATION_APP_RESTRICTIONS;
 import static android.app.admin.DevicePolicyManager.DELEGATION_BLOCK_UNINSTALL;
 import static android.app.admin.DevicePolicyManager.DELEGATION_CERT_INSTALL;
 import static android.app.admin.DevicePolicyManager.DELEGATION_CERT_SELECTION;
+import static android.app.admin.DevicePolicyManager.DELEGATION_NETWORK_LOGGING;
 import static android.app.admin.DevicePolicyManager.DELEGATION_PACKAGE_ACCESS;
 import static android.app.admin.DevicePolicyManager.DELEGATION_PERMISSION_GRANT;
 import static android.app.admin.DevicePolicyManager.DELEGATION_SECURITY_LOGGING;
-import static android.app.admin.DevicePolicyManager.DELEGATION_NETWORK_LOGGING;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER;
 import static android.app.admin.DevicePolicyManager.DpcType;
 import static android.app.admin.DevicePolicyManager.FINANCED_DEVICE_OWNER;
@@ -166,9 +166,7 @@ public class PermissionChecker implements IPermissionChecker {
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_PACKAGE_STATE, DELEGATION_PACKAGE_ACCESS);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS, DELEGATION_PERMISSION_GRANT);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, DELEGATION_SECURITY_LOGGING);
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_NETWORK_LOGGING, DELEGATION_NETWORK_LOGGING);
-        }
+        DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_NETWORK_LOGGING, DELEGATION_NETWORK_LOGGING);
     }
 
     private static final HashMap<String, String> CROSS_USER_PERMISSIONS = new HashMap<>();
@@ -178,12 +176,9 @@ public class PermissionChecker implements IPermissionChecker {
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_FACTORY_RESET, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_MTE, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, null);
-        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING, null);
-            CROSS_USER_PERMISSIONS.put(
-                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING,
-                    MANAGE_DEVICE_POLICY_ACROSS_USERS);
-        }
+        CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING, null);
+        CROSS_USER_PERMISSIONS.put(
+                MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING, MANAGE_DEVICE_POLICY_ACROSS_USERS);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_STATUS_BAR, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_SYSTEM_UPDATES, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING, null);
@@ -252,10 +247,8 @@ public class PermissionChecker implements IPermissionChecker {
             CROSS_USER_PERMISSIONS.put(
                     MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE, MANAGE_DEVICE_POLICY_ACROSS_USERS);
         }
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_NETWORK_LOGGING,
-                    MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL);
-        }
+        CROSS_USER_PERMISSIONS.put(
+                MANAGE_DEVICE_POLICY_NETWORK_LOGGING, MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_WIFI, MANAGE_DEVICE_POLICY_ACROSS_USERS);
         CROSS_USER_PERMISSIONS.put(
                 MANAGE_DEVICE_POLICY_WIPE_DATA, MANAGE_DEVICE_POLICY_ACROSS_USERS);
@@ -411,13 +404,12 @@ public class PermissionChecker implements IPermissionChecker {
                             SET_TIME_ZONE,
                             MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES,
                             MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE));
+
     static {
         if (Flags.policyStreamliningCellularDataUsage()) {
             DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE);
         }
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
-        }
+        DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
     }
 
     private static final List<String> FINANCED_DEVICE_OWNER_PERMISSIONS =
@@ -443,51 +435,51 @@ public class PermissionChecker implements IPermissionChecker {
 
     /** All the permissions granted to a profile owner. */
     private static final List<String> MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS =
-            new ArrayList<>(List.of(
-                    MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT,
-                    MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL,
-                    MANAGE_DEVICE_POLICY_APPS_CONTROL,
-                    MANAGE_DEVICE_POLICY_APP_FUNCTIONS,
-                    MANAGE_DEVICE_POLICY_APP_RESTRICTIONS,
-                    MANAGE_DEVICE_POLICY_AUDIO_OUTPUT,
-                    MANAGE_DEVICE_POLICY_AUTOFILL,
-                    MANAGE_DEVICE_POLICY_BLUETOOTH,
-                    MANAGE_DEVICE_POLICY_CALLS,
-                    MANAGE_DEVICE_POLICY_CAMERA,
-                    MANAGE_DEVICE_POLICY_CERTIFICATES,
-                    MANAGE_DEVICE_POLICY_CONTENT_PROTECTION,
-                    MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES,
-                    MANAGE_DEVICE_POLICY_DISPLAY,
-                    MANAGE_DEVICE_POLICY_FACTORY_RESET,
-                    MANAGE_DEVICE_POLICY_INPUT_METHODS,
-                    MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES,
-                    MANAGE_DEVICE_POLICY_KEYGUARD,
-                    MANAGE_DEVICE_POLICY_LOCALE,
-                    MANAGE_DEVICE_POLICY_LOCATION,
-                    MANAGE_DEVICE_POLICY_LOCK,
-                    MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS,
-                    MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS,
-                    MANAGE_DEVICE_POLICY_NEARBY_COMMUNICATION,
-                    MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY,
-                    MANAGE_DEVICE_POLICY_PACKAGE_STATE,
-                    MANAGE_DEVICE_POLICY_PRINTING,
-                    MANAGE_DEVICE_POLICY_PROFILES,
-                    MANAGE_DEVICE_POLICY_PROFILE_INTERACTION,
-                    MANAGE_DEVICE_POLICY_RESET_PASSWORD,
-                    MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS,
-                    MANAGE_DEVICE_POLICY_SCREEN_CAPTURE,
-                    MANAGE_DEVICE_POLICY_SCREEN_CONTENT,
-                    MANAGE_DEVICE_POLICY_SUPPORT_MESSAGE,
-                    MANAGE_DEVICE_POLICY_SYSTEM_DIALOGS,
-                    MANAGE_DEVICE_POLICY_TIME,
-                    MANAGE_DEVICE_POLICY_VPN,
-                    MANAGE_DEVICE_POLICY_WIPE_DATA,
-                    MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES));
+            new ArrayList<>(
+                    List.of(
+                            MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT,
+                            MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL,
+                            MANAGE_DEVICE_POLICY_APPS_CONTROL,
+                            MANAGE_DEVICE_POLICY_APP_FUNCTIONS,
+                            MANAGE_DEVICE_POLICY_APP_RESTRICTIONS,
+                            MANAGE_DEVICE_POLICY_AUDIO_OUTPUT,
+                            MANAGE_DEVICE_POLICY_AUTOFILL,
+                            MANAGE_DEVICE_POLICY_BLUETOOTH,
+                            MANAGE_DEVICE_POLICY_CALLS,
+                            MANAGE_DEVICE_POLICY_CAMERA,
+                            MANAGE_DEVICE_POLICY_CERTIFICATES,
+                            MANAGE_DEVICE_POLICY_CONTENT_PROTECTION,
+                            MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES,
+                            MANAGE_DEVICE_POLICY_DISPLAY,
+                            MANAGE_DEVICE_POLICY_FACTORY_RESET,
+                            MANAGE_DEVICE_POLICY_INPUT_METHODS,
+                            MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES,
+                            MANAGE_DEVICE_POLICY_KEYGUARD,
+                            MANAGE_DEVICE_POLICY_LOCALE,
+                            MANAGE_DEVICE_POLICY_LOCATION,
+                            MANAGE_DEVICE_POLICY_LOCK,
+                            MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS,
+                            MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS,
+                            MANAGE_DEVICE_POLICY_NEARBY_COMMUNICATION,
+                            MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY,
+                            MANAGE_DEVICE_POLICY_PACKAGE_STATE,
+                            MANAGE_DEVICE_POLICY_PRINTING,
+                            MANAGE_DEVICE_POLICY_PROFILES,
+                            MANAGE_DEVICE_POLICY_PROFILE_INTERACTION,
+                            MANAGE_DEVICE_POLICY_RESET_PASSWORD,
+                            MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS,
+                            MANAGE_DEVICE_POLICY_SCREEN_CAPTURE,
+                            MANAGE_DEVICE_POLICY_SCREEN_CONTENT,
+                            MANAGE_DEVICE_POLICY_SUPPORT_MESSAGE,
+                            MANAGE_DEVICE_POLICY_SYSTEM_DIALOGS,
+                            MANAGE_DEVICE_POLICY_TIME,
+                            MANAGE_DEVICE_POLICY_VPN,
+                            MANAGE_DEVICE_POLICY_WIPE_DATA,
+                            MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES));
+
     static {
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
-        }
+        MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS.add(
+                MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
     }
 
     /** All the additional permissions granted to an organisation owned profile owner. */
@@ -608,9 +600,7 @@ public class PermissionChecker implements IPermissionChecker {
         PROFILE_OWNER_ON_USER_0_PERMISSIONS.addAll(
                 MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS);
         PROFILE_OWNER_ON_USER_0_PERMISSIONS.addAll(ADDITIONAL_PROFILE_OWNER_ON_USER_0_PERMISSIONS);
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            PROFILE_OWNER_ON_USER_0_PERMISSIONS.remove(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
-        }
+        PROFILE_OWNER_ON_USER_0_PERMISSIONS.remove(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
         // Profile owners on users have all the permission of a profile owner plus
         // some extra permissions.
         UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
@@ -620,39 +610,32 @@ public class PermissionChecker implements IPermissionChecker {
         if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
             UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_MODIFY_USERS);
         }
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.remove(
-                    MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
-        }
+        UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.remove(
+                MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
         // Profile owners on affiliated users have all the permission of a profile owner on a user
         // plus some extra permissions.
         AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
                 UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
         AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
                 ADDITIONAL_AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
-        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
-            AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
-        }
+        AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
 
-        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
-            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
 
-            MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
-            MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
+                MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
+                MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
 
-            MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS.add(
+                MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
 
-            UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
+                MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
 
-            AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
-                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
-        }
+        AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
+                MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
 
         DPC_PERMISSIONS.put(DEVICE_OWNER, DEVICE_OWNER_PERMISSIONS);
         DPC_PERMISSIONS.put(FINANCED_DEVICE_OWNER, FINANCED_DEVICE_OWNER_PERMISSIONS);
