@@ -130,6 +130,7 @@ import com.android.systemui.model.SysUiState;
 import com.android.systemui.navigationbar.NavigationBarController;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.navigationbar.views.NavigationBarView;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.FalsingManager.FalsingTapListener;
@@ -3471,8 +3472,8 @@ public final class NotificationPanelViewController implements
 
     private final class ShadeHeadsUpChangedListener implements OnHeadsUpChangedListener {
         @Override
-        public void onHeadsUpPinnedModeChanged(final boolean inPinnedMode) {
-            if (inPinnedMode) {
+        public void onHeadsUpPinnedModeChanged(final PinnedStatus pinnedStatus) {
+            if (pinnedStatus.isPinned()) {
                 mHeadsUpExistenceChangedRunnable.run();
             } else {
                 setHeadsUpAnimatingAway(true);
@@ -3480,7 +3481,7 @@ public final class NotificationPanelViewController implements
                         mHeadsUpExistenceChangedRunnable);
             }
             updateGestureExclusionRect();
-            mHeadsUpPinnedMode = inPinnedMode;
+            mHeadsUpPinnedMode = pinnedStatus.isPinned();
             updateVisibility();
         }
 

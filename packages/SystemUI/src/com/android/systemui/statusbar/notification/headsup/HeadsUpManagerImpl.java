@@ -838,7 +838,7 @@ public class HeadsUpManagerImpl
             MetricsLogger.count(mContext, "note_peek", 1);
         }
         for (OnHeadsUpChangedListener listener : mListeners) {
-            listener.onHeadsUpPinnedModeChanged(hasPinnedNotification);
+            listener.onHeadsUpPinnedModeChanged(mPinnedNotificationStatus);
         }
     }
 

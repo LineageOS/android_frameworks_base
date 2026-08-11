@@ -25,6 +25,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.plugins.statusbar.fakeStatusBarStateController
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.shade.domain.interactor.panelExpansionInteractor
@@ -77,7 +78,7 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
 
-            underTest.onHeadsUpPinnedModeChanged(true)
+            underTest.onHeadsUpPinnedModeChanged(PinnedStatus.PinnedBySystem)
 
             assertThat(
                     fakeStatusBarWindowControllerStore
@@ -126,7 +127,7 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
 
-            underTest.onHeadsUpPinnedModeChanged(true)
+            underTest.onHeadsUpPinnedModeChanged(PinnedStatus.PinnedBySystem)
 
             assertThat(
                     fakeStatusBarWindowControllerStore
@@ -142,7 +143,7 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
 
-            underTest.onHeadsUpPinnedModeChanged(true)
+            underTest.onHeadsUpPinnedModeChanged(PinnedStatus.PinnedBySystem)
 
             assertThat(
                     fakeStatusBarWindowControllerStore
@@ -160,8 +161,8 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
             fakeStatusBarStateController.state = StatusBarState.KEYGUARD
             fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
 
-            underTest.onHeadsUpPinnedModeChanged(true)
-            underTest.onHeadsUpPinnedModeChanged(false)
+            underTest.onHeadsUpPinnedModeChanged(PinnedStatus.PinnedBySystem)
+            underTest.onHeadsUpPinnedModeChanged(PinnedStatus.NotPinned)
 
             assertThat(
                     fakeStatusBarWindowControllerStore
@@ -176,7 +177,7 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
     fun onDisplayChange_noHunPinned_oldDisplayRemainsForcedVisible() = kosmos.runTest {
         whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(false)
         fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
-        underTest.onHeadsUpPinnedModeChanged(true)
+        underTest.onHeadsUpPinnedModeChanged(PinnedStatus.PinnedBySystem)
 
         fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
 

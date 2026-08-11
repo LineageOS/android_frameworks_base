@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.statusbar.phone.StatusBarWindowCallback;
 
 import java.util.function.Consumer;
@@ -118,8 +119,8 @@ public interface NotificationShadeWindowController extends RemoteInputController
     /** Sets the background blur radius of the notification shade window. */
     default void setBackgroundBlurRadius(int backgroundBlurRadius) {}
 
-    /** Sets the state of whether heads up is showing or not. */
-    default void setHeadsUpShowing(boolean showing) {}
+    /** Sets the current pinned status of heads up. */
+    default void setHeadsUpPinnedStatus(PinnedStatus pinnedStatus) {}
 
     /** Gets whether the wallpaper is showing or not. */
     default boolean isShowingWallpaper() {
