@@ -41,8 +41,11 @@ import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -96,9 +99,15 @@ class QsLayoutModeTest : AbstractQsLayoutModeTest() {
     override fun setupQsContent() {
         composeTestRule.setContent {
             PlatformTheme {
-                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                    TestContentScope(currentScene = Scenes.QuickSettings) {
-                        with(kosmos.quickSettingsScene) { Content(Modifier) }
+                WithSceneContainerPreloadedResources(
+                    viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                    sharedNotificationContainerBinderNotifier =
+                        kosmos.sharedNotificationContainerBinderNotifier,
+                ) {
+                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                        TestContentScope(currentScene = Scenes.QuickSettings) {
+                            with(kosmos.quickSettingsScene) { Content(Modifier) }
+                        }
                     }
                 }
             }
