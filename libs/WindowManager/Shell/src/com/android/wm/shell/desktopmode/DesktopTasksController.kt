@@ -690,10 +690,7 @@ class DesktopTasksController(
         }
     }
 
-    private fun isInHomeWithoutActiveDesk(
-        displayId: Int,
-        userId: Int,
-    ): Boolean {
+    private fun isInHomeWithoutActiveDesk(displayId: Int, userId: Int): Boolean {
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(displayId)
         return activeDeskId == null && getFocusedNonDesktopTasks(displayId, userId).isEmpty()
@@ -5743,14 +5740,16 @@ class DesktopTasksController(
         val isAnyDeskActive = isAnyDeskActive(task.displayId, task.userId)
         val launchInFullscreenByAllowlist =
             desktopModeCompatPolicy.isPackageLaunchInFullscreen(task.topActivityInfo)
+        val isOverviewVisible = shellController.isOverviewVisible(task.displayId)
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "shouldFullscreenTaskLaunchSwitchToDesktop, isAnyDeskActive=%b " +
-                "fullscreenByAllowlist=%b",
+                "fullscreenByAllowlist=%b isOverviewVisible=%b",
             isAnyDeskActive,
             launchInFullscreenByAllowlist,
+            isOverviewVisible,
         )
-        return isAnyDeskActive && !launchInFullscreenByAllowlist
+        return isAnyDeskActive && !launchInFullscreenByAllowlist && !isOverviewVisible
     }
 
     /**
