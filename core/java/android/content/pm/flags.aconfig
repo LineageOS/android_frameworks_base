@@ -401,3 +401,14 @@ flag {
     description: "Offload settings and package list writes to background thread to avoid looper stalls"
     bug: "538381664"
 }
+
+flag {
+    name: "enable_pending_restore_shortcut_sync_suppression"
+    namespace: "launcher"
+    description: "Enables suppression of shortcut sync for packages pending restore to prevent unpinning."
+    bug: "525245269"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
