@@ -66,6 +66,8 @@ import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 import com.android.wm.shell.shared.magnetictarget.MagnetizedObject.MagneticTarget;
 import com.android.wm.shell.taskview.TaskView;
 
+import java.util.function.Consumer;
+
 /**
  * Helper class to animate a {@link BubbleBarExpandedView} on a bubble.
  */
@@ -780,9 +782,8 @@ public class BubbleBarAnimationHelper {
         Rect endBounds = new Rect(0, 0, restBounds.width(), restBounds.height());
         final SizeChangeAnimation sca = new SizeChangeAnimation(startBounds, endBounds,
                 origScale, /* scaleFactor= */ 1f);
-        sca.initialize(bbev, taskLeash, snapshot, startT);
 
-        Animator a = sca.buildViewAnimator(bbev, tvSf, snapshot, /* onFinish */ (va) -> {
+        Consumer<Animator> onFinish = va -> {
             ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.animateConvert(): finished");
             updateExpandedView(bbev);
             snapshot.release();
@@ -796,7 +797,50 @@ public class BubbleBarAnimationHelper {
             if (endRunnable != null) {
                 endRunnable.run();
             }
-        });
+        };
+
+        final Animator a;
+        if (Flags.bubblesAnimateSnapshotManually()) {
+            // we don't pass the snapshot into the SizeChangeAnimation to avoid reparenting it under
+            // the task leash. the task leash is within the Bubbles window which could still be
+            // hidden when this animation starts, which causes a flicker. instead, we let the
+            // SizeChangeAnimation animate the expanded view, and we hook into the same animation to
+            // animate the snapshot manually
+            sca.initialize(bbev, taskLeash, /* snapshot= */ null, startT);
+            ValueAnimator va = sca.buildViewAnimator(bbev, tvSf, /* snapshot= */ null, onFinish);
+
+            final float endScaleX = (float) restBounds.width() / origBounds.width();
+            final float endScaleY = (float) restBounds.height() / origBounds.height();
+            final SurfaceControl.Transaction tx = new SurfaceControl.Transaction();
+            va.addUpdateListener(animation -> {
+                float progress = animation.getAnimatedFraction();
+                float left = origBounds.left + (restBounds.left - origBounds.left) * progress;
+                float top = origBounds.top + (restBounds.top - origBounds.top) * progress;
+                float scaleX = origScale + (endScaleX - origScale) * progress;
+                float scaleY = origScale + (endScaleY - origScale) * progress;
+                tx.setPosition(snapshot, left, top);
+                tx.setScale(snapshot, scaleX, scaleY);
+                tx.setAlpha(snapshot, 1f - progress);
+                tx.setAlpha(taskLeash, progress);
+                tx.apply();
+                bbev.setTaskViewAlpha(progress);
+            });
+            va.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationCancel(Animator animation) {
+                    tx.close();
+                }
+
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    tx.close();
+                }
+            });
+            a = va;
+        } else {
+            sca.initialize(bbev, taskLeash, snapshot, startT);
+            a = sca.buildViewAnimator(bbev, tvSf, snapshot, onFinish);
+        }
 
         bbev.setSurfaceZOrderedOnTop(true);
         a.setDuration(EXPANDED_VIEW_ANIMATE_TO_REST_DURATION);

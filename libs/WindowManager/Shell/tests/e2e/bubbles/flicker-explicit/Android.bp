@@ -187,6 +187,13 @@ test_module_config {
 }
 
 test_module_config {
+    name: "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaAppHandleMenuTest",
+    base: "WMShellExplicitFlickerTestsBubbles",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.flicker.bubbles.EnterBubbleViaAppHandleMenuTest"],
+}
+
+test_module_config {
     name: "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaBubbleMenuTest",
     base: "WMShellExplicitFlickerTestsBubbles",
     test_suites: ["device-tests"],

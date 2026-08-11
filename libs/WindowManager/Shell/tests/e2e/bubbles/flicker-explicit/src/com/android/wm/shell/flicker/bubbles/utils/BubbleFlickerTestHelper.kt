@@ -27,6 +27,7 @@ import android.tools.device.apphelpers.ClockAppHelper
 import android.tools.device.apphelpers.MapsAppHelper
 import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.device.apphelpers.StandardAppHelper
+import android.tools.helpers.SYSTEMUI_PACKAGE
 import android.tools.traces.ConditionsFactory
 import android.tools.traces.component.IComponentMatcher
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -141,6 +142,41 @@ internal object BubbleFlickerTestHelper {
         assertWithMessage("The education must not show for Application bubble")
             .that(Root.get().bubble.isEducationVisible)
             .isFalse()
+    }
+
+    /**
+     * Launches [testApp] into bubble via clicking the bubble option from the app handle menu.
+     *
+     * @param testApp the test app to launch into bubble
+     * @param device the [UiDevice]
+     * @param wmHelper the [WindowManagerStateHelper]
+     */
+    fun launchBubbleViaAppHandleMenu(
+        testApp: StandardAppHelper,
+        device: UiDevice,
+        wmHelper: WindowManagerStateHelper,
+    ) {
+        val displayId = wmHelper.getWindow(testApp)?.displayId ?: Display.DEFAULT_DISPLAY
+        val task =
+            wmHelper.currentState.wmState.getTaskForActivity(testApp)
+                ?: error("Unable to find task for $testApp")
+        val startX = task.bounds.centerX()
+        // Click a little under the top to prevent opening the notification shade.
+        val startY = task.bounds.top + 30
+
+        // Click on the app handle coordinates to open the handle menu.
+        device.click(startX, startY)
+        wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
+
+        val pill =
+            device.wait(Until.findObject(By.res(SYSTEMUI_PACKAGE, "windowing_pill")), 5000)
+                ?: error("Unable to find windowing pill")
+        val bubbleButton =
+            pill.children?.find { it.resourceName.endsWith("floating_button") }
+                ?: error("Unable to find Bubble (floating) button in handle menu")
+
+        bubbleButton.click()
+        waitAndAssertBubbleAppInExpandedState(testApp, wmHelper)
     }
 
     /**
