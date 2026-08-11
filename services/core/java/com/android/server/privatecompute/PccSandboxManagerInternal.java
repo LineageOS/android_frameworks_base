@@ -36,6 +36,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
+import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.app.ActivityManagerInternal;
 import android.app.AppGlobals;
@@ -211,6 +212,10 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
         mPackageManagerInternal.getPackageList(new PackageReceiver());
     }
 
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.CREATE_USERS,
+            android.Manifest.permission.MANAGE_USERS
+    })
     void onPeriodicCleanupJob() {
         if (mPccSandboxManagerService != null) {
             mPccSandboxManagerService.onPeriodicCleanup();
@@ -987,9 +992,17 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     @Override
     public void onRoleHoldersChanged(@NonNull String roleName, @NonNull UserHandle user) {
         if (getAllowedRoles().contains(roleName)) {
+            final int userId = user.getIdentifier();
+            if (Flags.enablePccAssistantEgress() && ROLE_ASSISTANT.equals(roleName)) {
+                if (mPccSandboxManagerService != null
+                        && mPccSandboxManagerService.getEgressReminderHandler() != null) {
+                    mPccSandboxManagerService.getEgressReminderHandler()
+                            .onAssistantRoleChanged(userId);
+                }
+            }
             Slog.i(TAG, "Role " + roleName + " changed, refreshing allowed packages for user "
-                    + user.getIdentifier());
-            updateAllowedPackagesForUser(user.getIdentifier());
+                    + userId);
+            updateAllowedPackagesForUser(userId);
         }
     }
 

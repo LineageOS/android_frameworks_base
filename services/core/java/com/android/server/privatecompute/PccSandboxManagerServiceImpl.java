@@ -136,6 +136,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     static final String GATEWAY_EGRESS = "egress_gateway";
     static final String GATEWAY_NONE = "gateway_none";
 
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    static final String DEFAULT_ASSISTANT = "default_assistant";
+
     private static final Set<Integer> LIMITED_DATA_ENTRY_TYPES = Set.of(
             AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE,
             AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK
@@ -143,6 +146,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
+    private final EgressReminderHandler mEgressReminderHandler;
     private final EgressValidationHelper mEgressValidationHelper;
     private final Injector mInjector;
 
@@ -210,8 +214,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public PccSandboxManagerServiceImpl(
             Context context,
-            EgressValidationHelper egressValidationHelper) {
-        this(context, egressValidationHelper, new Injector());
+            EgressValidationHelper egressValidationHelper,
+            EgressReminderHandler egressReminderHandler) {
+        this(
+                context,
+                egressValidationHelper,
+                egressReminderHandler,
+                new Injector());
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
@@ -219,11 +228,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     public PccSandboxManagerServiceImpl(
             Context context,
             EgressValidationHelper egressValidationHelper,
+            EgressReminderHandler egressReminderHandler,
             Injector injector) {
         super(injector.getPermissionEnforcer(context));
         mContext = context;
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mEgressValidationHelper = egressValidationHelper;
+        mEgressReminderHandler = egressReminderHandler;
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
         mIoExecutorService = mInjector.getIoExecutorService();
@@ -490,6 +501,22 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         AuditLogDatabaseManager getDatabaseManager(Context context) {
             return new AuditLogDatabaseManager(context);
         }
+
+        @RequiresPermission(anyOf = {
+                android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                android.Manifest.permission.INTERACT_ACROSS_USERS
+        })
+        int getCurrentUser() {
+            return ActivityManager.getCurrentUser();
+        }
+    }
+
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            android.Manifest.permission.INTERACT_ACROSS_USERS
+    })
+    int getCurrentUser() {
+        return mInjector.getCurrentUser();
     }
 
     public void setPccSandboxManagerInternal(PccSandboxManagerInternal internal) {
@@ -857,7 +884,29 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("Error: Session ID is required.");
                         return -1;
                     }
-                    String sessionId = getNextArg();
+                    String sessionIdsArg = getNextArg();
+                    int userId = mInjector.getCurrentUser();
+                    final String userIdArg = getNextArg();
+                    if (userIdArg != null) {
+                        try {
+                            userId = Integer.parseInt(userIdArg);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            return -1;
+                        }
+                    }
+                    if (mEgressValidationHelper != null) {
+                        String[] sessionIds = sessionIdsArg.split(",");
+                        for (String sessionId : sessionIds) {
+                            mEgressValidationHelper.endSession(userId, sessionId.trim());
+                        }
+                        pw.println("Ended sessions: " + sessionIdsArg);
+                        return 0;
+                    }
+                    pw.println("Error: EgressValidationHelper not ready");
+                    return -1;
+                }
+                case "clear-egress-reminder-state" -> {
                     int userId;
                     final String userIdArg = getNextArg();
                     if (userIdArg != null) {
@@ -868,14 +917,156 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             return -1;
                         }
                     } else {
-                        userId = ActivityManager.getCurrentUser();
+                        userId = mInjector.getCurrentUser();
                     }
-                    if (mEgressValidationHelper != null) {
-                        mEgressValidationHelper.endSession(userId, sessionId);
-                        pw.println("Ended session: " + sessionId);
+                    if (mEgressReminderHandler != null) {
+                        final long token = Binder.clearCallingIdentity();
+                        try {
+                            mEgressReminderHandler.getDatabaseHandler().deleteUser(userId);
+                        } finally {
+                            Binder.restoreCallingIdentity(token);
+                        }
+                        pw.println("Cleared egress reminder state for user " + userId);
                         return 0;
                     }
-                    pw.println("Error: EgressValidationHelper not ready");
+                    pw.println("Error: EgressReminderHandler not ready or disabled");
+                    return -1;
+                }
+                case "trigger-egress-reminder" -> {
+                    if (getRemainingArgsCount() < 1) {
+                        pw.println("Error: Feature name is required.");
+                        return -1;
+                    }
+                    final String featureName = getNextArgRequired();
+                    int userId;
+                    final String userIdArg = getNextArg();
+                    if (userIdArg != null) {
+                        try {
+                            userId = Integer.parseInt(userIdArg);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            return -1;
+                        }
+                    } else {
+                        userId = mInjector.getCurrentUser();
+                    }
+                    if (mEgressReminderHandler != null) {
+                        final long token = Binder.clearCallingIdentity();
+                        try {
+                            mEgressReminderHandler.getNotifier().showNotification(
+                                    userId, featureName);
+                        } finally {
+                            Binder.restoreCallingIdentity(token);
+                        }
+                        pw.println("Triggered egress reminder notification for user " + userId
+                                + ", feature " + featureName);
+                        return 0;
+                    }
+                    pw.println("Error: EgressReminderHandler not ready or disabled");
+                    return -1;
+                }
+                case "get-egress-reminder-state" -> {
+                    if (getRemainingArgsCount() < 1) {
+                        pw.println("Error: Feature name is required.");
+                        return -1;
+                    }
+                    final String featureName = getNextArgRequired();
+                    int userId;
+                    final String userIdArg = getNextArg();
+                    if (userIdArg != null) {
+                        try {
+                            userId = Integer.parseInt(userIdArg);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            return -1;
+                        }
+                    } else {
+                        userId = mInjector.getCurrentUser();
+                    }
+                    if (mEgressReminderHandler != null) {
+                        final long token = Binder.clearCallingIdentity();
+                        try {
+                            List<EgressReminderState> states =
+                                    mEgressReminderHandler.getDatabaseHandler()
+                                            .getReminderStates(userId, featureName);
+                            EgressReminderState state = states.isEmpty() ? null : states.get(0);
+                            if (state != null) {
+                                pw.println("ReminderState: userId=" + state.getUserId()
+                                        + ", feature=" + state.getFeatureName()
+                                        + ", enabled=" + state.isReminderEnabled()
+                                        + ", pending=" + state.isReminderPending()
+                                        + ", lastReminder=" + state.getLastReminderTimestamp()
+                                        + ", lastEgress=" + state.getLastEgressTimestamp()
+                                        + ", componentName=" + state.getComponentName());
+                            } else {
+                                pw.println("ReminderState: null");
+                            }
+                        } finally {
+                            Binder.restoreCallingIdentity(token);
+                        }
+                        return 0;
+                    }
+                    pw.println("Error: EgressReminderHandler not ready or disabled");
+                    return -1;
+                }
+                case "set-egress-reminder-timestamps" -> {
+                    if (getRemainingArgsCount() < 3) {
+                        pw.println("Error: Feature name and timestamps (reminder, egress)"
+                                + " are required.");
+                        return -1;
+                    }
+                    final String featureName = getNextArgRequired();
+                    long lastReminder;
+                    long lastEgress;
+                    try {
+                        lastReminder = Long.parseLong(getNextArgRequired());
+                        lastEgress = Long.parseLong(getNextArgRequired());
+                    } catch (NumberFormatException e) {
+                        pw.println("Error: Invalid timestamp format.");
+                        return -1;
+                    }
+                    int userId;
+                    final String userIdArg = getNextArg();
+                    if (userIdArg != null) {
+                        try {
+                            userId = Integer.parseInt(userIdArg);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            return -1;
+                        }
+                    } else {
+                        userId = mInjector.getCurrentUser();
+                    }
+                    if (mEgressReminderHandler != null) {
+                        final long token = Binder.clearCallingIdentity();
+                        try {
+                            mEgressReminderHandler.getDatabaseHandler()
+                                    .recordEgress(
+                                            userId, featureName, lastEgress, DEFAULT_ASSISTANT);
+                            mEgressReminderHandler.getDatabaseHandler()
+                                    .recordReminderShown(userId, featureName, lastReminder);
+                        } finally {
+                            Binder.restoreCallingIdentity(token);
+                        }
+                        pw.println("Updated egress reminder timestamps for user " + userId
+                                + ", feature " + featureName);
+                        return 0;
+                    }
+                    pw.println("Error: EgressReminderHandler not ready or disabled");
+                    return -1;
+                }
+                case "run-reminder-evaluation" -> {
+                    if (mEgressReminderHandler != null) {
+                        final long token = Binder.clearCallingIdentity();
+                        try {
+                            mEgressReminderHandler.evaluateReminders();
+                        } finally {
+                            Binder.restoreCallingIdentity(token);
+                        }
+                        pw.println("Triggered reminder evaluation");
+                        return 0;
+                    }
+                    pw.println("Error: EgressReminderHandler not ready or disabled");
                     return -1;
                 }
                 case "audit-all", "audit-start" -> {
@@ -915,7 +1106,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                                     + " 'audit-stop' to save buffers before reading.");
                     }
 
-                    final int userId = ActivityManager.getCurrentUser();
+                    final int userId = mInjector.getCurrentUser();
                     List<AuditLogEntry> entries;
                     if (Flags.enablePccAuditabilityUpdates()) {
                         try {
@@ -957,7 +1148,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("Error: Egress validation is not enabled");
                         return -1;
                     }
-                    int userId;
+                    int userId = mInjector.getCurrentUser();
+                    int count = 1;
                     final String userIdArg = getNextArg();
                     if (userIdArg != null) {
                         try {
@@ -966,16 +1158,25 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             pw.println("Error: Invalid userId format: " + userIdArg);
                             return -1;
                         }
-                    } else {
-                        userId = ActivityManager.getCurrentUser();
+                        final String countArg = getNextArg();
+                        if (countArg != null) {
+                            try {
+                                count = Integer.parseInt(countArg);
+                            } catch (NumberFormatException e) {
+                                pw.println("Error: Invalid count format: " + countArg);
+                                return -1;
+                            }
+                        }
                     }
                     if (mEgressValidationHelper != null) {
-                        String sessionId = mEgressValidationHelper.startSession();
-                        BundleHint hint = new BundleHint.Builder()
-                                .setDataBundle(new Bundle()).build();
-                        mEgressValidationHelper.streamHints(
-                                userId, sessionId, List.of(hint));
-                        pw.println(sessionId);
+                        for (int i = 0; i < count; i++) {
+                            String sessionId = mEgressValidationHelper.startSession();
+                            BundleHint hint = new BundleHint.Builder()
+                                    .setDataBundle(new Bundle()).build();
+                            mEgressValidationHelper.streamHints(
+                                    userId, sessionId, List.of(hint));
+                            pw.println(sessionId);
+                        }
                         return 0;
                     } else {
                         pw.println("Error: EgressValidationHelper not ready");
@@ -1020,6 +1221,26 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 pw.println("  disable-trust-instrumented-clients");
                 pw.println("    Stop considering instrumented clients as trusted.");
             }
+            pw.println("  setup-egress-validation-session [USER_ID] [COUNT]");
+            pw.println("    Create test egress validation session(s).");
+            pw.println("  end-egress-validation-session SESSION_IDS [USER_ID]");
+            pw.println("    End test egress validation session(s) (comma-separated ID1,ID2).");
+            pw.println("  clear-egress-rate-limits");
+            pw.println("    Clear all egress rate limits for testing.");
+            pw.println("  trigger-egress-reminder FEATURE_NAME [USER_ID]");
+            pw.println("    Force trigger showing the PCC egress reminder notification "
+                    + "for the feature and user.");
+            pw.println("  get-egress-reminder-state FEATURE_NAME [USER_ID]");
+            pw.println("    Get the egress reminder state (JSON-like) stored in the database for"
+                    + " the feature.");
+            pw.println("  set-egress-reminder-timestamps FEATURE_NAME LAST_REMINDER LAST_EGRESS"
+                    + " [USER_ID]");
+            pw.println("    Update the egress reminder database timestamps (epoch ms) for the"
+                    + " feature and user.");
+            pw.println("  clear-egress-reminder-state [USER_ID]");
+            pw.println("    Clear the egress reminder state in the database for the user.");
+            pw.println("  run-reminder-evaluation");
+            pw.println("    Force trigger evaluating the reminder database states.");
         }
     }
 
@@ -1546,6 +1767,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 EgressReceiverServiceConnection.getOrCreateConnection(
                         mContext, targetPackage, userId, this, mRateLimiter);
         connection.enqueueRequest(request, callback, callingUid);
+        if (mEgressReminderHandler != null) {
+            if (request instanceof AssistantQueryRequest) {
+                mEgressReminderHandler.reportEgress(
+                        userId, EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE, targetPackage);
+            }
+        }
     }
 
     static void notifyError(@NonNull IEgressCallback callback, @NonNull PccEgressException error) {
@@ -1983,13 +2210,22 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 .build();
     }
 
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     void onPeriodicCleanup() {
         if (mEgressValidationHelper != null) {
-            mEgressValidationHelper.onPruneStaleData();
+            mEgressValidationHelper.pruneStaleData();
         }
         if (mContentProtectionHandler != null) {
             var unused = mContentProtectionHandler.initializeContentProtectionModel();
         }
+        if (mEgressReminderHandler != null) {
+            mEgressReminderHandler.evaluateReminders();
+        }
+    }
+
+    @Nullable
+    EgressReminderHandler getEgressReminderHandler() {
+        return mEgressReminderHandler;
     }
 
     void scheduleCleanupJob() {

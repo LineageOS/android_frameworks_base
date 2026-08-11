@@ -164,6 +164,9 @@ public class PccSandboxManagerServiceImplTest {
     @Mock private Injector mInjector;
     @Mock private PccSandboxManagerInternal mInternal;
     @Mock private EgressValidationHelper mEgressValidationHelperInternal;
+    @Mock private EgressReminderHandler mEgressReminderHandler;
+    @Mock private EgressReminderDatabaseHandler mEgressReminderDatabaseHandler;
+    @Mock private EgressReminderNotifier mEgressReminderNotifier;
     @Mock private RoleManager mRoleManager;
     @Mock private KeyguardManager mKeyguardManager;
     private AuditLogDatabaseManager mDatabaseManager;
@@ -248,6 +251,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getPermissionEnforcer(any())).thenReturn(mPermissionEnforcer);
         when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
         when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mInjector.getCurrentUser()).thenReturn(0);
 
         AuditLogDatabaseManager.Injector dbManagerInjector =
                 new AuditLogDatabaseManager.Injector() {
@@ -267,14 +271,23 @@ public class PccSandboxManagerServiceImplTest {
         mDatabaseManager =
                 org.mockito.Mockito.spy(new AuditLogDatabaseManager(mContext, dbManagerInjector));
         when(mInjector.getDatabaseManager(any())).thenReturn(mDatabaseManager);
-        mService = new PccSandboxManagerServiceImpl(
-                mContext, mEgressValidationHelperInternal, mInjector);
+        when(mEgressReminderHandler.getDatabaseHandler())
+                .thenReturn(mEgressReminderDatabaseHandler);
+        when(mEgressReminderHandler.getNotifier())
+                .thenReturn(mEgressReminderNotifier);
+        mService =
+                new PccSandboxManagerServiceImpl(
+                        mContext,
+                        mEgressValidationHelperInternal,
+                        mEgressReminderHandler,
+                        mInjector);
         mService.setPccSandboxManagerInternal(mInternal);
     }
 
     @After
     public void tearDown() throws Exception {
         EgressReceiverServiceConnection.clearActiveConnections();
+        LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
     }
 
     @Test
@@ -485,6 +498,166 @@ public class PccSandboxManagerServiceImplTest {
                 new String[]{"disable-trust-instrumented-clients", "com.example.test"}, null, null);
         verify(mInternal).setTrustInstrumentedClients(false);
         verify(mInternal, never()).removeTrustedInstrumentedPackage(anyString());
+    }
+
+    @Test
+    public void testTriggerEgressReminder_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getCurrentUser()).thenReturn(10);
+        String customFeature = "Custom Feature";
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"trigger-egress-reminder", customFeature}, null, null);
+
+        verify(mEgressReminderNotifier).showNotification(eq(10), eq(customFeature));
+    }
+
+    @Test
+    public void testTriggerEgressReminder_withUserId_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"trigger-egress-reminder",
+                        EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE, "10"},
+                null, null);
+        verify(mEgressReminderNotifier).showNotification(
+                eq(10), eq(EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE));
+    }
+
+    @Test
+    public void testGetEgressReminderState_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        EgressReminderState state = new EgressReminderState(
+                10, EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE,
+                true, false, 1000L, 2000L);
+        when(mEgressReminderDatabaseHandler.getReminderStates(
+                eq(10),
+                eq(EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE)))
+                .thenReturn(List.of(state));
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"get-egress-reminder-state",
+                        EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE, "10"},
+                null, null);
+        verify(mEgressReminderDatabaseHandler).getReminderStates(
+                eq(10),
+                eq(EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE));
+    }
+
+    @Test
+    public void testGetEgressReminderState_withCustomFeature_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getCurrentUser()).thenReturn(0);
+        String customFeature = "Custom Feature";
+        EgressReminderState state =
+                new EgressReminderState(0, customFeature, true, false, 1000L, 2000L);
+        when(mEgressReminderDatabaseHandler.getReminderStates(eq(0), eq(customFeature)))
+                .thenReturn(List.of(state));
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"get-egress-reminder-state", customFeature}, null, null);
+        verify(mEgressReminderDatabaseHandler).getReminderStates(eq(0), eq(customFeature));
+    }
+
+    @Test
+    public void testSetEgressReminderTimestamps_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"set-egress-reminder-timestamps",
+                        EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE,
+                        "1000", "2000", "10"}, null, null);
+        verify(mEgressReminderDatabaseHandler).recordEgress(
+                eq(10),
+                eq(EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE),
+                eq(2000L),
+                eq(PccSandboxManagerServiceImpl.DEFAULT_ASSISTANT));
+        verify(mEgressReminderDatabaseHandler).recordReminderShown(
+                eq(10),
+                eq(EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE),
+                eq(1000L));
+    }
+
+    @Test
+    public void testSetEgressReminderTimestamps_withCustomFeature_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getCurrentUser()).thenReturn(0);
+        String customFeature = "Custom Feature";
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"set-egress-reminder-timestamps", customFeature, "1000", "2000"},
+                null, null);
+        verify(mEgressReminderDatabaseHandler).recordEgress(
+                eq(0),
+                eq(customFeature),
+                eq(2000L),
+                eq(PccSandboxManagerServiceImpl.DEFAULT_ASSISTANT));
+        verify(mEgressReminderDatabaseHandler).recordReminderShown(
+                eq(0),
+                eq(customFeature),
+                eq(1000L));
+    }
+
+    @Test
+    public void testClearEgressReminderState_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"clear-egress-reminder-state", "10"}, null, null);
+        verify(mEgressReminderDatabaseHandler).deleteUser(eq(10));
+    }
+
+    @Test
+    public void testRunReminderEvaluation_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"run-reminder-evaluation"}, null, null);
+        verify(mEgressReminderHandler).evaluateReminders();
+    }
+
+    @Test
+    public void testOnPeriodicCleanup_evaluatesRemindersAndPrunesValidation() {
+        mService.onPeriodicCleanup();
+        verify(mEgressValidationHelperInternal).pruneStaleData();
+        verify(mEgressReminderHandler).evaluateReminders();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testSetupEgressValidationSession_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mEgressValidationHelperInternal.startSession()).thenReturn("session-1", "session-2");
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"setup-egress-validation-session", "10", "2"}, null, null);
+
+        verify(mEgressValidationHelperInternal, times(2)).startSession();
+        verify(mEgressValidationHelperInternal).streamHints(eq(10), eq("session-1"), any());
+        verify(mEgressValidationHelperInternal).streamHints(eq(10), eq("session-2"), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testEndEgressValidationSession_single_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"end-egress-validation-session", "session-1", "10"}, null, null);
+
+        verify(mEgressValidationHelperInternal).endSession(eq(10), eq("session-1"));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testEndEgressValidationSession_batchCommaSeparated_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"end-egress-validation-session", "sess1,sess2,sess3", "10"},
+                null, null);
+
+        verify(mEgressValidationHelperInternal).endSession(eq(10), eq("sess1"));
+        verify(mEgressValidationHelperInternal).endSession(eq(10), eq("sess2"));
+        verify(mEgressValidationHelperInternal).endSession(eq(10), eq("sess3"));
     }
 
     @Test
@@ -1605,6 +1778,35 @@ public class PccSandboxManagerServiceImplTest {
         assertNull(assistantResponse.getQueryId());
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testEgressData_reportsEgressToReminderHelper() throws Exception {
+        AssistantQueryRequest mockRequest = createMockRequest(TEST_SESSION_ID, TEST_QUERY_STRING);
+        IEgressCallback mockCallback = mock(IEgressCallback.class);
+
+        when(mPackageManager.getNameForUid(TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
+        when(mInternal.isPccAllowedPackage(TEST_PACKAGE_NAME, UserHandle.getUserId(TEST_UID)))
+                .thenReturn(true);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[]{TEST_PACKAGE_NAME});
+
+        List<String> holders = new ArrayList<>();
+        holders.add(TEST_PACKAGE_NAME);
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(holders);
+
+        when(mEgressValidationHelperInternal.validateSession(anyInt(), eq(TEST_SESSION_ID)))
+                .thenReturn(true);
+        when(mContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true);
+
+        mService.egressData(mockRequest, mockCallback);
+
+        verify(mEgressReminderHandler).reportEgress(
+                eq(UserHandle.getUserId(TEST_UID)),
+                eq(EgressReminderHandler.FEATURE_PROACTIVE_ASSISTANCE),
+                eq(TEST_PACKAGE_NAME));
+    }
+
     private AssistantQueryRequest createMockRequest(String sessionId, String queryString) {
         AssistantQueryRequest.Query query =
                 new AssistantQueryRequest.Query.Builder(queryString, sessionId).build();
@@ -1840,17 +2042,14 @@ public class PccSandboxManagerServiceImplTest {
                     }
 
                     @Override
-                    EgressValidationDatabase getDatabase(Context context) {
-                        return null;
-                    }
-
-                    @Override
                     int getAuditModeStatus() {
                         return PccSandboxManager.STATUS_LIMITED;
                     }
                 };
+        EgressValidationDatabase mockValidationDb = mock(EgressValidationDatabase.class);
         EgressValidationHelper egressHelper =
-                new EgressValidationHelper(mContext, egressInjector, directExecutor);
+                new EgressValidationHelper(
+                        mContext, mockValidationDb, egressInjector, directExecutor);
         LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
         egressHelper.start();
         EgressValidationHelperInternal egressHelperInternal =

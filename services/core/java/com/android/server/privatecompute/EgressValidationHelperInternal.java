@@ -97,4 +97,9 @@ public interface EgressValidationHelperInternal {
     void onQueryResponseReceived(@UserIdInt int userId, int callingUid, int targetUid,
             @NonNull String packageName, @NonNull EgressRequest<?> request,
             @NonNull EgressResponse response);
+
+    /**
+     * Prunes stale session data from the database.
+     */
+    void pruneStaleData();
 }

@@ -22,7 +22,6 @@ import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
-import android.app.ActivityManager;
 import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
@@ -88,6 +87,10 @@ final class ContentProtectionHandler {
         }
     }
 
+    @RequiresPermission(anyOf = {
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            Manifest.permission.INTERACT_ACROSS_USERS
+    })
     void resetForTesting() {
         mContentProtectionModel = null;
         mIsContentProtectionSupported = false;
@@ -96,7 +99,7 @@ final class ContentProtectionHandler {
         mLastModelCheckTimestampMs = 0;
         if (Flags.enableIntentClassification()) {
             AndroidFuture<ContentProtectionModel> future =
-                    fetchContentProtectionModel(ActivityManager.getCurrentUser());
+                    fetchContentProtectionModel(mService.getCurrentUser());
             if (future != null) {
                 try {
                     future.get(10000, TimeUnit.MILLISECONDS);
@@ -107,11 +110,15 @@ final class ContentProtectionHandler {
         }
     }
 
+    @RequiresPermission(anyOf = {
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            Manifest.permission.INTERACT_ACROSS_USERS
+    })
     @Nullable
     synchronized AndroidFuture<ContentProtectionModel> initializeContentProtectionModel() {
         // Use currently active userId for initial model download. Secondary profiles'
         // download will be triggered upon first request.
-        return initializeContentProtectionModel(ActivityManager.getCurrentUser());
+        return initializeContentProtectionModel(mService.getCurrentUser());
     }
 
     @Nullable
