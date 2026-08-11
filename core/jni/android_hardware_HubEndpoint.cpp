@@ -267,7 +267,8 @@ public:
             env->CallVoidMethod(mCallbackObject, methodId, id.hubId, id.id, waking);
             env->DeleteLocalRef(callbackClass);
         };
-        mNotificationManager = NotificationManager::create(std::move(waiter), notificationCb);
+        mNotificationManager =
+                NotificationManager::create(std::move(waiter), notificationCb, mEndpointId);
     }
 
     ~HubEndpointResource() {
