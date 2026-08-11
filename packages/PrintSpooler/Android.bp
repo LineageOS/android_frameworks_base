@@ -66,6 +66,7 @@ android_library {
         "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
         "androidx.compose.material3_material3",
+        "androidx.compose.material3_material3-window-size-class",
         "androidx.compose.ui_ui",
         "androidx.activity_activity-compose",
         "androidx.lifecycle_lifecycle-runtime-compose",

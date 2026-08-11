@@ -21,6 +21,9 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.print.PrintJobInfo
 import android.print.PrintManager
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,6 +41,8 @@ import org.junit.runner.RunWith
 class PrintPreviewActivityTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
+
+    @get:Rule val composeTestRule = createEmptyComposeRule()
 
     @Before
     fun setUp() {
@@ -84,5 +89,51 @@ class PrintPreviewActivityTest {
             }
         }
         assertTrue(exceptionCaught, "Expected IllegalArgumentException to be thrown")
+    }
+
+    @Test
+    fun layout_compactWidth_rendersSingleColumn() {
+        val printJob = org.mockito.Mockito.mock(PrintJobInfo::class.java)
+        org.mockito.Mockito.`when`(printJob.label).thenReturn("Test Job")
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
+                .apply { putExtra(PrintManager.EXTRA_PRINT_JOB, printJob) }
+
+        ActivityScenario.launch<PrintPreviewActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    PrintPreviewScreen(
+                        uiState = PrintUiState(title = "Test", pageCount = 1),
+                        isWide = false,
+                        onCancel = {},
+                    )
+                }
+            }
+            composeTestRule.onNodeWithTag("SingleColumnLayout").assertExists()
+            composeTestRule.onNodeWithTag("DualColumnLayout").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun layout_mediumOrExpandedWidth_rendersDualColumn() {
+        val printJob = org.mockito.Mockito.mock(PrintJobInfo::class.java)
+        org.mockito.Mockito.`when`(printJob.label).thenReturn("Test Job")
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
+                .apply { putExtra(PrintManager.EXTRA_PRINT_JOB, printJob) }
+
+        ActivityScenario.launch<PrintPreviewActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    PrintPreviewScreen(
+                        uiState = PrintUiState(title = "Test", pageCount = 1),
+                        isWide = true,
+                        onCancel = {},
+                    )
+                }
+            }
+            composeTestRule.onNodeWithTag("DualColumnLayout").assertExists()
+            composeTestRule.onNodeWithTag("SingleColumnLayout").assertDoesNotExist()
+        }
     }
 }
