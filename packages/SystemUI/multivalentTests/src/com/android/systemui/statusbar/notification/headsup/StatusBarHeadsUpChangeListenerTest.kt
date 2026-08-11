@@ -50,22 +50,21 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            StatusBarHeadsUpChangeListener(
-                notificationShadeWindowController,
-                fakeStatusBarWindowControllerStore,
-                shadeViewController,
-                panelExpansionInteractor,
-                notificationStackScrollLayoutController,
-                keyguardBypassController,
-                mockHeadsUpManager,
-                fakeStatusBarStateController,
-                notificationRemoteInputManager,
-                shadeDisplaysInteractor,
-                applicationCoroutineScope,
-            )
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        StatusBarHeadsUpChangeListener(
+            notificationShadeWindowController,
+            fakeStatusBarWindowControllerStore,
+            shadeViewController,
+            panelExpansionInteractor,
+            notificationStackScrollLayoutController,
+            keyguardBypassController,
+            mockHeadsUpManager,
+            fakeStatusBarStateController,
+            notificationRemoteInputManager,
+            shadeDisplaysInteractor,
+            applicationCoroutineScope,
+        )
+    }
 
     @Before
     fun start() {
@@ -90,20 +89,19 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
-    fun onDisplayChange_hunPinned_setsStatusBarForcedVisibleOnNewDisplay() =
-        kosmos.runTest {
-            whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(true)
+    fun onDisplayChange_hunPinned_setsStatusBarForcedVisibleOnNewDisplay() = kosmos.runTest {
+        whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(true)
 
-            fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
-            fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
+        fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
+        fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
 
-            assertThat(
-                    fakeStatusBarWindowControllerStore
-                        .forDisplay(SECONDARY_TEST_DISPLAY_ID)
-                        .isForcedVisible
-                )
-                .isTrue()
-        }
+        assertThat(
+                fakeStatusBarWindowControllerStore
+                    .forDisplay(SECONDARY_TEST_DISPLAY_ID)
+                    .isForcedVisible
+            )
+            .isTrue()
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
@@ -175,38 +173,34 @@ class StatusBarHeadsUpChangeListenerTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
-    fun onDisplayChange_noHunPinned_oldDisplayRemainsForcedVisible() =
-        kosmos.runTest {
-            whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(false)
-            fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
-            underTest.onHeadsUpPinnedModeChanged(true)
+    fun onDisplayChange_noHunPinned_oldDisplayRemainsForcedVisible() = kosmos.runTest {
+        whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(false)
+        fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
+        underTest.onHeadsUpPinnedModeChanged(true)
 
-            fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
+        fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
 
-            assertThat(
-                    fakeStatusBarWindowControllerStore
-                        .forDisplay(MAIN_TEST_DISPLAY_ID)
-                        .isForcedVisible
-                )
-                .isTrue()
-        }
+        assertThat(
+                fakeStatusBarWindowControllerStore.forDisplay(MAIN_TEST_DISPLAY_ID).isForcedVisible
+            )
+            .isTrue()
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
-    fun onDisplayChange_noHunPinned_newDisplayRemainsNotForcedVisible() =
-        kosmos.runTest {
-            whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(false)
+    fun onDisplayChange_noHunPinned_newDisplayRemainsNotForcedVisible() = kosmos.runTest {
+        whenever(mockHeadsUpManager.hasPinnedHeadsUp()).thenReturn(false)
 
-            fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
-            fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
+        fakeShadeDisplaysRepository.setDisplayId(MAIN_TEST_DISPLAY_ID)
+        fakeShadeDisplaysRepository.setDisplayId(SECONDARY_TEST_DISPLAY_ID)
 
-            assertThat(
-                    fakeStatusBarWindowControllerStore
-                        .forDisplay(SECONDARY_TEST_DISPLAY_ID)
-                        .isForcedVisible
-                )
-                .isFalse()
-        }
+        assertThat(
+                fakeStatusBarWindowControllerStore
+                    .forDisplay(SECONDARY_TEST_DISPLAY_ID)
+                    .isForcedVisible
+            )
+            .isFalse()
+    }
 
     private companion object {
         const val MAIN_TEST_DISPLAY_ID = 123
