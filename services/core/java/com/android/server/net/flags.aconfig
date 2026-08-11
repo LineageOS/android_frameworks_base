@@ -21,3 +21,14 @@ flag {
     }
 }
 
+flag {
+    name: "reset_data_warning_on_factory_reset"
+    namespace: "backstage_power"
+    description: "Reset data warning threshold to default on factory reset"
+    bug: "356028224"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+
