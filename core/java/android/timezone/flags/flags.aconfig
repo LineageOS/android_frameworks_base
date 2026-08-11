@@ -18,20 +18,6 @@ flag {
     bug: "394770805"
 }
 
-flag {
-    name: "enable_time_zone_offset_change_broadcast"
-    namespace: "location"
-    description: "Enable broadcast of intent for time zone offset changes."
-    bug: "452947405"
-    is_exported: true
-}
-
-flag {
-    name: "time_zone_offset_change_notifications"
-    namespace: "location"
-    description: "Enable notifications for time zone offset changes."
-    bug: "454896139"
-}
 
 flag {
     name: "enable_home_time_zone_api"
