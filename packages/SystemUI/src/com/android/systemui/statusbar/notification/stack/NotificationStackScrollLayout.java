@@ -6471,6 +6471,15 @@ public class NotificationStackScrollLayout
             }
         });
         pw.println();
+        if (mSectionOverlay != null) {
+            pw.println("SectionOverlay:");
+            DumpUtilsKt.withIncreasedIndent(
+                    pw,
+                    () -> {
+                        mSectionOverlay.dump(pw, args);
+                    });
+            pw.println();
+        }
         pw.println("Contents:");
         DumpUtilsKt.withIncreasedIndent(
                 pw,
@@ -7356,7 +7365,17 @@ public class NotificationStackScrollLayout
 
             if (drawSectionOverlay(canvas, section)) return;
 
-            Log.w(TAG, "Overlay section should be shown, but it wasn't drawn");
+            Log.w(
+                    TAG,
+                    "Overlay section should be shown, but it wasn't drawn: section="
+                            + section
+                            + ", firstChild="
+                            + section.getFirstVisibleChild()
+                            + ", lastChild="
+                            + section.getLastVisibleChild()
+                            + ", overlay="
+                            + mSectionOverlay);
+
             mSectionOverlay.hide(/* animated= */ false);
         }
     }
