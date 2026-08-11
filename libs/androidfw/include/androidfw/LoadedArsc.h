@@ -266,7 +266,7 @@ class LoadedPackage {
   // Populates a set of ResTable_config structs, possibly excluding configurations defined for
   // the mipmap type.
   base::expected<std::monostate, IOError> CollectConfigurations(
-      bool exclude_mipmap, std::set<ResTable_config>* out_configs) const;
+      bool exclude_mipmap, sorted_vector_set<ResTable_config>* out_configs) const;
 
   // Populates a set of strings representing locales.
   // If `canonicalize` is set to true, each locale is transformed into its canonical format

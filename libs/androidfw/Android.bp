@@ -106,6 +106,9 @@ cc_library {
         "ZipUtils.cpp",
     ],
     export_include_dirs: ["include"],
+    header_libs: [
+        "native_headers",
+    ],
     export_shared_lib_headers: ["libz"],
     static_libs: [
         "android.content.res.flags-aconfig-cc-host-ro",
@@ -222,6 +225,7 @@ cc_test {
         "tests/AppAsLib_test.cpp",
         "tests/Asset_test.cpp",
         "tests/AssetManager2_test.cpp",
+        "tests/ArenaAllocator_test.cpp",
         "tests/AttributeFinder_test.cpp",
         "tests/AttributeResolution_test.cpp",
         "tests/BigBuffer_test.cpp",

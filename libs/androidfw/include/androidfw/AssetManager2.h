@@ -25,9 +25,13 @@
 #include <span>
 #include <unordered_map>
 
+#include <ftl/small_vector.h>
+#include "androidfw/sorted_vector_set.h"
+
 #include "android-base/function_ref.h"
 #include "android-base/macros.h"
 #include "androidfw/ApkAssets.h"
+#include "androidfw/ArenaAllocator.h"
 #include "androidfw/Asset.h"
 #include "androidfw/AssetManager.h"
 #include "androidfw/ResourceTypes.h"
@@ -178,7 +182,7 @@ class AssetManager2 {
   // ('android' package, other libraries) will be excluded from the list.
   // If `exclude_mipmap` is set to true, resource configurations defined for resource type 'mipmap'
   // will be excluded from the list.
-  base::expected<std::set<ResTable_config>, IOError> GetResourceConfigurations(
+  base::expected<sorted_vector_set<ResTable_config>, IOError> GetResourceConfigurations(
       bool exclude_system = false, bool exclude_mipmap = false) const;
 
   // Returns all the locales for which there are resources defined. This includes resource
@@ -346,7 +350,9 @@ class AssetManager2 {
   // resource data failed.
   base::expected<uint32_t, NullOrIOError> GetResourceTypeSpecFlags(uint32_t resid) const;
 
-  base::expected<const std::vector<uint32_t>*, NullOrIOError> GetBagResIdStack(
+  using BagResIdStack = android::ftl::SmallVector<uint32_t, 4>;
+
+  base::expected<const BagResIdStack*, NullOrIOError> GetBagResIdStack(
       uint32_t resid) const;
 
   // Resets the resource resolution structures in preparation for the next resource retrieval.
@@ -373,7 +379,7 @@ class AssetManager2 {
   // A collection of configurations and their associated ResTable_type that match the current
   // AssetManager configuration.
   struct FilteredConfigGroup {
-      std::vector<const TypeSpec::TypeEntry*> type_entries;
+      android::ftl::SmallVector<const TypeSpec::TypeEntry*, 4> type_entries;
   };
 
   // Represents an single package.
@@ -458,7 +464,7 @@ class AssetManager2 {
   // This should always be called when mutating the AssetManager's configuration or ApkAssets set.
   void RebuildFilterList();
 
-  using AssetsSet = std::set<ApkAssetsPtr>;
+  using AssetsSet = sorted_vector_set<ApkAssetsPtr>;
 
   // Retrieves the APK paths of overlays that overlay non-system packages.
   AssetsSet GetNonSystemOverlays() const;
@@ -484,7 +490,7 @@ class AssetManager2 {
   // AssetManager2::GetBag(resid) wraps this function to track which resource ids have already
   // been seen while traversing bag parents.
   base::expected<const ResolvedBag*, NullOrIOError> GetBag(
-      uint32_t resid, std::vector<uint32_t>& child_resids) const;
+      uint32_t resid, BagResIdStack& child_resids) const;
 
 
 
@@ -523,16 +529,19 @@ class AssetManager2 {
   int32_t display_id_;
   int32_t device_id_;
 
+  // Arena allocator for resolved bags to avoid individual malloc/free overhead.
+  mutable ArenaAllocator bag_arena_;
+
   // Cached set of bags. These are cached because they can inherit keys from parent bags,
-  // which involves some calculation.
-  mutable std::unordered_map<uint32_t, util::unique_cptr<ResolvedBag>> cached_bags_;
+  // which involves some calculation. Pointer references are owned by bag_arena_.
+  mutable sorted_vector_map<uint32_t, const ResolvedBag*> cached_bags_;
 
   // Cached set of bag resid stacks for each bag. These are cached because they might be requested
   // a number of times for each view during View inspection.
-  mutable std::unordered_map<uint32_t, std::vector<uint32_t>> cached_bag_resid_stacks_;
+  mutable sorted_vector_map<uint32_t, BagResIdStack> cached_bag_resid_stacks_;
 
   // Cached set of resolved resource values.
-  mutable std::unordered_map<uint32_t, SelectedValue> cached_resolved_values_;
+  mutable sorted_vector_map<uint32_t, SelectedValue> cached_resolved_values_;
 
   // Tracking the number of the started operations running with the current AssetManager.
   // Finishing the last one clears all promoted apk assets.

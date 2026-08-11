@@ -582,7 +582,8 @@ TEST_F(AssetManager2Test, ResolveReferenceMissingResourceLib) {
   EXPECT_EQ(static_cast<uint32_t>(ResTable_typeSpec::SPEC_PUBLIC), value.flags);
 }
 
-static bool IsConfigurationPresent(const std::set<ResTable_config>& configurations,
+template <typename Container>
+static bool IsConfigurationPresent(const Container& configurations,
                                    const ResTable_config& configuration) {
   return configurations.count(configuration) > 0;
 }
@@ -1159,6 +1160,29 @@ TEST_F(AssetManager2Test, ExceedPackageLimitFailsAndKeepsState) {
   // Verify the state was NOT modified and still contains only the original asset
   EXPECT_EQ(1, assetmanager.GetApkAssetsCount());
   EXPECT_EQ(basic_assets_, assetmanager.GetApkAssets(0));
+}
+
+TEST_F(AssetManager2Test, GetBag_PointerStabilityAndArenaReset) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({style_assets_});
+
+  auto bag1 = assetmanager.GetBag(app::R::style::StyleTwo);
+  ASSERT_TRUE(bag1.has_value());
+  ASSERT_NE(*bag1, nullptr);
+
+  // Second retrieval must return identical pointer from cached_bags_ (backed by arena)
+  auto bag2 = assetmanager.GetBag(app::R::style::StyleTwo);
+  ASSERT_TRUE(bag2.has_value());
+  EXPECT_EQ(*bag1, *bag2);
+
+  // Re-setting APK assets triggers InvalidateCaches(0xffffffffu) publicly
+  assetmanager.SetApkAssets({style_assets_}, true);
+
+  // Re-retrieval should succeed and allocate new memory
+  auto bag3 = assetmanager.GetBag(app::R::style::StyleTwo);
+  ASSERT_TRUE(bag3.has_value());
+  ASSERT_NE(*bag3, nullptr);
+  EXPECT_EQ((*bag3)->entry_count, (*bag1)->entry_count);
 }
 
 }  // namespace android

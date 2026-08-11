@@ -1165,18 +1165,27 @@ static jintArray NativeAttributeResolutionStack(JNIEnv* env, jclass /*clazz*/, j
     }
   }
 
-  const auto maybe_style_stack = assetmanager->GetBagResIdStack(xml_style_res);
+  auto maybe_style_stack = assetmanager->GetBagResIdStack(xml_style_res);
   if (!maybe_style_stack.has_value()) {
       jniThrowIOException(env, EBADMSG);
       return nullptr;
   }
-  const auto& style_stack = *maybe_style_stack.value();
   const auto maybe_def_style_stack = assetmanager->GetBagResIdStack(def_style_resid);
   if (!maybe_def_style_stack.has_value()) {
       jniThrowIOException(env, EBADMSG);
       return nullptr;
   }
   const auto& def_style_stack = *maybe_def_style_stack.value();
+
+  // Now re-acquire style_stack as the second call could've invalidated the cached
+  // pointer returned from the first one - the cache is a vector. This call is guaranteed
+  // to hit the cache.
+  maybe_style_stack = assetmanager->GetBagResIdStack(xml_style_res);
+  if (!maybe_style_stack.has_value()) {
+      jniThrowIOException(env, EBADMSG); // Should never happen, but better safe...
+      return nullptr;
+  }
+  const auto& style_stack = *maybe_style_stack.value();
 
   jintArray array = env->NewIntArray(style_stack.size() + def_style_stack.size());
   if (env->ExceptionCheck()) {

@@ -482,4 +482,48 @@ TEST_F(SortedVectorSetIntTest, Erase) {
   EXPECT_TRUE(std::ranges::is_sorted(this->s));
 }
 
+TEST(SortedVectorMapTest, InsertAndFind) {
+  sorted_vector_map<uint32_t, std::string> map;
+  map.insert({10, "ten"});
+  map.insert({5, "five"});
+  map.insert({20, "twenty"});
+
+  EXPECT_EQ(map.size(), 3u);
+  auto it = map.find(5);
+  ASSERT_NE(it, map.end());
+  EXPECT_EQ(it->second, "five");
+
+  it = map.find(20);
+  ASSERT_NE(it, map.end());
+  EXPECT_EQ(it->second, "twenty");
+
+  EXPECT_EQ(map.find(100), map.end());
+}
+
+TEST(SortedVectorMapTest, OverwriteValue) {
+  sorted_vector_map<uint32_t, int> map;
+  map.insert({0x01, 100});
+  EXPECT_EQ(map.find(0x01)->second, 100);
+
+  auto it = map.find(0x01);
+  if (it != map.end()) {
+    it->second = 200;
+  }
+  EXPECT_EQ(map.find(0x01)->second, 200);
+}
+
+TEST(SortedVectorMapTest, IteratesInKeyOrder) {
+  sorted_vector_map<int, int> map;
+  map.insert({30, 3});
+  map.insert({10, 1});
+  map.insert({20, 2});
+
+  std::vector<int> keys;
+  for (const auto& entry : map) {
+    keys.push_back(entry.first);
+  }
+
+  EXPECT_EQ(keys, (std::vector<int>{10, 20, 30}));
+}
+
 }  // namespace android
