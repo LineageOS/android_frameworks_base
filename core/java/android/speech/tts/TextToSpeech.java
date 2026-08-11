@@ -712,7 +712,6 @@ public class TextToSpeech {
     private final Map<CharSequence, Uri> mUtterances;
     private final Bundle mParams = new Bundle();
     private final TtsEngines mEnginesHelper;
-    private final boolean mIsSystem;
     @Nullable private final Executor mInitExecutor;
 
     @UnsupportedAppUsage
@@ -757,7 +756,7 @@ public class TextToSpeech {
     public TextToSpeech(Context context, OnInitListener listener, String engine,
             String packageName, boolean useFallback) {
         this(context, /* initExecutor= */ null, listener, engine, packageName,
-                useFallback, /* isSystem= */ true);
+                useFallback);
     }
 
     /**
@@ -765,8 +764,7 @@ public class TextToSpeech {
      */
     @Hide
     private TextToSpeech(Context context, @Nullable Executor initExecutor,
-            OnInitListener initListener, String engine, String packageName, boolean useFallback,
-            boolean isSystem) {
+            OnInitListener initListener, String engine, String packageName, boolean useFallback) {
         mContext = context;
         mInitExecutor = initExecutor;
         mInitListener = initListener;
@@ -778,8 +776,6 @@ public class TextToSpeech {
         mUtteranceProgressListener = null;
 
         mEnginesHelper = new TtsEngines(mContext);
-
-        mIsSystem = isSystem;
 
         addDeviceSpecificSessionIdToParams(mContext, mParams);
         initTts();
@@ -894,12 +890,7 @@ public class TextToSpeech {
     }
 
     private boolean connectToEngine(String engine) {
-        Connection connection;
-        if (mIsSystem) {
-            connection = new SystemConnection();
-        } else {
-            connection = new DirectConnection();
-        }
+        Connection connection = new SystemConnection();
 
         boolean bound = connection.connect(engine);
         if (!bound) {
@@ -2397,24 +2388,6 @@ public class TextToSpeech {
                     return errorResult;
                 }
             }
-        }
-    }
-
-    // Currently all the clients are routed through the System connection. Direct connection
-    // is left for debugging, testing and benchmarking purposes.
-    // TODO(b/179599071): Remove direct connection once system one is fully tested.
-    private class DirectConnection extends Connection {
-        @Override
-        boolean connect(String engine) {
-            Intent intent = new Intent(Engine.INTENT_ACTION_TTS_SERVICE);
-            intent.setPackage(engine);
-            return mContext.bindService(intent, this, Context.BIND_AUTO_CREATE);
-        }
-
-        @Override
-        void disconnect() {
-            mContext.unbindService(this);
-            clearServiceConnection();
         }
     }
 
