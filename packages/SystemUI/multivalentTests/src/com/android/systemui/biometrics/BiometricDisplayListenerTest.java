@@ -22,6 +22,7 @@ import static com.android.systemui.biometrics.BiometricDisplayListener.SensorTyp
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -105,6 +106,7 @@ public class BiometricDisplayListenerTest extends SysuiTestCase {
     public void callsOnChanged_forSideFingerprint_whenAnythingDisplayChanges() {
         // Any rotation will do for this test, we just need to return something.
         when(mDisplay.getRotation()).thenReturn(Surface.ROTATION_0);
+        when(mDisplay.getDisplayId()).thenReturn(123);
 
         BiometricDisplayListener listener = new BiometricDisplayListener(
                 mContextSpy, mDisplayManager, mHandler, mSidefpsType, mOnChangedCallback);
@@ -114,9 +116,26 @@ public class BiometricDisplayListenerTest extends SysuiTestCase {
         verify(mDisplayManager).registerDisplayListener(mDisplayListenerCaptor.capture(),
                 same(mHandler), eq(DisplayManager.EVENT_TYPE_DISPLAY_CHANGED));
 
-        // mOnChangedCallback should be invoked for all calls to onDisplayChanged.
+        // Callback should be invoked for all calls to onDisplayChanged for matching display.
         mDisplayListenerCaptor.getValue().onDisplayChanged(123);
         mDisplayListenerCaptor.getValue().onDisplayChanged(123);
         verify(mOnChangedCallback, times(2)).invoke();
+    }
+
+    @Test
+    public void ignoresOnDisplayChanged_whenDisplayIdDoesNotMatchContext() {
+        when(mDisplay.getRotation()).thenReturn(Surface.ROTATION_0);
+        when(mDisplay.getDisplayId()).thenReturn(123);
+
+        BiometricDisplayListener listener = new BiometricDisplayListener(
+                mContextSpy, mDisplayManager, mHandler, mSidefpsType, mOnChangedCallback);
+        listener.enable();
+
+        verify(mDisplayManager).registerDisplayListener(mDisplayListenerCaptor.capture(),
+                same(mHandler), eq(DisplayManager.EVENT_TYPE_DISPLAY_CHANGED));
+
+        // onDisplayChanged with a different display ID should be ignored.
+        mDisplayListenerCaptor.getValue().onDisplayChanged(456);
+        verify(mOnChangedCallback, never()).invoke();
     }
 }
