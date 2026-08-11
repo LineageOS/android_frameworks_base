@@ -305,7 +305,10 @@ fun ContentScope.CollapsedShadeHeader(
                             .layoutId(ShadeHeader.LayoutId.EndContent),
                 ) {
                     if (isSplitShade) {
-                        ShadeCarrierGroup(viewModel = viewModel)
+                        ShadeCarrierGroup(
+                            viewModel = viewModel,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
                     // TODO: b/529390851 - Use Row Instead of ShadeHighlightChip for Split Shade.
                     ShadeHighlightChip(

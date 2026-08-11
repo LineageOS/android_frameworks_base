@@ -61,7 +61,7 @@ sealed class ShadeHeaderStatusIconBlocklistInteractor(
                     shadeModeInteractor.shadeModeFlow.map { it is ShadeMode.Split },
                     mobileIconsInteractor.isSingleCarrier,
                 ) { isSplitShade, isSingleCarrier ->
-                    if (isSplitShade && !isSingleCarrier) {
+                    if (isSplitShade) {
                         mobileSlots
                     } else {
                         emptySet()

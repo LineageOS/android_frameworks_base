@@ -218,6 +218,7 @@ constructor(
             }
             field = value
             onHeaderStateChanged()
+            updateIgnoredSlots()
         }
 
     /** Expansion fraction of the QQS/QS shade. This is not the expansion between QQS <-> QS. */
@@ -250,17 +251,16 @@ constructor(
             }
         }
 
-    private val insetListener =
-        View.OnApplyWindowInsetsListener { view, insets ->
-            val windowInsets = WindowInsets(insets)
-            if (windowInsets != lastInsets) {
-                updateConstraintsForInsets(view as MotionLayout, insets)
-                lastInsets = windowInsets
-                view.onApplyWindowInsets(insets)
-            } else {
-                insets
-            }
+    private val insetListener = View.OnApplyWindowInsetsListener { view, insets ->
+        val windowInsets = WindowInsets(insets)
+        if (windowInsets != lastInsets) {
+            updateConstraintsForInsets(view as MotionLayout, insets)
+            lastInsets = windowInsets
+            view.onApplyWindowInsets(insets)
+        } else {
+            insets
         }
+    }
 
     private var singleCarrier = false
 
@@ -342,10 +342,9 @@ constructor(
             }
         }
 
-    private val nextAlarmCallback =
-        NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
-            nextAlarmIntent = nextAlarm?.showIntent
-        }
+    private val nextAlarmCallback = NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
+        nextAlarmIntent = nextAlarm?.showIntent
+    }
 
     override fun onInit() {
         variableDateViewControllerFactory.create(date as VariableDateView).init()
@@ -642,7 +641,7 @@ constructor(
 
     private fun updateIgnoredSlots() {
         // switching from QQS to QS state halfway through the transition
-        if (singleCarrier || (!largeScreenActive && qsExpandedFraction < 0.5)) {
+        if (!largeScreenActive && (singleCarrier || qsExpandedFraction < 0.5)) {
             iconContainer.removeIgnoredSlots(carrierIconSlots)
         } else {
             iconContainer.addIgnoredSlots(carrierIconSlots)
