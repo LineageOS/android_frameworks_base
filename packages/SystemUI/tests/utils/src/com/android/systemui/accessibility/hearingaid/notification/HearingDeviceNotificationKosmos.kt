@@ -18,6 +18,7 @@ package com.android.systemui.accessibility.hearingaid.notification
 
 import android.app.notificationManager
 import android.content.applicationContext
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.bluetooth.localBluetoothManager
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.concurrency.fakeExecutor
@@ -26,19 +27,20 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.statusbar.policy.bluetooth.data.repository.bluetoothRepository
 import org.mockito.kotlin.mock
 
-var Kosmos.hearingDeviceNotificationDismissController by
-    Kosmos.Fixture { mock<HearingDeviceNotificationDismissController>() }
+var Kosmos.hearingDeviceNotificationDismissController by Kosmos.Fixture {
+    mock<HearingDeviceNotificationDismissController>()
+}
 
-val Kosmos.hearingDeviceNotificationStartable by
-    Kosmos.Fixture {
-        HearingDeviceNotificationStartable(
-            context = applicationContext,
-            bluetoothRepository = bluetoothRepository,
-            broadcastDispatcher = broadcastDispatcher,
-            notificationManager = notificationManager,
-            dismissController = hearingDeviceNotificationDismissController,
-            mainExecutor = fakeExecutor,
-            mainScope = applicationCoroutineScope,
-            localBluetoothManager = localBluetoothManager,
-        )
-    }
+val Kosmos.hearingDeviceNotificationStartable by Kosmos.Fixture {
+    HearingDeviceNotificationStartable(
+        context = applicationContext,
+        bluetoothRepository = bluetoothRepository,
+        broadcastDispatcher = broadcastDispatcher,
+        notificationManager = notificationManager,
+        dismissController = hearingDeviceNotificationDismissController,
+        mainExecutor = fakeExecutor,
+        mainScope = applicationCoroutineScope,
+        localBluetoothManager = localBluetoothManager,
+        uiLogger = uiEventLogger,
+    )
+}

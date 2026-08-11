@@ -45,7 +45,30 @@ enum class HearingDevicesUiEvent(private val id: Int) : UiEventLogger.UiEventEnu
     @UiEvent(doc = "Select a input routing option from input routing spinner")
     HEARING_DEVICES_INPUT_ROUTING_SELECT(2155),
     @UiEvent(doc = "Click on the device settings to enter hearing devices page")
-    HEARING_DEVICES_SETTINGS_CLICK(2172);
+    HEARING_DEVICES_SETTINGS_CLICK(2172),
+    @UiEvent(doc = "Hearing device notification shown") HEARING_DEVICE_NOTIFICATION_SHOWN(2946),
+    @UiEvent(doc = "Hearing device notification preset next button clicked")
+    HEARING_DEVICE_NOTIFICATION_PRESET_NEXT_CLICKED(2947),
+    @UiEvent(doc = "Hearing device notification preset next (left side) button clicked")
+    HEARING_DEVICE_NOTIFICATION_PRESET_NEXT_LEFT_CLICKED(2948),
+    @UiEvent(doc = "Hearing device notification preset next (right side) button clicked")
+    HEARING_DEVICE_NOTIFICATION_PRESET_NEXT_RIGHT_CLICKED(2949),
+    @UiEvent(doc = "Hearing device notification ambient toggle button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_TOGGLE_CLICKED(2950),
+    @UiEvent(doc = "Hearing device notification ambient up (unified) button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_UP_UNIFIED(2951),
+    @UiEvent(doc = "Hearing device notification ambient up (left) button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_UP_LEFT(2952),
+    @UiEvent(doc = "Hearing device notification ambient up (right) button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_UP_RIGHT(2953),
+    @UiEvent(doc = "Hearing device notification ambient down (unified) button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_DOWN_UNIFIED(2954),
+    @UiEvent(doc = "Hearing device notification ambient down (left) button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_DOWN_LEFT(2955),
+    @UiEvent(doc = "Hearing device notification ambient down (right) button clicked")
+    HEARING_DEVICE_NOTIFICATION_AMBIENT_DOWN_RIGHT(2956),
+    @UiEvent(doc = "Hearing device notification dismissed by user")
+    HEARING_DEVICE_NOTIFICATION_DISMISSED(2957);
 
     override fun getId(): Int = this.id
 }
