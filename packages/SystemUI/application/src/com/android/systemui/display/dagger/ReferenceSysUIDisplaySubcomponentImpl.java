@@ -17,6 +17,7 @@
 package com.android.systemui.display.dagger;
 
 import com.android.systemui.bundle.core.PerDisplayPodModuleCore;
+import com.android.systemui.bundle.phone.PerDisplayPodModulePhone;
 
 import dagger.BindsInstance;
 import dagger.Subcomponent;
@@ -31,7 +32,8 @@ import dagger.Subcomponent;
         modules = {
             PerDisplaySystemUIModule.class,
             PerDisplayReferenceSystemUIModule.class,
-            PerDisplayPodModuleCore.class
+            PerDisplayPodModuleCore.class,
+            PerDisplayPodModulePhone.class,
         })
 public interface ReferenceSysUIDisplaySubcomponentImpl extends ReferenceSysUIDisplaySubcomponent {
 
