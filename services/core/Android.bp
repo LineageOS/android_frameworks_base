@@ -30,6 +30,17 @@ filegroup {
     visibility: ["//frameworks/base/services"],
 }
 
+// Extra sources for changelogging processing, in addition to the sources processed by protolog.
+filegroup {
+    name: "services.core-changelogging-sources-extra",
+    srcs: [
+        "java/com/android/server/policy/WindowManagerPolicy.java",
+        "java/com/android/server/policy/PhoneWindowManager.java",
+    ],
+    path: "java",
+    visibility: ["//frameworks/base/services"],
+}
+
 // Conditional inputs based on the release flag
 filegroup {
     name: "services.core.protolog-inputs",
@@ -68,6 +79,7 @@ filegroup {
     exclude_srcs: [
         ":services.core.protolog-inputs",
         ":services.core.psc-sources",
+        ":services.core-changelogging-sources-extra",
     ],
     path: "java",
     visibility: [
@@ -98,7 +110,7 @@ java_library_static {
 }
 
 java_genrule {
-    name: "services.core.protologsrc",
+    name: "services.core.protolog",
     srcs: [
         ":protolog-impl",
         ":protolog-groups",
@@ -115,6 +127,45 @@ java_genrule {
         "--output-srcjar $(out) " +
         "$(locations :services.core.protolog-inputs)",
     out: ["services.core.protolog.srcjar"],
+}
+
+java_genrule {
+    name: "services.core-changelogging",
+    srcs: [
+        ":services.core.protolog",
+        ":services.core-changelogging-sources-extra",
+    ],
+    // Srcs added to the tool's classpath to resolve types during AST analysis
+    device_common_srcs: [
+        // For @TrackedType and @TrackedField annotations
+        ":changelogging-annotations-lib",
+        // For framework annotations like @NonNull, @Hide, etc.
+        ":framework-annotations-lib",
+        // For framework types like android.graphics.Rect, java.util.List, etc.
+        ":framework-minus-apex-headers",
+        // For core platform Java types like java.lang.String, java.util.List, etc.
+        ":stable.core.platform.api.stubs{.hjar}",
+    ],
+    tools: [
+        "changelogging",
+    ],
+    cmd: "$(location changelogging)" +
+        select((
+            release_flag("RELEASE_WINDOWMANAGER_CHANGELOGGING"),
+            product_variable("debuggable"),
+        ), {
+            (true, true): "",
+            (default, default): " --noop",
+        }) + " --packages com.android.server.wm,com.android.server.policy" +
+        " --classpath " +
+        "$(location :changelogging-annotations-lib):" +
+        "$(location :framework-annotations-lib):" +
+        "$(location :framework-minus-apex-headers):" +
+        "$(location :stable.core.platform.api.stubs{.hjar})" +
+        " --out-srcjar $(out)" +
+        " $(location :services.core.protolog)" +
+        " $(locations :services.core-changelogging-sources-extra)",
+    out: ["services.core-changelogging.srcjar"],
 }
 
 java_genrule {
@@ -187,7 +238,7 @@ java_library_static {
         ":android.security.metrics-java-source",
         ":services.core-aidl-sources",
         ":services.core-sources",
-        ":services.core.protologsrc",
+        ":services.core-changelogging",
         ":platform-compat-config",
         ":platform-compat-overrides",
         ":display-device-config",
