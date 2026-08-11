@@ -220,6 +220,16 @@ flag {
     }
 }
 
+flag {
+    name: "remove_disabling_settings_output_chip"
+    namespace: "media_better_together"
+    description: "Prevents the disabling of the remote session chip on the Sound & Vibration settings page."
+    bug: "359748200"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
 # Removed exported flags below this line.
 # ###############################
 # These are exported flags that:
@@ -275,4 +285,3 @@ flag {
     description: "Enables the API allowing proxy routers to suggest routes."
     bug: "393216553"
 }
-
