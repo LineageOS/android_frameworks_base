@@ -61,9 +61,11 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.SceneContainer
+import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.goneScene
 import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
 import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
@@ -99,7 +101,7 @@ class MediaTransitionTest : IntegrationTestBase() {
             initialSceneKey = Scenes.Shade
 
             setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
             composeTestRule.waitForIdle()
 
@@ -125,7 +127,7 @@ class MediaTransitionTest : IntegrationTestBase() {
         initialSceneKey = Scenes.Shade
 
         setFakeCurrentMediaData(listOf(kosmos.fakeResumableMediaData))
-        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        composeTestRule.setContent { SceneContainerForMediaTesting() }
         runCurrent()
         composeTestRule.waitForIdle()
 
@@ -173,7 +175,7 @@ class MediaTransitionTest : IntegrationTestBase() {
         initialSceneKey = Scenes.Gone
 
         setFakeCurrentMediaData(mutableStateListOf(media1, media2, media3))
-        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        composeTestRule.setContent { SceneContainerForMediaTesting() }
         runCurrent()
         composeTestRule.waitForIdle()
 
@@ -259,7 +261,7 @@ class MediaTransitionTest : IntegrationTestBase() {
             )
 
         setFakeCurrentMediaData(mutableStateListOf(media1, media2))
-        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        composeTestRule.setContent { SceneContainerForMediaTesting() }
 
         // Swipe down to shade
         composeTestRule.swipeDownFromTopCenter()
@@ -330,36 +332,42 @@ class MediaTransitionTest : IntegrationTestBase() {
     }
 
     @Composable
-    private fun sceneContainerForMediaTesting() {
+    private fun SceneContainerForMediaTesting() {
         PlatformTheme {
             ObserveReadsRoot {
-                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                    val vm =
-                        rememberViewModel("MediaTransitionTest") {
-                            kosmos.sceneContainerViewModelFactory.create() {}
-                        }
+                WithSceneContainerPreloadedResources(
+                    viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                    sharedNotificationContainerBinderNotifier =
+                        kosmos.sharedNotificationContainerBinderNotifier,
+                ) {
+                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                        val vm =
+                            rememberViewModel("MediaTransitionTest") {
+                                kosmos.sceneContainerViewModelFactory.create() {}
+                            }
 
-                    SceneContainer(
-                        viewModel = vm,
-                        sceneByKey =
-                            mapOf(
-                                Scenes.Gone to kosmos.goneScene,
-                                Scenes.Shade to kosmos.shadeScene,
-                                Scenes.QuickSettings to kosmos.quickSettingsScene,
-                                Scenes.Lockscreen to kosmos.lockscreenScene,
-                            ),
-                        initialSceneKey = kosmos.initialSceneKey,
-                        transitionsBuilder = kosmos.sceneTransitionsBuilder,
-                        overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
-                        dataSourceDelegator = kosmos.sceneDataSourceDelegator,
-                        sharedNotificationContainerBinderNotifier =
-                            kosmos.sharedNotificationContainerBinderNotifier,
-                        sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
-                        sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
-                        onTransitionStart = { _, _ -> },
-                        onSnap = {},
-                        implicitTestTags = true,
-                    )
+                        SceneContainer(
+                            viewModel = vm,
+                            sceneByKey =
+                                mapOf(
+                                    Scenes.Gone to kosmos.goneScene,
+                                    Scenes.Shade to kosmos.shadeScene,
+                                    Scenes.QuickSettings to kosmos.quickSettingsScene,
+                                    Scenes.Lockscreen to kosmos.lockscreenScene,
+                                ),
+                            initialSceneKey = kosmos.initialSceneKey,
+                            transitionsBuilder = kosmos.sceneTransitionsBuilder,
+                            overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
+                            dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                            sharedNotificationContainerBinderNotifier =
+                                kosmos.sharedNotificationContainerBinderNotifier,
+                            sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
+                            sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
+                            onTransitionStart = { _, _ -> },
+                            onSnap = {},
+                            implicitTestTags = true,
+                        )
+                    }
                 }
             }
         }

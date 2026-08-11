@@ -54,9 +54,12 @@ import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.data.repository.unlockDevice
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
@@ -154,9 +157,15 @@ class DismissUmoTest : IntegrationTestBase() {
         composeTestRule.setContent {
             PlatformTheme {
                 ObserveReadsRoot {
-                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                        with(kosmos.shadeScene) {
-                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                    WithSceneContainerPreloadedResources(
+                        viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                        sharedNotificationContainerBinderNotifier =
+                            kosmos.sharedNotificationContainerBinderNotifier,
+                    ) {
+                        WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                            with(kosmos.shadeScene) {
+                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                            }
                         }
                     }
                 }
