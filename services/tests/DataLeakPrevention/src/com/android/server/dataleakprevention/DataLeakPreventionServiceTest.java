@@ -17,6 +17,7 @@
 package com.android.server.dataleakprevention;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.server.dataleakprevention.DataLeakPreventionManagerInternal.EXTRA_CONTENT_URI_MODE_FLAGS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -1977,20 +1978,20 @@ public class DataLeakPreventionServiceTest {
 
     private static Bundle createReadOptions() {
         Bundle options = new Bundle();
-        options.putInt("mode_flags", Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         return options;
     }
 
     private static Bundle createWriteOptions() {
         Bundle options = new Bundle();
-        options.putInt("mode_flags", Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         return options;
     }
 
     private static Bundle createReadWriteOptions() {
         Bundle options = new Bundle();
         options.putInt(
-                "mode_flags",
+                EXTRA_CONTENT_URI_MODE_FLAGS,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         return options;
     }
@@ -2895,5 +2896,267 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.checkIntentSharingAction(
                         USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionGrant_nullUri_throwsNullPointerException() {
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mInternalService.checkContentUriPermissionGrant(
+                                null, TARGET_UID, createReadOptions()));
+    }
+
+    @Test
+    public void testCheckContentUriPermissionGrant_invalidUid_throwsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mInternalService.checkContentUriPermissionGrant(
+                                Uri.parse("content://authority/path"), -1, createReadOptions()));
+    }
+
+    @Test
+    public void testCheckContentUriPermissionGrant_readOnlyPermission_allowedWhenNoPolicy() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        Uri uri = Uri.parse("content://authority/path");
+        Bundle extras = new Bundle();
+        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, extras);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionGrant_readOnlyPermission_evaluatesReadFlow_blocked() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_read",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
+
+        Uri uri = Uri.parse("content://authority/path");
+        Bundle extras = new Bundle();
+        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, extras);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriPermissionGrant_writeOnlyPermission_evaluatesWriteFlow_blocked() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_write",
+                        createSourceMatcher(TARGET_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                SOURCE_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
+
+        Uri uri = Uri.parse("content://authority/path");
+        Bundle extras = new Bundle();
+        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, extras);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionGrant_nullExtras_returnsAllow() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_read",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
+
+        Uri uri = Uri.parse("content://authority/path");
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, null);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionCheck_nullUri_throwsNullPointerException() {
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mInternalService.checkContentUriPermissionCheck(
+                                null, TARGET_UID, createReadOptions()));
+    }
+
+    @Test
+    public void testCheckContentUriPermissionCheck_invalidUid_throwsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mInternalService.checkContentUriPermissionCheck(
+                                Uri.parse("content://authority/path"), -1, createReadOptions()));
+    }
+
+    @Test
+    public void testCheckContentUriPermissionCheck_readOnlyPermission_allowedWhenNoPolicy() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        Uri uri = Uri.parse("content://authority/path");
+        Bundle extras = new Bundle();
+        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, extras);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionCheck_readOnlyPermission_evaluatesReadFlow_blocked() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_read",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
+
+        Uri uri = Uri.parse("content://authority/path");
+        Bundle extras = new Bundle();
+        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, extras);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriPermissionCheck_writeOnlyPermission_evaluatesWriteFlow_blocked() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_write",
+                        createSourceMatcher(TARGET_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                SOURCE_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
+
+        Uri uri = Uri.parse("content://authority/path");
+        Bundle extras = new Bundle();
+        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, extras);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionCheck_nullExtras_returnsAllow() {
+        ProviderInfo pi = new ProviderInfo();
+        pi.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_read",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
+
+        Uri uri = Uri.parse("content://authority/path");
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, null);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriPermissionGrant_nonContentUri_throwsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mInternalService.checkContentUriPermissionGrant(
+                                Uri.parse("https://example.com/path"),
+                                TARGET_UID,
+                                createReadOptions()));
+    }
+
+    @Test
+    public void testCheckContentUriPermissionCheck_nonContentUri_throwsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mInternalService.checkContentUriPermissionCheck(
+                                Uri.parse("https://example.com/path"),
+                                TARGET_UID,
+                                createReadOptions()));
     }
 }
