@@ -481,6 +481,9 @@ public class AccessibilityMenuServiceTest {
 
     @Test
     public void testOnScreenLock_cannotOpenMenu() throws Throwable {
+        if (isShortcutRequired()) {
+            openMenu();
+        }
         lockScreen();
 
         if (isShortcutRequired()) {
@@ -498,6 +501,9 @@ public class AccessibilityMenuServiceTest {
     @Test
     public void testRestrictedActions_BrightnessNotAvailable() throws Throwable {
         try {
+            if (isShortcutRequired()) {
+                openMenu();
+            }
             closeMenu();
             if (isShortcutRequired()) {
                 waitForServiceToBeDisabled();
@@ -524,6 +530,9 @@ public class AccessibilityMenuServiceTest {
     @Test
     public void testRestrictedActions_VolumeNotAvailable() throws Throwable {
         try {
+            if (isShortcutRequired()) {
+                openMenu();
+            }
             closeMenu();
             if (isShortcutRequired()) {
                 waitForServiceToBeDisabled();
