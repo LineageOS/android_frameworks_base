@@ -194,7 +194,6 @@ public class ZygoteInit {
         Log.i(TAG, "Preloading shared libraries...");
         System.loadLibrary("android");
         System.loadLibrary("jnigraphics");
-        System.loadLibrary("perfetto_framework_jni");
 
         // TODO(b/206676167): This library is only used for renderscript today. When renderscript is
         // removed, this load can be removed as well.
