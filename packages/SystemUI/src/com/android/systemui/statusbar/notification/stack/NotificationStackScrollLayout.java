@@ -1286,7 +1286,10 @@ public class NotificationStackScrollLayout
     @Override
     public void setPlaceholderAlpha(float alpha) {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
-        mAmbientState.setPlaceholderAlpha(alpha);
+        if (mAmbientState.getPlaceholderAlpha() != alpha) {
+            mAmbientState.setPlaceholderAlpha(alpha);
+            requestChildrenUpdate();
+        }
     }
 
     @Override
