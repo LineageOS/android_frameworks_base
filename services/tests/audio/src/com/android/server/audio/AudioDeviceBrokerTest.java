@@ -454,8 +454,7 @@ public class AudioDeviceBrokerTest {
                 mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
         mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, false);
 
-        IAudioModeSession.Route route = new IAudioModeSession.Route();
-        route.output = identity;
+        IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
 
         assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_NORMAL));
         assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(
@@ -470,8 +469,7 @@ public class AudioDeviceBrokerTest {
         DeviceIdentity identity =
                 mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
 
-        IAudioModeSession.Route route = new IAudioModeSession.Route();
-        route.output = identity;
+        IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
 
         assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
     }
@@ -483,8 +481,7 @@ public class AudioDeviceBrokerTest {
         assertNotNull(identity);
         mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, true);
 
-        IAudioModeSession.Route route = new IAudioModeSession.Route();
-        route.output = identity;
+        IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
 
         assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
     }
@@ -496,8 +493,7 @@ public class AudioDeviceBrokerTest {
         assertNotNull(identity);
         mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, false);
 
-        IAudioModeSession.Route route = new IAudioModeSession.Route();
-        route.output = identity;
+        IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
 
         assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
     }

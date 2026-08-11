@@ -27,6 +27,7 @@ interface IAudioModeSession {
      * Minimal route identity type.
      * @hide
      */
+    @JavaOnlyImmutable
     @JavaDerive(equals = true, toString = true)
     parcelable Route {
         DeviceIdentity output;
