@@ -115,6 +115,7 @@ public class RearDisplayPresentationRequestCallback implements DeviceStateReques
     private void registerDisplayListener(Context context) {
         mDisplayManager.registerDisplayListener(mRearDisplayListener,
                 context.getMainThreadHandler(), DisplayManager.EVENT_TYPE_DISPLAY_ADDED
-                        | DisplayManager.EVENT_TYPE_DISPLAY_CHANGED);
+                        | DisplayManager.EVENT_TYPE_DISPLAY_CHANGED
+                        | DisplayManager.EVENT_TYPE_DISPLAY_STATE);
     }
 }
