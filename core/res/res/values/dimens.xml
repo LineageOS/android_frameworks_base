@@ -1098,6 +1098,7 @@
     <dimen name="large_screen_container_min_short_edge">720dp</dimen>
     <dimen name="large_screen_container_max_short_edge">810dp</dimen>
     <item name="large_screen_container_size_fraction" format="float" type="dimen">0.72</item>
+    <dimen name="frosted_glass_container_blur_radius">80dp</dimen>
 
     <dimen name="default_background_blur_radius">100dp</dimen>
     <!-- Blur radius for the user switching dialog background -->
