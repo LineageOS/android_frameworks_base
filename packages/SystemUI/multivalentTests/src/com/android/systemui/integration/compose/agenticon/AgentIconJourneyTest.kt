@@ -38,7 +38,7 @@ import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
-import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runCurrent
@@ -69,7 +69,7 @@ class AgentIconJourneyTest : IntegrationTestBase() {
 
         composeTestRule.setContent {
             agentIconComposer.Content(
-                viewModel = agentIconViewModelFactory.create(),
+                viewModel = agentIconViewModel,
                 iconColor = Color.Black,
                 insetStart = 0.dp,
                 onAgentIconWidthChangedForStatusBar = {},

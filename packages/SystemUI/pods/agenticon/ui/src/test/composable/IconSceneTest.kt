@@ -36,12 +36,11 @@ import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentIconStl
-import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.FakeImageLoader
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -63,15 +62,13 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.clickIntent = null
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -99,15 +96,13 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.clickIntent = createPendingIntent(context)
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -133,15 +128,13 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = false
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -168,15 +161,13 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = fakeAnimatableImageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -211,15 +202,13 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon) // Already animated once
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = fakeAnimatableImageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},

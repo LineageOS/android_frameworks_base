@@ -16,7 +16,6 @@
 
 package com.android.systemui.agenticon.ui.composable
 
-import android.graphics.drawable.Icon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -40,12 +39,11 @@ import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInt
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -72,15 +70,13 @@ class AgentIconTest : SysuiTestCase() {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = kosmos.agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -116,12 +112,10 @@ class AgentIconTest : SysuiTestCase() {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -158,15 +152,13 @@ class AgentIconTest : SysuiTestCase() {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                val viewModel =
-                    rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
                 Box(Modifier.size(400.dp, 100.dp)) {
                     AgentIconImpl(
                             imageLoader = imageLoader,
                             uiBackgroundCoroutineContext = backgroundCoroutineContext,
                         )
                         .Content(
-                            viewModel = viewModel,
+                            viewModel = kosmos.agentIconViewModel,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},
@@ -204,12 +196,10 @@ class AgentIconTest : SysuiTestCase() {
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                val viewModel =
-                    rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
                 Box(Modifier.size(400.dp, 100.dp)) {
                     AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
                         .Content(
-                            viewModel = viewModel,
+                            viewModel = kosmos.agentIconViewModel,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},

@@ -42,8 +42,4 @@ interface AgentIconViewModel {
      * given display.
      */
     fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?)
-
-    interface Factory {
-        fun create(): AgentIconViewModel
-    }
 }

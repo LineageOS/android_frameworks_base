@@ -18,12 +18,8 @@ package com.android.systemui.agenticon.ui
 
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.composable.AgentIconImpl
-import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
-import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModelImpl
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModelImpl
-import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModel
-import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModelImpl
 import dagger.Binds
 import dagger.Module
 
@@ -31,18 +27,5 @@ import dagger.Module
 interface AgentIconUiModule {
     @Binds fun bindAgentIcon(impl: AgentIconImpl): AgentIcon
 
-    @Binds
-    fun bindShortWhisperSceneViewModel(
-        impl: ShortWhisperSceneViewModelImpl
-    ): ShortWhisperSceneViewModel
-
-    @Binds
-    fun bindAgentIconViewModelFactory(
-        impl: AgentIconViewModelImpl.Factory
-    ): AgentIconViewModel.Factory
-
-    @Binds
-    fun bindIconSceneViewModelFactory(
-        impl: IconSceneViewModelImpl.Factory
-    ): IconSceneViewModel.Factory
+    @Binds fun bindIconSceneViewModel(impl: IconSceneViewModelImpl): IconSceneViewModel
 }

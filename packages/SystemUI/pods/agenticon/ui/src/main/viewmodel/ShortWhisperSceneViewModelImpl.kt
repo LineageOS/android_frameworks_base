@@ -31,6 +31,7 @@ import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.dagger.qualifiers.UiBackground
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
@@ -41,6 +42,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 
+@PerDisplaySingleton
 class ShortWhisperSceneViewModelImpl
 @Inject
 constructor(

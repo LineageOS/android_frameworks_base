@@ -90,7 +90,7 @@ constructor(
     private val viewModelFactory: KeyguardStatusBarViewModel.Factory,
     private val batteryViewModelFactory: BatteryViewModel.ShowPercentWhenChargingOrSetting.Factory,
     private val systemStatusIconsViewModelFactory: SystemStatusIconsViewModel.Factory,
-    private val agentIconSceneViewModelFactory: IconSceneViewModel.Factory,
+    private val agentIconSceneViewModel: IconSceneViewModel,
     private val agentIconComposer: AgentIcon,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(StatusBarElement()) }
@@ -104,7 +104,7 @@ constructor(
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             StatusBar(
                 viewModelFactory = viewModelFactory,
-                agentIconSceneViewModelFactory = agentIconSceneViewModelFactory,
+                agentIconSceneViewModel = agentIconSceneViewModel,
                 agentIconComposer = agentIconComposer,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -114,7 +114,7 @@ constructor(
     @Composable
     fun StatusBar(
         viewModelFactory: KeyguardStatusBarViewModel.Factory,
-        agentIconSceneViewModelFactory: IconSceneViewModel.Factory,
+        agentIconSceneViewModel: IconSceneViewModel,
         agentIconComposer: AgentIcon,
         modifier: Modifier = Modifier,
     ) {
@@ -157,15 +157,6 @@ constructor(
                     }
 
                 componentFactory.build(view, provider).keyguardStatusBarViewController
-            }
-
-        val agentIconSceneViewModel =
-            if (StatusBarAgentIcon.isEnabled) {
-                rememberViewModel("AgentIconSceneViewModel-lockscreen") {
-                    agentIconSceneViewModelFactory.create()
-                }
-            } else {
-                null
             }
 
         DisposableEffect(view) {
