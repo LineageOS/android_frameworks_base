@@ -4327,6 +4327,21 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @DisableFlags({
+        Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING
+    })
+    public void testCheckProvisioningPreCondition_multiUserFlagsOff() {
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE,
+                DevicePolicyManager.STATUS_DEVICE_ADMIN_NOT_SUPPORTED);
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER,
+                DevicePolicyManager.STATUS_DEVICE_ADMIN_NOT_SUPPORTED);
+    }
+
+    @Test
     public void testCheckProvisioningPreCondition_DeviceAdminFeatureOff_RetailDemo()
             throws Exception {
         setup_DeviceAdminFeatureOff();
