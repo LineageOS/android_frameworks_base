@@ -18,8 +18,6 @@ package com.android.server.display.mode
 
 import android.content.Context
 import android.content.ContextWrapper
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.Settings
 import android.testing.TestableContext
@@ -37,8 +35,8 @@ import com.android.server.display.DisplayDeviceConfig
 import com.android.server.display.ModeRequestManager
 import com.android.server.display.config.RefreshRateData
 import com.android.server.display.config.SupportedModeData
+import com.android.server.display.config.createLowPowerData
 import com.android.server.display.config.createRefreshRateData
-import com.android.server.display.feature.flags.Flags
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.display.mode.SupportedRefreshRatesVote.RefreshRates
 import com.android.server.testutils.TestHandler
@@ -83,9 +81,11 @@ private val RANGES_MIN90_90TO90 = RefreshRateRanges(RANGE_90_INF, RANGE_90_90)
 
 private val LOW_POWER_GLOBAL_VOTE = Vote.forRenderFrameRates(0f, 60f)
 private val LOW_POWER_REFRESH_RATE_DATA = createRefreshRateData(
-    lowPowerSupportedModes = listOf(SupportedModeData(60f, 60f), SupportedModeData(60f, 240f)),
-    lowPowerWorkDurations = WorkDuration(10, 10, 10)
+    lowPowerData = createLowPowerData(
+        supportedModes = listOf(SupportedModeData(60f, 60f), SupportedModeData(60f, 240f)),
+        workDurations = WorkDuration(10, 10, 10)
     )
+)
 private val LOW_POWER_EMPTY_REFRESH_RATE_DATA = createRefreshRateData()
 private val EXPECTED_SUPPORTED_MODES_VOTE = SupportedRefreshRatesVote(
     listOf(RefreshRates(60f, 60f), RefreshRates(60f, 240f)))

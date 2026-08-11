@@ -26,6 +26,7 @@ import com.android.server.display.DisplayDeviceConfig
 import com.android.server.display.ModeRequestManager
 import com.android.server.display.config.RefreshRateData
 import com.android.server.display.config.SupportedModeData
+import com.android.server.display.config.createBlockingZoneData
 import com.android.server.display.config.createRefreshRateData
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.testutils.TestHandler
@@ -42,8 +43,8 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 private val LOW_LIGHT_REFRESH_RATE_DATA = createRefreshRateData(
-    lowLightBlockingZoneSupportedModes = listOf(
-        SupportedModeData(60f, 60f), SupportedModeData(240f, 240f)))
+    lowerBlockingZone = createBlockingZoneData(listOf(
+        SupportedModeData(60f, 60f), SupportedModeData(240f, 240f))))
 private val EXPECTED_SUPPORTED_MODES_VOTE = SupportedRefreshRatesVote(
     listOf(SupportedRefreshRatesVote.RefreshRates(60f, 60f),
         SupportedRefreshRatesVote.RefreshRates(240f, 240f)))
