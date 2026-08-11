@@ -948,7 +948,7 @@ final class RemoteAugmentedAutofillService {
                     bindInstantServiceAllowed ? Context.BIND_ALLOW_INSTANT : 0,
                     userId,
                     IAugmentedAutofillService.Stub::asInterface) {
-                public Context getContext() {
+                Context getContext() {
                     return mContext;
                 }
 

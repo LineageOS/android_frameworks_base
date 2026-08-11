@@ -640,11 +640,11 @@ final class FillUi {
      * An item for the list view - either a (clickable) dataset or a (read-only) header / footer.
      */
     private static class ViewItem {
-        public final @Nullable String value;
-        public final @Nullable Dataset dataset;
-        public final @NonNull View view;
-        public final @Nullable Pattern filter;
-        public final boolean filterable;
+        final @Nullable String value;
+        final @Nullable Dataset dataset;
+        final @NonNull View view;
+        final @Nullable Pattern filter;
+        final boolean filterable;
 
         /**
          * Default constructor.
@@ -672,7 +672,7 @@ final class FillUi {
          * in the filtered datasets.
          */
         // TODO: Extract the shared filtering logic here and in FillUi to a common method.
-        public boolean matches(CharSequence filterText) {
+        boolean matches(CharSequence filterText) {
             if (TextUtils.isEmpty(filterText)) {
                 // Always show item when the user input is empty
                 return true;
@@ -950,12 +950,12 @@ final class FillUi {
     private final class AnnounceFilterResult implements Runnable {
         private static final int SEARCH_RESULT_ANNOUNCEMENT_DELAY = 1000; // 1 sec
 
-        public void post() {
+        void post() {
             remove();
             mListView.postDelayed(this, SEARCH_RESULT_ANNOUNCEMENT_DELAY);
         }
 
-        public void remove() {
+        void remove() {
             mListView.removeCallbacks(this);
         }
 
