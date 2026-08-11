@@ -173,7 +173,6 @@ interface IWindowManager
      * @param userId   the ID of the user whose settings should be applied.
      * @throws SecurityException if the caller does not have the {@link WRITE_SECURE_SETTINGS}
      *                           permission.
-     * @hide
      */
     @EnforcePermission("WRITE_SECURE_SETTINGS")
     void setConfigurationChangeSettingsForUser(
@@ -328,7 +327,6 @@ interface IWindowManager
 
     /**
      * Remove a rotation watcher set using watchRotation.
-     * @hide
      */
     @UnsupportedAppUsage
     void removeRotationWatcher(IRotationWatcher watcher);
@@ -341,7 +339,6 @@ interface IWindowManager
      *
      * @param displayId Id of the display where the menu window currently resides.
      * @return a Gravity value for the options menu panel.
-     * @hide
      */
     int getPreferredOptionsPanelGravity(int displayId);
 
@@ -384,7 +381,6 @@ interface IWindowManager
      * @param rotation one of {@link android.view.Surface#ROTATION_0},
      *        {@link android.view.Surface#ROTATION_90}, {@link android.view.Surface#ROTATION_180},
      *        {@link android.view.Surface#ROTATION_270} or -1 to freeze it to current rotation.
-     * @hide
      */
     void freezeDisplayRotation(int displayId, int rotation, String caller);
 
@@ -392,7 +388,6 @@ interface IWindowManager
      * Release the orientation lock imposed by freezeRotation() on the display.
      *
      * @param displayId the ID of display which rotation should be thawed.
-     * @hide
      */
     void thawDisplayRotation(int displayId, String caller);
 
@@ -556,7 +551,6 @@ interface IWindowManager
     /**
      * Register shortcut key. Shortcut code is packed as:
      * (MetaState << Integer.SIZE) | KeyCode
-     * @hide
      */
     void registerShortcutKey(in long shortcutCode, IShortcutService keySubscriber);
 
@@ -1033,7 +1027,6 @@ interface IWindowManager
 
     /**
      * Control if we should enable task snapshot features on this device.
-     * @hide
      */
     void setTaskSnapshotEnabled(boolean enabled);
 
@@ -1047,7 +1040,6 @@ interface IWindowManager
      * @param taskId task id of the task.
      * @param callback callback to be registered.
      *
-     * @hide
      */
     void registerTaskFpsCallback(in int taskId, in ITaskFpsCallback callback);
 
@@ -1057,7 +1049,6 @@ interface IWindowManager
      *
      * @param callback callback to be unregistered.
      *
-     * @hide
      */
     void unregisterTaskFpsCallback(in ITaskFpsCallback listener);
 
@@ -1067,7 +1058,6 @@ interface IWindowManager
      * @param taskId to take the snapshot of
      *
      * Returns a bitmap of the screenshot or {@code null} if it was unable to screenshot.
-     * @hide
      */
     Bitmap snapshotTaskForRecents(int taskId);
 
