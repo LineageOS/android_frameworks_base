@@ -606,24 +606,107 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun clearAgentTask_resetsRepositoriesAndTransitionsBackToDefaultIcon() = kosmos.runTest {
-        enableAgentIconSetting()
-        underTest.setDefaultAgentState(package1DefaultState)
+    fun goBackToDefaultState_withTaskState_resetsRepos_transitionsBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
 
-        val state = AgentTaskStateModel(addIcon, fakeClickAction)
-        val update = AgentTaskUpdateModel(state = state, event = null)
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
+            val deferredResult = testScope.async { underTest.setAgentTask(update) }
+            runCurrent()
 
-        underTest.setAgentTask(update)
-        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
-        assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
-        assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
 
-        underTest.goBackToDefaultState(reason = "Test invocation")
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isFalse()
 
-        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
-        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
-        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
-    }
+            // WHEN default state is requested
+            underTest.goBackToDefaultState(reason = "Test invocation")
+
+            // THEN repo data is reset to the default state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun goBackToDefaultState_withTaskEvent_resetsRepos_transitionsBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val update = AgentTaskUpdateModel(state = null, event = event)
+            val deferredResult = testScope.async { underTest.setAgentTask(update) }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+            // WHEN default state is requested
+            underTest.goBackToDefaultState(reason = "Test invocation")
+
+            // THEN repo data is reset to the default state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+            // THEN the last task outcome is received
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isFalse()
+            assertThat(outcome.wasEventShown).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun goBackToDefaultState_withTaskStateAndEvent_resetsRepos_transitionsBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val update = AgentTaskUpdateModel(state = state, event = event)
+            val deferredResult = testScope.async { underTest.setAgentTask(update) }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+            // WHEN default state is requested
+            underTest.goBackToDefaultState(reason = "Test invocation")
+
+            // THEN repo data is reset to the default state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+            // THEN the last task outcome is received
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            // The state never showed because the default state was requested before the whisper
+            // expired
+            assertThat(outcome.wasStateChanged).isFalse()
+            assertThat(outcome.wasEventShown).isTrue()
+        }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
