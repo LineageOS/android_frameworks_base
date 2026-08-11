@@ -12076,7 +12076,8 @@ public abstract class PackageManager {
     @IntDef(prefix = { "REGISTERED_APP_STORE_STATUS_" }, value = {
             REGISTERED_APP_STORE_STATUS_NO_CHANGE,
             REGISTERED_APP_STORE_STATUS_GAIN,
-            REGISTERED_APP_STORE_STATUS_LOSS
+            REGISTERED_APP_STORE_STATUS_LOSS,
+            REGISTERED_APP_STORE_STATUS_LOSS_NO_PERMISSION
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface RegisteredAppStoreTransitionStatus {}
@@ -12087,6 +12088,8 @@ public abstract class PackageManager {
     public static final int REGISTERED_APP_STORE_STATUS_GAIN = 1;
     @Hide
     public static final int REGISTERED_APP_STORE_STATUS_LOSS = 2;
+    @Hide
+    public static final int REGISTERED_APP_STORE_STATUS_LOSS_NO_PERMISSION = 3;
 
     /**
      * Checks if an installed package is eligible for holding {@code ROLE_REGISTERED_APP_STORE}.

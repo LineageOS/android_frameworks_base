@@ -24,6 +24,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
@@ -74,6 +75,7 @@ import org.mockito.quality.Strictness;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -152,6 +154,9 @@ public class RegisteredAppStoreControllerTest {
         }).when(mHandler).postDelayed(any(Runnable.class), anyLong());
 
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(anyString(), anyInt()))
+                .thenReturn(false);
+        when(mComputer.getPackageUid(anyString(), anyLong(), anyInt())).thenReturn(1000);
 
         AllowlistManager allowlistManager = mock(AllowlistManager.class);
         when(mContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);
@@ -795,6 +800,43 @@ public class RegisteredAppStoreControllerTest {
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
         assertThat(controller.getRegisteredAppStoreTransitionState(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+    }
+
+    @Test
+    public void testStatusGetters_loss_withoutInstallPackagesOp_returnsLossNoPermission()
+            throws Exception {
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+        verify(mConnector).addListener(listenerCaptor.capture(), any());
+
+        when(mRoleManager.getRoleHoldersAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, mUserHandle0))
+                .thenReturn(Collections.singletonList(ALLOWED_PACKAGE_NAME));
+
+        doAnswer(invocation -> {
+            Consumer<Boolean> consumer = invocation.getArgument(5);
+            consumer.accept(true);
+            return null;
+        }).when(mRoleManager).removeRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
+
+        // Disallowlist triggers role revocation and marks package as lost
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
+
+        // When install is disabled by external sources policy (e.g. no permission)
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(true);
+
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS_NO_PERMISSION);
+
+        // When install is allowed by external sources policy (has permission)
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
     }
 
