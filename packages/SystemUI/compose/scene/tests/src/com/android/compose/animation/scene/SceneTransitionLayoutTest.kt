@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -62,6 +64,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.TestOverlays.OverlayA
@@ -331,23 +334,68 @@ class SceneTransitionLayoutTest {
     }
 
     @Test
+    fun layoutSizeIsAnimated_rtl() {
+        val childTag = "child"
+        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+        val scope = rule.setContentAndCreateMainScope {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                SceneTransitionLayout(state) {
+                    scene(SceneA) {
+                        Box(Modifier.size(40.dp, 50.dp)) {
+                            Box(Modifier.testTag(childTag).size(30.dp).align(Alignment.TopStart))
+                        }
+                    }
+                    scene(SceneB) {
+                        Box(Modifier.size(200.dp, 50.dp)) {
+                            Box(Modifier.size(30.dp).align(Alignment.TopStart))
+                        }
+                    }
+                }
+            }
+        }
+
+        var progress by mutableStateOf(0f)
+        val aToB = transition(SceneA, SceneB, progress = { progress })
+        scope.launch { state.startTransition(aToB) }
+
+        // In RTL, Alignment.TopStart is aligned to the right.
+        // At progress = 0, layout width is 40.dp so child (30.dp) is at x = 10.dp.
+        rule.onNodeWithTag(childTag).assertPositionInRootIsEqualTo(10.dp, 0.dp)
+
+        // At progress = 0.25, layout width is 80.dp so child is at x = 50.dp.
+        progress = 0.25f
+        rule.onNodeWithTag(childTag).assertPositionInRootIsEqualTo(50.dp, 0.dp)
+
+        // At progress = 0.5, layout width is 120.dp so child is at x = 90.dp.
+        progress = 0.5f
+        rule.onNodeWithTag(childTag).assertPositionInRootIsEqualTo(90.dp, 0.dp)
+
+        // At progress = 0.75, layout width is 160.dp so child is at x = 130.dp.
+        progress = 0.75f
+        rule.onNodeWithTag(childTag).assertPositionInRootIsEqualTo(130.dp, 0.dp)
+
+        // At progress = 1.0, layout width is 200.dp so child is at x = 170.dp.
+        progress = 1.0f
+        rule.onNodeWithTag(childTag).assertPositionInRootIsEqualTo(170.dp, 0.dp)
+    }
+
+    @Test
     fun multipleTransitionsWillComposeMultipleScenes() {
         val duration = 10 * 16L
 
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    SceneA,
-                    transitions {
-                        from(SceneA, to = SceneB) {
-                            spec = tween(duration.toInt(), easing = LinearEasing)
-                        }
-                        from(SceneB, to = SceneC) {
-                            spec = tween(duration.toInt(), easing = LinearEasing)
-                        }
-                    },
-                )
-            }
+        val state = rule.runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                SceneA,
+                transitions {
+                    from(SceneA, to = SceneB) {
+                        spec = tween(duration.toInt(), easing = LinearEasing)
+                    }
+                    from(SceneB, to = SceneC) {
+                        spec = tween(duration.toInt(), easing = LinearEasing)
+                    }
+                },
+            )
+        }
 
         lateinit var coroutineScope: CoroutineScope
         rule.setContent {
@@ -502,8 +550,9 @@ class SceneTransitionLayoutTest {
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
-        val state =
-            rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(initialScene = SceneA) }
+        val state = rule.runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(initialScene = SceneA)
+        }
         rule.setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(state, Modifier.size(layoutWidth, layoutHeight)) {
@@ -598,13 +647,12 @@ class SceneTransitionLayoutTest {
     @Test
     fun alwaysCompose() {
         val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
-        val scope =
-            rule.setContentAndCreateMainScope {
-                SceneTransitionLayoutForTesting(state) {
-                    scene(SceneA) { Box(Modifier.testTag("foo").size(20.dp)) }
-                    scene(SceneB, alwaysCompose = true) { Box(Modifier.testTag("bar").size(40.dp)) }
-                }
+        val scope = rule.setContentAndCreateMainScope {
+            SceneTransitionLayoutForTesting(state) {
+                scene(SceneA) { Box(Modifier.testTag("foo").size(20.dp)) }
+                scene(SceneB, alwaysCompose = true) { Box(Modifier.testTag("bar").size(40.dp)) }
             }
+        }
 
         val foo = hasTestTag("foo")
         val bar = hasTestTag("bar")
@@ -629,15 +677,12 @@ class SceneTransitionLayoutTest {
     @Test
     fun alwaysComposeOverlay() {
         val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
-        val scope =
-            rule.setContentAndCreateMainScope {
-                SceneTransitionLayoutForTesting(state) {
-                    scene(SceneA) { Box(Modifier.testTag("foo").size(40.dp)) }
-                    overlay(OverlayA, alwaysCompose = true) {
-                        Box(Modifier.testTag("bar").size(20.dp))
-                    }
-                }
+        val scope = rule.setContentAndCreateMainScope {
+            SceneTransitionLayoutForTesting(state) {
+                scene(SceneA) { Box(Modifier.testTag("foo").size(40.dp)) }
+                overlay(OverlayA, alwaysCompose = true) { Box(Modifier.testTag("bar").size(20.dp)) }
             }
+        }
 
         val foo = hasTestTag("foo")
         val bar = hasTestTag("bar")
@@ -666,22 +711,20 @@ class SceneTransitionLayoutTest {
 
     @Test
     fun zIndex() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    SceneA,
-                    initialOverlays = setOf(OverlayA, OverlayB),
-                )
+        val state = rule.runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                SceneA,
+                initialOverlays = setOf(OverlayA, OverlayB),
+            )
+        }
+        val scope = rule.setContentAndCreateMainScope {
+            SceneTransitionLayoutForTesting(state) {
+                scene(SceneA) { Box(Modifier.fillMaxSize()) }
+                scene(SceneB) { Box(Modifier.fillMaxSize()) }
+                overlay(OverlayA) { Box(Modifier.fillMaxSize()) }
+                overlay(OverlayB) { Box(Modifier.fillMaxSize()) }
             }
-        val scope =
-            rule.setContentAndCreateMainScope {
-                SceneTransitionLayoutForTesting(state) {
-                    scene(SceneA) { Box(Modifier.fillMaxSize()) }
-                    scene(SceneB) { Box(Modifier.fillMaxSize()) }
-                    overlay(OverlayA) { Box(Modifier.fillMaxSize()) }
-                    overlay(OverlayB) { Box(Modifier.fillMaxSize()) }
-                }
-            }
+        }
 
         // Start transition. We go from A => B because STLImpl always composes the scene we are
         // going *to* first (B in this case), so that we can check that B's zIndex is still higher
@@ -706,21 +749,20 @@ class SceneTransitionLayoutTest {
     fun alwaysComposeModalOverlay_notInterceptingTouchesWhenNotVisible() {
         val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
         var fooClicked = false
-        val scope =
-            rule.setContentAndCreateMainScope {
-                SceneTransitionLayoutForTesting(state) {
-                    scene(SceneA) {
-                        Box(
-                            Modifier.element(TestElements.Foo).size(40.dp).clickable {
-                                fooClicked = true
-                            }
-                        )
-                    }
-                    overlay(OverlayA, isModal = true, alwaysCompose = true) {
-                        Box(Modifier.element(TestElements.Bar).size(20.dp))
-                    }
+        val scope = rule.setContentAndCreateMainScope {
+            SceneTransitionLayoutForTesting(state) {
+                scene(SceneA) {
+                    Box(
+                        Modifier.element(TestElements.Foo).size(40.dp).clickable {
+                            fooClicked = true
+                        }
+                    )
+                }
+                overlay(OverlayA, isModal = true, alwaysCompose = true) {
+                    Box(Modifier.element(TestElements.Bar).size(20.dp))
                 }
             }
+        }
 
         // Overlay hidden: Foo is displayed and Bar exists.
         scope.launch { state.snapTo(state.currentScene, overlays = emptySet()) }
@@ -733,26 +775,24 @@ class SceneTransitionLayoutTest {
 
     @Test
     fun intrinsicDirection_usedByGestureContext_sameDirection() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    initialScene = SceneA,
-                    transitions =
-                        transitions {
-                            from(SceneA, to = SceneB) { intrinsicDirection = SwipeDirection.Up }
-                        },
-                )
-            }
+        val state = rule.runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                initialScene = SceneA,
+                transitions =
+                    transitions {
+                        from(SceneA, to = SceneB) { intrinsicDirection = SwipeDirection.Up }
+                    },
+            )
+        }
 
         lateinit var coroutineScope: CoroutineScope
-        val scope =
-            rule.setContentAndCreateMainScope {
-                coroutineScope = rememberCoroutineScope()
-                SceneTransitionLayout(state) {
-                    scene(SceneA) { Box(Modifier.fillMaxSize()) }
-                    scene(SceneB) { Box(Modifier.fillMaxSize()) }
-                }
+        val scope = rule.setContentAndCreateMainScope {
+            coroutineScope = rememberCoroutineScope()
+            SceneTransitionLayout(state) {
+                scene(SceneA) { Box(Modifier.fillMaxSize()) }
+                scene(SceneB) { Box(Modifier.fillMaxSize()) }
             }
+        }
 
         // Start a transition that never finishes.
         scope.launch { state.startTransition(transition(SceneA, SceneB)) }
@@ -766,24 +806,22 @@ class SceneTransitionLayoutTest {
 
     @Test
     fun intrinsicDirection_usedByGestureContext_reverseDirection() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    initialScene = SceneB,
-                    transitions =
-                        transitions {
-                            from(SceneA, to = SceneB) { intrinsicDirection = SwipeDirection.Up }
-                        },
-                )
-            }
+        val state = rule.runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                initialScene = SceneB,
+                transitions =
+                    transitions {
+                        from(SceneA, to = SceneB) { intrinsicDirection = SwipeDirection.Up }
+                    },
+            )
+        }
 
-        val scope =
-            rule.setContentAndCreateMainScope {
-                SceneTransitionLayout(state) {
-                    scene(SceneA) { Box(Modifier.fillMaxSize()) }
-                    scene(SceneB) { Box(Modifier.fillMaxSize()) }
-                }
+        val scope = rule.setContentAndCreateMainScope {
+            SceneTransitionLayout(state) {
+                scene(SceneA) { Box(Modifier.fillMaxSize()) }
+                scene(SceneB) { Box(Modifier.fillMaxSize()) }
             }
+        }
 
         // Start a transition that never finishes.
         scope.launch { state.startTransition(transition(SceneB, SceneA)) }
@@ -797,21 +835,19 @@ class SceneTransitionLayoutTest {
 
     @Test
     fun intrinsicDirection_isNotDefined_noGestureContext() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    initialScene = SceneA,
-                    transitions = transitions { from(SceneA, to = SceneB) {} },
-                )
-            }
+        val state = rule.runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                initialScene = SceneA,
+                transitions = transitions { from(SceneA, to = SceneB) {} },
+            )
+        }
 
-        val scope =
-            rule.setContentAndCreateMainScope {
-                SceneTransitionLayout(state) {
-                    scene(SceneA) { Box(Modifier.fillMaxSize()) }
-                    scene(SceneB) { Box(Modifier.fillMaxSize()) }
-                }
+        val scope = rule.setContentAndCreateMainScope {
+            SceneTransitionLayout(state) {
+                scene(SceneA) { Box(Modifier.fillMaxSize()) }
+                scene(SceneB) { Box(Modifier.fillMaxSize()) }
             }
+        }
 
         // Start a transition that never finishes.
         scope.launch { state.startTransition(transition(SceneB, SceneA)) }
