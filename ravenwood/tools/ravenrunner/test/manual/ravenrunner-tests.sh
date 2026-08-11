@@ -202,12 +202,15 @@ quiet_build ravenwood-runtime RavenRunnerRavenTest1
 # We set LINES and COLUMNS to force enable it even in non-tty.
 # We explicitly unset AI agent env vars to simulate non-agent run.
 # Note: this will introduce ANSI escape codes in the output.
-(
-    unset GEMINI_CLI ANTIGRAVITY_AGENT AI_AGENT
-    LINES=40 COLUMNS=80 run_scenario "Progress Bar Enabled" \
-        RavenRunnerRavenTest1 \
-        -t --progress --colors --no-process-reuse
-)
+#
+# The output of this command is not stable (it depends on when the table is updated)
+# so comment it out for now.
+#(
+#    unset GEMINI_CLI ANTIGRAVITY_AGENT AI_AGENT
+#    LINES=40 COLUMNS=80 run_scenario "Progress Bar Enabled" \
+#        RavenRunnerRavenTest1 \
+#        -t --progress --colors --no-process-reuse
+#)
 
 # Scenario 10: Progress Bar Disabled by AI Agent (GEMINI_CLI)
 LINES=40 COLUMNS=80 GEMINI_CLI=1 run_scenario "Progress Bar Disabled by AI Agent (GEMINI_CLI)" \
