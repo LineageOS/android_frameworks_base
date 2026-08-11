@@ -411,19 +411,17 @@ fun ContentScope.ExpandedShadeHeader(
                                 )
                             },
                             {
-                                if (!viewModel.isPrivacyChipVisible) {
-                                    Box(
+                                Box(
+                                    modifier =
+                                        Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
+                                            .fillMaxWidth()
+                                ) {
+                                    ShadeCarrierGroup(
+                                        viewModel = viewModel,
                                         modifier =
-                                            Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
-                                                .fillMaxWidth()
-                                    ) {
-                                        ShadeCarrierGroup(
-                                            viewModel = viewModel,
-                                            modifier =
-                                                Modifier.align(Alignment.CenterEnd)
-                                                    .widthIn(max = 180.dp),
-                                        )
-                                    }
+                                            Modifier.align(Alignment.CenterEnd)
+                                                .widthIn(max = 180.dp),
+                                    )
                                 }
                             },
                         ),
@@ -478,17 +476,14 @@ fun ContentScope.ExpandedShadeHeader(
                 }
             } else {
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    if (!viewModel.isPrivacyChipVisible) {
-                        Box(
-                            modifier =
-                                Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
-                                    .fillMaxWidth()
-                        ) {
-                            ShadeCarrierGroup(
-                                viewModel = viewModel,
-                                modifier = Modifier.align(Alignment.CenterEnd).widthIn(max = 180.dp),
-                            )
-                        }
+                    Box(
+                        modifier =
+                            Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup).fillMaxWidth()
+                    ) {
+                        ShadeCarrierGroup(
+                            viewModel = viewModel,
+                            modifier = Modifier.align(Alignment.CenterEnd).widthIn(max = 180.dp),
+                        )
                     }
                     if (ShadeHeader.AgentIcon.isEnabled && agentIconSceneViewModel != null) {
                         // We use defaultMinSize + wrapContentSize modifiers instead of
