@@ -1423,7 +1423,8 @@ public class BackgroundActivityStartController {
 
     private final BalExemptionCheck mCheckCallerCompanionApp = state -> {
         final int callingUserId = UserHandle.getUserId(state.mCallingUid);
-        if (getService().isAssociatedCompanionApp(callingUserId, state.mCallingUid)) {
+        if (Process.isApplicationUid(state.mCallingUid)
+                && getService().isAssociatedCompanionApp(callingUserId, state.mCallingUid)) {
             boolean restrictBal = balRestrictCompanionBal();
             boolean isCompatChangeEnabled =
                     CompatChanges.isChangeEnabled(RESTRICT_COMPANION_BAL, state.mCallingUid);
@@ -1648,8 +1649,10 @@ public class BackgroundActivityStartController {
     };
 
     private final BalExemptionCheck mCheckRealCallerCompanionApp = state -> {
-        if (getService().isAssociatedCompanionApp(
-                UserHandle.getUserId(state.mRealCallingUid), state.mRealCallingUid)) {
+        if (state.hasRealCaller()
+                && Process.isApplicationUid(state.mRealCallingUid)
+                && getService().isAssociatedCompanionApp(
+                        UserHandle.getUserId(state.mRealCallingUid), state.mRealCallingUid)) {
             boolean restrictBal = balRestrictCompanionBal();
             boolean isCompatChangeEnabled = CompatChanges.isChangeEnabled(
                     RESTRICT_COMPANION_BAL, state.mRealCallingUid);
