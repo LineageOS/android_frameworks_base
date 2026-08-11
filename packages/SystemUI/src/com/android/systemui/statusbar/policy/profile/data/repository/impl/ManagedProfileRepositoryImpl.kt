@@ -17,6 +17,9 @@
 package com.android.systemui.statusbar.policy.profile.data.repository.impl
 
 import android.app.IActivityTaskManager
+import android.app.admin.DevicePolicyManager
+import android.app.admin.DevicePolicyResources
+import android.content.Context
 import android.content.IntentFilter
 import android.content.res.Resources
 import android.os.RemoteException
@@ -25,7 +28,9 @@ import android.util.Log
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.shared.Flags
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.policy.profile.data.repository.ManagedProfileRepository
 import com.android.systemui.statusbar.policy.profile.shared.model.ProfileInfo
@@ -55,6 +60,8 @@ constructor(
     commandQueue: CommandQueue,
     activityTaskManager: IActivityTaskManager,
     userRepository: UserRepository,
+    private val devicePolicyManager: DevicePolicyManager,
+    @Application private val context: Context,
 ) : ManagedProfileRepository {
 
     /** Flow that emits Unit whenever the state or availability of any profile changes. */
@@ -118,8 +125,29 @@ constructor(
     private fun getProfileInfo(userId: Int): ProfileInfo? {
         val iconResId = userManager.getUserStatusBarIconResId(userId)
         return if (userManager.isProfile(userId) && iconResId != Resources.ID_NULL) {
-            val accessibilityString = getContentDescriptionString(userId)
-            ProfileInfo(userId, iconResId, accessibilityString)
+            val accessibilityString =
+                if (Flags.enableDynamicWorkProfileIconViaDpm()) {
+                    devicePolicyManager.resources.getString(
+                        DevicePolicyResources.Strings.SystemUi.STATUS_BAR_WORK_ICON_ACCESSIBILITY
+                    ) {
+                        getContentDescriptionString(userId)
+                    }
+                } else {
+                    getContentDescriptionString(userId)
+                }
+
+            val drawable =
+                if (Flags.enableDynamicWorkProfileIconViaDpm()) {
+                    devicePolicyManager.resources.getDrawable(
+                        DevicePolicyResources.Drawables.WORK_PROFILE_ICON,
+                        DevicePolicyResources.Drawables.Style.SOLID_NOT_COLORED,
+                        { context.getDrawable(iconResId) },
+                    )
+                } else {
+                    context.getDrawable(iconResId)
+                }
+
+            ProfileInfo(userId, drawable, accessibilityString)
         } else {
             null
         }

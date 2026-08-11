@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.policy.profile.domain.interactor
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -60,81 +62,77 @@ class ManagedProfileInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun currentProfileInfo_whenDeviceIsEntered_isShown() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.currentProfileInfo)
+    fun currentProfileInfo_whenDeviceIsEntered_isShown() = kosmos.runTest {
+        val info by collectLastValue(underTest.currentProfileInfo)
 
-            // GIVEN device is locked
-            setDeviceAsLocked()
-            assertThat(info).isNull()
+        // GIVEN device is locked
+        setDeviceAsLocked()
+        assertThat(info).isNull()
 
-            // WHEN device is entered (unlocked)
-            setDeviceAsEntered()
+        // WHEN device is entered (unlocked)
+        setDeviceAsEntered()
 
-            // THEN profile info is shown
-            assertThat(info).isEqualTo(profileInfo)
-        }
-
-    @Test
-    fun currentProfileInfo_whenDeviceBecomesLocked_isHidden() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.currentProfileInfo)
-
-            // GIVEN device is unlocked
-            setDeviceAsEntered()
-            assertThat(info).isEqualTo(profileInfo)
-
-            // WHEN device becomes locked
-            setDeviceAsLocked()
-
-            // THEN profile info is hidden
-            assertThat(info).isNull()
-        }
+        // THEN profile info is shown
+        assertThat(info).isEqualTo(profileInfo)
+    }
 
     @Test
-    fun currentProfileInfo_whenKeyguardIsOccluded_isShown() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.currentProfileInfo)
+    fun currentProfileInfo_whenDeviceBecomesLocked_isHidden() = kosmos.runTest {
+        val info by collectLastValue(underTest.currentProfileInfo)
 
-            // GIVEN device is locked and not occluded
-            setDeviceAsLocked()
-            assertThat(info).isNull()
+        // GIVEN device is unlocked
+        setDeviceAsEntered()
+        assertThat(info).isEqualTo(profileInfo)
 
-            // WHEN keyguard becomes occluded
-            setTransition(
-                sceneTransition = Idle(Scenes.Occluded),
-                stateTransition =
-                    TransitionStep(from = KeyguardState.LOCKSCREEN, to = KeyguardState.OCCLUDED),
-            )
+        // WHEN device becomes locked
+        setDeviceAsLocked()
 
-            // THEN profile info is shown
-            assertThat(info).isEqualTo(profileInfo)
-        }
+        // THEN profile info is hidden
+        assertThat(info).isNull()
+    }
 
     @Test
-    fun currentProfileInfo_whenKeyguardBecomesNotOccluded_isHidden() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.currentProfileInfo)
+    fun currentProfileInfo_whenKeyguardIsOccluded_isShown() = kosmos.runTest {
+        val info by collectLastValue(underTest.currentProfileInfo)
 
-            // GIVEN device is locked and occluded
-            setDeviceAsLocked()
-            setTransition(
-                sceneTransition = Idle(Scenes.Occluded),
-                stateTransition =
-                    TransitionStep(from = KeyguardState.LOCKSCREEN, to = KeyguardState.OCCLUDED),
-            )
-            assertThat(info).isEqualTo(profileInfo)
+        // GIVEN device is locked and not occluded
+        setDeviceAsLocked()
+        assertThat(info).isNull()
 
-            // WHEN keyguard is no longer occluded
-            setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition =
-                    TransitionStep(from = KeyguardState.OCCLUDED, to = KeyguardState.LOCKSCREEN),
-            )
+        // WHEN keyguard becomes occluded
+        setTransition(
+            sceneTransition = Idle(Scenes.Occluded),
+            stateTransition =
+                TransitionStep(from = KeyguardState.LOCKSCREEN, to = KeyguardState.OCCLUDED),
+        )
 
-            // THEN profile info is hidden
-            assertThat(info).isNull()
-        }
+        // THEN profile info is shown
+        assertThat(info).isEqualTo(profileInfo)
+    }
+
+    @Test
+    fun currentProfileInfo_whenKeyguardBecomesNotOccluded_isHidden() = kosmos.runTest {
+        val info by collectLastValue(underTest.currentProfileInfo)
+
+        // GIVEN device is locked and occluded
+        setDeviceAsLocked()
+        setTransition(
+            sceneTransition = Idle(Scenes.Occluded),
+            stateTransition =
+                TransitionStep(from = KeyguardState.LOCKSCREEN, to = KeyguardState.OCCLUDED),
+        )
+        assertThat(info).isEqualTo(profileInfo)
+
+        // WHEN keyguard is no longer occluded
+        setTransition(
+            sceneTransition = Idle(Scenes.Lockscreen),
+            stateTransition =
+                TransitionStep(from = KeyguardState.OCCLUDED, to = KeyguardState.LOCKSCREEN),
+        )
+
+        // THEN profile info is hidden
+        assertThat(info).isNull()
+    }
 
     private fun Kosmos.setDeviceAsEntered() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
@@ -155,13 +153,13 @@ class ManagedProfileInteractorTest : SysuiTestCase() {
 
     companion object {
         private const val TEST_USER_ID = 10
-        private const val TEST_ICON_RES_ID = 12345
         private const val TEST_ACCESSIBILITY_STRING = "Work apps"
+        private val testDrawable = ColorDrawable(Color.TRANSPARENT)
 
         val profileInfo =
             ProfileInfo(
                 userId = TEST_USER_ID,
-                iconResId = TEST_ICON_RES_ID,
+                iconDrawable = testDrawable,
                 contentDescription = TEST_ACCESSIBILITY_STRING,
             )
     }

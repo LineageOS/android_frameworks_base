@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.policy.profile.data.repository
 
+import android.app.admin.devicePolicyManager
+import android.content.applicationContext
 import android.os.userManager
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.kosmos.Kosmos
@@ -26,18 +28,20 @@ import com.android.systemui.statusbar.mockCommandQueue
 import com.android.systemui.statusbar.policy.profile.data.repository.impl.ManagedProfileRepositoryImpl
 import com.android.systemui.user.data.repository.userRepository
 
-val Kosmos.realManagedProfileRepository: ManagedProfileRepository by
-    Kosmos.Fixture {
-        ManagedProfileRepositoryImpl(
-            backgroundScope = testScope.backgroundScope,
-            backgroundDispatcher = testDispatcher,
-            broadcastDispatcher = broadcastDispatcher,
-            userManager = userManager,
-            userRepository = userRepository,
-            commandQueue = mockCommandQueue,
-            activityTaskManager = fakeActivityTaskManager.activityTaskManager,
-        )
-    }
+val Kosmos.realManagedProfileRepository: ManagedProfileRepository by Kosmos.Fixture {
+    ManagedProfileRepositoryImpl(
+        backgroundScope = testScope.backgroundScope,
+        backgroundDispatcher = testDispatcher,
+        broadcastDispatcher = broadcastDispatcher,
+        userManager = userManager,
+        userRepository = userRepository,
+        commandQueue = mockCommandQueue,
+        activityTaskManager = fakeActivityTaskManager.activityTaskManager,
+        devicePolicyManager = devicePolicyManager,
+        context = applicationContext,
+    )
+}
 
-val Kosmos.managedProfileRepository: FakeManagedProfileRepository by
-    Kosmos.Fixture { FakeManagedProfileRepository() }
+val Kosmos.managedProfileRepository: FakeManagedProfileRepository by Kosmos.Fixture {
+    FakeManagedProfileRepository()
+}
