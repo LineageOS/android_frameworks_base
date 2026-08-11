@@ -17,6 +17,7 @@
 package com.android.systemui.media.remedia.domain.interactor
 
 import android.content.applicationContext
+import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
 import com.android.systemui.activityIntentHelper
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
@@ -32,22 +33,22 @@ import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notificationLockscreenUserManager
 import com.android.systemui.statusbar.policy.keyguardStateController
 
-val Kosmos.mediaInteractor by
-    Kosmos.Fixture {
-        MediaInteractorImpl(
-            applicationContext = applicationContext,
-            applicationScope = applicationCoroutineScope,
-            repository = mediaRepository,
-            mediaDataProcessor = mediaDataProcessor,
-            keyguardStateController = keyguardStateController,
-            activityStarter = activityStarter,
-            lockscreenUserManager = notificationLockscreenUserManager,
-            activityIntentHelper = activityIntentHelper,
-            mediaOutputDialogManager = mediaOutputDialogManager,
-            deviceEntryInteractor = deviceEntryInteractor,
-            keyguardTransitionInteractor = keyguardTransitionInteractor,
-            keyguardInteractor = keyguardInteractor,
-            shadeInteractor = shadeInteractor,
-            sceneInteractor = sceneInteractor,
-        )
-    }
+val Kosmos.mediaInteractor by Kosmos.Fixture {
+    MediaInteractorImpl(
+        applicationContext = applicationContext,
+        applicationScope = applicationCoroutineScope,
+        repository = mediaRepository,
+        mediaDataProcessor = mediaDataProcessor,
+        keyguardStateController = keyguardStateController,
+        activityStarter = activityStarter,
+        lockscreenUserManager = notificationLockscreenUserManager,
+        activityIntentHelper = activityIntentHelper,
+        mediaOutputDialogManager = mediaOutputDialogManager,
+        deviceEntryInteractor = deviceEntryInteractor,
+        keyguardTransitionInteractor = keyguardTransitionInteractor,
+        keyguardInteractor = keyguardInteractor,
+        shadeInteractor = shadeInteractor,
+        sceneInteractor = sceneInteractor,
+        accessibilityInteractor = accessibilityInteractor,
+    )
+}

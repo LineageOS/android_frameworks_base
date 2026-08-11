@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
@@ -286,6 +287,18 @@ class MediaInteractorTest : SysuiTestCase() {
 
         transitionKeyguard(from = DOZING, to = LOCKSCREEN)
         assertThat(isAnimationAllowed).isTrue()
+    }
+
+    @Test
+    fun isTouchExplorationEnabled_updatesWithRepository() = kosmos.runTest {
+        val isTouchExplorationEnabled by collectLastValue(underTest.isTouchExplorationEnabled)
+
+        assertThat(isTouchExplorationEnabled).isFalse()
+
+        fakeAccessibilityRepository.isTouchExplorationEnabled.value = true
+        runCurrent()
+
+        assertThat(isTouchExplorationEnabled).isTrue()
     }
 
     private suspend fun Kosmos.transitionKeyguard(from: KeyguardState, to: KeyguardState) {

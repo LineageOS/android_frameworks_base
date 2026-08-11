@@ -24,6 +24,7 @@ import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.keyguardRepository
@@ -81,49 +82,57 @@ class MediaViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun isSquiggly_playingAndAwake_isTrue() =
-        kosmos.runTest {
-            val card = underTest.cards[0]
-            val showing = card.navigation as MediaNavigationViewModel.Showing
+    fun isSquiggly_playingAndAwake_isTrue() = kosmos.runTest {
+        val card = underTest.cards[0]
+        val showing = card.navigation as MediaNavigationViewModel.Showing
 
-            assertThat(showing.isSquiggly).isTrue()
-        }
+        assertThat(showing.isSquiggly).isTrue()
+    }
 
     @Test
-    fun isSquiggly_whenInAod_isFalse() =
-        kosmos.runTest {
-            val cardBefore = underTest.cards[0]
-            val showingBefore = cardBefore.navigation as MediaNavigationViewModel.Showing
-            assertThat(showingBefore.isSquiggly).isTrue()
+    fun isSquiggly_whenInAod_isFalse() = kosmos.runTest {
+        val cardBefore = underTest.cards[0]
+        val showingBefore = cardBefore.navigation as MediaNavigationViewModel.Showing
+        assertThat(showingBefore.isSquiggly).isTrue()
 
-            // Transition to AOD
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(from = LOCKSCREEN, to = AOD, value = 0f, transitionState = STARTED)
-            )
-            runCurrent()
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(from = LOCKSCREEN, to = AOD, value = 1f, transitionState = FINISHED)
-            )
-            runCurrent()
+        // Transition to AOD
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = LOCKSCREEN, to = AOD, value = 0f, transitionState = STARTED)
+        )
+        runCurrent()
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = LOCKSCREEN, to = AOD, value = 1f, transitionState = FINISHED)
+        )
+        runCurrent()
 
-            val cardInAod = underTest.cards[0]
-            val showingInAod = cardInAod.navigation as MediaNavigationViewModel.Showing
-            assertThat(showingInAod.isSquiggly).isFalse()
+        val cardInAod = underTest.cards[0]
+        val showingInAod = cardInAod.navigation as MediaNavigationViewModel.Showing
+        assertThat(showingInAod.isSquiggly).isFalse()
 
-            // Transition back to LOCKSCREEN
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(from = AOD, to = LOCKSCREEN, value = 0f, transitionState = STARTED)
-            )
-            runCurrent()
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(from = AOD, to = LOCKSCREEN, value = 1f, transitionState = FINISHED)
-            )
-            runCurrent()
+        // Transition back to LOCKSCREEN
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = AOD, to = LOCKSCREEN, value = 0f, transitionState = STARTED)
+        )
+        runCurrent()
+        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = AOD, to = LOCKSCREEN, value = 1f, transitionState = FINISHED)
+        )
+        runCurrent()
 
-            val cardAfter = underTest.cards[0]
-            val showingAfter = cardAfter.navigation as MediaNavigationViewModel.Showing
-            assertThat(showingAfter.isSquiggly).isTrue()
-        }
+        val cardAfter = underTest.cards[0]
+        val showingAfter = cardAfter.navigation as MediaNavigationViewModel.Showing
+        assertThat(showingAfter.isSquiggly).isTrue()
+    }
+
+    @Test
+    fun isTouchExplorationEnabled_updatesWithRepository() = kosmos.runTest {
+        assertThat(underTest.isTouchExplorationEnabled).isFalse()
+
+        kosmos.fakeAccessibilityRepository.isTouchExplorationEnabled.value = true
+        runCurrent()
+
+        assertThat(underTest.isTouchExplorationEnabled).isTrue()
+    }
 
     private fun Kosmos.setupPlayingMediaSession() {
         val token = session.sessionToken

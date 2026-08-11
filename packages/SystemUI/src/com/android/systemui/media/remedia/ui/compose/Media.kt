@@ -106,7 +106,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
@@ -123,6 +125,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -136,11 +139,13 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -624,9 +629,12 @@ private fun Card(
     }
 
     Box(
-        modifier.thenIf(Flags.mediaComposeSurfaceEffects()) {
-            Modifier.onGloballyPositioned { cardCoordinates = it }.multiRippleEffect(activeRipples)
-        }
+        modifier
+            .semantics { isTraversalGroup = true }
+            .thenIf(Flags.mediaComposeSurfaceEffects()) {
+                Modifier.onGloballyPositioned { cardCoordinates = it }
+                    .multiRippleEffect(activeRipples)
+            }
     ) {
         if (carouselStyle != MediaPresentationStyle.Compact) {
             CardBackground(
@@ -798,7 +806,20 @@ private fun ContentScope.CardForeground(
     // of the guts (and, indirectly, of the content) from here.
     val gutsAlphaAnimatable = remember { Animatable(0f) }
     val isGutsVisible = viewModel.guts.isVisible
-    LaunchedEffect(isGutsVisible) { gutsAlphaAnimatable.animateTo(if (isGutsVisible) 1f else 0f) }
+    val inputModeManager = LocalInputModeManager.current
+    val shouldRequestFocus =
+        mediaViewModel.isTouchExplorationEnabled ||
+            (inputModeManager.inputMode == InputMode.Keyboard)
+    val cardForegroundFocusRequester = remember { FocusRequester() }
+
+    var wasGutsVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(isGutsVisible) {
+        if (wasGutsVisible && !isGutsVisible && shouldRequestFocus) {
+            cardForegroundFocusRequester.requestFocus()
+        }
+        wasGutsVisible = isGutsVisible
+        gutsAlphaAnimatable.animateTo(if (isGutsVisible) 1f else 0f)
+    }
 
     // Use a custom layout to measure the content even if the content is being hidden because the
     // internal guts are showing. This is needed because only the content knows the size the of the
@@ -812,6 +833,8 @@ private fun ContentScope.CardForeground(
                 threeRows = threeRows,
                 fillHeight = fillHeight,
                 colorScheme = colorScheme,
+                focusRequester = cardForegroundFocusRequester,
+                enableFocusIndication = inputModeManager.inputMode == InputMode.Keyboard,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardForeground)
                         .focusGroup()
@@ -834,6 +857,8 @@ private fun ContentScope.CardForeground(
             CardGuts(
                 viewModel = viewModel.guts,
                 colorScheme = colorScheme,
+                shouldRequestFocus = shouldRequestFocus,
+                enableFocusIndication = inputModeManager.inputMode == InputMode.Keyboard,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardGuts)
                         .focusGroup()
@@ -868,9 +893,7 @@ private fun ContentScope.CardForeground(
             // Place content so its modifiers stay active and don't wait for previous pointer events
             // after the switch from guts to content.
             contentPlaceable.place(0, 0)
-            if (viewModel.guts.isVisible || gutsAlphaAnimatable.isRunning) {
-                gutsPlaceable.place(0, 0)
-            }
+            gutsPlaceable.place(0, 0)
         }
     }
 }
@@ -883,6 +906,8 @@ private fun ContentScope.CardForegroundContent(
     threeRows: Boolean,
     fillHeight: Boolean,
     colorScheme: AnimatedColorScheme,
+    focusRequester: FocusRequester,
+    enableFocusIndication: Boolean,
     modifier: Modifier = Modifier,
     cornerShape: RoundedCornerShape,
 ) {
@@ -890,18 +915,24 @@ private fun ContentScope.CardForegroundContent(
     Column(
         modifier =
             modifier
+                .focusRequester(focusRequester)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication =
                         ripple(
                             color = Color.Black,
                             focusRingShape = cornerShape,
-                            enableFocusIndication = true,
+                            enableFocusIndication = enableFocusIndication,
                         ),
                     onClick = { viewModel.onClick(expandable) },
                     onLongClick = viewModel.onLongClick,
                 )
-                .semantics { contentDescription = viewModel.contentDescription }
+                .thenIf(!viewModel.guts.isVisible) {
+                    Modifier.semantics {
+                        contentDescription = viewModel.contentDescription
+                        isTraversalGroup = true
+                    }
+                }
     ) {
         // Always add the first/top row, regardless of presentation style.
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -1622,8 +1653,16 @@ private fun SeekBarTrack(
 private fun CardGuts(
     viewModel: MediaCardGutsViewModel,
     colorScheme: AnimatedColorScheme,
+    shouldRequestFocus: Boolean,
+    enableFocusIndication: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(viewModel.isVisible) {
+        if (viewModel.isVisible && shouldRequestFocus) {
+            focusRequester.requestFocus()
+        }
+    }
     // TODO(b/507561771): The M3 focus ring config will be removed after the
     // com.android.systemui.enable_material_focus_rings flag is enabled.
     CompositionLocalProvider(
@@ -1631,8 +1670,11 @@ private fun CardGuts(
     ) {
         Box(
             modifier =
-                modifier.pointerInput(Unit) {
-                    detectTapGestures(onTap = {}, onLongPress = { viewModel.onLongClick() })
+                modifier.thenIf(viewModel.isVisible) {
+                    Modifier.pointerInput(Unit) {
+                            detectTapGestures(onTap = {}, onLongPress = { viewModel.onLongClick() })
+                        }
+                        .focusRequester(focusRequester)
                 }
         ) {
             // Settings button.
@@ -1648,7 +1690,7 @@ private fun CardGuts(
                                 ripple(
                                     bounded = false,
                                     focusRingShape = CircleShape,
-                                    enableFocusIndication = true,
+                                    enableFocusIndication = enableFocusIndication,
                                 ),
                             onClick = viewModel.settingsButton.onClick,
                         ),

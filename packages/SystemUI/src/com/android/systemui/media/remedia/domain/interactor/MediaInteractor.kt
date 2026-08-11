@@ -32,6 +32,7 @@ import com.android.internal.logging.InstanceId
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.ActivityIntentHelper
 import com.android.systemui.Flags
+import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -113,6 +114,9 @@ interface MediaInteractor {
     /** Is the device on lockscreen? */
     val isOnLockscreen: Flow<Boolean>
 
+    /** Whether touch exploration (TalkBack) is enabled. */
+    val isTouchExplorationEnabled: Flow<Boolean>
+
     /**
      * Are animations allowed? There are states in which animations should be stopped, namely in AOD
      * or when dozing where continuing to animate runs the risk of hurting battery life.
@@ -159,7 +163,11 @@ constructor(
     keyguardInteractor: KeyguardInteractor,
     shadeInteractor: ShadeInteractor,
     sceneInteractor: LegacySceneInteractor,
+    accessibilityInteractor: AccessibilityInteractor,
 ) : MediaInteractor {
+
+    override val isTouchExplorationEnabled: Flow<Boolean> =
+        accessibilityInteractor.isTouchExplorationEnabled
 
     override val sessions: List<MediaSessionModel>
         get() =
