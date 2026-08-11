@@ -19,10 +19,13 @@ package android.app.personalcontext.destination;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.ScreenWhisperAutofillInsight;
 
 /**
  * Destination spec for insights that will be rendered in the remote autofill (floating
  * suggestions).
+ *
+ * <p>This destination expects a single {@link ScreenWhisperAutofillInsight}.
  */
 @Hide
 public final class RemoteAutofillDestinationSpec extends DestinationSpec {
@@ -34,13 +37,12 @@ public final class RemoteAutofillDestinationSpec extends DestinationSpec {
     }
 
     /**
-     * Validates a {@link ContextInsight}.
-     * @return {@code true} if the insight is valid for this kind of destination.
+     * Validates that the given insight is a {@link ScreenWhisperAutofillInsight}.
+     *
+     * @return {@code true} if the insight complies with the remote autofill specification
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // TODO(b/510874345): Implement validation for Remote Autofill insights.
-        // For now, accept any insight.
-        return true;
+        return insight instanceof ScreenWhisperAutofillInsight;
     }
 }
