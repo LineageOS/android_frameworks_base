@@ -1214,8 +1214,9 @@ class ActivityMetricsLogger {
                 // In case it is a trampoline activity that moves the existing task to front, then
                 // the next activity will report drawn.
                 final ActivityRecord next = r.getTask().getActivityBelow(r);
-                if (next != null && !next.finishing && !next.isVisible()) {
+                if (next != null && !next.finishing && !next.isReportedDrawn()) {
                     info.mNextRunningActivity = next;
+                    scheduleCheckActivityToBeDrawn(next, 0 /* delay */);
                     return;
                 }
             }
