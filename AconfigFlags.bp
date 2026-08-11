@@ -2745,6 +2745,7 @@ java_aconfig_library {
         "com.android.art",
         "com.android.art.debug",
         "com.android.extservices",
+        "com.android.files",
         "com.android.healthfitness",
         "com.android.mediaprovider",
         "com.android.permission",
