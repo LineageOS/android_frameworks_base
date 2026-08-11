@@ -40,32 +40,41 @@
         android:visibility="gone"
         style="@*android:style/Widget.DeviceDefault.Notification.Text"
         />
-    <TextView
-        android:id="@+id/metric_label_0"
+    <LinearLayout
+        android:id="@+id/metric_container_0"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:singleLine="true"
-        android:paddingEnd="4dp"
-        style="@*android:style/Widget.DeviceDefault.Notification.Text"
-        />
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/metric_value_0"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:singleLine="true"
-        android:paddingEnd="4dp"
-        style="@*android:style/Widget.DeviceDefault.Notification.Text"
-        />
+        <TextView
+            android:id="@+id/metric_label_0"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:paddingEnd="4dp"
+            android:textDirection="firstStrongLtr"
+            style="@*android:style/Widget.DeviceDefault.Notification.Text"
+            />
 
-    <Chronometer
-        android:id="@+id/metric_chronometer_0"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:singleLine="true"
-        android:paddingEnd="4dp"
-        style="@*android:style/Widget.DeviceDefault.Notification.Text"
-        />
+        <TextView
+            android:id="@+id/metric_value_0"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:paddingEnd="4dp"
+            android:textDirection="firstStrongLtr"
+            style="@*android:style/Widget.DeviceDefault.Notification.Text"
+            />
 
+        <Chronometer
+            android:id="@+id/metric_chronometer_0"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:paddingEnd="4dp"
+            android:textDirection="firstStrongLtr"
+            style="@*android:style/Widget.DeviceDefault.Notification.Text"
+            />
+    </LinearLayout>
 
 </com.android.systemui.statusbar.notification.row.HybridMetricNotificationView>
