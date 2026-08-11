@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
@@ -43,6 +44,7 @@ import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -113,8 +115,12 @@ class AgentIconJourneyTest : IntegrationTestBase() {
         // Verify whisper is shown.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
 
-        // Fast-forward virtual clock past the 5-second whisper duration.
-        testScope.testScheduler.advanceTimeBy(6000L)
+        // Fast-forward virtual clock past the whisper duration.
+        composeTestRule.runOnUiThread {
+            testScope.testScheduler.advanceTimeBy(
+                (AgentIconInteractor.TASK_WHISPER_DURATION + 1.seconds).inWholeMilliseconds
+            )
+        }
         runCurrentAndIdle()
 
         // Verify new state icon is shown and whisper is gone.
