@@ -16,22 +16,34 @@
 
 package com.android.server.appfunctions;
 
+import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
+
+import android.Manifest;
 import android.annotation.NonNull;
 import android.app.appfunctions.AppFunctionActivityState;
 import android.app.appfunctions.AppFunctionName;
+import android.app.appfunctions.AppFunctionMetadata;
+import android.app.appfunctions.AppFunctionStaticMetadataHelper;
+import android.app.appfunctions.flags.Flags;
+import android.app.appsearch.AppSearchManager;
+import android.app.appsearch.AppSearchManager.SearchContext;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.os.Binder;
 import android.os.Process;
 import android.os.UserHandle;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
+import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -45,13 +57,16 @@ public final class VisibilityHelperWithAllowlistImpl extends VisibilityHelper {
     private static final String TAG = "VisibilityHelperWithAllowlistImpl";
 
     @NonNull private final AppFunctionAllowlistReader mAllowlistReader;
+    @NonNull private final AppFunctionMetadataReader mMetadataReader;
 
     public VisibilityHelperWithAllowlistImpl(
             @NonNull Context context,
             @NonNull PackageManagerInternal packageManagerInternal,
-            @NonNull AppFunctionAllowlistReader allowlistReader) {
+            @NonNull AppFunctionAllowlistReader allowlistReader,
+            @NonNull AppFunctionMetadataReader metadataReader) {
         super(context, packageManagerInternal);
         mAllowlistReader = Objects.requireNonNull(allowlistReader);
+        mMetadataReader = Objects.requireNonNull(metadataReader);
     }
 
     @NonNull
@@ -168,29 +183,122 @@ public final class VisibilityHelperWithAllowlistImpl extends VisibilityHelper {
         Objects.requireNonNull(functionNames);
         Objects.requireNonNull(callerIdentity);
 
+        if (functionNames.isEmpty()) {
+            return CompletableFuture.completedFuture(Set.of());
+        }
+
         Set<String> packagesToFilter = new ArraySet<>();
         for (AppFunctionName functionName : functionNames) {
             packagesToFilter.add(functionName.getPackageName());
         }
 
-        AndroidFuture<Set<AppFunctionName>> result = new AndroidFuture<>();
-        filterVisiblePackages(packagesToFilter, callerIdentity)
-                .thenAccept(
-                        visiblePackages -> {
-                            Set<AppFunctionName> filteredFunctions = new ArraySet<>();
-                            for (AppFunctionName functionName : functionNames) {
-                                if (visiblePackages.contains(functionName.getPackageName())) {
-                                    filteredFunctions.add(functionName);
-                                }
-                            }
-                            result.complete(filteredFunctions);
-                        })
-                .exceptionally(
-                        ex -> {
-                            result.completeExceptionally(ex);
-                            return null;
-                        });
-        return result;
+        return filterVisiblePackages(packagesToFilter, callerIdentity)
+                .thenCompose(visiblePackages -> {
+                    if (Flags.enableRestrictingFunctionCallers()) {
+                        return filterVisibleAppFunctionsWithRestrictedCallers(
+                                functionNames, visiblePackages, callerIdentity);
+                    } else {
+                        return filterVisibleAppFunctionsLegacy(functionNames, visiblePackages);
+                    }
+                });
+    }
+
+    private CompletableFuture<Set<AppFunctionName>> filterVisibleAppFunctionsLegacy(
+            Set<AppFunctionName> functionNames, Set<String> visiblePackages) {
+        Set<AppFunctionName> filteredFunctions = new ArraySet<>();
+        for (AppFunctionName functionName : functionNames) {
+            if (visiblePackages.contains(functionName.getPackageName())) {
+                filteredFunctions.add(functionName);
+            }
+        }
+        return CompletableFuture.completedFuture(filteredFunctions);
+    }
+
+    private CompletableFuture<Set<AppFunctionName>> filterVisibleAppFunctionsWithRestrictedCallers(
+            Set<AppFunctionName> functionNames,
+            Set<String> visiblePackages,
+            CallerIdentity callerIdentity) {
+        Set<AppFunctionName> candidateFunctions = new ArraySet<>();
+        for (AppFunctionName functionName : functionNames) {
+            if (visiblePackages.contains(functionName.getPackageName())) {
+                candidateFunctions.add(functionName);
+            }
+        }
+
+        if (candidateFunctions.isEmpty()) {
+            return CompletableFuture.completedFuture(Set.of());
+        }
+
+        return filterFunctionsByAccessLevel(candidateFunctions, callerIdentity);
+    }
+
+    private CompletableFuture<Set<AppFunctionName>> filterFunctionsByAccessLevel(
+            Set<AppFunctionName> candidateFunctions, CallerIdentity callerIdentity) {
+        AppSearchManager appSearchManager =
+                mContext.createContextAsUser(callerIdentity.getUserHandle(), /* flags= */ 0)
+                        .getSystemService(AppSearchManager.class);
+
+        SearchContext staticMetadataSearchContext =
+                new SearchContext.Builder(
+                                AppFunctionStaticMetadataHelper.APP_FUNCTION_STATIC_METADATA_DB)
+                        .build();
+        FutureAppSearchSession futureSession =
+                new FutureAppSearchSessionImpl(
+                        appSearchManager, THREAD_POOL_EXECUTOR, staticMetadataSearchContext);
+
+        final boolean hasSystemPermission = mContext.checkPermission(
+                Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+                callerIdentity.getCallingPid(),
+                callerIdentity.getCallingUid()) == PackageManager.PERMISSION_GRANTED
+                || mContext.checkPermission(
+                Manifest.permission.DISCOVER_APP_FUNCTIONS,
+                callerIdentity.getCallingPid(),
+                callerIdentity.getCallingUid()) == PackageManager.PERMISSION_GRANTED;
+
+        return mMetadataReader.getAppFunctionAccessLevels(futureSession, candidateFunctions)
+                .thenApply(accessLevels -> {
+                    Set<AppFunctionName> visibleFunctions = new ArraySet<>();
+                    for (AppFunctionName appFunctionName : candidateFunctions) {
+                        int accessLevel =
+                                accessLevels.getOrDefault(
+                                        appFunctionName,
+                                        AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED);
+                        if (isFunctionVisible(
+                                appFunctionName,
+                                accessLevel,
+                                callerIdentity,
+                                hasSystemPermission)) {
+                            visibleFunctions.add(appFunctionName);
+                        }
+                    }
+                    return visibleFunctions;
+                })
+                .whenComplete((unused, throwable) -> futureSession.close());
+    }
+
+    private boolean isFunctionVisible(
+            AppFunctionName appFunctionName,
+            int accessLevel,
+            CallerIdentity callerIdentity,
+            boolean hasSystemPermission) {
+        String callerPackage = callerIdentity.getCallingPackageName();
+        String targetPackage = appFunctionName.getPackageName();
+        if (callerPackage.equals(targetPackage)) {
+            return true;
+        }
+
+        // System caller can see SYSTEM or less restrictive levels
+        if (hasSystemPermission && accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_SYSTEM) {
+            return true;
+        }
+
+        // Any valid caller can see TRUSTED or less restrictive levels
+        if (accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED) {
+            return true;
+        }
+
+        // Hide if no tier checks passed
+        return false;
     }
 
     /**

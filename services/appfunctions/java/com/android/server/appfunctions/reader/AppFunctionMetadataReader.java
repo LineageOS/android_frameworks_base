@@ -48,6 +48,7 @@ import android.app.appsearch.SearchSpec;
 import android.app.appsearch.observer.DocumentChangeInfo;
 import android.os.UserHandle;
 import android.text.TextUtils;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
@@ -60,6 +61,7 @@ import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegist
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -442,6 +444,67 @@ public final class AppFunctionMetadataReader {
         return new AppFunctionEnabledState(
                 /* isEffectivelyEnabled= */ isRuntimeEnabled,
                 /* isEnabledByDefault= */ isEnabledByDefault);
+    }
+
+
+
+    /**
+     * Returns the access levels of multiple app functions.
+     *
+     * @param futureAppSearchSession The session to search AppFunctions.
+     * @param targetAppFunctions The target AppFunctions.
+     * @return A map from AppFunctionName to its access level.
+     */
+    @NonNull
+    public CompletableFuture<Map<AppFunctionName, Integer>> getAppFunctionAccessLevels(
+            @NonNull FutureAppSearchSession futureAppSearchSession,
+            @NonNull Set<AppFunctionName> targetAppFunctions) {
+        if (targetAppFunctions.isEmpty()) {
+            return CompletableFuture.completedFuture(Map.of());
+        }
+
+        GetByDocumentIdRequest.Builder requestBuilder =
+                new GetByDocumentIdRequest.Builder(
+                                AppFunctionStaticMetadataHelper.APP_FUNCTION_STATIC_NAMESPACE);
+
+        Set<String> uniquePackages = new ArraySet<>();
+        for (AppFunctionName appFunctionName : targetAppFunctions) {
+            requestBuilder.addIds(appFunctionName.getQualifiedId());
+            uniquePackages.add(appFunctionName.getPackageName());
+        }
+
+        for (String pkg : uniquePackages) {
+            requestBuilder.addProjectionPaths(
+                    AppFunctionStaticMetadataHelper.getStaticSchemaNameForPackage(pkg),
+                    List.of(new PropertyPath(AppFunctionMetadata.PROPERTY_ACCESS_LEVEL)));
+        }
+
+        return futureAppSearchSession
+                .getByDocumentId(requestBuilder.build())
+                .thenApply(
+                        result -> {
+                            Map<AppFunctionName, Integer> accessLevels = new ArrayMap<>();
+                            for (AppFunctionName appFunctionName : targetAppFunctions) {
+                                GenericDocument staticDocument =
+                                        result.getSuccesses().get(appFunctionName.getQualifiedId());
+                                if (staticDocument == null) {
+                                    accessLevels.put(
+                                            appFunctionName,
+                                            AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED);
+                                    continue;
+                                }
+                                String accessLevelStr = staticDocument.getPropertyString(
+                                        AppFunctionMetadata.PROPERTY_ACCESS_LEVEL);
+                                int accessLevel = AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED;
+                                 if (accessLevelStr != null) {
+                                     accessLevel =
+                                             AppFunctionMetadata.accessLevelXmlValueToAccessLevel(
+                                                     accessLevelStr);
+                                 }
+                                accessLevels.put(appFunctionName, accessLevel);
+                            }
+                            return accessLevels;
+                        });
     }
 
     /**
