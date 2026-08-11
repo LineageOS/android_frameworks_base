@@ -185,6 +185,8 @@ constructor(
         placeholderStateStorage.resetShadeMediaBounds()
     }
 
+    fun getShadeMediaBounds(): YSpace = placeholderStateStorage.getShadeMediaBounds()
+
     fun setStackAlpha(value: Float?) {
         placeholderStateStorage.setStackAlpha(contentKey, value)
     }

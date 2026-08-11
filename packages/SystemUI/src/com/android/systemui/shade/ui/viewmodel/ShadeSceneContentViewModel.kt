@@ -183,9 +183,16 @@ constructor(
      * Calculates the carousel expansion target.
      *
      * @param transitionState The current transition state of the scene.
-     * @return 0f if in Gone scene or swiping from Gone to Shade, 1f otherwise.
+     * @param isMediaHunActive Whether a heads up media notification is active.
+     * @return 0f if in Gone scene or swiping from Gone to Shade with active media HUN, 1f
+     *   otherwise.
      */
-    fun carouselExpansionTarget(transitionState: TransitionState): Float {
+    fun carouselExpansionTarget(
+        transitionState: TransitionState,
+        isMediaHunActive: Boolean = false,
+    ): Float {
+        if (!isMediaHunActive) return 1f
+
         val isUserSwiping =
             (transitionState as? TransitionState.Transition)?.isUserInputOngoing == true
 
