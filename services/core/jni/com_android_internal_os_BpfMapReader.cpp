@@ -41,9 +41,11 @@ namespace {
 using bucket_t = std::remove_reference_t<decltype(accumulator_value::counts[0])>;
 
 static bool parcelizeBpfMapBatch(const borrowed_fd& map_fd, uint32_t key_size, uint32_t value_size,
-                                 Parcel* out_parcel, BpfMapKeyType keyType) {
+                                 Parcel* out_parcel, BpfMapKeyType keyType, uint32_t max_entries) {
     if (keyType == BpfMapKeyType::INFER) {
-        if (key_size == 4) {
+        if (max_entries == 1) {
+            keyType = BpfMapKeyType::NO_KEY;
+        } else if (key_size == 4) {
             keyType = BpfMapKeyType::INT32;
         } else if (key_size == 8) {
             keyType = BpfMapKeyType::INT64;
@@ -95,6 +97,9 @@ static bool parcelizeBpfMapBatch(const borrowed_fd& map_fd, uint32_t key_size, u
                     reinterpret_cast<const uint8_t*>(values_buf.data()) + (i * value_size);
 
             switch (keyType) {
+                case BpfMapKeyType::NO_KEY:
+                    // Single system-wide metric: no key written to parcel.
+                    break;
                 case BpfMapKeyType::INT32: {
                     int32_t key32;
                     memcpy(&key32, key_ptr, sizeof(key32));
@@ -158,12 +163,13 @@ bool pullBpfMapDirect(const char* path, Parcel* outParcel, BpfMapKeyType keyType
 
     int key_size = bpfGetFdKeySize(map_fd);
     int value_size = bpfGetFdValueSize(map_fd);
-    if (key_size <= 0 || value_size <= 0) {
-        ALOGE("Failed to get bpf map key/value size for %s", path);
+    int max_entries = bpfGetFdMaxEntries(map_fd);
+    if (key_size <= 0 || value_size <= 0 || max_entries <= 0) {
+        ALOGE("Failed to get bpf map metadata for %s", path);
         return false;
     }
 
-    return parcelizeBpfMapBatch(map_fd, key_size, value_size, outParcel, keyType);
+    return parcelizeBpfMapBatch(map_fd, key_size, value_size, outParcel, keyType, max_entries);
 }
 
 namespace {

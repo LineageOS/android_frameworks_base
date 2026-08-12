@@ -25,6 +25,7 @@ enum class BpfMapKeyType {
     INT32 = 0,
     INT64 = 1,
     STRING = 2,
+    NO_KEY = 3,
 };
 
 bool pullBpfMapDirect(const char* path, android::Parcel* parcel,

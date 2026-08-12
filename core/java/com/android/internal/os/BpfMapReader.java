@@ -26,6 +26,7 @@ public class BpfMapReader {
     public static final int KEY_TYPE_INT32 = 0;
     public static final int KEY_TYPE_INT64 = 1;
     public static final int KEY_TYPE_STRING = 2;
+    public static final int KEY_TYPE_NO_KEY = 3;
 
     private static native boolean nativePullBpfMap(String path, Parcel parcel);
 
