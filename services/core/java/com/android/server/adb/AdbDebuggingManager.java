@@ -50,7 +50,6 @@ import android.net.Uri;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.FileUtils;
@@ -67,7 +66,6 @@ import android.text.TextUtils;
 import android.util.Base64;
 import android.util.Slog;
 
-import com.android.adbdauth.flags.Flags;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
@@ -149,9 +147,6 @@ public class AdbDebuggingManager {
     // The current info of the adbwifi connection.
     private final AdbConnectionInfo mAdbConnectionInfo = new AdbConnectionInfo();
 
-    // Polls for a tls port property when adb wifi is enabled
-    private AdbConnectionPortPoller mConnectionPortPoller;
-
     /**
      * Contains the network information for the ADB over Wi-Fi connection.
      *
@@ -211,59 +206,6 @@ public class AdbDebuggingManager {
             @NonNull Context context, @NonNull Intent intent, @NonNull UserHandle userHandle) {
         context.sendBroadcastAsUser(
                 intent, userHandle, android.Manifest.permission.MANAGE_DEBUGGING);
-    }
-
-    private void startTLSPortPoller() {
-        if (wifiLifeCycleOverAdbdauthSupported()) {
-            Slog.d(TAG, "Expecting tls port from adbdauth");
-            return;
-        }
-
-        Slog.d(TAG, "Expecting tls port from ADB Wifi connection poller");
-        mConnectionPortPoller =
-                new AdbConnectionPortPoller(
-                        port -> {
-                            Slog.d(TAG, "Received tls port from poller =" + port);
-                            Message msg =
-                                    mHandler.obtainMessage(
-                                            port > 0
-                                                    ? AdbDebuggingHandler.MSG_SERVER_CONNECTED
-                                                    : AdbDebuggingHandler.MSG_SERVER_DISCONNECTED);
-                            msg.obj = port;
-                            mHandler.sendMessage(msg);
-                        });
-        mConnectionPortPoller.start();
-    }
-
-    private void stopTLSPortPoller() {
-        if (mConnectionPortPoller == null) {
-            return;
-        }
-
-        mConnectionPortPoller.cancelAndWait();
-        mConnectionPortPoller = null;
-    }
-
-
-
-    // We need to know if ADBd will have access to the version of adbdauth which allows
-    // to send ADB Wifi TSL port and ADBWifi lifecycle management over methods.
-    static boolean wifiLifeCycleOverAdbdauthSupported() {
-        return Flags.useTlsLifecycle()
-                && (Build.VERSION.SDK_INT >= 37
-                        || (Build.VERSION.SDK_INT == 36 && isAtLeastPreReleaseCodename("Baklava")));
-    }
-
-    // This should only be used with NDK APIs because the NDK lacks flagging support.
-    private static boolean isAtLeastPreReleaseCodename(@NonNull String codename) {
-        // Special case "REL", which means the build is not a pre-release build.
-        if ("REL".equals(Build.VERSION.CODENAME)) {
-            return false;
-        }
-
-        // Otherwise lexically compare them. Return true if the build codename is equal to or
-        // greater than the requested codename.
-        return Build.VERSION.CODENAME.compareTo(codename) >= 0;
     }
 
     class AdbDebuggingHandler extends Handler {
@@ -449,7 +391,6 @@ public class AdbDebuggingManager {
         private void startTlsService(AdbConnectionInfo info) {
             mAdbConnectionInfo.copy(info);
             ensureAdbDebuggingThreadAlive();
-            startTLSPortPoller();
             startAdbdWifi();
         }
 
@@ -478,19 +419,11 @@ public class AdbDebuggingManager {
         }
 
         private void startAdbdWifi() {
-            if (wifiLifeCycleOverAdbdauthSupported()) {
-                mThread.sendResponse(MSG_START_ADB_WIFI);
-            } else {
-                AdbService.enableADBdWifi();
-            }
+            mThread.sendResponse(MSG_START_ADB_WIFI);
         }
 
         private void stopAdbdWifi() {
-            if (wifiLifeCycleOverAdbdauthSupported()) {
-                mThread.sendResponse(MSG_STOP_ADB_WIFI);
-            } else {
-                AdbService.disableADBdWifi();
-            }
+            mThread.sendResponse(MSG_STOP_ADB_WIFI);
         }
 
         // Cancels the pairing in progress, if any, and starts a new pairing session.
@@ -830,7 +763,6 @@ public class AdbDebuggingManager {
                     }
                     int port = (int) msg.obj;
                     onAdbdWifiServerDisconnected(port);
-                    stopTLSPortPoller();
                 }
                 case MSG_ADBD_SOCKET_CONNECTED -> {
                     Slog.d(TAG, "adbd socket connected");
@@ -841,7 +773,6 @@ public class AdbDebuggingManager {
                 }
                 case MSG_ADBD_SOCKET_DISCONNECTED -> {
                     Slog.d(TAG, "adbd socket disconnected");
-                    stopTLSPortPoller();
                     mAdbdServicesManager.unregisterAll();
                     if (mAdbWifiEnabled) {
                         Slog.d(TAG, "Stopping TLS service after adbd socket disconnected");

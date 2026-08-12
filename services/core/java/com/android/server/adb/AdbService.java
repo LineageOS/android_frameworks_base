@@ -146,11 +146,8 @@ public class AdbService extends IAdbManager.Stub {
                     Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, mObserver);
             mContentResolver.registerContentObserver(
                     Settings.Global.getUriFor(Settings.Global.ADB_WIFI_ENABLED), false, mObserver);
-
-            if (AdbDebuggingManager.wifiLifeCycleOverAdbdauthSupported()) {
-                mContentResolver.registerContentObserver(
-                        Settings.Global.getUriFor(Settings.Global.DEVICE_NAME), false, mObserver);
-            }
+            mContentResolver.registerContentObserver(
+                    Settings.Global.getUriFor(Settings.Global.DEVICE_NAME), false, mObserver);
         } catch (Exception e) {
             Slog.e(TAG, "Error in registerContentObservers", e);
         }
