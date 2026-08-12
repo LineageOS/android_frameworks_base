@@ -18,7 +18,7 @@ package android.service.personalcontext.insight;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
-import android.os.Parcel;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -572,15 +572,16 @@ public final class InsightConversionUtils {
     public static android.app.personalcontext.insight.InsightBranding toApp(
             @Nullable InsightBranding branding) {
         if (branding == null) return null;
-        final Parcel parcel = Parcel.obtain();
-        try {
-            branding.writeToParcel(parcel, 0);
-            parcel.setDataPosition(0);
-            return android.app.personalcontext.insight.InsightBranding.CREATOR.createFromParcel(
-                    parcel);
-        } finally {
-            parcel.recycle();
+        final android.app.personalcontext.insight.InsightBranding.Builder builder =
+                new android.app.personalcontext.insight.InsightBranding.Builder();
+        for (InsightBranding.IconDetails details : branding.getIconDetails()) {
+            builder.setIcon(details.getType(), details.getPosition(), details.getIcon());
         }
+        final android.util.SparseIntArray colors = branding.getColors();
+        for (int i = 0; i < colors.size(); i++) {
+            builder.setColor(colors.keyAt(i), colors.valueAt(i));
+        }
+        return builder.build();
     }
 
     /**
@@ -594,13 +595,15 @@ public final class InsightConversionUtils {
     public static InsightBranding toService(
             @Nullable android.app.personalcontext.insight.InsightBranding branding) {
         if (branding == null) return null;
-        final Parcel parcel = Parcel.obtain();
-        try {
-            branding.writeToParcel(parcel, 0);
-            parcel.setDataPosition(0);
-            return InsightBranding.CREATOR.createFromParcel(parcel);
-        } finally {
-            parcel.recycle();
+        final InsightBranding.Builder builder = new InsightBranding.Builder();
+        for (android.app.personalcontext.insight.InsightBranding.IconDetails details :
+                branding.getIconDetails()) {
+            builder.setIcon(details.getType(), details.getPosition(), details.getIcon());
         }
+        final android.util.SparseIntArray colors = branding.getColors();
+        for (int i = 0; i < colors.size(); i++) {
+            builder.setColor(colors.keyAt(i), colors.valueAt(i));
+        }
+        return builder.build();
     }
 }

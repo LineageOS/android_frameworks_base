@@ -20,9 +20,9 @@ import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Bundle;
-import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.util.Slog;
@@ -55,19 +55,10 @@ public class ServiceClientUnderstanderLegacy extends ServiceClientRefinerLegacy 
         runWithScopedBinder(
                 (binder, opCallback) -> {
                     try {
-                        Parcel parcel = Parcel.obtain();
                         android.app.personalcontext.insight.PublishedContextInsightWrapper
-                                appWrapper;
-                        try {
-                            new PublishedContextInsightWrapper(insight).writeToParcel(parcel, 0);
-                            parcel.setDataPosition(0);
-                            appWrapper =
-                                    android.app.personalcontext.insight
-                                            .PublishedContextInsightWrapper.CREATOR
-                                            .createFromParcel(parcel);
-                        } finally {
-                            parcel.recycle();
-                        }
+                                appWrapper =
+                                        InsightConversionUtils.toApp(
+                                                new PublishedContextInsightWrapper(insight));
                         binder.handleFeedback(
                                 getParcelComponentId(), appWrapper, feedback, opCallback);
                     } catch (RemoteException e) {

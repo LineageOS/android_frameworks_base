@@ -18,8 +18,11 @@ package android.service.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.platform.test.annotations.Presubmit;
+import android.util.SparseArray;
 
 import androidx.test.filters.SmallTest;
 
@@ -77,5 +80,68 @@ public class InsightConversionUtilsTest {
                 (android.app.personalcontext.insight.BundleInsight)
                         InsightConversionUtils.toApp(serviceInsight);
         assertThat(roundTripInsight.getPublishedTime()).isEqualTo(publishedTime);
+    }
+
+    @Test
+    public void testInsightBranding_roundTrip() {
+        final int primaryColor = 0xFF00FF00;
+        final int secondaryColor = 0xFFFF0000;
+        final int trailingIconKey = 5;
+
+        final Icon icon1 = Icon.createWithBitmap(
+                Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+                        .copy(Bitmap.Config.HARDWARE, false));
+        final Icon icon2 = Icon.createWithBitmap(
+                Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+                        .copy(Bitmap.Config.HARDWARE, false));
+
+        final InsightBranding serviceBranding = new InsightBranding.Builder()
+                .setIcon(InsightBranding.ICON_TYPE_LEADING, icon1)
+                .setIcon(InsightBranding.ICON_TYPE_TRAILING, trailingIconKey, icon2)
+                .setColor(InsightBranding.COLOR_TYPE_PRIMARY, primaryColor)
+                .setColor(InsightBranding.COLOR_TYPE_SECONDARY, secondaryColor)
+                .build();
+
+        android.app.personalcontext.insight.InsightBranding appBranding =
+                InsightConversionUtils.toApp(serviceBranding);
+
+        // Verify conversion from service-side to app-side
+        assertThat(appBranding).isNotNull();
+        assertThat(appBranding.getColor(
+                android.app.personalcontext.insight.InsightBranding.COLOR_TYPE_PRIMARY))
+                .isEqualTo(primaryColor);
+        assertThat(appBranding.getColor(
+                android.app.personalcontext.insight.InsightBranding.COLOR_TYPE_SECONDARY))
+                .isEqualTo(secondaryColor);
+
+        final SparseArray<Icon> appLeadingIcons =
+                appBranding.getIcons(
+                        android.app.personalcontext.insight.InsightBranding.ICON_TYPE_LEADING);
+        assertThat(appLeadingIcons.size()).isEqualTo(1);
+        assertThat(appLeadingIcons.get(0)).isNotNull();
+
+        final SparseArray<Icon> appTrailingIcons =
+                appBranding.getIcons(
+                        android.app.personalcontext.insight.InsightBranding.ICON_TYPE_TRAILING);
+        assertThat(appTrailingIcons.size()).isEqualTo(1);
+        assertThat(appTrailingIcons.get(trailingIconKey)).isNotNull();
+
+        // Round trip back to service-side
+        InsightBranding serviceRoundTrip = InsightConversionUtils.toService(appBranding);
+        assertThat(serviceRoundTrip).isNotNull();
+        assertThat(serviceRoundTrip.getColor(InsightBranding.COLOR_TYPE_PRIMARY))
+                .isEqualTo(primaryColor);
+        assertThat(serviceRoundTrip.getColor(InsightBranding.COLOR_TYPE_SECONDARY))
+                .isEqualTo(secondaryColor);
+
+        final SparseArray<Icon> serviceLeadingIcons =
+                serviceRoundTrip.getIcons(InsightBranding.ICON_TYPE_LEADING);
+        assertThat(serviceLeadingIcons.size()).isEqualTo(1);
+        assertThat(serviceLeadingIcons.get(0)).isNotNull();
+
+        final SparseArray<Icon> serviceTrailingIcons =
+                serviceRoundTrip.getIcons(InsightBranding.ICON_TYPE_TRAILING);
+        assertThat(serviceTrailingIcons.size()).isEqualTo(1);
+        assertThat(serviceTrailingIcons.get(trailingIconKey)).isNotNull();
     }
 }
