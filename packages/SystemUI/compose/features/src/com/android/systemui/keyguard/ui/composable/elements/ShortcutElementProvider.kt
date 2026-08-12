@@ -187,7 +187,7 @@ constructor(
                     .collect { alpha -> currentAlphaForBlurFlow.value = alpha }
             }
         }
-        onViewModelUpdated(quickAffordanceViewModel, hapticsViewModel)
+        OnViewModelUpdated(quickAffordanceViewModel, hapticsViewModel)
 
         // Responsible for the x positioning during the "shake" animation
         val xAnimation = remember { Animatable(Offset(0f, 0f), Offset.VectorConverter) }
@@ -205,7 +205,7 @@ constructor(
                 MaterialTheme.colorScheme.onSurface
             }
 
-        failureAnimation(triggerFailed, setTriggerFailed, hapticsViewModel, xAnimation)
+        FailureAnimation(triggerFailed, setTriggerFailed, hapticsViewModel, xAnimation)
 
         val scale by
             animateFloatAsState(
@@ -277,7 +277,7 @@ constructor(
     }
 
     @Composable
-    private fun failureAnimation(
+    private fun FailureAnimation(
         triggerFailed: Boolean,
         setTriggerFailed: (Boolean) -> Unit,
         hapticsViewModel: KeyguardQuickAffordanceHapticViewModel,
@@ -420,7 +420,7 @@ constructor(
     }
 
     @Composable
-    private fun onViewModelUpdated(
+    private fun OnViewModelUpdated(
         viewModel: KeyguardQuickAffordanceViewModel,
         hapticsViewModel: KeyguardQuickAffordanceHapticViewModel,
     ) {
