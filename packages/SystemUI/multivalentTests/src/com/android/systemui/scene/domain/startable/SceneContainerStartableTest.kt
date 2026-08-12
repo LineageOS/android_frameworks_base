@@ -21,6 +21,7 @@ package com.android.systemui.scene.domain.startable
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.StatusBarManager
 import android.app.WindowConfiguration
+import android.content.pm.UserInfo
 import android.hardware.face.FaceManager
 import android.os.PowerManager
 import android.os.VibrationAttributes
@@ -143,6 +144,7 @@ import com.android.systemui.statusbar.phone.centralSurfaces
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.settings.fakeSettings
@@ -2997,6 +2999,30 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         runCurrent()
 
         assertThat(currentOverlays).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun handleUserSwitchingOverlays_userSwitching_hidesShadeOverlays() = kosmos.runTest {
+        val user10 = UserInfo(10, "User", UserInfo.FLAG_FULL)
+        fakeUserRepository.setUserInfos(listOf(user10))
+        fakeUserRepository.setSelectedUserInfo(user10, SelectionStatus.SELECTION_COMPLETE)
+
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        underTest.start()
+        runCurrent()
+
+        sceneInteractor.showOverlay(Overlays.QuickSettingsShade, loggingReason = "test")
+        sceneInteractor.showOverlay(Overlays.NotificationsShade, loggingReason = "test")
+        runCurrent()
+        assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+
+        fakeUserRepository.setSelectedUserInfo(user10, SelectionStatus.SELECTION_IN_PROGRESS)
+        runCurrent()
+
+        assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
     }
 
     @Test

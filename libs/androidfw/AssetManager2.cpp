@@ -27,6 +27,7 @@
 #include <set>
 #include <span>
 #include <utility>
+#include <ftl/small_vector.h>
 
 #include "android-base/logging.h"
 #include "android-base/stringprintf.h"
@@ -586,15 +587,15 @@ bool AssetManager2::IsSystemPackage(const ConfiguredPackage& package, ApkAssetsC
   return false;
 }
 
-base::expected<std::set<ResTable_config>, IOError> AssetManager2::GetResourceConfigurations(
-    bool exclude_system, bool exclude_mipmap) const {
+base::expected<sorted_vector_set<ResTable_config>, IOError>
+AssetManager2::GetResourceConfigurations(bool exclude_system, bool exclude_mipmap) const {
   ATRACE_NAME("AssetManager::GetResourceConfigurations");
   auto op = StartOperation();
 
   const auto non_system_overlays =
-      exclude_system ? GetNonSystemOverlays() : std::set<ApkAssetsPtr>();
+      exclude_system ? GetNonSystemOverlays() : AssetsSet();
 
-  std::set<ResTable_config> configurations;
+  sorted_vector_set<ResTable_config> configurations;
   for (const PackageGroup& package_group : package_groups_) {
     for (size_t i = 0; i < package_group.packages_.size(); i++) {
       const ConfiguredPackage& package = package_group.packages_[i];
@@ -618,7 +619,7 @@ LoadedPackage::Locales AssetManager2::GetResourceLocales(
 
   LoadedPackage::Locales locales;
   const auto non_system_overlays =
-      exclude_system ? GetNonSystemOverlays() : std::set<ApkAssetsPtr>();
+      exclude_system ? GetNonSystemOverlays() : AssetsSet();
 
   for (const PackageGroup& package_group : package_groups_) {
     for (size_t i = 0; i < package_group.packages_.size(); i++) {
@@ -1239,7 +1240,12 @@ base::expected<std::monostate, NullOrIOError> AssetManager2::ResolveReference(
         result->data == resolve_resid || i == kMaxIterations) {
       // This reference can't be resolved, so exit now and let the caller deal with it.
       if (cache_value) {
-        cached_resolved_values_[original_resid] = value;
+        auto it = cached_resolved_values_.find(original_resid);
+        if (it != cached_resolved_values_.end()) {
+          it->second = value;
+        } else {
+          cached_resolved_values_.insert({original_resid, value});
+        }
       }
 
       // Above value is cached without original_flags to ensure they don't get included in future
@@ -1253,18 +1259,18 @@ base::expected<std::monostate, NullOrIOError> AssetManager2::ResolveReference(
   }
 }
 
-base::expected<const std::vector<uint32_t>*, NullOrIOError> AssetManager2::GetBagResIdStack(
-    uint32_t resid) const {
+base::expected<const AssetManager2::BagResIdStack*, NullOrIOError>
+AssetManager2::GetBagResIdStack(uint32_t resid) const {
   auto it = cached_bag_resid_stacks_.find(resid);
   if (it != cached_bag_resid_stacks_.end()) {
     return &it->second;
   }
-  std::vector<uint32_t> stacks;
+  BagResIdStack stacks;
   if (auto maybe_bag = GetBag(resid, stacks); UNLIKELY(IsIOError(maybe_bag))) {
     return base::unexpected(maybe_bag.error());
   }
 
-  it = cached_bag_resid_stacks_.emplace(resid, std::move(stacks)).first;
+  it = cached_bag_resid_stacks_.insert({resid, std::move(stacks)}).first;
   return &it->second;
 }
 
@@ -1284,7 +1290,7 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::ResolveBag(
 base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(uint32_t resid) const {
   auto resid_stacks_it = cached_bag_resid_stacks_.find(resid);
   if (resid_stacks_it == cached_bag_resid_stacks_.end()) {
-    resid_stacks_it = cached_bag_resid_stacks_.emplace(resid, std::vector<uint32_t>{}).first;
+    resid_stacks_it = cached_bag_resid_stacks_.insert({resid, BagResIdStack{}}).first;
   }
   const auto bag = GetBag(resid, resid_stacks_it->second);
   if (UNLIKELY(IsIOError(bag))) {
@@ -1295,9 +1301,9 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(uint32_t
 }
 
 base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
-    uint32_t resid, std::vector<uint32_t>& child_resids) const {
+    uint32_t resid, BagResIdStack& child_resids) const {
   if (auto cached_iter = cached_bags_.find(resid); cached_iter != cached_bags_.end()) {
-    return cached_iter->second.get();
+    return cached_iter->second;
   }
 
   auto entry = FindEntry(resid, 0u /* density_override */, false /* stop_at_first_match */,
@@ -1346,8 +1352,9 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
       LOG(ERROR) << "Size overflow in ResolvedBag allocation for style: " << resid;
       return base::unexpected(std::nullopt);
     }
-    util::unique_cptr<ResolvedBag> new_bag{reinterpret_cast<ResolvedBag*>(
-        malloc(sizeof(ResolvedBag) + (child_count * sizeof(ResolvedBag::Entry))))};
+    const size_t alloc_bytes = sizeof(ResolvedBag) + (child_count * sizeof(ResolvedBag::Entry));
+    ResolvedBag* new_bag = reinterpret_cast<ResolvedBag*>(
+        bag_arena_.Allocate(alloc_bytes, alignof(ResolvedBag)));
 
     bool sort_entries = false;
     for (size_t i = 0; i < child_count; ++i) {
@@ -1363,9 +1370,13 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
 
     new_bag->type_spec_flags = entry->type_flags;
     new_bag->entry_count = static_cast<uint32_t>(child_count);
-    ResolvedBag* result = new_bag.get();
-    cached_bags_[resid] = std::move(new_bag);
-    return result;
+    auto it = cached_bags_.find(resid);
+    if (it != cached_bags_.end()) {
+      it->second = new_bag;
+    } else {
+      cached_bags_.insert({resid, new_bag});
+    }
+    return new_bag;
   }
 
   // In case the parent is a dynamic reference, resolve it.
@@ -1391,8 +1402,9 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
     LOG(ERROR) << "Size overflow in ResolvedBag allocation for style: " << resid;
     return base::unexpected(std::nullopt);
   }
-  util::unique_cptr<ResolvedBag> new_bag{reinterpret_cast<ResolvedBag*>(
-      malloc(sizeof(ResolvedBag) + (max_count * sizeof(ResolvedBag::Entry))))};
+  const size_t alloc_bytes = sizeof(ResolvedBag) + (max_count * sizeof(ResolvedBag::Entry));
+  ResolvedBag* new_bag = reinterpret_cast<ResolvedBag*>(
+      bag_arena_.Allocate(alloc_bytes, alignof(ResolvedBag)));
   ResolvedBag::Entry* new_entry = new_bag->entries;
 
   const ResolvedBag::Entry* parent_entry = (*parent_bag)->entries;
@@ -1404,10 +1416,6 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
       [&](const ResolvedBag::Entry& entry) { *new_entry++ = entry; });
 
   const size_t actual_count = new_entry - new_bag->entries;
-  if (actual_count != max_count) {
-    new_bag.reset(reinterpret_cast<ResolvedBag*>(realloc(
-        new_bag.release(), sizeof(ResolvedBag) + (actual_count * sizeof(ResolvedBag::Entry)))));
-  }
 
   if (sort_entries) {
     std::sort(new_bag->entries, new_bag->entries + actual_count,
@@ -1416,9 +1424,13 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
 
   new_bag->type_spec_flags = entry->type_flags | (*parent_bag)->type_spec_flags;
   new_bag->entry_count = static_cast<uint32_t>(actual_count);
-  ResolvedBag* result = new_bag.get();
-  cached_bags_[resid] = std::move(new_bag);
-  return result;
+  auto it = cached_bags_.find(resid);
+  if (it != cached_bags_.end()) {
+    it->second = new_bag;
+  } else {
+    cached_bags_.insert({resid, new_bag});
+  }
+  return new_bag;
 }
 
 base::expected<std::vector<AssetManager2::EnabledBagEntry>, NullOrIOError>
@@ -1651,37 +1663,16 @@ bool AssetManager2::IsAnyOverlayConstraintSatisfied(const Idmap_constraints& con
 void AssetManager2::InvalidateCaches(uint32_t diff) {
   cached_resolved_values_.clear();
 
-  if (diff == 0xffffffffu) {
-    // Everything must go.
+  // With an arena allocator, we cannot free individual bag allocations, so we can only
+  // clear all or none. Check if any cached bag has configuration variations matching `diff`.
+  // If so, purge all cached bags and reset the arena.
+  if (diff == 0xffffffffu ||
+      std::ranges::any_of(cached_bags_, [diff](const auto& entry) {
+        return (diff & entry.second->type_spec_flags) != 0;
+      })) {
     cached_bags_.clear();
     cached_bag_resid_stacks_.clear();
-    return;
-  }
-
-  // Be more conservative with what gets purged. Only if the bag has other possible
-  // variations with respect to what changed (diff) should we remove it.
-  for (auto stack_it = cached_bag_resid_stacks_.begin();
-       stack_it != cached_bag_resid_stacks_.end();) {
-    const auto it = cached_bags_.find(stack_it->first);
-    if (it == cached_bags_.end()) {
-      stack_it = cached_bag_resid_stacks_.erase(stack_it);
-    } else if ((diff & it->second->type_spec_flags) != 0) {
-      cached_bags_.erase(it);
-      stack_it = cached_bag_resid_stacks_.erase(stack_it);
-    } else {
-      ++stack_it;  // Keep the item in both caches.
-    }
-  }
-
-  // Need to ensure that both bag caches are consistent, as we populate them in the same function.
-  // Iterate over the cached bags to erase the items without the corresponding resid_stack cache
-  // items.
-  for (auto it = cached_bags_.begin(); it != cached_bags_.end();) {
-    if ((diff & it->second->type_spec_flags) != 0) {
-      it = cached_bags_.erase(it);
-    } else {
-      ++it;
-    }
+    bag_arena_.Reset();
   }
 }
 

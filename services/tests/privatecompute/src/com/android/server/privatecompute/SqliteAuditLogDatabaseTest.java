@@ -883,6 +883,54 @@ public class SqliteAuditLogDatabaseTest {
     }
 
     @Test
+    public void testDeleteNonLimitedDataAndVacuum() throws Exception {
+        long now = System.currentTimeMillis();
+
+        PersistableBundle bAll = new PersistableBundle();
+        bAll.putBoolean("is_limited_data", false);
+        mDatabase.write(1000L, now - 3600 * 1000L, 123, "com.test", bAll, new byte[0]);
+
+        PersistableBundle bLimited = new PersistableBundle();
+        bLimited.putBoolean("is_limited_data", true);
+        mDatabase.write(2000L, now - 3600 * 1000L, 123, "com.test", bLimited, new byte[0]);
+
+        mDatabase.deleteNonLimitedDataAndVacuum();
+
+        try (SQLiteDatabase db =
+                        SQLiteDatabase.openDatabase(
+                                new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(),
+                                null,
+                                SQLiteDatabase.OPEN_READONLY);
+                Cursor cursor =
+                        db.query(
+                                SqliteAuditLogSchema.TABLE_NAME,
+                                new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS},
+                                null,
+                                null,
+                                null,
+                                null,
+                                null)) {
+            assertThat(cursor.getCount()).isEqualTo(1);
+            assertThat(cursor.moveToFirst()).isTrue();
+            assertThat(cursor.getLong(0)).isEqualTo(2000L);
+        }
+    }
+
+    @Test
+    public void testDeleteNonLimitedDataAndVacuum_whenNoNonLimitedRows_doesNotVacuum()
+            throws Exception {
+        long now = System.currentTimeMillis();
+        PersistableBundle bLimited = new PersistableBundle();
+        bLimited.putBoolean("is_limited_data", true);
+        mDatabase.write(1000L, now - 3600 * 1000L, 123, "com.test", bLimited, new byte[0]);
+
+        mDatabase.deleteNonLimitedDataAndVacuum();
+
+        List<AuditLogEntry> entries = mDatabase.read();
+        assertThat(entries).hasSize(1);
+    }
+
+    @Test
     public void testDeleteObsoleteData_whenNoObsoleteRows_returnsZero() throws Exception {
         long now = System.currentTimeMillis();
         PersistableBundle bundle = new PersistableBundle();

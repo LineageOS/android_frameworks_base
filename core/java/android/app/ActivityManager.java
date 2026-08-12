@@ -1457,6 +1457,73 @@ public class ActivityManager {
     public static final int UID_OBSERVER_PROC_OOM_ADJ = 1 << 6;
 
     /**
+     * Flag for {@link IActivityManager#registerProcessObserverForEvents}:
+     * report when an app process starts up.
+     */
+    @Hide
+    public static final int PROCESS_OBSERVER_STARTED = 1 << 0;
+
+    /**
+     * Flag for {@link IActivityManager#registerProcessObserverForEvents}:
+     * report changes in foreground activities.
+     */
+    @Hide
+    public static final int PROCESS_OBSERVER_FOREGROUND_ACTIVITIES = 1 << 1;
+
+    /**
+     * Flag for {@link IActivityManager#registerProcessObserverForEvents}:
+     * report changes in foreground services.
+     */
+    @Hide
+    public static final int PROCESS_OBSERVER_FOREGROUND_SERVICES = 1 << 2;
+
+    /**
+     * Flag for {@link IActivityManager#registerProcessObserverForEvents}:
+     * report when a process dies.
+     */
+    @Hide
+    public static final int PROCESS_OBSERVER_DIED = 1 << 3;
+
+    /**
+     * Default mask of ProcessObserver flags for clients registering without an explicit mask.
+     *
+     * <p>Note for developers: When adding new {@code PROCESS_OBSERVER_*} flags, only include
+     * them in this default mask if legacy observers registered without an explicit mask should
+     * also receive the new event by default. Always add new flags to
+     * {@link #PROCESS_OBSERVER_ALL_FLAGS}.
+     */
+    @Hide
+    public static final @ProcessObserverFlags int PROCESS_OBSERVER_DEFAULT =
+            PROCESS_OBSERVER_STARTED
+            | PROCESS_OBSERVER_FOREGROUND_ACTIVITIES
+            | PROCESS_OBSERVER_FOREGROUND_SERVICES
+            | PROCESS_OBSERVER_DIED;
+
+    /**
+     * Bitmask of all valid ProcessObserver flags for bitmask validation.
+     *
+     * <p>Note for developers: When adding new {@code PROCESS_OBSERVER_*} flags, you MUST update
+     * this mask so that {@link ActivityManagerService#registerProcessObserverForEvents} accepts
+     * the new flag bit during validation.
+     */
+    @Hide
+    public static final @ProcessObserverFlags int PROCESS_OBSERVER_ALL_FLAGS =
+            PROCESS_OBSERVER_STARTED
+            | PROCESS_OBSERVER_FOREGROUND_ACTIVITIES
+            | PROCESS_OBSERVER_FOREGROUND_SERVICES
+            | PROCESS_OBSERVER_DIED;
+
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(flag = true, prefix = { "PROCESS_OBSERVER_" }, value = {
+            PROCESS_OBSERVER_STARTED,
+            PROCESS_OBSERVER_FOREGROUND_ACTIVITIES,
+            PROCESS_OBSERVER_FOREGROUND_SERVICES,
+            PROCESS_OBSERVER_DIED
+    })
+    public @interface ProcessObserverFlags {}
+
+    /**
      * Mode for {@link IActivityManager#isAppStartModeDisabled}: normal free-to-run operation.
      */
     @Hide

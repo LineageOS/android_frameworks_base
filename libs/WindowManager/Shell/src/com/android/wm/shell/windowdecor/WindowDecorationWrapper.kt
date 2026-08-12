@@ -62,7 +62,6 @@ private constructor(
     private fun requireCaptionWindowDecor(): CaptionWindowDecoration =
         checkNotNull(captionWindowDecoration) { "expected non-null caption window decor" }
 
-
     /** Returns the window decor's [RunningTaskInfo]. */
     val taskInfo: RunningTaskInfo
         get() =
@@ -189,14 +188,16 @@ private constructor(
             }
 
     /**
-     * Returns the valid drag area for this task associated with the window decor if the task can be
+     * Returns the valid drag area for this task for the specified display if the task can be
      * dragged. Otherwise, returns null.
      */
-    fun getValidDragArea() =
+    @JvmOverloads
+    fun getValidDragArea(displayId: Int = taskInfo.displayId): Rect? =
         when {
-            defaultWindowDecor != null -> requireDefaultWindowDecor().lastValidDragArea
-            desktopWindowDecor != null -> requireDesktopWindowDecor().lastValidDragArea
-            captionWindowDecoration != null -> requireCaptionWindowDecor().calculateValidDragArea()
+            defaultWindowDecor != null -> requireDefaultWindowDecor().getValidDragArea(displayId)
+            desktopWindowDecor != null -> requireDesktopWindowDecor().getValidDragArea(displayId)
+            captionWindowDecoration != null ->
+                requireCaptionWindowDecor().calculateValidDragArea(displayId)
             else -> error("Expected Non-null window decoration")
         }
 

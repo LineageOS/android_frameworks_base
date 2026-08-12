@@ -167,6 +167,26 @@ class AuditLogDatabaseManager implements AutoCloseable {
         }
     }
 
+    /** Asynchronously deletes all non-limited audit data and vacuums if any rows were deleted. */
+    void deleteNonLimitedDataAndVacuumAsync(@UserIdInt int userId) {
+        UserDatabaseHandler handler = getUserDatabaseHandler(userId);
+        handler.execute(() -> {
+            if (handler.mClosed) {
+                Log.w(TAG, "Handler is closed, dropping deleteNonLimitedDataAndVacuum task");
+                return;
+            }
+            if (handler.hasDatabaseFileOnDisk()) {
+                try {
+                    handler.getOrCreateDatabase().deleteNonLimitedDataAndVacuum();
+                } catch (IllegalStateException e) {
+                    Log.w(
+                            TAG,
+                            "Handler closed while getting DB in deleteNonLimitedDataAndVacuum task",
+                            e);
+                }
+            }
+        });
+    }
 
     /** Synchronously reads all audit logs for a user. */
     List<AuditLogEntry> readLogs(@UserIdInt int userId) {

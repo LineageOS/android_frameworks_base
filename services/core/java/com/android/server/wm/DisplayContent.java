@@ -3234,18 +3234,13 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         final int userId = UserHandle.getUserId(uid);
 
         // - The system user has access to all displays.
-        // - The current user has access to its assigned displays.
-        //   If the allow_current_user_access_unassigned_displays flag is true,
-        //   the current user has access to all unassigned displays.
+        // - The current user has access to its assigned displays and all unassigned displays.
         // - A non-current non-system user has access to its assigned displays.
         if (userId == UserHandle.USER_SYSTEM) {
           return true;
         }
-        if (Flags.currentUserAccessUnassignedDisplays()) {
-          // Note that getUserAssignedToDisplay returns the current user for unassigned displays.
-          return userId == mWmService.mUmInternal.getUserAssignedToDisplay(mDisplayId);
-        }
-        return mWmService.mUmInternal.isUserVisible(userId, mDisplayId);
+        // Note that getUserAssignedToDisplay returns the current user for unassigned displays.
+        return userId == mWmService.mUmInternal.getUserAssignedToDisplay(mDisplayId);
     }
 
     boolean isPrivate() {
@@ -7447,6 +7442,13 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 if (taskId == INVALID_TASK_ID) {
                     if (!nextWindow.canReceiveKeys()) {
                         return false; /* continue */
+                    }
+                    if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                        if ((nextWindow.mAttrs.inputFeatures
+                                & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH)
+                                        != 0) {
+                            return false;
+                        }
                     }
                 } else {
                     Task task = nextWindow.getTask();

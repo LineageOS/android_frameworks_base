@@ -295,12 +295,12 @@ class ComputerControlCdmMonitor {
     }
 
     /**
-     * A bounded queue that holds messages for a fixed duration. Messages are automatically
+     * A bounded queue that holds entries for a fixed duration. Entries are automatically
      * pruned after their time-to-live (TTL) expires. This queue is NOT thread-safe and calls must
      * be made from the {@link Handler} passed in the constructor.
      */
     private static final class BoundedShortLivedQueue<T> {
-        private final ArrayDeque<PendingMessage<T>> mPending = new ArrayDeque<>();
+        private final ArrayDeque<Entry<T>> mQueue = new ArrayDeque<>();
         private final Runnable mPruneRunnable = this::pruneExpired;
         private final Handler mHandler;
         private final LongSupplier mClock;
@@ -316,13 +316,13 @@ class ComputerControlCdmMonitor {
             mEntryTtlMs = entryTtlMs;
         }
 
-        void add(@NonNull T payload) {
+        void add(@NonNull T value) {
             long expirationTimeMs = mClock.getAsLong() + mEntryTtlMs;
-            mPending.addLast(new PendingMessage<>(payload, expirationTimeMs));
+            mQueue.addLast(new Entry<>(value, expirationTimeMs));
 
             // 1. Enforce maximum size (Least recently added / oldest is at the front)
-            while (mPending.size() > mMaxSize) {
-                mPending.removeFirst();
+            while (mQueue.size() > mMaxSize) {
+                mQueue.removeFirst();
             }
 
             // 2. Active Eviction: Post a task to prune it when it expires
@@ -335,20 +335,21 @@ class ComputerControlCdmMonitor {
         private void pruneExpired() {
             mEvictionScheduled = false;
             long now = mClock.getAsLong();
-            while (!mPending.isEmpty() && mPending.peekFirst().expirationTimeMs <= now) {
-                mPending.removeFirst();
+            while (!mQueue.isEmpty() && mQueue.peekFirst().expirationTimeMs <= now) {
+                mQueue.removeFirst();
             }
-            if (!mPending.isEmpty()) {
+            if (!mQueue.isEmpty()) {
                 mEvictionScheduled = true;
-                mHandler.postAtTime(mPruneRunnable, mPending.peekFirst().expirationTimeMs);
+                mHandler.postAtTime(mPruneRunnable, mQueue.peekFirst().expirationTimeMs);
             }
         }
 
+        @NonNull
         List<T> flushAllValid() {
             pruneExpired();
             List<T> valid = new ArrayList<>();
-            while (!mPending.isEmpty()) {
-                valid.add(mPending.removeFirst().payload);
+            while (!mQueue.isEmpty()) {
+                valid.add(mQueue.removeFirst().value);
             }
             cancelEviction();
             return valid;
@@ -356,7 +357,7 @@ class ComputerControlCdmMonitor {
 
         void destroy() {
             cancelEviction();
-            mPending.clear();
+            mQueue.clear();
         }
 
         private void cancelEviction() {
@@ -366,7 +367,7 @@ class ComputerControlCdmMonitor {
             }
         }
 
-        private record PendingMessage<T>(T payload, long expirationTimeMs) {
+        private record Entry<T>(T value, long expirationTimeMs) {
         }
     }
 }

@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import android.app.GameManagerInternal;
 import android.content.pm.ApplicationInfo;
 import android.content.res.CompatibilityInfo.CompatScale;
+import android.content.res.Configuration;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 
@@ -108,6 +109,8 @@ public class CompatModePackagesTests extends SystemServiceTestsBase {
         assertEquals(mAtm.mCompatModePackages.getCompatScale(TEST_PACKAGE, TEST_USER_ID), 1f,
                 0.01f);
 
+        // Pretend the screen size requires legacy compat mode.
+        mAtm.getGlobalConfiguration().screenLayout |= Configuration.SCREENLAYOUT_COMPAT_NEEDED;
         final ApplicationInfo info = new ApplicationInfo();
         // Any non-zero value without FLAG_SUPPORTS_*_SCREENS.
         info.flags = ApplicationInfo.FLAG_HAS_CODE;

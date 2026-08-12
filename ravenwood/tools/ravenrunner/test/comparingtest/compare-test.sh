@@ -88,6 +88,8 @@ total_target=0
 echo "Starting comparison tests between atest-wrapper and ravenrunner..."
 echo ""
 
+export RAVENWOOD_COLLECT_STATS_QUIET=1
+
 for target in "${targets[@]}"; do
     echo "================================================================="
     echo $'\e[1;38;5;14m'"Target: ${target}"$'\e[0m'

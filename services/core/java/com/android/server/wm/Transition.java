@@ -1649,7 +1649,12 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 // of activities.
                 final boolean isScreenOff = ar.mDisplayContent == null
                         || ar.mDisplayContent.getDisplayInfo().state == Display.STATE_OFF;
-                if ((!visibleAtTransitionEnd || isScreenOff) && !ar.isVisibleRequested()) {
+                // Keep an activity visible while it's in a playing transition.
+                final boolean remainPlaying =
+                        com.android.window.flags.Flags.keepActivityVisiblePlayingTransition()
+                        && mController.isPlayingTarget(ar);
+                if ((!(visibleAtTransitionEnd || remainPlaying) || isScreenOff)
+                        && !ar.isVisibleRequested()) {
                     final boolean commitVisibility = !checkEnterPipOnFinish(ar);
                     // Avoid commit visibility if entering pip or else we will get a sudden
                     // "flash" / surface going invisible for a split second.

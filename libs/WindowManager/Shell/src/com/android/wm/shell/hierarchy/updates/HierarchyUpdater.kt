@@ -242,6 +242,7 @@ class HierarchyUpdater(
         // Remove the task from the hierarchy
         val container = hierarchy.getContainer(token)
         if (container != null) {
+            container.leash.release()
             container.parent = null
         }
     }
@@ -357,6 +358,11 @@ class HierarchyUpdater(
             state!!.planTransition(entering, changed, animationPlan)
         }
 
+        schedulePostTransitionCleanup(fullInfo.debugId)
+    }
+
+    /** Schedules cleanup of temporary containers and released surfaces after transitions finish. */
+    private fun schedulePostTransitionCleanup(transitionDebugId: Int) {
         // Schedule temporarily added containers to be cleaned up after all transitions finish
         val temporaryAnimatingContainers =
             hierarchy.toContainerList().filter { container ->
@@ -367,7 +373,7 @@ class HierarchyUpdater(
                 ProtoLog.v(
                     WM_SHELL_MODES,
                     "Cleaning up temporary animating containers from transition: %d",
-                    fullInfo.debugId,
+                    transitionDebugId,
                 )
                 // Check the hierarchy state again as it may have since changed from intermediate
                 // transitions
@@ -719,9 +725,14 @@ class HierarchyUpdater(
             startTransaction: SurfaceControl.Transaction,
             finishTransaction: SurfaceControl.Transaction,
         ) {
+            // Save the last update snapshot before updating
+            prevUpdateSnapshot = lastUpdateSnapshot
+
             updateHierarchyFromTransition(info)
 
             notifyModes(Mode.UpdateModeParams(reason = "Transition #${info.debugId}"))
+
+            schedulePostTransitionCleanup(info.debugId)
 
             // Dump the full hierarchy
             HierarchyDebugUtils.dumpHierarchy(hierarchy, EMPTY_SNAPSHOT)
@@ -758,6 +769,7 @@ class HierarchyUpdater(
             val container = hierarchy.getContainer(taskInfo!!.token)
             if (container != null) {
                 ProtoLog.v(WM_SHELL_MODES, "\tVanished: %s", container.name)
+                container.leash.release()
                 container.parent = null
             }
         }

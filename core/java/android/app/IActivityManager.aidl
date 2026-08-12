@@ -1067,4 +1067,10 @@ interface IActivityManager {
      * Unregisters the listener previously registered for ANR warning.
      */
     void unregisterAnrWarningListener(in IAnrWarningCallback callback);
+
+    /**
+     * Registers a ProcessObserver with a bitmask of events to observe.
+     * If the observer is already registered, calling this method updates its active event mask.
+     */
+    void registerProcessObserverForEvents(in IProcessObserver observer, int which);
 }

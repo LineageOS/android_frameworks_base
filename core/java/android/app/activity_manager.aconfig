@@ -111,3 +111,14 @@ flag {
          purpose: PURPOSE_BUGFIX
      }
 }
+
+flag {
+     namespace: "backstage_power"
+     name: "clean_up_spurious_provider_connections"
+     description: "Clean up content provider connection on interruption or timeout of acquireProvider."
+     bug: "544291823"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
+}
+

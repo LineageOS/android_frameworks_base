@@ -72,7 +72,7 @@ constructor(
     private val logger = Logger(logBuffer, tag = "DemoCommand")
 
     override fun start() {
-        if (!StatusBarAgentIcon.isEnabled) {
+        if (!StatusBarAgentIcon.isEnabled || !interactor.isFeatureSupported) {
             return
         }
         // TODO(b/514311839): Block real API calls when demo mode is enabled

@@ -34,6 +34,7 @@ class TrackedGraph(
         val fqn: String,
         val entryPointProto: List<String>,
         var isPolymorphic: Boolean,
+        val identityHashProto: List<String>,
         val isInstrumentable: Boolean,
     ) {
         lateinit var fields: List<Field>
@@ -72,13 +73,16 @@ class TrackedGraph(
         val isNested
             get() = type is FieldType.Nested
 
+        val nestedType: Type?
+            get() = (type as? FieldType.Nested)?.type
+
         override fun toString(): String =
             "TrackedGraph.Field(containingClass=${containingClass.fqn}, type=${type.fqn}, name=$name)"
 
         fun toUserFacingString(): String = "${containingClass.fqn}#$name"
     }
 
-    data class TrackedParent(val type: Type, val proto: Proto, var dirtyBitIndex: Int? = null)
+    data class TrackedParent(val type: Type, val proto: Proto)
 
     sealed interface Proto {
         data object Inlined : Proto
@@ -125,6 +129,7 @@ class TrackedGraph(
                         fqn = rawType.classFqn,
                         entryPointProto = rawType.entryPointProto,
                         isPolymorphic = rawType.isPolymorphic,
+                        identityHashProto = rawType.identityHashProto,
                         isInstrumentable = true,
                     )
                 }
@@ -134,6 +139,7 @@ class TrackedGraph(
                         fqn = nonInstrumentableType.fqn,
                         entryPointProto = emptyList(),
                         isPolymorphic = false,
+                        identityHashProto = emptyList(),
                         isInstrumentable = false,
                     )
                     .also { it.changeTracking = nonInstrumentableType.changeTracking }

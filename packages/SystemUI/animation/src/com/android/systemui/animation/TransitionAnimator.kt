@@ -907,6 +907,8 @@ class TransitionAnimator(
         var isWobblingX = false
         var isWobblingY = false
 
+        val springState = SpringState(startX, startY)
+
         /**
          * Recalculate the end state and pivot, and if the target has changed, recalibrate the
          * springs.
@@ -918,10 +920,12 @@ class TransitionAnimator(
             if (newTargetX != targetX) {
                 targetX = newTargetX
                 springX?.animateToFinalPosition(targetX)
+                springState.isXDone = false
             }
             if (newTargetY != targetY) {
                 targetY = newTargetY
                 springY?.animateToFinalPosition(targetY)
+                springState.isYDone = false
             }
         }
 
@@ -1070,7 +1074,6 @@ class TransitionAnimator(
             maybeUpdateEndState()
         }
 
-        val springState = SpringState(startX, startY)
         val isExpandingFullyAbove = isExpandingFullyAbove(transitionContainer, endState)
 
         /** End listener for each spring, which only does the end work if all springs are done. */

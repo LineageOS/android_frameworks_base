@@ -25,6 +25,7 @@ import android.annotation.IntDef;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.role.RoleManager;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
@@ -74,6 +75,8 @@ public class AccessController {
             ACCESS_PCC_OR_AUTO_COMPANION_ROLE,
             ACCESS_BIND_CONTEXT_PERMISSION,
             ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE,
+            ACCESS_ACTIVE_ASSISTANT_ROLE,
+            ACCESS_SYSTEM_PACKAGE,
     })
     public @interface Access {
     }
@@ -133,6 +136,16 @@ public class AccessController {
 
     /** Access to bind visualizer surface via permissions. */
     public static final int ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE = 1 << 14;
+
+    /**
+     * Component is the active digital assistant.
+     */
+    public static final int ACCESS_ACTIVE_ASSISTANT_ROLE = 1 << 15;
+
+    /**
+     * Component must be a system package.
+     */
+    public static final int ACCESS_SYSTEM_PACKAGE = 1 << 16;
 
     /** All access flags related to permissions */
     public static final int ACCESS_ALL_PERMISSIONS =
@@ -459,6 +472,18 @@ public class AccessController {
             }
         }
 
+        if ((accessFlags & ACCESS_ACTIVE_ASSISTANT_ROLE) != 0) {
+            if (!checkRoleFlag(packageName, RoleManager.ROLE_ASSISTANT)) {
+                result = false;
+            }
+        }
+
+        if ((accessFlags & ACCESS_SYSTEM_PACKAGE) != 0) {
+            if (!checkSystemPackage(packageName)) {
+                result = false;
+            }
+        }
+
         return result;
     }
 
@@ -533,7 +558,7 @@ public class AccessController {
         return makeAccessDecision(
                 packageName,
                 "Role " + role,
-                mRoleManager.getRoleHolders(role).contains(packageName)
+                mRoleManager.getRoleHoldersAsUser(role, mUser).contains(packageName)
                         ? RESULT_ALLOWED : RESULT_DENIED);
     }
 
@@ -578,6 +603,26 @@ public class AccessController {
         permissions.toArray(permissionArray);
 
         mPermissionEnforcer.enforcePermissionAllOf(permissionArray, pid, uid);
+    }
+
+    /** Checks if a package is a system app. */
+    private boolean checkSystemPackage(String packageName) {
+        if (PersonalContextManagerService.isSystemPackage(packageName)) {
+            return makeAccessDecision(packageName, "System package", RESULT_SYSTEM);
+        }
+
+        try {
+            ApplicationInfo appInfo = mPackageManager.getApplicationInfoAsUser(
+                    packageName, 0, mUser.getIdentifier());
+            boolean isSystemApp = (appInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                    || (appInfo.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+            return makeAccessDecision(
+                    packageName,
+                    "System package",
+                    isSystemApp ? RESULT_ALLOWED : RESULT_DENIED);
+        } catch (PackageManager.NameNotFoundException e) {
+            return makeAccessDecision(packageName, "System package", RESULT_DENIED);
+        }
     }
 
     /** Performs checks for a permission. */

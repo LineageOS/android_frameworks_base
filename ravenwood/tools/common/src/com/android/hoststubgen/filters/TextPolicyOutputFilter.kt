@@ -18,7 +18,6 @@ package com.android.hoststubgen.filters
 import com.android.hoststubgen.addNonNullElement
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.getDirectOuterClass
-import com.android.hoststubgen.asm.toHumanReadableClassName
 
 // TODO: Validate all input names.
 
@@ -28,36 +27,24 @@ import com.android.hoststubgen.asm.toHumanReadableClassName
 class TextPolicyOutputFilter(
     private val classes: ClassNodes,
     fallback: OutputFilter,
-    private val policies: Map<String, FilterPolicyWithReason> = emptyMap(),
-    private val renames: Map<String, String> = emptyMap(),
-    private val redirectionClasses: Map<String, String> = emptyMap(),
-    private val classLoadHooks: Map<String, String> = emptyMap(),
+    private val policies: Map<TextPolicySpec, FilterPolicyWithReason> = emptyMap(),
+    private val renames: Map<TextPolicySpec, String> = emptyMap(),
+    private val redirectionClasses: Map<TextPolicySpec, String> = emptyMap(),
+    private val classLoadHooks: Map<TextPolicySpec, String> = emptyMap(),
     private val methodCallReplaceSpecs: List<MethodCallReplaceSpec> = emptyList(),
     private val typeRenameSpecs: List<TypeRenameSpec> = emptyList(),
-    private val methodEnterExitLogs: Set<String> = emptySet(),
+    private val methodEnterExitLogs: Set<TextPolicySpec> = emptySet(),
 ) : DelegatingFilter(fallback) {
 
-    private fun getClassKey(className: String): String {
-        return className.toHumanReadableClassName()
-    }
-
-    private fun getFieldKey(className: String, fieldName: String): String {
-        return getClassKey(className) + "." + fieldName
-    }
-
-    private fun getMethodKey(className: String, methodName: String, signature: String): String {
-        return getClassKey(className) + "." + methodName + ";" + signature
-    }
-
     override fun getPolicyForClass(className: String): FilterPolicyWithReason {
-        val policy = policies[getClassKey(className)]
+        val policy = policies[TextPolicySpec(className)]
 
         return resolveTextPolicyForClass(policy) { super.getPolicyForClass(className) }
     }
 
     override fun getPolicyForField(className: String, fieldName: String): FilterPolicyWithReason {
         // Fields do not have experimental policy, so no need for complicated logic
-        return policies[getFieldKey(className, fieldName)]
+        return policies[TextPolicySpec(className, fieldName)]
             ?: super.getPolicyForField(className, fieldName)
     }
 
@@ -66,8 +53,8 @@ class TextPolicyOutputFilter(
         methodName: String,
         descriptor: String,
     ): FilterPolicyWithReason {
-        val policy = policies[getMethodKey(className, methodName, descriptor)]
-            ?: policies[getMethodKey(className, methodName, "*")]
+        val policy = policies[TextPolicySpec(className, methodName, descriptor)]
+            ?: policies[TextPolicySpec(className, methodName, "*")]
 
         return resolveTextPolicyForMethod(policy) {
             super.getPolicyForMethod(className, methodName, descriptor)
@@ -75,20 +62,20 @@ class TextPolicyOutputFilter(
     }
 
     override fun getRenameTo(className: String, methodName: String, descriptor: String): String? {
-        return renames[getMethodKey(className, methodName, descriptor)]
-            ?: renames[getMethodKey(className, methodName, "*")]
+        return renames[TextPolicySpec(className, methodName, descriptor)]
+            ?: renames[TextPolicySpec(className, methodName, "*")]
             ?: super.getRenameTo(className, methodName, descriptor)
     }
 
     override fun getRedirectionClass(className: String): String? {
-        return redirectionClasses[getClassKey(className)]
+        return redirectionClasses[TextPolicySpec(className)]
             ?: super.getRedirectionClass(className)
     }
 
     override fun getClassLoadHooks(className: String): List<String> {
         return addNonNullElement(
             super.getClassLoadHooks(className),
-            classLoadHooks[getClassKey(className)]
+            classLoadHooks[TextPolicySpec(className)]
         )
     }
 
@@ -129,16 +116,16 @@ class TextPolicyOutputFilter(
         descriptor: String,
     ): Boolean {
         // 1. Check per-method policy first
-        if (methodEnterExitLogs.contains(getMethodKey(className, methodName, descriptor)) ||
-            methodEnterExitLogs.contains(getMethodKey(className, methodName, "*"))
+        if (methodEnterExitLogs.contains(TextPolicySpec(className, methodName, descriptor)) ||
+            methodEnterExitLogs.contains(TextPolicySpec(className, methodName, "*"))
         ) {
             return true
         }
 
         // 2. Check class-wide policy (recursively for outer classes)
-        var currentClass: String? = getClassKey(className)
+        var currentClass: String? = className
         while (currentClass != null) {
-            if (methodEnterExitLogs.contains(currentClass)) {
+            if (methodEnterExitLogs.contains(TextPolicySpec(currentClass))) {
                 return true
             }
             currentClass = classes.getDirectOuterClass(currentClass)

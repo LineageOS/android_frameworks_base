@@ -248,6 +248,16 @@ public class AssociationStore {
     @NonNull
     public AssociationInfo updateAssociation(int associationId,
             @NonNull UnaryOperator<AssociationInfo> updater) {
+        return updateAssociation(associationId, updater, /* writeToDisk */ true);
+    }
+
+    /**
+     * Update an association by applying an updater function on an association, optionally
+     * persisting to disk.
+     */
+    @NonNull
+    public AssociationInfo updateAssociation(int associationId,
+            @NonNull UnaryOperator<AssociationInfo> updater, boolean writeToDisk) {
         final AssociationInfo current;
         final AssociationInfo updated;
 
@@ -260,7 +270,9 @@ public class AssociationStore {
             }
 
             mIdToAssociationMap.put(updated.getId(), updated);
-            writeCacheToDisk(updated.getUserId());
+            if (writeToDisk) {
+                writeCacheToDisk(updated.getUserId());
+            }
         }
 
         Slog.i(TAG, "Done updating association.");

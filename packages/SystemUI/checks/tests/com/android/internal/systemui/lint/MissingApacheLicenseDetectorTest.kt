@@ -28,9 +28,7 @@ class MissingApacheLicenseDetectorTest : SystemUILintDetectorTest() {
     }
 
     override fun getIssues(): List<Issue> {
-        return listOf(
-            MissingApacheLicenseDetector.ISSUE,
-        )
+        return listOf(MissingApacheLicenseDetector.ISSUE)
     }
 
     @Test
@@ -89,7 +87,7 @@ class MissingApacheLicenseDetectorTest : SystemUILintDetectorTest() {
             .run()
             .expect(
                 """
-                src/test/pkg/name/MyTest.kt:2: Warning: License header is missing
+                src/test/pkg/name/MyTest.kt:1: Warning: License header is missing
                 Please add the following copyright and license header to the beginning of the file:
 
                 /*
@@ -107,8 +105,8 @@ class MissingApacheLicenseDetectorTest : SystemUILintDetectorTest() {
                  * See the License for the specific language governing permissions and
                  * limitations under the License.
                  */ [MissingApacheLicenseDetector]
-
-                 ^
+                package test.pkg.name
+                ^
                 0 errors, 1 warnings
             """
                     .trimIndent()

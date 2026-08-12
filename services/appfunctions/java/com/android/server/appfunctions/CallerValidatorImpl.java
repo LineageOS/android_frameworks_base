@@ -16,13 +16,20 @@
 
 package com.android.server.appfunctions;
 
+import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
+
 import android.Manifest;
 import android.annotation.BinderThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManager.AppFunctionsPolicy;
+import android.app.appfunctions.AppFunctionName;
+import android.app.appfunctions.AppFunctionMetadata;
+import android.app.appfunctions.AppFunctionStaticMetadataHelper;
 import android.app.appfunctions.flags.Flags;
+import android.app.appsearch.AppSearchManager;
+import android.app.appsearch.AppSearchManager.SearchContext;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Binder;
@@ -33,8 +40,10 @@ import android.os.UserManager;
 import android.util.Slog;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
+import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /* Validates that caller has the correct privilege to call an AppFunctionManager Api. */
@@ -44,14 +53,17 @@ public class CallerValidatorImpl implements CallerValidator {
     private final UserManager mUserManager;
 
     private final AppFunctionAllowlistReader mAllowlistReader;
+    private final AppFunctionMetadataReader mMetadataReader;
 
     CallerValidatorImpl(
             @NonNull Context context,
             @NonNull UserManager userManager,
-            @Nullable AppFunctionAllowlistReader allowlistReader) {
+            @Nullable AppFunctionAllowlistReader allowlistReader,
+            @NonNull AppFunctionMetadataReader metadataReader) {
         mContext = Objects.requireNonNull(context);
         mUserManager = Objects.requireNonNull(userManager);
         mAllowlistReader = allowlistReader;
+        mMetadataReader = Objects.requireNonNull(metadataReader);
     }
 
     @Override
@@ -100,6 +112,32 @@ public class CallerValidatorImpl implements CallerValidator {
             return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
         }
 
+        if (Flags.enableRestrictingFunctionCallers()) {
+            return verifyCallerCanExecuteAppFunctionWithRestrictedCallers(
+                    callingUid,
+                    callingPid,
+                    targetUser,
+                    callerPackageName,
+                    targetPackageName,
+                    functionId);
+        } else {
+            return verifyCallerCanExecuteAppFunctionLegacy(
+                    callingUid,
+                    callingPid,
+                    targetUser,
+                    callerPackageName,
+                    targetPackageName,
+                    functionId);
+        }
+    }
+
+    private CompletableFuture<Integer> verifyCallerCanExecuteAppFunctionLegacy(
+            int callingUid,
+            int callingPid,
+            @NonNull UserHandle targetUser,
+            @NonNull String callerPackageName,
+            @NonNull String targetPackageName,
+            @NonNull String functionId) {
         if (mContext.checkPermission(
                         Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
                         callingPid,
@@ -120,6 +158,107 @@ public class CallerValidatorImpl implements CallerValidator {
                                         callerPackageName,
                                         targetPackageName,
                                         isAllowlisted));
+    }
+
+    private CompletableFuture<Integer> verifyCallerCanExecuteAppFunctionWithRestrictedCallers(
+            int callingUid,
+            int callingPid,
+            @NonNull UserHandle targetUser,
+            @NonNull String callerPackageName,
+            @NonNull String targetPackageName,
+            @NonNull String functionId) {
+        final boolean isSamePackage = callerPackageName.equals(targetPackageName);
+        if (isSamePackage) {
+            final boolean hasSystemPermission = mContext.checkPermission(
+                    Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+                    callingPid,
+                    callingUid) == PackageManager.PERMISSION_GRANTED;
+            if (hasSystemPermission) {
+                return CompletableFuture.completedFuture(
+                        CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
+            }
+            return isAllowlistedExecuteAppFunctionHolder(
+                    callingPid,
+                    callingUid,
+                    callerPackageName,
+                    targetPackageName,
+                    targetUser)
+                    .thenApply(status ->
+                            status == CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
+                                    ? CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
+                                    : CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_SAME_PACKAGE);
+        }
+
+        return getAccessLevelAsync(targetPackageName, functionId, targetUser)
+                .thenCompose(accessLevel -> {
+                    final boolean hasSystemPermission = mContext.checkPermission(
+                            Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+                            callingPid,
+                            callingUid) == PackageManager.PERMISSION_GRANTED;
+
+                    // Validate system caller access (applicable for SYSTEM or less restrictive
+                    // levels)
+                    if (hasSystemPermission
+                            && accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_SYSTEM) {
+                        return CompletableFuture.completedFuture(
+                                CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
+                    }
+
+                    // Validate EXECUTE_APP_FUNCTIONS holder access (applicable for TRUSTED
+                    // or less restrictive levels)
+                    if (accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED) {
+                        return isAllowlistedExecuteAppFunctionHolder(
+                                callingPid,
+                                callingUid,
+                                callerPackageName,
+                                targetPackageName,
+                                targetUser);
+                    }
+
+                    // Deny if no tier checks passed
+                    return CompletableFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
+                });
+    }
+
+    private CompletableFuture<Integer> isAllowlistedExecuteAppFunctionHolder(
+            int callingPid,
+            int callingUid,
+            @NonNull String callerPackageName,
+            @NonNull String targetPackageName,
+            @NonNull UserHandle targetUser) {
+        final boolean hasPermission = mContext.checkPermission(
+                Manifest.permission.EXECUTE_APP_FUNCTIONS, callingPid, callingUid)
+                == PackageManager.PERMISSION_GRANTED;
+        if (!hasPermission) {
+            return CompletableFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
+        }
+        return Objects.requireNonNull(mAllowlistReader)
+                .isAllowlisted(callerPackageName, targetPackageName, targetUser.getIdentifier())
+                .thenApply(isAllowlisted -> isAllowlisted
+                        ? CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
+                        : CAN_EXECUTE_APP_FUNCTIONS_DENIED_NOT_ALLOWLISTED);
+    }
+
+    private CompletableFuture<Integer> getAccessLevelAsync(
+            String targetPackageName, String functionId, UserHandle targetUser) {
+        AppSearchManager appSearchManager = mContext.createContextAsUser(targetUser, /* flags= */ 0)
+                .getSystemService(AppSearchManager.class);
+        SearchContext staticMetadataSearchContext =
+                new SearchContext.Builder(
+                                AppFunctionStaticMetadataHelper.APP_FUNCTION_STATIC_METADATA_DB)
+                        .build();
+        FutureAppSearchSession futureSession =
+                new FutureAppSearchSessionImpl(
+                        appSearchManager, THREAD_POOL_EXECUTOR, staticMetadataSearchContext);
+
+        AppFunctionName targetAppFunction = new AppFunctionName(targetPackageName, functionId);
+        return mMetadataReader.getAppFunctionAccessLevels(futureSession, Set.of(targetAppFunction))
+                .thenApply(
+                        map ->
+                                map.getOrDefault(
+                                        targetAppFunction,
+                                        AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED))
+                .whenComplete((unused, throwable) -> futureSession.close());
     }
 
     @CanExecuteAppFunctionResult

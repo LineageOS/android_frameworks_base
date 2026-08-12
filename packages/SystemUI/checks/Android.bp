@@ -49,5 +49,6 @@ java_test_host {
     ],
     static_libs: [
         "SystemUILintChecker",
+        "grpc-java-okhttp",
     ],
 }

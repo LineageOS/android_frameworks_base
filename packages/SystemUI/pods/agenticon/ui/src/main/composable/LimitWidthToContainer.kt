@@ -16,6 +16,8 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.annotation.SuppressLint
+import android.graphics.Rect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,48 +34,38 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
-import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
-import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout
 import kotlin.math.roundToInt
 
 /**
  * A custom modifier that limits the maximum width of the composable so that it does not extend past
- * the center display cutout.
+ * the provided container bounds.
  */
-fun Modifier.limitWidthToCutout(displayCutoutProvider: () -> DisplayCutout): Modifier {
-    return this.then(LimitWidthToCutoutElement(displayCutoutProvider))
+fun Modifier.limitWidthToContainer(containerBounds: Rect): Modifier {
+    return this.then(LimitWidthToContainerElement(containerBounds))
 }
 
-private data class LimitWidthToCutoutElement(val displayCutoutProvider: () -> DisplayCutout) :
-    ModifierNodeElement<LimitWidthToCutoutNode>() {
-    override fun create(): LimitWidthToCutoutNode = LimitWidthToCutoutNode(displayCutoutProvider)
+@SuppressLint("ModifierNodeInspectableProperties")
+private data class LimitWidthToContainerElement(val containerBounds: Rect) :
+    ModifierNodeElement<LimitWidthToContainerNode>() {
+    override fun create(): LimitWidthToContainerNode = LimitWidthToContainerNode(containerBounds)
 
-    override fun update(node: LimitWidthToCutoutNode) {
-        node.displayCutoutProvider = displayCutoutProvider
+    override fun update(node: LimitWidthToContainerNode) {
+        node.containerBounds = containerBounds
     }
 }
 
-private class LimitWidthToCutoutNode(var displayCutoutProvider: () -> DisplayCutout) :
+private class LimitWidthToContainerNode(var containerBounds: Rect) :
     Modifier.Node(), LayoutModifierNode, GlobalPositionAwareModifierNode {
 
     private var initialLeftX: Float? by mutableStateOf(null)
     private var initialRightX: Float? by mutableStateOf(null)
-    private var lastCutoutLeft: Int? = null
 
     override fun onDetach() {
         initialLeftX = null
         initialRightX = null
-        lastCutoutLeft = null
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        val cutout = displayCutoutProvider()
-        if (cutout.left != lastCutoutLeft) {
-            lastCutoutLeft = cutout.left
-            initialLeftX = null
-            initialRightX = null
-        }
-
         if (initialLeftX == null && initialRightX == null) {
             with(coordinates.positionInRoot()) {
                 initialLeftX = x
@@ -86,29 +78,28 @@ private class LimitWidthToCutoutNode(var displayCutoutProvider: () -> DisplayCut
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        val cutout = displayCutoutProvider()
+        val currentContainerBounds = containerBounds
+
         val updatedConstraints =
-            if (cutout.location == CutoutLocation.CENTER) {
+            if (!currentContainerBounds.isEmpty) {
                 val maxAvailableWidthPx =
                     if (layoutDirection == LayoutDirection.Ltr) {
-                        val posX = initialLeftX
-                        if (posX != null) {
-                            maxOf(0, (cutout.left - posX).roundToInt())
+                        val pLeftX = initialLeftX
+                        if (pLeftX != null) {
+                            maxOf(0, (currentContainerBounds.right - pLeftX).roundToInt())
                         } else {
                             constraints.maxWidth
                         }
                     } else {
                         val pRightX = initialRightX
                         if (pRightX != null) {
-                            maxOf(0, (pRightX - cutout.right).roundToInt())
+                            maxOf(0, (pRightX - currentContainerBounds.left).roundToInt())
                         } else {
                             constraints.maxWidth
                         }
                     }
                 constraints.copy(maxWidth = minOf(constraints.maxWidth, maxAvailableWidthPx))
             } else {
-                // TODO: b/535273730 - We should still enforce a maximum width, determined by the
-                // size of R.id.status_bar_start_side_container.
                 constraints
             }
 
@@ -127,12 +118,12 @@ private class LimitWidthToCutoutNode(var displayCutoutProvider: () -> DisplayCut
     ): Int = minOf(measurable.minIntrinsicWidth(height), getMaxAvailableWidthPx(layoutDirection))
 
     private fun getMaxAvailableWidthPx(layoutDirection: LayoutDirection): Int {
-        val cutout = displayCutoutProvider()
-        if (cutout.location != CutoutLocation.CENTER) return Int.MAX_VALUE
+        val bounds = containerBounds
+        if (bounds.isEmpty) return Int.MAX_VALUE
         return if (layoutDirection == LayoutDirection.Ltr) {
-            initialLeftX?.let { maxOf(0, (cutout.left - it).roundToInt()) } ?: Int.MAX_VALUE
+            initialLeftX?.let { maxOf(0, (bounds.right - it).roundToInt()) } ?: Int.MAX_VALUE
         } else {
-            initialRightX?.let { maxOf(0, (it - cutout.right).roundToInt()) } ?: Int.MAX_VALUE
+            initialRightX?.let { maxOf(0, (it - bounds.left).roundToInt()) } ?: Int.MAX_VALUE
         }
     }
 }

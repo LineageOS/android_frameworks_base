@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.mainResources
+import android.content.testableContext
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
@@ -45,3 +46,19 @@ val Kosmos.iconSceneRepository by Kosmos.Fixture {
 val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
 
 val Kosmos.agentEgressRepository by Kosmos.Fixture { AgentEgressRepository() }
+
+/** This must be called before [agentIconRepository] is created to take effect. */
+fun Kosmos.setAgentIconClickable(clickable: Boolean) {
+    testableContext.orCreateTestableResources.addOverride(
+        com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching,
+        clickable,
+    )
+}
+
+/** This must be called before [agentIconRepository] is created to take effect. */
+fun Kosmos.setAgentIconSupported(supported: Boolean) {
+    testableContext.orCreateTestableResources.addOverride(
+        com.android.internal.R.bool.config_isAgentTaskFeatureSupported,
+        supported,
+    )
+}

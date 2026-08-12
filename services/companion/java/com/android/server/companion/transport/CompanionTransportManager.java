@@ -365,7 +365,7 @@ public class CompanionTransportManager {
         // If transport type is overridden to secure, create a secure transport.
         if (mOverriddenTransportType == 2) {
             Slog.i(TAG, "Creating secure transport by override");
-            return new SecureTransport(associationId, fd, mContext, flags);
+            return new SecureTransport(associationId, fd, mContext, flags, mAssociationStore);
         }
 
         // If transport type is overridden to raw (or test), create a TestTransport.
@@ -378,18 +378,20 @@ public class CompanionTransportManager {
         if (Build.isDebuggable()) {
             Slog.d(TAG, "Creating an unauthenticated secure channel");
             final byte[] testKey = "CDM".getBytes(StandardCharsets.UTF_8);
-            return new SecureTransport(associationId, fd, mContext, testKey, null, 0);
+            return new SecureTransport(associationId, fd, mContext, testKey, null, 0,
+                    mAssociationStore);
         }
 
         // If either device is not Android, then use app-specific pre-shared key
         if (preSharedKey != null) {
             Slog.d(TAG, "Creating a PSK-authenticated secure channel");
-            return new SecureTransport(associationId, fd, mContext, preSharedKey, null, 0);
+            return new SecureTransport(associationId, fd, mContext, preSharedKey, null, 0,
+                    mAssociationStore);
         }
 
         // If none of the above applies, then use secure channel with attestation verification
         Slog.d(TAG, "Creating a secure channel");
-        return new SecureTransport(associationId, fd, mContext, flags);
+        return new SecureTransport(associationId, fd, mContext, flags, mAssociationStore);
     }
 
     public Future<?> requestPermissionRestore(int associationId, byte[] data) {

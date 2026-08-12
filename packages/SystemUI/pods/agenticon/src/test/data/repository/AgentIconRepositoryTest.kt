@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AgentIconRepositoryTest : SysuiTestCase() {
 
-    private val kosmos = testKosmosNew()
+    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     @Test
     fun supportsClick_enabled() = kosmos.runTest {

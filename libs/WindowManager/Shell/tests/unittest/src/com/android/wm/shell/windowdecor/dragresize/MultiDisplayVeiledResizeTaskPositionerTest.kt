@@ -187,6 +187,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
                 }
             )
         whenever(mockWindowDecoration.getValidDragArea()).thenReturn(VALID_DRAG_AREA)
+        whenever(mockWindowDecoration.getValidDragArea(anyInt())).thenReturn(VALID_DRAG_AREA)
         whenever(mockWindowDecoration.display).thenReturn(mockDisplay)
         whenever(mockDisplay.displayId).thenAnswer { DISPLAY_ID_0 }
         whenever(mockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mockDesktopRepository)

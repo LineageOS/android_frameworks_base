@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.graphics.Rect
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
+import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import dagger.assisted.AssistedFactory
@@ -30,6 +31,7 @@ constructor(
     private val interactor: IconSceneInteractor,
     private val egressInteractor: AgentEgressInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
+    private val eventLogger: AgentIconEventLogger,
 ) : IconSceneViewModel {
     override val icon: UntrustedIconModel?
         get() = interactor.icon
@@ -55,6 +57,7 @@ constructor(
 
     override fun launchAgentClickAction(bounds: Rect?) {
         val clickIntent = interactor.clickIntent ?: return
+        eventLogger.logIconClick(icon)
         agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)
     }
 

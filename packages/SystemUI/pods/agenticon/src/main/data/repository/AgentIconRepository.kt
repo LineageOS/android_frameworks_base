@@ -85,6 +85,13 @@ constructor(
      */
     var queuedContextualEventElapsedTimeJob: Deferred<Duration>? = null
 
+    /**
+     * Whether the feature is supported by this device and build. This is not expected to change
+     * during runtime.
+     */
+    val isAgentIconFeatureSupported =
+        resources.getBoolean(com.android.internal.R.bool.config_isAgentTaskFeatureSupported)
+
     /** Whether the feature supports clicks. This is not expected to change during runtime. */
     val doesAgentIconSupportClicks =
         resources.getBoolean(
@@ -105,7 +112,7 @@ constructor(
         private set
 
     override fun start() {
-        if (!StatusBarAgentIcon.isEnabled) {
+        if (!StatusBarAgentIcon.isEnabled || !isAgentIconFeatureSupported) {
             return
         }
         backgroundScope.launch {

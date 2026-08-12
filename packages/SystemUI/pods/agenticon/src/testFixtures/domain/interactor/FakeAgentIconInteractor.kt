@@ -29,6 +29,8 @@ class FakeAgentIconInteractor : AgentIconInteractor {
         HoistedSceneTransitionLayoutState(initialScene = AgentIconStl.Scenes.Icon)
     }
 
+    override val isFeatureSupported: Boolean = true
+
     override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {}
 
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {}

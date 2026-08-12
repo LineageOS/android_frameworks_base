@@ -313,9 +313,12 @@ constructor(
                 isShowingHeadsUpFromChipTap = isShowingHeadsUpFromChipTap,
             )
 
+        // Once we turn on headline, disable the "icon only when showing heads-up" behavior.
+        val iconOnlyWhenShowingHeadsUp = !StatusBarHeadline.isEnabled
+
         val content: OngoingActivityChipModel.Content =
             when {
-                isShowingHeadsUpFromChipTap -> {
+                iconOnlyWhenShowingHeadsUp && isShowingHeadsUpFromChipTap -> {
                     // If the user tapped this chip to show the HUN, we want to just show the icon
                     // because the HUN will show the rest of the information.
                     // Similar behavior to [CallChipViewModel].
@@ -367,6 +370,7 @@ constructor(
             colors = colors,
             clickBehavior = clickBehavior,
             isHidden = isHidden,
+            isShowingHeadsUp = isShowingHeadsUpFromChipTap,
             expandable = expandable,
             transitionManager = transitionManager,
             instanceId = instanceId,

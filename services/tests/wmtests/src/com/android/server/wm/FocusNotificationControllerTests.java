@@ -32,6 +32,7 @@ import android.view.IFocusListener;
 import androidx.test.filters.SmallTest;
 
 import com.android.hardware.input.Flags;
+import com.android.internal.os.BackgroundThread;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -65,7 +66,7 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         mController.reportFocusChanged(Display.DEFAULT_DISPLAY, 1000, 2000);
         mController.registerFocusListener(listener);
 
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         verify(listener).onFocusedDisplayChanged(Display.DEFAULT_DISPLAY);
         verify(listener).onFocusChanged(Display.DEFAULT_DISPLAY, 1000, 2000);
     }
@@ -78,13 +79,13 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.registerFocusListener(listener);
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         reset(listener);
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.reportFocusChanged(Display.DEFAULT_DISPLAY, 1001, 2001);
 
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         verify(listener).onFocusChanged(Display.DEFAULT_DISPLAY, 1001, 2001);
     }
 
@@ -96,13 +97,13 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.registerFocusListener(listener);
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         reset(listener);
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.reportFocusChanged(Display.DEFAULT_DISPLAY, -1, -1);
 
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         verify(listener).onFocusChanged(Display.DEFAULT_DISPLAY, -1, -1);
     }
 
@@ -114,14 +115,14 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.registerFocusListener(listener);
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         reset(listener);
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.unregisterFocusListener(listener);
         mController.reportFocusChanged(Display.DEFAULT_DISPLAY, 1002, 2002);
 
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         verify(listener, never()).onFocusChanged(anyInt(), anyInt(), anyInt());
     }
 
@@ -133,13 +134,15 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         when(listener.asBinder()).thenReturn(mockBinder);
 
         mController.registerFocusListener(listener);
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         reset(listener);
         when(listener.asBinder()).thenReturn(mockBinder);
 
+        // Ensure state transition to a new display ID
+        mController.setFocusedDisplay(Display.DEFAULT_DISPLAY);
         mController.setFocusedDisplay(1);
 
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         verify(listener).onFocusedDisplayChanged(1);
     }
 
@@ -154,7 +157,7 @@ public class FocusNotificationControllerTests extends WindowTestsBase {
         mController.onDisplayRemoved(1);
         mController.registerFocusListener(listener);
 
-        waitHandlerIdle(mWm.mH);
+        waitHandlerIdle(BackgroundThread.getHandler());
         verify(listener, never()).onFocusChanged(anyInt(), anyInt(), anyInt());
     }
 }

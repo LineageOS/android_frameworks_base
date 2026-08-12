@@ -86,7 +86,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
@@ -299,7 +298,10 @@ fun StatusBarRoot(
         }
 
     // TODO: b/532166531 - Re-enable agent icon UI on all displays, not just default display.
-    val shouldShowAgentIconUi = StatusBarAgentIcon.isEnabled && displayId == Display.DEFAULT_DISPLAY
+    val shouldShowAgentIconUi =
+        StatusBarAgentIcon.isEnabled &&
+            statusBarViewModel.isAgentIconSupported &&
+            displayId == Display.DEFAULT_DISPLAY
     val agentIconViewModel =
         if (shouldShowAgentIconUi) {
             rememberViewModel("AgentIconViewModel-statusBar") { agentIconViewModelFactory.create() }
@@ -369,6 +371,7 @@ fun StatusBarRoot(
                     notificationIconsViewModel = notificationIconsViewModel,
                     headlineComposer = headlineComposer,
                     headlineViewModel = headlineViewModel,
+                    agentIconViewModel = agentIconViewModel,
                 )
 
                 touchableExclusionRegionDisposableHandle =
@@ -566,6 +569,7 @@ private fun addStartSideComposable(
     notificationIconsViewModel: NotificationIconContainerStatusBarViewModel,
     headlineComposer: Headline,
     headlineViewModel: HeadlineViewModel?,
+    agentIconViewModel: AgentIconViewModel?,
 ) {
     val startSideExceptHeadsUp =
         phoneStatusBarView.requireViewById<LinearLayout>(R.id.status_bar_start_side_except_heads_up)
@@ -594,6 +598,13 @@ private fun addStartSideComposable(
                             clockView = clockView,
                         )
                     }
+
+                agentIconViewModel?.let {
+                    SetStartSideContainerBounds(
+                        agentIconViewModel = it,
+                        bounds = statusBarBoundsViewModel.startSideContainerBounds,
+                    )
+                }
 
                 val chips =
                     @Composable {
@@ -722,6 +733,11 @@ private fun addStartSideComposable(
             startSideExceptHeadsUp.findViewById(R.id.notification_icon_area)
         )
     startSideExceptHeadsUp.addView(composeView, notificationIconAreaIndex)
+}
+
+@Composable
+private fun SetStartSideContainerBounds(agentIconViewModel: AgentIconViewModel, bounds: Rect) {
+    SideEffect { agentIconViewModel.startSideContainerBounds = bounds }
 }
 
 @Composable

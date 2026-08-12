@@ -1251,8 +1251,8 @@ public final class ContextualModeManagerService extends SystemService {
         try {
             uid = getContext().getPackageManager().getPackageUidAsUser(pkg, userId);
 
-            if (PERMISSION_GRANTED == getContext().checkCallingPermission(
-                    android.Manifest.permission.MANAGE_NOTIFICATIONS)) {
+            if (PERMISSION_GRANTED == ActivityManager.checkComponentPermission(
+                    android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true)) {
                 return true;
             }
         } catch (PackageManager.NameNotFoundException e) {

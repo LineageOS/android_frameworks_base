@@ -459,8 +459,9 @@ sealed class DragToDesktopTransitionHandler(
         cornerRadius: Float = 0f,
         dragPosition: PointF = PointF(0f, 0f),
     ) {
-        val controller =
-            bubbleController.orElseThrow { IllegalStateException("BubbleController not set") }
+        val controller = bubbleController.orElseThrow {
+            IllegalStateException("BubbleController not set")
+        }
         controller.expandStackAndSelectBubble(
             taskInfo,
             BubbleTransitions.DragData(onLeft, taskScale, cornerRadius, dragPosition),
@@ -1112,6 +1113,7 @@ sealed class DragToDesktopTransitionHandler(
                     tx.apply {
                         setPosition(sc, animX, animY)
                         setScale(sc, scale, scale)
+                        setFrameTimeline(Choreographer.getInstance().vsyncId)
                         show(sc)
                         apply()
                     }

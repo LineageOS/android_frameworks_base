@@ -121,7 +121,7 @@ final class SaveUi {
      * <p>It's needed becase {@link #onCancel(IntentSender)} is always called when the Save UI
      * dialog is dismissed.
      */
-    private class OneActionThenDestroyListener implements OnSaveListener {
+    private static class OneActionThenDestroyListener implements OnSaveListener {
 
         private final OnSaveListener mRealListener;
         private boolean mDone;
@@ -301,27 +301,19 @@ final class SaveUi {
             types.add(context.getString(R.string.autofill_save_type_email_address));
         }
 
-        switch (types.size()) {
-            case 1:
-                mTitle = Html.fromHtml(
-                        context.getString(getTitleResWithType(isUpdate), types.valueAt(0),
-                                serviceLabel), 0);
-                break;
-            case 2:
-                mTitle = Html.fromHtml(
-                        context.getString(getTitleResWithTwoTypes(isUpdate), types.valueAt(0),
-                                types.valueAt(1), serviceLabel), 0);
-                break;
-            case 3:
-                mTitle = Html.fromHtml(
-                        context.getString(getTitleResWithThreeTypes(isUpdate), types.valueAt(0),
-                                types.valueAt(1), types.valueAt(2), serviceLabel), 0);
-                break;
-            default:
-                // Use generic if more than 3 or invalid type (size 0).
-                mTitle = Html.fromHtml(
-                        context.getString(getGenericTitleRes(isUpdate), serviceLabel), 0);
-        }
+        mTitle = switch (types.size()) {
+            case 1 -> Html.fromHtml(
+                    context.getString(getTitleResWithType(isUpdate), types.valueAt(0),
+                            serviceLabel), 0);
+            case 2 -> Html.fromHtml(
+                    context.getString(getTitleResWithTwoTypes(isUpdate), types.valueAt(0),
+                            types.valueAt(1), serviceLabel), 0);
+            case 3 -> Html.fromHtml(
+                    context.getString(getTitleResWithThreeTypes(isUpdate), types.valueAt(0),
+                            types.valueAt(1), types.valueAt(2), serviceLabel), 0);
+            default -> Html.fromHtml(
+                    context.getString(getGenericTitleRes(isUpdate), serviceLabel), 0);
+        };
         titleView.setText(mTitle);
 
         if (showServiceIcon) {
@@ -695,19 +687,20 @@ final class SaveUi {
         final LogMaker log = newLogMaker(MetricsEvent.AUTOFILL_PENDING_SAVE_UI_OPERATION);
         try {
             switch (operation) {
-                case AutofillManager.PENDING_UI_OPERATION_RESTORE:
+                case AutofillManager.PENDING_UI_OPERATION_RESTORE -> {
                     if (sDebug) Slog.d(TAG, "Restoring save dialog for " + token);
                     log.setType(MetricsEvent.TYPE_OPEN);
                     show();
-                    break;
-                case AutofillManager.PENDING_UI_OPERATION_CANCEL:
+                }
+                case AutofillManager.PENDING_UI_OPERATION_CANCEL -> {
                     log.setType(MetricsEvent.TYPE_DISMISS);
                     if (sDebug) Slog.d(TAG, "Cancelling pending save dialog for " + token);
                     hide();
-                    break;
-                default:
+                }
+                default -> {
                     log.setType(MetricsEvent.TYPE_FAILURE);
                     Slog.w(TAG, "restore(): invalid operation " + operation);
+                }
             }
         } finally {
             mMetricsLogger.write(log);
@@ -834,21 +827,11 @@ final class SaveUi {
         pw.print(prefix); pw.print("compat mode: "); pw.println(mCompatMode);
         pw.print(prefix); pw.print("theme id: "); pw.print(mThemeId);
         switch (mThemeId) {
-            case THEME_ID_DARK:
-                pw.println(" (dark)");
-                break;
-            case THEME_ID_LIGHT:
-                pw.println(" (light)");
-                break;
-            case THEME_ID_EXPRESSIVE_DARK:
-                pw.println(" (expressive dark)");
-                break;
-            case THEME_ID_EXPRESSIVE_LIGHT:
-                pw.println(" (expressive light)");
-                break;
-            default:
-                pw.println("(UNKNOWN_MODE)");
-                break;
+            case THEME_ID_DARK -> pw.println(" (dark)");
+            case THEME_ID_LIGHT -> pw.println(" (light)");
+            case THEME_ID_EXPRESSIVE_DARK -> pw.println(" (expressive dark)");
+            case THEME_ID_EXPRESSIVE_LIGHT -> pw.println(" (expressive light)");
+            default -> pw.println("(UNKNOWN_MODE)");
         }
         final View view = mDialog.getWindow().getDecorView();
         final int[] loc = view.getLocationOnScreen();

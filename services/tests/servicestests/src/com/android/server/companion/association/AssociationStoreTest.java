@@ -19,8 +19,10 @@ package com.android.server.companion.association;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -123,5 +125,24 @@ public class AssociationStoreTest {
         ArgumentCaptor<AssociationInfo> captor = ArgumentCaptor.forClass(AssociationInfo.class);
         verify(listener).onAssociationChanged(anyInt(), captor.capture());
         assertTrue(captor.getValue().isTrusted());
+    }
+
+    @Test
+    public void testUpdateAssociation_writeToDiskFalse_doesNotWriteToDisk() {
+        AssociationInfo original = new AssociationInfo.Builder(1, 10, "package")
+                .setDeviceMacAddress(MacAddress.fromString("00:00:00:00:00:00"))
+                .build();
+
+        mAssociationStore.addAssociation(original);
+        org.mockito.Mockito.clearInvocations(mDiskStore);
+
+        mAssociationStore.updateAssociation(1, info -> {
+            return new AssociationInfo.Builder(info)
+                    .setAttestationLevel(30)
+                    .build();
+        }, /* writeToDisk */ false);
+
+        verify(mDiskStore, never()).writeAssociationsForUser(anyInt(), any());
+        assertEquals(30, mAssociationStore.getAssociationById(1).getAttestationLevel());
     }
 }

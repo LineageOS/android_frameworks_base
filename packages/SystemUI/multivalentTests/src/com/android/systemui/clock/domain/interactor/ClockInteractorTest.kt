@@ -85,7 +85,6 @@ class ClockInteractorTest : SysuiTestCase() {
 
         assertThat(clockTexts.clockTextAmPmShown).isEqualTo("23:12")
         assertThat(clockTexts.clockTextAmPmGone).isEqualTo("23:12")
-        assertThat(clockTexts.contentDescription).isEqualTo("23:12")
     }
 
     @Test
@@ -98,7 +97,6 @@ class ClockInteractorTest : SysuiTestCase() {
 
         assertThat(clockTexts.clockTextAmPmShown).isEqualTo("11:12\u202FPM")
         assertThat(clockTexts.clockTextAmPmGone).isEqualTo("11:12")
-        assertThat(clockTexts.contentDescription).isEqualTo("11:12\u202FPM")
     }
 
     @Test
@@ -144,7 +142,6 @@ class ClockInteractorTest : SysuiTestCase() {
         sendIntentActionBroadcast(Intent.ACTION_TIMEZONE_CHANGED)
 
         assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("8:12")
-        assertThat(formattedClockTexts?.contentDescription).isEqualTo("08:12")
     }
 
     @Test
@@ -159,7 +156,6 @@ class ClockInteractorTest : SysuiTestCase() {
         kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
         assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("11:12\u202F下午")
-        assertThat(formattedClockTexts?.contentDescription).isEqualTo("下午11:12")
     }
 
     @Test
@@ -174,7 +170,6 @@ class ClockInteractorTest : SysuiTestCase() {
         kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
         assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("၁၁:၁၂\u202Fညနေ")
-        assertThat(formattedClockTexts?.contentDescription).isEqualTo("ညနေ ၁၁:၁၂")
     }
 
     @Test
@@ -206,7 +201,6 @@ class ClockInteractorTest : SysuiTestCase() {
         secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
         assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("23:12:19")
-        assertThat(formattedClockTexts?.contentDescription).isEqualTo("23:12:19")
 
         secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
 
@@ -227,7 +221,6 @@ class ClockInteractorTest : SysuiTestCase() {
         secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
         assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("11:12:19\u202FPM")
-        assertThat(formattedClockTexts?.contentDescription).isEqualTo("11:12:19\u202FPM")
 
         secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
 

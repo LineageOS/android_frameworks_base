@@ -222,8 +222,10 @@ open class HostStubGenClassProcessor(
             }
 
             // Next, build a MultiClassTextPolicyFilter from text policy files.
-            // We put this filter this early because almost all other filters are more
-            // specific than this one.
+            // We put this filter this early because all other filters are more specific than this
+            // one and should take precedence. (The only exception is DefaultHookInjectingFilter,
+            // but the order of that filter doesn't really matter because it only contributes to
+            // class load hooks, and class load hooks are additive, making the order irrelevant.)
             builder?.let { filter = it.createMultiClassTextPolicyFilter(filter) }
 
             // Next, we need a filter that resolves "class-wide" policies.

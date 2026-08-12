@@ -208,24 +208,25 @@ final class FillUi {
         // Send unhandled keyevent to app window.
         decor.addOnUnhandledKeyEventListener(
                 (View view, KeyEvent event) -> {
-                    switch (event.getKeyCode()) {
-                        case KeyEvent.KEYCODE_ESCAPE:
+                    return switch (event.getKeyCode()) {
+                        case KeyEvent.KEYCODE_ESCAPE -> {
                             if (event.getAction() == KeyEvent.ACTION_UP) {
                                 mCallback.requestHideFillUi();
                             }
-                            return true;
-                        case KeyEvent.KEYCODE_BACK:
-                        case KeyEvent.KEYCODE_ENTER:
-                        case KeyEvent.KEYCODE_DPAD_CENTER:
-                        case KeyEvent.KEYCODE_DPAD_LEFT:
-                        case KeyEvent.KEYCODE_DPAD_UP:
-                        case KeyEvent.KEYCODE_DPAD_RIGHT:
-                        case KeyEvent.KEYCODE_DPAD_DOWN:
-                            return false;
-                        default:
+                            yield true;
+                        }
+                        case KeyEvent.KEYCODE_BACK,
+                                KeyEvent.KEYCODE_ENTER,
+                                KeyEvent.KEYCODE_DPAD_CENTER,
+                                KeyEvent.KEYCODE_DPAD_LEFT,
+                                KeyEvent.KEYCODE_DPAD_UP,
+                                KeyEvent.KEYCODE_DPAD_RIGHT,
+                                KeyEvent.KEYCODE_DPAD_DOWN -> false;
+                        default -> {
                             mCallback.dispatchUnhandledKey(event);
-                            return true;
-                    }
+                            yield true;
+                        }
+                    };
                 });
 
         if (AutofillManagerService.getVisibleDatasetsMaxCount() > 0) {
@@ -639,11 +640,11 @@ final class FillUi {
      * An item for the list view - either a (clickable) dataset or a (read-only) header / footer.
      */
     private static class ViewItem {
-        public final @Nullable String value;
-        public final @Nullable Dataset dataset;
-        public final @NonNull View view;
-        public final @Nullable Pattern filter;
-        public final boolean filterable;
+        final @Nullable String value;
+        final @Nullable Dataset dataset;
+        final @NonNull View view;
+        final @Nullable Pattern filter;
+        final boolean filterable;
 
         /**
          * Default constructor.
@@ -671,7 +672,7 @@ final class FillUi {
          * in the filtered datasets.
          */
         // TODO: Extract the shared filtering logic here and in FillUi to a common method.
-        public boolean matches(CharSequence filterText) {
+        boolean matches(CharSequence filterText) {
             if (TextUtils.isEmpty(filterText)) {
                 // Always show item when the user input is empty
                 return true;
@@ -844,15 +845,9 @@ final class FillUi {
         pw.print(prefix); pw.print("mUserContext: "); pw.println(mUserContext);
         pw.print(prefix); pw.print("theme id: "); pw.print(mThemeId);
         switch (mThemeId) {
-            case THEME_ID_DARK:
-                pw.println(" (dark)");
-                break;
-            case THEME_ID_LIGHT:
-                pw.println(" (light)");
-                break;
-            default:
-                pw.println("(UNKNOWN_MODE)");
-                break;
+            case THEME_ID_DARK -> pw.println(" (dark)");
+            case THEME_ID_LIGHT -> pw.println(" (light)");
+            default -> pw.println("(UNKNOWN_MODE)");
         }
         if (mWindow != null) {
             pw.print(prefix); pw.print("mWindow: ");
@@ -955,12 +950,12 @@ final class FillUi {
     private final class AnnounceFilterResult implements Runnable {
         private static final int SEARCH_RESULT_ANNOUNCEMENT_DELAY = 1000; // 1 sec
 
-        public void post() {
+        void post() {
             remove();
             mListView.postDelayed(this, SEARCH_RESULT_ANNOUNCEMENT_DELAY);
         }
 
-        public void remove() {
+        void remove() {
             mListView.removeCallbacks(this);
         }
 

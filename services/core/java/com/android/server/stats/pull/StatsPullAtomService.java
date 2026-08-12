@@ -21,6 +21,7 @@ import static android.app.AppOpsManager.OP_FLAG_SELF;
 import static android.app.AppOpsManager.OP_FLAG_TRUSTED_PROXIED;
 import static android.app.AppProtoEnums.HOSTING_COMPONENT_TYPE_EMPTY;
 import static android.bpfprogs.flags.Flags.kernelWakelockDuration;
+import static android.bpfprogs.flags.Flags.loadKernelTelemetryBpf;
 import static android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED;
 import static android.content.pm.PermissionInfo.PROTECTION_DANGEROUS;
 import static android.hardware.display.HdrConversionMode.HDR_CONVERSION_PASSTHROUGH;
@@ -54,6 +55,7 @@ import static com.android.internal.os.MemcgProcMemoryUtil.isMemcgV2Supported;
 import static com.android.internal.os.MemcgProcMemoryUtil.readHighWaterMarkMemorySnapshot;
 import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgMemorySnapshot;
 import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgProcessStatSnapshot;
+import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgUidStatSnapshot;
 import static com.android.internal.os.ProcfsMemoryUtil.DmaBufType;
 import static com.android.internal.os.ProcfsMemoryUtil.getProcessCmdlines;
 import static com.android.internal.os.ProcfsMemoryUtil.readDmabufFromProcfs;
@@ -150,6 +152,7 @@ import android.os.IThermalEventListener;
 import android.os.IThermalService;
 import android.os.IVold;
 import android.os.OutcomeReceiver;
+import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
 import android.os.RemoteException;
@@ -215,6 +218,7 @@ import com.android.internal.app.procstats.ProcessStats;
 import com.android.internal.app.procstats.StatsEventOutput;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.BinderCallsStats.ExportedCallStat;
+import com.android.internal.os.BpfMapReader;
 import com.android.internal.os.KernelAllocationStats;
 import com.android.internal.os.KernelCpuBpfTracking;
 import com.android.internal.os.KernelCpuThreadReader;
@@ -887,12 +891,16 @@ public class StatsPullAtomService extends SystemService {
                         return pullMemcgProcessHighMemoryHighWatermark(atomTag, data);
                     case FrameworkStatsLog.MEMCG_MEMORY_STAT_SNAPSHOT:
                         return pullMemcgProcessStatSnapshot(atomTag, data);
+                    case FrameworkStatsLog.MEMCG_UID_MEMORY_SNAPSHOT:
+                        return pullMemcgUidMemorySnapshot(atomTag, data);
                     case FrameworkStatsLog.ADAPTIVE_SUSPEND_STATS:
                         synchronized (mSuspendControlServiceInternalLock) {
                             return pullAdaptiveSuspendStats(atomTag, data);
                         }
                     case FrameworkStatsLog.SLAB_INFO:
                         return pullSlabInfoStats(atomTag, data);
+                    case FrameworkStatsLog.KSWAPD_LATENCY:
+                        return pullKernelTelemetry(atomTag, data);
                     default:
                         throw new UnsupportedOperationException("Unknown tagId=" + atomTag);
                 }
@@ -1102,9 +1110,13 @@ public class StatsPullAtomService extends SystemService {
             registerMemcgInformation();
             registerMemcgMemoryHighWaterMark();
             registerMemcgMemoryStats();
+            registerMemcgUidMemorySnapshot();
         }
         registerAdaptiveSuspendStats();
         registerSlabInfoStats();
+        if (loadKernelTelemetryBpf()) {
+            registerKernelTelemetry();
+        }
     }
 
     private void initMobileDataStatsPuller() {
@@ -2104,6 +2116,89 @@ public class StatsPullAtomService extends SystemService {
                     atomTag, name, kws.count, kws.version, kws.totalTimeUs));
         }
         return StatsManager.PULL_SUCCESS;
+    }
+
+    private void registerKernelTelemetry() {
+        int[] atoms = new int[] {
+                FrameworkStatsLog.KSWAPD_LATENCY,
+        };
+        for (int tagId : atoms) {
+            mStatsManager.setPullAtomCallback(tagId,
+                    /* PullAtomMetadata */ null, DIRECT_EXECUTOR, mStatsCallbackImpl);
+        }
+    }
+
+    private String resolveKernelTelemetryMapPath(int atomTag) {
+        return switch (atomTag) {
+            case FrameworkStatsLog.KSWAPD_LATENCY ->
+                "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map";
+            default -> null;
+        };
+    }
+
+    private int pullKernelTelemetry(int atomTag, List<StatsEvent> pulledData) {
+        String mapPath = resolveKernelTelemetryMapPath(atomTag);
+        if (mapPath == null) {
+            return StatsManager.PULL_SKIP;
+        }
+        Parcel parcel = Parcel.obtain();
+        try {
+            if (!BpfMapReader.pullBpfMap(mapPath, parcel)) {
+                return StatsManager.PULL_SKIP;
+            }
+            parcel.setDataPosition(0);
+            int totalCount = parcel.readInt();
+            int numBuckets = parcel.readInt();
+            int keyType = parcel.readInt();
+            for (int i = 0; i < totalCount; i++) {
+                switch (keyType) {
+                    case BpfMapReader.KEY_TYPE_STRING -> {
+                        String key = parcel.readString();
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        // TODO: change to the following after first patchset submission
+                        // since Gerrit doesn't seem to generate the proper function signature
+                        // of buildStatsEvent(int, String, int[]). So do it manually to get
+                        // past presubmit
+                        // pulledData.add(FrameworkStatsLog.buildStatsEvent(atomTag, key, buckets));
+                        pulledData.add(StatsEvent.newBuilder()
+                                        .setAtomId(atomTag)
+                                        .writeString(key)
+                                        .writeIntArray(buckets)
+                                        .build());
+                    }
+                    case BpfMapReader.KEY_TYPE_INT64 -> {
+                        long key = parcel.readLong();
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        pulledData.add(StatsEvent.newBuilder()
+                                        .setAtomId(atomTag)
+                                        .writeLong(key)
+                                        .writeIntArray(buckets)
+                                        .build());
+                    }
+                    case BpfMapReader.KEY_TYPE_INT32 -> {
+                        int key = parcel.readInt();
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        pulledData.add(FrameworkStatsLog.buildStatsEvent(atomTag, key, buckets));
+                    }
+                    default -> {
+                        Slog.e(TAG, "Cannot pull kernel accumulator from: " + mapPath);
+                        return StatsManager.PULL_SKIP;
+                    }
+                }
+            }
+            return StatsManager.PULL_SUCCESS;
+        } finally {
+            parcel.recycle();
+        }
     }
 
     private void registerAggregatedKernelWakelockInfo() {
@@ -5516,6 +5611,18 @@ public class StatsPullAtomService extends SystemService {
         );
     }
 
+    private void registerMemcgUidMemorySnapshot() {
+        int tagId = FrameworkStatsLog.MEMCG_UID_MEMORY_SNAPSHOT;
+        mStatsManager.setPullAtomCallback(
+                tagId,
+                new PullAtomMetadata.Builder()
+                        .setCoolDownMillis(MILLIS_PER_SEC)
+                        .build(),
+                DIRECT_EXECUTOR,
+                mStatsCallbackImpl
+        );
+    }
+
     int pullMemcgProcessMemoryInformation(int atomTag, List<StatsEvent> pulledData) {
         List<ProcessMemoryState> managedProcessList =
                 LocalServices.getService(ActivityManagerInternal.class)
@@ -5583,6 +5690,48 @@ public class StatsPullAtomService extends SystemService {
                     snapshot.memoryHighCount,
                     managedProcess.totalProcessDurationMs,
                     managedProcess.currentTimeInStateMs
+            ));
+        }
+        return StatsManager.PULL_SUCCESS;
+    }
+
+    int pullMemcgUidMemorySnapshot(int atomTag, List<StatsEvent> pulledData) {
+        SparseIntArray uidProcStates = new SparseIntArray();
+        // system_server runs under SYSTEM_UID (Process.SYSTEM_UID = 1000) and is a
+        // persistent system process, but is not included in
+        // ActivityManagerInternal.getMemoryStateForProcesses() (which only tracks managed
+        // client/app processes). Pre-populate SYSTEM_UID as PERSISTENT so that
+        // system_server / core UID memcg stats are collected in this puller.
+        uidProcStates.put(SYSTEM_UID, ActivityManager.PROCESS_STATE_PERSISTENT);
+        List<ProcessMemoryState> managedProcessList =
+                LocalServices.getService(ActivityManagerInternal.class)
+                        .getMemoryStateForProcesses();
+        for (ProcessMemoryState managedProcess : managedProcessList) {
+            int uid = managedProcess.uid;
+            int curState = uidProcStates.get(uid, ActivityManager.PROCESS_STATE_NONEXISTENT);
+            if (managedProcess.procState != ActivityManager.PROCESS_STATE_UNKNOWN
+                    && managedProcess.procState < curState) {
+                uidProcStates.put(uid, managedProcess.procState);
+            }
+        }
+        for (int i = 0; i < uidProcStates.size(); i++) {
+            int uid = uidProcStates.keyAt(i);
+            int procState = uidProcStates.valueAt(i);
+            final MemcgMemoryStatSnapshot snapshot = readMemcgUidStatSnapshot(uid);
+            if (snapshot == null) {
+                continue;
+            }
+            pulledData.add(FrameworkStatsLog.buildStatsEvent(
+                    atomTag,
+                    uid,
+                    snapshot.anonInKiloBytes,
+                    snapshot.fileInKiloBytes,
+                    snapshot.totalKernelInKiloBytes,
+                    snapshot.shmemInKiloBytes,
+                    snapshot.fileMappedInKiloBytes,
+                    snapshot.memorySwapInKiloBytes,
+                    snapshot.memoryHighCount,
+                    ActivityManager.processStateAmToProto(procState)
             ));
         }
         return StatsManager.PULL_SUCCESS;

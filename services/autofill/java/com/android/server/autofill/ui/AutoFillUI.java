@@ -199,7 +199,6 @@ public final class AutoFillUI implements AutofillUiPresenter {
      * @param serviceLabel label of autofill service
      * @param serviceIcon icon of autofill service
      * @param callback identifier for the caller
-     * @param userId the user associated wit the session
      * @param context context with the proper state (like display id) to show the UI.
      *                TODO(b/375500806): remove it once supportMultiUserMultiDisplay is enabled
      * @param sessionId id of the autofill session

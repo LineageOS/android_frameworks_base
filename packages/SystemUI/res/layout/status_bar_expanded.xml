@@ -81,6 +81,8 @@
 
         <include
             layout="@layout/keyguard_status_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/status_bar_header_height_keyguard"
             android:visibility="invisible" />
 
         <Button
@@ -112,6 +114,8 @@
 
     <include
         layout="@layout/keyguard_bottom_area"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:visibility="gone" />
 
     <include

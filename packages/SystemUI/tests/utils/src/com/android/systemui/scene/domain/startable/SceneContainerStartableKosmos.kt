@@ -54,6 +54,7 @@ import com.android.systemui.statusbar.notificationLockscreenUserManager
 import com.android.systemui.statusbar.notificationShadeWindowController
 import com.android.systemui.statusbar.phone.centralSurfacesOptional
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 
 val Kosmos.sceneContainerStartable by Fixture {
     SceneContainerStartable(
@@ -84,6 +85,7 @@ val Kosmos.sceneContainerStartable by Fixture {
         sceneBackInteractor = sceneBackInteractor,
         sceneInteractor = sceneInteractor,
         sceneLogger = sceneLogger,
+        selectedUserInteractor = selectedUserInteractor,
         shadeDisplaysInteractor = { shadeDisplaysInteractor },
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,

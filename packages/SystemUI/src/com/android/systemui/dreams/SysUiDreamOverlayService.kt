@@ -43,6 +43,9 @@ constructor(
     context: Context,
     @Main executor: DelayableExecutor,
     private val dreamOverlayInteractor: DreamOverlayInteractor,
+    private val dreamOverlayCallbackController: DreamOverlayCallbackController,
+    private val wakeGestureMonitor: WakeGestureMonitor,
+    private val dreamOverlayStateController: DreamOverlayStateController,
 ) : DreamOverlayService(executor), LifecycleOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -58,8 +61,15 @@ constructor(
     }
 
     override fun onStartDream(layoutParams: WindowManager.LayoutParams) {
+        dreamOverlayStateController.shouldShowComplications = shouldShowComplications()
+        dreamOverlayCallbackController.onStartDream()
         dreamJob?.cancel()
         dreamJob = lifecycleScope.launch {
+            launch {
+                wakeGestureMonitor.wakeUpDetected.collect {
+                    dreamOverlayInteractor.onPickupDetected()
+                }
+            }
             launch {
                 dreamOverlayInteractor.syncGestureBlockingWithDreamState(isDreamInPreviewMode)
             }
@@ -80,7 +90,7 @@ constructor(
     }
 
     override fun onWakeUp() {
-        // Called when dream wakes up
+        dreamOverlayCallbackController.onWakeUp()
     }
 
     override fun onComeToFront() {

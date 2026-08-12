@@ -212,7 +212,10 @@ public class ContextualModeManagerServiceTest {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule
     public final ExtendedMockitoRule extendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this).setStrictness(Strictness.LENIENT).build();
+            new ExtendedMockitoRule.Builder(this)
+                    .spyStatic(ActivityManager.class)
+                    .setStrictness(Strictness.LENIENT)
+                    .build();
     @Rule(order = Integer.MAX_VALUE)
     public TestWithLooperRule mLooperRule = new TestWithLooperRule();
     @Rule
@@ -282,6 +285,8 @@ public class ContextualModeManagerServiceTest {
 
     @Before
     public void setUp() throws Exception {
+        doReturn(-1).when(() -> ActivityManager.checkComponentPermission(
+                anyString(), anyInt(), anyInt(), anyBoolean()));
         mTestableLooper = TestableLooper.get(this);
 
         LocalServices.removeServiceForTest(NotificationManagerInternal.class);
@@ -2454,6 +2459,9 @@ public class ContextualModeManagerServiceTest {
     @Test
     @EnableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_hasManageNotificationsPermission() {
+        doReturn(PERMISSION_GRANTED).when(() -> ActivityManager.checkComponentPermission(
+                        eq(android.Manifest.permission.MANAGE_NOTIFICATIONS),
+                        eq(mUid), eq(-1), eq(true)));
         runAsSystem(() ->
                 assertThat(mBinderService.isNotificationPolicyAccessGranted(mPkg)).isTrue());
         verify(mConditionProviders, never()).isPackageOrComponentAllowed(eq(mPkg), anyInt());

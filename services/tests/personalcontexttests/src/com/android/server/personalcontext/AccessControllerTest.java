@@ -520,6 +520,90 @@ public class AccessControllerTest {
                 .isTrue();
     }
 
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ROLE_ACCESS_CONTROL)
+    @Test
+    public void testActiveAssistantRoleCheck() {
+        final String assistantPackageName = "com.google.android.assistant";
+        final String nonAssistantPackageName = "com.foo.bar";
+
+        final AccessController controller =
+                new AccessControllerBuilder()
+                        .setRoleHolders(
+                                List.of(assistantPackageName),
+                                RoleManager.ROLE_ASSISTANT)
+                        .build();
+
+        assertThat(
+                        controller.isPackageAllowed(
+                                assistantPackageName,
+                                AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE))
+                .isTrue();
+
+        assertThat(
+                        controller.isPackageAllowed(
+                                nonAssistantPackageName,
+                                AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE))
+                .isFalse();
+    }
+
+    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ROLE_ACCESS_CONTROL)
+    @Test
+    public void testActiveAssistantRoleCheck_roleFlagDisabled() {
+        final String assistantPackageName = "com.google.android.assistant";
+
+        final AccessController controller =
+                new AccessControllerBuilder()
+                        .setRoleHolders(
+                                List.of(assistantPackageName),
+                                RoleManager.ROLE_ASSISTANT)
+                        .build();
+
+        assertThat(
+                        controller.isPackageAllowed(
+                                assistantPackageName,
+                                AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE))
+                .isFalse();
+    }
+
+    @Test
+    public void testSystemPackageCheck() {
+        final String systemPackageName = "com.google.android.systemapp";
+        final String nonSystemPackageName = "com.foo.bar";
+
+        final AccessController controller = new AccessControllerBuilder()
+                .setSystemPackage(systemPackageName, /* isSystem= */ true)
+                .setSystemPackage(nonSystemPackageName, /* isSystem= */ false)
+                .build();
+
+        // Android system package ("android") should be allowed
+        assertThat(
+                        controller.isPackageAllowed(
+                                PersonalContextManagerService.SYSTEM_PACKAGE,
+                                AccessController.ACCESS_SYSTEM_PACKAGE))
+                .isTrue();
+
+        // Other system app should be allowed
+        assertThat(
+                        controller.isPackageAllowed(
+                                systemPackageName,
+                                AccessController.ACCESS_SYSTEM_PACKAGE))
+                .isTrue();
+
+        // Non-system package should be denied
+        assertThat(
+                        controller.isPackageAllowed(
+                                nonSystemPackageName,
+                                AccessController.ACCESS_SYSTEM_PACKAGE))
+                .isFalse();
+
+        // Package that is not installed (NameNotFoundException) should be denied
+        assertThat(
+                        controller.isPackageAllowed(
+                                "com.not.installed",
+                                AccessController.ACCESS_SYSTEM_PACKAGE))
+                .isFalse();
+    }
+
     @Test
     public void testPccChecksRequireService() {
         final AccessController controller = new AccessControllerBuilder().build();
@@ -659,6 +743,7 @@ public class AccessControllerTest {
 
     private static class AccessControllerBuilder {
         private final Resources mResources = mock(Resources.class);
+        private final PackageManager mPackageManager = mock(PackageManager.class);
         private final PermissionManager mPermissionManager = mock(PermissionManager.class);
         private final RoleManager mRoleManager = mock(RoleManager.class);
         private final PccSandboxManager mPccSandboxManager = mock(PccSandboxManager.class);
@@ -669,6 +754,13 @@ public class AccessControllerTest {
         private final HashSet<String> mRevokedPermissions = new HashSet<>();
 
         AccessControllerBuilder() {
+            try {
+                when(mPackageManager.getApplicationInfoAsUser(any(), anyInt(), anyInt()))
+                        .thenThrow(new PackageManager.NameNotFoundException());
+            } catch (PackageManager.NameNotFoundException e) {
+                // Ignore.
+            }
+
             when(mPermissionManager.checkPackageNamePermission(any(), any(), anyInt(), anyInt()))
                     .thenReturn(PackageManager.PERMISSION_DENIED);
 
@@ -771,6 +863,23 @@ public class AccessControllerTest {
 
         public AccessControllerBuilder setRoleHolders(List<String> packageNames, String role) {
             when(mRoleManager.getRoleHolders(role)).thenReturn(packageNames);
+            when(mRoleManager.getRoleHoldersAsUser(eq(role), any())).thenReturn(packageNames);
+            return this;
+        }
+
+        AccessControllerBuilder setSystemPackage(String packageName, boolean isSystem) {
+            ApplicationInfo appInfo = new ApplicationInfo();
+            appInfo.packageName = packageName;
+            if (isSystem) {
+                appInfo.flags |= ApplicationInfo.FLAG_SYSTEM;
+            }
+            try {
+                doReturn(appInfo)
+                        .when(mPackageManager)
+                        .getApplicationInfoAsUser(eq(packageName), anyInt(), anyInt());
+            } catch (PackageManager.NameNotFoundException e) {
+                // Ignore
+            }
             return this;
         }
 
@@ -812,7 +921,7 @@ public class AccessControllerTest {
 
                         @Override
                         public PackageManager getPackageManager() {
-                            return mock(PackageManager.class);
+                            return mPackageManager;
                         }
 
                         @Override

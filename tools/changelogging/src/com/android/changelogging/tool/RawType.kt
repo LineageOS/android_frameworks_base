@@ -21,6 +21,7 @@ data class RawType(
     val parentClassFqn: String? = null,
     val entryPointProto: List<String> = emptyList(),
     val isPolymorphic: Boolean = false,
+    val identityHashProto: List<String> = emptyList(),
     val parent: Parent = Parent.None,
     val fields: List<Field> = emptyList(),
 ) {

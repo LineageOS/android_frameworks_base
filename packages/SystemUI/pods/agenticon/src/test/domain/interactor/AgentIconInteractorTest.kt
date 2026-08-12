@@ -26,6 +26,8 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.agentIconRepository
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.setAgentIconClickable
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
@@ -61,6 +63,8 @@ import org.junit.runner.RunWith
 class AgentIconInteractorTest : SysuiTestCase() {
     private val kosmos =
         testKosmosNew().apply {
+            // Make agent icon supported by default
+            setAgentIconSupported(true)
             // Make clickable by default
             setAgentIconClickable(true)
         }
@@ -1640,6 +1644,17 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         assertThat(deferredResult.isCompleted).isTrue()
         assertThat(deferredResult.await()).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun featureNotSupported_setDefaultState_notSet() = kosmos.runTest {
+        setAgentIconSupported(false)
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        assertThat(iconSceneRepository.icon).isNull()
+        assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
     }
 
     // --- NEW TESTS FOR QUEUING & INTERRUPTION ---

@@ -205,11 +205,10 @@ class BubbleStackViewTest {
         assertThat(bubbleStackView.bubbleCount).isEqualTo(1)
         var lastUpdate: BubbleData.Update? = null
         val semaphore = Semaphore(0)
-        val listener =
-            BubbleData.Listener { update ->
-                lastUpdate = update
-                semaphore.release()
-            }
+        val listener = BubbleData.Listener { update ->
+            lastUpdate = update
+            semaphore.release()
+        }
         bubbleData.setListener(listener)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -359,11 +358,10 @@ class BubbleStackViewTest {
 
         var lastUpdate: BubbleData.Update? = null
         val semaphore = Semaphore(0)
-        val listener =
-            BubbleData.Listener { update ->
-                lastUpdate = update
-                semaphore.release()
-            }
+        val listener = BubbleData.Listener { update ->
+            lastUpdate = update
+            semaphore.release()
+        }
         bubbleData.setListener(listener)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -435,11 +433,10 @@ class BubbleStackViewTest {
 
         var lastUpdate: BubbleData.Update? = null
         val semaphore = Semaphore(0)
-        val listener =
-            BubbleData.Listener { update ->
-                lastUpdate = update
-                semaphore.release()
-            }
+        val listener = BubbleData.Listener { update ->
+            lastUpdate = update
+            semaphore.release()
+        }
         bubbleData.setListener(listener)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -737,6 +734,36 @@ class BubbleStackViewTest {
         assertThat(bubble.taskView.alpha).isEqualTo(1)
         val expandedViewContainer = bubble.expandedView!!.parent as ViewGroup
         assertThat(expandedViewContainer.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun removeBubble_moveToFullscreen_lastBubbleExpanded() {
+        val bubble = createAndInflateChatBubble("key1")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.isExpanded = true
+            shellExecutor.flushAll()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleStackView.bubbleCount).isEqualTo(1)
+        assertThat(bubble.expandedView).isNotNull()
+        assertThat(bubble.iconView).isNotNull()
+        assertThat(bubbleData.overflow.iconView).isNotNull()
+        assertThat(bubbleData.overflow.iconView?.visibility).isEqualTo(View.VISIBLE)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            // Launch bubble to fullscreen
+            bubbleStackView.performAccessibilityActionInternal(R.id.action_move_to_fullscreen, null)
+            // remove it from the stack
+            bubbleStackView.removeBubble(bubble)
+            shellExecutor.flushAll()
+        }
+
+        // Check that the overflow is set to GONE
+        assertThat(bubbleData.overflow.iconView).isNotNull()
+        assertThat(bubbleData.overflow.iconView?.visibility).isEqualTo(View.GONE)
     }
 
     @Test
@@ -1942,8 +1969,9 @@ class BubbleStackViewTest {
         bubbleData.notificationEntryUpdated(bubble, true, false)
 
         val semaphore = Semaphore(0)
-        val callback: BubbleViewInfoTask.Callback =
-            BubbleViewInfoTask.Callback { semaphore.release() }
+        val callback: BubbleViewInfoTask.Callback = BubbleViewInfoTask.Callback {
+            semaphore.release()
+        }
         bubble.inflate(
             callback,
             context,

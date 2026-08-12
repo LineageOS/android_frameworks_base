@@ -21,6 +21,7 @@ import android.content.Context;
 import android.view.ViewConfiguration;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.accessibility.gestures.GestureMatcher;
 
 import java.lang.annotation.Retention;
@@ -30,7 +31,8 @@ import java.lang.annotation.RetentionPolicy;
  * A class to define gesture id of {@link GestureMatcher} for magnification.
  *
  */
-class MagnificationGestureMatcher {
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+public class MagnificationGestureMatcher {
 
     private static final int GESTURE_BASE = 100;
     public static final int GESTURE_TWO_FINGERS_DOWN_OR_SWIPE = GESTURE_BASE + 1;

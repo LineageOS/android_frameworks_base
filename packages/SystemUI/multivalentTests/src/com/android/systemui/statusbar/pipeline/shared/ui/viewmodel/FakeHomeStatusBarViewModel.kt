@@ -119,6 +119,8 @@ class FakeHomeStatusBarViewModel(
 
     override val isAgentIconVisible by mutableStateOf(false)
 
+    override val isAgentIconSupported = false
+
     override val isClockVisible =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
 

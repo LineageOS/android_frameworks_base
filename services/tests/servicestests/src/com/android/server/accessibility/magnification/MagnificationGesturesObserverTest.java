@@ -19,8 +19,11 @@ package com.android.server.accessibility.magnification;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,6 +36,8 @@ import android.view.ViewConfiguration;
 
 import androidx.test.InstrumentationRegistry;
 
+import com.android.server.accessibility.gestures.MultiTap;
+import com.android.server.accessibility.gestures.MultiTapAndHold;
 import com.android.server.accessibility.utils.TouchEventGenerator;
 
 import org.junit.Before;
@@ -126,6 +131,42 @@ public class MagnificationGesturesObserverTest {
                 eq(downEvent.getDownTime()), mEventInfoArgumentCaptor.capture(),
                 argThat(new MotionEventMatcher(moveEvent)));
         verifyCacheMotionEvents(mEventInfoArgumentCaptor.getValue(), downEvent, moveEvent);
+    }
+
+    @Test
+    public void sendTripleTap_multiTapCompleted_multiTapAndHoldCancelled() {
+        final int timeout = MagnificationGestureMatcher.getMagnificationMultiTapTimeout(mContext);
+
+        final MultiTap multiTap = spy(new MultiTap(mContext, 3,
+                MagnificationGestureMatcher.GESTURE_TRIPLE_TAP, timeout, null));
+        final MultiTapAndHold multiTapAndHold = spy(new MultiTapAndHold(mContext, 3,
+                MagnificationGestureMatcher.GESTURE_TRIPLE_TAP_AND_HOLD, timeout, null));
+
+        mObserver = new MagnificationGesturesObserver(mCallback,
+                new SimpleSwipe(mContext),
+                multiTap,
+                multiTapAndHold,
+                new TwoFingersDownOrSwipe(mContext));
+
+        sendTap();
+        sendTap();
+        sendTap();
+
+        // Verify Observer routed GESTURE_TRIPLE_TAP (and not GESTURE_TRIPLE_TAP_AND_HOLD)
+        verify(mCallback).onGestureCompleted(
+                eq(MagnificationGestureMatcher.GESTURE_TRIPLE_TAP),
+                anyLong(), any(), any());
+        verify(mCallback, never()).onGestureCompleted(
+                eq(MagnificationGestureMatcher.GESTURE_TRIPLE_TAP_AND_HOLD),
+                anyLong(), any(), any());
+    }
+
+    private void sendTap() {
+        MotionEvent down = TouchEventGenerator.downEvent(Display.DEFAULT_DISPLAY, DEFAULT_X,
+                DEFAULT_Y);
+        MotionEvent up = TouchEventGenerator.upEvent(Display.DEFAULT_DISPLAY, DEFAULT_X, DEFAULT_Y);
+        mObserver.onMotionEvent(down, down, 0);
+        mObserver.onMotionEvent(up, up, 0);
     }
 
     private static class MotionEventMatcher implements ArgumentMatcher<MotionEvent> {

@@ -25,8 +25,12 @@ import android.app.appfunctions.AppFunctionRuntimeMetadata.PROPERTY_PACKAGE_NAME
 import android.app.appfunctions.AppFunctionManagerHelper.AppFunctionNotFoundException
 import android.app.appfunctions.AppFunctionStaticMetadataHelper
 import android.app.appfunctions.flags.Flags
+import android.app.appfunctions.AppFunctionMetadata
+import android.app.appsearch.AppSearchBatchResult
+import android.app.appsearch.AppSearchResult
 import android.app.appsearch.GenericDocument
 import android.app.appsearch.SearchResult
+import com.android.server.appfunctions.FutureAppSearchSession
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
@@ -231,6 +235,89 @@ class AppFunctionMetadataReaderTest {
         }
         assertThat(exception.cause).isInstanceOf(RuntimeException::class.java)
         assertThat(exception.cause).isNotInstanceOf(AppFunctionNotFoundException::class.java)
+    }
+
+    @Test
+    fun getAppFunctionAccessLevels_documentMissing_returnsTrusted() = doBlocking {
+        val mockSession = mock<FutureAppSearchSession>()
+        val functionName = AppFunctionName("testPackage", "missingFunc")
+
+        val batchResult = AppSearchBatchResult.Builder<String, GenericDocument>()
+            .build()
+        whenever(mockSession.getByDocumentId(any()))
+            .thenReturn(AndroidFuture.completedFuture(batchResult))
+
+        val resultFuture = appFunctionMetadataReader.getAppFunctionAccessLevels(
+            mockSession, setOf(functionName)
+        )
+        val accessLevels = resultFuture.get()
+
+        assertThat(accessLevels[functionName]).isEqualTo(AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED)
+    }
+
+    @Test
+    fun getAppFunctionAccessLevels_propertyMissing_returnsTrusted() = doBlocking {
+        val mockSession = mock<FutureAppSearchSession>()
+        val functionName = AppFunctionName("testPackage", "noAccessLevelFunc")
+        val doc = GenericDocument.Builder<GenericDocument.Builder<*>>("", functionName.qualifiedId, "")
+            .build()
+
+        val batchResult = AppSearchBatchResult.Builder<String, GenericDocument>()
+            .setSuccess(functionName.qualifiedId, doc)
+            .build()
+        whenever(mockSession.getByDocumentId(any()))
+            .thenReturn(AndroidFuture.completedFuture(batchResult))
+
+        val resultFuture = appFunctionMetadataReader.getAppFunctionAccessLevels(
+            mockSession, setOf(functionName)
+        )
+        val accessLevels = resultFuture.get()
+
+        assertThat(accessLevels[functionName]).isEqualTo(AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED)
+    }
+
+    @Test
+    fun getAppFunctionAccessLevels_propertyPresent_returnsCorrectLevel() = doBlocking {
+        val mockSession = mock<FutureAppSearchSession>()
+        val selfFunc = AppFunctionName("testPackage", "selfFunc")
+        val systemFunc = AppFunctionName("testPackage", "systemFunc")
+        val trustedFunc = AppFunctionName("testPackage", "trustedFunc")
+
+        val selfDoc = GenericDocument.Builder<GenericDocument.Builder<*>>("", selfFunc.qualifiedId, "")
+            .setPropertyString(
+                AppFunctionMetadata.PROPERTY_ACCESS_LEVEL,
+                AppFunctionMetadata.PROPERTY_VALUE_ACCESS_LEVEL_SELF
+            )
+            .build()
+        val systemDoc = GenericDocument.Builder<GenericDocument.Builder<*>>("", systemFunc.qualifiedId, "")
+            .setPropertyString(
+                AppFunctionMetadata.PROPERTY_ACCESS_LEVEL,
+                AppFunctionMetadata.PROPERTY_VALUE_ACCESS_LEVEL_SYSTEM
+            )
+            .build()
+        val trustedDoc = GenericDocument.Builder<GenericDocument.Builder<*>>("", trustedFunc.qualifiedId, "")
+            .setPropertyString(
+                AppFunctionMetadata.PROPERTY_ACCESS_LEVEL,
+                AppFunctionMetadata.PROPERTY_VALUE_ACCESS_LEVEL_ANDROID_TRUSTED
+            )
+            .build()
+
+        val batchResult = AppSearchBatchResult.Builder<String, GenericDocument>()
+            .setSuccess(selfFunc.qualifiedId, selfDoc)
+            .setSuccess(systemFunc.qualifiedId, systemDoc)
+            .setSuccess(trustedFunc.qualifiedId, trustedDoc)
+            .build()
+        whenever(mockSession.getByDocumentId(any()))
+            .thenReturn(AndroidFuture.completedFuture(batchResult))
+
+        val resultFuture = appFunctionMetadataReader.getAppFunctionAccessLevels(
+            mockSession, setOf(selfFunc, systemFunc, trustedFunc)
+        )
+        val accessLevels = resultFuture.get()
+
+        assertThat(accessLevels[selfFunc]).isEqualTo(AppFunctionMetadata.ACCESS_LEVEL_SELF)
+        assertThat(accessLevels[systemFunc]).isEqualTo(AppFunctionMetadata.ACCESS_LEVEL_SYSTEM)
+        assertThat(accessLevels[trustedFunc]).isEqualTo(AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED)
     }
 
     private fun doBlocking(block: suspend CoroutineScope.() -> Unit) = runBlocking(block = block)

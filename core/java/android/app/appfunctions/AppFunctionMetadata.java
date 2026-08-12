@@ -383,8 +383,12 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
         return accessLevelXmlValueToAccessLevel(xmlValue);
     }
 
+    /**
+     * Converts access level XML string value to integer constant.
+     */
+    @Hide
     @AccessLevel
-    private static int accessLevelXmlValueToAccessLevel(@NonNull String xmlValue) {
+    public static int accessLevelXmlValueToAccessLevel(@NonNull String xmlValue) {
         return switch (xmlValue) {
             case PROPERTY_VALUE_ACCESS_LEVEL_SELF -> ACCESS_LEVEL_SELF;
             case PROPERTY_VALUE_ACCESS_LEVEL_SYSTEM -> ACCESS_LEVEL_SYSTEM;

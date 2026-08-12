@@ -14,20 +14,20 @@
  * limitations under the License.
  */
 
-syntax = "proto2";
+#pragma once
 
-package com.android.server.companion.virtual.computercontrol;
+#include <binder/Parcel.h>
 
-option java_multiple_files = true;
+namespace android {
 
-// Internal proto for ComputerControl cross-device actions.
-message ComputerControlCrossDeviceActionProto {
-    optional int32 version = 1;
-    optional int32 virtual_device_id = 2;
+enum class BpfMapKeyType {
+    INFER = -1,
+    INT32 = 0,
+    INT64 = 1,
+    STRING = 2,
+};
 
-    enum Action {
-        UNKNOWN = 0;
-        STOP_SESSION = 1;
-    }
-    optional Action action = 3;
-}
+bool pullBpfMapDirect(const char* path, android::Parcel* parcel,
+                      BpfMapKeyType keyType = BpfMapKeyType::INFER);
+
+} // namespace android

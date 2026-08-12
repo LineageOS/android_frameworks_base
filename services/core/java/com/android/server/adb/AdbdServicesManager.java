@@ -148,25 +148,21 @@ public class AdbdServicesManager implements AdbdIServicesManager {
         serviceInfo.setServiceName(instanceName);
         serviceInfo.setServiceType(serviceType);
         serviceInfo.setPort(port);
-        if (AdbDebuggingManager.wifiLifeCycleOverAdbdauthSupported()) {
-            /*
-             * Versioning history for the "v" (version) attribute in mDNS serviceInfo:
-             *
-             * "2.0" : [advertise mdns using NsdManager]
-             * "2.1" : [Wireless Debugging screen displays the .local hostname and IPv6
-             * addresses]
-             * "2.2" : Support for APF offloading (no multicastlock), detect adbd state via init
-             */
-            serviceInfo.setAttribute("v", "2.2");
-            serviceInfo.setAttribute("name", SystemProperties.get("ro.product.model", ""));
-            serviceInfo.setAttribute("api", SystemProperties.get("ro.build.version.sdk_full", ""));
-            serviceInfo.setAttribute(
-                    "given_name",
-                    Settings.Global.getString(mContentResolver, Settings.Global.DEVICE_NAME));
-            serviceInfo.setAttribute("serial", SystemProperties.get("ro.serialno", ""));
-        } else {
-            serviceInfo.setAttribute("v", "1");
-        }
+        /*
+         * Versioning history for the "v" (version) attribute in mDNS serviceInfo:
+         *
+         * "2.0" : [advertise mdns using NsdManager]
+         * "2.1" : [Wireless Debugging screen displays the .local hostname and IPv6
+         * addresses]
+         * "2.2" : Support for APF offloading (no multicastlock), detect adbd state via init
+         */
+        serviceInfo.setAttribute("v", "2.2");
+        serviceInfo.setAttribute("name", SystemProperties.get("ro.product.model", ""));
+        serviceInfo.setAttribute("api", SystemProperties.get("ro.build.version.sdk_full", ""));
+        serviceInfo.setAttribute(
+                "given_name",
+                Settings.Global.getString(mContentResolver, Settings.Global.DEVICE_NAME));
+        serviceInfo.setAttribute("serial", SystemProperties.get("ro.serialno", ""));
 
         AdbdRegistrationListener listener =
                 new AdbdRegistrationListener(instanceName, serviceType, port, registrationCallback);

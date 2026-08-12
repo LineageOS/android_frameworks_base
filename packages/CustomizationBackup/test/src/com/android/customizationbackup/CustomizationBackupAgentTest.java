@@ -23,6 +23,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.atLeastOnce;
 
 import android.app.backup.BackupManager;
 import android.app.backup.FullBackupDataOutput;
@@ -236,11 +238,83 @@ public class CustomizationBackupAgentTest {
         assertFalse(mBackedUpFiles.contains(absolutePathAsset));
     }
 
+    @Test
+    public void testOnFullBackup_exceptionDuringDescriptionBackup_closesDescriptionFd()
+            throws Exception {
+        // Setup: Clock hasn't changed (Last ID = "clock_id", Current ID = "clock_id")
+        when(mMockSharedPreferences.getString(CustomizationBackupAgent.BACKUP_CLOCK_ID, null))
+                .thenReturn("clock_id");
+        when(mMockClockInstance.getClockDescription()).thenReturn(mMockClockDescription);
+        when(mMockClockDescription.getId()).thenReturn("clock_id");
+        when(mMockClockManager.getClockInstance()).thenReturn(mMockClockInstance);
+        // Spy the XML description file PFD so we can verify .close()
+        File dummyXmlFile = mTempFolder.newFile("dummy_desc.xml");
+        ParcelFileDescriptor dummyXmlPfd =
+                spy(ParcelFileDescriptor.open(dummyXmlFile, ParcelFileDescriptor.MODE_READ_ONLY));
+        when(mMockClockManager.getClockDescriptionFile()).thenReturn(dummyXmlPfd);
+        // Create an existing stage file so the agent skips the copy/AutoCloseInputStream step
+        File stageFile = new File(mFilesDir, CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
+        new FileOutputStream(stageFile).close();
+        // Tell the agent to crash exactly when it tries to back up the description file
+        mAgent.setThrowExceptionOnFileName(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
+
+        // Execute (The exception will be caught and logged internally by the agent)
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        // Verify the finally block safely closed the PFD despite the runtime exception
+        verify(dummyXmlPfd, atLeastOnce()).close();
+    }
+
+    @Test
+    public void testOnFullBackup_exceptionDuringAssetBackup_closesAssetFds() throws Exception {
+        // Setup: Clock hasn't changed
+        when(mMockSharedPreferences.getString(CustomizationBackupAgent.BACKUP_CLOCK_ID, null))
+                .thenReturn("clock_id");
+        when(mMockClockInstance.getClockDescription()).thenReturn(mMockClockDescription);
+        when(mMockClockDescription.getId()).thenReturn("clock_id");
+        when(mMockClockManager.getClockInstance()).thenReturn(mMockClockInstance);
+        // Setup a valid description PFD so it passes the first backup phase
+        File dummyXmlFile = mTempFolder.newFile("dummy_desc.xml");
+        ParcelFileDescriptor dummyXmlPfd =
+                ParcelFileDescriptor.open(dummyXmlFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        when(mMockClockManager.getClockDescriptionFile()).thenReturn(dummyXmlPfd);
+        new FileOutputStream(new File(mFilesDir, CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE))
+                .close();
+        // Spy the Asset PNG PFD
+        String assetName = "clock_asset_1.png";
+        List<String> assetNames = new ArrayList<>();
+        assetNames.add(assetName);
+        when(mMockClockDescription.getAssetNames()).thenReturn(assetNames);
+        File dummyAssetFile = mTempFolder.newFile("dummy_asset.png");
+        ParcelFileDescriptor dummyAssetPfd =
+                spy(ParcelFileDescriptor.open(dummyAssetFile, ParcelFileDescriptor.MODE_READ_ONLY));
+        Map<String, ParcelFileDescriptor> assetMap = new ArrayMap<>();
+        assetMap.put(assetName, dummyAssetPfd);
+        when(mMockClockInstance.getAssets()).thenReturn(assetMap);
+        // Create an existing asset stage file so the agent skips the copy step
+        File stageAssetFile = new File(mFilesDir, assetName);
+        new FileOutputStream(stageAssetFile).close();
+        // Tell the agent to crash exactly when it tries to back up the asset
+        mAgent.setThrowExceptionOnFileName(assetName);
+
+        // Execute
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        // Verify the finally block safely closed the asset PFD despite the exception
+        verify(dummyAssetPfd, atLeastOnce()).close();
+    }
+
     /**
      * A test implementation of the agent that overrides Android Context lookups and intercepts the
      * final file streaming step.
      */
     private class TestCustomizationBackupAgent extends CustomizationBackupAgent {
+        private String mExceptionTriggerFileName = null;
+
+        public void setThrowExceptionOnFileName(String fileName) {
+            mExceptionTriggerFileName = fileName;
+        }
+
         @Override
         public Context getBaseContext() {
             return mMockContext;
@@ -258,6 +332,10 @@ public class CustomizationBackupAgentTest {
 
         @Override
         protected void backupFile(File file, FullBackupDataOutput data) {
+            if (file.getName().equals(mExceptionTriggerFileName)) {
+                // Simulate a failure during the backup process
+                throw new RuntimeException("Simulated exception to test finally block");
+            }
             mBackedUpFiles.add(file.getName());
         }
     }

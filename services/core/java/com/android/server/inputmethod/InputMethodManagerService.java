@@ -564,11 +564,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     @SharedByAllUsersField
     @Nullable
-    private ImeShellCommandController mShellCommandController;
-
-    @GuardedBy("ImfLock.class")
-    @SharedByAllUsersField
-    @Nullable
     private EnabledInputMethodsController mEnabledInputMethodsController;
 
     /**
@@ -587,15 +582,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @NonNull
     InputMethodBindingController getInputMethodBindingController(@UserIdInt int userId) {
         return getUserData(userId).mBindingController;
-    }
-
-    @GuardedBy("ImfLock.class")
-    @NonNull
-    private ImeShellCommandController getImeShellCommandControllerLocked() {
-        if (mShellCommandController == null) {
-            mShellCommandController = new ImeShellCommandController(this);
-        }
-        return mShellCommandController;
     }
 
     @GuardedBy("ImfLock.class")
@@ -6701,10 +6687,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             }
             throw new SecurityException(errorMsg);
         }
-        final ImeShellCommandController controller;
-        synchronized (ImfLock.class) {
-            controller = getImeShellCommandControllerLocked();
-        }
+        // Instantiate on demand. Do not cache the controller instance because ShellCommand
+        // (and its superclass BasicShellCommandHandler) is stateful and not thread-safe.
+        // Caching it would cause concurrent shell commands to overwrite each other's execution
+        // state (such as mResultReceiver), leading to hangs.
+        final var controller = new ImeShellCommandController(this);
         controller.exec(self, in, out, err, args, callback, resultReceiver);
     }
 

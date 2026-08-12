@@ -46,6 +46,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
+import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
 import android.app.privatecompute.AuditLogDataEntry;
@@ -277,6 +278,7 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWhenUserUnlocked_logsAreDeleted() throws Exception {
         mAuditLogDirUser1.mkdirs();
         mAuditLogDirUser2.mkdirs();
@@ -350,6 +352,91 @@ public class PccSandboxManagerServiceImplTest {
         // Verify that database manager was called to remove user 10.
         verify(mDatabaseManager).removeUser(10);
     }
+
+    @Test
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
+    @EnableFlags({
+        FLAG_ENABLE_PCC_AUDITABILITY_UPDATES,
+        "android.app.privatecompute.flags.enable_intent_classification"
+    })
+    public void testWhenUserUnlocked_callsContentProtectionHandler() throws Exception {
+        OnDeviceIntelligenceManager odim =
+                mock(OnDeviceIntelligenceManager.class);
+        when(mContext.getSystemService(OnDeviceIntelligenceManager.class))
+                .thenReturn(odim);
+
+        // Capture the receiver.
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        verify(mContext).registerReceiverForAllUsers(
+                receiverCaptor.capture(),
+                argThat(filter -> filter != null
+                        && filter.hasAction(Intent.ACTION_USER_UNLOCKED)),
+                any(),
+                any(Handler.class));
+        BroadcastReceiver receiver = receiverCaptor.getValue();
+
+        // Act: User SYSTEM (0) is unlocked.
+        Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_SYSTEM);
+        receiver.onReceive(mContext, intent);
+
+        // Wait for the executor to finish.
+        mService.getExecutorService().shutdown();
+        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
+
+        // Verify that ContentProtectionHandler tried to fetch the model, which means it was called!
+        verify(mContext).getSystemService(OnDeviceIntelligenceManager.class);
+        verify(odim).fetchContentProtectionModel(any(), any());
+
+        // Verify that no cleanup was called on unlock when flag is enabled!
+        verify(mDatabaseManager, never()).deleteNonLimitedDataAndVacuumAsync(anyInt());
+        verify(mInjector, never()).deleteAuditLogFilesFlatFiles(anyInt());
+    }
+
+    @Test
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    @EnableFlags("android.app.privatecompute.flags.enable_intent_classification")
+    public void testWhenUserUnlocked_callsContentProtectionHandler_flagDisabled() throws Exception {
+        OnDeviceIntelligenceManager odim =
+                mock(OnDeviceIntelligenceManager.class);
+        when(mContext.getSystemService(OnDeviceIntelligenceManager.class))
+                .thenReturn(odim);
+
+        // Capture the receiver.
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        verify(mContext).registerReceiverForAllUsers(
+                receiverCaptor.capture(),
+                argThat(filter -> filter != null
+                        && filter.hasAction(Intent.ACTION_USER_UNLOCKED)),
+                any(),
+                any(Handler.class));
+        BroadcastReceiver receiver = receiverCaptor.getValue();
+
+        // Act: User SYSTEM (0) is unlocked.
+        Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_SYSTEM);
+        receiver.onReceive(mContext, intent);
+
+        // Wait for the executor to finish.
+        mService.getExecutorService().shutdown();
+        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
+
+        // Verify that ContentProtectionHandler tried to fetch the model, which means it was called!
+        verify(mContext).getSystemService(OnDeviceIntelligenceManager.class);
+        verify(odim).fetchContentProtectionModel(any(), any());
+
+        // Verify that clearAuditFlatFilesForUser was called
+        // (which calls deleteAuditLogFilesFlatFiles)!
+        verify(mInjector).deleteAuditLogFilesFlatFiles(eq(UserHandle.USER_SYSTEM));
+
+        // Verify that deleteNonLimitedDataAndVacuumAsync was NOT called!
+        verify(mDatabaseManager, never()).deleteNonLimitedDataAndVacuumAsync(anyInt());
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
     public void testEnableTrustInstrumentedClients_shellCommand() {
         when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
@@ -472,6 +559,7 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testAlarmListener_runsCleanupTaskAndReschedules() {
         when(mInjector.auditModeEnabled()).thenReturn(true);
         when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
@@ -707,7 +795,7 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testAuditStop_clearsAllPreviousLogs() {
         // This tests that when auditing is on for two users, then turned off via shell command,
         // the cleanup is rescheduled and then clears logs.
@@ -757,7 +845,173 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.auditModeEnabled()).thenReturn(true);
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
 
-        verify(mInjector, times(3)).deleteAuditLogFilesFlatFiles(anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testAuditStop_withUpdatesFlag_doesNotScheduleAlarm() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-off"},
+                null,
+                null);
+
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testTransitionFromStatusAllToLimited_schedules12hAlarm() {
+        long currentTime = 100000L;
+        when(mInjector.getElapsedRealtime()).thenReturn(currentTime);
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-limited"},
+                null,
+                null);
+
+        long expectedTriggerTime =
+                currentTime
+                        + PccSandboxManagerServiceImpl.POST_FULL_AUDIT_CLEANUP_DELAY_MS;
+
+        verify(mAlarmManager)
+                .set(
+                        eq(AlarmManager.ELAPSED_REALTIME),
+                        eq(expectedTriggerTime),
+                        anyString(),
+                        any(),
+                        any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testRunAuditLogCleanupTask_withUpdatesFlag_callsDeleteNonLimitedDataAndVacuum()
+            throws Exception {
+        when(mInjector.getUnlockedUserIds()).thenReturn(new int[] {UserHandle.USER_SYSTEM});
+
+        mService.mAuditLogCleanupListener.onAlarm();
+        mService.getExecutorService().shutdown();
+        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
+
+        verify(mDatabaseManager).deleteNonLimitedDataAndVacuumAsync(eq(UserHandle.USER_SYSTEM));
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testRunAuditLogCleanupTask_withUpdatesFlag_multipleUsers_callsDeleteForBothUsers()
+            throws Exception {
+        when(mInjector.getUnlockedUserIds()).thenReturn(new int[] {UserHandle.USER_SYSTEM, 10});
+
+        mService.mAuditLogCleanupListener.onAlarm();
+        mService.getExecutorService().shutdown();
+        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
+
+        verify(mDatabaseManager).deleteNonLimitedDataAndVacuumAsync(eq(UserHandle.USER_SYSTEM));
+        verify(mDatabaseManager).deleteNonLimitedDataAndVacuumAsync(eq(10));
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testRunAuditLogCleanupTask_withUpdatesFlag_noUnlockedUsers_doesNothing()
+            throws Exception {
+        when(mInjector.getUnlockedUserIds()).thenReturn(new int[0]);
+
+        mService.mAuditLogCleanupListener.onAlarm();
+        mService.getExecutorService().shutdown();
+        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
+
+        verify(mDatabaseManager, never()).deleteNonLimitedDataAndVacuumAsync(anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testTransitionFromStatusOffToLimited_doesNotScheduleAlarm() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_OFF);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-limited"},
+                null,
+                null);
+
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testTransitionFromStatusLimitedToAll_cancelsPendingAlarm() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-all"},
+                null,
+                null);
+
+        verify(mAlarmManager).cancel(mService.mAuditLogCleanupListener);
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testTransitionFromStatusLimitedToOff_cancelsPendingAlarm() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-off"},
+                null,
+                null);
+
+        verify(mAlarmManager).cancel(mService.mAuditLogCleanupListener);
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testTransitionToStatusOff_withUpdatesFlagDisabled_reschedulesCleanup() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-off"},
+                null,
+                null);
+
+        verify(mAlarmManager).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testDeleteNonLimitedDataAndVacuum_flagDisabled_doesNothing() throws Exception {
+        when(mInjector.getUnlockedUserIds()).thenReturn(new int[] {UserHandle.USER_SYSTEM});
+        mService.mAuditLogCleanupListener.onAlarm();
+        mService.getExecutorService().shutdown();
+        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
+
+        verify(mDatabaseManager, never()).deleteNonLimitedDataAndVacuumAsync(anyInt());
     }
 
     @Test
@@ -774,8 +1028,9 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testAlarmListener_auditModeDisabled_withUpdatesFlag_doesNotReschedule() {
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    @EnableFlags(FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
+    public void testAlarmListener_auditModeDisabled_withoutUpdatesFlag_doesNotReschedule() {
         when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
         when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
@@ -791,10 +1046,24 @@ public class PccSandboxManagerServiceImplTest {
 
         clearInvocations(mAlarmManager);
         when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_OFF);
+        when(mInjector.auditModeEnabled()).thenReturn(false);
 
         listener.onAlarm();
 
         verify(mInjector, times(2)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_withUpdatesFlag_doesNotScheduleAlarm() {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+
         verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
     }
 

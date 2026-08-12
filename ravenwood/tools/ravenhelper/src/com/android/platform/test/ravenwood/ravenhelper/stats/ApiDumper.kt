@@ -254,6 +254,11 @@ class ApiDumper(
             dump(dumpClass, methodClass)
             return
         }
+        if (methodClassName.startsWith("java/")
+            || methodClassName.startsWith("javax/")
+            || methodClassName.startsWith("sun/")) {
+            return
+        }
         log.w("Super class or interface $methodClassName (used by ${dumpClass.name}) not found.")
     }
 }

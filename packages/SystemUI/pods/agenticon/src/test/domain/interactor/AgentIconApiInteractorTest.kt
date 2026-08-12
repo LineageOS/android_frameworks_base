@@ -25,6 +25,7 @@ import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.createAgentTaskEvent
@@ -52,7 +53,7 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class AgentIconApiInteractorTest : SysuiTestCase() {
-    private val kosmos = testKosmosNew()
+    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     private val Kosmos.underTest by Kosmos.Fixture { agentIconApiInteractor }
 
@@ -95,6 +96,16 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         underTest.start()
 
         assertThat(fakeCommandQueuePodInterface.callbacks).hasSize(1)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagEnabled_featureDisabled_doesNotRegisterCallback() = kosmos.runTest {
+        setAgentIconSupported(false)
+        enableAgentIconSetting()
+        underTest.start()
+
+        assertThat(fakeCommandQueuePodInterface.callbacks).isEmpty()
     }
 
     @Test

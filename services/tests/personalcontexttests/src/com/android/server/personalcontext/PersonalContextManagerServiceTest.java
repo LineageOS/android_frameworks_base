@@ -125,6 +125,9 @@ public class PersonalContextManagerServiceTest {
     private static final int USER_ID_2 = 11;
 
     private static final String TEST_PACKAGE_NAME = "test.package";
+    private static final String TEST_ASSISTANT_PACKAGE = "test.assistant";
+    private static final String TEST_NOT_ASSISTANT_PACKAGE = "test.not.assistant";
+    private static final String TEST_OEM_PACKAGE = "test.oem";
     private static final ParcelUuid TEST_COMPONENT_UUID = new ParcelUuid(UUID.randomUUID());
 
     private static final UserInfo USER_INFO_1 = new UserInfo(USER_ID_1, "user1", 0);
@@ -1603,7 +1606,7 @@ public class PersonalContextManagerServiceTest {
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testRegisterAdditional_agentIsAssistant_registers() throws Exception {
         final ComponentName componentName = new ComponentName(
-                "test.assistant", "AssistantUnderstander");
+                TEST_ASSISTANT_PACKAGE, "AssistantUnderstander");
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = componentName.getPackageName();
         serviceInfo.name = componentName.getClassName();
@@ -1611,7 +1614,7 @@ public class PersonalContextManagerServiceTest {
         doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
 
         when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
-                .thenReturn(List.of("test.assistant"));
+                .thenReturn(List.of(TEST_ASSISTANT_PACKAGE));
 
         mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
                 componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
@@ -1631,7 +1634,7 @@ public class PersonalContextManagerServiceTest {
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testRegisterAdditional_agentNotAssistant_doesNotRegister() throws Exception {
         final ComponentName componentName = new ComponentName(
-                "test.not.assistant", "NotAssistantUnderstander");
+                TEST_NOT_ASSISTANT_PACKAGE, "NotAssistantUnderstander");
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = componentName.getPackageName();
         serviceInfo.name = componentName.getClassName();
@@ -1639,7 +1642,11 @@ public class PersonalContextManagerServiceTest {
         doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
 
         when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
-                .thenReturn(List.of("test.assistant"));
+                .thenReturn(List.of(TEST_ASSISTANT_PACKAGE));
+        doReturn(false).when(mAccessController).isServiceAllowed(
+                argThat(info -> info != null
+                        && TEST_NOT_ASSISTANT_PACKAGE.equals(info.packageName)),
+                eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE));
 
         mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
                 componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
@@ -1658,7 +1665,7 @@ public class PersonalContextManagerServiceTest {
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testRegisterAdditional_oem_registers() throws Exception {
-        final ComponentName componentName = new ComponentName("test.oem", "OemUnderstander");
+        final ComponentName componentName = new ComponentName(TEST_OEM_PACKAGE, "OemUnderstander");
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = componentName.getPackageName();
         serviceInfo.name = componentName.getClassName();
@@ -1666,7 +1673,7 @@ public class PersonalContextManagerServiceTest {
         doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
 
         when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
-                .thenReturn(List.of("test.assistant"));
+                .thenReturn(List.of(TEST_ASSISTANT_PACKAGE));
 
         mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
                 componentName, PersonalContextManager.UNDERSTANDER_TYPE_OEM));
@@ -1685,7 +1692,7 @@ public class PersonalContextManagerServiceTest {
     @Test
     @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testRegisterAdditional_flagDisabled_doesNotRegister() throws Exception {
-        final ComponentName componentName = new ComponentName("test.oem", "OemUnderstander");
+        final ComponentName componentName = new ComponentName(TEST_OEM_PACKAGE, "OemUnderstander");
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = componentName.getPackageName();
         serviceInfo.name = componentName.getClassName();

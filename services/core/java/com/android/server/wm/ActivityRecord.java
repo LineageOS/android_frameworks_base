@@ -4591,6 +4591,16 @@ final class ActivityRecord extends WindowToken {
     }
 
     @Override
+    boolean shouldDeferRemoval() {
+        if (mState == DESTROYING && Flags.transitInvisibleExistenceChangeV2()) {
+            // still waiting for the App to process the onDestroy() IPC
+            // @see #destroyImmediately(String)
+            return true;
+        }
+        return super.shouldDeferRemoval();
+    }
+
+    @Override
     void removeImmediately() {
         if (mState != DESTROYED) {
             if (isVisibleRequested()) {

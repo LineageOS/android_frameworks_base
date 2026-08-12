@@ -24,7 +24,7 @@ import android.window.WindowContainerToken
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.protolog.ShellProtoLogGroup
 
-private val EMPTY_RECT = Rect(0, 0, -1, -1)
+private val ZERO_RECT = Rect(0, 0, 0, 0)
 
 /**
  * Persisted properties for a container's surface.
@@ -54,7 +54,7 @@ class SurfaceProperties(
 
     var alpha = 1f
         private set
-    var crop = Rect(EMPTY_RECT)
+    var crop = Rect(ZERO_RECT)
     var cornerRadius = floatArrayOf(0f, 0f, 0f, 0f)
         private set
 
@@ -130,9 +130,13 @@ class SurfaceProperties(
     }
 
     /** @see SurfaceControl.Transaction.setCrop */
-    fun setCrop(tx: SurfaceControl.Transaction, crop: Rect = EMPTY_RECT): SurfaceProperties {
+    fun setCrop(tx: SurfaceControl.Transaction, crop: Rect? = null): SurfaceProperties {
         tx.setCrop(container.leash, crop)
-        this.crop.set(crop)
+        if (crop != null && !crop.isEmpty) {
+            this.crop.set(crop)
+        } else {
+            this.crop.set(ZERO_RECT)
+        }
         return this
     }
 

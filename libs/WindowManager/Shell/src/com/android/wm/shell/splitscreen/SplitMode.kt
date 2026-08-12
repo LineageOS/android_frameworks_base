@@ -25,9 +25,11 @@ import android.view.WindowManager
 import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
+import android.view.SurfaceControl
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.NULL_SURFACE_TRANSACTION
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
@@ -72,7 +74,10 @@ constructor(
     override fun onDisplayAdded(updateModeParams: Mode.UpdateModeParams, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         ProtoLog.d(WM_SHELL_MODES, "onDisplayAdded: displayId=%d", displayId)
-        splitHierarchy.createSplitModeContainers(displayId, this)
+        val root = splitHierarchy.createSplitModeContainers(displayId, this)
+        layoutManager.getDividerController(displayId).initializeForDisplay(display, root) { transaction, reason ->
+            hierarchyUpdater.wm(reason, WindowManager.TRANSIT_CHANGE, transaction)
+        }
     }
 
     override fun onDisplayRemoved(updateModeParams: Mode.UpdateModeParams, display: Container) {
@@ -175,9 +180,13 @@ constructor(
 
             val boundsChanged = snapshot.getChanges(root)[HierarchySnapshot.CHANGED_BOUNDS]
             val isEnteringSplit = prevActiveCount == 0 && activeNodes.isNotEmpty()
+            val activeCountChanged = activeNodes.size != prevActiveCount
+            val isTransition = updateModeParams.preTransitionTx != NULL_SURFACE_TRANSACTION
             activeContainerCount[displayId] = activeNodes.size
 
-            if (activeNodes.isNotEmpty() && (boundsChanged || isEnteringSplit)) {
+            val shouldLayout = boundsChanged || isEnteringSplit  || activeCountChanged
+                    || isTransition
+            if (activeNodes.isNotEmpty() && shouldLayout) {
                 ProtoLog.d(
                     WM_SHELL_MODES,
                     "layoutChildren nodes=%d display=%d enter=%d bounds=%b entering=%b",
@@ -188,7 +197,7 @@ constructor(
                     isEnteringSplit,
                 )
                 val wct = WindowContainerTransaction()
-                layoutManager.layoutChildren(root, nodes, wct)
+                layoutManager.layoutChildren(root, activeNodes, wct)
                 hierarchyUpdater.wm("layout split children", WindowManager.TRANSIT_CHANGE, wct)
             }
         }
@@ -199,16 +208,9 @@ constructor(
     ): WindowContainerTransaction {
         val wct = WindowContainerTransaction()
         val displayId = request.displayId
-        val root =
-            splitHierarchy.getRootForDisplay(displayId)
-                ?: throw IllegalStateException("split root is null for display $displayId")
-        val nodes =
-            splitHierarchy.getNodesForRoot(root)
-                ?: throw IllegalStateException("node roots are null for split root $root")
-
-        if (nodes.isEmpty()) {
-            throw IllegalStateException("nodes is empty for split root $root")
-        }
+        val root = getRootForDisplay(displayId)
+            ?: throw IllegalStateException("Root not found for display $displayId")
+        val nodes = getNodesOrThrow(root)
 
         val task =
             request.tasks.firstOrNull() ?: throw IllegalStateException("tasks is empty in request")
@@ -249,22 +251,9 @@ constructor(
             launchRequest.toString(),
         )
 
-        val root =
-            splitHierarchy.getRootForDisplay(displayId)
-                ?: throw IllegalStateException(
-                        "populateEnterModeTransaction: split root is null for display $displayId"
-                    )
-        val nodes =
-            splitHierarchy.getNodesForRoot(root)
-                ?: throw IllegalStateException(
-                        "populateEnterModeTransaction: node roots are null for split root $root"
-                    )
-
-        if (nodes.isEmpty()) {
-            throw IllegalStateException(
-                "populateEnterModeTransaction: nodes is empty for split root $root"
-            )
-        }
+        val root = getRootForDisplay(displayId)
+            ?: throw IllegalStateException("Root not found for display $displayId")
+        val nodes = getNodesOrThrow(root)
 
         for (node in nodes) {
             wct.reparent(node.token, root.token, true /* onTop */)
@@ -287,9 +276,6 @@ constructor(
 
         val display = hierarchy.getDisplay(displayId)
             ?: throw IllegalStateException("populateEnterModeTransaction: display container is null for displayId $displayId")
-        layoutManager.getDividerController(displayId).initializeForDisplay(display, root) { transaction, reason ->
-            hierarchyUpdater.wm(reason, WindowManager.TRANSIT_CHANGE, transaction)
-        }
         launchRequestExecutor.populateTransaction(launchRequest, nodes, root, wct)
     }
 
@@ -401,5 +387,14 @@ constructor(
             }
             else -> pw.println("Unknown action: $action")
         }
+    }
+
+    private fun getNodesOrThrow(root: Container): List<Container> {
+        val nodes = splitHierarchy.getNodesForRoot(root)
+            ?: throw IllegalStateException("node roots are null for split root $root")
+        if (nodes.isEmpty()) {
+            throw IllegalStateException("nodes is empty for split root $root")
+        }
+        return nodes
     }
 }

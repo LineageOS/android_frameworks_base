@@ -1,0 +1,31 @@
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_android_kernel",
+}
+
+cc_test {
+    name: "bpf_map_reader_test",
+    srcs: [
+        "bpf_map_reader_test.cpp",
+        ":com_android_internal_os_BpfMapReader_native",
+    ],
+    include_dirs: [
+        "frameworks/base/services/core/jni/include",
+        "system/bpfprogs/include",
+    ],
+    shared_libs: [
+        "libandroid_runtime",
+        "libbase",
+        "libbinder",
+        "libbpf_android",
+        "liblog",
+        "libnativehelper",
+        "libutils",
+    ],
+    static_libs: [
+        "android.bpfprogs.flags-aconfig-cpp",
+        "libaconfig_storage_read_api_cc",
+    ],
+    require_root: true,
+}
