@@ -22,6 +22,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.fadedEndEdge
@@ -63,7 +65,6 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
  * Renders the agent's short whisper UI on the start-side of the status bar. Contains text and/or
  * icons, and optional background.
  */
-// TODO: b/514310130 - Limit number of trailing icons shown if they don't fit.
 @Composable
 fun ContentScope.ShortWhisperScene(
     viewModel: ShortWhisperSceneViewModel,
@@ -129,32 +130,76 @@ fun ContentScope.ShortWhisperScene(
 
             // TODO(b/514310130): Don't transition to scene when whisper doesn't have content
             if (viewModel.mainContent?.hasData() == true) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                BoxWithConstraints(
+                    modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center)
                 ) {
-                    WhisperIcons(viewModel.mainContent?.leadingIcons, viewModel)
+                    val leadingIcons = viewModel.mainContent?.leadingIcons.orEmpty()
+                    val trailingIcons = viewModel.mainContent?.trailingIcons.orEmpty()
+                    val hasText = text != null && !isEmptyText
 
-                    if (text != null && !isEmptyText) {
-                        var isTextOverflowing by remember { mutableStateOf(false) }
-                        Text(
-                            text = text,
-                            color = textColor,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip,
-                            onTextLayout = { isTextOverflowing = it.hasVisualOverflow },
-                            modifier =
-                                Modifier.weight(1f, fill = false)
-                                    .fadedEndEdge(showFade = { isTextOverflowing }),
+                    val maxTrailingIcons =
+                        calculateMaxTrailingIcons(
+                            availableWidth = maxWidth,
+                            leadingIconCount = leadingIcons.size,
+                            hasText = hasText,
                         )
-                    }
 
-                    WhisperIcons(viewModel.mainContent?.trailingIcons, viewModel)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(AgentIconDimensions.WhisperSectionSpacing),
+                    ) {
+                        WhisperIcons(leadingIcons, viewModel)
+
+                        if (hasText) {
+                            var isTextOverflowing by remember { mutableStateOf(false) }
+                            Text(
+                                text = text,
+                                color = textColor,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                onTextLayout = { isTextOverflowing = it.hasVisualOverflow },
+                                modifier =
+                                    Modifier.weight(1f, fill = false)
+                                        .fadedEndEdge(showFade = { isTextOverflowing }),
+                            )
+                        }
+
+                        WhisperIcons(trailingIcons.take(maxTrailingIcons), viewModel)
+                    }
                 }
             }
         }
     }
+}
+
+internal val IconTotalWidth =
+    AgentIconDimensions.IconInWhisperSize + AgentIconDimensions.IconSpacing
+
+/**
+ * Calculates the maximum number of trailing icons that can fit within [availableWidth] without
+ * causing the whisper to exceed its bounds.
+ *
+ * Accounts for the space occupied by icons and the space between them, section spacing gaps between
+ * the leading icons, text, and trailing icons, and the fixed icon dimensions
+ * ([AgentIconDimensions.IconInWhisperSize] + [AgentIconDimensions.IconSpacing]).
+ */
+fun calculateMaxTrailingIcons(availableWidth: Dp, leadingIconCount: Int, hasText: Boolean): Int {
+    val leadingIconSectionWidth =
+        if (leadingIconCount > 0) {
+            // there is always one fewer icon spaces than icons, so we must subtract one spacing
+            (IconTotalWidth * leadingIconCount) - AgentIconDimensions.IconSpacing +
+                AgentIconDimensions.WhisperSectionSpacing
+        } else {
+            0.dp
+        }
+    val spaceBeforeTrailing =
+        leadingIconSectionWidth + (if (hasText) AgentIconDimensions.WhisperSectionSpacing else 0.dp)
+    // there is always one fewer icon spaces than icons, so we must add one spacing before dividing
+    return ((availableWidth - spaceBeforeTrailing + AgentIconDimensions.IconSpacing) /
+            IconTotalWidth)
+        .toInt()
+        .coerceAtLeast(0)
 }

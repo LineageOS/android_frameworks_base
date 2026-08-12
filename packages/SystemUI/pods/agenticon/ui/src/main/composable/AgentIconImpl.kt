@@ -212,4 +212,10 @@ object AgentIconDimensions {
     val IconSize = 20.sp
     val WhisperHeight = StatusBarDimensions.ChipHeight
     val IconInWhisperSize = 20.dp
+
+    /** The spacing between trailing icons. */
+    val IconSpacing = 2.dp
+
+    /** The spacing between leading icons, text, and trailing icons. */
+    val WhisperSectionSpacing = 8.dp
 }
