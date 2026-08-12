@@ -53,7 +53,7 @@ class ListSwitcherDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val context = requireContext()
-        val inflater = LayoutInflater.from(context)
+        val inflater = layoutInflater
         val parent = android.widget.FrameLayout(context)
         val view = inflater.inflate(R.layout.list_switcher_dialog, parent, false)
 
