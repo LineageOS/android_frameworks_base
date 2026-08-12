@@ -1324,8 +1324,8 @@ class DesktopTasksController(
             destinationDisplayId,
             userId,
         )
-        // Otherwise, reparent it to the destination display.
-        val toTop = deskTasks.contains(focusTransitionObserver.globallyFocusedTaskId)
+        // If reparented desk is active, it will be active post-disconnect
+        val toTop = desktopRepository.isDeskActive(deskId)
         desksOrganizer.moveDeskToDisplay(wct, deskId, destinationDisplayId, toTop)
         val taskIds = desktopRepository.getActiveTaskIdsInDesk(deskId)
         for (taskId in taskIds) {

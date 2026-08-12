@@ -10139,6 +10139,40 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_MERGE)
+    fun onDisplayDisconnect_desktopModeSupported_reparentsActiveDeskToTop() {
+        val defaultDisplayTask = setUpFreeformTask()
+        val transition = Binder()
+        val activeDeskId = DISCONNECTED_DESK_ID
+
+        taskRepository.addDesk(SECOND_DISPLAY, activeDeskId)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = activeDeskId)
+        val activeDeskTask = setUpFreeformTask(SECOND_DISPLAY, deskId = activeDeskId)
+
+        performDisplayDisconnectTransition(
+            transition = transition,
+            desktopSupportedOnDefaultDisplay = true,
+            taskOnSecondDisplayHasFocus = false,
+            defaultDisplayTask = defaultDisplayTask,
+            secondDisplayTask = activeDeskTask,
+        )
+
+        // The active desk should be reparented to the destination display and to the top
+        verify(desksOrganizer)
+            .moveDeskToDisplay(any(), eq(activeDeskId), eq(DEFAULT_DISPLAY), eq(true))
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                argThat {
+                    this is DeskTransition.ChangeDeskDisplay &&
+                        this.token == transition &&
+                        this.displayId == DEFAULT_DISPLAY &&
+                        this.deskId == activeDeskId
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
     fun onDisplayDisconnect_desktopModeSupported_emptyDeskRemoved() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()
