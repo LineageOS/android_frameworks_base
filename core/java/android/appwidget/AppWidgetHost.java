@@ -68,6 +68,7 @@ public class AppWidgetHost {
     static final int HANDLE_PROVIDERS_CHANGED = 3;
     static final int HANDLE_APP_WIDGET_REMOVED = 4;
     static final int HANDLE_VIEW_UPDATE_DEFERRED = 5;
+    static final int HANDLE_OPTIONS_CHANGED = 6;
 
     @UnsupportedAppUsage
     static IAppWidgetService sService;
@@ -167,6 +168,15 @@ public class AppWidgetHost {
             msg.sendToTarget();
         }
 
+        public void appWidgetOptionsChanged(int appWidgetId, Bundle options) {
+            Handler handler = mWeakHandler.get();
+            if (handler == null) {
+                return;
+            }
+            Message msg = handler.obtainMessage(HANDLE_OPTIONS_CHANGED, appWidgetId, 0, options);
+            msg.sendToTarget();
+        }
+
         private static boolean isLocalBinder() {
             return Process.myPid() == Binder.getCallingPid();
         }
@@ -179,26 +189,13 @@ public class AppWidgetHost {
 
         public void handleMessage(Message msg) {
             switch (msg.what) {
-                case HANDLE_UPDATE: {
-                    updateAppWidgetView(msg.arg1, (RemoteViews)msg.obj);
-                    break;
-                }
-                case HANDLE_APP_WIDGET_REMOVED: {
-                    dispatchOnAppWidgetRemoved(msg.arg1);
-                    break;
-                }
-                case HANDLE_PROVIDER_CHANGED: {
-                    onProviderChanged(msg.arg1, (AppWidgetProviderInfo)msg.obj);
-                    break;
-                }
-                case HANDLE_PROVIDERS_CHANGED: {
-                    onProvidersChanged();
-                    break;
-                }
-                case HANDLE_VIEW_UPDATE_DEFERRED: {
-                    updateAppWidgetDeferred(msg.arg1);
-                    break;
-                }
+                case HANDLE_UPDATE -> updateAppWidgetView(msg.arg1, (RemoteViews) msg.obj);
+                case HANDLE_APP_WIDGET_REMOVED -> dispatchOnAppWidgetRemoved(msg.arg1);
+                case HANDLE_PROVIDER_CHANGED ->
+                        onProviderChanged(msg.arg1, (AppWidgetProviderInfo) msg.obj);
+                case HANDLE_PROVIDERS_CHANGED -> onProvidersChanged();
+                case HANDLE_VIEW_UPDATE_DEFERRED -> updateAppWidgetDeferred(msg.arg1);
+                case HANDLE_OPTIONS_CHANGED -> updateAppWidgetOptions(msg.arg1, (Bundle) msg.obj);
             }
         }
     }
@@ -563,6 +560,10 @@ public class AppWidgetHost {
         default AppWidgetEvent collectWidgetEvent() {
             return null;
         }
+
+        /** Called when a provider updates its widget options */
+        @Hide
+        default void onUpdateAppWidgetOptions(@Nullable Bundle options) { }
     }
 
     void dispatchOnAppWidgetRemoved(int appWidgetId) {
@@ -634,6 +635,13 @@ public class AppWidgetHost {
             return;
         }
         v.updateAppWidgetDeferred(mContextOpPackageName, appWidgetId);
+    }
+
+    private void updateAppWidgetOptions(int appWidgetId, Bundle options) {
+        AppWidgetHostListener v = getListener(appWidgetId);
+        if (v != null) {
+            v.onUpdateAppWidgetOptions(options);
+        }
     }
 
     /**
