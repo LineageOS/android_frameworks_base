@@ -30,6 +30,7 @@ import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.service.print.PrintJobInfoProto;
 
 import com.android.internal.util.Preconditions;
@@ -44,6 +45,7 @@ import java.util.Arrays;
  * generating the content, and so on. Note that the print jobs state may
  * change over time and this class represents a snapshot of this state.
  */
+@RavenwoodKeepWholeClass
 public final class PrintJobInfo implements Parcelable {
 
     @Hide

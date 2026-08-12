@@ -48,6 +48,7 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Process;
 import android.os.UserHandle;
+import android.print.PrintJobInfo;
 import android.util.ArraySet;
 import android.util.LruCache;
 import android.util.Slog;
@@ -555,6 +556,13 @@ public final class DataLeakPreventionService {
             if (targetUid < 0) {
                 throw new IllegalArgumentException("targetUid must be non-negative");
             }
+        }
+
+        @Override
+        public DataLeakPreventionVerdict checkPrintingAction(
+                @UserIdInt int userId, @NonNull PrintJobInfo info) {
+            // TODO: b/519365922 - implement printing action evaluation
+            return new DataLeakPreventionVerdictAllow();
         }
     }
 

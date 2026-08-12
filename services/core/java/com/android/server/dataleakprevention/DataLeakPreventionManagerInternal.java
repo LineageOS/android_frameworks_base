@@ -25,6 +25,7 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintJobInfo;
 
 import java.util.List;
 
@@ -261,4 +262,14 @@ public abstract class DataLeakPreventionManagerInternal {
             @UserIdInt int targetUserId,
             @Nullable String targetPackage,
             @NonNull Intent intent);
+
+    /**
+     * Checks whether a printing action is allowed by Data Leak Prevention policy.
+     *
+     * @param userId the ID of the user performing the print action
+     * @param info the {@link PrintJobInfo} containing details about the print job
+     * @return the {@link DataLeakPreventionVerdict} indicating if the print action is allowed
+     */
+    public abstract DataLeakPreventionVerdict checkPrintingAction(
+            @UserIdInt int userId, @NonNull PrintJobInfo info);
 }
