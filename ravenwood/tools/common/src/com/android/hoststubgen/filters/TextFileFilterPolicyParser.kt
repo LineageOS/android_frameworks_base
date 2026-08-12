@@ -283,10 +283,12 @@ class TextFileFilterPolicyBuilder(
      * Parse a given policy file. This method can be called multiple times to read from
      * multiple files. To get the resulting filter, use [createOutputFilter]
      */
+    fun parse(reader: Reader, inputName: String = "test") {
+        parser.parse(reader, inputName, Processor())
+    }
+
     fun parse(file: FileOrResource) {
-        // We may parse multiple files, but we reuse the same parser, because the parser
-        // will make sure there'll be no dupplicating "special class" policies.
-        parser.parse(file.open(), file.path, Processor())
+        parse(file.open(), file.path)
     }
 
     /**
@@ -343,11 +345,30 @@ class TextFileFilterPolicyBuilder(
     }
 
     private inner class Processor : PolicyFileProcessor {
+        private fun isPackageDefined(packageName: String): Boolean {
+            return packagePolicies.getExact(packageName) != null
+        }
+
+        private fun isClassPolicyDefined(spec: TextPolicySpec): Boolean {
+            return policies.containsKey(spec)
+        }
+
+        private fun isFieldPolicyDefined(spec: TextPolicySpec): Boolean {
+            return policies.containsKey(spec)
+        }
+
+        private fun isMethodPolicyDefined(spec: TextPolicySpec): Boolean {
+            return policies.containsKey(spec)
+        }
+
         override fun onPackage(name: String, policy: FilterPolicyWithReason) {
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
                 throw ParseException(
                     FilterPolicy.AnnotationAllowed.policyStringOrPrefix +
                         " on `package` isn't supported yet.")
+            }
+            if (isPackageDefined(name)) {
+                throw ParseException("Duplicate package policy for package '$name'")
             }
             packagePolicies[name] = policy
         }
@@ -357,6 +378,9 @@ class TextFileFilterPolicyBuilder(
         }
 
         override fun onRename(pattern: Pattern, prefix: String) {
+            if (typeRenameSpecs.any { it.typeInternalNamePattern.pattern() == pattern.pattern() && it.typeInternalNamePrefix == prefix }) {
+                throw ParseException("Duplicate rename directive for pattern '${pattern.pattern()}'")
+            }
             typeRenameSpecs.add(TypeRenameSpec(pattern, prefix))
         }
 
@@ -368,11 +392,15 @@ class TextFileFilterPolicyBuilder(
 
         override fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason) {
             checkClass(className)
+            val spec = TextPolicySpec(className)
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                annotationAllowedPolicies[TextPolicySpec(className)] = annotationAllowedPolicy
+                annotationAllowedPolicies[spec] = annotationAllowedPolicy
                 return
             }
-            policies[TextPolicySpec(className)] = policy
+            if (isClassPolicyDefined(spec)) {
+                throw ParseException("Duplicate class policy for class '$className'")
+            }
+            policies[spec] = policy
         }
 
         override fun onSubClassPolicy(
@@ -380,7 +408,11 @@ class TextFileFilterPolicyBuilder(
             policy: FilterPolicyWithReason,
         ) {
             log.v("class extends $superClassName")
-            subclassPolicies[superClassName.toJvmClassName()] = policy
+            val jvmName = superClassName.toJvmClassName()
+            if (subclassPolicies.containsKey(jvmName)) {
+                throw ParseException("Duplicate subclass policy for class '*$superClassName'")
+            }
+            subclassPolicies[jvmName] = policy
         }
 
         override fun onRedirectionClass(fromClassName: String, toClassName: String) {
@@ -406,18 +438,30 @@ class TextFileFilterPolicyBuilder(
                 SpecialClass.NotSpecial -> {} // Shouldn't happen
 
                 SpecialClass.Aidl -> {
+                    if (aidlPolicy != null) {
+                        throw ParseException("Duplicate policy for special class ':aidl'")
+                    }
                     aidlPolicy = policy
                 }
 
                 SpecialClass.FeatureFlags -> {
+                    if (featureFlagsPolicy != null) {
+                        throw ParseException("Duplicate policy for special class ':feature_flags'")
+                    }
                     featureFlagsPolicy = policy
                 }
 
                 SpecialClass.Sysprops -> {
+                    if (syspropsPolicy != null) {
+                        throw ParseException("Duplicate policy for special class ':sysprops'")
+                    }
                     syspropsPolicy = policy
                 }
 
                 SpecialClass.RFile -> {
+                    if (rFilePolicy != null) {
+                        throw ParseException("Duplicate policy for special class ':r'")
+                    }
                     rFilePolicy = policy
                 }
             }
@@ -441,7 +485,11 @@ class TextFileFilterPolicyBuilder(
 
         override fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason) {
             checkField(className, fieldName)
-            policies[TextPolicySpec(className, fieldName)] = policy
+            val spec = TextPolicySpec(className, fieldName)
+            if (isFieldPolicyDefined(spec)) {
+                throw ParseException("Duplicate field policy for field '$fieldName' in class '$className'")
+            }
+            policies[spec] = policy
         }
 
         override fun onSimpleMethodPolicy(
@@ -451,12 +499,15 @@ class TextFileFilterPolicyBuilder(
             policy: FilterPolicyWithReason,
         ) {
             checkMethod(className, methodName, methodDesc)
+            val spec = TextPolicySpec(className, methodName, methodDesc)
             if (policy.policy == FilterPolicy.AnnotationAllowed) {
-                annotationAllowedPolicies[TextPolicySpec(className, methodName, methodDesc)] =
-                    annotationAllowedPolicy
+                annotationAllowedPolicies[spec] = annotationAllowedPolicy
                 return
             }
-            policies[TextPolicySpec(className, methodName, methodDesc)] = policy
+            if (isMethodPolicyDefined(spec)) {
+                throw ParseException("Duplicate method policy for method '$methodName$methodDesc' in class '$className'")
+            }
+            policies[spec] = policy
         }
 
         override fun onMethodInClassReplace(
@@ -467,15 +518,20 @@ class TextFileFilterPolicyBuilder(
             policy: FilterPolicyWithReason,
         ) {
             checkMethod(className, methodName, methodDesc)
-            policies[TextPolicySpec(className, methodName, methodDesc)] = policy
+            val methodSpec = TextPolicySpec(className, methodName, methodDesc)
+            if (isMethodPolicyDefined(methodSpec)) {
+                throw ParseException("Duplicate method policy for method '$methodName$methodDesc' in class '$className'")
+            }
+            policies[methodSpec] = policy
 
             // Make sure to keep the target method.
             checkMethod(className, targetName, methodDesc)
-            policies[TextPolicySpec(className, targetName, methodDesc)] =
+            val targetSpec = TextPolicySpec(className, targetName, methodDesc)
+            policies[targetSpec] =
                 FilterPolicy.Keep.withReason("in-class-replace-target - ${policy.reason}")
 
             // Set up the rename.
-            renames[TextPolicySpec(className, targetName, methodDesc)] = methodName
+            renames[targetSpec] = methodName
         }
 
         override fun onMethodOutClassReplace(
@@ -486,7 +542,11 @@ class TextFileFilterPolicyBuilder(
         ) {
             // Keep the source method, because the target method may call it.
             checkMethod(className, methodName, methodDesc)
-            policies[TextPolicySpec(className, methodName, methodDesc)] =
+            val methodSpec = TextPolicySpec(className, methodName, methodDesc)
+            if (isMethodPolicyDefined(methodSpec)) {
+                throw ParseException("Duplicate method policy for method '$methodName$methodDesc' in class '$className'")
+            }
+            policies[methodSpec] =
                 FilterPolicy.Keep.withReason(
                     reason("out-class-replace-from", parser.currentInlineComment)
                 )

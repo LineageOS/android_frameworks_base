@@ -15,6 +15,8 @@
  */
 package com.android.hoststubgen.filters
 
+import com.android.hoststubgen.ParseException
+import com.android.hoststubgen.asm.ClassNodes
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.StringReader
@@ -165,5 +167,133 @@ class TextFileFilterPolicyParserTest {
         val methodSpec2 =
             TextPolicySpec("android/app/Activity", "onCreate", "(Landroid/os/Bundle;)V")
         assertThat(methodSpec1).isEqualTo(methodSpec2)
+    }
+
+    @Test
+    fun testDuplicatePackagePolicy() {
+        val input = """
+            package android.view keep
+            package android.view remove
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testDuplicateClassPolicy() {
+        val input = """
+            class android.view.View keep
+            class android.view.View remove
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testDuplicateMethodPolicy() {
+        val input = """
+            class android.view.View
+                method foo()V keep
+                method foo()V remove
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testDuplicateFieldPolicy() {
+        val input = """
+            class android.view.View
+                field mField keep
+                field mField remove
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testNonDuplicateClassBlocks() {
+        val input = """
+            class android.view.View
+                method foo()V keep
+
+            class android.view.View
+                method bar()V keep
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        builder.parse(StringReader(input), "test-input")
+    }
+
+    @Test
+    fun testDuplicateSubclassPolicy() {
+        val input = """
+            class *android.view.View keep
+            class *android.view.View remove
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testDuplicateSpecialClassPolicy() {
+        val specialClasses = listOf(":aidl", ":feature_flags", ":sysprops", ":r")
+        for (special in specialClasses) {
+            val input = """
+                class $special keep
+                class $special remove
+            """.trimIndent()
+            val builder = TextFileFilterPolicyBuilder(ClassNodes())
+            org.junit.Assert.assertThrows(ParseException::class.java) {
+                builder.parse(StringReader(input), "test-input")
+            }
+        }
+    }
+
+    @Test
+    fun testDuplicateRenameDirective() {
+        val input = """
+            rename android.view. foo.
+            rename android.view. foo.
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testDuplicateInClassMethodReplacePolicy() {
+        val input = """
+            class android.view.View
+                method foo()V keep
+                method foo()V = bar keep
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
+    }
+
+    @Test
+    fun testDuplicateOutClassMethodReplacePolicy() {
+        val input = """
+            class android.view.View
+                method foo()V keep
+                method foo()V = com.example.Helper.bar
+        """.trimIndent()
+        val builder = TextFileFilterPolicyBuilder(ClassNodes())
+        org.junit.Assert.assertThrows(ParseException::class.java) {
+            builder.parse(StringReader(input), "test-input")
+        }
     }
 }
