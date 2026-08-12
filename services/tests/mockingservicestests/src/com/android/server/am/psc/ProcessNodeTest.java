@@ -16,8 +16,13 @@
 
 package com.android.server.am.psc;
 
+import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 
+import static com.android.server.am.psc.OomAdjuster.ALL_CPU_TIME_CAPABILITIES;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
+import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import static com.android.server.am.psc.ProcessGraph.GraphEdge;
 import static com.android.server.am.psc.ProcessGraph.ProcessEdge;
@@ -34,6 +39,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.platform.test.annotations.Presubmit;
+import android.util.Log;
+import android.util.Log.TerribleFailure;
+import android.util.Log.TerribleFailureHandler;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -272,5 +280,43 @@ public final class ProcessNodeTest {
         when(mGlobalState.getShowingUiWhileDozingProcess()).thenReturn(otherProc);
 
         assertThat(mProcessNode.isVisibleDozeUiProcess(mArgs)).isFalse();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testSetAttachingProcessStates() {
+        mProcessNode.setAttachingProcessStates(PROCESS_STATE_CACHED_EMPTY,
+                ALL_CPU_TIME_CAPABILITIES);
+
+        assertThat(mProcessNode.getProcState()).isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+        assertThat(mProcessNode.getCapability()).isEqualTo(ALL_CPU_TIME_CAPABILITIES);
+        assertThat(mProcessNode.getCpuTimeReasons()).isEqualTo(CPU_TIME_REASON_OTHER);
+        assertThat(mProcessNode.getImplicitCpuTimeReasons())
+                .isEqualTo(IMPLICIT_CPU_TIME_REASON_OTHER);
+        assertThat(mProcessNode.hasIntrinsicImplicitCpuTime()).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testSetAttachingProcessStates_MissingCpuTimeCapabilities_LogsWtfAndFixesUp() {
+        final TerribleFailure[] captured = new TerribleFailure[1];
+        final TerribleFailureHandler prevWtfHandler = Log.setWtfHandler(
+                (tag, what, system) -> captured[0] = what);
+        try {
+            mProcessNode.setAttachingProcessStates(
+                    PROCESS_STATE_CACHED_EMPTY, PROCESS_CAPABILITY_NONE);
+
+            assertThat(captured[0]).isNotNull();
+            assertThat(captured[0].getMessage()).contains("ALL_CPU_TIME_CAPABILITIES");
+            assertThat(mProcessNode.getProcState()).isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+            assertThat(mProcessNode.getCapability()).isEqualTo(ALL_CPU_TIME_CAPABILITIES);
+            assertThat(mProcessNode.getCpuTimeReasons()).isEqualTo(CPU_TIME_REASON_OTHER);
+            assertThat(mProcessNode.getImplicitCpuTimeReasons())
+                    .isEqualTo(IMPLICIT_CPU_TIME_REASON_OTHER);
+            assertThat(mProcessNode.hasIntrinsicImplicitCpuTime()).isTrue();
+        } finally {
+            // Restore the original TerribleFailureHandler to prevent polluting subsequent tests.
+            Log.setWtfHandler(prevWtfHandler);
+        }
     }
 }
