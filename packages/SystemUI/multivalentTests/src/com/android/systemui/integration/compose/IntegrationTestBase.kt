@@ -16,6 +16,7 @@
 
 package com.android.systemui.integration.compose
 
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -48,6 +49,16 @@ open class IntegrationTestBase : SysuiTestCase() {
     protected fun runCurrentAndIdle() {
         kosmos.runCurrent()
         composeTestRule.waitForIdle()
+    }
+
+    /**
+     * Cleanly resets the activity's content view on the UI thread to dispose Compose content before
+     * [kosmos.runTest] teardown.
+     */
+    protected fun cleanupComposeContent() {
+        composeTestRule.runOnUiThread {
+            composeTestRule.activity.setContentView(View(composeTestRule.activity))
+        }
     }
 
     /**

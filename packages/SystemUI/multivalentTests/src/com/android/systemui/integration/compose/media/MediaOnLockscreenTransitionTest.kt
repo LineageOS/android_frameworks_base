@@ -43,12 +43,15 @@ import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.integration.simulateFold
 import com.android.systemui.integration.simulateUnfold
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.ui.composable.lockscreenScene
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
@@ -89,8 +92,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             enableSingleShade()
 
             composeTestRule.setContent { SceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+            runCurrentAndIdle()
 
             // Verify that the UMO show on Lockscreen.
             composeTestRule
@@ -99,6 +101,8 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                         hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
                 )
                 .assertIsDisplayed()
+
+            cleanupComposeContent()
         }
     }
 
@@ -110,13 +114,14 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
 
             composeTestRule.setContent { SceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+            runCurrentAndIdle()
 
             // Verify that the UMO is not showing on Lockscreen.
             composeTestRule
                 .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
-                .assertIsNotDisplayed()
+                .assertDoesNotExist()
+
+            cleanupComposeContent()
         }
     }
 
@@ -127,8 +132,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             enableSingleShade()
 
             composeTestRule.setContent { SceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+            runCurrentAndIdle()
 
             // Verify that the UMO show on Lockscreen.
             composeTestRule
@@ -139,8 +143,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                 .assertIsDisplayed()
 
             composeTestRule.swipeDownFromTopCenter()
-            runCurrent()
-            composeTestRule.waitForIdle()
+            runCurrentAndIdle()
 
             // Verify that the UMO show on QS.
             composeTestRule
@@ -149,17 +152,15 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
 
             // Changes the settings of UMO visibility on Lockscreen.
             fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
-            runCurrent()
 
             // Goes back to lockscreen.
             composeTestRule.swipeUpFromCenter()
-            runCurrent()
-            composeTestRule.waitForIdle()
+            runCurrentAndIdle()
 
             // Verify that the UMO is not showing on Lockscreen.
             composeTestRule
                 .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
-                .assertIsNotDisplayed()
+                .assertDoesNotExist()
         }
     }
 
@@ -236,7 +237,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     @Test
     fun foldingFromUnlockedShade_withSwipeToContinue_lockscreenDismissible() {
         kosmos.runTest {
-            setupMediaOnLockscreenTest(isUnlocked = true)
+            setupMediaOnLockscreenTest(isUnlocked = true, startSceneContainerStartable = true)
             // Start in the unfolded state.
             enableSplitShade()
 
@@ -292,7 +293,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     fun foldingFromUnlockedShade_withNeverContinue_lockscreenLocked() {
         kosmos.runTest {
             // Start on Shade with an unlocked device (startable logic runs).
-            setupMediaOnLockscreenTest(isUnlocked = true)
+            setupMediaOnLockscreenTest(isUnlocked = true, startSceneContainerStartable = true)
             // Start in the unfolded state.
             enableSplitShade()
 
@@ -349,7 +350,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     @Test
     fun foldingFromUnlockedShade_withAlwaysContinue_lockscreenWillNotShow() {
         kosmos.runTest {
-            setupMediaOnLockscreenTest(isUnlocked = true)
+            setupMediaOnLockscreenTest(isUnlocked = true, startSceneContainerStartable = true)
             // Start in the unfolded state.
             enableSplitShade()
 
@@ -395,8 +396,15 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
         }
     }
 
-    private fun setupMediaOnLockscreenTest(isUnlocked: Boolean = false) {
-        kosmos.sceneContainerStartable.start()
+    private fun setupMediaOnLockscreenTest(
+        isUnlocked: Boolean = false,
+        startSceneContainerStartable: Boolean = false,
+    ) {
+        kosmos.powerInteractor.setAwakeForTest()
+        kosmos.fakeKeyguardRepository.setKeyguardShowing(true)
+        if (startSceneContainerStartable) {
+            kosmos.sceneContainerStartable.start()
+        }
         kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
         kosmos.usingMediaInComposeFragment = true
         kosmos.deviceEntryRepository.deviceUnlockStatus.value =
@@ -410,7 +418,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             ObserveReadsRoot {
                 WithStatusIconContext(kosmos.tintedIconManagerFactory) {
                     val vm =
-                        rememberViewModel("MediaTransitionTest") {
+                        rememberViewModel("MediaOnLockscreenTransitionTest") {
                             kosmos.sceneContainerViewModelFactory.create() {}
                         }
 
@@ -423,7 +431,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                                 Scenes.QuickSettings to kosmos.quickSettingsScene,
                                 Scenes.Lockscreen to kosmos.lockscreenScene,
                             ),
-                        initialSceneKey = Scenes.Shade,
+                        initialSceneKey = Scenes.Lockscreen,
                         transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
@@ -442,7 +450,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
 
     private companion object {
         const val EXPECTED_UMO_TITLE = "Fake song"
-        const val LOCKSCREEN_TAG = "element:lockscreen"
+        const val LOCKSCREEN_TAG = "scene:lockscreen"
         const val SHADE_TAG = "element:shade"
         const val GONE_SCENE_TAG = "scene:gone"
         const val QUICK_SETTINGS_TAG = "element:QuickSettingsContent"
