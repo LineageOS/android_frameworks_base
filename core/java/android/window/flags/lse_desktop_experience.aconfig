@@ -972,6 +972,16 @@ flag {
 }
 
 flag {
+    name: "enable_no_drop_cursor_on_fullscreen_caption_drag"
+    namespace: "lse_desktop_experience"
+    description: "Shows TYPE_NO_DROP cursor icon when attempting to drag the caption header in fullscreen mode"
+    bug: "526671811"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_no_resize_cursor"
     namespace: "lse_desktop_experience"
     description: "Enable no-resize cursors for window drag resizing."
