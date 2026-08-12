@@ -18,8 +18,6 @@ package com.android.server.devicepolicy.engine;
 
 import androidx.annotation.NonNull;
 
-import com.android.server.devicepolicy.PolicyDefinition;
-
 /** Utility class to create log tags uniformly. */
 public class Tag {
 
