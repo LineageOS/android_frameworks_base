@@ -134,7 +134,7 @@ public class ProcessStateDataSourceTest {
     @Test
     public void testWriteProcessStateSnapshotToTrace_writesCorrectProto() throws Exception {
         ProcessRecord app = createProcessRecord("test.package", 10001, 1234,
-                ActivityManager.PROCESS_STATE_TOP, 0, 1);
+                ActivityManager.PROCESS_STATE_TOP, 0, 1, 9876L, 54321L);
 
         final ProtoOutputStream os;
         synchronized (mAms.mProcLock) {
@@ -153,6 +153,9 @@ public class ProcessStateDataSourceTest {
                         ActivityManager.PROCESS_STATE_TOP));
         Truth.assertThat(record.getOomScore()).isEqualTo(0);
         Truth.assertThat(record.getCapabilityFlags()).isEqualTo(1);
+        Truth.assertThat(record.getProcessName()).isEqualTo("test.package");
+        Truth.assertThat(record.getStartSeqId()).isEqualTo(9876L);
+        Truth.assertThat(record.getStartTimeMs()).isEqualTo(54321L);
     }
 
     @Test
@@ -345,6 +348,16 @@ public class ProcessStateDataSourceTest {
 
     private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
             int procState, int oomAdj, int capability) {
+        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability, 0L, 0L);
+    }
+
+    private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
+            int procState, int oomAdj, int capability, long startSeq) {
+        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability, startSeq, 0L);
+    }
+
+    private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
+            int procState, int oomAdj, int capability, long startSeq, long startElapsedTime) {
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.packageName = pkgName;
         appInfo.uid = uid;
@@ -352,6 +365,8 @@ public class ProcessStateDataSourceTest {
         ProcessRecord app = new ProcessRecord(mAms, appInfo, pkgName, uid);
         synchronized (mAms.mProcLock) {
             app.setPid(pid);
+            app.setStartSeq(startSeq);
+            setFieldValue(ProcessRecord.class, app, "mStartElapsedTime", startElapsedTime);
             setFieldValue(ProcessRecord.class.getSuperclass(), app, "mCurProcState", procState);
             setFieldValue(ProcessRecord.class.getSuperclass(), app, "mSetProcState", procState);
             setFieldValue(ProcessRecord.class.getSuperclass(), app, "mCurAdj", oomAdj);

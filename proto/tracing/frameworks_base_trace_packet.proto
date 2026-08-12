@@ -122,6 +122,12 @@ message AndroidProcessStateSnapshot {
     optional int32 oom_score = 4;
     // Process capability flags.
     optional int32 capability_flags = 5;
+    // Process name.
+    optional string process_name = 6;
+    // start sequence id which is assigned to a process during start update
+    optional int64 start_seq_id = 7;
+    // Process start elapsed realtime in milliseconds.
+    optional int64 start_time_ms = 8;
   }
   repeated Record record = 1;
 }
