@@ -211,6 +211,27 @@ class GeneratorLogAllMethodTest {
     }
 
     @Test
+    fun typeWithIdentityHashProtoAttribute() {
+        val typeUut =
+            RawType(
+                classFqn = "com.example.MyClass",
+                identityHashProto = listOf("com.protos.IDENTIFIER", "com.protos.HASH_CODE"),
+            )
+        val expectedCode =
+            """
+            @android.annotation.Hide
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.startMessage(com.protos.IDENTIFIER);
+                ${'$'}ChangeLog_writer.logChange(com.protos.HASH_CODE, System.identityHashCode(this));
+                ${'$'}ChangeLog_writer.endMessage();
+            }
+            """
+                .trimIndent()
+
+        checkFinalMethod(expectedCode, typeUut)
+    }
+
+    @Test
     fun collectionOfSimpleType() {
         val typeUut =
             RawType(

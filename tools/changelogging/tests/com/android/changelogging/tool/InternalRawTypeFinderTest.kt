@@ -883,6 +883,60 @@ class InternalRawTypeFinderTest : TestBase() {
         checkThrows(code, "Generic types are not supported: E")
     }
 
+    @Test
+    fun typeWithIdentityHashProtoAttribute() {
+        val code =
+            """
+            package com.android.server.wm;
+
+            import android.tracing.changelogging.TrackedType;
+
+            @TrackedType(
+                identityHashProto = {
+                    android.protos.WindowStateProto.IDENTIFIER,
+                    android.protos.WindowStateProto.HASH_CODE
+                }
+            )
+            class WindowState {
+            }
+            """
+                .trimIndent()
+
+        val expectedTypes =
+            listOf(
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    identityHashProto =
+                        listOf(
+                            "android.protos.WindowStateProto.IDENTIFIER",
+                            "android.protos.WindowStateProto.HASH_CODE",
+                        ),
+                )
+            )
+
+        check(code, expectedTypes)
+    }
+
+    @Test
+    fun interfaceWithIdentityHashProtoAttributeThrows() {
+        val code =
+            """
+            package com.android.server.wm;
+
+            import android.tracing.changelogging.TrackedType;
+
+            @TrackedType(identityHashProto = android.protos.WindowStateProto.HASH_CODE)
+            interface WindowState {
+            }
+            """
+                .trimIndent()
+
+        checkThrows(
+            code,
+            "Cannot specify \"identityHashProto\" on an interface: com.android.server.wm.WindowState",
+        )
+    }
+
     private fun check(code: String, expectedTypes: List<RawType> = emptyList()) {
         try {
             val psiFile = setUpTestEnvironment(code)

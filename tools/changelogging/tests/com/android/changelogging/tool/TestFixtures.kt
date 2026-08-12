@@ -149,6 +149,8 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                                 public static final long SIMPLE_FIELD = 10L;
                                 public static final long WINDOW_CONTAINER = 11L;
                                 public static final long SIMPLE_PROTO_FIELD_0 = 12L;
+                                public static final long IDENTIFIER = 13L;
+                                public static final long HASH_CODE = 14L;
                             }
 
                             public static final class OuterClassProto {
@@ -192,6 +194,7 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                         public @interface TrackedType {
                             long[] entryPointProto() default {};
                             long[] parentProto() default {};
+                            long[] identityHashProto() default {};
                             boolean isParentProtoInlined() default false;
                             boolean isPolymorphic() default false;
                         }
