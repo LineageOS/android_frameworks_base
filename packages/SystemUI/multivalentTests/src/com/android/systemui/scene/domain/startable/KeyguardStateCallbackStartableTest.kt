@@ -17,26 +17,26 @@
 package com.android.systemui.scene.domain.startable
 
 import android.content.pm.UserInfo
+import android.os.DeadObjectException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.policy.IKeyguardStateCallback
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeTrustRepository
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.scene.data.repository.Idle
-import com.android.systemui.scene.data.repository.lockDevice
+import com.android.systemui.scene.data.repository.lockDevice as kosmosLockDevice
 import com.android.systemui.scene.data.repository.setSceneTransition
-import com.android.systemui.scene.data.repository.unlockDevice
+import com.android.systemui.scene.data.repository.unlockDevice as kosmosUnlockDevice
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -45,18 +45,16 @@ import org.junit.runner.RunWith
 @EnableSceneContainer
 class KeyguardStateCallbackStartableTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos()
-    private val testScope = kosmos.testScope
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
     private val underTest = kosmos.keyguardStateCallbackStartable
 
     @Test
-    fun addCallback_hydratesAllWithCurrentState() = testScope.runTest {
+    fun addCallback_hydratesAllWithCurrentState() = kosmos.runTest {
         val testState = setUpTest()
         val callback = FakeKeyguardStateCallback()
 
         underTest.addCallback(callback)
-        runCurrent()
 
         with(testState) {
             assertThat(callback.state)
@@ -73,62 +71,79 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
     }
 
     @Test
-    fun hydrateKeyguardShowingState() = testScope.runTest {
+    fun hydrateKeyguardShowingState() = kosmos.runTest {
         setUpTest(isKeyguardShowing = true)
         val callback = FakeKeyguardStateCallback()
         underTest.addCallback(callback)
-        runCurrent()
         assertThat(callback.state.isShowing).isTrue()
 
         unlockDevice()
-        runCurrent()
 
         assertThat(callback.state.isShowing).isFalse()
     }
 
     @Test
-    fun hydrateInputRestrictedState() = testScope.runTest {
+    fun hydrateInputRestrictedState() = kosmos.runTest {
         setUpTest(isKeyguardShowing = true)
         val callback = FakeKeyguardStateCallback()
         underTest.addCallback(callback)
-        runCurrent()
         assertThat(callback.state.isInputRestricted).isTrue()
 
         unlockDevice()
-        runCurrent()
 
         assertThat(callback.state.isInputRestricted).isFalse()
     }
 
     @Test
-    fun hydrateSimSecureState() = testScope.runTest {
+    fun hydrateSimSecureState() = kosmos.runTest {
         setUpTest(isSimSecure = false)
         val callback = FakeKeyguardStateCallback()
         underTest.addCallback(callback)
-        runCurrent()
         assertThat(callback.state.isSimSecure).isFalse()
 
-        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
-        runCurrent()
+        fakeMobileConnectionsRepository.isAnySimSecure.value = true
 
         assertThat(callback.state.isSimSecure).isTrue()
     }
 
     @Test
-    fun notifyWhenTrustChanged() = testScope.runTest {
+    fun notifyWhenTrustChanged() = kosmos.runTest {
         setUpTest(isTrusted = false)
         val callback = FakeKeyguardStateCallback()
         underTest.addCallback(callback)
-        runCurrent()
         assertThat(callback.state.isTrusted).isFalse()
 
-        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-        runCurrent()
+        fakeTrustRepository.setCurrentUserTrusted(true)
 
         assertThat(callback.state.isTrusted).isTrue()
     }
 
-    private suspend fun TestScope.setUpTest(
+    @Test
+    fun remoteException_doesNotThrowOrDisruptOtherCallbacks() = kosmos.runTest {
+        setUpTest(isKeyguardShowing = true)
+        val failingCallback =
+            object : IKeyguardStateCallback.Stub() {
+                override fun onShowingStateChanged(isShowing: Boolean, userId: Int) {
+                    throw DeadObjectException()
+                }
+
+                override fun onInputRestrictedStateChanged(isInputRestricted: Boolean) {}
+
+                override fun onSimSecureStateChanged(isSimSecure: Boolean) {}
+
+                override fun onTrustedChanged(isTrusted: Boolean) {}
+            }
+        val liveCallback = FakeKeyguardStateCallback()
+
+        underTest.addCallback(failingCallback)
+        underTest.addCallback(liveCallback)
+
+        unlockDevice()
+
+        assertThat(liveCallback.state.isShowing).isFalse()
+    }
+
+    private suspend fun Kosmos.setUpTest(
         isKeyguardShowing: Boolean = true,
         userId: Int = selectedUser.id,
         isInputRestricted: Boolean = true,
@@ -150,8 +165,8 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
             unlockDevice()
         }
 
-        kosmos.fakeUserRepository.setUserInfos(listOf(selectedUser))
-        kosmos.fakeUserRepository.setSelectedUserInfo(selectedUser)
+        fakeUserRepository.setUserInfos(listOf(selectedUser))
+        fakeUserRepository.setSelectedUserInfo(selectedUser)
 
         if (!isInputRestricted) {
             assertWithMessage(
@@ -161,25 +176,23 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
                 .isFalse()
         }
 
-        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = isSimSecure
+        fakeMobileConnectionsRepository.isAnySimSecure.value = isSimSecure
 
-        kosmos.fakeTrustRepository.setCurrentUserTrusted(isTrusted)
-
-        runCurrent()
+        fakeTrustRepository.setCurrentUserTrusted(isTrusted)
 
         underTest.start()
 
         return testState
     }
 
-    private fun lockDevice() {
-        kosmos.lockDevice()
-        kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+    private fun Kosmos.lockDevice() {
+        kosmosLockDevice()
+        setSceneTransition(Idle(Scenes.Lockscreen))
     }
 
-    private fun unlockDevice() {
-        kosmos.unlockDevice()
-        kosmos.setSceneTransition(Idle(Scenes.Gone))
+    private fun Kosmos.unlockDevice() {
+        kosmosUnlockDevice()
+        setSceneTransition(Idle(Scenes.Gone))
     }
 
     private class FakeKeyguardStateCallback : IKeyguardStateCallback.Stub() {
