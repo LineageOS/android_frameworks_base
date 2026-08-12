@@ -66,10 +66,14 @@ import java.util.function.Function;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class HintProcessingWorkflowTest {
-    @Mock private HintProcessingWorkflow.EventListener mListener;
-    @Mock private HintProcessingWorkflow.ComponentProvider mProvider;
-    @Mock private HintProcessingWorkflow.InsightConsumer mInsightConsumer;
-    @Mock private ScheduledExecutorService mInlineExecutor;
+    @Mock
+    private HintProcessingWorkflow.EventListener mListener;
+    @Mock
+    private HintProcessingWorkflow.ComponentProvider mProvider;
+    @Mock
+    private HintProcessingWorkflow.InsightConsumer mInsightConsumer;
+    @Mock
+    private ScheduledExecutorService mInlineExecutor;
 
     @Before
     public void setUp() {
@@ -77,10 +81,10 @@ public class HintProcessingWorkflowTest {
 
         final Executor executor = MoreExecutors.newSequentialExecutor(Runnable::run);
         doAnswer(
-                        invocation -> {
-                            executor.execute(invocation.getArgument(0, Runnable.class));
-                            return null;
-                        })
+                invocation -> {
+                    executor.execute(invocation.getArgument(0, Runnable.class));
+                    return null;
+                })
                 .when(mInlineExecutor)
                 .execute(any());
     }
@@ -92,13 +96,13 @@ public class HintProcessingWorkflowTest {
                 .when(refiner)
                 .getInterestedHintClusters(any());
         doAnswer(
-                        invocation -> {
-                            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
-                            final Consumer<Set<ContextHint>> callback =
-                                    invocation.getArgument(1, Consumer.class);
-                            callback.accept(impl.apply(hints));
-                            return null;
-                        })
+                invocation -> {
+                    final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
+                    final Consumer<Set<ContextHint>> callback =
+                            invocation.getArgument(1, Consumer.class);
+                    callback.accept(impl.apply(hints));
+                    return null;
+                })
                 .when(refiner)
                 .refine(any(), any());
 
@@ -107,8 +111,8 @@ public class HintProcessingWorkflowTest {
 
     private static Understander buildMockUnderstander(
             Function<
-                            Pair<Set<ContextHint>, Set<ContextDestination>>,
-                            Map<ContextDestination, ContextInsight>>
+                    Pair<Set<ContextHint>, Set<ContextDestination>>,
+                    Map<ContextDestination, ContextInsight>>
                     impl) {
         final Understander understander = mock(Understander.class);
 
@@ -116,21 +120,21 @@ public class HintProcessingWorkflowTest {
                 .when(understander)
                 .getInterestedHintClusters(any());
         doAnswer(
-                        invocation -> {
-                            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
-                            final Set<ContextDestination> destinations =
-                                    invocation.getArgument(1, Set.class);
-                            final Understander.UnderstandCallback callback =
-                                    invocation.getArgument(
-                                            2, Understander.UnderstandCallback.class);
-                            callback.accept(
-                                    new UnderstanderOutputParams(
-                                            UUID.randomUUID(),
-                                            impl.apply(new Pair<>(hints, destinations)),
-                                            null,
-                                            null));
-                            return null;
-                        })
+                invocation -> {
+                    final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
+                    final Set<ContextDestination> destinations =
+                            invocation.getArgument(1, Set.class);
+                    final Understander.UnderstandCallback callback =
+                            invocation.getArgument(
+                                    2, Understander.UnderstandCallback.class);
+                    callback.accept(
+                            new UnderstanderOutputParams(
+                                    UUID.randomUUID(),
+                                    impl.apply(new Pair<>(hints, destinations)),
+                                    null,
+                                    null));
+                    return null;
+                })
                 .when(understander)
                 .understand(any(), any(), any());
 
@@ -236,19 +240,19 @@ public class HintProcessingWorkflowTest {
                 .when(understander)
                 .getInterestedHintClusters(any());
         doAnswer(
-                        invocation -> {
-                            invocation
-                                    .getArgument(2, Understander.UnderstandCallback.class)
-                                    .accept(
-                                            new UnderstanderOutputParams(
-                                                    UUID.randomUUID(),
-                                                    Map.of(
-                                                            destination,
-                                                            new BundleInsight.Builder().build()),
-                                                    null,
-                                                    null));
-                            return null;
-                        })
+                invocation -> {
+                    invocation
+                            .getArgument(2, Understander.UnderstandCallback.class)
+                            .accept(
+                                    new UnderstanderOutputParams(
+                                            UUID.randomUUID(),
+                                            Map.of(
+                                                    destination,
+                                                    new BundleInsight.Builder().build()),
+                                            null,
+                                            null));
+                    return null;
+                })
                 .when(understander)
                 .understand(any(), any(), any());
 
@@ -396,19 +400,19 @@ public class HintProcessingWorkflowTest {
                 .when(understander)
                 .getInterestedHintClusters(any());
         doAnswer(
-                        invocation -> {
-                            invocation
-                                    .getArgument(2, Understander.UnderstandCallback.class)
-                                    .accept(
-                                            new UnderstanderOutputParams(
-                                                    componentId,
-                                                    Map.of(
-                                                            destination,
-                                                            new BundleInsight.Builder().build()),
-                                                    null,
-                                                    visualizer));
-                            return null;
-                        })
+                invocation -> {
+                    invocation
+                            .getArgument(2, Understander.UnderstandCallback.class)
+                            .accept(
+                                    new UnderstanderOutputParams(
+                                            componentId,
+                                            Map.of(
+                                                    destination,
+                                                    new BundleInsight.Builder().build()),
+                                            null,
+                                            visualizer));
+                    return null;
+                })
                 .when(understander)
                 .understand(any(), any(), any());
 
@@ -431,9 +435,195 @@ public class HintProcessingWorkflowTest {
                                     return params != null
                                             && params.getVisualizerBinder() == visualizer
                                             && componentId.equals(
-                                                    params.getUnderstanderComponentId());
+                                            params.getUnderstanderComponentId());
                                 }));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
+    }
+
+    /**
+     * Verifies that if an Understander calls its callback multiple times, the second callback
+     * invocation is ignored due to the single-use mUsed guard in ComponentCallback.
+     */
+    @Test
+    public void testUnderstanderCallbackInvokedTwice_secondInvocationIgnored() {
+        final Understander understander = mock(Understander.class);
+        final UUID componentId1 = UUID.randomUUID();
+        final UUID componentId2 = UUID.randomUUID();
+
+        doAnswer(invocation -> invocation.getArgument(0, Set.class))
+                .when(understander)
+                .getInterestedHintClusters(any());
+
+        doAnswer(
+                invocation -> {
+                    final Understander.UnderstandCallback callback =
+                            invocation.getArgument(
+                                    2, Understander.UnderstandCallback.class);
+                    // Invoke the callback twice with different parameters.
+                    callback.accept(
+                            new UnderstanderOutputParams(
+                                    componentId1, emptyMap(), null, null));
+                    callback.accept(
+                            new UnderstanderOutputParams(
+                                    componentId2, emptyMap(), null, null));
+                    return null;
+                })
+                .when(understander)
+                .understand(any(), any(), any());
+
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(new BundleHint.Builder().build()),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        // Verify insightConsumer received results only for the first callback execution.
+        verify(mInsightConsumer, times(1)).accept(eq(componentId1), any());
+        verify(mInsightConsumer, never()).accept(eq(componentId2), any());
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+    }
+
+    /**
+     * Verifies that if a Refiner calls its callback multiple times, subsequent callback
+     * invocations are ignored.
+     */
+    @Test
+    public void testRefinerCallbackInvokedTwice_secondInvocationIgnored() {
+        final Refiner refiner = mock(Refiner.class);
+        final BundleHint initialHint = new BundleHint.Builder().build();
+        final BundleHint newHint1 = new BundleHint.Builder().build();
+        final BundleHint newHint2 = new BundleHint.Builder().build();
+
+        doAnswer(invocation -> invocation.getArgument(0, Set.class))
+                .when(refiner)
+                .getInterestedHintClusters(any());
+
+        doAnswer(
+                invocation -> {
+                    final Consumer<Set<ContextHint>> callback =
+                            invocation.getArgument(1, Consumer.class);
+                    // Invoke the callback twice with different hint sets.
+                    callback.accept(Set.of(newHint1));
+                    callback.accept(Set.of(newHint2));
+                    return null;
+                })
+                .when(refiner)
+                .refine(any(), any());
+
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(initialHint),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        // Verify only newHint1 was reported to listener from the first invocation.
+        verify(mListener)
+                .onHintsReceivedFromRefiner(
+                        anyLong(), argThat(hints -> hints.size() == 1), eq(refiner));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+    }
+
+    /**
+     * Verifies that if an Understander callback is invoked after the workflow has expired,
+     * the response is dropped and insights are not forwarded to consumers.
+     */
+    @Test
+    public void testUnderstanderCallbackInvokedAfterWorkflowExpired_ignored() {
+        final Understander understander = mock(Understander.class);
+        final UUID componentId = UUID.randomUUID();
+        final Understander.UnderstandCallback[] savedCallback =
+                new Understander.UnderstandCallback[1];
+
+        doAnswer(invocation -> invocation.getArgument(0, Set.class))
+                .when(understander)
+                .getInterestedHintClusters(any());
+
+        doAnswer(
+                invocation -> {
+                    // Capture callback without invoking immediately.
+                    savedCallback[0] =
+                            invocation.getArgument(
+                                    2, Understander.UnderstandCallback.class);
+                    return null;
+                })
+                .when(understander)
+                .understand(any(), any(), any());
+
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
+
+        final HintProcessingWorkflow workflow =
+                HintProcessingWorkflow.start(
+                        mProvider,
+                        Set.of(new BundleHint.Builder().build()),
+                        emptySet(),
+                        mListener,
+                        mInlineExecutor,
+                        mInsightConsumer);
+
+        // Force workflow to expire before callback is called.
+        workflow.expire();
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+
+        // Invoke callback after workflow expiration.
+        savedCallback[0].accept(
+                new UnderstanderOutputParams(componentId, emptyMap(), null, null));
+
+        // Insights should be ignored and not forwarded to mInsightConsumer.
+        verify(mInsightConsumer, never()).accept(any(), any());
+    }
+
+    /**
+     * Verifies that if a Refiner callback is invoked after the workflow has expired,
+     * the response is dropped and hints are not reported to listeners or processed further.
+     */
+    @Test
+    public void testRefinerCallbackInvokedAfterWorkflowExpired_ignored() {
+        final Refiner refiner = mock(Refiner.class);
+        final BundleHint initialHint = new BundleHint.Builder().build();
+        final BundleHint newHint = new BundleHint.Builder().build();
+        final Consumer<Set<ContextHint>>[] savedCallback = new Consumer[1];
+
+        doAnswer(invocation -> invocation.getArgument(0, Set.class))
+                .when(refiner)
+                .getInterestedHintClusters(any());
+
+        doAnswer(
+                invocation -> {
+                    // Capture callback without invoking immediately.
+                    savedCallback[0] = invocation.getArgument(1, Consumer.class);
+                    return null;
+                })
+                .when(refiner)
+                .refine(any(), any());
+
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
+
+        final HintProcessingWorkflow workflow =
+                HintProcessingWorkflow.start(
+                        mProvider,
+                        Set.of(initialHint),
+                        emptySet(),
+                        mListener,
+                        mInlineExecutor,
+                        mInsightConsumer);
+
+        // Force workflow to expire before callback is called.
+        workflow.expire();
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+
+        // Invoke callback after workflow expiration.
+        savedCallback[0].accept(Set.of(newHint));
+
+        // Hints should be ignored and not forwarded to mListener.
+        verify(mListener, never()).onHintsReceivedFromRefiner(anyLong(), any(), any());
     }
 }
