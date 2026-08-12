@@ -27,11 +27,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -118,7 +118,7 @@ class AgentIconJourneyTest : IntegrationTestBase() {
         // Fast-forward virtual clock past the whisper duration.
         composeTestRule.runOnUiThread {
             testScope.testScheduler.advanceTimeBy(
-                (AgentIconInteractor.TASK_WHISPER_DURATION + 1.seconds).inWholeMilliseconds
+                (AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds).inWholeMilliseconds
             )
         }
         runCurrentAndIdle()

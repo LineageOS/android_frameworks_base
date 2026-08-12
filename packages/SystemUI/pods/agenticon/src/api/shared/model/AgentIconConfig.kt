@@ -1,0 +1,48 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.shared.model
+
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** Configuration values for AgentIcon */
+object AgentIconConfig {
+
+    /** Configuration specific to agent state icons. */
+    object Icon {
+        /** The maximum time we allow for an icon to animate. */
+        val maxAnimationDuration: Duration = 3.seconds
+    }
+
+    /** Configuration specific to whispers. */
+    object Whisper {
+        /** Settings for task-driven whispers published by assistant apps. */
+        object Task {
+            val defaultDuration: Duration = 5.seconds
+            val timeout: Duration = defaultDuration * 2 + 1.seconds
+        }
+
+        /** Settings for contextual whispers published by the OS (Personal Context). */
+        object Contextual {
+            val defaultDuration: Duration = 30.seconds
+
+            /** The minimum remaining duration required for this Whisper to be shown at all */
+            val minRemainingDuration: Duration = 5.seconds
+            val timeout: Duration = defaultDuration * 2 + 1.seconds
+        }
+    }
+}

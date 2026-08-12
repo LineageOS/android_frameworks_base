@@ -26,17 +26,18 @@ import com.android.systemui.agenticon.data.WhisperTimerState
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
-import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor.Companion.withWhisperTimeout
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
-import com.android.systemui.agenticon.shared.model.EventModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import com.android.systemui.agenticon.shared.model.WhisperEventModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
@@ -298,13 +299,8 @@ constructor(
     ): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
 
-        val possibleError = isErrorState(userId)
-        if (possibleError != null) {
-            logger.d({ "Error when processing $str1: $str2" }) {
-                str1 = request.toString()
-                str2 = possibleError.toString()
-            }
-            return possibleError
+        validateRequestState(request, userId)?.let {
+            return it
         }
 
         return if (request == null) {
@@ -313,10 +309,20 @@ constructor(
             SetAgentTaskResultModel.Outcome(wasStateChanged = stateChanged, wasEventShown = false)
         } else {
             try {
-                setAgentUpdateInternal(AgentUpdate(request))
+                processTaskUpdate(request)
             } catch (e: Exception) {
                 SetAgentTaskResultModel.Error(e.message ?: "Error processing AgentTaskUpdate")
             }
+        }
+    }
+
+    private suspend fun processTaskUpdate(request: AgentTaskUpdateModel): SetAgentTaskResultModel {
+        val event = request.event?.resolveClickAction()
+        val state = request.state?.resolveClickAction()
+        return if (event != null) {
+            processWhisperEventAndState(event, state)
+        } else {
+            processTaskStateOnly(state)
         }
     }
 
@@ -326,18 +332,14 @@ constructor(
             return false
         }
 
-        val possibleError = isErrorState()
-        if (possibleError != null) {
-            logger.d({ "Error when processing $str1: $str2" }) {
-                str1 = event.toString()
-                str2 = possibleError.toString()
-            }
+        validateRequestState(event)?.let {
             return false
         }
 
+        val resolvedEvent = event.resolveClickAction()
         val result =
             try {
-                setAgentUpdateInternal(AgentUpdate(event))
+                processWhisperEventAndState(resolvedEvent, state = null)
             } catch (e: Exception) {
                 logger.e({ "Error when trying to publish $str1" }, e) { str1 = event.toString() }
                 throw e
@@ -348,19 +350,8 @@ constructor(
         }
     }
 
-    private suspend fun setAgentUpdateInternal(agentUpdate: AgentUpdate): SetAgentTaskResultModel {
-        val event = agentUpdate.event?.resolveClickAction()
-        val state = agentUpdate.state?.resolveClickAction()
-        return if (event != null) {
-            // Events take priority over states
-            processTaskEventAndState(event, state)
-        } else {
-            processTaskStateOnly(state)
-        }
-    }
-
-    private suspend fun processTaskEventAndState(
-        event: EventModel<*>,
+    private suspend fun processWhisperEventAndState(
+        event: WhisperEventModel,
         state: AgentTaskStateModel?,
         durationOverride: Duration? = null,
     ): SetAgentTaskResultModel {
@@ -370,9 +361,6 @@ constructor(
                 agentIconRepository.whisperTimer.isActive
 
         if (isContextualEvent && isTaskWhisperActive) {
-            if (state != null) {
-                logger.e("State should be null with a contextual event")
-            }
             queuedContextualEventElapsedTimeJob?.cancel()
             return waitForTaskWhispersToBeCompletedAndResendContextualEvent(event)
         }
@@ -382,14 +370,8 @@ constructor(
             queuedContextualEventElapsedTimeJob = null
         }
 
-        val duration =
-            durationOverride
-                ?: if (isContextualEvent) {
-                    AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION
-                } else {
-                    AgentIconInteractor.TASK_WHISPER_DURATION
-                }
-        val timeout = duration.withWhisperTimeout()
+        val duration = durationOverride ?: event.duration
+        val timeout = event.timeout
 
         // If there was a previous whisper showing, cancel it.
         cancelActiveWhisper(alsoRemoveAssociatedState = false)
@@ -437,12 +419,12 @@ constructor(
                     wasStateChanged = false,
                     wasEventShown = false,
                 )
-        val remaining = AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION - elapsed
-        return if (remaining > AgentIconInteractor.CONTEXTUAL_MIN_WHISPER_DURATION) {
-            logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
-                long1 = remaining.inWholeMilliseconds
-            }
-            processTaskEventAndState(event = event, state = null, durationOverride = remaining)
+        val remaining = event.duration - elapsed
+        logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
+            long1 = remaining.inWholeMilliseconds
+        }
+        return if (remaining > AgentIconConfig.Whisper.Contextual.minRemainingDuration) {
+            processWhisperEventAndState(event = event, state = null, durationOverride = remaining)
         } else {
             logger.i({ "Contextual event not showing with remaining time $long1 ms" }) {
                 long1 = remaining.inWholeMilliseconds
@@ -454,7 +436,7 @@ constructor(
     private suspend fun measureWaitDurationForActiveTaskWhispers(): Duration? {
         val waitDeferred =
             backgroundScope.async(mainDispatcher) {
-                withTimeout(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION) {
+                withTimeout(AgentIconConfig.Whisper.Contextual.defaultDuration) {
                     timeSource.measureTime {
                         while (agentIconRepository.whisperTimer.isActive) {
                             agentIconRepository.whisperTimer.awaitCurrentTimer()
@@ -493,16 +475,7 @@ constructor(
 
         if (state.shouldInterruptPreviousAnimation) {
             iconSceneRepository.clearIconQueue()
-            val cleared = pendingStatesAfterWhisper.toList()
-            pendingStatesAfterWhisper.clear()
-            cleared.forEach { item ->
-                item.callback(
-                    SetAgentTaskResultModel.Outcome(
-                        wasStateChanged = false,
-                        wasEventShown = item.whisperDeferred.resolveWasShown(),
-                    )
-                )
-            }
+            clearPendingStatesAndSendOutcome()
         }
 
         transitionToIconIfNoWhisper()
@@ -581,40 +554,47 @@ constructor(
 
     private fun cancelActiveWhisper(alsoRemoveAssociatedState: Boolean = true) {
         if (alsoRemoveAssociatedState) {
-            val cleared = pendingStatesAfterWhisper.toList()
-            pendingStatesAfterWhisper.clear()
+            clearPendingStatesAndSendOutcome(wasStateChanged = false)
             activeWhisperPendingState = null
 
             shortWhisperSceneRepository.clearWhisper()
             agentIconRepository.whisperTimer.cancelCurrentTimer()
             iconSceneRepository.clearIconQueue()
-
-            cleared.forEach { item ->
-                item.callback(
-                    SetAgentTaskResultModel.Outcome(
-                        wasStateChanged = false,
-                        wasEventShown = item.whisperDeferred.resolveWasShown(),
-                    )
-                )
-            }
         } else {
             activeWhisperPendingState = null
             shortWhisperSceneRepository.clearWhisper()
         }
     }
 
-    private fun AgentTaskStateModel.resolveClickAction(): AgentTaskStateModel {
-        return when {
-            !supportsClick && clickAction != null -> copy(clickAction = null)
-            else -> this
+    private fun clearPendingStatesAndSendOutcome(wasStateChanged: Boolean = false) {
+        val cleared = pendingStatesAfterWhisper.toList()
+        pendingStatesAfterWhisper.clear()
+        notifyClearedPendingStates(cleared, wasStateChanged)
+    }
+
+    private fun notifyClearedPendingStates(
+        cleared: List<PendingStateUpdate>,
+        wasStateChanged: Boolean = false,
+    ) {
+        cleared.forEach { item ->
+            item.callback(
+                SetAgentTaskResultModel.Outcome(
+                    wasStateChanged = wasStateChanged,
+                    wasEventShown = item.whisperDeferred.resolveWasShown(),
+                )
+            )
         }
     }
 
-    private fun EventModel<*>.resolveClickAction(): EventModel<*> {
+    private fun AgentTaskStateModel.resolveClickAction(): AgentTaskStateModel {
+        return if (!supportsClick) copy(clickAction = null) else this
+    }
+
+    private fun AgentTaskEventModel.resolveClickAction(): AgentTaskEventModel {
         return when {
-            !supportsClick && clickAction != null -> copyWithNewAction(clickAction = null)
-            supportsClick && clickAction == null ->
-                copyWithNewAction(
+            !supportsClick -> copy(clickAction = null)
+            clickAction == null ->
+                copy(
                     clickAction =
                         defaultState?.clickAction?.let { EventClickAction.PendingIntent(it) }
                 )
@@ -622,8 +602,24 @@ constructor(
         }
     }
 
+    private fun AgentContextualEventModel.resolveClickAction(): AgentContextualEventModel {
+        return if (!supportsClick) copy(clickAction = null) else this
+    }
+
     private fun getRestingScene(): SceneKey =
         if (iconSceneRepository.icon != null) AgentIconStl.Scenes.Icon else AgentIconStl.Scenes.Gone
+
+    private fun validateRequestState(
+        request: Any?,
+        @UserIdInt userId: Int? = null,
+    ): SetAgentTaskResultModel.Error? {
+        val error = isErrorState(userId) ?: return null
+        logger.d({ "Error when processing $str1: $str2" }) {
+            str1 = request.toString()
+            str2 = error.toString()
+        }
+        return error
+    }
 
     /**
      * Check if there is any possible error when trying to set the state
@@ -657,23 +653,5 @@ constructor(
         }
 
         return null
-    }
-}
-
-/** Single internal class to group agent task updates and contextual updates */
-private data class AgentUpdate
-private constructor(val state: AgentTaskStateModel? = null, val event: EventModel<*>? = null) {
-    constructor(
-        agentTaskUpdate: AgentTaskUpdateModel
-    ) : this(state = agentTaskUpdate.state, event = agentTaskUpdate.event)
-
-    constructor(
-        contextualEventModel: AgentContextualEventModel
-    ) : this(state = null, event = contextualEventModel)
-
-    init {
-        check(!(event is AgentContextualEventModel && state != null)) {
-            "State must be null if event is AgentContextualEventModel"
-        }
     }
 }

@@ -60,9 +60,9 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
-import com.android.systemui.agenticon.shared.model.MAXIMUM_ICON_ANIMATION
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
@@ -236,7 +236,7 @@ private fun rememberIconDrawablePainter(
             if (loadedDrawable is Animatable && !viewModel.iconAnimatedAtLeastOnce) {
                 val animationDuration =
                     if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
-                    else MAXIMUM_ICON_ANIMATION
+                    else AgentIconConfig.Icon.maxAnimationDuration
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
                 animatedIconJob =
@@ -282,15 +282,15 @@ private fun startAnimatedIconJob(
             InteractionJankMonitor.getInstance().traceJank(
                 cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
                 view = view,
-                timeoutMs = (MAXIMUM_ICON_ANIMATION * 2).inWholeMilliseconds,
+                timeoutMs = (AgentIconConfig.Icon.maxAnimationDuration * 2).inWholeMilliseconds,
                 tag = tag,
             ) {
                 // Only trace the first loop of the animation for the CUJ, even if the
                 // animation will end up repeating numerous times.
-                delay(MAXIMUM_ICON_ANIMATION)
+                delay(AgentIconConfig.Icon.maxAnimationDuration)
             }
 
-            val remainingDuration = animationDuration - MAXIMUM_ICON_ANIMATION
+            val remainingDuration = animationDuration - AgentIconConfig.Icon.maxAnimationDuration
             if (remainingDuration > 0.seconds) {
                 delay(remainingDuration)
             }
