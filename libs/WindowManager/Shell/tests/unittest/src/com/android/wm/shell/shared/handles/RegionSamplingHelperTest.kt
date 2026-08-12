@@ -44,6 +44,9 @@ import org.mockito.Mockito.`when` as whenever
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.argumentCaptor
 
+/**
+ * Build/Install/Run: atest WMShellUnitTests:RegionSamplingHelperTest
+ */
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 @RunWithLooper(setAsMainLooper = true)
@@ -190,5 +193,15 @@ class RegionSamplingHelperTest : ShellTestCase() {
         regionSamplingHelper.stop()
 
         verify(viewTreeObserver).removeOnDrawListener(eq(drawListenerCaptor.firstValue))
+    }
+
+    @Test
+    fun testStop_doesNotUnregister_ifRegisterFailed() {
+        whenever(wrappedSurfaceControl.isValid).thenReturn(false)
+        regionSamplingHelper.start(Rect(0, 0, 100, 100))
+        verify(compositionListener, never()).register(any(), anyInt(), any(), any())
+
+        regionSamplingHelper.stop()
+        verify(compositionListener, never()).unregister(any())
     }
 }
