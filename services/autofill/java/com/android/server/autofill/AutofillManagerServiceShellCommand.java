@@ -18,6 +18,7 @@ package com.android.server.autofill;
 
 import static android.service.autofill.AutofillFieldClassificationService.EXTRA_SCORES;
 import static android.service.autofill.AutofillService.EXTRA_RESULT;
+
 import static com.android.server.autofill.AutofillManagerService.RECEIVER_BUNDLE_EXTRA_SESSIONS;
 
 import android.os.Bundle;
@@ -51,22 +52,15 @@ public final class AutofillManagerServiceShellCommand extends ShellCommand {
             return handleDefaultCommands(cmd);
         }
         final PrintWriter pw = getOutPrintWriter();
-        switch (cmd) {
-            case "list":
-                return requestList(pw);
-            case "destroy":
-                return requestDestroy(pw);
-            case "reset":
-                return requestReset();
-            case "get":
-                return requestGet(pw);
-            case "set":
-                return requestSet(pw);
-            case "flags":
-                return requestFlags(pw);
-            default:
-                return handleDefaultCommands(cmd);
-        }
+        return switch (cmd) {
+            case "list" -> requestList(pw);
+            case "destroy" -> requestDestroy(pw);
+            case "reset" -> requestReset();
+            case "get" -> requestGet(pw);
+            case "set" -> requestSet(pw);
+            case "flags" -> requestFlags(pw);
+            default -> handleDefaultCommands(cmd);
+        };
     }
 
     @Override
@@ -184,90 +178,72 @@ public final class AutofillManagerServiceShellCommand extends ShellCommand {
 
     private int requestGet(PrintWriter pw) {
         final String what = getNextArgRequired();
-        switch(what) {
-            case "log_level":
-                return getLogLevel(pw);
-            case "max_partitions":
-                return getMaxPartitions(pw);
-            case "max_visible_datasets":
-                return getMaxVisibileDatasets(pw);
-            case "fc_score":
-                return getFieldClassificationScore(pw);
-            case "full_screen_mode":
-                return getFullScreenMode(pw);
-            case "bind-instant-service-allowed":
-                return getBindInstantService(pw);
-            case "default-augmented-service-enabled":
-                return getDefaultAugmentedServiceEnabled(pw);
-            case "field-detection-service-enabled":
-                return isFieldDetectionServiceEnabled(pw);
-            case "saved-password-count":
-                return getSavedPasswordCount(pw);
-            default:
-                pw.println("Invalid set: " + what);
-                return -1;
-        }
+        return switch (what) {
+            case "log_level" -> getLogLevel(pw);
+            case "max_partitions" -> getMaxPartitions(pw);
+            case "max_visible_datasets" -> getMaxVisibleDatasets(pw);
+            case "fc_score" -> getFieldClassificationScore(pw);
+            case "full_screen_mode" -> getFullScreenMode(pw);
+            case "bind-instant-service-allowed" -> getBindInstantService(pw);
+            case "default-augmented-service-enabled" -> getDefaultAugmentedServiceEnabled(pw);
+            case "field-detection-service-enabled" -> isFieldDetectionServiceEnabled(pw);
+            case "saved-password-count" -> getSavedPasswordCount(pw);
+            default -> {
+                pw.println("Invalid get: " + what);
+                yield -1;
+            }
+        };
     }
 
     private int requestSet(PrintWriter pw) {
         final String what = getNextArgRequired();
 
-        switch(what) {
-            case "log_level":
-                return setLogLevel(pw);
-            case "max_partitions":
-                return setMaxPartitions();
-            case "max_visible_datasets":
-                return setMaxVisibileDatasets();
-            case "full_screen_mode":
-                return setFullScreenMode(pw);
-            case "bind-instant-service-allowed":
-                return setBindInstantService(pw);
-            case "temporary-augmented-service":
-                return setTemporaryAugmentedService(pw);
-            case "default-augmented-service-enabled":
-                return setDefaultAugmentedServiceEnabled(pw);
-            case "temporary-detection-service":
-                return setTemporaryDetectionService(pw);
-            default:
+        return switch (what) {
+            case "log_level" -> setLogLevel(pw);
+            case "max_partitions" -> setMaxPartitions();
+            case "max_visible_datasets" -> setMaxVisibleDatasets();
+            case "full_screen_mode" -> setFullScreenMode(pw);
+            case "bind-instant-service-allowed" -> setBindInstantService(pw);
+            case "temporary-augmented-service" -> setTemporaryAugmentedService(pw);
+            case "default-augmented-service-enabled" -> setDefaultAugmentedServiceEnabled(pw);
+            case "temporary-detection-service" -> setTemporaryDetectionService(pw);
+            default -> {
                 pw.println("Invalid set: " + what);
-                return -1;
-        }
+                yield -1;
+            }
+        };
     }
 
     private int getLogLevel(PrintWriter pw) {
         final int logLevel = mService.getLogLevel();
         switch (logLevel) {
-            case AutofillManager.FLAG_ADD_CLIENT_VERBOSE:
-                pw.println("verbose");
-                return 0;
-            case AutofillManager.FLAG_ADD_CLIENT_DEBUG:
-                pw.println("debug");
-                return 0;
-            case 0:
-                pw.println("off");
-                return 0;
-            default:
-                pw.println("unknow (" + logLevel + ")");
-                return 0;
+            case AutofillManager.FLAG_ADD_CLIENT_VERBOSE -> pw.println("verbose");
+            case AutofillManager.FLAG_ADD_CLIENT_DEBUG -> pw.println("debug");
+            case 0 -> pw.println("off");
+            default -> pw.println("unknown (" + logLevel + ")");
         }
+        return 0;
     }
 
     private int setLogLevel(PrintWriter pw) {
         final String logLevel = getNextArgRequired();
         switch (logLevel.toLowerCase()) {
-            case "verbose":
+            case "verbose" -> {
                 mService.setLogLevel(AutofillManager.FLAG_ADD_CLIENT_VERBOSE);
                 return 0;
-            case "debug":
+            }
+            case "debug" -> {
                 mService.setLogLevel(AutofillManager.FLAG_ADD_CLIENT_DEBUG);
                 return 0;
-            case "off":
+            }
+            case "off" -> {
                 mService.setLogLevel(AutofillManager.NO_LOGGING);
                 return 0;
-            default:
+            }
+            default -> {
                 pw.println("Invalid level: " + logLevel);
                 return -1;
+            }
         }
     }
 
@@ -281,12 +257,12 @@ public final class AutofillManagerServiceShellCommand extends ShellCommand {
         return 0;
     }
 
-    private int getMaxVisibileDatasets(PrintWriter pw) {
+    private int getMaxVisibleDatasets(PrintWriter pw) {
         pw.println(mService.getMaxVisibleDatasets());
         return 0;
     }
 
-    private int setMaxVisibileDatasets() {
+    private int setMaxVisibleDatasets() {
         mService.setMaxVisibleDatasets(Integer.parseInt(getNextArgRequired()));
         return 0;
     }
@@ -332,18 +308,22 @@ public final class AutofillManagerServiceShellCommand extends ShellCommand {
     private int setFullScreenMode(PrintWriter pw) {
         final String mode = getNextArgRequired();
         switch (mode.toLowerCase()) {
-            case "true":
+            case "true" -> {
                 mService.setFullScreenMode(Boolean.TRUE);
                 return 0;
-            case "false":
+            }
+            case "false" -> {
                 mService.setFullScreenMode(Boolean.FALSE);
                 return 0;
-            case "default":
+            }
+            case "default" -> {
                 mService.setFullScreenMode(null);
                 return 0;
-            default:
+            }
+            default -> {
                 pw.println("Invalid mode: " + mode);
                 return -1;
+            }
         }
     }
 
@@ -359,15 +339,18 @@ public final class AutofillManagerServiceShellCommand extends ShellCommand {
     private int setBindInstantService(PrintWriter pw) {
         final String mode = getNextArgRequired();
         switch (mode.toLowerCase()) {
-            case "true":
+            case "true" -> {
                 mService.setAllowInstantService(true);
                 return 0;
-            case "false":
+            }
+            case "false" -> {
                 mService.setAllowInstantService(false);
                 return 0;
-            default:
+            }
+            default -> {
                 pw.println("Invalid mode: " + mode);
                 return -1;
+            }
         }
     }
 

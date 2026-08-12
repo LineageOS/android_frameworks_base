@@ -491,7 +491,7 @@ final class RemoteFillService extends ServiceConnector.Impl<IAutoFillService> {
                         mCallbacks.onSaveRequestSuccess(mComponentName.getPackageName(), res);
                     } else {
                         mCallbacks.onSaveRequestFailure(
-                                mComponentName.getPackageName(), err.getMessage());
+                                err.getMessage(), mComponentName.getPackageName());
                     }
                 }));
     }

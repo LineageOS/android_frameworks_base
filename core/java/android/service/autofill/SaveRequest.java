@@ -34,13 +34,13 @@ import java.util.Objects;
  * @see AutofillService#onSaveRequest(SaveRequest, SaveCallback)
  */
 public final class SaveRequest implements Parcelable {
-    private final @NonNull ArrayList<FillContext> mFillContexts;
+    private final @NonNull List<FillContext> mFillContexts;
     private final @Nullable Bundle mClientState;
-    private final @Nullable ArrayList<String> mDatasetIds;
+    private final @Nullable List<String> mDatasetIds;
 
     @Hide
-    public SaveRequest(@NonNull ArrayList<FillContext> fillContexts,
-            @Nullable Bundle clientState, @Nullable ArrayList<String> datasetIds) {
+    public SaveRequest(@NonNull List<FillContext> fillContexts,
+            @Nullable Bundle clientState, @Nullable List<String> datasetIds) {
         mFillContexts = Objects.requireNonNull(fillContexts, "fillContexts");
         mClientState = clientState;
         mDatasetIds = datasetIds;

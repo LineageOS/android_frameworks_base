@@ -321,7 +321,7 @@ final class DialogFillUi {
         setContinueButton(decor, v -> mCallback.onResponsePicked(response));
     }
 
-    private ArrayList<ViewItem> createDatasetItems(FillResponse response,
+    private List<ViewItem> createDatasetItems(FillResponse response,
             AutofillId focusedViewId) {
         final int datasetCount = response.getDatasets().size();
         if (sVerbose) {
@@ -517,21 +517,11 @@ final class DialogFillUi {
         pw.print(prefix); pw.print("app: "); pw.println(mComponentName.toShortString());
         pw.print(prefix); pw.print("theme id: "); pw.print(mThemeId);
         switch (mThemeId) {
-            case THEME_ID_DARK:
-                pw.println(" (dark)");
-                break;
-            case THEME_ID_LIGHT:
-                pw.println(" (light)");
-                break;
-            case THEME_ID_EXPRESSIVE_DARK:
-                pw.println(" (expressive dark)");
-                break;
-            case THEME_ID_EXPRESSIVE_LIGHT:
-                pw.println(" (expressive light)");
-                break;
-            default:
-                pw.println("(UNKNOWN_MODE)");
-                break;
+            case THEME_ID_DARK -> pw.println(" (dark)");
+            case THEME_ID_LIGHT -> pw.println(" (light)");
+            case THEME_ID_EXPRESSIVE_DARK -> pw.println(" (expressive dark)");
+            case THEME_ID_EXPRESSIVE_LIGHT -> pw.println(" (expressive light)");
+            default -> pw.println("(UNKNOWN_MODE)");
         }
         final View view = mDialog.getWindow().getDecorView();
         final int[] loc = view.getLocationOnScreen();
@@ -557,7 +547,7 @@ final class DialogFillUi {
     private final class AnnounceFilterResult implements Runnable {
         private static final int SEARCH_RESULT_ANNOUNCEMENT_DELAY = 1000; // 1 sec
 
-        public void post() {
+        void post() {
             mListView.removeCallbacks(this);
             mListView.postDelayed(this, SEARCH_RESULT_ANNOUNCEMENT_DELAY);
         }
@@ -654,11 +644,11 @@ final class DialogFillUi {
      * An item for the list view - either a (clickable) dataset or a (read-only) header / footer.
      */
     private static class ViewItem {
-        public final @Nullable String value;
-        public final @Nullable Dataset dataset;
-        public final @NonNull View view;
-        public final @Nullable Pattern filter;
-        public final boolean filterable;
+        final @Nullable String value;
+        final @Nullable Dataset dataset;
+        final @NonNull View view;
+        final @Nullable Pattern filter;
+        final boolean filterable;
 
         /**
          * Default constructor.
@@ -685,7 +675,7 @@ final class DialogFillUi {
          * Returns whether this item matches the value input by the user so it can be included
          * in the filtered datasets.
          */
-        public boolean matches(CharSequence filterText) {
+        boolean matches(CharSequence filterText) {
             if (TextUtils.isEmpty(filterText)) {
                 // Always show item when the user input is empty
                 return true;

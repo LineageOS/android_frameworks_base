@@ -454,23 +454,17 @@ public final class AutofillManagerService
     @Override // from AbstractMasterSystemService
     protected void onSettingsChanged(int userId, @NonNull String property) {
         switch (property) {
-            case Settings.Global.AUTOFILL_LOGGING_LEVEL:
-                setLogLevelFromSettings();
-                break;
-            case Settings.Global.AUTOFILL_MAX_PARTITIONS_SIZE:
-                setMaxPartitionsFromSettings();
-                break;
-            case Settings.Global.AUTOFILL_MAX_VISIBLE_DATASETS:
-                setMaxVisibleDatasetsFromSettings();
-                break;
-            case Settings.Secure.SELECTED_INPUT_METHOD_SUBTYPE:
-                handleInputMethodSwitch(userId);
-                break;
-            default:
+            case Settings.Global.AUTOFILL_LOGGING_LEVEL -> setLogLevelFromSettings();
+            case Settings.Global.AUTOFILL_MAX_PARTITIONS_SIZE -> setMaxPartitionsFromSettings();
+            case Settings.Global.AUTOFILL_MAX_VISIBLE_DATASETS ->
+                    setMaxVisibleDatasetsFromSettings();
+            case Settings.Secure.SELECTED_INPUT_METHOD_SUBTYPE -> handleInputMethodSwitch(userId);
+            default -> {
                 Slog.w(TAG, "Unexpected property (" + property + "); updating cache instead");
                 synchronized (mLock) {
                     updateCachedServiceLocked(userId);
                 }
+            }
         }
     }
 
@@ -495,22 +489,18 @@ public final class AutofillManagerService
     private void onDeviceConfigChange(@NonNull Set<String> keys) {
         for (String key : keys) {
             switch (key) {
-                case AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_SMART_SUGGESTION_SUPPORTED_MODES:
-                case AutofillFeatureFlags.DEVICE_CONFIG_AUGMENTED_SERVICE_IDLE_UNBIND_TIMEOUT:
-                case AutofillFeatureFlags.DEVICE_CONFIG_AUGMENTED_SERVICE_REQUEST_TIMEOUT:
-                case AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_PCC_CLASSIFICATION_ENABLED:
-                case AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_PCC_FEATURE_PROVIDER_HINTS:
-                case AutofillFeatureFlags.DEVICE_CONFIG_PREFER_PROVIDER_OVER_PCC:
-                case AutofillFeatureFlags.DEVICE_CONFIG_PCC_USE_FALLBACK:
-                case AutofillFeatureFlags.DEVICE_CONFIG_FILL_FIELDS_FROM_CURRENT_SESSION_ONLY:
-                case Flags.FLAG_AUTOFILL_CREDMAN_INTEGRATION:
-                    setDeviceConfigProperties();
-                    break;
-                case AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_COMPAT_MODE_ALLOWED_PACKAGES:
-                    updateCachedServices();
-                    break;
-                default:
-                    Slog.i(mTag, "Ignoring change on " + key);
+                case AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_SMART_SUGGESTION_SUPPORTED_MODES,
+                        AutofillFeatureFlags.DEVICE_CONFIG_AUGMENTED_SERVICE_IDLE_UNBIND_TIMEOUT,
+                        AutofillFeatureFlags.DEVICE_CONFIG_AUGMENTED_SERVICE_REQUEST_TIMEOUT,
+                        AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_PCC_CLASSIFICATION_ENABLED,
+                        AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_PCC_FEATURE_PROVIDER_HINTS,
+                        AutofillFeatureFlags.DEVICE_CONFIG_PREFER_PROVIDER_OVER_PCC,
+                        AutofillFeatureFlags.DEVICE_CONFIG_PCC_USE_FALLBACK,
+                        AutofillFeatureFlags.DEVICE_CONFIG_FILL_FIELDS_FROM_CURRENT_SESSION_ONLY,
+                        Flags.FLAG_AUTOFILL_CREDMAN_INTEGRATION -> setDeviceConfigProperties();
+                case AutofillFeatureFlags.DEVICE_CONFIG_AUTOFILL_COMPAT_MODE_ALLOWED_PACKAGES ->
+                        updateCachedServices();
+                default -> Slog.i(mTag, "Ignoring change on " + key);
             }
         }
     }
@@ -2421,17 +2411,13 @@ public final class AutofillManagerService
             if (args != null) {
                 for (String arg : args) {
                     switch (arg) {
-                        case "--no-history":
-                            showHistory = false;
-                            break;
-                        case "--ui-only":
-                            uiOnly = true;
-                            break;
-                        case "--help":
+                        case "--no-history" -> showHistory = false;
+                        case "--ui-only" -> uiOnly = true;
+                        case "--help" -> {
                             pw.println("Usage: dumpsys autofill [--ui-only|--no-history]");
                             return;
-                        default:
-                            Slog.w(TAG, "Ignoring invalid dump arg: " + arg);
+                        }
+                        default -> Slog.w(TAG, "Ignoring invalid dump arg: " + arg);
                     }
                 }
             }

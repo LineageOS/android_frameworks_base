@@ -25,7 +25,7 @@ import android.util.Slog;
 import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillManager.AutofillCommitReason;
 
-import java.util.ArrayList;
+import java.util.List;
 
 class LogFieldClassificationScoreOnResultListener implements
         RemoteCallback.OnResultListener {
@@ -39,13 +39,13 @@ class LogFieldClassificationScoreOnResultListener implements
     private final AutofillId[] mAutofillIds;
     private final String[] mUserValues;
     private final String[] mCategoryIds;
-    private final ArrayList<AutofillId> mDetectedFieldIds;
-    private final ArrayList<FieldClassification> mDetectedFieldClassifications;
+    private final List<AutofillId> mDetectedFieldIds;
+    private final List<FieldClassification> mDetectedFieldClassifications;
     LogFieldClassificationScoreOnResultListener(Session session,
             int saveDialogNotShowReason,
             int commitReason, int viewsSize, AutofillId[] autofillIds, String[] userValues,
-            String[] categoryIds, ArrayList<AutofillId> detectedFieldIds,
-            ArrayList<FieldClassification> detectedFieldClassifications) {
+            String[] categoryIds, List<AutofillId> detectedFieldIds,
+            List<FieldClassification> detectedFieldClassifications) {
         this.mSession = session;
         this.mSaveDialogNotShowReason = saveDialogNotShowReason;
         this.mCommitReason = commitReason;

@@ -18,8 +18,6 @@ package com.android.server.autofill;
 
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 
-import static com.android.server.autofill.Helper.sDebug;
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -61,6 +59,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class Helper {
@@ -340,7 +339,7 @@ public final class Helper {
      * Gets the {@link AutofillId} of the autofillable nodes in the {@code structure}.
      */
     @NonNull
-    static ArrayList<AutofillId> getAutofillIds(@NonNull AssistStructure structure,
+    static List<AutofillId> getAutofillIds(@NonNull AssistStructure structure,
             boolean autofillableOnly) {
         final ArrayList<AutofillId> ids = new ArrayList<>();
         final int size = structure.getWindowNodeCount();
@@ -352,7 +351,7 @@ public final class Helper {
     }
 
     private static void addAutofillableIds(@NonNull ViewNode node,
-            @NonNull ArrayList<AutofillId> ids, boolean autofillableOnly) {
+            @NonNull List<AutofillId> ids, boolean autofillableOnly) {
         if (!autofillableOnly || node.getAutofillType() != View.AUTOFILL_TYPE_NONE) {
             AutofillId id = node.getAutofillId();
             if (id != null) {

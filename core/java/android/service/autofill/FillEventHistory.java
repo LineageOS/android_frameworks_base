@@ -400,11 +400,11 @@ public final class FillEventHistory implements Parcelable {
         @Nullable private final List<String> mSelectedDatasetIds;
         @Nullable private final ArraySet<String> mIgnoredDatasetIds;
 
-        @Nullable private final ArrayList<AutofillId> mChangedFieldIds;
-        @Nullable private final ArrayList<String> mChangedDatasetIds;
+        @Nullable private final List<AutofillId> mChangedFieldIds;
+        @Nullable private final List<String> mChangedDatasetIds;
 
-        @Nullable private final ArrayList<AutofillId> mManuallyFilledFieldIds;
-        @Nullable private final ArrayList<ArrayList<String>> mManuallyFilledDatasetIds;
+        @Nullable private final List<AutofillId> mManuallyFilledFieldIds;
+        @Nullable private final List<List<String>> mManuallyFilledDatasetIds;
 
         @Nullable private final AutofillId[] mDetectedFieldIds;
         @Nullable private final FieldClassification[] mDetectedFieldClassifications;
@@ -615,7 +615,7 @@ public final class FillEventHistory implements Parcelable {
             final Map<AutofillId, Set<String>> manuallyFilledFields = new ArrayMap<>(size);
             for (int i = 0; i < size; i++) {
                 final AutofillId fieldId = mManuallyFilledFieldIds.get(i);
-                final ArrayList<String> datasetIds = mManuallyFilledDatasetIds.get(i);
+                final List<String> datasetIds = mManuallyFilledDatasetIds.get(i);
                 manuallyFilledFields.put(fieldId, new ArraySet<>(datasetIds));
             }
             return manuallyFilledFields;
@@ -679,10 +679,10 @@ public final class FillEventHistory implements Parcelable {
         public Event(int eventType, @Nullable String datasetId, @Nullable Bundle clientState,
                 @Nullable List<String> selectedDatasetIds,
                 @Nullable ArraySet<String> ignoredDatasetIds,
-                @Nullable ArrayList<AutofillId> changedFieldIds,
-                @Nullable ArrayList<String> changedDatasetIds,
-                @Nullable ArrayList<AutofillId> manuallyFilledFieldIds,
-                @Nullable ArrayList<ArrayList<String>> manuallyFilledDatasetIds,
+                @Nullable List<AutofillId> changedFieldIds,
+                @Nullable List<String> changedDatasetIds,
+                @Nullable List<AutofillId> manuallyFilledFieldIds,
+                @Nullable List<List<String>> manuallyFilledDatasetIds,
                 @Nullable AutofillId[] detectedFieldIds,
                 @Nullable FieldClassification[] detectedFieldClassifications,
                 int saveDialogNotShowReason, int uiType, @Nullable AutofillId focusedId) {
@@ -824,10 +824,10 @@ public final class FillEventHistory implements Parcelable {
             @Nullable private Bundle mClientState;
             @Nullable private List<String> mSelectedDatasetIds;
             @Nullable private ArraySet<String> mIgnoredDatasetIds;
-            @Nullable private ArrayList<AutofillId> mChangedFieldIds;
-            @Nullable private ArrayList<String> mChangedDatasetIds;
-            @Nullable private ArrayList<AutofillId> mManuallyFilledFieldIds;
-            @Nullable private ArrayList<ArrayList<String>> mManuallyFilledDatasetIds;
+            @Nullable private List<AutofillId> mChangedFieldIds;
+            @Nullable private List<String> mChangedDatasetIds;
+            @Nullable private List<AutofillId> mManuallyFilledFieldIds;
+            @Nullable private List<List<String>> mManuallyFilledDatasetIds;
             @Nullable private AutofillId[] mDetectedFieldIds;
             @Nullable private FieldClassification[] mDetectedFieldClassifications;
             private int mSaveDialogNotShowReason = NO_SAVE_UI_REASON_NONE;
@@ -889,7 +889,7 @@ public final class FillEventHistory implements Parcelable {
              *
              * @param changedFieldIds The ids of fields changed by the user.
              */
-            public Builder setChangedFieldIds(@Nullable ArrayList<AutofillId> changedFieldIds) {
+            public Builder setChangedFieldIds(@Nullable List<AutofillId> changedFieldIds) {
                 mChangedFieldIds = changedFieldIds;
                 return this;
             }
@@ -898,9 +898,9 @@ public final class FillEventHistory implements Parcelable {
              * Sets the changed dataset ids.
              *
              * @param changedDatasetIds The ids of the datasets that have values matching the
-             *     respective entry on the values provided in {@link #setChangedFieldIds(ArrayList)}
+             *     respective entry on the values provided in {@link #setChangedFieldIds(List)}
              */
-            public Builder setChangedDatasetIds(@Nullable ArrayList<String> changedDatasetIds) {
+            public Builder setChangedDatasetIds(@Nullable List<String> changedDatasetIds) {
                 mChangedDatasetIds = changedDatasetIds;
                 return this;
             }
@@ -912,7 +912,7 @@ public final class FillEventHistory implements Parcelable {
              *     user and belonged to datasets.
              */
             public Builder setManuallyFilledFieldIds(
-                    @Nullable ArrayList<AutofillId> manuallyFilledFieldIds) {
+                    @Nullable List<AutofillId> manuallyFilledFieldIds) {
                 mManuallyFilledFieldIds = manuallyFilledFieldIds;
                 return this;
             }
@@ -922,10 +922,10 @@ public final class FillEventHistory implements Parcelable {
              *
              * @param manuallyFilledDatasetIds The ids of datasets that had values matching the
              *     respective entry on the values provided in {@link
-             *     #setManuallyFilledFieldIds(ArrayList)}.
+             *     #setManuallyFilledFieldIds(List)}.
              */
             public Builder setManuallyFilledDatasetIds(
-                    @Nullable ArrayList<ArrayList<String>> manuallyFilledDatasetIds) {
+                    @Nullable List<List<String>> manuallyFilledDatasetIds) {
                 mManuallyFilledDatasetIds = manuallyFilledDatasetIds;
                 return this;
             }
@@ -1026,7 +1026,7 @@ public final class FillEventHistory implements Parcelable {
 
                         final ArrayList<AutofillId> manuallyFilledFieldIds =
                                 parcel.createTypedArrayList(AutofillId.CREATOR);
-                        final ArrayList<ArrayList<String>> manuallyFilledDatasetIds;
+                        final List<List<String>> manuallyFilledDatasetIds;
                         if (manuallyFilledFieldIds != null) {
                             final int size = manuallyFilledFieldIds.size();
                             manuallyFilledDatasetIds = new ArrayList<>(size);
