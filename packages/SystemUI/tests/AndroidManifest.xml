@@ -211,6 +211,11 @@
             tools:replace="android:exported" />
 
         <activity
+            android:name="com.android.systemui.personalcontext.RequestFeedbackConfirmationActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+
+        <activity
             android:name="com.android.systemui.logcat.LogAccessDialogActivityTest$DialogTestable"
             android:exported="false"
             android:permission="com.android.systemui.permission.SELF"

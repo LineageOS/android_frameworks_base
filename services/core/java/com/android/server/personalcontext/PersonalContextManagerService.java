@@ -20,10 +20,12 @@ import static android.app.personalcontext.PersonalContextManager.createAttributi
 
 import static java.util.Collections.emptySet;
 
+import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.Activity;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
@@ -1576,6 +1578,65 @@ public class PersonalContextManagerService extends SystemService {
         getContext().startActivityAsUser(intent, UserHandle.of(userId));
     }
 
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
+    private void handleTriggerFeedback(
+            @UserIdInt int userId,
+            @NonNull PendingIntent feedbackIntent) {
+        if (!Flags.surfaceBasedWorkflows()) {
+            Slog.w(TAG, "Cannot trigger feedback: surface_based_workflows flag is disabled");
+            return;
+        }
+
+        if (!isEnabledForUser(userId)) {
+            Slog.w(TAG, "Can't trigger feedback because personal context is not enabled.");
+            return;
+        }
+
+        if (feedbackIntent == null) {
+            Slog.w(TAG, "Cannot trigger feedback: feedbackIntent is null");
+            return;
+        }
+
+        final String targetPackage = feedbackIntent.getCreatorPackage();
+        if (TextUtils.isEmpty(targetPackage)) {
+            Slog.w(TAG, "Cannot trigger feedback: targetPackage is empty for feedbackActivity");
+            return;
+        }
+
+        Slog.i(TAG, "Launching feedbackActivity");
+
+        final ResultReceiver resultReceiver = new ResultReceiver(null) {
+            @Override
+            protected void onReceiveResult(int resultCode, Bundle resultData) {
+                if (resultCode == Activity.RESULT_OK) {
+                    Slog.i(TAG, "User accepted feedback request");
+
+                    mExecutor.execute(() -> {
+                        try {
+                            Binder.withCleanCallingIdentity(() -> {
+                                try {
+                                    feedbackIntent.send();
+                                } catch (PendingIntent.CanceledException e) {
+                                    Slog.e(TAG, "Failed to launch feedback activity", e);
+                                }
+                            });
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Failed to launch feedback activity", e);
+                        }
+                    });
+                } else {
+                    Slog.i(TAG, "User rejected feedback request");
+                }
+            }
+        };
+
+        final Intent intent =
+                android.app.personalcontext.PersonalContextManager
+                        .createRequestFeedbackConfirmationIntent(
+                                getContext(), targetPackage, resultReceiver);
+        Binder.withCleanCallingIdentity(() ->
+                getContext().startActivityAsUser(intent, UserHandle.of(userId)));
+    }
     private void reloadComponentsFromPackage(String packageName, int userId) {
         // Reload components for this package to apply new filter
         final UserState userState = getUserStateSynchronized(userId);
@@ -2888,6 +2949,16 @@ public class PersonalContextManagerService extends SystemService {
                         SYSTEM_PACKAGE,
                         insight,
                         event));
+        }
+
+        @RequiresPermission(Manifest.permission.INTERACT_ACROSS_USERS)
+        @Override
+        public void triggerFeedback(
+                @UserIdInt int userId,
+                @NonNull PendingIntent feedbackIntent) {
+            if (Flags.surfaceBasedWorkflows()) {
+                runOnExecutor(() ->handleTriggerFeedback(userId, feedbackIntent));
+            }
         }
     }
 }

@@ -55,6 +55,7 @@ import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
@@ -64,6 +65,7 @@ import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
+import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.annotation.ElementType;
@@ -191,12 +193,27 @@ public final class PersonalContextManager {
             "android.service.personalcontext.action.SHOW_PERSONAL_CONTEXT_ATTRIBUTION";
 
     /**
+     * Activity Action: Prompt the user to confirm providing feedback to an application.
+     */
+    @Hide
+    public static final String ACTION_REQUEST_FEEDBACK_CONFIRMATION =
+            "android.service.personalcontext.action.REQUEST_FEEDBACK_CONFIRMATION";
+
+    /**
      * Intent Extra: The name of the extra storing the {@link AttributionRequest} in the bundle
      * that the attribution activity is started with.
      */
     @Hide
     public static final String EXTRA_ATTRIBUTION_REQUEST =
             "android.app.personalcontext.extra.ATTRIBUTION_REQUEST";
+
+    /**
+     * Intent Extra: The {@link ResultReceiver} used to send the user's feedback confirmation
+     * response.
+     */
+    @Hide
+    public static final String EXTRA_FEEDBACK_RESULT_RECEIVER =
+            "android.service.personalcontext.extra.FEEDBACK_RESULT_RECEIVER";
 
     /**
      * Intent Extra: The name of the extra storing the {@link FeedbackRequest} in the bundle that
@@ -1359,7 +1376,6 @@ public final class PersonalContextManager {
         intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, understanderType);
         return intent;
     }
-
     /**
      * Returns an {@link android.content.Intent} to launch the attribution activity.
      *
@@ -1374,5 +1390,37 @@ public final class PersonalContextManager {
         Intent intent = new Intent(ACTION_SHOW_PERSONAL_CONTEXT_ATTRIBUTION);
         intent.putExtra(EXTRA_ATTRIBUTION_REQUEST, request);
         return intent;
+    }
+
+    /**
+     * Returns an {@link Intent} to launch the feedback confirmation dialog in SystemUI.
+     */
+    @Hide
+    @NonNull
+    public static Intent createRequestFeedbackConfirmationIntent(
+            @NonNull Context context,
+            @NonNull String targetPackageName,
+            @NonNull ResultReceiver resultReceiver) {
+        Objects.requireNonNull(targetPackageName, "targetPackageName cannot be null");
+        Objects.requireNonNull(resultReceiver, "resultReceiver cannot be null");
+
+        Intent intent = new Intent(ACTION_REQUEST_FEEDBACK_CONFIRMATION);
+        intent.setPackage(context.getString(R.string.config_systemUi));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.putExtra(Intent.EXTRA_PACKAGE_NAME, targetPackageName);
+        intent.putExtra(
+                EXTRA_FEEDBACK_RESULT_RECEIVER, toIpcFriendlyResultReceiver(resultReceiver));
+        return intent;
+    }
+
+    private static ResultReceiver toIpcFriendlyResultReceiver(ResultReceiver resultReceiver) {
+        final Parcel parcel = Parcel.obtain();
+        resultReceiver.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final ResultReceiver ipcFriendly = ResultReceiver.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        return ipcFriendly;
     }
 }

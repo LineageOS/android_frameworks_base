@@ -44,6 +44,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.destination.ContextDestination;
@@ -77,6 +78,9 @@ import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -164,6 +168,8 @@ public class PersonalContextManagerServiceTest {
     @Rule public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule public final TestableDeviceConfigRule mDeviceConfigRule = new TestableDeviceConfigRule();
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule
     public final PersonalContextTestableContext mContext =
@@ -212,7 +218,6 @@ public class PersonalContextManagerServiceTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        mSetFlagsRule.enableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS);
         setUpUnderstanderSettingsMock();
 
         when(mShellInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
@@ -1911,6 +1916,108 @@ public class PersonalContextManagerServiceTest {
 
         // Exception is caught inside runOnExecutor and does not throw
         mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_1);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_serviceNotEnabledForUser_doesNothing() {
+        mBinderService.setEnabled(mMetadataUser1, false);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).isEmpty();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_nullFeedbackActivity_doesNothing() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        mLocalService.triggerFeedback(USER_ID_1, null);
+
+        assertThat(mContext.getStartedIntents()).isEmpty();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_validParams_launchesConfirmationActivity() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        assertThat(intent.getAction())
+                .isEqualTo(
+                        android.app.personalcontext.PersonalContextManager
+                                .ACTION_REQUEST_FEEDBACK_CONFIRMATION);
+        assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo("com.example.app");
+        assertThat(
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class))
+                .isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_userAgrees_executesFeedbackActivity()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        ResultReceiver receiver =
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class);
+        assertThat(receiver).isNotNull();
+
+        receiver.send(Activity.RESULT_OK, null);
+
+        verify(feedbackIntent).send();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_userDeclines_doesNotExecuteFeedbackActivity()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        ResultReceiver receiver =
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class);
+        assertThat(receiver).isNotNull();
+
+        receiver.send(Activity.RESULT_CANCELED, null);
+
+        verify(feedbackIntent, never()).send();
     }
 
     @Test

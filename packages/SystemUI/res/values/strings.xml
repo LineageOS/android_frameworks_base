@@ -5449,4 +5449,15 @@
     <string name="personal_context_consent_dont_allow">Don\'t allow</string>
     <!-- END PERSONAL CONTEXT CONSENT DIALOG -->
 
+    <!-- START PERSONAL CONTEXT FEEDBACK CONFIRMATION DIALOG -->
+    <!-- Label for the title of personal context feedback confirmation dialog. [CHAR LIMIT=155] -->
+    <string name="personal_context_feedback_title">Send feedback to &lt;b><xliff:g id="app_name" example="Assistant">%1$s</xliff:g>&lt;/b>?</string>
+    <!-- Label for the description of personal context feedback confirmation dialog. [CHAR LIMIT=NONE] -->
+    <string name="personal_context_feedback_message">Do you want to share feedback with <xliff:g id="app_name" example="Assistant">%1$s</xliff:g> regarding this suggestion?</string>
+    <!-- Button label for sending feedback. [CHAR LIMIT=45] -->
+    <string name="personal_context_feedback_send">Send feedback</string>
+    <!-- Button label for declining to send feedback. [CHAR LIMIT=30] -->
+    <string name="personal_context_feedback_dont_send">Don\'t send</string>
+    <!-- END PERSONAL CONTEXT FEEDBACK CONFIRMATION DIALOG -->
+
 </resources>
