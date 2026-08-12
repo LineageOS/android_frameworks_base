@@ -737,16 +737,22 @@ static jint android_hardware_HubEndpoint_sourcePush(JNIEnv* env, jobject /*thiz*
         pw::Result<size_t> pushResult =
                 std::get<UntypedProducer>(producer).push(byteSpan, allOrNothing);
         env->ReleaseByteArrayElements(data, dataPtr, JNI_ABORT);
-        RETURN_ON_FALSE(pushResult.ok(), 0,
-                        (std::string("Failed to push data to queue: ") + pushResult.status().str())
-                                .c_str());
+        if (!pushResult.ok()) {
+            if (!pushResult.status().IsUnavailable()) {
+                ALOGE("Failed to push data to queue: %s", pushResult.status().str());
+            }
+            return 0;
+        }
         numElementsPushed = pushResult.value();
     } else {
         pw::Status status = std::get<VariableDataProducer>(producer).push(byteSpan);
         env->ReleaseByteArrayElements(data, dataPtr, JNI_ABORT);
-        RETURN_ON_FALSE(status.ok(), 0,
-                        (std::string("Failed to push variable data to queue: ") + status.str())
-                                .c_str());
+        if (!status.ok()) {
+            if (status != pw::Status::Unavailable()) {
+                ALOGE("Failed to push variable data to queue: %s", status.str());
+            }
+            return 0;
+        }
         numElementsPushed = 1;
     }
 
