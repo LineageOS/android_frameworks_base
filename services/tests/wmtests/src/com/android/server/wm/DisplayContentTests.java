@@ -2562,6 +2562,40 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void testFindScrollCaptureTargetWindow_canReceiveKeys_skipFocusFeature() {
+        final DisplayContent dc = createNewDisplay();
+        final Task rootTask = createTask(dc);
+        final Task task = createTaskInRootTask(rootTask, 0 /* userId */);
+        final var appWin = createAppWindow(task, TYPE_BASE_APPLICATION, "appWin");
+        final var skipFocusWin = newWindowBuilder("skipFocusWin", TYPE_BASE_APPLICATION)
+                .setDisplay(dc).build();
+        skipFocusWin.mAttrs.inputFeatures |=
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+
+        final var result = dc.findScrollCaptureTargetWindow(null /* searchBehind */,
+                ActivityTaskManager.INVALID_TASK_ID);
+        assertEquals(appWin, result);
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void testFindScrollCaptureTargetWindow_canReceiveKeys_skipFocusFeature_flagIsOff() {
+        final DisplayContent dc = createNewDisplay();
+        final Task rootTask = createTask(dc);
+        final Task task = createTaskInRootTask(rootTask, 0 /* userId */);
+        final var appWin = createAppWindow(task, TYPE_BASE_APPLICATION, "appWin");
+        final var skipFocusWin = newWindowBuilder("skipFocusWin", TYPE_BASE_APPLICATION)
+                .setDisplay(dc).build();
+        skipFocusWin.mAttrs.inputFeatures |=
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+
+        final var result = dc.findScrollCaptureTargetWindow(null /* searchBehind */,
+                ActivityTaskManager.INVALID_TASK_ID);
+        assertEquals(skipFocusWin, result);
+    }
+
+    @Test
     public void testFindScrollCaptureTargetWindow_secure() {
         final DisplayContent dc = createNewDisplay();
         final Task rootTask = createTask(dc);
