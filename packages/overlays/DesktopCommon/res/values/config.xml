@@ -29,4 +29,7 @@
 
     <bool name="config_isMainUserPermanentAdmin">false</bool>
 
+    <!-- Enable multi-audio focus by default for desktop -->
+    <bool name="config_multi_audio_focus_enabled_default">true</bool>
+
 </resources>
