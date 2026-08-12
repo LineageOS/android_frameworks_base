@@ -35,7 +35,7 @@ class StatsHandler : SubcommandHandler {
         val inJar = ConcurrentZipProcessor(options.inJars, DEFAULT_SHARD_COUNT)
 
         // Load all classes.
-        val allClasses = ClassNodes.loadClassStructures(inJar)
+        val allClasses = ClassNodes.loadClassStructures(inJar, checkDuplicates = false)
 
         val filter = HostStubGenClassProcessor.buildFilter(options, allClasses)
 

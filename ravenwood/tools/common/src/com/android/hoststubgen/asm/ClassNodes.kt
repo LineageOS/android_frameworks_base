@@ -186,6 +186,7 @@ class ClassNodes {
         fun loadClassStructures(
             inJars: ConcurrentZipProcessor,
             classFilter: (String) -> Boolean = { true },
+            checkDuplicates: Boolean = true,
             timeCollector: ((Double) -> Unit)? = null,
         ): ClassNodes {
             val allClasses = ClassNodes()
@@ -210,7 +211,9 @@ class ClassNodes {
                                 )
                                 synchronized(allClasses) {
                                     if (!allClasses.addClass(cn)) {
-                                        log.w("Duplicate class found: ${cn.name}")
+                                        if (checkDuplicates) {
+                                            log.w("Duplicate class found: ${cn.name}")
+                                        }
                                     }
                                 }
                             } catch (e: Throwable) {

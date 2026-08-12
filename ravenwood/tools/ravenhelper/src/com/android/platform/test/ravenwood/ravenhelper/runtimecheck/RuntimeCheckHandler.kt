@@ -52,7 +52,7 @@ class RuntimeCheckHandler : SubcommandHandler {
         val inJar = ConcurrentZipProcessor(inputJars, options.numShards.get)
 
         // Parse all classes and store the result before checking.
-        val allClasses = ClassNodes.loadClassStructures(inJar)
+        val allClasses = ClassNodes.loadClassStructures(inJar, checkDuplicates = false)
 
         val errors = ConcurrentLinkedQueue<String>()
 
