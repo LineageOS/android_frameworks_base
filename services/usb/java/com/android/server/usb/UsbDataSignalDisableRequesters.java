@@ -27,8 +27,50 @@ import android.util.ArraySet;
  * @hide
  */
 public final class UsbDataSignalDisableRequesters {
-    final ArraySet<Integer> mExternalUids = new ArraySet<>();
-    final ArraySet<Integer> mInternalReasons  = new ArraySet<>();
+    private final ArraySet<Integer> mExternalUids = new ArraySet<>();
+    private final ArraySet<Integer> mInternalReasons = new ArraySet<>();
+
+    /**
+     * Adds an external UID to the list of requesters.
+     *
+     * @param uid the UID of the external requester
+     */
+    public void addExternalUid(int uid) {
+        mExternalUids.add(uid);
+    }
+
+    /**
+     * Removes an external UID from the list of requesters.
+     *
+     * @param uid the UID of the external requester
+     */
+    public void removeExternalUid(int uid) {
+        mExternalUids.remove(uid);
+    }
+
+    /**
+     * Adds an internal reason code to the list of requesters.
+     *
+     * @param reason the internal reason code
+     */
+    public void addInternalReason(int reason) {
+        mInternalReasons.add(reason);
+    }
+
+    /**
+     * Removes an internal reason code from the list of requesters.
+     *
+     * @param reason the internal reason code
+     */
+    public void removeInternalReason(int reason) {
+        mInternalReasons.remove(reason);
+    }
+
+    @Override
+    public String toString() {
+        return "remaining internal reasons=" + mInternalReasons
+                + ", remaining external UIDs=" + mExternalUids;
+    }
 
     public boolean isEmpty() {
         return mExternalUids.isEmpty() && mInternalReasons.isEmpty();
