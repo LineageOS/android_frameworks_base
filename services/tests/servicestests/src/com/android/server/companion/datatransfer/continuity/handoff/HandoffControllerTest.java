@@ -34,12 +34,15 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.SubscriptionType;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackSubscriptionUpdateMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskSubscriptionManager;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import java.util.List;
 import org.junit.Before;
@@ -55,7 +58,6 @@ public class HandoffControllerTest extends TaskContinuityTest {
     @Mock private InboundHandoffRequestHandlerFactory mMockInboundHandoffRequestHandlerFactory;
     @Mock private InboundHandoffRequestHandler mMockInboundHandoffRequestHandler;
     private RemoteTaskListenerHolder mRemoteTaskListenerHolder;
-
     private HandoffController mHandoffController;
 
     @Before
@@ -70,7 +72,8 @@ public class HandoffControllerTest extends TaskContinuityTest {
                         mMockInboundHandoffRequestHandlerFactory,
                         mMockOutboundHandoffRequestHandler,
                         mRemoteTaskListenerHolder,
-                        mMockTaskBroadcaster);
+                        mMockTaskBroadcaster,
+                        new TaskSubscriptionManager(mMockTaskContinuityMessenger));
 
         when(mMockInboundHandoffRequestHandlerFactory.startRequest(anyInt(), anyInt(), any()))
                 .thenReturn(mMockInboundHandoffRequestHandler);
@@ -154,7 +157,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onEnableAndDisable_associationConnected_registersAndUnregistersListeners() {
+    public void testOnEnableAndDisable_associationConnected_registersAndUnregistersListeners() {
         when(mMockTaskContinuityMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
         mHandoffController.enable();
@@ -165,7 +168,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onEnableAndDisable_associationNotConnected_stillUpdatesRegistration() {
+    public void testOnEnableAndDisable_associationNotConnected_stillUpdatesRegistration() {
         when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
         mHandoffController.enable();
         verify(mMockTaskBroadcaster, times(1)).onDeviceConnected();
@@ -175,7 +178,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onDisable_notifiesOfTaskListChanged() {
+    public void testOnDisable_notifiesOfTaskListChanged() {
         mHandoffController.enable();
 
         // Register a listener, verify it is notified.
@@ -189,7 +192,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void registerRemoteTaskListener_registersListener() {
+    public void testRegisterRemoteTaskListener_registersListener() {
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
 
@@ -198,7 +201,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void unregisterRemoteTaskListener_unregistersListener() {
+    public void testUnregisterRemoteTaskListener_unregistersListener() {
         // Register a listener, verify it is notified.
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
@@ -215,7 +218,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onAssociationsChanged_notifiesBroadcaster() {
+    public void testOnAssociationsChanged_notifiesBroadcaster() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
         mHandoffController.enable();
         notifyAssociationsChanged(associationInfo);
@@ -223,7 +226,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onAssociationsChangedToEmpty_notifiesBroadcaster() {
+    public void testOnAssociationsChangedToEmpty_notifiesBroadcaster() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
@@ -237,14 +240,14 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onAssociationsChanged_notListening_stillUpdatesRegistration() {
+    public void testOnAssociationsChanged_notListening_stillUpdatesRegistration() {
         mHandoffController.onAssociationsChanged(List.of());
         verify(mMockTaskBroadcaster, never()).onDeviceConnected();
         verify(mMockTaskBroadcaster, never()).unregister();
     }
 
     @Test
-    public void onTaskStackBroadcastMessageReceived_setsTasks() {
+    public void testOnTaskStackBroadcastMessageReceived_setsTasks() {
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
         String packageName = "package_name";
@@ -268,7 +271,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onTaskStackBroadcastMessageReceived_nullDisplayName_doesNotCrash() {
+    public void testOnTaskStackBroadcastMessageReceived_nullDisplayName_doesNotCrash() {
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
         String packageName = "package_name";
@@ -302,5 +305,72 @@ public class HandoffControllerTest extends TaskContinuityTest {
         List<AssociationInfo> list = List.of(associationInfos);
         when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(list);
         mHandoffController.onAssociationsChanged(list);
+    }
+
+    @Test
+    public void testEnable_sendsSubscriptionToAllConnectedAssociations() {
+        AssociationInfo association = createAssociationInfo(USER_ID, 1);
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(association));
+
+        mHandoffController.enable();
+
+        verify(mMockTaskContinuityMessenger)
+                .sendMessage(
+                        eq(association.getId()),
+                        eq(
+                                createExpectedSubscriptionMessage(
+                                        SubscriptionType.HANDOFF_ELIGIBLE_ONLY)));
+    }
+
+    @Test
+    public void testDisable_sendsNoneSubscriptionToAllConnectedAssociations() {
+        AssociationInfo association = createAssociationInfo(USER_ID, 1);
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(association));
+        mHandoffController.enable();
+
+        mHandoffController.disable();
+
+        verify(mMockTaskContinuityMessenger)
+                .sendMessage(
+                        eq(association.getId()),
+                        eq(createExpectedSubscriptionMessage(SubscriptionType.NONE)));
+    }
+
+    @Test
+    public void testOnAssociationsChanged_updatesSubscribersAndSendsSubscriptions() {
+        AssociationInfo association = createAssociationInfo(USER_ID, 1);
+        when(mMockTaskContinuityMessenger.getAssociationInfo(association.getId()))
+                .thenReturn(association);
+        mHandoffController.enable();
+
+        notifyAssociationsChanged(association);
+
+        verify(mMockTaskContinuityMessenger)
+                .sendMessage(
+                        eq(association.getId()),
+                        eq(
+                                createExpectedSubscriptionMessage(
+                                        SubscriptionType.HANDOFF_ELIGIBLE_ONLY)));
+    }
+
+    @Test
+    public void testOnTaskStackSubscriptionUpdateMessageReceived_updatesSubscriptionType() {
+        int associationId = 1;
+        TaskStackSubscriptionUpdateMessage message =
+                new TaskStackSubscriptionUpdateMessage(SubscriptionType.ALL_TASK_CHANGES);
+
+        mHandoffController.onMessageReceived(
+                associationId, new TaskContinuityMessage.Builder().setData(message).build());
+
+        verify(mMockTaskBroadcaster)
+                .updateSubscriber(associationId, SubscriptionType.ALL_TASK_CHANGES);
+    }
+
+    private TaskContinuityMessage createExpectedSubscriptionMessage(SubscriptionType type) {
+        return new TaskContinuityMessage.Builder()
+                .setData(new TaskStackSubscriptionUpdateMessage(type))
+                .build();
     }
 }
