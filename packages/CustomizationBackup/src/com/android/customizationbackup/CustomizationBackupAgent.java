@@ -271,7 +271,10 @@ public class CustomizationBackupAgent extends BackupAgent {
                     .apply();
             // TODO: Log success event.
         } finally {
-            // Always close all PFDs returned by ClockInstance
+            // Always close all ParcelFileDescriptors(PFDs) returned by ClockInstance. Because we
+            // call copyFromPfdToFileAndClosePfd() conditionally, some PFDs might remain open.
+            // We close them all here in the finally block to guarantee no memory leaks.
+            // Closing a PFD twice is a safe no-op.
             for (ParcelFileDescriptor pfd : assets.values()) {
                 if (pfd != null) {
                     try {
@@ -325,8 +328,7 @@ public class CustomizationBackupAgent extends BackupAgent {
             for (File file : files) {
                 String name = file.getName();
                 // Keep sentinels and shared_prefs
-                if (!name.equals(PREFS_NAME)
-                        && !name.equals(EMPTY_SENTINEL)) {
+                if (!name.equals(PREFS_NAME) && !name.equals(EMPTY_SENTINEL)) {
                     file.delete();
                 }
             }
