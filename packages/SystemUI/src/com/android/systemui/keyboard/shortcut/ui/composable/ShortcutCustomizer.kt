@@ -115,7 +115,7 @@ private fun DialogSurface(content: @Composable () -> Unit) {
 
 @Composable
 private fun AddShortcutDialog(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     uiState: ShortcutCustomizationUiState.AddShortcutDialog,
     onShortcutKeyCombinationSelected: (KeyEvent) -> Boolean,
     onCancel: () -> Unit,
@@ -158,7 +158,7 @@ private fun AddShortcutDialog(
 
 @Composable
 private fun DeleteShortcutDialog(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     onCancel: () -> Unit,
     onConfirmDeleteShortcut: () -> Unit,
 ) {
@@ -176,7 +176,7 @@ private fun DeleteShortcutDialog(
 
 @Composable
 private fun ResetShortcutDialog(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     onCancel: () -> Unit,
     onConfirmResetShortcut: () -> Unit,
 ) {
@@ -194,7 +194,7 @@ private fun ResetShortcutDialog(
 
 @Composable
 private fun ConfirmationDialog(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     title: String,
     description: String,
     confirmButtonText: String,
@@ -446,7 +446,7 @@ private fun Description(text: String) {
 
 @Composable
 private fun PromptShortcutModifier(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     defaultModifierKey: ShortcutKey.Icon.ResIdIcon,
 ) {
     Row(

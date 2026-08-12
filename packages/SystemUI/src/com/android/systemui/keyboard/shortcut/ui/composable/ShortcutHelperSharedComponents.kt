@@ -223,7 +223,7 @@ fun SubCategoryTitle(title: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun Shortcut(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     searchQuery: String,
     shortcut: ShortcutModel,
     allowExtendedAppShortcutsCustomization: Boolean = true,

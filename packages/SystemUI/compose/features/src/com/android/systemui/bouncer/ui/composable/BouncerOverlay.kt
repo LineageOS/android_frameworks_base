@@ -228,7 +228,7 @@ private fun ContentScope.BouncerOverlay(
 
 @Composable
 private fun ContentScope.Background(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     color: Color,
     isContainerized: Boolean,
     addShadow: Boolean,
