@@ -219,6 +219,14 @@ public class JobSchedulerService extends com.android.server.SystemService
             new ArrayMap<>();
 
     /**
+     * Indicates whether {@link #mProxiedJobsCounts} has been populated from persisted jobs
+     * via {@link #initializeProxiedJobCountsAtBoot()}. Used to suppress spurious warning/WTF logs
+     * when disk-loaded jobs are removed during early boot cleanup before the counts map is built.
+     */
+    @GuardedBy("mLock")
+    private boolean mProxiedJobsCountsInitialized;
+
+    /**
      * Require the hosting job to specify a network constraint if the included
      * {@link android.app.job.JobWorkItem} indicates network usage.
      */
@@ -6224,8 +6232,9 @@ public class JobSchedulerService extends com.android.server.SystemService
         uidCounts.put(sourceUid, uidCounts.get(sourceUid, 0) + 1);
     }
 
+    @VisibleForTesting
     @GuardedBy("mLock")
-    private void decrementProxiedJobCountLocked(int sourceUid, String sourcePackageName) {
+    void decrementProxiedJobCountLocked(int sourceUid, String sourcePackageName) {
         if (!Flags.enforceProxiedJobsLimit()) {
             return;
         }
@@ -6233,12 +6242,24 @@ public class JobSchedulerService extends com.android.server.SystemService
         if (uidCounts != null) {
             final int uidIndex = uidCounts.indexOfKey(sourceUid);
             if (uidIndex >= 0) {
-                uidCounts.setValueAt(uidIndex, Math.max(uidCounts.valueAt(uidIndex) - 1, 0));
-            } else {
+                final int newCount = Math.max(uidCounts.valueAt(uidIndex) - 1, 0);
+                if (newCount <= 0) {
+                    uidCounts.removeAt(uidIndex);
+                    if (uidCounts.size() == 0) {
+                        mProxiedJobsCounts.remove(sourcePackageName);
+                    }
+                } else {
+                    uidCounts.setValueAt(uidIndex, newCount);
+                }
+            } else if (mProxiedJobsCountsInitialized) {
+                // Suppress warnings during early boot before initializeProxiedJobCountsAtBoot()
+                // runs, since disk-loaded jobs being removed won't be in the map yet.
                 Slog.w(TAG, "Decrementing count for non-tracked UID: " + sourceUid + " in package: "
                         + sourcePackageName);
             }
-        } else {
+        } else if (mProxiedJobsCountsInitialized) {
+            // Suppress WTF during early boot before initializeProxiedJobCountsAtBoot() runs,
+            // since disk-loaded jobs being removed won't be in the map yet.
             Slog.wtf(TAG, "Decrementing count for non-tracked package: " + sourcePackageName);
         }
     }
@@ -6247,7 +6268,8 @@ public class JobSchedulerService extends com.android.server.SystemService
         return job.getUid() == Process.SYSTEM_UID && job.getUid() != job.getSourceUid();
     }
 
-    private void initializeProxiedJobCountsAtBoot() {
+    @VisibleForTesting
+    void initializeProxiedJobCountsAtBoot() {
         // Initialize the proxied job counts with the jobs loaded from disk.
         // We don't need to persist mProxiedJobsCounts to disk, because we can
         // rebuild it on boot from the persisted jobs.
@@ -6261,6 +6283,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                             job.getSourceUid(), job.getSourcePackageName());
                 }
             });
+            mProxiedJobsCountsInitialized = true;
         }
     }
 
@@ -6272,6 +6295,21 @@ public class JobSchedulerService extends com.android.server.SystemService
                 return 0;
             }
             return uidCounts.get(uid, 0);
+        }
+    }
+
+    @VisibleForTesting
+    boolean isTrackingProxiedJobsForPackage(@NonNull String packageName) {
+        synchronized (mLock) {
+            return mProxiedJobsCounts.containsKey(packageName);
+        }
+    }
+
+    @VisibleForTesting
+    boolean isTrackingProxiedJobForUid(int uid, @NonNull String packageName) {
+        synchronized (mLock) {
+            final SparseIntArray uidCounts = mProxiedJobsCounts.get(packageName);
+            return uidCounts != null && uidCounts.indexOfKey(uid) >= 0;
         }
     }
 
