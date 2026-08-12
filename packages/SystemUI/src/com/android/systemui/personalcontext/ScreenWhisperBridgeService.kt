@@ -93,6 +93,7 @@ constructor(
                 insight: android.app.personalcontext.insight.ContextInsightWrapper,
                 callback: IScreenWhisperBridgeCallback,
             ) {
+                // TODO(b/547641112): Wire up long-click to onWhisperLongClicked for attribution.
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
                 val clickAction = EventClickAction.Callback {
