@@ -197,7 +197,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 new CallerValidatorImpl(
                         context,
                         Objects.requireNonNull(context.getSystemService(UserManager.class)),
-                        allowlistReader),
+                        allowlistReader,
+                        appFunctionMetadataReader),
                 new ServiceHelperImpl(context),
                 new ServiceConfigImpl(),
                 loggerWrapper,
@@ -207,7 +208,11 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 dynamicAppFunctionRegistry,
                 appFunctionMetadataReader,
                 appInteractionService,
-                createVisibilityHelper(context, packageManagerInternal, allowlistReader),
+                createVisibilityHelper(
+                        context,
+                        packageManagerInternal,
+                        allowlistReader,
+                        appFunctionMetadataReader),
                 activityTaskManagerInternal,
                 allowlistReader,
                 appInteractionManagerInternal);
@@ -257,11 +262,12 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     private static VisibilityHelper createVisibilityHelper(
             @NonNull Context context,
             @NonNull PackageManagerInternal packageManagerInternal,
-            @Nullable AppFunctionAllowlistReader allowlistReader) {
+            @Nullable AppFunctionAllowlistReader allowlistReader,
+            @NonNull AppFunctionMetadataReader appFunctionMetadataReader) {
         if (android.app.appfunctions.flags.Flags.enableAllowlistInGetStateApi()
                 && allowlistReader != null) {
             return new VisibilityHelperWithAllowlistImpl(
-                    context, packageManagerInternal, allowlistReader);
+                    context, packageManagerInternal, allowlistReader, appFunctionMetadataReader);
         } else {
             return new VisibilityHelperImpl(context, packageManagerInternal);
         }
