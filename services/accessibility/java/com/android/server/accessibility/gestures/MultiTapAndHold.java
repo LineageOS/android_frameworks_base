@@ -46,6 +46,10 @@ public class MultiTapAndHold extends MultiTap {
 
     @Override
     protected void onUp(MotionEvent event, MotionEvent rawEvent, int policyFlags) {
+        if (mCurrentTaps + 1 == mTargetTaps) {
+            cancelGesture(event, rawEvent, policyFlags);
+            return;
+        }
         super.onUp(event, rawEvent, policyFlags);
     }
 
