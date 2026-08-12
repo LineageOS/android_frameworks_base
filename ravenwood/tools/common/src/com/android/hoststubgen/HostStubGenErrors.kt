@@ -16,9 +16,25 @@
 package com.android.hoststubgen
 
 open class HostStubGenErrors {
+    @Volatile
+    private var deferredErrorCount = 0
+
     open fun onErrorFound(message: String) {
-        // TODO: For now, we just throw as soon as any error is found, but eventually we should keep
-        // all errors and print them at the end.
         throw GeneralUserErrorException(message)
+    }
+
+    open fun onDeferrableErrorFound(message: String) {
+        errorFound()
+        log.e(message)
+    }
+
+    protected fun errorFound() {
+        deferredErrorCount++
+    }
+
+    fun throwIfDeferrableErrorDetected() {
+        if (deferredErrorCount > 0) {
+            throw GeneralUserErrorException("$deferredErrorCount errors found. See log for details.")
+        }
     }
 }

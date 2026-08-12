@@ -118,11 +118,13 @@ fun csvEscape(value: String): String {
     return "\"" + value.replace("\"", "\"\"") + "\""
 }
 
-inline fun runMainWithBoilerplate(realMain: () -> Unit) {
+inline fun runMainWithBoilerplate(realMain: (HostStubGenErrors) -> Unit) {
     var success = false
+    val errors = HostStubGenErrors()
 
     try {
-        realMain()
+        realMain(errors)
+        errors.throwIfDeferrableErrorDetected()
 
         success = true
     } catch (e: Throwable) {

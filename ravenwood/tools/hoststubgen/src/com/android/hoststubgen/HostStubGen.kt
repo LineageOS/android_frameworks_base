@@ -25,7 +25,10 @@ import java.util.regex.Pattern
 /**
  * Actual main class.
  */
-class HostStubGen(val options: HostStubGenOptions) {
+class HostStubGen(
+    val options: HostStubGenOptions,
+    val errors: HostStubGenErrors,
+) {
     /**
      * Take a regex from $HSG_ENTRY_FILTER. If set, we only process entries that match it.
      * Used by "invoketest".
@@ -33,7 +36,6 @@ class HostStubGen(val options: HostStubGenOptions) {
     val entryFilter = Pattern.compile(System.getenv("HSG_ENTRY_FILTER") ?: "")
 
     fun run() {
-        val errors = HostStubGenErrors()
         val inJars = ConcurrentZipProcessor(options.inJars, options.numShards.get)
         val stats = HostStubGenStats()
 
@@ -45,7 +47,7 @@ class HostStubGen(val options: HostStubGenOptions) {
                 stats.loadStructureTime = it
             }
 
-            convert(inJars, allClasses, options, errors, stats)
+            convert(inJars, allClasses, stats)
         }
         log.v(stats.toString())
 
@@ -73,8 +75,6 @@ class HostStubGen(val options: HostStubGenOptions) {
     private fun convert(
         inJars: ConcurrentZipProcessor,
         allClasses: ClassNodes,
-        options: HostStubGenOptions,
-        errors: HostStubGenErrors,
         stats: HostStubGenStats,
     ) {
         log.v("Converting %s into %s ...", inJars.sourceFiles, options.outJar.get)

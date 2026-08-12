@@ -17,7 +17,6 @@ package com.android.hoststubgen.filters
 
 import com.android.hoststubgen.ClassParseException
 import com.android.hoststubgen.HostStubGenErrors
-import com.android.hoststubgen.InvalidAnnotationException
 import com.android.hoststubgen.addLists
 import com.android.hoststubgen.asm.CLASS_INITIALIZER_DESC
 import com.android.hoststubgen.asm.CLASS_INITIALIZER_NAME
@@ -38,8 +37,7 @@ import com.android.hoststubgen.utils.ClassPredicate
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 
-// TODO: Detect invalid cases, such as...
-// - Class's visibility is lower than the members'.
+private class DeferrableAnnotationException(message: String) : Exception(message)
 
 /**
  * [OutputFilter] using Java annotations.
@@ -162,11 +160,13 @@ class AnnotationBasedFilter(
         return outermostPolicy.classPolicy != null
     }
 
-    private fun onMissingOuterAnnotationDetected(message: String) {
+    private fun onMissingOuterAnnotationDetected(message: String): Boolean {
         if (ensureOutermostClassAnnotation) {
-            errors.onErrorFound(message)
+            errors.onDeferrableErrorFound(message)
+            return true
         } else {
             log.w(message)
+            return false
         }
     }
 
@@ -180,9 +180,11 @@ class AnnotationBasedFilter(
         getAnnotationPolicy(cn).classPolicy?.let {
             val isNestClass = classes.getClass(className).nestHostClass != null
             if (isNestClass && !hasOuterMostClassSomeAnnotation(className)) {
-                onMissingOuterAnnotationDetected(
+                if (onMissingOuterAnnotationDetected(
                     "Nest class ${className.toHumanReadableClassName()}" +
-                        " has annotations(s) but the outer-most class has no annotations")
+                        " has annotations(s) but the outer-most class has no annotations")) {
+                    return super.getPolicyForClass(className)
+                }
             }
             return it
         }
@@ -193,9 +195,11 @@ class AnnotationBasedFilter(
         val cn = classes.getClass(className)
         getAnnotationPolicy(cn).fieldPolicies[fieldName]?.let {
             if (!hasOuterMostClassSomeAnnotation(className)) {
-                onMissingOuterAnnotationDetected(
+                if (onMissingOuterAnnotationDetected(
                     "Field ${className.toHumanReadableClassName()}.$fieldName" +
-                        " has annotations(s) but the (outer-most) class has no annotations")
+                        " has annotations(s) but the (outer-most) class has no annotations")) {
+                    return super.getPolicyForField(className, fieldName)
+                }
             }
             return it
         }
@@ -210,9 +214,11 @@ class AnnotationBasedFilter(
         val cn = classes.getClass(className)
         getAnnotationPolicy(cn).methodPolicies[MethodKey(methodName, descriptor)]?.let {
             if (!hasOuterMostClassSomeAnnotation(className)) {
-                onMissingOuterAnnotationDetected(
+                if (onMissingOuterAnnotationDetected(
                     "Method ${className.toHumanReadableClassName()}.$methodName$descriptor" +
-                        " has annotations(s) but the (outer-most) class has no annotations")
+                        " has annotations(s) but the (outer-most) class has no annotations")) {
+                    return super.getPolicyForMethod(className, methodName, descriptor)
+                }
             }
             return it
         }
@@ -262,14 +268,32 @@ class AnnotationBasedFilter(
      */
     private inner class ClassAnnotations(cn: ClassNode) {
 
-        val classPolicy: FilterPolicyWithReason?
+        var classPolicy: FilterPolicyWithReason? = null
         val fieldPolicies = mutableMapOf<String, FilterPolicyWithReason>()
         val methodPolicies = mutableMapOf<MethodKey, FilterPolicyWithReason>()
         val renamedMethods = mutableMapOf<MethodKey, String>()
-        val redirectionClass: String?
-        val classLoadHooks: List<String>
+        var redirectionClass: String? = null
+        var classLoadHooks: List<String> = emptyList()
+
+        private fun deferError(message: String): Nothing {
+            throw DeferrableAnnotationException(message)
+        }
 
         init {
+            try {
+                parse(cn)
+            } catch (e: DeferrableAnnotationException) {
+                errors.onDeferrableErrorFound(e.message!!)
+                classPolicy = null
+                fieldPolicies.clear()
+                methodPolicies.clear()
+                renamedMethods.clear()
+                redirectionClass = null
+                classLoadHooks = emptyList()
+            }
+        }
+
+        private fun parse(cn: ClassNode) {
             // First, check if the class has "partially-allowed" policy.
             // This filter chain contains
             val annotationPartiallyAllowedClass =
@@ -292,7 +316,7 @@ class AnnotationBasedFilter(
 
             classPolicy?.let { policy ->
                 if (policy.policy.isClassWide && annotationPartiallyAllowedClass) {
-                    errors.onErrorFound("Class ${cn.name.toHumanReadableClassName()}" +
+                    deferError("Class ${cn.name.toHumanReadableClassName()}" +
                             " has class wide annotation" +
                             " ${classAnnot?.desc?.toHumanReadableClassName()}" +
                             ", which can't be used in a partially-allowlisted class")
@@ -390,7 +414,7 @@ class AnnotationBasedFilter(
                 findAnyAnnotation(partiallyAllowlistedClassAnnotations, visibles, invisibles)
             partiallyAllowlistAnnotation?.let { anot ->
                 if (!partiallyAllowAnnotation) {
-                    errors.onErrorFound(desc() +
+                    deferError(desc() +
                             " has annotation ${anot.desc?.toHumanReadableClassName()}, but" +
                             " doesn't have" +
                             " '${FilterPolicy.AnnotationAllowed.policyStringOrPrefix}' policy.'")
@@ -423,7 +447,7 @@ class AnnotationBasedFilter(
             if (isClass && count > 0 && partiallyAllowAnnotation) {
                 if (partiallyAllowlistAnnotation == null) {
                     val requiredAnnot = partiallyAllowlistedClassAnnotations.firstOrNull()
-                    throw InvalidAnnotationException(
+                    deferError(
                         "${desc()} must have ${requiredAnnot?.toHumanReadableClassName()} to use" +
                                 " annotations")
                 }
@@ -433,13 +457,13 @@ class AnnotationBasedFilter(
                 val extInfo = if (classPartiallyAllowAnnotation) {
                     " (Class is partially allowlisted.)"
                 } else {""}
-                throw InvalidAnnotationException(
+                deferError(
                     "${desc()} is not allowed to have " +
-                            "Ravenwood annotations.$extInfo See http://go/ravenwood/annotations.md#new-api for more details."
+                            "Ravenwood annotations.$extInfo See http://go/ravenwood/annotations.md for more details."
                 )
             }
             if (visibleCount > 1) {
-                throw InvalidAnnotationException(
+                deferError(
                     "Found more than one visibility annotations on ${desc()}"
                 )
             }
@@ -469,6 +493,7 @@ class AnnotationBasedFilter(
             try {
                 val suffix = findAnnotationValueAsString(an, name)
                 if (suffix == null && required) {
+                    // Don't defer
                     errors.onErrorFound("Annotation \"${an.desc}\" must have field $name")
                 }
                 return suffix

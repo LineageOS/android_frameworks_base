@@ -16,6 +16,7 @@
 package com.android.platform.test.ravenwood.ravenhelper.runtimecheck
 
 import com.android.hoststubgen.GeneralUserErrorException
+import com.android.hoststubgen.HostStubGenErrors
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.findAnyAnnotation
 import com.android.hoststubgen.asm.findAnnotationValueAsString
@@ -41,7 +42,7 @@ class RuntimeCheckHandler : SubcommandHandler {
             HostStubGenProcessedAsRedirect.CLASS_DESCRIPTOR
     }
 
-    override fun handle(args: List<String>) {
+    override fun handle(args: List<String>, errors: HostStubGenErrors) {
         val options = RuntimeCheckOptions().apply { parseArgs(args) }
         log.i("Options: $options")
 
