@@ -92,6 +92,7 @@ per-file android_text_* = file:/core/java/android/text/OWNERS
 per-file Android.bp = file:/graphics/java/android/graphics/OWNERS
 per-file AndroidRuntime.cpp = file:/graphics/java/android/graphics/OWNERS
 per-file AndroidRuntime.cpp = file:platform/art:main:/OWNERS
+per-file AndroidRuntime.cpp = file:/ZYGOTE_OWNERS
 # Although marked "view" this is mostly graphics stuff
 per-file android_view_* = file:/graphics/java/android/graphics/OWNERS
 # File used for Android Studio layoutlib
