@@ -39,6 +39,7 @@ import com.android.server.companion.association.AssociationRequestsProcessor;
 import com.android.server.companion.association.AssociationStore;
 import com.android.server.companion.association.Associations;
 import com.android.server.companion.datatransfer.SystemDataTransferRequestStore;
+import com.android.server.pm.pkg.AndroidPackage;
 
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -190,6 +191,13 @@ class BackupRestoreProcessor {
             boolean isPackageInstalled = installedApps.stream().anyMatch(
                     app -> packageName.equals(app.packageName));
             if (isPackageInstalled) {
+                if (newAssociation.getPackageCertificateDigest() != null
+                        && !checkSignaturesMatch(packageName,
+                                newAssociation.getPackageCertificateDigest())) {
+                    Slog.e(TAG, "Signature mismatch for package " + packageName
+                            + " during restore. Skipping restore.");
+                    continue;
+                }
                 mAssociationRequestsProcessor.maybeGrantRoleAndStoreAssociation(newAssociation,
                         null, null);
             } else {
@@ -215,6 +223,15 @@ class BackupRestoreProcessor {
                     + "]. Restoring...");
         }
         for (AssociationInfo association : pendingAssociations) {
+            if (association.getPackageCertificateDigest() != null) {
+                if (!checkSignaturesMatch(packageName, association.getPackageCertificateDigest())) {
+                    Slog.e(TAG, "Signature mismatch for package " + packageName
+                            + " during restore. Discarding pending association.");
+                    mAssociationStore.removeAssociation(association.getId(),
+                            "Signature mismatch during restore");
+                    continue;
+                }
+            }
             if (association.getDeviceProfile() == null
                     || isRolelessProfile(association.getDeviceProfile())) {
                 try {
@@ -304,5 +321,19 @@ class BackupRestoreProcessor {
         }
 
         return true;
+    }
+
+    private boolean checkSignaturesMatch(String packageName, String expectedDigest) {
+        try {
+            AndroidPackage pkg = mPackageManagerInternal.getPackage(packageName);
+            if (pkg == null) {
+                return false;
+            }
+            return pkg.getSigningDetails().checkCapability(expectedDigest,
+                    android.content.pm.SigningDetails.CertCapabilities.PERMISSION);
+        } catch (Exception e) {
+            Slog.e(TAG, "Error checking signatures for " + packageName, e);
+            return false;
+        }
     }
 }
