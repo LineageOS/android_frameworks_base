@@ -49,6 +49,7 @@ import android.os.Flags;
 import android.os.HandlerThread;
 import android.os.IBatteryPropertiesRegistrar;
 import android.os.IBatteryStateListener;
+import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
@@ -77,7 +78,12 @@ import org.mockito.Mock;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
 public class BatteryServiceTest {
@@ -585,12 +591,33 @@ public class BatteryServiceTest {
         CountDownLatch mLatch = new CountDownLatch(1);
         int mNotificationCount = 0;
 
+        private IBinder.FrozenStateChangeCallback mFrozenCallback = null;
+
         @Override
         public void onStateChanged(int flagStateChanged, BatteryState batteryState) {
             mLastFlagStateChanged = flagStateChanged;
             mLastBatteryState = batteryState;
             mNotificationCount++;
             mLatch.countDown();
+        }
+
+        @Override
+        public void addFrozenStateChangeCallback(
+                Executor executor, IBinder.FrozenStateChangeCallback callback) {
+            mFrozenCallback = callback;
+        }
+
+        @Override
+        public boolean removeFrozenStateChangeCallback(
+                IBinder.FrozenStateChangeCallback callback) {
+            mFrozenCallback = null;
+            return true;
+        }
+
+        void triggerFrozenStateChange(int state) {
+            if (mFrozenCallback != null) {
+                mFrozenCallback.onFrozenStateChanged(this, state);
+            }
         }
 
         void reset(int count) {
@@ -808,8 +835,8 @@ public class BatteryServiceTest {
         mBatteryService.update(h);
         waitForHandlerToExecute();
 
-        // First update after registration seeds baseline state; optimized in next CL.
-        assertThat(listener.mNotificationCount).isEqualTo(1);
+        // Listener registered only for battery level must not be notified on plug type change
+        assertThat(listener.mNotificationCount).isEqualTo(0);
     }
 
     @Test
@@ -876,8 +903,8 @@ public class BatteryServiceTest {
 
         assertThat(levelListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
         assertThat(levelListener.mLastBatteryState.getBatteryLevel()).isEqualTo(90);
-        // First update after registration seeds baseline state; optimized in next CL.
-        assertThat(plugListener.mNotificationCount).isEqualTo(1);
+        // plugListener must not be notified on battery level change
+        assertThat(plugListener.mNotificationCount).isEqualTo(0);
 
         // Plug type update triggers plugListener
         levelListener.reset(1);
@@ -1033,6 +1060,311 @@ public class BatteryServiceTest {
             assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(-1);
         } finally {
             thread.quitSafely();
+        }
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testFrozenListener_noBatteryChange_noNotificationOnUnfreeze() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Freeze the listener
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        waitForHandlerToExecute();
+
+        // Unfreeze the listener
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+        waitForHandlerToExecute();
+
+        // Listener should not be notified since the state did not change
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testFrozenListener_batteryChangedWhileFrozen_oneNotificationOnUnfreeze()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Freeze the listener
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        waitForHandlerToExecute();
+
+        // Update battery level while frozen
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 90;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // Verification: listener must not be notified while frozen
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+
+        // Unfreeze the listener
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+        waitForHandlerToExecute();
+
+        // Listener should be notified exactly once with the new state
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(90);
+        assertThat(listener.mNotificationCount).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testFrozenListener_unsubscribedPropertyChangedWhileFrozen_noNotificationOnUnfreeze()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener levelListener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                levelListener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        levelListener.reset(1);
+
+        // Freeze the listener
+        levelListener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        waitForHandlerToExecute();
+
+        // Update plug type while frozen (battery level remains unchanged at 100)
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.chargerUsbOnline = true;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // Verification: listener must not be notified while frozen
+        assertThat(levelListener.mNotificationCount).isEqualTo(0);
+
+        // Unfreeze the listener
+        levelListener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+        waitForHandlerToExecute();
+
+        // Listener should not be notified since its subscribed property (level) didn't change
+        assertThat(levelListener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testFrozenListener_stateRevertsWhileFrozen_noNotificationOnUnfreeze()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification (initial level = 100)
+        listener.reset(1);
+
+        // Freeze the listener
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        waitForHandlerToExecute();
+
+        // Update battery level to 90 while frozen
+        HealthInfo h1 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h1.batteryLevel = 90;
+        mBatteryService.update(h1);
+        waitForHandlerToExecute();
+
+        // Update battery level back to 100 while still frozen
+        HealthInfo h2 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h2.batteryLevel = 100;
+        mBatteryService.update(h2);
+        waitForHandlerToExecute();
+
+        // Verification: listener must not be notified while frozen
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+
+        // Unfreeze the listener
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+        waitForHandlerToExecute();
+
+        // Listener should not be notified because state reverted to last delivered state
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterListener_afterPriorUpdate_notNotifiedOnOtherPropertyUpdates()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener levelListener = new MockBatteryStateListener();
+        MockBatteryStateListener plugListener = new MockBatteryStateListener();
+
+        // T=0: Initial state is set via an update (plug USB in, level=100)
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                levelListener);
+        waitForHandlerToExecute();
+        levelListener.reset(1);
+
+        HealthInfo h0 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h0.chargerUsbOnline = true;
+        mBatteryService.update(h0);
+        waitForHandlerToExecute();
+
+        // T=1: plugListener registers after plug type was already updated to USB
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_PLUGGED_TYPE,
+                plugListener);
+        waitForHandlerToExecute();
+
+        // plugListener gets initial notification at T=1 reflecting current USB plug type
+        assertThat(plugListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(plugListener.mLastBatteryState.getPluggedType())
+                .isEqualTo(BatteryManager.BATTERY_PLUGGED_USB);
+        plugListener.reset(1);
+        levelListener.reset(1);
+
+        // T=2: Battery level changes to 85 (plug type unchanged as USB)
+        HealthInfo h2 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h2.chargerUsbOnline = true;
+        h2.batteryLevel = 85;
+        mBatteryService.update(h2);
+        waitForHandlerToExecute();
+
+        // levelListener receives the level update
+        assertThat(levelListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(levelListener.mLastBatteryState.getBatteryLevel()).isEqualTo(85);
+
+        // plugListener must NOT be notified since plug type has not changed since T=1
+        assertThat(plugListener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterListener_duringInFlightUpdate_doesNotReceiveUnnecessaryBroadcast()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener l2 = new MockBatteryStateListener();
+
+        CountDownLatch l1ReceivedBroadcast = new CountDownLatch(1);
+        CountDownLatch l2Registered = new CountDownLatch(1);
+        AtomicInteger l1Count = new AtomicInteger(0);
+
+        IBatteryStateListener l1 = new IBatteryStateListener.Stub() {
+            @Override
+            public void onStateChanged(int flags, BatteryState state) {
+                l1Count.incrementAndGet();
+                if (state.getBatteryLevel() == 90) {
+                    // Signal that update is in flight and L1 received it
+                    l1ReceivedBroadcast.countDown();
+                    try {
+                        // Hold L1's callback until L2 completes registration
+                        l2Registered.await(HANDLER_IDLE_TIME_MS, TimeUnit.MILLISECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
+        };
+
+        // 1. L1 registers initially (initial level = 100)
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, l1);
+        waitForHandlerToExecute();
+        assertThat(l1Count.get()).isEqualTo(1); // Baseline initial state
+
+        // 2. Dispatch update (100 -> 90) on a cached thread pool
+        ExecutorService executor = Executors.newCachedThreadPool();
+        try {
+            Future<?> updateFuture = executor.submit(() -> {
+                HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                        CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH,
+                        CURRENT_MAX_CHARGING_CURRENT);
+                h.batteryLevel = 90;
+                mBatteryService.update(h);
+            });
+
+            // Wait until update is actively in flight and L1 is processing the 90% broadcast
+            assertThat(l1ReceivedBroadcast.await(HANDLER_IDLE_TIME_MS, TimeUnit.MILLISECONDS))
+                    .isTrue();
+
+            // 3. Register L2 WHILE the update broadcast is in flight
+            registrar.registerBatteryStateChangedListener(
+                    BatteryStateFlags.FLAG_BATTERY_LEVEL, l2);
+
+            // Signal L1 to finish the in-flight broadcast so update() releases mLock
+            l2Registered.countDown();
+            updateFuture.get(5, TimeUnit.SECONDS);
+            waitForHandlerToExecute();
+
+            // L2 receives its initial state (90%)
+            assertThat(l2.await(HANDLER_IDLE_TIME_MS)).isTrue();
+            assertThat(l2.mLastBatteryState.getBatteryLevel()).isEqualTo(90);
+
+            // L1 processed exactly 1 update broadcast (total 2 including init)
+            assertThat(l1Count.get()).isEqualTo(2);
+
+            // L2 did NOT receive an unnecessary broadcast from the in-flight update
+            assertThat(l2.mNotificationCount).isEqualTo(1);
+
+            // 4. Subsequent update (90 -> 80) notifies both listeners
+            l2.reset(1);
+            HealthInfo h2 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                    CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH,
+                    CURRENT_MAX_CHARGING_CURRENT);
+            h2.batteryLevel = 80;
+            mBatteryService.update(h2);
+            waitForHandlerToExecute();
+
+            assertThat(l1Count.get()).isEqualTo(3);
+            assertThat(l2.await(HANDLER_IDLE_TIME_MS)).isTrue();
+            assertThat(l2.mLastBatteryState.getBatteryLevel()).isEqualTo(80);
+            assertThat(l2.mNotificationCount).isEqualTo(1);
+        } finally {
+            l2Registered.countDown(); // Ensure thread never hangs on failure
+            executor.shutdownNow();
         }
     }
 }
