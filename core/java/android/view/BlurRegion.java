@@ -20,23 +20,31 @@ import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 
-import java.util.Objects;
+import dalvik.annotation.optimization.CriticalNative;
+
+import libcore.util.NativeAllocationRegistry;
 
 /**
  * The abstract base class defining a region on the SurfaceView that should have a blur applied.
  */
 public abstract class BlurRegion {
 
-    private float mBlurRadius;
-    private float mAlpha;
+    private static class NoImagePreloadHolder {
+        static final NativeAllocationRegistry sRegistry =
+                NativeAllocationRegistry.createMalloced(
+                        BlurRegion.class.getClassLoader(), nGetFinalizer());
+    }
+
+    @Hide
+    public final long mNativePtr;
 
     /**
      * Default constructor.
      */
     @Hide
     protected BlurRegion() {
-        this.mAlpha = 1.0f;
-        this.mBlurRadius = 0.0f;
+        mNativePtr = nCreate(1.0f, 0.0f);
+        NoImagePreloadHolder.sRegistry.registerNativeAllocation(this, mNativePtr);
     }
 
     /**
@@ -47,8 +55,8 @@ public abstract class BlurRegion {
      */
     @Hide
     protected BlurRegion(@FloatRange(from = 0.0, to = 1.0) float alpha, float blurRadius) {
-        this.mAlpha = alpha;
-        this.mBlurRadius = blurRadius;
+        mNativePtr = nCreate(alpha, blurRadius);
+        NoImagePreloadHolder.sRegistry.registerNativeAllocation(this, mNativePtr);
     }
 
     /**
@@ -62,22 +70,9 @@ public abstract class BlurRegion {
         if (other == null) {
             throw new IllegalArgumentException("BlurRegion is null");
         }
-        this.mBlurRadius = other.mBlurRadius;
-        this.mAlpha = other.mAlpha;
+        mNativePtr = nCopy(other.mNativePtr);
+        NoImagePreloadHolder.sRegistry.registerNativeAllocation(this, mNativePtr);
     }
-
-    /**
-     * Flattens the blur region into a float array.
-     *
-     * @param offsetX horizontal offset to apply to the region's coordinates
-     * @param offsetY vertical offset to apply to the region's coordinates
-     * @param scaleX horizontal scale to apply to the region's coordinates
-     * @param scaleY vertical scale to apply to the region's coordinates
-     * @return float array containing the region parameters
-     */
-    @Hide
-    @NonNull
-    public abstract float[] toFloatArray(int offsetX, int offsetY, float scaleX, float scaleY);
 
     /**
      * Returns a deep copy of this blur region.
@@ -90,15 +85,14 @@ public abstract class BlurRegion {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof BlurRegion)) return false;
+        if (o == null || getClass() != o.getClass()) return false;
         BlurRegion that = (BlurRegion) o;
-        return Float.compare(that.mAlpha, mAlpha) == 0
-               && Float.compare(that.mBlurRadius, mBlurRadius) == 0;
+        return nEquals(mNativePtr, that.mNativePtr);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mBlurRadius, mAlpha);
+        return nHashCode(mNativePtr);
     }
 
     /**
@@ -107,7 +101,7 @@ public abstract class BlurRegion {
      * @return blur radius in pixels
      */
     public float getBlurRadius() {
-        return mBlurRadius;
+        return nGetBlurRadius(mNativePtr);
     }
 
     /**
@@ -118,7 +112,7 @@ public abstract class BlurRegion {
      * @param blurRadius blur radius in pixels
      */
     public void setBlurRadius(float blurRadius) {
-        mBlurRadius = blurRadius;
+        nSetBlurRadius(mNativePtr, blurRadius);
     }
 
     /**
@@ -127,7 +121,7 @@ public abstract class BlurRegion {
      * @return alpha value of the region
      */
     public float getAlpha() {
-        return mAlpha;
+        return nGetAlpha(mNativePtr);
     }
 
     /**
@@ -138,6 +132,25 @@ public abstract class BlurRegion {
      * @param alpha alpha value of the region [0.0 - 1.0]
      */
     public void setAlpha(@FloatRange(from = 0.0, to = 1.0) float alpha) {
-        mAlpha = alpha;
+        nSetAlpha(mNativePtr, alpha);
     }
+
+    // ------------------ Regular JNI ------------------------
+    private static native long nCreate(float alpha, float blurRadius);
+    private static native long nCopy(long nativePtr);
+    private static native long nGetFinalizer();
+
+    // ------------------ Critical JNI ------------------------
+    @CriticalNative
+    private static native boolean nEquals(long nativePtrA, long nativePtrB);
+    @CriticalNative
+    private static native int nHashCode(long nativePtr);
+    @CriticalNative
+    private static native float nGetBlurRadius(long nativePtr);
+    @CriticalNative
+    private static native void nSetBlurRadius(long nativePtr, float blurRadius);
+    @CriticalNative
+    private static native float nGetAlpha(long nativePtr);
+    @CriticalNative
+    private static native void nSetAlpha(long nativePtr, float alpha);
 }

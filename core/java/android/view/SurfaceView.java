@@ -1208,23 +1208,18 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         return t;
     }
 
-    private void updateBlurRegions(Transaction t, ArrayList<BlurRegion> blurRegions, int offsetX,
-            int offsetY, float scaleX, float scaleY) {
+    private void updateBlurRegions(Transaction t, ArrayList<BlurRegion> blurRegions,
+            int offsetX, int offsetY, float scaleX, float scaleY) {
         if (mSurfaceControl == null || mBlastSurfaceControl == null) {
             return;
         }
-        final int regionCount = blurRegions.size();
-        if (regionCount == 0) {
-            t.setBlurRegions(mSurfaceControl, new float[0][]);
+        if (blurRegions == null || blurRegions.isEmpty()) {
+            t.setBlurRegions(mSurfaceControl, (ArrayList<BlurRegion>) null, offsetX, offsetY,
+                    scaleX, scaleY);
             return;
         }
-        float[][] requestedBlurRegions = new float[regionCount][];
-        int index = 0;
-        for (BlurRegion region : blurRegions) {
-            requestedBlurRegions[index++] = region.toFloatArray(offsetX, offsetY, scaleX, scaleY);
-        }
         t.setRelativeLayer(mBlastSurfaceControl, mSurfaceControl, -1);
-        t.setBlurRegions(mSurfaceControl, requestedBlurRegions);
+        t.setBlurRegions(mSurfaceControl, blurRegions, offsetX, offsetY, scaleX, scaleY);
     }
 
     private void releaseSurfaces(boolean releaseSurfacePackage) {
