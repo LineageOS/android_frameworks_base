@@ -25,13 +25,12 @@ class DirtyBitAssigner {
 
             var nextIndex = 0
 
-            val parent = type.trackedParent
-            if (parent != null && !parent.type.isImmutable) {
-                parent.dirtyBitIndex = nextIndex++
-            }
-
             type.fields
+                // Skip immutable fields (just can't become dirty)
                 .filter { !it.isImmutable }
+                // Skip final fields (can't become dirty through re-assignment),
+                // unless they are collections (can become dirty through mutator method calls).
+                .filter { !it.isFinal || it.collectionType != CollectionType.NONE }
                 .sortedBy { it.name }
                 .forEach { it.dirtyBitIndex = nextIndex++ }
         }
