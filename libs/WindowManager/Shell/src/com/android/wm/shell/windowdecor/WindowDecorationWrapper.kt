@@ -23,8 +23,6 @@ import android.graphics.Rect
 import android.graphics.Region
 import android.os.Handler
 import android.os.UserHandle
-import com.android.internal.jank.Cuj
-import com.android.internal.jank.InteractionJankMonitor
 import android.view.Display
 import android.view.InsetsState
 import android.view.MotionEvent
@@ -34,6 +32,8 @@ import android.view.View.OnGenericMotionListener
 import android.view.View.OnLongClickListener
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.window.flags.Flags
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.windowdecor.common.ExclusionRegionListener
@@ -64,7 +64,6 @@ private constructor(
 
     private fun requireCaptionWindowDecor(): CaptionWindowDecoration =
         checkNotNull(captionWindowDecoration) { "expected non-null caption window decor" }
-
 
     /** Returns the window decor's [RunningTaskInfo]. */
     val taskInfo: RunningTaskInfo
@@ -136,9 +135,7 @@ private constructor(
                 else -> error("Expected Non-null window decoration")
             }
 
-    /**
-     * Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking.
-     */
+    /** Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking. */
     fun createJankConfigBuilder(
         @Cuj.CujType cujType: Int,
         timeoutMs: Long,
