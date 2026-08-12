@@ -148,7 +148,7 @@ class WirelessDisplaysTileDataInteractorTest : SysuiTestCase() {
     private fun Kosmos.setWirelessDisplays(
         vararg connectionStatuses: WirelessDisplayConnectionStatus
     ) {
-        fakeWirelessDisplaysRepository.fakeAvailableDisplays =
+        fakeWirelessDisplaysRepository.availableWirelessDisplays =
             connectionStatuses.mapIndexed { index, status ->
                 val types = WirelessDisplayType.entries
                 WirelessDisplay(
