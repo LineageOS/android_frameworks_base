@@ -33,6 +33,7 @@ import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
+import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.activityStarter
@@ -46,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -281,6 +283,18 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
 
         fakeShortWhisperSceneInteractor.clickAction = null
         assertThat(underTest.hasClickAction).isFalse()
+    }
+
+    @Test
+    fun onClick_falsingOn_clickNotProcessed() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
+
+        fakeFalsingManager.setFalseTap(true)
+
+        underTest.launchAgentClickAction(null)
+
+        verify(activityStarter, never())
+            .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
     }
 
     private fun createSolidBitmap(color: Int): Bitmap {
