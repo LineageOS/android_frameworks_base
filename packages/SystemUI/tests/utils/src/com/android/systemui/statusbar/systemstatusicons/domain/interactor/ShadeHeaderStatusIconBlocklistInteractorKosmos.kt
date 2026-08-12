@@ -19,29 +19,28 @@ package com.android.systemui.statusbar.systemstatusicons.domain.interactor
 import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.shade.domain.interactor.privacyChipInteractor
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractor
 
-val Kosmos.collapsedShadeHeaderStatusIconBlocklistInteractor by
-    Kosmos.Fixture {
-        ShadeHeaderStatusIconBlocklistInteractor.Collapsed(
-            context = applicationContext,
-            scope = applicationCoroutineScope,
-            shadeModeInteractor = shadeModeInteractor,
-            mobileIconsInteractor = mobileIconsInteractor,
-        )
-    }
+val Kosmos.collapsedShadeHeaderStatusIconBlocklistInteractor by Kosmos.Fixture {
+    ShadeHeaderStatusIconBlocklistInteractor.Collapsed(
+        context = applicationContext,
+        scope = applicationCoroutineScope,
+        shadeModeInteractor = fakeShadeModeInteractor,
+        mobileIconsInteractor = mobileIconsInteractor,
+    )
+}
 
-val Kosmos.expandedShadeHeaderStatusIconBlocklistInteractor by
-    Kosmos.Fixture {
-        ShadeHeaderStatusIconBlocklistInteractor.Expanded(
-            context = applicationContext,
-            scope = applicationCoroutineScope,
-            mobileIconsInteractor = mobileIconsInteractor,
-            privacyChipInteractor = privacyChipInteractor,
-        )
-    }
+val Kosmos.expandedShadeHeaderStatusIconBlocklistInteractor by Kosmos.Fixture {
+    ShadeHeaderStatusIconBlocklistInteractor.Expanded(
+        context = applicationContext,
+        scope = applicationCoroutineScope,
+        mobileIconsInteractor = mobileIconsInteractor,
+        privacyChipInteractor = privacyChipInteractor,
+    )
+}
 
-val Kosmos.emptySystemStatusIconBlocklistInteractor by
-    Kosmos.Fixture { EmptySystemStatusIconBlockListInteractor() }
+val Kosmos.emptySystemStatusIconBlocklistInteractor by Kosmos.Fixture {
+    EmptySystemStatusIconBlockListInteractor()
+}
