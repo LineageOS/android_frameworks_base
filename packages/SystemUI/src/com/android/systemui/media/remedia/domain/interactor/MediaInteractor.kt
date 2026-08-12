@@ -396,14 +396,18 @@ constructor(
             override val outputDevice: MediaOutputDeviceModel
                 get() =
                     with(dataModel.outputDevice) {
+                        val chipDescription =
+                            ContentDescription.Resource(R.string.controls_media_output_chip)
                         MediaOutputDeviceModel(
                             name = this?.name,
                             // Set home devices icon as default.
                             icon =
-                                this?.icon?.let { Icon.Loaded(it, contentDescription = null) }
+                                this?.icon?.let {
+                                    Icon.Loaded(it, contentDescription = chipDescription)
+                                }
                                     ?: Icon.Resource(
                                         R.drawable.ic_media_home_devices,
-                                        contentDescription = null,
+                                        contentDescription = chipDescription,
                                     ),
                             isInProgress = false,
                             onClick =

@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.keyguardRepository
@@ -44,6 +45,7 @@ import com.android.systemui.media.mediaOutputDialogManager
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setSceneTransition
@@ -185,6 +187,33 @@ class MediaInteractorTest : SysuiTestCase() {
                 anyOrNull(),
                 anyOrNull(),
             )
+    }
+
+    @Test
+    fun outputDevice_withDefaultIcon_hasContentDescription() = kosmos.runTest {
+        val mediaData =
+            kosmos.fakeActiveMediaData.copy(
+                device = MediaDeviceData(name = "Test Device", icon = null, enabled = true)
+            )
+        kosmos.setFakeCurrentMediaData(listOf(mediaData))
+
+        val session = underTest.sessions[0]
+        assertThat(session.outputDevice.icon.contentDescription)
+            .isEqualTo(ContentDescription.Resource(R.string.controls_media_output_chip))
+    }
+
+    @Test
+    fun outputDevice_withLoadedIcon_hasContentDescription() = kosmos.runTest {
+        val iconDrawable = context.getDrawable(android.R.drawable.ic_media_play)!!
+        val mediaData =
+            kosmos.fakeActiveMediaData.copy(
+                device = MediaDeviceData(name = "Test Device", icon = iconDrawable, enabled = true)
+            )
+        kosmos.setFakeCurrentMediaData(listOf(mediaData))
+
+        val session = underTest.sessions[0]
+        assertThat(session.outputDevice.icon.contentDescription)
+            .isEqualTo(ContentDescription.Resource(R.string.controls_media_output_chip))
     }
 
     @Test
