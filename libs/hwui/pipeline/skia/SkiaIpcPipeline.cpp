@@ -81,7 +81,8 @@ SkiaIpcPipeline::~SkiaIpcPipeline() {
 void SkiaIpcPipeline::setSurfaceControl(const sp<SurfaceControl>& surfaceControl) {
     if (surfaceControl != nullptr && surfaceControl->isValid()) {
         SurfaceComposerClient::Transaction()
-                .setRenderResourceToken(surfaceControl, mApplyToken)
+                .setRenderResourceToken(surfaceControl,
+                                        mOoprClient->getDefaultRenderResourceToken())
                 .setRenderCommandBuffer(surfaceControl,
                                         mIPCRecordingCanvas->getRenderCommandBufferProducer())
                 .setFlags(surfaceControl, layer_state_t::eEnableBackpressure,
