@@ -34,3 +34,4 @@ public final class UsbDataSignalDisableRequesters {
         return mExternalUids.isEmpty() && mInternalReasons.isEmpty();
     }
 }
+
