@@ -54,6 +54,7 @@ import static com.android.internal.os.MemcgProcMemoryUtil.isMemcgV2Supported;
 import static com.android.internal.os.MemcgProcMemoryUtil.readHighWaterMarkMemorySnapshot;
 import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgMemorySnapshot;
 import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgProcessStatSnapshot;
+import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgUidStatSnapshot;
 import static com.android.internal.os.ProcfsMemoryUtil.DmaBufType;
 import static com.android.internal.os.ProcfsMemoryUtil.getProcessCmdlines;
 import static com.android.internal.os.ProcfsMemoryUtil.readDmabufFromProcfs;
@@ -887,6 +888,8 @@ public class StatsPullAtomService extends SystemService {
                         return pullMemcgProcessHighMemoryHighWatermark(atomTag, data);
                     case FrameworkStatsLog.MEMCG_MEMORY_STAT_SNAPSHOT:
                         return pullMemcgProcessStatSnapshot(atomTag, data);
+                    case FrameworkStatsLog.MEMCG_UID_MEMORY_SNAPSHOT:
+                        return pullMemcgUidMemorySnapshot(atomTag, data);
                     case FrameworkStatsLog.ADAPTIVE_SUSPEND_STATS:
                         synchronized (mSuspendControlServiceInternalLock) {
                             return pullAdaptiveSuspendStats(atomTag, data);
@@ -1102,6 +1105,7 @@ public class StatsPullAtomService extends SystemService {
             registerMemcgInformation();
             registerMemcgMemoryHighWaterMark();
             registerMemcgMemoryStats();
+            registerMemcgUidMemorySnapshot();
         }
         registerAdaptiveSuspendStats();
         registerSlabInfoStats();
@@ -5516,6 +5520,18 @@ public class StatsPullAtomService extends SystemService {
         );
     }
 
+    private void registerMemcgUidMemorySnapshot() {
+        int tagId = FrameworkStatsLog.MEMCG_UID_MEMORY_SNAPSHOT;
+        mStatsManager.setPullAtomCallback(
+                tagId,
+                new PullAtomMetadata.Builder()
+                        .setCoolDownMillis(MILLIS_PER_SEC)
+                        .build(),
+                DIRECT_EXECUTOR,
+                mStatsCallbackImpl
+        );
+    }
+
     int pullMemcgProcessMemoryInformation(int atomTag, List<StatsEvent> pulledData) {
         List<ProcessMemoryState> managedProcessList =
                 LocalServices.getService(ActivityManagerInternal.class)
@@ -5583,6 +5599,48 @@ public class StatsPullAtomService extends SystemService {
                     snapshot.memoryHighCount,
                     managedProcess.totalProcessDurationMs,
                     managedProcess.currentTimeInStateMs
+            ));
+        }
+        return StatsManager.PULL_SUCCESS;
+    }
+
+    int pullMemcgUidMemorySnapshot(int atomTag, List<StatsEvent> pulledData) {
+        SparseIntArray uidProcStates = new SparseIntArray();
+        // system_server runs under SYSTEM_UID (Process.SYSTEM_UID = 1000) and is a
+        // persistent system process, but is not included in
+        // ActivityManagerInternal.getMemoryStateForProcesses() (which only tracks managed
+        // client/app processes). Pre-populate SYSTEM_UID as PERSISTENT so that
+        // system_server / core UID memcg stats are collected in this puller.
+        uidProcStates.put(SYSTEM_UID, ActivityManager.PROCESS_STATE_PERSISTENT);
+        List<ProcessMemoryState> managedProcessList =
+                LocalServices.getService(ActivityManagerInternal.class)
+                        .getMemoryStateForProcesses();
+        for (ProcessMemoryState managedProcess : managedProcessList) {
+            int uid = managedProcess.uid;
+            int curState = uidProcStates.get(uid, ActivityManager.PROCESS_STATE_NONEXISTENT);
+            if (managedProcess.procState != ActivityManager.PROCESS_STATE_UNKNOWN
+                    && managedProcess.procState < curState) {
+                uidProcStates.put(uid, managedProcess.procState);
+            }
+        }
+        for (int i = 0; i < uidProcStates.size(); i++) {
+            int uid = uidProcStates.keyAt(i);
+            int procState = uidProcStates.valueAt(i);
+            final MemcgMemoryStatSnapshot snapshot = readMemcgUidStatSnapshot(uid);
+            if (snapshot == null) {
+                continue;
+            }
+            pulledData.add(FrameworkStatsLog.buildStatsEvent(
+                    atomTag,
+                    uid,
+                    snapshot.anonInKiloBytes,
+                    snapshot.fileInKiloBytes,
+                    snapshot.totalKernelInKiloBytes,
+                    snapshot.shmemInKiloBytes,
+                    snapshot.fileMappedInKiloBytes,
+                    snapshot.memorySwapInKiloBytes,
+                    snapshot.memoryHighCount,
+                    ActivityManager.processStateAmToProto(procState)
             ));
         }
         return StatsManager.PULL_SUCCESS;
