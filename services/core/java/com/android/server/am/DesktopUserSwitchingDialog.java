@@ -79,6 +79,7 @@ class DesktopUserSwitchingDialog extends BaseUserSwitchingDialog {
     private static final long EXIT_ANIMATION_DURATION_MS = 100;
     private static final float AVATAR_MOTION_TRANSLATION_Y_DP = 20f;
     private static final long AVATAR_ROTATION_ANIMATION_DURATION_MS = 6000;
+    private static final long DISMISS_DELAY_MS = 500;
 
     private final boolean mIsBlurSupported;
     private final Transition mTransition;
@@ -201,13 +202,26 @@ class DesktopUserSwitchingDialog extends BaseUserSwitchingDialog {
     public void dismiss(@Nullable Runnable onDismissed) {
         if (DEBUG) Slog.d(TAG, "dismiss called");
         if (onDismissed == null) {
-            dismiss();
-        } else {
-            runAnimation(/*isDismiss=*/true, () -> {
-                dismiss();
-                if (onDismissed != null) onDismissed.run();
-            });
+          dismiss();
+          return;
         }
+
+        // Unblock ActivityManager immediately so it unfreezes the screen and
+        // LoginApp/SuW/Guest begins rendering its first frames underneath our dialog.
+        onDismissed.run();
+
+        long delayMs = (mTransition == Transition.LOGIN_TO_REGULAR_USER) ? 0 : DISMISS_DELAY_MS;
+        final View decorView = getWindow().getDecorView();
+        if (decorView != null) {
+            decorView.postDelayed(() -> {
+                runAnimation(/*isDismiss=*/true, () -> {
+                    dismiss();
+                });
+            }, delayMs);
+        } else {
+            dismiss();
+        }
+
     }
 
     @Override
