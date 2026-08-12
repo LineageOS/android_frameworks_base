@@ -30,6 +30,7 @@ import android.annotation.NonNull;
 import android.graphics.PointF;
 import android.util.Log;
 import android.util.SparseBooleanArray;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -78,6 +79,7 @@ public class DragDetector {
     private final long mHoldToDragMinDurationMs;
     private boolean mDidStrayBeforeFullHold;
     private boolean mDidHoldForMinDuration;
+    private boolean mHasPerformedHapticForDrag;
 
     private boolean mResultOfDownAction;
 
@@ -149,7 +151,7 @@ public class DragDetector {
                     return false;
                 }
                 if (!mIsDragEvent) {
-                    updateDragState(ev, dragPointerIndex);
+                    updateDragState(v, ev, dragPointerIndex);
                 }
                 if (mIsDragEvent && mInterceptedDown != null) {
                     mResultOfDownAction = mEventHandler.handleMotionEvent(v, mInterceptedDown);
@@ -265,7 +267,7 @@ public class DragDetector {
                     return mResultOfDownAction;
                 }
                 if (!mIsDragEvent) {
-                    updateDragState(ev, dragPointerIndex);
+                    updateDragState(v, ev, dragPointerIndex);
                 }
                 // The event handler should only be notified about 'move' events if a drag has been
                 // detected.
@@ -339,7 +341,7 @@ public class DragDetector {
         mInputDownPoint.set(rawX, rawY);
     }
 
-    private void updateDragState(MotionEvent ev, int dragPointerIndex) {
+    private void updateDragState(@Nullable View v, MotionEvent ev, int dragPointerIndex) {
         final boolean isTouchScreen =
                 (ev.getSource() & SOURCE_TOUCHSCREEN) == SOURCE_TOUCHSCREEN;
         final float dx = ev.getRawX(dragPointerIndex) - mInputDownPoint.x;
@@ -367,6 +369,17 @@ public class DragDetector {
         // Touches generate noisy moves, so only once the move is past the touch
         // slop threshold should it be considered a drag.
         mIsDragEvent = mDidHoldForMinDuration && pastTouchSlop;
+        if (mIsDragEvent && !mHasPerformedHapticForDrag) {
+            mHasPerformedHapticForDrag = true;
+            final boolean isFinger =
+                    ev.getToolType(dragPointerIndex) == MotionEvent.TOOL_TYPE_FINGER;
+            if (isTouchScreen && isFinger && mHoldToDragMinDurationMs > 0 && v != null
+                    && com.android.wm.shell.Flags.enableAppHandleOnFoldable()) {
+                v.performHapticFeedback(
+                        HapticFeedbackConstants.GESTURE_START,
+                        HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            }
+        }
     }
 
     /**
@@ -383,6 +396,7 @@ public class DragDetector {
         mResultOfDownAction = false;
         mDidStrayBeforeFullHold = false;
         mDidHoldForMinDuration = false;
+        mHasPerformedHapticForDrag = false;
         mInterceptedDown = null;
         mInterceptingViewId = View.NO_ID;
     }
