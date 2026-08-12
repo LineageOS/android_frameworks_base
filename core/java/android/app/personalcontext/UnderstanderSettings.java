@@ -98,20 +98,6 @@ public class UnderstanderSettings {
         return deserializeUnderstanders(setting);
     }
 
-    /**
-     * Parses the raw settings string of enabled understanders into a list of component names.
-     */
-    @Hide
-    @NonNull
-    public static List<ComponentName> getComponentsFromSetting(@Nullable String setting) {
-        final List<EnabledUnderstander> understanders = deserializeUnderstanders(setting);
-        final List<ComponentName> components = new ArrayList<>(understanders.size());
-        for (EnabledUnderstander eu : understanders) {
-            components.add(eu.getComponentName());
-        }
-        return Collections.unmodifiableList(components);
-    }
-
     private static List<EnabledUnderstander> deserializeUnderstanders(String setting) {
         if (setting == null) {
             return Collections.emptyList();
@@ -137,6 +123,13 @@ public class UnderstanderSettings {
         return Collections.unmodifiableList(components);
     }
 
+    /**
+     * Serializes a list of {@link EnabledUnderstander}s into the setting string format:
+     * {@code <component_name>#<type>:<component_name>#<type>...}
+     *
+     * @param understanders The list of {@link EnabledUnderstander}s to serialize.
+     * @return The formatted colon-separated string.
+     */
     private static String serializeUnderstanders(List<EnabledUnderstander> understanders) {
         final List<String> entries = new ArrayList<>();
         for (EnabledUnderstander eu : understanders) {
@@ -153,6 +146,20 @@ public class UnderstanderSettings {
     public List<EnabledUnderstander> getEnabledUnderstanders() {
         return getUnderstandersFromSettings(
                 Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS);
+    }
+
+    /**
+     * Returns the list of enabled understander component names.
+     */
+    @Hide
+    @NonNull
+    public List<ComponentName> getEnabledUnderstanderComponentNames() {
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders();
+        final List<ComponentName> components = new ArrayList<>(enabled.size());
+        for (EnabledUnderstander eu : enabled) {
+            components.add(eu.getComponentName());
+        }
+        return Collections.unmodifiableList(components);
     }
 
     /**

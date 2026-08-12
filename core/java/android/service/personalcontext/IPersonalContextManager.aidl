@@ -136,4 +136,7 @@ interface IPersonalContextManager {
             in PersonalContextManagerMetadata metadata,
             in ComponentName componentName,
             int understanderType);
+
+    @RequiresNoPermission
+    List<ComponentName> getEnabledUnderstanders(in PersonalContextManagerMetadata metadata);
 }
