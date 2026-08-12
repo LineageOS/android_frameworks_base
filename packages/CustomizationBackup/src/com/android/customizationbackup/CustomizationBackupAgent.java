@@ -16,6 +16,7 @@
 
 package com.android.customizationbackup;
 
+import android.annotation.RequiresPermission;
 import android.app.backup.BackupAgent;
 import android.app.backup.BackupDataInput;
 import android.app.backup.BackupDataOutput;
@@ -24,7 +25,6 @@ import android.app.backup.FullBackupDataOutput;
 import android.app.customization.clock.ClockDescription;
 import android.app.customization.clock.ClockInstance;
 import android.app.customization.clock.ClockManager;
-import android.annotation.RequiresPermission;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -37,6 +37,8 @@ import android.util.Xml;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.modules.utils.TypedXmlPullParser;
+
+import libcore.io.IoUtils;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -208,19 +210,25 @@ public class CustomizationBackupAgent extends BackupAgent {
             return;
         }
 
-        final File clockDescriptionStage = new File(getFilesDir(), CLOCK_DESCRIPTION_STAGE);
+        try {
+            final File clockDescriptionStage = new File(getFilesDir(), CLOCK_DESCRIPTION_STAGE);
 
-        if (isClockChanged || !clockDescriptionStage.exists()) {
-            Slog.d(TAG, "New clock description copying");
-            copyFromPfdToFileAndClosePfd(clockDescriptionFd, clockDescriptionStage);
-        } else {
-            // Close FD if we don't use it
-            clockDescriptionFd.close();
+            if (isClockChanged || !clockDescriptionStage.exists()) {
+                Slog.d(TAG, "New clock description copying");
+                copyFromPfdToFileAndClosePfd(clockDescriptionFd, clockDescriptionStage);
+            }
+
+            Slog.d(TAG, "Backuping clock description");
+            backupFile(clockDescriptionStage, data);
+            // TODO: Log success event.
+        } finally {
+            // Always close the PFD: guarantees the FD is closed whether it was
+            // copied, skipped, or if an exception was thrown.
+            try {
+                clockDescriptionFd.close();
+            } catch (IOException ignored) {
+            }
         }
-
-        Slog.d(TAG, "Backuping clock description");
-        backupFile(clockDescriptionStage, data);
-        // TODO: Log success event.
     }
 
     private void backupClockAssetsFile(
@@ -277,10 +285,7 @@ public class CustomizationBackupAgent extends BackupAgent {
             // Closing a PFD twice is a safe no-op.
             for (ParcelFileDescriptor pfd : assets.values()) {
                 if (pfd != null) {
-                    try {
-                        pfd.close();
-                    } catch (IOException ignored) {
-                    }
+                    IoUtils.closeQuietly(pfd);
                 }
             }
         }
