@@ -63,15 +63,15 @@ class MultiDisplayTaskMover(
         y: Float,
     ): WindowContainerTransaction? {
         if (!session.hasFirstMoveEventConsumed) {
-            interactionJankMonitor.begin(
-                createLongTimeoutJankConfigBuilder(session, Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-            )
-            interactionJankMonitor.begin(
-                createLongTimeoutJankConfigBuilder(
-                    session,
-                    Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
-                )
-            )
+            createLongTimeoutJankConfigBuilder(session, Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)?.let {
+                interactionJankMonitor.begin(it)
+            }
+            createLongTimeoutJankConfigBuilder(
+                session,
+                Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
+            )?.let {
+                interactionJankMonitor.begin(it)
+            }
         }
         // A transition is in progress to restore the window to its pre-snapped or pre-maximized
         // bounds. Defer the move until the transition is complete to avoid visual glitches.
@@ -289,14 +289,11 @@ class MultiDisplayTaskMover(
     private fun createLongTimeoutJankConfigBuilder(
         session: DragSession,
         @Cuj.CujType cujType: Int,
-    ) =
-        InteractionJankMonitor.Configuration.Builder.withSurface(
-                cujType,
-                session.windowDecoration.decorWindowContext,
-                session.windowDecoration.taskSurface,
-                mainHandler,
-            )
-            .setTimeout(LONG_CUJ_TIMEOUT_MS)
+    ) = session.windowDecoration.createJankConfigBuilder(
+        cujType,
+        LONG_CUJ_TIMEOUT_MS,
+        mainHandler,
+    )
 
     companion object {
         private const val TAG = "MultiDisplayTaskMover"

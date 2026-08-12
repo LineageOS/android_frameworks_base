@@ -98,6 +98,18 @@ class ResizeTaskPositionerTest : ShellTestCase() {
 
         whenever(mockTaskResizer.onResizeEnd(any(), any(), any()))
             .thenReturn(mockWindowContainerTransaction)
+        whenever(mockWindowDecoration.createJankConfigBuilder(any(), any(), any()))
+            .doAnswer { invocation ->
+                val cujType = invocation.getArgument<Int>(0)
+                val timeoutMs = invocation.getArgument<Long>(1)
+                val handler = invocation.getArgument<Handler>(2)
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cujType,
+                    mContext,
+                    mockWindowDecoration.taskSurface ?: mock<SurfaceControl>(),
+                    handler,
+                ).setTimeout(timeoutMs)
+            }
         whenever(mockTransitions.startTransition(any(), any(), any()))
             .thenReturn(mockTransitionBinder)
 

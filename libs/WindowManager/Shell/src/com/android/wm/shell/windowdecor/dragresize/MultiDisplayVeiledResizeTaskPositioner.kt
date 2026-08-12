@@ -208,9 +208,9 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 desktopTasksController.moveTaskToFront(windowDecoration.taskInfo)
             }
             // Capture CUJ for re-sizing window in DW mode.
-            interactionJankMonitor.begin(
-                createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
-            )
+            createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)?.let {
+                interactionJankMonitor.begin(it)
+            }
         }
         val repositionTaskBounds = onDragPositioningResult.repositionTaskBounds
         repositionTaskBounds.set(taskBoundsAtDragStart)
@@ -280,14 +280,14 @@ class MultiDisplayVeiledResizeTaskPositioner(
         } else if (ctrlType == DragPositioningCallback.CTRL_TYPE_UNDEFINED) {
             // Begin window drag CUJ instrumentation only when drag position moves.
             if (!hasMoved) {
-                interactionJankMonitor.begin(
-                    createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-                )
-                interactionJankMonitor.begin(
-                    createLongTimeoutJankConfigBuilder(
-                        Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW
-                    )
-                )
+                createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)?.let {
+                    interactionJankMonitor.begin(it)
+                }
+                createLongTimeoutJankConfigBuilder(
+                    Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW
+                )?.let {
+                    interactionJankMonitor.begin(it)
+                }
             }
 
             val startDisplayLayout = displayController.getDisplayLayout(startDisplayId)
@@ -597,13 +597,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
     }
 
     private fun createLongTimeoutJankConfigBuilder(@Cuj.CujType cujType: Int) =
-        InteractionJankMonitor.Configuration.Builder.withSurface(
-                cujType,
-                windowDecoration.decorWindowContext,
-                windowDecoration.taskSurface,
-                handler,
-            )
-            .setTimeout(LONG_CUJ_TIMEOUT_MS)
+        windowDecoration.createJankConfigBuilder(
+            cujType,
+            LONG_CUJ_TIMEOUT_MS,
+            handler,
+        )
 
     override fun startAnimation(
         transition: IBinder,

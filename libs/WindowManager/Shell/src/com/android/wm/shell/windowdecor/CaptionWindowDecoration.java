@@ -26,6 +26,7 @@ import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeomet
 import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getResizeHandleEdgeInset;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.ActivityManager.RunningTaskInfo;
@@ -496,5 +497,11 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
     @Override
     int getCaptionViewId() {
         return R.id.caption;
+    }
+
+    @Override
+    @Nullable
+    View getRootView() {
+        return mResult != null ? mResult.mRootView : null;
     }
 }

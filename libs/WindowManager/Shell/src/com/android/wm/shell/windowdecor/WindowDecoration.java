@@ -42,6 +42,7 @@ import android.gui.BoxShadowSettings;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.Trace;
+import android.text.TextUtils;
 import android.view.Display;
 import android.view.InsetsSource;
 import android.view.InsetsState;
@@ -57,6 +58,8 @@ import android.window.TaskConstants;
 import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.jank.Cuj;
+import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.BoxShadowHelper;
 import com.android.wm.shell.common.DisplayController;
@@ -242,6 +245,41 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
      */
     public SurfaceControl getLeash() {
         return mTaskSurface;
+    }
+
+    /**
+     * Creates an {@link InteractionJankMonitor.Configuration.Builder} for Jank tracking.
+     */
+    @Nullable
+    public InteractionJankMonitor.Configuration.Builder createJankConfigBuilder(
+            @Cuj.CujType int cujType, long timeoutMs, Handler handler) {
+        final View view = getRootView();
+        final SurfaceControl leash = getLeash();
+        InteractionJankMonitor.Configuration.Builder builder;
+        if (view != null) {
+            builder = InteractionJankMonitor.Configuration.Builder.withView(cujType, view);
+        } else if (leash != null && mDecorWindowContext != null) {
+            builder = InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cujType, mDecorWindowContext, leash, handler);
+        } else {
+            return null;
+        }
+        if (mTaskInfo != null) {
+            final String tag = mTaskInfo.realActivity != null
+                    ? mTaskInfo.realActivity.getPackageName()
+                    : (mTaskInfo.baseActivity != null
+                            ? mTaskInfo.baseActivity.getPackageName() : null);
+            if (!TextUtils.isEmpty(tag)) {
+                builder.setTag(tag);
+            }
+        }
+        return builder.setTimeout(timeoutMs);
+    }
+
+    /** Returns the root view of this window decoration, or null if not inflated. */
+    @Nullable
+    View getRootView() {
+        return null;
     }
 
     /**

@@ -18,6 +18,8 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import android.content.pm.ActivityInfo.CONFIG_ASSETS_PATHS
 import android.content.pm.ActivityInfo.CONFIG_FONT_WEIGHT_ADJUSTMENT
 import android.content.pm.ActivityInfo.CONFIG_UI_MODE
@@ -170,6 +172,33 @@ abstract class WindowDecoration2<T>(
         }
     override val targetCornerRadius
         get() = cornerRadiusPropertyAnimator.targetValue
+
+    /**
+     * Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking.
+     */
+    open fun createJankConfigBuilder(
+        @Cuj.CujType cujType: Int,
+        timeoutMs: Long,
+        handler: Handler,
+    ): InteractionJankMonitor.Configuration.Builder? {
+        val builder =
+            captionController?.createJankConfigBuilder(cujType, timeoutMs, handler)
+                ?: if (::decorWindowContext.isInitialized && taskSurface.isValid) {
+                    InteractionJankMonitor.Configuration.Builder.withSurface(
+                        cujType,
+                        decorWindowContext,
+                        taskSurface,
+                        handler,
+                    ).setTimeout(timeoutMs)
+                } else {
+                    null
+                } ?: return null
+        val tag = taskInfo.realActivity?.packageName ?: taskInfo.baseActivity?.packageName
+        if (!tag.isNullOrEmpty()) {
+            builder.setTag(tag)
+        }
+        return builder
+    }
 
     /**
      * Used by [DragPositioningCallback] to enforce drags ending in a valid position on [displayId].
