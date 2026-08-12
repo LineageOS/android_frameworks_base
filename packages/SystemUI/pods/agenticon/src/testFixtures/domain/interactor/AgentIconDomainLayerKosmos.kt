@@ -29,6 +29,7 @@ import com.android.systemui.agenticon.data.repository.iconSceneRepository
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.agenticon.shared.createPendingIntent
+import com.android.systemui.agenticon.shared.metrics.agentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
@@ -90,6 +91,7 @@ val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
         backgroundScope = backgroundScope,
         mainDispatcher = testDispatcher,
         logBuffer = agentIconLogger,
+        eventLogger = agentIconEventLogger,
         privacySensitiveChipInteractor = privacySensitiveChipInteractor,
         uiDispatcher = agentIconUiDispatcher,
     )
