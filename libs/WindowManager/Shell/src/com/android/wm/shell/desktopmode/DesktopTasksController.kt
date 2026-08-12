@@ -5057,7 +5057,7 @@ class DesktopTasksController(
                         transition = transition,
                         displayId = task.displayId,
                         taskIds = minimizedTaskIds,
-                        minimizeReason = MinimizeReason.KEY_GESTURE,
+                        minimizeReason = MinimizeReason.HOME_GESTURE,
                     )
                 }
             }

@@ -9689,7 +9689,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 transition,
                 DEFAULT_DISPLAY,
                 listOf(task1.taskId, task2.taskId),
-                MinimizeReason.KEY_GESTURE,
+                MinimizeReason.HOME_GESTURE,
             )
     }
 
