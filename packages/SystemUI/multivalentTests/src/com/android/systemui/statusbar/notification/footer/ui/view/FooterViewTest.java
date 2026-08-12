@@ -171,14 +171,22 @@ public class FooterViewTest extends SysuiTestCase {
     }
 
     @Test
+    public void testInitialState_clearAllButtonIsInvisibleAndNotFocusable() {
+        assertThat(mView.findSecondaryView().getVisibility()).isEqualTo(View.INVISIBLE);
+        assertFalse(mView.findSecondaryView().isFocusable());
+    }
+
+    @Test
     public void testSetClearAllButtonVisible_whenVisible_isFocusable() {
         mView.setClearAllButtonVisible(/* visible= */ true, /* animate= */ false);
+        assertThat(mView.findSecondaryView().getVisibility()).isEqualTo(View.VISIBLE);
         assertTrue(mView.findSecondaryView().isFocusable());
     }
 
     @Test
     public void testSetClearAllButtonVisible_whenInvisible_isNotFocusable() {
         mView.setClearAllButtonVisible(/* visible= */ false, /* animate= */ false);
+        assertThat(mView.findSecondaryView().getVisibility()).isEqualTo(View.INVISIBLE);
         assertFalse(mView.findSecondaryView().isFocusable());
     }
 }

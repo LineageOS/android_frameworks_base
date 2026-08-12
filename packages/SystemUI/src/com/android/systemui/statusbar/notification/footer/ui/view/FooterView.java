@@ -83,8 +83,17 @@ public class FooterView extends StackScrollerDecorView {
         return findViewById(R.id.content);
     }
 
+    @Override
     protected View findSecondaryView() {
         return findViewById(R.id.dismiss_text);
+    }
+
+    @Override
+    protected void finalizeSecondaryViewVisibilityAfterAnimation() {
+        if (!isSecondaryVisible() && mSecondaryView != null
+                && mSecondaryView.getVisibility() != View.INVISIBLE) {
+            mSecondaryView.setVisibility(View.INVISIBLE);
+        }
     }
 
     /** Whether the "Clear all" button is currently visible. */
