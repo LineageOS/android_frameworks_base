@@ -18,6 +18,7 @@
 
 #include <SkExecutor.h>
 #include <SkGraphics.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <include/gpu/ganesh/GrContextOptions.h>
 #include <include/gpu/ganesh/GrTypes.h>
 #include <math.h>
@@ -39,6 +40,8 @@
 #include "thread/CommonPool.h"
 
 namespace android {
+
+namespace hwui_flags = com::android::graphics::hwui::flags;
 namespace uirenderer {
 namespace renderthread {
 
@@ -86,6 +89,9 @@ void CacheManager::reset(sk_sp<GrDirectContext> context) {
         mGrContext = std::move(context);
         mGrContext->setResourceCacheLimit(mMaxResourceBytes);
         mLastDeferredCleanup = systemTime(CLOCK_MONOTONIC);
+        if (hwui_flags::cleanup_unused_contexts() && mCanvasContexts.empty()) {
+            scheduleDestroyContext();
+        }
     }
 }
 
