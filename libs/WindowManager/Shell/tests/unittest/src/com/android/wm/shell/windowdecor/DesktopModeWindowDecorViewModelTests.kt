@@ -1502,7 +1502,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 // in BubbleTaskViewListener#onInitialized.
                 configuration.windowConfiguration.setAlwaysOnTop(true)
             }
-        bubbleHelper.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
+        bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
 
         val isWindowDecorCreated =
             desktopModeWindowDecorViewModel.onTaskOpening(
@@ -1519,7 +1519,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskChanging_collapsedBubbleTask_skipsWindowDecorationCreation() {
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
-        bubbleHelper.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
+        bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
 
         desktopModeWindowDecorViewModel.onTaskChanging(
             taskInfo,
@@ -1535,7 +1535,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskChanging_convertTaskToBubble_destroysWindowDecoration() {
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
-        bubbleHelper.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
+        bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
         val mockDecoration = mock<WindowDecorationWrapper>()
         windowDecorByTaskIdSpy.put(taskInfo.taskId, mockDecoration)
 
@@ -1917,7 +1917,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskOpening_convertTaskToBubble_destroysWindowDecoration() {
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
-        bubbleHelper.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
+        bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
         val mockDecoration = mock<WindowDecorationWrapper>()
         windowDecorByTaskIdSpy.put(taskInfo.taskId, mockDecoration)
 

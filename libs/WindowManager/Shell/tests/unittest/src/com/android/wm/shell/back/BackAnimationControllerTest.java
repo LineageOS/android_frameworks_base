@@ -85,7 +85,7 @@ import androidx.test.filters.SmallTest;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
-import com.android.wm.shell.bubbles.BubbleHelper;
+import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -146,7 +146,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
     @Mock
     private Transitions.TransitionHandler mTakeoverHandler;
     @Mock
-    private BubbleHelper mMockBubbleHelper;
+    private BubbleController mMockBubbleController;
 
     private BackAnimationController mController;
 
@@ -165,7 +165,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         mShellInit = spy(new ShellInit(mShellExecutor));
         mDefaultCrossActivityBackAnimation = spy(new DefaultCrossActivityBackAnimation(mContext,
                 mAnimationBackground, mRootTaskDisplayAreaOrganizer, mHandler,
-                Optional.of(mMockBubbleHelper)));
+                Optional.of(mMockBubbleController)));
         mCrossTaskBackAnimation = new CrossTaskBackAnimation(mContext, mAnimationBackground,
                 mHandler);
         mShellBackAnimationRegistry =
@@ -173,7 +173,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
                         mCrossTaskBackAnimation, /* dialogCloseAnimation= */ null,
                         new CustomCrossActivityBackAnimation(mContext, mAnimationBackground,
                                 mRootTaskDisplayAreaOrganizer, mHandler,
-                                Optional.of(mMockBubbleHelper)),
+                                Optional.of(mMockBubbleController)),
                         /* defaultBackToHomeAnimation= */ null);
         mController =
                 new BackAnimationController(

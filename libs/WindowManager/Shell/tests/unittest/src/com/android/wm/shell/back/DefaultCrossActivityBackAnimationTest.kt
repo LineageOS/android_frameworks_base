@@ -34,7 +34,7 @@ import android.window.BackMotionEvent
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
-import com.android.wm.shell.bubbles.BubbleHelper
+import com.android.wm.shell.bubbles.BubbleController
 import java.util.Optional
 import org.junit.Before
 import org.junit.Rule
@@ -59,7 +59,7 @@ class DefaultCrossActivityBackAnimationTest : ShellTestCase() {
     @Mock private lateinit var rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer
     @Mock private lateinit var transaction: Transaction
     @Mock private lateinit var handler: Handler
-    @Mock private lateinit var bubbleHelper: BubbleHelper
+    @Mock private lateinit var bubbleController: BubbleController
     @Mock private lateinit var iRemoteAnimationFinishedCallback: IRemoteAnimationFinishedCallback
 
     private lateinit var defaultCrossActivityBackAnimation: DefaultCrossActivityBackAnimation
@@ -80,7 +80,7 @@ class DefaultCrossActivityBackAnimationTest : ShellTestCase() {
                 backAnimationBackground,
                 rootTaskDisplayAreaOrganizer,
                 handler,
-                Optional.of(bubbleHelper),
+                Optional.of(bubbleController),
                 transaction,
             )
         spy(defaultCrossActivityBackAnimation)
@@ -90,8 +90,8 @@ class DefaultCrossActivityBackAnimationTest : ShellTestCase() {
     fun testBubbleCornerRadius() {
         val taskId = 123
         val bubbleCornerRadius = 24.5f
-        whenever(bubbleHelper.hasStableBubbleForTask(taskId)).thenReturn(true)
-        whenever(bubbleHelper.getBubbleCornerRadius(taskId)).thenReturn(bubbleCornerRadius)
+        whenever(bubbleController.hasStableBubbleForTask(taskId)).thenReturn(true)
+        whenever(bubbleController.getBubbleCornerRadius(taskId)).thenReturn(bubbleCornerRadius)
 
         val closingTarget = createAnimationTarget(false, taskId)
         val enteringTarget = createAnimationTarget(true, taskId + 1)

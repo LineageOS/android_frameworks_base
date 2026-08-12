@@ -57,13 +57,4 @@ interface BubbleHelper {
 
     /** Whether any bubbles exist. */
     fun hasBubbles(): Boolean
-
-    /** Returns whether the given task is a non-transient bubble. */
-    fun hasStableBubbleForTask(taskId: Int): Boolean
-
-    /**
-     * Returns the current corner radius of a bubbled task, or -1 if the task is not bubbled or the
-     * view is not inflated.
-     */
-    fun getBubbleCornerRadius(taskId: Int): Float
 }

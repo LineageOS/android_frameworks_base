@@ -123,7 +123,7 @@ class ConvertToBubblePlannerTest : ShellTestCase() {
         transitions.stub { on { mainExecutor } doReturn shellExecutor }
 
         repository = TaskViewRepository()
-        bubbleHelper = BubbleHelperImpl(bubbleRootTask, bubbleData, mock<BubblePositioner>())
+        bubbleHelper = BubbleHelperImpl(bubbleRootTask, bubbleData)
         taskViewTransitions =
             TaskViewTransitions(
                 transitions,

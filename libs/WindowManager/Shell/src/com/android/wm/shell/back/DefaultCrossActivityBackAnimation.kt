@@ -21,7 +21,7 @@ import android.view.SurfaceControl
 import android.window.BackEvent
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
-import com.android.wm.shell.bubbles.BubbleHelper
+import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import java.util.Optional
@@ -35,7 +35,7 @@ class DefaultCrossActivityBackAnimation(
     background: BackAnimationBackground,
     rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     handler: Handler,
-    bubbleHelper: Optional<BubbleHelper>,
+    bubbleController: Optional<BubbleController>,
     transaction: SurfaceControl.Transaction,
 ) :
     CrossActivityBackAnimation(
@@ -44,7 +44,7 @@ class DefaultCrossActivityBackAnimation(
         rootTaskDisplayAreaOrganizer,
         transaction,
         handler,
-        bubbleHelper,
+        bubbleController,
     ) {
 
     @Inject
@@ -53,13 +53,13 @@ class DefaultCrossActivityBackAnimation(
         background: BackAnimationBackground,
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
         @ShellMainThread handler: Handler,
-        bubbleHelper: Optional<BubbleHelper>,
+        bubbleController: Optional<BubbleController>,
     ) : this(
         context,
         background,
         rootTaskDisplayAreaOrganizer,
         handler,
-        bubbleHelper,
+        bubbleController,
         SurfaceControl.Transaction(),
     )
 
@@ -85,7 +85,8 @@ class DefaultCrossActivityBackAnimation(
     override fun preparePreCommitEnteringRectMovement() {
         startEnteringRect.set(startClosingRect)
         val nonRoundedHeight = startClosingRect.height() - 2 * cornerRadius
-        val startScale = min(INITIAL_ENTERING_SCALE, nonRoundedHeight / startEnteringRect.height())
+        val startScale =
+            min(INITIAL_ENTERING_SCALE, nonRoundedHeight / startEnteringRect.height())
         startEnteringRect.scaleCentered(startScale)
         // the entering target starts 96dp to the left of the screen edge...
         val startOffset = max(startEnteringRect.width() * (1f - MAX_SCALE), enteringStartOffset)
