@@ -361,6 +361,7 @@ public class HeadsUpManagerImpl
             mLogger.logShowNotification(adapter, isFromUserOpenAction);
 
             // Add new entry and begin managing it
+            adapter.setSeenInShade(!mVisualStabilityProvider.isReorderingAllowed());
             mHeadsUpEntryMap.put(adapter.getKey(), headsUpEntry);
             onEntryAdded(headsUpEntry, requestedPinnedStatus);
 
@@ -436,6 +437,9 @@ public class HeadsUpManagerImpl
             return;
         }
         if (requestedPinnedStatus != PinnedStatus.NotPinned) {
+            if (mVisualStabilityProvider.isReorderingAllowed()) {
+                headsUpEntry.mEntry.setSeenInShade(false);
+            }
             headsUpEntry.updateEntry(true /* updatePostTime */, "updateNotification");
             PinnedStatus pinnedStatus =
                     getNewPinnedStatusForEntry(headsUpEntry, requestedPinnedStatus);
@@ -1413,10 +1417,6 @@ public class HeadsUpManagerImpl
 
             mPostTime = calculatePostTime();
             updateEntry(true /* updatePostTime */, "init");
-
-            if (!mVisualStabilityProvider.isReorderingAllowed()) {
-                entry.setSeenInShade(true);
-            }
         }
 
         @Override

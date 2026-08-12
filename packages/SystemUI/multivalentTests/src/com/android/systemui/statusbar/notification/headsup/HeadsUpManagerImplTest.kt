@@ -789,6 +789,39 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    fun testShowNotification_previouslySeenInShade_resetsSeenInShadeFalse() {
+        kosmos.visualStabilityProvider.isReorderingAllowed = true
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        notifEntry.isSeenInShade = true
+
+        underTest.showNotification(notifEntry, isFromUserOpenAction = true)
+        assertThat(notifEntry.isSeenInShade).isFalse()
+    }
+
+    @Test
+    fun testUpdateNotification_previouslySeenInShade_resetsSeenInShadeFalse() {
+        kosmos.visualStabilityProvider.isReorderingAllowed = true
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+        notifEntry.isSeenInShade = true
+
+        underTest.updateNotification(notifEntry.key, PinnedStatus.PinnedBySystem)
+        assertThat(notifEntry.isSeenInShade).isFalse()
+    }
+
+    @Test
+    fun testUpdateNotification_reorderNotAllowed_preservesSeenInShadeTrue() {
+        kosmos.visualStabilityProvider.isReorderingAllowed = true
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+        notifEntry.isSeenInShade = true
+
+        kosmos.visualStabilityProvider.isReorderingAllowed = false
+        underTest.updateNotification(notifEntry.key, PinnedStatus.PinnedBySystem)
+        assertThat(notifEntry.isSeenInShade).isTrue()
+    }
+
+    @Test
     fun testShowNotification_sticky_neverAutoDismisses() {
         val entry = createStickyEntry(id = 0)
         useAccessibilityTimeout(false)
