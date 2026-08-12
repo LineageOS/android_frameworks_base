@@ -21,6 +21,7 @@ import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.agentIconLogger
+import com.android.systemui.agenticon.shared.metrics.agentIconEventLogger
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
@@ -35,6 +36,7 @@ val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
         interactor = iconSceneInteractor,
         agentIconViewModelHelper = agentIconViewModelHelper,
         egressInteractor = agentEgressInteractor,
+        eventLogger = agentIconEventLogger,
     )
 }
 
