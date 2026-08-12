@@ -17,7 +17,10 @@
 package com.android.server.power.stats.attribution;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import android.app.ActivityManagerInternal;
 import android.content.Context;
 import android.os.Binder;
 import android.util.LongSparseArray;
@@ -26,8 +29,10 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.server.LocalServices;
 import com.android.server.power.stats.attribution.PowerAttributionService.CpuEnergyAttributionStats;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -96,6 +101,10 @@ public class PowerAttributionServiceTest {
         mService = new TestPowerAttributionService(mContext);
     }
 
+    @After
+    public void tearDown() {
+        LocalServices.removeServiceForTest(ActivityManagerInternal.class);
+    }
     private void createPolicy(File cpufreqDir, String policyName, String relatedCpus)
             throws IOException {
         File policyDir = new File(cpufreqDir, policyName);
@@ -475,5 +484,44 @@ public class PowerAttributionServiceTest {
                 new String[] {"dump", "--sort", "invalid"})).isEqualTo(-1);
         assertThat(cmd.exec(new Binder(), FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
                 new String[] {"dump", "--unknown"})).isEqualTo(-1);
+    }
+
+    /**
+     * Verifies that getProcessName prioritizes the canonical package name obtained
+     * from ActivityManagerInternal if available.
+     */
+    @Test
+    public void testGetProcessName_returnsPackageNameFromActivityManagerInternal() {
+        final int testPid = 5678;
+        final String expectedPackageName = "com.google.android.youtube";
+
+        ActivityManagerInternal mockAmi = mock(ActivityManagerInternal.class);
+        when(mockAmi.getPackageNameByPid(testPid)).thenReturn(expectedPackageName);
+        LocalServices.addService(ActivityManagerInternal.class, mockAmi);
+
+        // Calling super.getProcessName(testPid) via mService when testPid is not in
+        // mMockProcessNames
+        String processName = mService.getProcessName(testPid);
+
+        assertThat(processName).isEqualTo(expectedPackageName);
+    }
+
+    /**
+     * Verifies that getProcessName falls back to procfs options if ActivityManagerInternal
+     * returns null or empty string.
+     */
+    @Test
+    public void testGetProcessName_fallbackWhenActivityManagerReturnsNullOrEmpty() {
+        final int testPid = 99999; // Non-existent PID to test fallback reaching 'unknown'
+
+        ActivityManagerInternal mockAmi = mock(ActivityManagerInternal.class);
+        when(mockAmi.getPackageNameByPid(testPid)).thenReturn("");
+        LocalServices.addService(ActivityManagerInternal.class, mockAmi);
+
+        String processName = mService.getProcessName(testPid);
+
+        // Since testPid proc files don't exist and AMI returned empty string,
+        // it should fall back to "unknown"
+        assertThat(processName).isEqualTo("unknown");
     }
 }
