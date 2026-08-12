@@ -33,6 +33,16 @@ flag {
 }
 
 flag {
+    name: "check_desktop_exemptions_before_launch_intent"
+    namespace: "lse_desktop_experience"
+    description: "Checks desktop exemptions and deactivates active desk before launching an intent in fullscreen"
+    bug: "542024173"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "deactivate_desk_on_home_toback"
     namespace: "lse_desktop_experience"
     description: "Deactivates current desk when Home moves to back."
