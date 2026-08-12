@@ -76,6 +76,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Presubmit
 public class ActivityOptionsTest {
 
+    private static final String TAG = "ActivityOptionsTest";
+
     @Test
     public void testMerge_NoClobber() {
         // Construct some options with set values
@@ -166,6 +168,7 @@ public class ActivityOptionsTest {
         final TaskOrganizer organizer = new TaskOrganizer() {
             @Override
             public void onTaskAppeared(RunningTaskInfo taskInfo, SurfaceControl leash) {
+                Log.i(TAG, "testTransferLaunchCookie onTaskAppeared " + taskInfo.taskId);
                 try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
                     t.show(leash).apply();
                 }
@@ -192,7 +195,7 @@ public class ActivityOptionsTest {
                 mainLatch.await(10, TimeUnit.SECONDS);
             } catch (InterruptedException ignored) {
             }
-            mainActivity = monitor.getLastActivity();
+            mainActivity = monitor.waitForActivityWithTimeout(TimeUnit.SECONDS.toMillis(5));
 
             assertNotNull(mainActivity);
             assertNotEquals(TrampolineActivity.sTaskId, mainActivity.getTaskId());
@@ -324,7 +327,7 @@ public class ActivityOptionsTest {
 
         // Report if any unknown key exists.
         for (String key : unknownKeys) {
-            Log.e("ActivityOptionsTests", "Unknown key " + key + " is found. "
+            Log.e(TAG, "Unknown key " + key + " is found. "
                     + "Please review if the given bundle should be protected with permissions.");
         }
         assertThat(unknownKeys).isEmpty();
