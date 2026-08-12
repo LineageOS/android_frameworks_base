@@ -782,7 +782,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun setShouldAllowBypassingSupervisionRoleQualification_succeeds() {
         context.permissions[MANAGE_ROLE_HOLDERS] = PERMISSION_GRANTED
 
@@ -794,7 +793,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun setShouldAllowBypassingSupervisionRoleQualification_noPermission_throwsException() {
         injector.setCallingUid(1234)
         context.permissions[BYPASS_ROLE_QUALIFICATION] = PERMISSION_DENIED
@@ -1244,10 +1242,7 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun clearPackageSuspensions_noSupervisionPackages_unsuspendsSystemEntityPackages() {
         setSupervisionEnabledForUser(USER_ID, false)
 
@@ -1293,10 +1288,7 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeBlocked_unsuspendsAndHidesPackage() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         setAndVerifyPackagePolicy(
@@ -1307,10 +1299,7 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeAllowed_unsuspendsAndUnhidesPackage() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         setAndVerifyPackagePolicy(
@@ -1321,10 +1310,7 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeTimeLimit_suspendsAndUnhidesPackage() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
@@ -1338,7 +1324,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeBlocked_withoutPackageUsageApis_doesNotUnsuspendPackage() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
@@ -1350,7 +1335,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeAllowed_withoutPackageUsageApis_doesNotUnsuspendPackage() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
@@ -1362,7 +1346,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun setPolicy_packagePolicyBlocked_sendsNotification() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         // triggerBootCompleted() is required for the PackageMonitor to be registered.
@@ -1389,7 +1372,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun setPolicy_packagePolicyBlocked_noPendingNotification_doesNotSendNotification() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         // triggerBootCompleted() is required for the PackageMonitor to be registered.
