@@ -382,8 +382,9 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
 
         if (mCurrentMenuMode == MODE_MOVE_MENU) {
             refocusButton(mTvPipActionsProvider.getFirstIndexOfAction(ACTION_MOVE));
+        } else {
+            refocusButton(0);
         }
-
     }
 
     private void scrollToFirstAction() {
@@ -395,7 +396,6 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         }
 
         mButtonLayoutManager.scrollToPosition(0);
-        mActionButtonsRecyclerView.post(() -> refocusButton(0));
     }
 
     /**
@@ -410,7 +410,17 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         if (itemToFocus != null) {
             itemToFocus.requestFocus();
             itemToFocus.requestAccessibilityFocus();
+        } else {
+            // Try to regain focus after the layout pass has completed.
+            mActionButtonsRecyclerView.post(() -> {
+                View view = mButtonLayoutManager.findViewByPosition(position);
+                if (view != null) {
+                    view.requestFocus();
+                    view.requestAccessibilityFocus();
+                }
+            });
         }
+        mButtonLayoutManager.scrollToPosition(position);
         return itemToFocus != null;
     }
 
@@ -437,15 +447,14 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         if (view.getAlpha() == alpha) {
             return;
         }
+        // Setting visibility earlier allows it to receive input focus immediately.
+        if (alpha != 0) {
+            view.setVisibility(VISIBLE);
+        }
         view.animate()
                 .alpha(alpha)
                 .setInterpolator(alpha == 0f ? TvPipInterpolators.EXIT : TvPipInterpolators.ENTER)
                 .setDuration(mPipMenuFadeAnimationDuration)
-                .withStartAction(() -> {
-                    if (alpha != 0) {
-                        view.setVisibility(VISIBLE);
-                    }
-                })
                 .withEndAction(() -> {
                     if (alpha == 0) {
                         view.setVisibility(GONE);
