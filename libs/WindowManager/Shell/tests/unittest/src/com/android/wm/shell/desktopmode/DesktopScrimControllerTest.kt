@@ -757,6 +757,53 @@ class DesktopScrimControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_STABLE_INSETS_CHANGING_FLICKER_BUGFIX,
+    )
+    fun onStableInsetsChanging_scrimApplied_skipsUpdate() {
+        controller.onInit()
+        // Apply the scrim effect initially.
+        controller.updateDesktopScrim(DEFAULT_DISPLAY, true /* applyLightOutEffect */)
+        shellExecutor.flushAll()
+        clearInvocations(desktopScrimListener)
+
+        // Trigger onStableInsetsChanging().
+        controller.onStableInsetsChanging(DEFAULT_DISPLAY, displayLayout)
+        shellExecutor.flushAll()
+
+        // Since the scrim was already applied, the update should be skipped.
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(any(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_STABLE_INSETS_CHANGING_FLICKER_BUGFIX,
+    )
+    fun onStableInsetsChanging_scrimNotApplied_doesNotSkipUpdate() {
+        controller.onInit()
+        // Ensure scrim is not applied initially.
+        controller.updateDesktopScrim(DEFAULT_DISPLAY, false /* applyLightOutEffect */)
+        shellExecutor.flushAll()
+
+        // Set up a maximized task so that stable insets changing triggers scrim enable.
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        // Trigger onStableInsetsChanging().
+        controller.onStableInsetsChanging(DEFAULT_DISPLAY, displayLayout)
+        shellExecutor.flushAll()
+
+        // Since the scrim was not applied, the update should not be skipped and scrim should be
+        // enabled.
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
     @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX)
     fun onInit_registersTransitionObserver() {
         controller.onInit()

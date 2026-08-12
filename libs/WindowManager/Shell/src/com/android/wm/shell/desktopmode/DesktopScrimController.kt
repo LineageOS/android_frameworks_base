@@ -104,6 +104,22 @@ class DesktopScrimController(
     }
 
     override fun onStableInsetsChanging(displayId: Int, oldLayout: DisplayLayout) {
+        // Skip the update if scrim is already applied to avoid flickering (brief scrim removal)
+        // caused by a mismatch between new stable bounds and yet-to-be updated bounds of
+        // existing maximized tasks.
+        // Do not skip if scrim is not applied to allow applying the scrim in case an existing
+        // non-maximized task's bounds match the new stable bounds.
+        if (
+            Flags.desktopScrimStableInsetsChangingFlickerBugfix() &&
+                lastAppliedScrimState[displayId] == true
+        ) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "onStableInsetsChanging: Skipping scrim update to avoid flicker on displayId=%d",
+                displayId,
+            )
+            return
+        }
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 

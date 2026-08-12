@@ -199,6 +199,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_stable_insets_changing_flicker_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes the desktop scrim flickering and status bar transparency issues when stable insets change by skipping updates if a scrim is already active."
+    bug: "543377903"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_transition_observer_bugfix"
     namespace: "lse_desktop_experience"
     description: "Registers DesktopScrimController as transition observer to update scrim on transition finished."
@@ -311,7 +321,6 @@ flag {
     description: "Adds a new animation when minimization on back navigation is prevented"
     bug: "347165603"
 }
-
 
 flag {
     name: "enable_attach_drag_indicator_to_desk"
