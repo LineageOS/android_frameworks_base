@@ -245,6 +245,16 @@ flag {
 }
 
 flag {
+    name: "enable_hid_service_focus_monitoring"
+    namespace: "input"
+    description: "Guards focus monitoring and input report focus gating in hidservice"
+    bug: "491466174"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_poem_input_customization_api_v2"
     namespace: "input"
     description: "Guards the fast follow API for peripheral input customization"
