@@ -342,7 +342,6 @@ private fun MinimumInteractiveSizeComponent(
     )
 }
 
-@Composable
 private fun Modifier.resizable(selected: Boolean, state: ResizingState): Modifier {
     return zIndex(if (selected) 2f else 1f).layout { measurable, constraints ->
         // Grab the width from the resizing state regardless of if the tile is selected or not to

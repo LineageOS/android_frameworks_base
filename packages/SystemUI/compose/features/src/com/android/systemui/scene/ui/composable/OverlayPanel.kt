@@ -243,7 +243,6 @@ private fun ContentScope.Panel(
     }
 }
 
-@Composable
 private fun Modifier.consumePanelTaps(): Modifier = this.pointerInput(Unit) { detectTapGestures() }
 
 @Composable

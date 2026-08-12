@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -217,7 +216,6 @@ object QuickAction {
     }
 
     object Dimensions {
-        val EdgePadding: Dp
-            @Composable @ReadOnlyComposable get() = 12.dp
+        val EdgePadding: Dp = 12.dp
     }
 }

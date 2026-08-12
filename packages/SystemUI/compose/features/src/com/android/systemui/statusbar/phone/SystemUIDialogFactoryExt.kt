@@ -371,7 +371,6 @@ private fun Modifier.bottomSheetPaddings(): Modifier {
  *
  * TODO(b/334870995) revert this to Modifier.clickable
  */
-@Composable
 private fun Modifier.bottomSheetClickable(onClick: () -> Unit) =
     pointerInput(onClick) { detectTapGestures { onClick() } }
 
