@@ -32,6 +32,39 @@ com.android.hoststubgen.test.tinyframework
   1
   1
 com.android.hoststubgen.test.tinyframework
+  IPretendingAidl$Stub
+  0
+  com.android.hoststubgen.test.tinyframework.IPretendingAidl$Stub
+  substituteMethod
+  substituteMethod(I)I
+  1
+  Substitute
+  annotation
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  IPretendingAidl$Stub
+  0
+  com.android.hoststubgen.test.tinyframework.IPretendingAidl$Stub
+  substituteMethod
+  substituteMethod(I)I
+  1
+  Keep
+  annotation
+  0
+  2
+com.android.hoststubgen.test.tinyframework
+  IPretendingAidl$Stub
+  0
+  com.android.hoststubgen.test.tinyframework.IPretendingAidl$Stub
+  throwMethod
+  throwMethod(I)I
+  0
+  Throw
+  annotation
+  0
+  0
+com.android.hoststubgen.test.tinyframework
   IPretendingAidl$Stub$Proxy
   0
   com.android.hoststubgen.test.tinyframework.IPretendingAidl$Stub$Proxy

@@ -331,6 +331,19 @@ public class TinyFrameworkClassTest {
     }
 
     @Test
+    public void testAidlAnnotationsOverride() {
+        // Annotation overrides :aidl keepclass with throw
+        assertThrows(TinyFrameworkUnsupportedApiException.class,
+                () -> IPretendingAidl.Stub.throwMethod(1));
+
+        // Annotation overrides :aidl keepclass with substitution
+        assertThat(IPretendingAidl.Stub.substituteMethod(1)).isEqualTo(11);
+
+        // Annotation overrides :aidl keepclass with remove
+        assertThrows(NoSuchMethodError.class, () -> IPretendingAidl.Stub.removeMethod(1));
+    }
+
+    @Test
     public void testRFileHeuristics() {
         assertThat(Nested.ARRAY.length).isEqualTo(1);
     }
