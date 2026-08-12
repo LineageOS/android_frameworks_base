@@ -1,13 +1,8 @@
 {
   "presubmit": [
     {
-      "name": "PersonalContextTests"
+      "name": "FrameworksCoreTests_android_app_personalcontext"
     },
-    {
-      "name": "CtsPersonalContextTestCases"
-    }
-  ],
-  "postsubmit": [
     {
       "name": "PersonalContextTests"
     },
