@@ -749,6 +749,16 @@ flag {
 }
 
 flag {
+    name: "keep_activity_visible_playing_transition"
+    namespace: "windowing_frontend"
+    description: "Keep an activity visible while it is in a playing transition"
+    bug: "502834708"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "inactive_desktop_reparent_transition_fix"
     namespace: "windowing_frontend"
     description: "Fixes an issue where the window is hidden after performing a cross display transition to a desk that was previously inactive."
