@@ -20,6 +20,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.app.time.ITimeZoneDetectorListener;
 import android.app.time.TimeZoneCapabilitiesAndConfig;
 import android.app.time.TimeZoneConfiguration;
@@ -27,12 +29,17 @@ import android.app.time.TimeZoneState;
 import android.app.timezonedetector.ITimeZoneDetectorService;
 import android.app.timezonedetector.ManualTimeZoneSuggestion;
 import android.app.timezonedetector.TelephonyTimeZoneSuggestion;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArrayMap;
@@ -51,6 +58,7 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The implementation of ITimeZoneDetectorService.aidl.
@@ -62,7 +70,6 @@ import java.util.Objects;
  */
 public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
         implements IBinder.DeathRecipient {
-
     static final String TAG = "time_zone_detector";
     static final boolean DBG = false;
 
@@ -71,6 +78,7 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
      * TimeZoneDetectorInternalImpl}.
      */
     public static final class Lifecycle extends SystemService {
+        private TimeZoneDetectorService mService;
 
         public Lifecycle(@NonNull Context context) {
             super(context);
@@ -119,15 +127,61 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
             // Publish the binder service so it can be accessed from other (appropriately
             // permissioned) processes.
             CallerIdentityInjector callerIdentityInjector = CallerIdentityInjector.REAL;
-            TimeZoneDetectorService service =
+            mService =
                     new TimeZoneDetectorService(
                             context, handler, callerIdentityInjector, timeZoneDetectorStrategy);
 
             // Dump the device activity monitor when the service is dumped.
-            service.addDumpable(deviceActivityMonitor);
+            mService.addDumpable(deviceActivityMonitor);
 
-            publishBinderService(Context.TIME_ZONE_DETECTOR_SERVICE, service);
+            publishBinderService(Context.TIME_ZONE_DETECTOR_SERVICE, mService);
         }
+
+        @Override
+        public void onBootPhase(int phase) {
+            if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+                Context context = getContext();
+                IntentFilter filter = new IntentFilter(Intent.ACTION_HOME_TIME_ZONE_CHANGED);
+                context.registerReceiver(
+                        new BroadcastReceiver() {
+                            @Override
+                            public void onReceive(Context context, Intent intent) {
+                                mService.updateHomeTimeZoneJobState();
+                            }
+                        },
+                        /* filter= */ filter,
+                        /* broadcastPermission= */ null,
+                        /* scheduler= */ null,
+                        /* flags= */ Context.RECEIVER_NOT_EXPORTED);
+
+                mService.updateHomeTimeZoneJobState();
+            }
+        }
+    }
+
+    static boolean isHomeTimeZoneSet(Context context) {
+        String id =
+                Settings.Global.getString(
+                        context.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID);
+        return !TextUtils.isEmpty(id);
+    }
+
+    static boolean isHomeTimeZoneOptOut(Context context) {
+        String id =
+                Settings.Global.getString(
+                        context.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID);
+        return id != null && id.isEmpty();
+    }
+
+    /** Sets the home time zone and broadcasts the changed intent. */
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
+    static void setHomeTimeZone(Context context, String timeZoneId) {
+        Settings.Global.putString(
+                context.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, timeZoneId);
+        final Intent intent = new Intent(Intent.ACTION_HOME_TIME_ZONE_CHANGED);
+        intent.putExtra(Intent.EXTRA_HOME_TIME_ZONE_ID, timeZoneId);
+        context.sendBroadcastAsUser(
+                intent, UserHandle.ALL, android.Manifest.permission.READ_HOME_TIME_ZONE);
     }
 
     @NonNull private final Context mContext;
@@ -152,6 +206,9 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
      */
     @GuardedBy("mDumpables")
     private final List<Dumpable> mDumpables = new ArrayList<>();
+
+    /** Unique Job ID for the home time zone job. */
+    static final int HTZ_JOB_ID = 63077;
 
     @VisibleForTesting
     public TimeZoneDetectorService(
@@ -523,5 +580,42 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
         mContext.enforceCallingPermission(
                 android.Manifest.permission.SUGGEST_MANUAL_TIME_AND_ZONE,
                 "suggest manual time and time zone");
+    }
+
+    // System Server natively has RECEIVE_BOOT_COMPLETED. Suppress the annotation warning.
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    void updateHomeTimeZoneJobState() {
+        if (TimeZoneDetectorService.isHomeTimeZoneSet(mContext)
+                || TimeZoneDetectorService.isHomeTimeZoneOptOut(mContext)) {
+            JobScheduler js = mContext.getSystemService(JobScheduler.class);
+            if (js != null) {
+                js.cancel(HTZ_JOB_ID);
+                Slog.d(TAG, "Cancelled HomeTimeZoneDetector job");
+            }
+        } else {
+            scheduleHomeTimeZoneDetectionJob();
+        }
+    }
+
+    @RequiresPermission(android.Manifest.permission.RECEIVE_BOOT_COMPLETED)
+    void scheduleHomeTimeZoneDetectionJob() {
+        JobScheduler js = mContext.getSystemService(JobScheduler.class);
+        if (js == null) {
+            Slog.w(TAG, "No JobScheduler available.");
+            return;
+        }
+
+        @SuppressWarnings("JobSchedulerService")
+        ComponentName component = new ComponentName(mContext, HomeTimeZoneDetectorJobService.class);
+        JobInfo job =
+                new JobInfo.Builder(HTZ_JOB_ID, component)
+                        .setPeriodic(TimeUnit.DAYS.toMillis(1))
+                        .setPersisted(true)
+                        .build();
+
+        if (js.getPendingJob(HTZ_JOB_ID) == null) {
+            js.schedule(job);
+            Slog.d(TAG, "Scheduled HomeTimeZoneDetector job");
+        }
     }
 }
