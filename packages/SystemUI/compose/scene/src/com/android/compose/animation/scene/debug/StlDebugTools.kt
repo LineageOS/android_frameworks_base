@@ -65,6 +65,8 @@ import kotlin.math.roundToInt
  */
 internal val placedInContents = mutableMapOf<ElementKey, MutableSet<ContentKey>>()
 
+// Suppress ComposeModifierComposed for debug tooling where Modifier.Node migration is unnecessary.
+@Suppress("ComposeModifierComposed")
 internal fun Modifier.debugElement(key: ElementKey, content: Content): Modifier {
     return composed {
         val textMeasurer = rememberTextMeasurer()
@@ -123,6 +125,8 @@ internal fun Modifier.debugElement(key: ElementKey, content: Content): Modifier 
     }
 }
 
+// Suppress ComposeModifierComposed for debug tooling where Modifier.Node migration is unnecessary.
+@Suppress("ComposeModifierComposed")
 internal fun Modifier.debugContent(key: ContentKey): Modifier {
     return composed {
         val textMeasurer = rememberTextMeasurer()
@@ -161,6 +165,8 @@ internal fun Modifier.debugContent(key: ContentKey): Modifier {
     }
 }
 
+// Suppress ComposeModifierComposed for debug tooling where Modifier.Node migration is unnecessary.
+@Suppress("ComposeModifierComposed")
 internal fun Modifier.debugStl(
     state: WithoutReadObservation<SceneTransitionLayoutState>,
     debugName: String,
@@ -194,16 +200,15 @@ internal fun Modifier.debugStl(
                 val isNested = nestingLevel > 0
                 val typeLabel = if (isNested) "[Nested($nestingLevel)]" else ""
 
-                val stateText =
-                    state.read {
-                        when (val currentState = transitionState) {
-                            is TransitionState.Idle ->
-                                "Idle(${currentState.currentScene.debugName.truncateText(14)})"
-                            is TransitionState.Transition ->
-                                "[${currentState.fromContent.debugName.truncateText(14)} -> " +
-                                    "${currentState.toContent.debugName.truncateText(14)}]"
-                        }
+                val stateText = state.read {
+                    when (val currentState = transitionState) {
+                        is TransitionState.Idle ->
+                            "Idle(${currentState.currentScene.debugName.truncateText(14)})"
+                        is TransitionState.Transition ->
+                            "[${currentState.fromContent.debugName.truncateText(14)} -> " +
+                                "${currentState.toContent.debugName.truncateText(14)}]"
                     }
+                }
 
                 if (StlDebugConfig.showStlLabels() && !excludeStlFromDebugging(debugName)) {
                     // 3. Draw Label

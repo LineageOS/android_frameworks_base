@@ -198,6 +198,8 @@ private class MovableElementScopeImpl(
     }
 
     @Composable
+    // The MovableContent is manually remembered/cached in the movableContents map.
+    @Suppress("RememberInComposition")
     override fun content(content: @Composable MovableElementContentScope.() -> Unit) {
         if (shouldComposeMovableElement) {
             val rootStl = layoutImpl.getRootStl()

@@ -40,6 +40,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Composable
+// Suppress NoCollectCallFound as events flow is collected asynchronously in animateProgress.
+@Suppress("NoCollectCallFound")
 internal fun PredictiveBackHandler(
     layoutImpl: SceneTransitionLayoutImpl,
     result: UserActionResult?,
