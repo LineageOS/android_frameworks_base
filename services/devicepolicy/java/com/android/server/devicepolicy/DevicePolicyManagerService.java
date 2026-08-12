@@ -17505,13 +17505,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     private int checkProvisioningPreconditionSkipPermission(
             String action, String packageName, @Nullable ComponentName componentName, int userId) {
-        if (Flags.multiUserManagementDeviceProvisioning()
-                && ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE.equals(action)) {
-            return checkMultiuserManagedDeviceProvisioningPreCondition(packageName);
+        if (ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE.equals(action)) {
+            if (Flags.multiUserManagementDeviceProvisioning()) {
+                return checkMultiuserManagedDeviceProvisioningPreCondition(packageName);
+            }
+            return STATUS_DEVICE_ADMIN_NOT_SUPPORTED;
         }
-        if (Flags.multiUserManagementUserProvisioning()
-                && DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER.equals(action)) {
-            return checkMultiuserManagedUserProvisioningPreCondition(packageName, userId);
+        if (DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER.equals(action)) {
+            if (Flags.multiUserManagementUserProvisioning()) {
+                return checkMultiuserManagedUserProvisioningPreCondition(packageName, userId);
+            }
+            return STATUS_DEVICE_ADMIN_NOT_SUPPORTED;
         }
         if (!mHasFeature && !shouldEnableForRetailDemoPackage(packageName)) {
             logMissingFeatureAction("Cannot check provisioning for action " + action);
