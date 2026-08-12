@@ -102,6 +102,7 @@ import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessObserverFlags;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityThread;
 import android.app.AppGlobals;
@@ -5299,8 +5300,14 @@ public final class ProcessList extends ProcessListInternal
     }
 
     void registerProcessObserver(IProcessObserver observer) {
-        synchronized  (mProcessObservers) {
-            mProcessObservers.register(observer);
+        registerProcessObserver(observer, ActivityManager.PROCESS_OBSERVER_DEFAULT);
+    }
+
+    void registerProcessObserver(IProcessObserver observer, @ProcessObserverFlags int which) {
+        synchronized (mProcessObservers) {
+            mProcessObservers.register(observer,
+                    which == ActivityManager.PROCESS_OBSERVER_DEFAULT
+                            ? null : Integer.valueOf(which));
         }
     }
 
@@ -5330,11 +5337,17 @@ public final class ProcessList extends ProcessListInternal
             while (i > 0) {
                 i--;
                 final IProcessObserver observer = mProcessObservers.getBroadcastItem(i);
-                if (observer != null) {
+                final int which = getProcessObserverFlags(i);
+                final boolean reportActivities = hasFlags(which,
+                        ActivityManager.PROCESS_OBSERVER_FOREGROUND_ACTIVITIES);
+                final boolean reportServices = hasFlags(which,
+                        ActivityManager.PROCESS_OBSERVER_FOREGROUND_SERVICES);
+                if (observer != null && (reportActivities || reportServices)) {
                     try {
                         for (int j = 0; j < numOfChanges; j++) {
                             ProcessChangeItem item = mActiveProcessChanges[j];
-                            if ((item.changes & ProcessChangeItem.CHANGE_ACTIVITIES) != 0) {
+                            if (hasFlags(item.changes, ProcessChangeItem.CHANGE_ACTIVITIES)
+                                    && reportActivities) {
                                 if (DEBUG_PROCESS_OBSERVERS) {
                                     Slog.i(TAG_PROCESS_OBSERVERS,
                                             "ACTIVITIES CHANGED pid=" + item.pid + " uid="
@@ -5343,8 +5356,8 @@ public final class ProcessList extends ProcessListInternal
                                 observer.onForegroundActivitiesChanged(item.pid, item.uid,
                                         item.foregroundActivities);
                             }
-                            if ((item.changes & ProcessChangeItem.CHANGE_FOREGROUND_SERVICES)
-                                    != 0) {
+                            if (hasFlags(item.changes, ProcessChangeItem.CHANGE_FOREGROUND_SERVICES)
+                                    && reportServices) {
                                 if (DEBUG_PROCESS_OBSERVERS) {
                                     Slog.i(TAG_PROCESS_OBSERVERS,
                                             "FOREGROUND SERVICES CHANGED pid=" + item.pid + " uid="
@@ -5453,7 +5466,8 @@ public final class ProcessList extends ProcessListInternal
             while (i > 0) {
                 i--;
                 final IProcessObserver observer = mProcessObservers.getBroadcastItem(i);
-                if (observer != null) {
+                final int which = getProcessObserverFlags(i);
+                if (observer != null && hasFlags(which, ActivityManager.PROCESS_OBSERVER_STARTED)) {
                     try {
                         observer.onProcessStarted(pid, app.uid, app.info.uid,
                                 app.info.packageName, app.processName);
@@ -5471,7 +5485,8 @@ public final class ProcessList extends ProcessListInternal
             while (i > 0) {
                 i--;
                 final IProcessObserver observer = mProcessObservers.getBroadcastItem(i);
-                if (observer != null) {
+                final int which = getProcessObserverFlags(i);
+                if (observer != null && hasFlags(which, ActivityManager.PROCESS_OBSERVER_DIED)) {
                     try {
                         observer.onProcessDied(pid, uid);
                     } catch (RemoteException e) {
@@ -5480,6 +5495,16 @@ public final class ProcessList extends ProcessListInternal
             }
             mProcessObservers.finishBroadcast();
         }
+    }
+
+    @GuardedBy("mProcessObservers")
+    private int getProcessObserverFlags(int index) {
+        final Integer regWhich = (Integer) mProcessObservers.getBroadcastCookie(index);
+        return regWhich != null ? regWhich.intValue() : ActivityManager.PROCESS_OBSERVER_DEFAULT;
+    }
+
+    private static boolean hasFlags(int flags, int mask) {
+        return (flags & mask) != 0;
     }
 
     @GuardedBy(anyOf = {"mService", "mProcLock"})

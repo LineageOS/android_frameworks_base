@@ -29,6 +29,7 @@ import android.annotation.SpecialUsers.CanBeCURRENT;
 import android.annotation.SpecialUsers.CanBeCURRENT_OR_SELF;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessObserverFlags;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManager.RestrictionLevel;
 import android.app.AnrTypes.AnrType;
@@ -879,6 +880,18 @@ public abstract class ActivityManagerInternal {
      * process state.
      */
     public abstract void registerProcessObserver(IProcessObserver processObserver);
+
+    /**
+     * Registers the specified {@code processObserver} to be notified of future changes to
+     * process state for the specified event bitmask {@code which}.
+     *
+     * <p>If the observer is already registered, calling this method again updates its registered
+     * event bitmask.
+     *
+     * <p>Corresponds to {@link IActivityManager#registerProcessObserverForEvents}.
+     */
+    public abstract void registerProcessObserver(IProcessObserver processObserver,
+            @ProcessObserverFlags int which);
 
     /**
      * Unregisters the specified {@code processObserver}.
