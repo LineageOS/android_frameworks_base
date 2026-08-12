@@ -1069,9 +1069,14 @@ public final class QuotaController extends StateController {
             // Regular ACTIVE case. Since the bucket size equals the allowed time, the app jobs can
             // essentially run until they reach the maximum limit.
             if (stats.windowSizeMs == allowedTimePerPeriodMs) {
-                return mMaxExecutionTimeMs;
+                // Deduct the currently active running job's execution duration from the returned
+                // delay to prevent early alarm dispatches from rescheduling checks for the full
+                // maximum execution limit.
+                return mMaxExecutionTimeMs - stats.executionTimeInMaxPeriodMs;
             }
-            return allowedTimePerPeriodMs;
+            // Deduct the currently active running job's execution duration from the returned delay
+            // to prevent early alarm dispatches from rescheduling checks for the full window size.
+            return allowedTimePerPeriodMs - stats.executionTimeInWindowMs;
         }
 
         final long startWindowElapsed = nowElapsed - stats.windowSizeMs;
@@ -2928,6 +2933,18 @@ public final class QuotaController extends StateController {
                 synchronized (mLock) {
                     invalidateAllExecutionStatsLocked();
                     maybeUpdateAllConstraintsLocked();
+                    // Reschedule regular and expedited active timers to adjust the cutoff alarm
+                    // according to the new device config limits.
+                    mPkgTimers.forEach(t -> {
+                        if (t != null && t.isActive()) {
+                            t.rescheduleCutoff();
+                        }
+                    });
+                    mEJPkgTimers.forEach(t -> {
+                        if (t != null && t.isActive()) {
+                            t.rescheduleCutoff();
+                        }
+                    });
                 }
             });
         }
