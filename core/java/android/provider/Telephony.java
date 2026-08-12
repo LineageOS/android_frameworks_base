@@ -4783,6 +4783,10 @@ public final class Telephony {
 
         /** The {@code content://} style URI for this provider. */
         @NonNull
+        public static final Uri PROVIDER_URI = Uri.parse("content://carrier_privileges");
+
+        /** The {@code content://} style URI for the data table in this provider. */
+        @NonNull
         public static final Uri CONTENT_URI = Uri.parse("content://carrier_privileges/all");
 
         /**
