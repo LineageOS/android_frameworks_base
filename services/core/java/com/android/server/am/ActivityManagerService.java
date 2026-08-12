@@ -1850,6 +1850,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     static final int SERVICE_TIMEOUT_WARNING_MSG = 86;
     static final int SERVICE_SHORT_FGS_ANR_TIMEOUT_WARNING_MSG = 87;
     static final int SERVICE_FOREGROUND_TIMEOUT_ANR_WARNING_MSG = 88;
+    static final int DISPATCH_PROCESS_STARTED_UI_MSG = 89;
 
     static final int FIRST_BROADCAST_QUEUE_MSG = 200;
 
@@ -1932,10 +1933,14 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Nullable
     volatile ActivityManagerInternal.VoiceInteractionManagerProvider
             mVoiceInteractionManagerProvider;
-
     final class UiHandler extends Handler {
         public UiHandler() {
             super(com.android.server.UiThread.get().getLooper(), null, true);
+        }
+
+        @VisibleForTesting
+        public UiHandler(Looper looper) {
+            super(looper, null, true);
         }
 
         @Override
@@ -1995,6 +2000,22 @@ public class ActivityManagerService extends IActivityManager.Stub
                     final int pid = msg.arg1;
                     final int uid = msg.arg2;
                     mProcessList.dispatchProcessDied(pid, uid);
+                } break;
+                case DISPATCH_PROCESS_STARTED_UI_MSG: {
+                    final SomeArgs args = (SomeArgs) msg.obj;
+                    try {
+                        if (com.android.server.am.Flags.asyncProcessStartObserver()) {
+                            final String packageName = (String) args.arg1;
+                            final String processName = (String) args.arg2;
+                            final int pid = args.argi1;
+                            final int uid = args.argi2;
+                            final int packageUid = args.argi3;
+                            mProcessList.dispatchProcessStarted(pid, uid, packageUid, packageName,
+                                    processName);
+                        }
+                    } finally {
+                        args.recycle();
+                    }
                 } break;
                 case DISPATCH_OOM_ADJ_OBSERVER_MSG: {
                     dispatchOomAdjObserver((String) msg.obj);
@@ -2702,7 +2723,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         mCpHelper = new ContentProviderHelper(this, true /* createProviderMap */);
         mServices = mInjector.getActiveServices(this);
         mSystemThread = null;
-        mUiHandler = injector.getUiHandler(null /* service */);
+        mUiHandler = injector.getUiHandler(this);
         mUidObserverController = new UidObserverController(mUiHandler);
         mUserController = userController == null ? new UserController(this) : userController;
         mInjector.mUserController = mUserController;
