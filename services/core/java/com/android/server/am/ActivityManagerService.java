@@ -2250,7 +2250,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             ServiceManager.addService("cacheinfo", new CacheBinder());
             ServiceManager.addService("activity_structured", new ActivityManagerStructured(this),
                     /* allowIsolated= */ true);
-            ServiceManager.addService("memory_budget", mMemoryBudgetService);
+            ServiceManager.addService("memory_budget", mMemoryBudgetService,
+                    /* allowIsolated= */ true);
 
             PackageManager.ApplicationInfoFlags flags =
                     PackageManager.ApplicationInfoFlags.of(STOCK_PM_FLAGS | MATCH_SYSTEM_ONLY);
