@@ -306,10 +306,17 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
         return getAllowlistedTargetPackages(agentPackageName, userId)
                 .thenApply(
-                        (allowlistTargets) ->
-                                allowlistTargets != null
-                                        && (allowlistTargets.contains(WILDCARD_PACKAGE_NAME)
-                                                || allowlistTargets.contains(targetPackageName)));
+                        (allowlistTargets) -> {
+                            boolean isAllowlisted = allowlistTargets != null
+                                    && (allowlistTargets.contains(WILDCARD_PACKAGE_NAME)
+                                            || allowlistTargets.contains(targetPackageName));
+                            if (!isAllowlisted) {
+                                Slog.i(TAG, "Access denied. Agent " + agentPackageName
+                                        + " is not allowlisted to call " + targetPackageName
+                                        + ". Allowed targets: " + allowlistTargets);
+                            }
+                            return isAllowlisted;
+                        });
     }
 
     @Override
@@ -323,6 +330,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             @NonNull String agentPackageName, int userId) {
         PackageInfo agentPackageInfo = getPackageInfo(agentPackageName, userId);
         if (agentPackageInfo == null) {
+            Slog.w(TAG, "Access denied. Package info not found for agent: "
+                    + agentPackageName);
             return AndroidFuture.completedFuture(null);
         }
 
@@ -340,12 +349,17 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                 .thenApply(
                         (allowlistEntry) -> {
                             if (allowlistEntry == null) {
+                                Slog.i(TAG, "Access denied. Agent is not in the allowlist: "
+                                        + agentPackageName);
                                 return null;
                             }
                             if (allowlistEntry.isRequirePreinstalledCheck()) {
                                 if (allowlistV2ChangesEnabled()) {
                                     Objects.requireNonNull(mPackageUtils);
                                     if (!isPreinstalledOrTestCaller(agentPackageName)) {
+                                        Slog.i(TAG, "Access denied. Agent failed "
+                                                + "privileged/known signer check: "
+                                                + agentPackageName);
                                         return null;
                                     }
                                 }
@@ -376,8 +390,16 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                     // failing open.
                                     if (allowlistV2ChangesEnabled()
                                             && !isPreinstalledOrTestCaller(agentPackageName)) {
+                                        Slog.w(TAG, "Access denied. Failed to retrieve "
+                                                + "allowlist for " + agentPackageName
+                                                + " (status " + status + ") and agent is "
+                                                + "not privileged/known signer.");
                                         return null;
                                     }
+                                    Slog.i(TAG, "Access fallback. Failed to retrieve "
+                                            + "allowlist for " + agentPackageName
+                                            + " (status " + status + "), failing open "
+                                            + "because agent is privileged/known signer.");
                                     return Set.of(WILDCARD_PACKAGE_NAME);
                                 }
                             }
