@@ -39,6 +39,7 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 
@@ -50,6 +51,16 @@ import java.lang.annotation.RetentionPolicy;
  * correspond to the fields in the <code>&lt;appwidget-provider&gt;</code> xml tag.
  */
 public class AppWidgetProviderInfo implements Parcelable {
+
+    /**
+     * Maximum safe length for a widget description.
+     *
+     * This limit is used to truncate excessively long descriptions to prevent OutOfMemory (OOM)
+     * errors when loading descriptions from a malicious or malformed app. The value 1000 matches
+     * the precedence set by {@link android.content.pm.PackageItemInfo#MAX_SAFE_LABEL_LENGTH} and
+     * provides generous headroom for legitimate widget descriptions while bounding memory usage.
+     */
+    private static final int MAX_SAFE_DESCRIPTION_LENGTH = 1000;
 
     /**
      * Widget is not resizable.
@@ -502,6 +513,7 @@ public class AppWidgetProviderInfo implements Parcelable {
                             descriptionRes,
                             providerInfo.applicationInfo);
             if (description != null) {
+                description = TextUtils.trimToSize(description, MAX_SAFE_DESCRIPTION_LENGTH);
                 return description.toString().trim();
             }
         }
