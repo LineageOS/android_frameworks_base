@@ -90,7 +90,7 @@ constructor(
         }
     }
 
-    private suspend fun populateDefaultWidgets() {
+    private fun populateDefaultWidgets() {
         // Default widgets should be associated with the main user.
         val user = userManager.mainUser ?: return
 
@@ -126,7 +126,7 @@ constructor(
      *
      * This method should be called after the database has been populated with default widgets.
      */
-    suspend fun allocateWidgets() {
+    fun allocateWidgets() {
         val user = userManager.mainUser ?: return
         val dao = communalWidgetDaoProvider.get()
         val widgets = dao.getWidgetsNow()

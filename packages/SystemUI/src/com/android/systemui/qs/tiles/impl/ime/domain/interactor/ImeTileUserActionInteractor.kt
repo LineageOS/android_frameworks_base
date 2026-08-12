@@ -75,7 +75,7 @@ constructor(
         panelInteractor.collapsePanels()
     }
 
-    private suspend fun handleLongClick(expandable: Expandable?) {
+    private fun handleLongClick(expandable: Expandable?) {
         qsTileIntentUserActionHandler.handle(expandable, OVERALL_IME_SETTINGS_INTENT)
     }
 

@@ -74,7 +74,7 @@ constructor(
      * Sends a broadcast to the growth app for the current user to notify that the device has been
      * entered directly. The broadcast is explicit if a package and receiver class are configured.
      */
-    private suspend fun sendBroadcast() {
+    private fun sendBroadcast() {
         // Do not send the broadcast before OOBE is completed as this will trigger the flow and
         if (!deviceProvisioningInteractor.isDeviceProvisioned()) {
             return

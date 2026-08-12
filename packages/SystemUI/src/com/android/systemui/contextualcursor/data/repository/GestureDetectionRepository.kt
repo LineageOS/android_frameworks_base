@@ -71,7 +71,7 @@ constructor(
         }
     }
 
-    private suspend fun setFromDeviceConfig() {
+    private fun setFromDeviceConfig() {
         // LINT.IfChange(setFromDeviceConfig)
         parameters =
             GestureDetectionParameters(

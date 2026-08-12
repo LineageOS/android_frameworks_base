@@ -179,7 +179,7 @@ sealed class AuthMethodBouncerViewModel(
         )
     }
 
-    private suspend fun performMultisensoryAuthenticationFeedback(result: AuthenticationResult) {
+    private fun performMultisensoryAuthenticationFeedback(result: AuthenticationResult) {
         if (result == AuthenticationResult.SKIPPED) return
 
         bouncerHapticPlayer.playMultisensoryAuthenticationFeedback(

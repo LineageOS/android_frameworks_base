@@ -162,7 +162,7 @@ constructor(
 
     private val recentPowerButtonPressThresholdMs = 400L
 
-    suspend fun isEntrySoundEnabled(): Boolean =
+    fun isEntrySoundEnabled(): Boolean =
         systemSettings.getIntForUser(
             LOCKSCREEN_SOUNDS_ENABLED,
             1,

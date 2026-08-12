@@ -322,7 +322,7 @@ constructor(
         }
     }
 
-    private suspend fun updateTransitionInternal(
+    private fun updateTransitionInternal(
         transitionId: UUID,
         @FloatRange(from = 0.0, to = 1.0) value: Float,
         state: TransitionState,
