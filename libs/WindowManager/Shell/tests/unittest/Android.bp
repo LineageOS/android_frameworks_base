@@ -65,7 +65,6 @@ android_test {
         "platform-compat-test-rules",
         "platform-parametric-runner-lib",
         "platform-test-annotations",
-        "platform-test-annotations",
         "servicestests-utils",
         "testables",
         "truth",
