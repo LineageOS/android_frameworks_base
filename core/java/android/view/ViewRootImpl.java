@@ -2021,10 +2021,8 @@ public final class ViewRootImpl implements ViewParent,
                 }
 
                 view.assignParent(this);
-                mAddedTouchMode =
-                        (addResult.returnCode & WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE) != 0;
-                mAppVisible =
-                        (addResult.returnCode & WindowManagerGlobal.ADD_FLAG_APP_VISIBLE) != 0;
+                mAddedTouchMode = addResult.inTouchMode;
+                mAppVisible = addResult.appVisible;
 
                 if (mAccessibilityManager.isEnabled()) {
                     mAccessibilityInteractionConnectionManager.ensureConnection();
