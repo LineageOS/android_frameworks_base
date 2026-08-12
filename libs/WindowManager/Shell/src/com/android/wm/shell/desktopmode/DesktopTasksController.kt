@@ -3243,7 +3243,7 @@ class DesktopTasksController(
      *   intent in the [wct].
      * @param remoteTransition the remote transition associated with this transition start.
      * @param deskId may be null if the launching task isn't launching into a desk, such as when
-     *   fullscreen or split tasks are just moved to front.
+     *   fullscreen or split tasks are just moved to front or launching through the intent.
      * @param displayId the display in which the launch is happening.
      * @param unminimizeReason the reason to unminimize.
      * @param requestedTaskBounds the requested task bounds for the launching task. May be null.
@@ -3295,38 +3295,78 @@ class DesktopTasksController(
                 null
             }
         var activationRunOnTransitStart: RunOnTransitStart? = null
-        val shouldActivateDesk = deskId != null && !repository.isDeskActive(deskId)
+        var deactivationRunOnTransitStart: RunOnTransitStart? = null
+        val activeDeskId = repository.getActiveDeskId(displayId)
+        val isRequestedDeskActive = deskId != null && deskId == activeDeskId
+        val shouldActivateDesk = deskId != null && !isRequestedDeskActive
+        val isNonDeskLaunch = deskId == null // task not launching into a desk.
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "startLaunchTransition, shouldActivateDesk=%b",
+            "startLaunchTransition, activeDesk=%d, isRequestedDeskActive=%b, " +
+                "shouldActivateDesk=%b, isNonDeskLaunch=%b",
+            activeDeskId,
+            isRequestedDeskActive,
             shouldActivateDesk,
+            isNonDeskLaunch,
         )
-        if (shouldActivateDesk) {
-            val activateDeskWct = WindowContainerTransaction()
-            // TODO: b/391485148 - pass in the launching task here to apply task-limit policy,
-            //  but make sure to not do it twice since it is also done at the start of this
-            //  function.
-            activationRunOnTransitStart =
-                addDeskActivationChanges(
-                    deskId = checkNotNull(deskId) { "Desk id must be non-null when activating" },
-                    wct = activateDeskWct,
-                    userId = userId,
-                    enterReason = EnterReason.APP_FREEFORM_INTENT,
-                    isDeskSwitch = repository.isAnyDeskActive(displayId),
-                )
-            // Desk activation must be handled before app launch-related transactions.
-            activateDeskWct.merge(launchTransaction, /* transfer= */ true)
-            launchTransaction = activateDeskWct
-            // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
-            if (!desktopState.enableMultipleDesktops) {
-                desktopRemoteListener.onEnterDesktopModeTransitionStarted(
-                    desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
-                )
+        when {
+            isRequestedDeskActive && !Flags.inactiveDesktopReparentTransitionFix() -> {
+                // Even though the desk is already active, we still need to bring it to front in
+                // case it was previously sent to back due to it being empty.
+                desksOrganizer.activateDesk(launchTransaction, deskId)
             }
-        } else if (!Flags.inactiveDesktopReparentTransitionFix() && deskId != null) {
-            // Even though the desk is already active, we still need to bring it to front in case
-            // it was previously sent to back due to it being empty.
-            desksOrganizer.activateDesk(launchTransaction, deskId)
+            shouldActivateDesk -> {
+                val activateDeskWct = WindowContainerTransaction()
+                // TODO: b/391485148 - pass in the launching task here to apply task-limit policy,
+                //  but make sure to not do it twice since it is also done at the start of this
+                //  function.
+                activationRunOnTransitStart =
+                    addDeskActivationChanges(
+                        deskId = checkNotNull(deskId) {
+                            "Desk id must be non-null when activating"
+                        },
+                        wct = activateDeskWct,
+                        userId = userId,
+                        enterReason = EnterReason.APP_FREEFORM_INTENT,
+                        isDeskSwitch = repository.isAnyDeskActive(displayId),
+                    )
+                // Desk activation must be handled before app launch-related transactions.
+                activateDeskWct.merge(launchTransaction, /* transfer= */ true)
+                launchTransaction = activateDeskWct
+                // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
+                if (!desktopState.enableMultipleDesktops) {
+                    desktopRemoteListener.onEnterDesktopModeTransitionStarted(
+                        desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
+                    )
+                }
+            }
+            isNonDeskLaunch && activeDeskId != null &&
+                Flags.checkDesktopExemptionsBeforeLaunchIntent() -> {
+                val deactivationWct = WindowContainerTransaction()
+                deactivationRunOnTransitStart =
+                    performDesktopExitCleanUp(
+                        wct = deactivationWct,
+                        deskId = activeDeskId,
+                        displayId = displayId,
+                        userId = userId,
+                        exitAction =
+                            deskExitPolicy.getDeskExitAction(
+                                triggerTaskId = launchingTaskId,
+                                deskId = activeDeskId,
+                                displayId = displayId,
+                                userId = userId,
+                                triggerSite = "startLaunchTransition",
+                                forceExitDesktop = true,
+                            ),
+                        removingLastTaskId = null,
+                        shouldEndUpAtHome = false,
+                        exitReason = ExitReason.FULLSCREEN_LAUNCH,
+                        skipReorder = Flags.enablePreserveDesktopZOrderOnExit(),
+                    )
+                // Apply desk deactivation before app launch-related transactions.
+                deactivationWct.merge(launchTransaction, /* transfer= */ true)
+                launchTransaction = deactivationWct
+            }
         }
 
         val pipTaskInfo = pipTransitionState.getOrNull()?.pipTaskInfo
@@ -3447,6 +3487,7 @@ class DesktopTasksController(
             addPendingUnminimizeTransition(t, displayId, launchingTaskId, unminimizeReason)
         }
         activationRunOnTransitStart?.invoke(t)
+        deactivationRunOnTransitStart?.invoke(t)
         exitImmersiveResult?.asExit()?.runOnTransitionStart?.invoke(t)
         return t
     }
@@ -3685,14 +3726,62 @@ class DesktopTasksController(
         }
 
         val repository = userRepositories.getProfile(userId)
+        val packageManager = userProfileContexts.getOrCreate(userId).packageManager
+        val resolveInfo =
+            if (Flags.checkDesktopExemptionsBeforeLaunchIntent()) {
+                pendingIntent.intent?.let { intent ->
+                    packageManager.resolveActivityAsUser(
+                        intent,
+                        /* flags= */ 0,
+                        userId,
+                    )
+                }
+            } else {
+                null
+            }
+        val activityInfo = resolveInfo?.activityInfo
+        val launchInFullscreen =
+            Flags.checkDesktopExemptionsBeforeLaunchIntent() &&
+                desktopModeCompatPolicy.isPackageLaunchInFullscreen(activityInfo)
         val wct = WindowContainerTransaction()
+
+        if (launchInFullscreen) {
+            // TODO (b/544004096): do the same for other types of desktop-exemptions like
+            // transparent modals.
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "startLaunchIntentTransition: launching task in fullscreen mode",
+            )
+            val ops =
+                ActivityOptions.fromBundle(options ?: Bundle()).apply {
+                    pendingIntentBackgroundActivityStartMode =
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                    launchDisplayId = displayId
+                }
+
+            wct.sendPendingIntent(pendingIntent, null, ops.toBundle())
+            startLaunchTransition(
+                TRANSIT_OPEN,
+                wct,
+                launchingTaskId = null,
+                deskId = null,
+                displayId = displayId,
+                userId = userId,
+                requestedTaskBounds = null,
+                flexibleLaunchSize = false,
+            )
+            return
+        }
+
         val displayLayout = displayController.getDisplayLayout(displayId) ?: return
+        val componentName =
+            activityInfo?.let { ComponentName(it.packageName, it.name) }
+                ?: pendingIntent.intent?.resolveActivity(packageManager)
         val rememberedBounds =
             calculateRememberedBounds(
                 repository,
-                pendingIntent.intent.resolveActivity(
-                    userProfileContexts.getOrCreate(userId).packageManager
-                ),
+                componentName,
                 displayLayout,
                 /* taskInfo= */ null,
             )

@@ -49,6 +49,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.content.pm.UserInfo
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
@@ -412,11 +413,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
         desktopConfig = FakeDesktopConfig()
         desktopState.canEnterDesktopMode = true
 
+        mContext.setMockPackageManager(packageManager)
         spyContext = spy(mContext)
         spyContext.setMockPackageManager(packageManager)
         spyContext
             .getTestablePermissions()
             .setPermission(MANAGE_ACTIVITY_TASKS, PackageManager.PERMISSION_GRANTED)
+        whenever(packageManager.getLaunchIntentForPackage(anyOrNull())).thenReturn(Intent())
         shellInit = spy(ShellInit(testExecutor))
         whenever(mockActivityTaskManager.getDestinationPackage(anyString())).thenAnswer {
             it.arguments[0] as String
@@ -457,17 +460,20 @@ class DesktopTasksControllerTest : ShellTestCase() {
                     MAX_TASK_LIMIT,
                 )
             )
-        desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
-        doReturn(false).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(any())
-        homeIntentProvider = HomeIntentProvider(context)
-
         mContext.getOrCreateTestableResources().apply {
             addOverride(SharedR.integer.to_desktop_animation_duration_ms, TO_DESKTOP_ANIM_DURATION)
             addOverride(
                 SharedR.integer.to_fullscreen_animation_duration_ms,
                 TO_FULLSCREEN_ANIM_DURATION,
             )
+            addOverride(
+                com.android.internal.R.array.config_desktopLaunchInFullscreenPackages,
+                arrayOf("com.test.fullscreen"),
+            )
         }
+        desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
+        doReturn(false).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(any())
+        homeIntentProvider = HomeIntentProvider(context)
 
         whenever(shellTaskOrganizer.getRunningTasks(anyInt())).thenAnswer { runningTasks }
         whenever(shellTaskOrganizer.getRunningTasks()).thenAnswer { runningTasks }
@@ -548,8 +554,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
             .thenReturn(ExitResult.NoExit)
         whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(wallpaperToken)
-        whenever(userProfileContexts[anyInt()]).thenReturn(context)
-        whenever(userProfileContexts.getOrCreate(anyInt())).thenReturn(context)
+        whenever(userProfileContexts[anyInt()]).thenReturn(spyContext)
+        whenever(userProfileContexts.getOrCreate(anyInt())).thenReturn(spyContext)
         whenever(freeformTaskTransitionStarter.startPipTransition(any())).thenReturn(Binder())
         whenever(rootTaskDisplayAreaOrganizer.displayIds)
             .thenReturn(intArrayOf(DEFAULT_DISPLAY, SECONDARY_DISPLAY_ID))
@@ -2065,6 +2071,60 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val wct = getLatestDesktopMixedTaskWct(type = TRANSIT_OPEN)
         assertThat(wct.hierarchyOps).hasSize(1)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_LAUNCH_GAMES_IN_FULLSCREEN_BY_ALLOWLIST,
+        Flags.FLAG_CHECK_DESKTOP_EXEMPTIONS_BEFORE_LAUNCH_INTENT,
+    )
+    fun launchIntent_forceLaunchFullscreen_deactivatesDeskAndLaunchesFullscreen() {
+        setUpLandscapeDisplay()
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = DEFAULT_DISPLAY)
+        val freeformTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = DEFAULT_DISPLAY)
+        mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
+        val intent =
+            Intent()
+                .setComponent(
+                    ComponentName("com.test.fullscreen", "com.test.fullscreen.MainActivity")
+                )
+        val activityInfo =
+            ActivityInfo().apply {
+                packageName = "com.test.fullscreen"
+                name = "com.test.fullscreen.MainActivity"
+                applicationInfo = ApplicationInfo().apply { packageName = "com.test.fullscreen" }
+            }
+        val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
+        val pendingIntent = mock(PendingIntent::class.java)
+        whenever(pendingIntent.intent).thenReturn(intent)
+        whenever(pendingIntent.getIntent()).thenReturn(intent)
+        whenever(packageManager.resolveActivityAsUser(any<Intent>(), anyInt(), anyInt()))
+            .thenReturn(resolveInfo)
+        whenever(
+                packageManager.resolveActivityAsUser(
+                    any<Intent>(),
+                    any<PackageManager.ResolveInfoFlags>(),
+                    anyInt(),
+                )
+            )
+            .thenReturn(resolveInfo)
+        whenever(packageManager.resolveActivity(any<Intent>(), anyInt())).thenReturn(resolveInfo)
+        whenever(
+                packageManager.resolveActivity(
+                    any<Intent>(),
+                    any<PackageManager.ResolveInfoFlags>(),
+                )
+            )
+            .thenReturn(resolveInfo)
+        doReturn(true).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(activityInfo)
+
+        controller.startLaunchIntentTransition(pendingIntent, Bundle.EMPTY, DEFAULT_DISPLAY)
+
+        val wct = getLatestDesktopMixedTaskWct(type = TRANSIT_OPEN)
+        val hOps = wct.hierarchyOps.filter { it.type == HIERARCHY_OP_TYPE_PENDING_INTENT }
+        val modes = hOps.map { ActivityOptions.fromBundle(it.launchOptions).launchWindowingMode }
+        assertThat(modes).containsExactly(WINDOWING_MODE_FULLSCREEN)
+        verify(desksOrganizer).deactivateDesk(any(), eq(DEFAULT_DISPLAY), any())
     }
 
     @Test
@@ -8799,7 +8859,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     private fun runOpenNewWindow(task: RunningTaskInfo) {
         markTaskVisible(task)
-        task.baseActivity = mock(ComponentName::class.java)
+        task.baseActivity = ComponentName("com.android.test", "MainActivity")
         task.isFocused = true
         runningTasks.add(task)
         controller.openNewWindow(task)
