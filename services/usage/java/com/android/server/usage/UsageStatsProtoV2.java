@@ -37,6 +37,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -838,7 +839,7 @@ final class UsageStatsProtoV2 {
      * @param out the output stream to which to write the pending events.
      * @param events the list of pending events.
      */
-    static void writePendingEvents(OutputStream out, LinkedList<UsageEvents.Event> events)
+    static void writePendingEvents(OutputStream out, List<UsageEvents.Event> events)
             throws IOException, IllegalArgumentException {
         final ProtoOutputStream proto = new ProtoOutputStream(out);
         final int eventCount = events.size();

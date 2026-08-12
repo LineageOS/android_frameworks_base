@@ -60,3 +60,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "optimize_pending_events_write"
+    namespace: "backstage_power"
+    description: "Improve performance and thread-safety when writing and clearing pending events"
+    bug: "541966800"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

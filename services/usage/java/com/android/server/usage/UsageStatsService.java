@@ -1233,8 +1233,116 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
-    @GuardedBy({"mLock", "mReportedEvents"})
-    private void persistPendingEventsLocked(int userId) {
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    void persistPendingEventsLocked(int userId) {
+        final boolean optimizeTraversal = Flags.optimizePendingEventsWrite();
+        if (optimizeTraversal) {
+            persistPendingEventsOptimizeTraversalLocked(userId);
+        } else {
+            persistPendingEventsLegacyLocked(userId);
+        }
+    }
+
+    /**
+     * Persists pending events to disk using an optimized traversal pattern that ensures
+     * thread safety without blocking event reporting.
+     * <p>
+     * To prevent thread-safety issues (like race conditions on the pending events list),
+     * access to {@code mReportedEvents} must be synchronized. However, to avoid blocking
+     * threads that report new events (e.g., ActivityManagerService calling into local service
+     * methods holding the 'am' lock) during slow disk I/O, this method:
+     * 1. Synchronizes on {@code mReportedEvents} briefly to copy/snapshot the pending events.
+     *    The copy is made into an {@link ArrayList} to optimize the subsequent write traversal
+     *    in {@link UsageStatsProtoV2#writePendingEvents} (which uses index-based access,
+     *    avoiding the O(N^2) complexity of iterating a {@link LinkedList} via indices).
+     * 2. Writes the copied events to disk without holding the {@code mReportedEvents} lock
+     *    (though the write itself is synchronous on the calling thread).
+     * 3. Synchronizes again on {@code mReportedEvents} to remove the successfully written
+     *    events from the queue, handling any new events that might have been appended in the
+     *    meantime.
+     *
+     * @param userId the ID of the user whose pending events are to be written
+     */
+    @GuardedBy("mLock")
+    private void persistPendingEventsOptimizeTraversalLocked(int userId) {
+        final List<Event> eventsToWrite;
+        synchronized (mReportedEvents) {
+            // Create a local copy/snapshot of the pending events to write and release the lock
+            // metadata-wise. This prevents holding the lock during the subsequent slow file write
+            // operations, which would otherwise block other threads from queuing new usage events.
+            final LinkedList<Event> pendingEvents = mReportedEvents.get(userId);
+            if (pendingEvents == null || pendingEvents.isEmpty()) {
+                return;
+            }
+            eventsToWrite = new ArrayList<>(pendingEvents);
+        }
+
+        final File deDir = Environment.getDataSystemDeDirectory(userId);
+        final File usageStatsDeDir = new File(deDir, "usagestats");
+        if (!usageStatsDeDir.mkdir() && !usageStatsDeDir.exists()) {
+            if (deDir.exists()) {
+                Slog.e(TAG, "Failed to create " + usageStatsDeDir);
+                // Directory creation failed; retry flushing the events later.
+                mHandler.sendEmptyMessageDelayed(MSG_FLUSH_TO_DISK, FLUSH_INTERVAL);
+            } else {
+                Slog.w(TAG,
+                        "User " + userId + " was already removed! Discarding pending events");
+                synchronized (mReportedEvents) {
+                    mReportedEvents.remove(userId);
+                }
+            }
+            return;
+        }
+        final File pendingEventsFile = new File(usageStatsDeDir,
+                "pendingevents_" + System.currentTimeMillis() + "_"
+                + SystemClock.elapsedRealtimeNanos());
+        final AtomicFile af = new AtomicFile(pendingEventsFile);
+        FileOutputStream fos = null;
+        boolean writeSucceeded = false;
+        // Perform an atomic write to the disk file to avoid writing corrupted or partial files on
+        // failure.
+        try {
+            fos = af.startWrite();
+            UsageStatsProtoV2.writePendingEvents(fos, eventsToWrite);
+            af.finishWrite(fos);
+            fos = null;
+            writeSucceeded = true;
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to write " + pendingEventsFile.getAbsolutePath()
+                    + " for user " + userId, e);
+        } finally {
+            af.failWrite(fos); // when fos is null (successful write), this will no-op
+        }
+
+        if (writeSucceeded) {
+            synchronized (mReportedEvents) {
+                final LinkedList<Event> pendingEvents = mReportedEvents.get(userId);
+                if (pendingEvents != null) {
+                    // Only remove from the front of the queue matching the events successfully
+                    // written, as new events might have been appended during the lockless disk
+                    // write.
+                    for (int i = 0; i < eventsToWrite.size() && !pendingEvents.isEmpty(); i++) {
+                        if (pendingEvents.peekFirst() == eventsToWrite.get(i)) {
+                            pendingEvents.removeFirst();
+                        } else {
+                            break;
+                        }
+                    }
+                    // If newly logged events were added during the write, schedule another flush.
+                    if (!pendingEvents.isEmpty()) {
+                        mHandler.sendEmptyMessageDelayed(MSG_FLUSH_TO_DISK, FLUSH_INTERVAL);
+                    }
+                }
+            }
+        } else {
+            // Write failed; retry flushing the events later.
+            mHandler.sendEmptyMessageDelayed(MSG_FLUSH_TO_DISK, FLUSH_INTERVAL);
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void persistPendingEventsLegacyLocked(int userId) {
         final LinkedList<Event> pendingEvents = mReportedEvents.get(userId);
         if (pendingEvents == null || pendingEvents.isEmpty()) {
             return;
@@ -2224,6 +2332,14 @@ public class UsageStatsService extends SystemService implements
     }
 
     private void flushToDiskLocked() {
+        final boolean optimizeTraversal = Flags.optimizePendingEventsWrite();
+        if (optimizeTraversal) {
+            // Remove MSG_FLUSH_TO_DISK messages before traversing and persisting stats to disk.
+            // This ensures that any new MSG_FLUSH_TO_DISK messages scheduled during the
+            // (potentially long) disk write traversal are not cancelled at the end of this
+            // execution.
+            mHandler.removeMessages(MSG_FLUSH_TO_DISK);
+        }
         final int userCount = mUserState.size();
         for (int i = 0; i < userCount; i++) {
             final int userId = mUserState.keyAt(i);
@@ -2236,7 +2352,9 @@ public class UsageStatsService extends SystemService implements
                 service.persistActiveStats();
             }
         }
-        mHandler.removeMessages(MSG_FLUSH_TO_DISK);
+        if (!optimizeTraversal) {
+            mHandler.removeMessages(MSG_FLUSH_TO_DISK);
+        }
     }
 
     static String getTrimmedString(String input) {
