@@ -898,6 +898,7 @@ final class ProcessGraph {
          * The cached reasons for granting {@link ActivityManager#PROCESS_CAPABILITY_CPU_TIME}
          * through this edge.
          */
+        @GuardedBy("mNode.mProcLock")
         private @CpuTimeReasons int mCpuTimeReasons = CPU_TIME_REASON_NONE;
 
         ProcessEdge(@NonNull ProcessNode node) {
@@ -905,14 +906,17 @@ final class ProcessGraph {
         }
 
         @Override
+        @GuardedBy("mNode.mProcLock")
         @CpuTimeReasons int getCpuTimeReasons() {
             return mCpuTimeReasons;
         }
 
+        @GuardedBy("mNode.mProcLock")
         void addCpuTimeReasons(@CpuTimeReasons int reasons) {
             mCpuTimeReasons |= reasons;
         }
 
+        @GuardedBy("mNode.mProcLock")
         void clearCpuTimeReasons() {
             mCpuTimeReasons = CPU_TIME_REASON_NONE;
         }
