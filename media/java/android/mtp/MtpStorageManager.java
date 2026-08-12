@@ -973,6 +973,9 @@ public class MtpStorageManager {
             return false;
         if (isSpecialSubDir(obj))
             return false;
+        if (newName == null || newName.isEmpty() || newName.contains("/")
+                || newName.equals(".") || newName.equals(".."))
+            return false;
         if (obj.getParent().getChild(newName) != null)
             // Object already exists in parent with that name.
             return false;
