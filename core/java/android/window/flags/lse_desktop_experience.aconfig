@@ -1301,13 +1301,6 @@ flag {
 }
 
 flag {
-    name: "enable_user_preferred_hdr_mode"
-    namespace: "lse_desktop_experience"
-    description: "Enables user control of preferred HDR mode"
-    bug: "378448831"
-}
-
-flag {
     name: "enable_veil_less_window_maximization_for_listed_apps"
     namespace: "lse_desktop_experience"
     description: "Disable the veil animation and add a new animation for window maximization /n"
