@@ -281,6 +281,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ForegroundServiceApiType;
 import android.app.ActivityManager.PendingIntentInfo;
 import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessObserverFlags;
 import android.app.ActivityManager.RestrictionLevel;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityManager.UidFrozenStateChangedCallback.UidFrozenState;
@@ -9049,10 +9050,34 @@ public class ActivityManagerService extends IActivityManager.Stub
         return new ArrayList<>(SystemConfig.getInstance().getBugreportWhitelistedPackages());
     }
 
+    @Override
     public void registerProcessObserver(IProcessObserver observer) {
-        enforceCallingPermission(android.Manifest.permission.SET_ACTIVITY_WATCHER,
+        registerProcessObserverInternal(observer, ActivityManager.PROCESS_OBSERVER_DEFAULT,
                 "registerProcessObserver()");
-        mProcessList.registerProcessObserver(observer);
+    }
+
+    /**
+     * Registers a ProcessObserver with a bitmask of events to observe.
+     * If the observer is already registered, calling this method updates its registered event mask.
+     *
+     * @param observer The ProcessObserver implementation to register.
+     * @param which    A bitmask of events to observe. See ActivityManager.PROCESS_OBSERVER_*.
+     */
+    @Override
+    public void registerProcessObserverForEvents(IProcessObserver observer,
+            @ProcessObserverFlags int which) {
+        registerProcessObserverInternal(observer, which, "registerProcessObserverForEvents()");
+    }
+
+    private void registerProcessObserverInternal(IProcessObserver observer,
+            @ProcessObserverFlags int which, String callerMethod) {
+        enforceCallingPermission(android.Manifest.permission.SET_ACTIVITY_WATCHER, callerMethod);
+        Preconditions.checkArgument(observer != null, "observer must not be null");
+        if (which == 0 || (which & ~ActivityManager.PROCESS_OBSERVER_ALL_FLAGS) != 0) {
+            throw new IllegalArgumentException("Invalid process observer flags: 0x"
+                    + Integer.toHexString(which));
+        }
+        mProcessList.registerProcessObserver(observer, which);
     }
 
     @Override
@@ -19410,7 +19435,14 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void registerProcessObserver(IProcessObserver processObserver) {
-            ActivityManagerService.this.registerProcessObserver(processObserver);
+            ActivityManagerService.this.registerProcessObserverForEvents(processObserver,
+                    ActivityManager.PROCESS_OBSERVER_DEFAULT);
+        }
+
+        @Override
+        public void registerProcessObserver(IProcessObserver processObserver,
+                @ProcessObserverFlags int which) {
+            ActivityManagerService.this.registerProcessObserverForEvents(processObserver, which);
         }
 
         @Override

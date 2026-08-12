@@ -19,17 +19,24 @@ package com.android.server.am;
 import static android.os.Process.myPid;
 import static android.os.Process.myUid;
 
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.IProcessObserver;
 import android.app.usage.UsageStatsManagerInternal;
@@ -75,6 +82,7 @@ public class ProcessObserverTest {
     private static final String PACKAGE = "com.foo";
     private static final int TEST_PID = 1234;
     private static final int TEST_UID = 10001;
+    private static final int TEST_FG_SERVICE_TYPES = 7;
 
     @Rule
     public final ApplicationExitInfoTest.ServiceThreadRule
@@ -274,9 +282,156 @@ public class ProcessObserverTest {
     @Test
     public void processesChanged_foregroundServices() throws Exception {
         mProcessList.enqueueProcessChangeItemLocked(TEST_PID, TEST_UID,
-                ProcessList.ProcessChangeItem.CHANGE_FOREGROUND_SERVICES, 7);
+                ProcessList.ProcessChangeItem.CHANGE_FOREGROUND_SERVICES, TEST_FG_SERVICE_TYPES);
         mProcessList.dispatchProcessesChanged();
-        verify(mProcessObserver).onForegroundServicesChanged(TEST_PID, TEST_UID, 7);
+        verify(mProcessObserver).onForegroundServicesChanged(TEST_PID, TEST_UID,
+                TEST_FG_SERVICE_TYPES);
+    }
+
+    private IProcessObserver registerProcessObserver(int which) {
+        final IProcessObserver observer = mock(IProcessObserver.Stub.class);
+        doReturn(observer).when(observer).asBinder();
+        mProcessList.registerProcessObserver(observer, which);
+        return observer;
+    }
+
+    @Test
+    public void registerProcessObserver_withMask_startedEvent() throws Exception {
+        final IProcessObserver observerStarted =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_STARTED);
+        final IProcessObserver observerDied =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_DIED);
+
+        ProcessRecord app = startProcess();
+
+        verify(observerStarted).onProcessStarted(
+                app.getPid(), app.uid, app.info.uid, PACKAGE, PACKAGE);
+        verify(observerDied, never()).onProcessStarted(anyInt(), anyInt(), anyInt(), any(), any());
+    }
+
+    @Test
+    public void registerProcessObserver_withMask_diedEvent() throws Exception {
+        final IProcessObserver observerDied =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_DIED);
+        final IProcessObserver observerStarted =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_STARTED);
+
+        mProcessList.dispatchProcessDied(TEST_PID, TEST_UID);
+
+        verify(observerDied).onProcessDied(TEST_PID, TEST_UID);
+        verify(observerStarted, never()).onProcessDied(anyInt(), anyInt());
+    }
+
+    @Test
+    public void registerProcessObserver_withMask_foregroundActivitiesEvent() throws Exception {
+        final IProcessObserver observerActivities =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_FOREGROUND_ACTIVITIES);
+        final IProcessObserver observerServices =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_FOREGROUND_SERVICES);
+
+        mProcessList.enqueueProcessChangeItemLocked(TEST_PID, TEST_UID,
+                ProcessList.ProcessChangeItem.CHANGE_ACTIVITIES, true);
+        mProcessList.dispatchProcessesChanged();
+
+        verify(observerActivities).onForegroundActivitiesChanged(TEST_PID, TEST_UID, true);
+        verify(observerServices, never()).onForegroundActivitiesChanged(anyInt(), anyInt(),
+                anyBoolean());
+    }
+
+    @Test
+    public void registerProcessObserver_withMask_foregroundServicesEvent() throws Exception {
+        final IProcessObserver observerActivities =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_FOREGROUND_ACTIVITIES);
+        final IProcessObserver observerServices =
+                registerProcessObserver(ActivityManager.PROCESS_OBSERVER_FOREGROUND_SERVICES);
+
+        mProcessList.enqueueProcessChangeItemLocked(TEST_PID, TEST_UID,
+                ProcessList.ProcessChangeItem.CHANGE_FOREGROUND_SERVICES,
+                TEST_FG_SERVICE_TYPES);
+        mProcessList.dispatchProcessesChanged();
+
+        verify(observerServices).onForegroundServicesChanged(TEST_PID, TEST_UID,
+                TEST_FG_SERVICE_TYPES);
+        verify(observerActivities, never()).onForegroundServicesChanged(anyInt(), anyInt(),
+                anyInt());
+    }
+
+    @Test
+    public void registerProcessObserver_permissionDenial_reportsCorrectMethodName() {
+        doThrow(new SecurityException(
+                "Requires SET_ACTIVITY_WATCHER for registerProcessObserver()"))
+                .when(mAms).enforceCallingPermission(any(), eq("registerProcessObserver()"));
+        SecurityException e = assertThrows(SecurityException.class,
+                () -> mAms.registerProcessObserver(mProcessObserver));
+        assertThat(e.getMessage()).contains("registerProcessObserver()");
+    }
+
+    @Test
+    public void registerProcessObserverForEvents_permissionDenial_reportsCorrectMethodName() {
+        doThrow(new SecurityException(
+                "Requires SET_ACTIVITY_WATCHER for registerProcessObserverForEvents()"))
+                .when(mAms).enforceCallingPermission(
+                        any(), eq("registerProcessObserverForEvents()"));
+        SecurityException e = assertThrows(SecurityException.class,
+                () -> mAms.registerProcessObserverForEvents(mProcessObserver,
+                        ActivityManager.PROCESS_OBSERVER_DEFAULT));
+        assertThat(e.getMessage()).contains("registerProcessObserverForEvents()");
+    }
+
+    @Test
+    public void registerProcessObserverForEvents_invalidFlags_throwsIllegalArgumentException() {
+        doNothing().when(mAms).enforceCallingPermission(any(), any());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mAms.registerProcessObserverForEvents(mProcessObserver, 0));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mAms.registerProcessObserverForEvents(mProcessObserver, -1));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mAms.registerProcessObserverForEvents(mProcessObserver, 0x100));
+    }
+
+    @Test
+    public void registerProcessObserverForEvents_nullObserver_throwsIllegalArgumentException() {
+        doNothing().when(mAms).enforceCallingPermission(any(), any());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mAms.registerProcessObserverForEvents(null,
+                        ActivityManager.PROCESS_OBSERVER_DEFAULT));
+    }
+
+    @Test
+    public void registerProcessObserverInternal_permissionEnforcementPrecedence() {
+        doThrow(new SecurityException("No permission"))
+                .when(mAms).enforceCallingPermission(any(), any());
+
+        assertThrows(SecurityException.class,
+                () -> mAms.registerProcessObserverForEvents(null, -1));
+    }
+
+    @Test
+    public void activityManagerService_registerProcessObserverForEvents_happyPath()
+            throws Exception {
+        doNothing().when(mAms).enforceCallingPermission(any(), any());
+        final IProcessObserver observer = mock(IProcessObserver.Stub.class);
+        doReturn(observer).when(observer).asBinder();
+
+        mAms.registerProcessObserverForEvents(observer, ActivityManager.PROCESS_OBSERVER_DIED);
+        mProcessList.dispatchProcessDied(TEST_PID, TEST_UID);
+
+        verify(observer).onProcessDied(TEST_PID, TEST_UID);
+    }
+
+    @Test
+    public void activityManagerInternal_registerProcessObserver_withMask() throws Exception {
+        final IProcessObserver observer = mock(IProcessObserver.Stub.class);
+        doReturn(observer).when(observer).asBinder();
+
+        mAms.mInternal.registerProcessObserver(observer, ActivityManager.PROCESS_OBSERVER_STARTED);
+        ProcessRecord app = startProcess();
+
+        verify(observer).onProcessStarted(app.getPid(), app.uid, app.info.uid, PACKAGE, PACKAGE);
     }
 
     private ProcessRecord startProcess() throws Exception {
