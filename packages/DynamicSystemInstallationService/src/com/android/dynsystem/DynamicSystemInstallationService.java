@@ -27,6 +27,7 @@ import static android.os.image.DynamicSystemClient.CAUSE_ERROR_IO;
 import static android.os.image.DynamicSystemClient.CAUSE_INSTALL_CANCELLED;
 import static android.os.image.DynamicSystemClient.CAUSE_INSTALL_COMPLETED;
 import static android.os.image.DynamicSystemClient.CAUSE_NOT_SPECIFIED;
+import static android.os.image.DynamicSystemClient.KEY_ALLOW_EXTERNAL;
 import static android.os.image.DynamicSystemClient.KEY_ENABLE_WHEN_COMPLETED;
 import static android.os.image.DynamicSystemClient.KEY_ONE_SHOT;
 import static android.os.image.DynamicSystemClient.STATUS_IN_PROGRESS;
@@ -317,6 +318,7 @@ public class DynamicSystemInstallationService extends Service
         mOneShot = intent.getBooleanExtra(KEY_ONE_SHOT, true);
         String dsuSlot = intent.getStringExtra(KEY_DSU_SLOT);
         String publicKey = intent.getStringExtra(KEY_PUBKEY);
+        boolean allowExternal = intent.getBooleanExtra(KEY_ALLOW_EXTERNAL, true);
 
         if (userdataSize == 0) {
             userdataSize = DEFAULT_USERDATA_SIZE;
@@ -328,7 +330,15 @@ public class DynamicSystemInstallationService extends Service
         // TODO: better constructor or builder
         mInstallTask =
                 new InstallationAsyncTask(
-                        url, dsuSlot, publicKey, systemSize, userdataSize, this, mDynSystem, this);
+                        url,
+                        dsuSlot,
+                        publicKey,
+                        systemSize,
+                        userdataSize,
+                        allowExternal,
+                        this,
+                        mDynSystem,
+                        this);
 
         mInstallTask.execute();
 

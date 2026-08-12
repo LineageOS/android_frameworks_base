@@ -76,40 +76,43 @@ public class DynamicSystemService extends IDynamicSystemService.Stub {
 
     @Override
     @EnforcePermission(android.Manifest.permission.MANAGE_DYNAMIC_SYSTEM)
-    public boolean startInstallation(String dsuSlot) throws RemoteException {
+    public boolean startInstallation(String dsuSlot, boolean allowExternal)
+            throws RemoteException {
         super.startInstallation_enforcePermission();
 
         IGsiService service = getGsiService();
         mGsiService = service;
-        // priority from high to low: sysprop -> sdcard -> /data
+        // priority from high to low: sysprop -> sdcard (if allowed) -> /data
         String path = SystemProperties.get("os.aot.path");
         if (path.isEmpty()) {
-            final int userId = UserHandle.myUserId();
-            final StorageManager sm = mContext.getSystemService(StorageManager.class);
-            for (VolumeInfo volume : sm.getVolumes()) {
-                if (volume.getType() != volume.TYPE_PUBLIC) {
-                    continue;
-                }
-                if (!volume.isMountedWritable()) {
-                    continue;
-                }
-                // gsid only supports vfat external storage.
-                if (!"vfat".equalsIgnoreCase(volume.fsType)) {
-                    continue;
-                }
-                DiskInfo disk = volume.getDisk();
-                if (disk == null || !disk.isSd()) {
-                    continue;
-                }
-                long mega = disk.size >> 20;
-                Slog.i(TAG, volume.getPath() + ": " + mega + " MB");
-                if (mega < MINIMUM_SD_MB) {
-                    Slog.i(TAG, volume.getPath() + ": insufficient storage");
-                    continue;
-                }
-                File sd_internal = volume.getInternalPathForUser(userId);
-                if (sd_internal != null) {
-                    path = new File(sd_internal, dsuSlot).getPath();
+            if (allowExternal) {
+                final int userId = UserHandle.myUserId();
+                final StorageManager sm = mContext.getSystemService(StorageManager.class);
+                for (VolumeInfo volume : sm.getVolumes()) {
+                    if (volume.getType() != volume.TYPE_PUBLIC) {
+                        continue;
+                    }
+                    if (!volume.isMountedWritable()) {
+                        continue;
+                    }
+                    // gsid only supports vfat external storage.
+                    if (!"vfat".equalsIgnoreCase(volume.fsType)) {
+                        continue;
+                    }
+                    DiskInfo disk = volume.getDisk();
+                    if (disk == null || !disk.isSd()) {
+                        continue;
+                    }
+                    long mega = disk.size >> 20;
+                    Slog.i(TAG, volume.getPath() + ": " + mega + " MB");
+                    if (mega < MINIMUM_SD_MB) {
+                        Slog.i(TAG, volume.getPath() + ": insufficient storage");
+                        continue;
+                    }
+                    File sd_internal = volume.getInternalPathForUser(userId);
+                    if (sd_internal != null) {
+                        path = new File(sd_internal, dsuSlot).getPath();
+                    }
                 }
             }
             if (path.isEmpty()) {

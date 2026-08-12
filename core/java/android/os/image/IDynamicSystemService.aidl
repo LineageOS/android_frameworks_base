@@ -24,10 +24,11 @@ interface IDynamicSystemService
     /**
      * Start DynamicSystem installation.
      * @param dsuSlot Name used to identify this installation
+     * @param allowExternal True if external storage installation is allowed
      * @return true if the call succeeds
      */
     @EnforcePermission("MANAGE_DYNAMIC_SYSTEM")
-    boolean startInstallation(@utf8InCpp String dsuSlot);
+    boolean startInstallation(@utf8InCpp String dsuSlot, boolean allowExternal);
 
     /**
      * Create a DSU partition. This call may take 60~90 seconds. The caller

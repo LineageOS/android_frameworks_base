@@ -257,6 +257,12 @@ public class DynamicSystemClient {
     public static final String KEY_KEYGUARD_USE_DEFAULT_STRINGS =
             "KEY_KEYGUARD_USE_DEFAULT_STRINGS";
 
+    /**
+     * Intent key: Whether to allow installation on external storage media.
+     */
+    @Hide
+    public static final String KEY_ALLOW_EXTERNAL = "KEY_ALLOW_EXTERNAL";
+
     private static class IncomingHandler extends Handler {
         private final WeakReference<DynamicSystemClient> mWeakClient;
 
