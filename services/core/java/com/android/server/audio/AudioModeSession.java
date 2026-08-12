@@ -151,6 +151,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAvailableDevicesChanged: " + availableDevices);
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             final List<IAudioModeSession.Route> oldRoutes = mCurrentRoutes;
             mCurrentRoutes = getFilteredSessionRoutes(availableDevices);
             mAvailableDevices = availableDevices;
@@ -204,6 +207,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
                             + availableDevices);
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             mSetCommDevice = stableDevice;
             mAvailableDevices = availableDevices;
             mCurrentRoutes = getFilteredSessionRoutes(availableDevices);
@@ -266,6 +272,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAudioServerDied");
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             if (mPendingRequestId != 0) {
                 final int pRequestId = mPendingRequestId;
                 final IAudioModeSession.Route pRoute = mPendingRoute;
@@ -282,6 +291,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAudioServerConnected");
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             if (mRequestedRoute != null && getDeviceForRoute(mRequestedRoute) == null) {
                 mRequestedRoute = null;
             }
