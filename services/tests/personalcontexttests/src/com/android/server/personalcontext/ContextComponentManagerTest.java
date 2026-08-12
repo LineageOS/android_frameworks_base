@@ -360,6 +360,152 @@ public class ContextComponentManagerTest {
         assertThat(understander).isInstanceOf(ServiceClientUnderstander.class);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanders_additionalFromSetting_agentType_roleAssistantAllowed()
+            throws Exception {
+        final String packageName = "com.whatever";
+        final ComponentName settingComponent =
+                new ComponentName(packageName, "SettingUnderstander");
+
+        when(mUnderstanderSettings.getEnabledUnderstanders())
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)));
+
+        final ResolveInfo resolveSetting = createResolveInfo(packageName, "SettingUnderstander");
+        when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
+                .thenReturn(resolveSetting.serviceInfo);
+
+        when(mAccessController.isServiceAllowed(
+                        eq(resolveSetting.serviceInfo),
+                        eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE)))
+                .thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
+
+        manager.registerComponentsForPackage("com.different");
+
+        assertThat(manager.getUnderstanders()).hasSize(1);
+        final Understander understander = manager.getUnderstanders().iterator().next();
+        assertThat(understander.getComponentName()).isEqualTo(settingComponent);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanders_additionalFromSetting_agentType_roleAssistantDenied()
+            throws Exception {
+        final String packageName = "com.whatever";
+        final ComponentName settingComponent =
+                new ComponentName(packageName, "SettingUnderstander");
+
+        when(mUnderstanderSettings.getEnabledUnderstanders())
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)));
+
+        final ResolveInfo resolveSetting = createResolveInfo(packageName, "SettingUnderstander");
+        when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
+                .thenReturn(resolveSetting.serviceInfo);
+
+        when(mAccessController.isServiceAllowed(
+                        eq(resolveSetting.serviceInfo),
+                        eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE)))
+                .thenReturn(false);
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
+
+        manager.registerComponentsForPackage("com.different");
+
+        assertThat(manager.getUnderstanders()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanders_additionalFromSetting_oemType_systemPackageAllowed()
+            throws Exception {
+        final String packageName = "com.whatever";
+        final ComponentName settingComponent =
+                new ComponentName(packageName, "SettingUnderstander");
+
+        when(mUnderstanderSettings.getEnabledUnderstanders())
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
+
+        final ResolveInfo resolveSetting = createResolveInfo(packageName, "SettingUnderstander");
+        when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
+                .thenReturn(resolveSetting.serviceInfo);
+
+        when(mAccessController.isServiceAllowed(
+                        eq(resolveSetting.serviceInfo),
+                        eq(AccessController.ACCESS_SYSTEM_PACKAGE)))
+                .thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
+
+        manager.registerComponentsForPackage("com.different");
+
+        assertThat(manager.getUnderstanders()).hasSize(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanders_additionalFromSetting_oemType_systemPackageDenied()
+            throws Exception {
+        final String packageName = "com.whatever";
+        final ComponentName settingComponent =
+                new ComponentName(packageName, "SettingUnderstander");
+
+        when(mUnderstanderSettings.getEnabledUnderstanders())
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
+
+        final ResolveInfo resolveSetting = createResolveInfo(packageName, "SettingUnderstander");
+        when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
+                .thenReturn(resolveSetting.serviceInfo);
+
+        when(mAccessController.isServiceAllowed(
+                        eq(resolveSetting.serviceInfo),
+                        eq(AccessController.ACCESS_SYSTEM_PACKAGE)))
+                .thenReturn(false);
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
+
+        manager.registerComponentsForPackage("com.different");
+
+        assertThat(manager.getUnderstanders()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanders_additionalFromSetting_unknownType_skipped()
+            throws Exception {
+        final String packageName = "com.whatever";
+        final ComponentName settingComponent =
+                new ComponentName(packageName, "SettingUnderstander");
+
+        when(mUnderstanderSettings.getEnabledUnderstanders())
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        settingComponent, 999)));
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
+
+        manager.registerComponentsForPackage("com.different");
+
+        verify(mPackageManager, org.mockito.Mockito.never())
+                .getServiceInfo(eq(settingComponent), anyInt());
+        assertThat(manager.getUnderstanders()).isEmpty();
+    }
+
+
     private static ResolveInfo createResolveInfo(String packageName, String name) {
         final ResolveInfo resolve = new ResolveInfo();
         resolve.serviceInfo = new ServiceInfo();

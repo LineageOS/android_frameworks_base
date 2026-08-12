@@ -432,9 +432,11 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         }
 
         if (Flags.unbindOnUnregister()) {
-            mBindingStarted = false;
+            if (mBindingStarted) {
+                mContext.unbindService(mServiceConnection);
+                mBindingStarted = false;
+            }
             mClient = null;
-            mContext.unbindService(mServiceConnection);
         }
     }
 

@@ -68,6 +68,7 @@ public class ServiceClientUnderstander
     private HintFilter mFilter = null;
     private final @UnderstanderType int mType;
     private final UserHandle mUserHandle;
+    private final @AccessController.Access int mAccessFlags;
 
     public ServiceClientUnderstander(
             Context context,
@@ -77,7 +78,8 @@ public class ServiceClientUnderstander
             UserHandle userHandle,
             boolean allowLegacyUnderstand,
             OperatingModeProvider operatingModeProvider,
-            @UnderstanderType int type) {
+            @UnderstanderType int type,
+            @AccessController.Access int accessFlags) {
         this(
                 context,
                 accessController,
@@ -88,7 +90,8 @@ public class ServiceClientUnderstander
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper()),
                 operatingModeProvider,
-                type);
+                type,
+                accessFlags);
     }
 
     protected ServiceClientUnderstander(
@@ -101,11 +104,13 @@ public class ServiceClientUnderstander
             Executor executor,
             Handler handler,
             OperatingModeProvider operatingModeProvider,
-            @UnderstanderType int type) {
+            @UnderstanderType int type,
+            @AccessController.Access int accessFlags) {
         super(context, accessController, componentId, serviceInfo, userHandle, executor, handler,
                 operatingModeProvider);
         mType = type;
         mUserHandle = userHandle;
+        mAccessFlags = accessFlags;
         getServiceIntent().putExtra(
                 ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, allowLegacyUnderstand);
 
@@ -143,7 +148,7 @@ public class ServiceClientUnderstander
             @NonNull Set<ContextHint> inputHints,
             @NonNull Set<ContextDestination> destinations,
             @NonNull UnderstandCallback callback) {
-        if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
+        if (!isAllowed(getAccessFlags())) {
             Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
             return;
         }
@@ -170,7 +175,7 @@ public class ServiceClientUnderstander
                         enforcePermissions(
                                 getCallingPid(),
                                 getCallingUid(),
-                                AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
+                                getAccessFlags());
 
                         if (egressValidationHelper != null && egressSessionId != null) {
                             egressValidationHelper.endSession(
@@ -239,10 +244,14 @@ public class ServiceClientUnderstander
             }
         });
     }
-
     @Override
     public String toString() {
         return super.toString()
                 + " (type=" + PersonalContextManager.understanderTypeToString(mType) + ")";
+    }
+
+    /** Gets the access flags for this component. */
+    public @AccessController.Access int getAccessFlags() {
+        return mAccessFlags;
     }
 }
