@@ -1,9 +1,11 @@
 package com.android.systemui.scene
 
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
+import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
@@ -23,10 +25,13 @@ import com.android.systemui.keyguard.ui.viewmodel.lightRevealScrimViewModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.navigation.domain.interactor.navigationInteractor
+import com.android.systemui.notifications.ui.composable.notificationsShadeOverlay
 import com.android.systemui.occluded.ui.composable.occludedScene
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.animateQsTilesViewModelFactory
 import com.android.systemui.qs.ui.composable.quickSettingsScene
+import com.android.systemui.qs.ui.composable.quickSettingsShadeOverlay
+import com.android.systemui.quickactions.ui.compose.quickActionOverlay
 import com.android.systemui.scene.domain.interactor.navigationBarVisibilityInteractor
 import com.android.systemui.scene.domain.interactor.onBootTransitionInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -34,7 +39,7 @@ import com.android.systemui.scene.shared.logger.sceneLogger
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneContainerConfig
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.ui.FakeOverlay
+import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.SceneContainerTransitions
 import com.android.systemui.scene.ui.composable.goneScene
@@ -114,11 +119,17 @@ var Kosmos.overlayKeys by Fixture {
     )
 }
 
-val Kosmos.fakeOverlaysByKeys by Fixture { overlayKeys.associateWith { FakeOverlay(it) } }
-
-val Kosmos.fakeOverlays by Fixture { fakeOverlaysByKeys.values.toSet() }
-
-val Kosmos.overlays by Fixture { fakeOverlays }
+val Kosmos.overlayByKey: Map<OverlayKey, Overlay> by Fixture {
+    overlayKeys.associateWith { overlayKey ->
+        when (overlayKey) {
+            Overlays.Bouncer -> bouncerOverlay
+            Overlays.NotificationsShade -> notificationsShadeOverlay
+            Overlays.QuickAction -> quickActionOverlay
+            Overlays.QuickSettingsShade -> quickSettingsShadeOverlay
+            else -> error("${overlayKey.debugName} lacks a mapping to an actual Overlay, add one!")
+        }
+    }
+}
 
 val Kosmos.sceneTransitionsBuilder by Fixture { SceneContainerTransitions() }
 
