@@ -106,6 +106,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -596,7 +597,9 @@ fun CommunalHub(
 }
 
 val hubDimensions: Dimensions
-    @Composable get() = Dimensions(LocalContext.current, LocalConfiguration.current)
+    @Composable
+    @ReadOnlyComposable
+    get() = Dimensions(LocalContext.current, LocalConfiguration.current)
 
 @Composable
 private fun DisclaimerBottomSheetContent(onButtonClicked: () -> Unit) {
@@ -781,6 +784,7 @@ private fun ResizableItemFrameWrapper(
 }
 
 @Composable
+@ReadOnlyComposable
 fun calculateWidgetSize(
     cellHeight: Dp,
     availableHeight: Dp,
@@ -2181,6 +2185,7 @@ private suspend fun moveItem(
  * ensuring it does not scale with the font size setting.
  */
 @Composable
+@ReadOnlyComposable
 private fun nonScalableTextSize(sizeInDp: Dp) = with(LocalDensity.current) { sizeInDp.toSp() }
 
 /**
