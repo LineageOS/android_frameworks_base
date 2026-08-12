@@ -5509,6 +5509,35 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleRequest_fullscreenTask_deskActive_overviewVisible_notMovedToDeskAndDeskDeactivated() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+        val fullscreenTask = createFullscreenTask()
+
+        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
+
+        verify(desksOrganizer, never())
+            .moveTaskToDesk(any(), any(), eq(fullscreenTask), any(), any())
+        verify(desksOrganizer).deactivateDesk(any(), eq(deskId), any())
+    }
+
+    @Test
+    fun handleRequest_fullscreenTask_deskWithTasksActive_overviewVisible_notMovedToDeskAndDeskDeactivated() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+        val fullscreenTask = createFullscreenTask()
+
+        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
+
+        verify(desksOrganizer, never())
+            .moveTaskToDesk(any(), any(), eq(fullscreenTask), any(), any())
+        verify(desksOrganizer).deactivateDesk(any(), eq(deskId), any())
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun handleRequest_fullscreenTask_deskActive_launchInFullscreenByAllowlist_withFlag_slideIn() {
         val deskId = 0
