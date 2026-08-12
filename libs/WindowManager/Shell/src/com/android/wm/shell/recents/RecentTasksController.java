@@ -425,11 +425,6 @@ public class RecentTasksController implements TaskStackListenerCallback,
     }
 
     @Override
-    public void onTaskMovedToBackThroughTransition(RunningTaskInfo runningTaskInfo) {
-        notifyTaskMovedToBack(runningTaskInfo);
-    }
-
-    @Override
     public void onTaskChangedThroughTransition(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
         notifyTaskInfoChanged(taskInfo);
     }
@@ -552,24 +547,6 @@ public class RecentTasksController implements TaskStackListenerCallback,
                     GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
         } catch (RemoteException e) {
             Slog.w(TAG, "Failed call onTaskMovedToFront", e);
-        }
-    }
-
-    /**
-     * Notify the recents task listener that a task moved to back via a transition.
-     */
-    private void notifyTaskMovedToBack(ActivityManager.RunningTaskInfo taskInfo) {
-        if (mListener == null
-                || !DesktopModeFlags.ENABLE_TASK_STACK_OBSERVER_IN_SHELL.isTrue()
-                || taskInfo.realActivity == null
-                || enableShellTopTaskTracking()
-                || excludeTaskFromGeneratedList(taskInfo)) {
-            return;
-        }
-        try {
-            mListener.onTaskMovedToBack(taskInfo);
-        } catch (RemoteException e) {
-            Slog.w(TAG, "Failed call onTaskMovedToBack", e);
         }
     }
 
@@ -1263,11 +1240,6 @@ public class RecentTasksController implements TaskStackListenerCallback,
             @Override
             public void onTaskMovedToFront(GroupedTaskInfo taskToFront) {
                 mListener.call(l -> l.onTaskMovedToFront(taskToFront));
-            }
-
-            @Override
-            public void onTaskMovedToBack(ActivityManager.RunningTaskInfo taskInfo) {
-                mListener.call(l -> l.onTaskMovedToBack(taskInfo));
             }
 
             @Override
