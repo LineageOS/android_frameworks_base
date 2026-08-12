@@ -33,6 +33,7 @@ import android.security.attestationverification.VerificationToken;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
 import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenVerificationResult;
 import android.security.trusttoken.TrustTokenWithChallenge;
 import android.util.Slog;
 
@@ -62,30 +63,13 @@ public class AttestationVerifier {
     }
 
     /**
-     * Synchronously verify remote attestation as a suitable peer device on current thread.
+     * Synchronously verify AVF remote attestation on current thread.
      *
-     * @param remoteAttestation the attestation data (AVF or TrustToken).
+     * @param remoteAttestation the attestation certificate chain.
      * @param attestationChallenge attestation challenge for authentication.
-     * @return 0 if attestation is successfully verified; non-zero otherwise.
+     * @return true if attestation is successfully verified; false otherwise.
      */
-    public boolean verifyAttestation(
-            @NonNull Attestation remoteAttestation, @NonNull byte[] attestationChallenge)
-            throws SecureChannelException {
-        return switch (remoteAttestation.getType()) {
-            case Attestation.TYPE_AVF ->
-                    verifyAvf(remoteAttestation.getAvfCertificateChain(), attestationChallenge);
-            case Attestation.TYPE_TRUST_TOKEN ->
-                    verifyTrustToken(
-                            remoteAttestation.getTrustToken(),
-                            remoteAttestation.getChallengeResponse(),
-                            attestationChallenge);
-            default ->
-                    throw new SecureChannelException(
-                            "Unknown attestation type: " + remoteAttestation.getType());
-        };
-    }
-
-    private boolean verifyAvf(
+    public boolean verifyAvf(
             @NonNull byte[] remoteAttestation, @NonNull byte[] attestationChallenge)
             throws SecureChannelException {
         final Bundle requirements = new Bundle();
@@ -134,7 +118,16 @@ public class AttestationVerifier {
         return true;
     }
 
-    private boolean verifyTrustToken(
+    /**
+     * Synchronously verify a TrustToken.
+     *
+     * @param tokenBytes the encoded TrustToken bytes.
+     * @param responseBytes the challenge response bytes.
+     * @param expectedChallenge the expected challenge bytes.
+     * @return the {@link TrustTokenVerificationResult} of the verification.
+     */
+    @NonNull
+    public TrustTokenVerificationResult verifyTrustToken(
             @NonNull byte[] tokenBytes,
             @NonNull byte[] responseBytes,
             @NonNull byte[] expectedChallenge)
@@ -146,15 +139,13 @@ public class AttestationVerifier {
 
         TrustToken token = new TrustToken(tokenBytes);
         try {
-            int result =
-                    trustTokenManager
-                            .verifyTrustToken(token, responseBytes, expectedChallenge)
-                            .getResultCode();
-            if (result != 0) {
-                Slog.e(TAG, "TrustToken verification failed with error code: " + result);
-                return false;
+            TrustTokenVerificationResult result =
+                    trustTokenManager.verifyTrustToken(token, responseBytes, expectedChallenge);
+            if (result.getResultCode() != TrustTokenVerificationResult.SUCCESS) {
+                Slog.e(TAG, "TrustToken verification failed with error code: "
+                        + result.getResultCode());
             }
-            return true;
+            return result;
         } catch (Exception e) {
             throw new SecureChannelException("TrustToken verification failed", e);
         }

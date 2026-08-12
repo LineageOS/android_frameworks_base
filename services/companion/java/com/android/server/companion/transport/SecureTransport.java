@@ -19,11 +19,14 @@ package com.android.server.companion.transport;
 import static android.security.attestationverification.AttestationVerificationManager.FLAG_FAILURE_PATCH_LEVEL_DIFF;
 
 import android.annotation.NonNull;
+import android.companion.AssociationInfo;
 import android.content.Context;
 import android.os.ParcelFileDescriptor;
 import android.security.trusttoken.TrustTokenManager;
+import android.security.trusttoken.TrustTokenVerificationResult;
 import android.util.Slog;
 
+import com.android.server.companion.association.AssociationStore;
 import com.android.server.companion.securechannel.AttestationVerificationException;
 import com.android.server.companion.securechannel.AttestationVerifier;
 import com.android.server.companion.securechannel.SecureChannel;
@@ -33,6 +36,7 @@ import java.nio.ByteBuffer;
 
 public class SecureTransport extends Transport implements SecureChannel.Callback {
     private final SecureChannel mSecureChannel;
+    private final AssociationStore mAssociationStore;
 
     private volatile boolean mIsSecureChannelEstablished = false;
 
@@ -53,7 +57,13 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
     }
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context, int flags) {
+        this(associationId, fd, context, flags, null);
+    }
+
+    SecureTransport(int associationId, ParcelFileDescriptor fd, Context context, int flags,
+            AssociationStore associationStore) {
         super(associationId, fd, context);
+        mAssociationStore = associationStore;
         mSecureChannel =
                 new SecureChannel(
                         secureChannelVersion(context), mRemoteIn, mRemoteOut, this, context, flags);
@@ -61,7 +71,14 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context,
             byte[] preSharedKey, AttestationVerifier verifier, int flags) {
+        this(associationId, fd, context, preSharedKey, verifier, flags, null);
+    }
+
+    SecureTransport(int associationId, ParcelFileDescriptor fd, Context context,
+            byte[] preSharedKey, AttestationVerifier verifier, int flags,
+            AssociationStore associationStore) {
         super(associationId, fd, context);
+        mAssociationStore = associationStore;
         mSecureChannel =
                 new SecureChannel(
                         secureChannelVersion(context),
@@ -145,10 +162,29 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
         return mSecureChannel.getRole();
     }
 
+    /**
+     * Return the attestation level of the remote device.
+     *
+     * @return the attestation level.
+     */
+    public int getAttestationLevel() {
+        return mSecureChannel.getAttestationLevel();
+    }
+
     @Override
     public void onSecureConnection() {
         mIsSecureChannelEstablished = true;
-        Slog.d(TAG, "Secure connection established.");
+        int attestationLevel = mSecureChannel.getAttestationLevel();
+        Slog.d(TAG, "Secure connection established. Attestation level: " + attestationLevel);
+
+        if (mAssociationStore != null
+                && attestationLevel != TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET) {
+            mAssociationStore.updateAssociation(mAssociationId,
+                    a -> new AssociationInfo.Builder(a)
+                            .setAttestationLevel(attestationLevel)
+                            .build(),
+                    /* writeToDisk= */ false);
+        }
 
         new Thread(() -> {
             while (mIsSecureChannelEstablished) {

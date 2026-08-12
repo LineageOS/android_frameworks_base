@@ -32,6 +32,8 @@ import android.os.BaseBundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
+import android.security.trusttoken.TrustTokenVerificationResult;
+import android.security.trusttoken.TrustTokenVerificationResult.AttestationLevel;
 
 import com.android.internal.util.CollectionUtils;
 
@@ -142,6 +144,9 @@ public final class AssociationInfo implements Parcelable {
     @NonNull
     private final int[] mRequestedTrustTypes;
 
+    @AttestationLevel
+    private final int mAttestationLevel;
+
     /**
      * Creates a new Association.
      */
@@ -184,6 +189,7 @@ public final class AssociationInfo implements Parcelable {
         mTrustTypes = builder.mTrustTypes != null ? builder.mTrustTypes : new int[0];
         mRequestedTrustTypes = builder.mRequestedTrustTypes != null
                 ? builder.mRequestedTrustTypes : new int[0];
+        mAttestationLevel = builder.mAttestationLevel;
     }
 
     /**
@@ -363,6 +369,16 @@ public final class AssociationInfo implements Parcelable {
     @NonNull
     public int[] getRequestedTrustTypes() {
         return mRequestedTrustTypes;
+    }
+
+    /**
+     * @return the attestation level of the associated device.
+     * @see TrustTokenVerificationResult
+     */
+    @Hide
+    @AttestationLevel
+    public int getAttestationLevel() {
+        return mAttestationLevel;
     }
 
     /**
@@ -569,6 +585,7 @@ public final class AssociationInfo implements Parcelable {
                 + ", mRemoteAiAgentSupported=" + mRemoteAiAgentSupported
                 + ", mTrustTypes=" + Arrays.toString(mTrustTypes)
                 + ", mRequestedTrustTypes=" + Arrays.toString(mRequestedTrustTypes)
+                + ", mAttestationLevel=" + mAttestationLevel
                 + '}';
     }
 
@@ -602,7 +619,8 @@ public final class AssociationInfo implements Parcelable {
                 && mTimeMetadataSentMs == that.mTimeMetadataSentMs
                 && Objects.equals(mExtraPermissions, that.mExtraPermissions)
                 && Arrays.equals(mTrustTypes, that.mTrustTypes)
-                && Arrays.equals(mRequestedTrustTypes, that.mRequestedTrustTypes);
+                && Arrays.equals(mRequestedTrustTypes, that.mRequestedTrustTypes)
+                && mAttestationLevel == that.mAttestationLevel;
     }
 
     private static boolean isEqualConstantTime(@Nullable UUID a, @Nullable UUID b) {
@@ -629,7 +647,7 @@ public final class AssociationInfo implements Parcelable {
                 mTransportFlags, mDeviceIcon, mDeviceId, mAssociationToken,
                 mPackagesToNotify, mMetadata,
                 mExtraPermissions, mRemoteAiAgentSupported, Arrays.hashCode(mTrustTypes),
-                Arrays.hashCode(mRequestedTrustTypes));
+                Arrays.hashCode(mRequestedTrustTypes), mAttestationLevel);
     }
 
     @Override
@@ -679,6 +697,7 @@ public final class AssociationInfo implements Parcelable {
         dest.writeBoolean(mRemoteAiAgentSupported);
         dest.writeIntArray(mTrustTypes);
         dest.writeIntArray(mRequestedTrustTypes);
+        dest.writeInt(mAttestationLevel);
     }
 
     private AssociationInfo(@NonNull Parcel in) {
@@ -720,6 +739,7 @@ public final class AssociationInfo implements Parcelable {
         mTrustTypes = trustTypes != null ? trustTypes : new int[0];
         int[] requestedTrustTypes = in.createIntArray();
         mRequestedTrustTypes = requestedTrustTypes != null ? requestedTrustTypes : new int[0];
+        mAttestationLevel = in.readInt();
     }
 
     @NonNull
@@ -768,6 +788,8 @@ public final class AssociationInfo implements Parcelable {
         private boolean mRemoteAiAgentSupported;
         private int[] mTrustTypes = new int[0];
         private int[] mRequestedTrustTypes = new int[0];
+        @AttestationLevel
+        private int mAttestationLevel;
 
         @TestApi
         public Builder(int id, int userId, @NonNull String packageName) {
@@ -813,6 +835,7 @@ public final class AssociationInfo implements Parcelable {
             mRemoteAiAgentSupported = info.mRemoteAiAgentSupported;
             mTrustTypes = info.mTrustTypes;
             mRequestedTrustTypes = info.mRequestedTrustTypes;
+            mAttestationLevel = info.mAttestationLevel;
         }
 
         @TestApi
@@ -1013,6 +1036,18 @@ public final class AssociationInfo implements Parcelable {
         @Hide
         public Builder setRequestedTrustTypes(@NonNull int[] requestedTrustTypes) {
             mRequestedTrustTypes = Objects.requireNonNull(requestedTrustTypes);
+            return this;
+        }
+
+        /**
+         * Sets the attestation level for this association.
+         *
+         * @see TrustTokenVerificationResult
+         */
+        @NonNull
+        @Hide
+        public Builder setAttestationLevel(@AttestationLevel int attestationLevel) {
+            mAttestationLevel = attestationLevel;
             return this;
         }
 
