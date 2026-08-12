@@ -18,6 +18,7 @@ package com.android.compose.windowsizeclass
 
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toComposeRect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -50,6 +51,7 @@ val LocalWindowSizeClass =
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
+@ReadOnlyComposable
 fun calculateWindowSizeClass(): WindowSizeClass {
     val config = LocalConfiguration.current
     val density = LocalDensity.current
