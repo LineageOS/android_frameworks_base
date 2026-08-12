@@ -36,7 +36,6 @@ class DeclarationsInjectorTest : TestBase() {
             package com.example;
 
             interface MyInterface {
-                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
                 .trimIndent()
@@ -86,7 +85,6 @@ class DeclarationsInjectorTest : TestBase() {
             class MyClass {
                 int mField0;
                 String mField1;
-                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
                 .trimIndent()
@@ -159,7 +157,6 @@ class DeclarationsInjectorTest : TestBase() {
 
             class MyClass {
                 int mField0;
-                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
                 .trimIndent()
@@ -256,12 +253,10 @@ class DeclarationsInjectorTest : TestBase() {
 
             class Class1 {
                 int mField1;
-                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
 
             class Class2 {
                 int mField2;
-                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
                 .trimIndent()
@@ -341,37 +336,6 @@ class DeclarationsInjectorTest : TestBase() {
         )
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun missingAutogenPlaceholderCommentThrows() {
-        val types =
-            listOf(
-                RawType(
-                    classFqn = "com.example.MyClass",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                "mField0",
-                                "int",
-                                isNested = false,
-                                proto = listOf("com.protos.MyClass.FIELD_0"),
-                            )
-                        ),
-                )
-            )
-
-        val originalCode =
-            """
-            package com.example;
-
-            class MyClass {
-                int mField0;
-            }
-            """
-                .trimIndent()
-
-        checkGeneratedCode(originalCode, types, "")
-    }
-
     @Test
     fun nonInstrumentableClassRemainsUnchanged() {
         val nonInstrumentableType =
@@ -396,7 +360,6 @@ class DeclarationsInjectorTest : TestBase() {
             package com.example;
             class MyClass {
                 int mField0;
-                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
                 .trimIndent()
