@@ -347,6 +347,23 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun isPrivacyChipVisible_duringActiveCall_privacyChipActiveAndMobileSubIdsRetained() =
+        kosmos.runTest {
+            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
+            fakePrivacyChipRepository.setPrivacyItems(
+                listOf(
+                    PrivacyItem(
+                        privacyType = PrivacyType.TYPE_MICROPHONE,
+                        application = PrivacyApplication("telecom", 1001),
+                    )
+                )
+            )
+
+            assertThat(underTest.isPrivacyChipVisible).isTrue()
+            assertThat(underTest.mobileSubIds).containsExactly(1)
+        }
+
+    @Test
     fun privacyItems_isShowingAvChipFalse_retainsCameraMicrophoneAndLocation() = kosmos.runTest {
         val cameraItem = PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("", 0))
         val micItem = PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("", 0))
