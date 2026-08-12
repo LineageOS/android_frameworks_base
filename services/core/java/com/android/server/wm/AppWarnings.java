@@ -543,7 +543,7 @@ class AppWarnings {
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return;
         }
-        final int userId = getUserIdForActivity(ar);
+        final int userId = ar.mUserId;
         PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
         if (pmi == null) {
             return;
