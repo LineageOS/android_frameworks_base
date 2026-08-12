@@ -326,11 +326,11 @@ import java.util.function.Function;
             selectionArgs.addAll(fieldIds);
         }
 
-        String query = CoupledEdge.SHORTCUT_TO_CONTACT_TABLE;
+        StringBuilder query = new StringBuilder(CoupledEdge.SHORTCUT_TO_CONTACT_TABLE);
         if (!selections.isEmpty()) {
-            query += " WHERE " + TextUtils.join(" OR ", selections);
+            query.append(" WHERE ").append(TextUtils.join(" OR ", selections));
         }
-        return queryCoupledEdges(db, query, selectionArgs.toArray(new String[0]));
+        return queryCoupledEdges(db, query.toString(), selectionArgs.toArray(new String[0]));
     }
 
     /* package */ static Set<CoupledEdge> getShortcutAppEdges(
