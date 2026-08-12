@@ -794,6 +794,18 @@ private class PinBouncerMagnificationExclusionNode(
     private val token = android.os.Binder()
     private var lastReportedDisplayId = -1
     private var lastReportedBounds: android.graphics.Rect? = null
+    private val notifyA11yRunnable = Runnable {
+        val rect = lastReportedBounds ?: return@Runnable
+        val displayId = lastReportedDisplayId
+        if (displayId == -1) return@Runnable
+
+        accessibilityManager.setMagnificationGestureExclusionBounds(
+            token,
+            displayId,
+            rect,
+            exclusionType,
+        )
+    }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         val positionOnScreen = coordinates.positionOnScreen()
@@ -829,17 +841,13 @@ private class PinBouncerMagnificationExclusionNode(
 
             lastReportedDisplayId = currentDisplayId
             lastReportedBounds = newRect
-
-            accessibilityManager.setMagnificationGestureExclusionBounds(
-                token,
-                currentDisplayId,
-                newRect,
-                exclusionType,
-            )
+            view.removeCallbacks(notifyA11yRunnable)
+            view.postDelayed(notifyA11yRunnable, 100L)
         }
     }
 
     override fun onDetach() {
+        view.removeCallbacks(notifyA11yRunnable)
         if (lastReportedDisplayId != -1) {
             accessibilityManager.setMagnificationGestureExclusionBounds(
                 token,
