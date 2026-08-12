@@ -106,7 +106,6 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
      */
     public PersistableBundle(PersistableBundle b) {
         super(b);
-        mFlags = b.mFlags;
     }
 
 
