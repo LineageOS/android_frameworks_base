@@ -226,6 +226,15 @@ constructor(
     private val captionType
         get() = captionController?.captionType ?: CaptionController.CaptionType.NO_CAPTION
 
+    val isAppHeader: Boolean
+        get() = captionType == CaptionController.CaptionType.APP_HEADER
+
+    val isAppPinned: Boolean
+        get() = captionType == CaptionController.CaptionType.APP_PINNED
+
+    val isFullscreenHeader: Boolean
+        get() = captionType == CaptionController.CaptionType.FULLSCREEN_HEADER
+
     val layoutMenuController: LayoutMenuController?
         get() = captionController?.layoutMenuController
 

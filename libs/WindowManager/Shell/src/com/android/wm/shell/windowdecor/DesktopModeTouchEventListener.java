@@ -391,7 +391,7 @@ public class DesktopModeTouchEventListener
             return false;
         }
         final boolean intercepted =
-                isAppHeader(decoration.getTaskInfo())
+                isHeader(decoration)
                         ? mHeaderDragDetector.onInterceptTouchEvent(v, e)
                         : mHandleDragDetector.onInterceptTouchEvent(v, e);
         if (intercepted) {
@@ -433,7 +433,7 @@ public class DesktopModeTouchEventListener
             // Pilfer once (on down) so that windows below receive cancellations for this gesture.
             mInputPilferer.pilferPointers(v);
         }
-        if (isAppHeader(taskInfo)) {
+        if (isHeader(decoration)) {
             return mHeaderDragDetector.onMotionEvent(v, e);
         } else {
             return mHandleDragDetector.onMotionEvent(v, e);
@@ -558,27 +558,95 @@ public class DesktopModeTouchEventListener
             return false;
         }
         final ActivityManager.RunningTaskInfo taskInfo = decoration.getTaskInfo();
-        if (mShellDesktopState.canEnterDesktopModeOrShowAppHandle()
-                && !isAppHeader(taskInfo)) {
-            return handleNonFreeformMotionEvent(decoration, v, e);
-        } else {
-            return handleFreeformMotionEvent(decoration, taskInfo, v, e);
+        if (decoration.isAppHeader() || decoration.isAppPinned()) {
+            return handleAppHeaderOrAppPinnedMotionEvent(decoration, taskInfo, v, e);
         }
+        if (Flags.enableNoDropCursorOnFullscreenCaptionDrag()
+                && decoration.isFullscreenHeader()) {
+            return handleFullscreenHeaderMotionEvent(decoration, v, e);
+        }
+        if (mShellDesktopState.canEnterDesktopModeOrShowAppHandle()) {
+            return handleAppHandleMotionEvent(decoration, v, e);
+        }
+        return false;
     }
 
-    private boolean handleNonFreeformMotionEvent(WindowDecorationWrapper decoration,
+    private boolean handleFullscreenHeaderMotionEvent(WindowDecorationWrapper decoration,
+            View v, MotionEvent e) {
+        final String viewName = getResourceName(v);
+        ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION_NOISY,
+                "(taskId=%d) handleFullscreenHeaderMotionEvent(%s)",
+                mTaskId,
+                viewName);
+
+        if (!(v instanceof WindowDecorLinearLayout)) {
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION_NOISY,
+                    "(taskId=%d) handleFullscreenHeaderMotionEvent(%s) unsupported view, ignoring",
+                    mTaskId,
+                    viewName);
+            return false;
+        }
+        WindowDecorLinearLayout wdll = (WindowDecorLinearLayout) v;
+
+        updateDragStatus(decoration, e);
+        final boolean upOrCancel = e.getActionMasked() == ACTION_UP
+                || e.getActionMasked() == ACTION_CANCEL;
+        final boolean isNoDropCursorActive = mCurrentPointerIconType == PointerIcon.TYPE_NO_DROP;
+        if (mIsDragging && !isNoDropCursorActive) {
+            final PointerIcon icon = PointerIcon.getSystemIcon(mContext, PointerIcon.TYPE_NO_DROP);
+            applyPointerIconToWindowDecorAndSystem(wdll, e, PointerIcon.TYPE_NO_DROP, icon);
+        } else if (upOrCancel && isNoDropCursorActive) {
+            applyPointerIconToWindowDecorAndSystem(wdll, e, PointerIcon.TYPE_ARROW, null);
+        }
+        ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION_NOISY,
+                "(taskId=%d) handleFullscreenHeaderMotionEvent(%s) isDragging=%b "
+                        + "upOrCancel=%b isNoDropCursorActive=%b",
+                mTaskId,
+                viewName,
+                mIsDragging,
+                upOrCancel,
+                isNoDropCursorActive);
+        return true;
+    }
+
+    private void applyPointerIconToWindowDecorAndSystem(
+            @NonNull WindowDecorLinearLayout wdll, MotionEvent e,
+            int systemIconType, @Nullable PointerIcon icon) {
+        // We must set the pointer icon both at the View level and via InputManager:
+        // * InputManager alone is insufficient: The icon is overridden when the pointer moves over
+        //   a View that defines its own custom icon (such as an ImageButton).
+        // * View-level alone is insufficient: Although a drag starts inside the View, it is only
+        //   detected after the pointer moves a certain distance. If the drag is detected outside
+        //   the View's bounds, the icon won't update until the pointer enters the View's region
+        //   again.
+        wdll.setPointerIconOverride(icon);
+
+        int dragPointerIdx = e.findPointerIndex(mDragPointerId);
+        if (dragPointerIdx == -1) {
+            dragPointerIdx = 0;
+            mDragPointerId = e.getPointerId(dragPointerIdx);
+        }
+        final IBinder inputToken = wdll.getViewRootImpl() != null
+                ? wdll.getViewRootImpl().getInputToken() : null;
+        updatePointerIcon(e, dragPointerIdx, inputToken, systemIconType);
+    }
+
+    private boolean handleAppHandleMotionEvent(WindowDecorationWrapper decoration,
             View v, MotionEvent e) {
         final int id = v.getId();
         final String viewName = getResourceName(v);
         ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION_NOISY,
-                "(taskId=%d) handleNonFreeformMotionEvent(%s)",
+                "(taskId=%d) handleAppHandleMotionEvent(%s)",
                 mTaskId,
                 viewName);
         if (id != R.id.caption_handle) {
             ProtoLog.d(
                     WM_SHELL_WINDOW_DECORATION_NOISY,
-                    "(taskId=%d) handleNonFreeformMotionEvent(%s) unsupported view, ignoring",
+                    "(taskId=%d) handleAppHandleMotionEvent(%s) unsupported view, ignoring",
                     mTaskId,
                     viewName);
             return false;
@@ -588,7 +656,7 @@ public class DesktopModeTouchEventListener
                 () -> {
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION,
-                            "(taskId=%d) handleNonFreeformMotionEvent(%s) drag interrupted",
+                            "(taskId=%d) handleAppHandleMotionEvent(%s) drag interrupted",
                             mTaskId,
                             viewName);
                     mDragInterrupted = true;
@@ -600,7 +668,7 @@ public class DesktopModeTouchEventListener
                 || e.getActionMasked() == ACTION_CANCEL;
         ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION_NOISY,
-                "(taskId=%d) handleNonFreeformMotionEvent(%s) wasDragging=%b "
+                "(taskId=%d) handleAppHandleMotionEvent(%s) wasDragging=%b "
                         + "isDragging=%b upOrCancel=%b",
                 mTaskId,
                 viewName,
@@ -632,12 +700,12 @@ public class DesktopModeTouchEventListener
         decor.setIsDragging(isDragging);
     }
 
-    private boolean handleFreeformMotionEvent(WindowDecorationWrapper decoration,
+    private boolean handleAppHeaderOrAppPinnedMotionEvent(WindowDecorationWrapper decoration,
             ActivityManager.RunningTaskInfo taskInfo, View v, MotionEvent e) {
         final String viewName = getResourceName(v);
         ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION_NOISY,
-                "(taskId=%d) handleFreeformMotionEvent(%s)",
+                "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s)",
                 mTaskId,
                 viewName);
         updateTouchStatus(e);
@@ -645,7 +713,8 @@ public class DesktopModeTouchEventListener
         if (mGestureDetector.onTouchEvent(e)) {
             ProtoLog.d(
                     WM_SHELL_WINDOW_DECORATION_NOISY,
-                    "(taskId=%d) handleFreeformMotionEvent(%s) handled by gesture detector",
+                    "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) handled by "
+                            + "gesture detector",
                     mTaskId,
                     viewName);
             return true;
@@ -671,7 +740,7 @@ public class DesktopModeTouchEventListener
                 }
                 ProtoLog.d(
                         WM_SHELL_WINDOW_DECORATION,
-                        "(taskId=%d) handleFreeformMotionEvent(%s) "
+                        "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) "
                                 + "action=%s dispatched |onDragPositioningStart| "
                                 + "dragAllowed=%b isDragging=%b mOnDragStartInitialBounds=%s "
                                 + "mCurrentBounds=%s touchingButton=%b",
@@ -692,7 +761,7 @@ public class DesktopModeTouchEventListener
                 if (decoration.isHandlingDragResize()) {
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION,
-                            "(taskId=%d) handleFreeformMotionEvent(%s) action=%s "
+                            "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s "
                                     + "handling drag resize, ignore",
                             mTaskId,
                             viewName,
@@ -704,8 +773,8 @@ public class DesktopModeTouchEventListener
                 if (!dragAllowed) {
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION,
-                            "(taskId=%d) handleFreeformMotionEvent(%s) action=%s drag is "
-                                    + "not allowed, ignore",
+                            "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s drag "
+                                    + "is not allowed, ignore",
                             mTaskId,
                             viewName,
                             MotionEvent.actionToString(e.getAction()));
@@ -736,7 +805,7 @@ public class DesktopModeTouchEventListener
                             e.getRawY(dragPointerIdx)).repositionTaskBounds);
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION_NOISY,
-                            "(taskId=%d) handleFreeformMotionEvent(%s) action=%s "
+                            "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s "
                                     + "inDesktopModeDisplay=%b dispatched |onDragPositioningMove| "
                                     + "mCurrentBounds=%s",
                             mTaskId,
@@ -748,7 +817,7 @@ public class DesktopModeTouchEventListener
                     if (mLastIneligibleDisplayLogged != e.getDisplayId()) {
                         ProtoLog.d(
                                 WM_SHELL_WINDOW_DECORATION,
-                                "(taskId=%d) handleFreeformMotionEvent(%s) action=%s "
+                                "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s "
                                         + "displayId=%d is not an eligible drop target, ignoring "
                                         + "move",
                                 mTaskId,
@@ -770,7 +839,7 @@ public class DesktopModeTouchEventListener
                 }
                 ProtoLog.d(
                         WM_SHELL_WINDOW_DECORATION_NOISY,
-                        "(taskId=%d) handleFreeformMotionEvent(%s) action=%s updated "
+                        "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s updated "
                                 + "controller mIsDragging=%b mCurrentBounds=%s "
                                 + "mOnDragStartInitialBounds=%s",
                         mTaskId,
@@ -799,8 +868,8 @@ public class DesktopModeTouchEventListener
                 if (!dragAllowed) {
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION_NOISY,
-                            "(taskId=%d) handleFreeformMotionEvent(%s) action=%s drag is "
-                                    + "not allowed, ignore",
+                            "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s drag "
+                                    + "is not allowed, ignore",
                             mTaskId,
                             viewName,
                             MotionEvent.actionToString(e.getAction()));
@@ -812,8 +881,8 @@ public class DesktopModeTouchEventListener
                         e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx));
                 ProtoLog.d(
                         WM_SHELL_WINDOW_DECORATION,
-                        "(taskId=%d) handleFreeformMotionEvent(%s) action=%s dispatched "
-                                + "|onDragPositioningEnd| newTaskBounds=%s",
+                        "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s "
+                                + "dispatched |onDragPositioningEnd| newTaskBounds=%s",
                         mTaskId,
                         viewName,
                         MotionEvent.actionToString(e.getAction()),
@@ -851,7 +920,7 @@ public class DesktopModeTouchEventListener
                 }
                 ProtoLog.d(
                         WM_SHELL_WINDOW_DECORATION,
-                        "(taskId=%d) handleFreeformMotionEvent(%s) action=%s updated "
+                        "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s updated "
                                 + "controller newTaskBounds=%s validDragArea=%s "
                                 + "mOnDragStartInitialBounds=%s touchingButton=%b "
                                 + "needDragIndicatorCleanup=%b",
@@ -871,8 +940,8 @@ public class DesktopModeTouchEventListener
                 if (!wasDragging) {
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION,
-                            "(taskId=%d) handleFreeformMotionEvent(%s) action=%s was not "
-                                    + "dragging, ignore",
+                            "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s was "
+                                    + "not dragging, ignore",
                             mTaskId,
                             viewName,
                             MotionEvent.actionToString(e.getAction()));
@@ -884,7 +953,7 @@ public class DesktopModeTouchEventListener
                     // onClick call that results.
                     ProtoLog.d(
                             WM_SHELL_WINDOW_DECORATION,
-                            "(taskId=%d) handleFreeformMotionEvent(%s) action=%s "
+                            "(taskId=%d) handleAppHeaderOrAppPinnedMotionEvent(%s) action=%s "
                                     + "touching button, ignore",
                             mTaskId,
                             viewName,
@@ -979,15 +1048,16 @@ public class DesktopModeTouchEventListener
         return true;
     }
 
-    private static boolean isAppHeader(ActivityManager.RunningTaskInfo taskInfo) {
-        return taskInfo.isFreeform();
-    }
-
     private DesktopModeEventLogger.Companion.InputMethod getInputMethod(MotionEvent ev) {
         return DesktopModeEventLogger.getInputMethodFromMotionEvent(ev);
     }
 
     private boolean isPinned(ActivityManager.RunningTaskInfo taskInfo) {
         return mPinnedLayerController != null && mPinnedLayerController.isPinned(taskInfo.taskId);
+    }
+
+    private static boolean isHeader(WindowDecorationWrapper decoration) {
+        return decoration.isAppHeader() || decoration.isAppPinned()
+                || decoration.isFullscreenHeader();
     }
 }

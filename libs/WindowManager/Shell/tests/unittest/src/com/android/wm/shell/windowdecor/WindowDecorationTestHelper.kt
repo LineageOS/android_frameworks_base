@@ -314,7 +314,7 @@ object WindowDecorationTestHelper {
                 targetTaskInfo = taskInfo,
                 startT = StubTransaction(),
                 finishT = StubTransaction(),
-                applyStartTransactionOnDraw = true,
+                applyStartTransactionOnDraw = taskInfo.isFreeform,
                 shouldSetTaskVisibilityPositionAndCrop = false,
                 hasGlobalFocus = taskInfo.isFocused,
                 displayExclusionRegion = Region.obtain(),

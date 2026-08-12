@@ -18,9 +18,12 @@ package com.android.wm.shell.windowdecor;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewRootImpl;
 import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
@@ -37,6 +40,35 @@ public class WindowDecorLinearLayout extends LinearLayout implements TaskFocusSt
     private boolean mIsTaskFocused;
     private GestureInterceptor mGestureInterceptor;
     @Nullable private HoverChangeListener mHoverChangeListener;
+    @Nullable private PointerIcon mMousePointerIconOverride;
+
+    @Override
+    public PointerIcon onResolvePointerIcon(MotionEvent event, int pointerIndex) {
+        if (mMousePointerIconOverride != null && event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            return mMousePointerIconOverride;
+        }
+        return super.onResolvePointerIcon(event, pointerIndex);
+    }
+
+    /**
+     * Set the pointer icon override to be used for a mouse pointer in this View hierarchy.
+     *
+     * Passing {@code null} clears the override and falls back to normal pointer icon resolution.
+     * When set, this icon takes priority over the icon requested via {@link View#setPointerIcon}.
+     *
+     * @param pointerIcon The {@link PointerIcon} instance to show when hovered, or {@code null} to
+     * reset
+     * @see #onResolvePointerIcon(MotionEvent, int)
+     * @see View#setPointerIcon(PointerIcon)
+     */
+    void setPointerIconOverride(@Nullable PointerIcon pointerIcon) {
+        mMousePointerIconOverride = pointerIcon;
+        final ViewRootImpl viewRootImpl = getViewRootImpl();
+        if (viewRootImpl == null) {
+            return;
+        }
+        viewRootImpl.refreshPointerIcon();
+    }
 
     public WindowDecorLinearLayout(Context context) {
         super(context);

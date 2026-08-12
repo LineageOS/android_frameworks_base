@@ -845,6 +845,18 @@ private constructor(
             else -> false
         }
 
+    /** Returns true if the window decoration has an app header caption. */
+    val isAppHeader: Boolean
+        get() = defaultWindowDecor?.isAppHeader ?: false
+
+    /** Returns true if the window decoration has an app pinned caption. */
+    val isAppPinned: Boolean
+        get() = defaultWindowDecor?.isAppPinned ?: false
+
+    /** Returns true if the window decoration has a fullscreen header caption. */
+    val isFullscreenHeader: Boolean
+        get() = defaultWindowDecor?.isFullscreenHeader ?: false
+
     /** Factory for [WindowDecorationWrapper]. */
     class Factory {
 

@@ -446,6 +446,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 whenever(mockDefaultDecor.user).thenReturn(mockUserHandle)
                 whenever(mockDefaultDecor.exclusionRegion).thenReturn(Region())
                 whenever(mockDefaultDecor.getValidDragArea(anyInt())).thenReturn(validDragArea)
+                whenever(mockDefaultDecor.isAppHeader).thenReturn(task.isFreeform)
 
                 val spyW =
                     spy(WindowDecorationWrapper.Factory().fromDefaultDecoration(mockDefaultDecor))

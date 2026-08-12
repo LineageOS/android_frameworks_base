@@ -17,6 +17,8 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.display.DisplayManager
@@ -26,16 +28,24 @@ import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.InputDevice
+import android.view.InsetsState
 import android.view.MotionEvent
+import android.view.PointerIcon
+import android.view.ViewConfiguration
+import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
+import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay.DISPLAY_0
 import com.android.wm.shell.desktopmode.DesktopTasksController
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
@@ -56,6 +66,7 @@ import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionT
 import com.android.wm.shell.windowdecor.dragresize.FixedAspectRatioTaskPositionerDecorator
 import com.android.wm.shell.windowdecor.dragresize.ResizeTaskPositioner
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +77,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -97,6 +109,7 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         mock<WindowDecorationGestureExclusionTracker>()
     private val mockCaptionVisibilityHelper = mock<CaptionVisibilityHelper>()
     private val mockPinnedLayerController = mock<PinnedLayerController>()
+    private val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
 
     private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
     private val testHandler = TestHandler(Looper.getMainLooper())
@@ -121,6 +134,7 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)
         whenever(mockDisplayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout)
         whenever(mockDisplayController.getDisplayContext(DEFAULT_DISPLAY)).thenReturn(context)
+        whenever(mockDisplayController.getInsetsState(any())).thenReturn(InsetsState())
         whenever(mockWindowDecorationExclusionTracker.getExclusionRegion(DEFAULT_DISPLAY))
             .thenReturn(defaultDisplayExclusionRegion)
         whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), eq(false))).thenReturn(true)
@@ -136,6 +150,10 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
                 desktopState,
                 desktopConfig,
             )
+        desktopState.canEnterDesktopMode = true
+        val tda = DisplayAreaInfo(MockToken().token(), DEFAULT_DISPLAY, 0)
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(any())).thenReturn(tda)
     }
 
     @After
@@ -420,6 +438,66 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         assertThat(testInputPilferer.lastPilferedView).isEqualTo(appHeader)
     }
 
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_NO_DROP_CURSOR_ON_FULLSCREEN_CAPTION_DRAG,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun testFullscreenCaptionHeaderDrag_setsNoDropCursorIcon_andResetsOnUp() = testScope.runTest {
+        val taskInfo = createFullscreenTask()
+        val windowDecor = setUpWindowDecoration(taskInfo)
+        flushAll()
+        // The fullscreen header launches a coroutine on backgroundScope to update the caption view.
+        // Since backgroundScope is not executed by flushAll(), calling runCurrent() is necessary to
+        // run the update before querying the view below.
+        testScope.runCurrent()
+
+        val captionView =
+            assertNotNull(
+                windowDecor.findViewById(R.id.desktop_mode_caption) as? WindowDecorLinearLayout,
+                "Expected decoration to have a caption view",
+            )
+
+        val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+        val downTime = 0L
+        val downEvent =
+            obtainMouseMotionEvent(downTime, downTime, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+        captionView.dispatchTouchEvent(downEvent)
+        assertThat(captionView.onResolvePointerIcon(downEvent, 0)?.type)
+            .isNotEqualTo(PointerIcon.TYPE_NO_DROP)
+        downEvent.recycle()
+
+        val moveEvent =
+            obtainMouseMotionEvent(
+                downTime,
+                downTime + 20,
+                MotionEvent.ACTION_MOVE,
+                100f + touchSlop + 50f,
+                100f,
+                0,
+            )
+        captionView.dispatchTouchEvent(moveEvent)
+        assertThat(captionView.onResolvePointerIcon(moveEvent, 0)?.type)
+            .isEqualTo(PointerIcon.TYPE_NO_DROP)
+        moveEvent.recycle()
+
+        val upEvent =
+            obtainMouseMotionEvent(
+                downTime,
+                downTime + 40,
+                MotionEvent.ACTION_UP,
+                100f + touchSlop + 50f,
+                100f,
+                0,
+            )
+        captionView.dispatchTouchEvent(upEvent)
+        assertThat(captionView.onResolvePointerIcon(upEvent, 0)?.type)
+            .isNotEqualTo(PointerIcon.TYPE_NO_DROP)
+        upEvent.recycle()
+    }
+
     private fun setUpWindowDecoration(
         taskInfo: ActivityManager.RunningTaskInfo
     ): TestWindowDecoration =
@@ -444,6 +522,8 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
                     TestAppHeaderViewHolderFactory(TestHeaderDimensions(context.resources)),
                 windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
                 pinnedLayerController = mockPinnedLayerController,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
             )
             .also {
                 assertThat(windowDecorations[taskInfo.taskId]).isNull()
@@ -456,6 +536,18 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         testExecutor.flushAll()
         TestableLooper.get(this).processAllMessages()
     }
+
+    private fun obtainMouseMotionEvent(
+        downTime: Long,
+        eventTime: Long,
+        action: Int,
+        x: Float,
+        y: Float,
+        metaState: Int,
+    ): MotionEvent =
+        MotionEvent.obtain(downTime, eventTime, action, x, y, metaState).apply {
+            setSource(InputDevice.SOURCE_MOUSE)
+        }
 
     private companion object {
         private val TASK_BOUNDS = Rect(200, 200, 800, 600) // 600x400
