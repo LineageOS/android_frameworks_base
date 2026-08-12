@@ -26,18 +26,16 @@ import com.android.platform.test.ravenwood.ravenhelper.SubcommandHandler
 import java.io.PrintWriter
 
 class StatsHandler : SubcommandHandler {
-    override fun handle(args: List<String>) {
+    override fun handle(args: List<String>, errors: HostStubGenErrors) {
         val options = StatsOptions().apply { parseArgs(args) }
         log.i("Options: $options")
-
-        val errors = HostStubGenErrors()
 
         val inJar = ConcurrentZipProcessor(options.inJars, DEFAULT_SHARD_COUNT)
 
         // Load all classes.
         val allClasses = ClassNodes.loadClassStructures(inJar, checkDuplicates = false)
 
-        val filter = HostStubGenClassProcessor.buildFilter(options, allClasses)
+        val filter = HostStubGenClassProcessor.buildFilter(options, allClasses, errors)
 
         // Dump the classes, if specified.
         options.inputJarDumpFile.ifSet {

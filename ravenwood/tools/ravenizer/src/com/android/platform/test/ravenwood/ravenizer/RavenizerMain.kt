@@ -50,7 +50,7 @@ fun main(args: Array<String>) {
     executableName = "Ravenizer"
     logOptions.setConsoleLogLevel(LogLevel.Info)
 
-    runMainWithBoilerplate {
+    runMainWithBoilerplate { errors ->
         val newArgs = args.toMutableList()
         newArgs.add(0, "@$JAR_RESOURCE_PREFIX$RAVENIZER_STANDARD_OPTIONS")
 
@@ -65,6 +65,6 @@ fun main(args: Array<String>) {
         log.v("Options: $options")
 
         // Run.
-        Ravenizer().run(options)
+        Ravenizer(errors).run(options)
     }
 }

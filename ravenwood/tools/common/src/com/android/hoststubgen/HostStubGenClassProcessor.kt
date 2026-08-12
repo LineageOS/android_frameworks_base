@@ -52,7 +52,7 @@ import org.objectweb.asm.util.TraceClassVisitor
 open class HostStubGenClassProcessor(
     private val options: HostStubGenClassProcessorOptions,
     val allClasses: ClassNodes,
-    private val errors: HostStubGenErrors = HostStubGenErrors(),
+    private val errors: HostStubGenErrors,
 ) {
     val filter = buildFilter(options, allClasses, errors)
     val remapper = FilterRemapper(filter, allClasses)
@@ -195,7 +195,7 @@ open class HostStubGenClassProcessor(
         fun buildFilter(
             options: HostStubGenClassProcessorOptions,
             allClasses: ClassNodes,
-            errors: HostStubGenErrors = HostStubGenErrors(),
+            errors: HostStubGenErrors,
         ): OutputFilter {
             // We build a "chain" of multiple filters here.
             //
