@@ -401,8 +401,24 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
     }
 
     /** Returns the last valid drag area of the task or null if the task cannot be dragged. */
+    @Nullable
     public Rect getLastValidDragArea() {
         return mLastValidDragArea;
+    }
+
+    /** Returns the valid drag area of the task or null if not draggable. */
+    @Nullable
+    public Rect getValidDragArea() {
+        return getValidDragArea(mTaskInfo.displayId);
+    }
+
+    /** Returns the valid drag area of the task for a specified display or null if not draggable. */
+    @Nullable
+    public Rect getValidDragArea(int displayId) {
+        if (displayId == mTaskInfo.displayId) {
+            return mLastValidDragArea;
+        }
+        return calculateValidDragArea(displayId);
     }
 
 
@@ -1449,6 +1465,11 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
      */
     @Nullable
     private Rect calculateValidDragArea() {
+        return calculateValidDragArea(mTaskInfo.displayId);
+    }
+
+    @Nullable
+    private Rect calculateValidDragArea(int displayId) {
         // If task is not draggable, return null
         if (!isAppHeader(mWindowDecorViewHolder)) {
             return null;
@@ -1462,7 +1483,10 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         final int rightButtonsWidth = loadDimensionPixelSize(mContext.getResources(),
                 R.dimen.desktop_mode_right_edge_buttons_width);
         final int taskWidth = mTaskInfo.configuration.windowConfiguration.getBounds().width();
-        final DisplayLayout layout = mDisplayController.getDisplayLayout(mTaskInfo.displayId);
+        final DisplayLayout layout = mDisplayController.getDisplayLayout(displayId);
+        if (layout == null) {
+            return null;
+        }
         final int displayWidth = layout.width();
         final Rect stableBounds = new Rect();
         layout.getStableBounds(stableBounds);

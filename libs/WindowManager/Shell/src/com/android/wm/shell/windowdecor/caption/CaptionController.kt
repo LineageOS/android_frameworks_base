@@ -139,7 +139,7 @@ abstract class CaptionController<T>(
     abstract val occludingElements: List<OccludingElement>
 
     /** Returns the valid drag area for a task or null if task cannot be dragged. */
-    open fun calculateValidDragArea(): Rect? = null
+    open fun calculateValidDragArea(displayId: Int = taskInfo.displayId): Rect? = null
 
     /** Called when a task is animating after being repositioned or resized. */
     open fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {}
