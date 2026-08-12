@@ -611,18 +611,21 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             if (!shouldWait) {
                 if (isCollecting) {
                     ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
-                            "Skip defer transition id=%d for TaskFragmentTransaction=%s because "
-                            + "it has no change for a visible task",
+                            "Skip defer transition id=%d for TaskFragmentTransaction=%s "
+                            + "organizer (pid=%d, uid=%d) because it has no change "
+                            + "for a visible task",
                             controller.getCollectingTransitionId(),
-                            transaction.getTransactionToken());
+                            transaction.getTransactionToken(), mOrganizerPid, mOrganizerUid);
                 }
                 return;
             }
             final int transitionId = controller.getCollectingTransitionId();
             // TODO(b/419688177): reduce the debug log to WM_DEBUG_WINDOW_TRANSITIONS
             ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
-                    "Defer transition id=%d for TaskFragmentTransaction=%s", transitionId,
-                    transaction.getTransactionToken());
+                    "Defer transition id=%d for TaskFragmentTransaction=%s "
+                            + "organizer (pid=%d, uid=%d)",
+                    transitionId, transaction.getTransactionToken(),
+                    mOrganizerPid, mOrganizerUid);
             mDeferredTransitions.put(transaction.getTransactionToken(), transitionId);
             final Transition.ReadyCondition transactionApplied = new Transition.ReadyCondition(
                     "task-fragment transaction", transaction, false);
