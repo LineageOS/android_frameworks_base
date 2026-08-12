@@ -4278,6 +4278,7 @@
     <string name="status_bar_chip_custom_a11y_action_expand_notification">expand notification</string>
     <!-- Custom accessibility action text to tell that user that tapping on the status bar chip will hide/collapse the notification associated with that chip. [CHAR LIMIT=NONE]-->
     <string name="status_bar_chip_custom_a11y_action_collapse_notification">collapse notification</string>
+    <string name="summarization_icon_content_description">Summarized notification:</string>
 
     <!-- Content description for start side overflow dot in Headline to navigate to previous chip [CHAR LIMIT=NONE] -->
     <string name="headline_previous_content_description">Previous chip</string>
