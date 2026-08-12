@@ -3067,6 +3067,20 @@ package android.app.people {
     method @NonNull public android.app.people.PeopleEvent.Subject.Builder setPosition(@NonNull java.util.Map<Integer, Integer>);
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleEventReportRequest implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.people.PeopleEvent> getEvents();
+    method @NonNull public android.app.people.PeopleEventSessionId getSessionId();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.PeopleEventReportRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class PeopleEventReportRequest.Builder {
+    ctor public PeopleEventReportRequest.Builder(@NonNull android.app.people.PeopleEventSessionId);
+    method @NonNull public android.app.people.PeopleEventReportRequest build();
+    method @NonNull public android.app.people.PeopleEventReportRequest.Builder setEvents(@NonNull java.util.List<android.app.people.PeopleEvent>);
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleEventSessionId implements android.os.Parcelable {
     ctor public PeopleEventSessionId(@NonNull String, @NonNull android.app.people.GetPeopleByIdResponse);
     ctor public PeopleEventSessionId(@NonNull String, @NonNull android.app.people.ListTopPeopleResponse);
