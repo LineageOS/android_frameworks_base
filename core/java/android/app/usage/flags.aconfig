@@ -52,6 +52,16 @@ flag {
 }
 
 flag {
+    name: "ignore_non_existent_package_in_set_standby"
+    namespace: "backstage_power"
+    description: "Silently ignore non-existent packages when setting app standby buckets"
+    bug: "437111699"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_restricted_delay_elapsed_time"
     namespace: "backstage_power"
     description: "Feature flag to fix the elapsed time calculation for app restriction delay"

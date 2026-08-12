@@ -1760,13 +1760,18 @@ public class AppStandbyController
             }
             final int packageUid = mInjector.getPackageManagerInternal()
                     .getPackageUid(packageName, packageFlags, userId);
+            if (packageUid < 0) {
+                final String errorMessage = "Cannot set standby bucket for non existent package ("
+                        + packageName + ")";
+                if (Flags.ignoreNonExistentPackageInSetStandby()) {
+                    Slog.w(TAG, errorMessage);
+                    continue;
+                }
+                throw new IllegalArgumentException(errorMessage);
+            }
             // Caller cannot set their own standby state
             if (packageUid == callingUid) {
                 throw new IllegalArgumentException("Cannot set your own standby bucket");
-            }
-            if (packageUid < 0) {
-                throw new IllegalArgumentException(
-                        "Cannot set standby bucket for non existent package (" + packageName + ")");
             }
             setAppStandbyBucket(packageName, userId, bucket, reason, elapsedRealtime, shellCaller);
         }
