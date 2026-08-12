@@ -187,7 +187,7 @@ fun CredentialScreen(
     val focusRequester = remember { FocusRequester() }
 
     PlatformTheme {
-        BoxWithConstraints(
+        Box(
             modifier =
                 Modifier.wrapContentHeight().sysUiResTagContainer().pointerInput(Unit) {
                     detectTapGestures(onTap = { _ -> focusRequester.requestFocus() })
