@@ -35,6 +35,12 @@ interface AgentIconInteractor {
     val stlState: HoistedSceneTransitionLayoutState
 
     /**
+     * Whether the feature is supported by this device and build. This is not expected to change
+     * during runtime.
+     */
+    val isFeatureSupported: Boolean
+
+    /**
      * Updates the on-screen bounds of the agent state icon UI in screen pixels for the given
      * display. Use `null` for [bounds] if the agent state icon UI is completely disabled on the
      * given display.

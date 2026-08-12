@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AppEgressModel
@@ -43,7 +44,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
-    private val kosmos = testKosmosNew()
+    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     private val Kosmos.underTest by Kosmos.Fixture { agentIconDemoCommandInteractor }
 
@@ -62,6 +63,16 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         underTest.start()
 
         assertThat(isCommandRegistered(AgentIconCommand.NAME)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagEnabled_featureDisabled_doesNotRegisterCommand() = kosmos.runTest {
+        setAgentIconSupported(false)
+        enableAgentIconSetting()
+        underTest.start()
+
+        assertThat(isCommandRegistered(AgentIconCommand.NAME)).isFalse()
     }
 
     @Test

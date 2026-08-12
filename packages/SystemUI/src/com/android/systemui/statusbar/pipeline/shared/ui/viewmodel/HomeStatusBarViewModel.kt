@@ -31,6 +31,7 @@ import com.android.app.tracing.FlowTracing.traceEach
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.systemui.Flags
 import com.android.systemui.LauncherProxyService
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
@@ -223,6 +224,12 @@ interface HomeStatusBarViewModel : Activatable {
     /** True if the operator name view is not hidden due to HUN or other visibility state */
     val shouldShowOperatorNameView: Flow<Boolean>
 
+    /**
+     * Whether the feature is supported by this device and build. This is not expected to change
+     * during runtime.
+     */
+    val isAgentIconSupported: Boolean
+
     /** True if the agent icon can be shown, false otherwise. Backed by snapshot state. */
     val isAgentIconVisible: Boolean
 
@@ -354,6 +361,7 @@ constructor(
     private val shellInterface: ShellInterface,
     private val launcherProxyService: LauncherProxyService,
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
+    private val agentIconInteractor: AgentIconInteractor,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -643,6 +651,9 @@ constructor(
             traceName = "isAgentIconVisible",
             initialValue = false,
         )
+
+    override val isAgentIconSupported: Boolean
+        get() = agentIconInteractor.isFeatureSupported
 
     override val isClockVisible: Flow<VisibilityModel> =
         combine(

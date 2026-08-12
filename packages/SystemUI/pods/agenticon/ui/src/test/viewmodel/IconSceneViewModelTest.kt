@@ -23,6 +23,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.domain.interactor.agentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
@@ -48,7 +49,7 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
 class IconSceneViewModelTest : SysuiTestCase() {
-    private val kosmos = testKosmosNew()
+    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     private val Kosmos.underTest by Kosmos.Fixture { iconSceneViewModelImpl }
 

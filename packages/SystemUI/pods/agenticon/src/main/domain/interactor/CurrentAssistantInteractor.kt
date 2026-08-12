@@ -91,7 +91,7 @@ constructor(
     }
 
     override fun start() {
-        if (!StatusBarAgentIcon.isEnabled) {
+        if (!StatusBarAgentIcon.isEnabled || !agentIconInteractor.isFeatureSupported) {
             return
         }
 

@@ -20,7 +20,6 @@ import android.annotation.UserIdInt
 import android.app.role.roleManager
 import android.content.applicationContext
 import android.content.packageManager
-import android.content.testableContext
 import android.graphics.drawable.Icon
 import android.provider.Settings
 import com.android.systemui.CoreStartable
@@ -44,14 +43,6 @@ import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.util.settings.fakeSettings
 import com.android.systemui.util.time.timeSource
 import kotlinx.coroutines.CoroutineDispatcher
-
-/** This must be called before [agentIconRepository] is created to take effect. */
-fun Kosmos.setAgentIconClickable(clickable: Boolean) {
-    testableContext.orCreateTestableResources.addOverride(
-        com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching,
-        clickable,
-    )
-}
 
 val Kosmos.agentEgressInteractor: AgentEgressInteractor by Kosmos.Fixture {
     AgentEgressInteractorImpl(
