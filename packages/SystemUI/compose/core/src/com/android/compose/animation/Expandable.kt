@@ -211,10 +211,10 @@ fun Expandable(
  */
 @Composable
 fun Expandable(
-    expandable: Expandable? = null,
     controller: ExpandableController,
-    priority: TransitionSource.Priority = TransitionSource.Priority.NONE,
     modifier: Modifier = Modifier,
+    expandable: Expandable? = null,
+    priority: TransitionSource.Priority = TransitionSource.Priority.NONE,
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
