@@ -828,11 +828,11 @@ class DesktopTilingWindowDecoration(
         val leftTiledTask = leftTaskResizingHelper ?: return wct
         val rightTiledTask = rightTaskResizingHelper ?: return wct
         if (leftOnTop) {
-            wct.reorder(rightTiledTask.taskInfo.token, true)
-            wct.reorder(leftTiledTask.taskInfo.token, true)
+            wct.reorder(rightTiledTask.taskInfo.token, true, true)
+            wct.reorder(leftTiledTask.taskInfo.token, true, true)
         } else {
-            wct.reorder(leftTiledTask.taskInfo.token, true)
-            wct.reorder(rightTiledTask.taskInfo.token, true)
+            wct.reorder(leftTiledTask.taskInfo.token, true, true)
+            wct.reorder(rightTiledTask.taskInfo.token, true, true)
         }
         return wct
     }
