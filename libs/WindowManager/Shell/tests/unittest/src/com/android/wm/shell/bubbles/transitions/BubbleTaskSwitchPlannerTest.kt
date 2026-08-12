@@ -198,6 +198,25 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
         doReturn(openingBubble).whenever(bubbleData).getOrCreateBubble(openingTaskInfo)
     }
 
+    private fun createPlanner(
+        req: TransitionRequestInfo,
+        transactionProvider: () -> SurfaceControl.Transaction = { SurfaceControl.Transaction() },
+    ): BubbleTaskSwitchPlanner =
+        BubbleTaskSwitchPlanner(
+            mContext,
+            bubbleController,
+            bubbleData,
+            bubbleHelper,
+            bubbleViewInfoTaskFactory,
+            taskOrganizer,
+            repository,
+            taskViewTransitions,
+            mainExecutor,
+            req,
+            transitionToken,
+            transactionProvider,
+        )
+
     @Test
     fun testPlan_successfulJumpcut() {
         // Setup Case 5 (Task Trampoline) info
@@ -232,7 +251,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
         assertThat(bubbleData.getBubbleInStackWithTaskId(closingTaskId)).isEqualTo(closingBubble)
         assertThat(bubbleData.getBubbleInStackWithTaskId(openingTaskId)).isNull()
 
-        val planner = BubbleTaskSwitchPlanner(bubbleTransitions, request, transitionToken)
+        val planner = createPlanner(request)
 
         planner.plan(plan, plannableInfo, transitionToken, plannableInfo, startT)
 
@@ -262,7 +281,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
                 eq(layerView),
                 eq(iconFactory),
                 eq(false),
-                eq(bubbleTransitions.mBubbleViewInfoTaskFactory),
+                eq(bubbleViewInfoTaskFactory),
             )
 
         // Verify startTransaction reparents closing leash to closing task view
@@ -274,7 +293,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
     fun testPlan_fallback_exitingBubbleNotInStack() {
         val plannableInfo = TransitionInfo(0, 0)
 
-        val planner = BubbleTaskSwitchPlanner(bubbleTransitions, request, transitionToken)
+        val planner = createPlanner(request)
 
         planner.plan(plan, plannableInfo, transitionToken, plannableInfo, startT)
 
@@ -292,7 +311,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
 
         bubbleData.notificationEntryUpdated(openingBubble, true, false)
 
-        val planner = BubbleTaskSwitchPlanner(bubbleTransitions, request, transitionToken)
+        val planner = createPlanner(request)
 
         planner.plan(plan, plannableInfo, transitionToken, plannableInfo, startT)
 
@@ -328,13 +347,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
         openingBubble.enable(Notification.BubbleMetadata.FLAG_AUTO_EXPAND_BUBBLE)
 
         val animationStartT = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
-        val planner =
-            BubbleTaskSwitchPlanner(
-                bubbleTransitions,
-                request,
-                transitionToken,
-                { animationStartT },
-            )
+        val planner = createPlanner(request) { animationStartT }
 
         var capturedAnim: ITransitionAnimation? = null
         plan.stub {
@@ -386,7 +399,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
                 eq(layerView),
                 eq(iconFactory),
                 eq(false),
-                eq(bubbleTransitions.mBubbleViewInfoTaskFactory),
+                eq(bubbleViewInfoTaskFactory),
             )
         callbackCaptor.firstValue.onBubbleViewsReady(openingBubble)
 
@@ -421,7 +434,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
     @Test(expected = IllegalArgumentException::class)
     fun testConstructor_throwsOnMissingTriggerTask() {
         val requestWithoutTask = TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, null)
-        BubbleTaskSwitchPlanner(bubbleTransitions, requestWithoutTask, transitionToken)
+        createPlanner(requestWithoutTask)
     }
 
     @Test
@@ -432,7 +445,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
         bubbleData.isExpanded = true
         closingBubble.stub { on { taskView } doReturn null }
 
-        val planner = BubbleTaskSwitchPlanner(bubbleTransitions, request, transitionToken)
+        val planner = createPlanner(request)
 
         planner.plan(plan, plannableInfo, transitionToken, plannableInfo, startT)
 
@@ -467,13 +480,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
         openingBubble.enable(Notification.BubbleMetadata.FLAG_AUTO_EXPAND_BUBBLE)
 
         val animationStartT = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
-        val planner =
-            BubbleTaskSwitchPlanner(
-                bubbleTransitions,
-                request,
-                transitionToken,
-                { animationStartT },
-            )
+        val planner = createPlanner(request) { animationStartT }
 
         var capturedAnim: ITransitionAnimation? = null
         plan.stub {
@@ -519,7 +526,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
                 eq(layerView),
                 eq(iconFactory),
                 eq(false),
-                eq(bubbleTransitions.mBubbleViewInfoTaskFactory),
+                eq(bubbleViewInfoTaskFactory),
             )
         callbackCaptor.firstValue.onBubbleViewsReady(openingBubble)
 
@@ -563,7 +570,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
         }
         root.stub { on { offset } doReturn android.graphics.Point(10, 20) }
 
-        val planner = BubbleTaskSwitchPlanner(bubbleTransitions, request, transitionToken)
+        val planner = createPlanner(request)
 
         planner.plan(plan, fullInfo, transitionToken, plannableInfo, startT)
 
