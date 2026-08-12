@@ -429,6 +429,16 @@ public class HdmiAudioSystemClientTest {
         @Override
         public void setCecSettingIntValue(String name, int value) {
         }
+
+        @Override
+        public int addVendorCommandForStandby(int deviceType, int targetAddress, byte[] params,
+                boolean hasVendorId) {
+            return 0;
+        }
+
+        @Override
+        public void removeVendorCommandForStandby(int id) {
+        }
     }
 
 }
