@@ -27,6 +27,7 @@ java_library {
         "SystemUI-shared-utils",
         "SystemUICommon",
         "SystemUICustomizationLib",
+        "SystemUILogLib",
         "SystemUISharedLib",
         "androidx.annotation_annotation",
         "androidx.lifecycle_lifecycle-common",
@@ -38,7 +39,6 @@ java_library {
     ],
     static_libs: [
         // go/keep-sorted start
-        "SystemUILogLib",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "com_android_systemui_flags_lib",
