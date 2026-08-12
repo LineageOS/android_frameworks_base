@@ -33,6 +33,7 @@
     <protected-broadcast android:name="android.intent.action.TIME_TICK" />
     <protected-broadcast android:name="android.intent.action.TIMEZONE_CHANGED" />
     <protected-broadcast android:name="android.intent.action.TIMEZONE_OFFSET_CHANGED" />
+    <protected-broadcast android:name="android.intent.action.HOME_TIME_ZONE_CHANGED" />
     <protected-broadcast android:name="android.intent.action.DATE_CHANGED" />
     <protected-broadcast android:name="android.intent.action.PRE_BOOT_COMPLETED" />
     <protected-broadcast android:name="android.intent.action.BOOT_COMPLETED" />
@@ -11562,6 +11563,10 @@
 
         <service android:name="com.android.server.privatecompute.EgressValidationHelper$EgressValidationCleanupJobService"
                  android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service android:name="com.android.server.timezonedetector.HomeTimeZoneDetectorJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE"
+                 android:exported="false" />
 
         <provider
             android:name="com.android.server.textclassifier.IconsContentProvider"
