@@ -54,6 +54,7 @@ import android.content.pm.UserInfo
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_PROFILE
+import android.content.res.Configuration
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Point
@@ -156,7 +157,9 @@ import com.android.wm.shell.desktopmode.data.TopTransparentFullscreenTaskData
 import com.android.wm.shell.desktopmode.data.persistence.Desktop
 import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentRepository
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
+import com.android.wm.shell.desktopmode.desktopfirst.DesktopDisplayModeController
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
+import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
@@ -355,6 +358,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock
     private lateinit var desktopHomeScreenPeekTransitionHandler:
         DesktopHomeScreenPeekTransitionHandler
+    @Mock private lateinit var desktopDisplayModeController: DesktopDisplayModeController
 
     private lateinit var controller: DesktopTasksController
     private lateinit var shellInit: ShellInit
@@ -593,6 +597,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 pipDisplayDisconnectHandler = Optional.of(pipDisconnectHandler),
                 displayController = displayController,
                 focusTransitionObserver = focusTransitionObserver,
+                desktopDisplayModeController = Optional.of(desktopDisplayModeController),
             )
 
         shellInit.init()
@@ -611,6 +616,10 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         whenever(pipDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
+        whenever(desktopDisplayModeController.isDisplayDesktopFirstOrPending(any())).thenAnswer {
+            invocation ->
+            rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(invocation.arguments[0] as Int)
+        }
     }
 
     private fun createController(
@@ -9911,7 +9920,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     fun onDisplayDisconnect_notifiesFocusReset() {
         val transition = Binder()
-        controller.onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition)
+        controller.onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, true)
         verify(focusTransitionObserver).onDisplayDisconnected(SECOND_DISPLAY, DEFAULT_DISPLAY)
     }
 

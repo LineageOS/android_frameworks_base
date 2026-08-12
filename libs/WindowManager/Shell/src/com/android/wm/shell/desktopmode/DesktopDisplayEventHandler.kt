@@ -32,6 +32,7 @@ import android.window.DesktopExperienceFlags
 import android.window.DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_ACTIVATION_IN_DESKTOP_FIRST_DISPLAYS
 import android.window.DisplayAreaInfo
 import android.window.TransitionInfo
+import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -77,6 +78,7 @@ class DesktopDisplayEventHandler(
     private val desktopState: DesktopState,
     private val transitions: Transitions,
     private val keyguardManager: KeyguardManager,
+    private val displayDisconnectTransitionHandler: DisplayDisconnectTransitionHandler?,
 ) :
     OnDisplaysChangedListener,
     OnDeskRemovedListener,
@@ -112,6 +114,34 @@ class DesktopDisplayEventHandler(
 
     private fun onInit() {
         displayController.addDisplayWindowListener(this)
+
+        displayDisconnectTransitionHandler?.addOnDisplayDisconnectListener(
+            object : DisplayDisconnectTransitionHandler.OnDisplayDisconnectListener {
+                override fun onDisplayDisconnectRequested(
+                    disconnectedDisplay: Int,
+                    destinationDisplay: Int,
+                    wct: WindowContainerTransaction,
+                ) {
+                    if (destinationDisplay == DEFAULT_DISPLAY) {
+                        desktopDisplayModeController.updateDefaultDisplayWindowingMode(
+                            wct,
+                            disconnectedDisplay,
+                        )
+                    } else {
+                        desktopDisplayModeController.updateExternalDisplayWindowingMode(
+                            destinationDisplay,
+                            wct,
+                        )
+                    }
+                }
+
+                override fun onDisplayDisconnectApplied(transition: IBinder, displayId: Int) =
+                    desktopDisplayModeController.clearPendingWindowingModeTransition(displayId)
+
+                override fun onDisplayDisconnectAborted(displayId: Int) =
+                    desktopDisplayModeController.clearPendingWindowingModeTransition(displayId)
+            }
+        )
 
         desktopTasksController.onDeskRemovedListener = this
         shellController.addUserChangeListener(

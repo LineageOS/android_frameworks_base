@@ -1260,7 +1260,8 @@ public abstract class WMShellModule {
             Optional<PinnedLayerController> pinnedLayerController,
             Optional<PipDisplayDisconnectHandler> pipDisplayDisconnectHandler,
             DisplayController displayController,
-            FocusTransitionObserver focusTransitionObserver) {
+            FocusTransitionObserver focusTransitionObserver,
+            Optional<DesktopDisplayModeController> desktopDisplayModeController) {
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue()) {
             return Optional.empty();
         } else {
@@ -1269,7 +1270,7 @@ public abstract class WMShellModule {
                             splitScreenOptional, desktopTasksController,
                             fullscreenDisconnectHandler, pinnedLayerController,
                             pipDisplayDisconnectHandler, displayController,
-                            focusTransitionObserver));
+                            focusTransitionObserver, desktopDisplayModeController));
         }
     }
 
@@ -2007,7 +2008,8 @@ public abstract class WMShellModule {
             Optional<DesksTransitionObserver> desksTransitionObserver,
             DesktopState desktopState,
             Transitions transitions,
-            KeyguardManager keyguardManager
+            KeyguardManager keyguardManager,
+            Optional<DisplayDisconnectTransitionHandler> displayDisconnectTransitionHandler
     ) {
         if (!desktopState.canEnterDesktopMode()) {
             return Optional.empty();
@@ -2028,7 +2030,8 @@ public abstract class WMShellModule {
                         desksTransitionObserver.get(),
                         desktopState,
                         transitions,
-                        keyguardManager));
+                        keyguardManager,
+                        displayDisconnectTransitionHandler.orElse(null)));
     }
 
     @WMSingleton

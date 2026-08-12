@@ -87,6 +87,12 @@ class DesktopDisplayModeController(
             false,
         )
 
+    /**
+     * Pending windowing modes mapped to displayId; entries cleared via clearPendingWindowingMode
+     * when applicable transition has finished and we can refer to the windowing mode directly.
+     */
+    private val pendingTransitionWindowingModes = mutableMapOf<Int, Int>()
+
     private val inputDeviceListener =
         object : InputManager.InputDeviceListener {
             override fun onInputDeviceAdded(deviceId: Int) {
@@ -184,21 +190,53 @@ class DesktopDisplayModeController(
         )
     }
 
-    fun updateExternalDisplayWindowingMode(displayId: Int) {
+    /**
+     * Returns whether the given [displayId] is desktop first or about to be.
+     *
+     * In general, [RootTaskDisplayAreaOrganizer.isDisplayDesktopFirst] should be used to check the
+     * current state, but this method accounts for intermediate states before transitions are fully
+     * applied.
+     */
+    fun isDisplayDesktopFirstOrPending(displayId: Int): Boolean {
+        return if (pendingTransitionWindowingModes.contains(displayId)) {
+            pendingTransitionWindowingModes[displayId] == DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
+        } else rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId)
+    }
+
+    /** Clears the pending windowing mode for the given [displayId]. */
+    fun clearPendingWindowingModeTransition(displayId: Int) {
+        pendingTransitionWindowingModes.remove(displayId)
+    }
+
+    fun updateExternalDisplayWindowingMode(
+        displayId: Int,
+        transitionWct: WindowContainerTransaction? = null,
+    ) {
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue) return
 
         val desktopModeSupported = desktopState.isDesktopModeSupportedOnDisplay(displayId)
         if (!desktopModeSupported) return
 
         // An external display should always be a freeform display when desktop mode is enabled.
-        updateDisplayWindowingMode(displayId, DESKTOP_FIRST_DISPLAY_WINDOWING_MODE)
+        updateDisplayWindowingMode(displayId, DESKTOP_FIRST_DISPLAY_WINDOWING_MODE, transitionWct)
     }
 
-    fun updateDefaultDisplayWindowingMode() {
-        updateDisplayWindowingMode(DEFAULT_DISPLAY, getTargetWindowingModeForDefaultDisplay())
+    fun updateDefaultDisplayWindowingMode(
+        transitionWct: WindowContainerTransaction? = null,
+        externalDisplayToExclude: Int? = null,
+    ) {
+        updateDisplayWindowingMode(
+            DEFAULT_DISPLAY,
+            getTargetWindowingModeForDefaultDisplay(externalDisplayToExclude),
+            transitionWct,
+        )
     }
 
-    private fun updateDisplayWindowingMode(displayId: Int, targetDisplayWindowingMode: Int) {
+    private fun updateDisplayWindowingMode(
+        displayId: Int,
+        targetDisplayWindowingMode: Int,
+        transitionWct: WindowContainerTransaction?,
+    ) {
         val tdaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)
         // A non-organized display (e.g., non-trusted virtual displays used in CTS) doesn't have
         // TDA.
@@ -212,6 +250,7 @@ class DesktopDisplayModeController(
             return
         }
         val taskMoveAllowed = targetDisplayWindowingMode == DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
+
         val currentDisplayWindowingMode = tdaInfo.configuration.windowConfiguration.windowingMode
         if (currentDisplayWindowingMode == targetDisplayWindowingMode) {
             // If the windowing mode is already as needed, just make sure that the task move allowed
@@ -234,7 +273,7 @@ class DesktopDisplayModeController(
             windowingModeToString(targetDisplayWindowingMode),
         )
 
-        val wct = WindowContainerTransaction()
+        val wct = transitionWct ?: WindowContainerTransaction()
         wct.setWindowingMode(tdaInfo.token, targetDisplayWindowingMode)
         wct.setIsTaskMoveAllowed(tdaInfo.token, taskMoveAllowed)
         shellTaskOrganizer
@@ -258,12 +297,21 @@ class DesktopDisplayModeController(
         desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
             wct.setWindowingMode(token, WINDOWING_MODE_FULLSCREEN)
         }
-        transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+        if (transitionWct == null) {
+            transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+        } else {
+            // If transition is not started now, update pending windowing mode so
+            // other handlers can refer against it; ensure that this is cleared
+            // when the transition is ultimately started.
+            pendingTransitionWindowingModes[displayId] = targetDisplayWindowingMode
+        }
     }
 
     // Do not directly use this method to check the state of desktop-first mode. Use
-    // [isDisplayDesktopFirst] instead.
-    private fun canDesktopFirstModeBeEnabledOnDefaultDisplay(): Boolean {
+    // [RootTaskDisplayAreaOrganizer.isDisplayDesktopFirst] instead.
+    private fun canDesktopFirstModeBeEnabledOnDefaultDisplay(
+        displayToExclude: Int? = null
+    ): Boolean {
         if (FORCE_DESKTOP_FIRST_ON_DEFAULT_DISPLAY) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
@@ -281,7 +329,7 @@ class DesktopDisplayModeController(
         )
         if (isDefaultDisplayDesktopEligible) {
             val isExtendedDisplayEnabled = isExtendedDisplayEnabled()
-            val hasExternalDisplay = hasExternalDisplay()
+            val hasExternalDisplay = hasExternalDisplay(displayToExclude)
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "canDesktopFirstModeBeEnabledOnDefaultDisplay: isExtendedDisplayEnabled=%b" +
@@ -317,10 +365,10 @@ class DesktopDisplayModeController(
     }
 
     // Do not directly use this method to check the state of desktop-first mode. Use
-    // [isDisplayDesktopFirst] instead.
+    // [RootTaskDisplayAreaOrganizer.isDisplayDesktopFirst] instead.
     @VisibleForTesting
-    fun getTargetWindowingModeForDefaultDisplay(): Int {
-        if (canDesktopFirstModeBeEnabledOnDefaultDisplay()) {
+    fun getTargetWindowingModeForDefaultDisplay(externalDisplayToExclude: Int? = null): Int {
+        if (canDesktopFirstModeBeEnabledOnDefaultDisplay(externalDisplayToExclude)) {
             return DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
         }
 
@@ -343,8 +391,13 @@ class DesktopDisplayModeController(
             )
     }
 
-    private fun hasExternalDisplay() =
-        rootTaskDisplayAreaOrganizer.getDisplayIds().any { it != DEFAULT_DISPLAY }
+    // In a disconnect transition, the display will be gone before the DisplayInfos in
+    // rootTaskDisplayAreaOrganizer are updated. To account for this, exclude the
+    // disconnected display.
+    private fun hasExternalDisplay(displayToExclude: Int? = null) =
+        rootTaskDisplayAreaOrganizer.getDisplayIds().any {
+            it != DEFAULT_DISPLAY && it != displayToExclude
+        }
 
     private fun hasAnyTouchpadDevice() =
         inputManager.inputDeviceIds.any { deviceId ->
