@@ -57,7 +57,6 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
-import android.companion.DeviceId;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
@@ -313,8 +312,6 @@ public class ComputerControlSessionProcessorTest {
         when(mUserManager.getUserInfo(anyInt())).thenReturn(
                 new UserInfo(CALLING_USER_ID, "name", 0));
         when(mUserManager.isManagedProfile(anyInt())).thenReturn(false);
-        when(mUserManager.getAliveUsers()).thenReturn(
-                List.of(new UserInfo(CALLING_USER_ID, "name", 0)));
 
         when(mDevicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()).thenReturn(false);
         when(mDevicePolicyManagerInternal.getDeviceOwnerComponent(anyBoolean())).thenReturn(null);
@@ -397,7 +394,7 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void initialize_initializesAllowlistController() throws Exception {
+    public void initialize_initializesControllers() {
         mProcessor.initialize();
 
         verify(mAllowlistController).initialize();
@@ -1387,120 +1384,6 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void getComputerControlSessionOwnerForDisplay_unknownDisplay_returnsInvalidUid() {
         assertEquals(Process.INVALID_UID, mProcessor.getComputerControlSessionOwnerForDisplay(999));
-    }
-
-    @Test
-    public void closeSessionAsRemoteUser_sessionDoesNotExist_doesNothing() throws Exception {
-        // Create a session.
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
-
-        // Verify session exists.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-
-        // Attempt to close a session with an unknown device ID.
-        mProcessor.closeSessionAsRemoteUser(2, DEVICE_ID + 1);
-
-        // Verify the existing session was not closed.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-        // And the underlying virtual device was not closed.
-        verify(mVirtualDevice, never()).close();
-    }
-
-    @Test
-    public void closeSessionAsRemoteUser_noAuthMessage_doesNothing() throws Exception {
-        // Create a session without any cross-device association.
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
-
-        // Verify session exists.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-
-        // Attempt to close the session, but with a cross-device association id.
-        mProcessor.closeSessionAsRemoteUser(2, DEVICE_ID);
-
-        // Verify the existing session was not closed.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-        // And the underlying virtual device was not closed.
-        verify(mVirtualDevice, never()).close();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_AUTHENTICATION)
-    public void closeSessionAsRemoteUser_wrongAssociationId_doesNothing() throws Exception {
-        byte[] payload = new byte[]{1, 2, 3};
-        CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
-        when(message.isDeviceLocked()).thenReturn(false);
-        when(message.isCallingPackageInForeground()).thenReturn(true);
-        DeviceId mockDeviceId = mock(DeviceId.class);
-        when(message.getSourceDeviceId()).thenReturn(mockDeviceId);
-        when(mCompanionDeviceManager.getAssociationByDeviceId(anyInt(), eq(mockDeviceId)))
-                .thenReturn(CROSS_DEVICE_ASSOCIATION_INFO);
-
-        // Create a session with a cross-device association.
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, generateCrossDeviceParams(payload),
-                mComputerControlSessionCallback);
-        ArgumentCaptor<OutcomeReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(OutcomeReceiver.class);
-        verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
-        receiverCaptor.getValue().onResult(message);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
-
-        // Verify session exists.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-
-        // Attempt to close the session, but with a different cross-device association id.
-        mProcessor.closeSessionAsRemoteUser(
-                CROSS_DEVICE_ASSOCIATION_ID + 1, DEVICE_ID); // Pass 10 instead of 5
-
-        // Verify the existing session was not closed.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-        // And the underlying virtual device was not closed.
-        verify(mVirtualDevice, never()).close();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_AUTHENTICATION)
-    public void closeSessionAsRemoteUser_matchingAssociation_closesSession() throws Exception {
-        byte[] payload = new byte[]{1, 2, 3};
-        CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
-        when(message.isDeviceLocked()).thenReturn(false);
-        when(message.isCallingPackageInForeground()).thenReturn(true);
-        DeviceId mockDeviceId = mock(DeviceId.class);
-        when(message.getSourceDeviceId()).thenReturn(mockDeviceId);
-        when(mCompanionDeviceManager.getAssociationByDeviceId(anyInt(), eq(mockDeviceId)))
-                .thenReturn(CROSS_DEVICE_ASSOCIATION_INFO);
-
-        // Create a session with a cross-device association.
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, generateCrossDeviceParams(payload),
-                mComputerControlSessionCallback);
-        ArgumentCaptor<OutcomeReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(OutcomeReceiver.class);
-        verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
-        receiverCaptor.getValue().onResult(message);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
-        IComputerControlSession session = mSessionArgumentCaptor.getValue();
-        session.initialize(mLifecycleCallback, mSurface);
-
-        // Verify session exists.
-        assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
-
-        // Close the session.
-        mProcessor.closeSessionAsRemoteUser(CROSS_DEVICE_ASSOCIATION_ID, DEVICE_ID);
-
-        // Verify the session is closed and removed.
-        verifySessionClosed();
-        assertFalse(mProcessor.isComputerControlSession(DEVICE_ID));
     }
 
     private void verifySessionClosed() throws Exception {

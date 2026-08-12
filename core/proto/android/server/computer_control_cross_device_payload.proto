@@ -20,14 +20,16 @@ package com.android.server.companion.virtual.computercontrol;
 
 option java_multiple_files = true;
 
-// Internal proto for ComputerControl cross-device actions.
-message ComputerControlCrossDeviceActionProto {
+// Internal proto for ComputerControl cross-device payloads.
+message ComputerControlCrossDevicePayloadProto {
     optional int32 version = 1;
-    optional int32 virtual_device_id = 2;
+    // Package name of the peripheral agent app.
+    optional string peripheral_agent_package_name = 2;
 
-    enum Action {
+    enum SessionState {
         UNKNOWN = 0;
-        STOP_SESSION = 1;
+        ACTIVE = 1;
+        CLOSED = 2;
     }
-    optional Action action = 3;
+    optional SessionState session_state = 3;
 }

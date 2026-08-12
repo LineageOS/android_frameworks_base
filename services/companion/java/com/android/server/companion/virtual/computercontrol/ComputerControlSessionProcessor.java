@@ -42,7 +42,6 @@ import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
-import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
@@ -58,7 +57,6 @@ import android.content.AttributionSource;
 import android.content.Context;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
-import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -271,15 +269,14 @@ public final class ComputerControlSessionProcessor {
 
         if (!isWatch) {
             final ComputerControlCrossDeviceHostController hostController =
-                    new ComputerControlCrossDeviceHostController(mContext, mCdmMonitor,
-                            this);
-            mCdmMonitor.addListener(hostController);
+                    new ComputerControlCrossDeviceHostController(mCdmMonitor, this);
             addSessionStateListener(hostController);
-            addTargetPackagesListener(hostController);
         }
 
         mPeripheralNotificationController =
-                new ComputerControlPeripheralNotificationController(mCompanionDeviceManager);
+                new ComputerControlPeripheralNotificationController(
+                        mContext, mCompanionDeviceManager);
+        mCdmMonitor.addListener(mPeripheralNotificationController);
 
         mCdmMonitor.start();
     }
@@ -335,46 +332,6 @@ public final class ComputerControlSessionProcessor {
     CrossDeviceAuthenticatedMessage getCrossDeviceAuthenticatedMessage(int virtualDeviceId) {
         ComputerControlSessionImpl session = findSession(virtualDeviceId);
         return session != null ? session.getCrossDeviceAuthenticatedMessage() : null;
-    }
-
-    @SuppressLint("AndroidFrameworkRequiresPermission")
-    void closeSessionAsRemoteUser(int associationId, int virtualDeviceId) {
-        if (mCompanionDeviceManager == null) {
-            return;
-        }
-
-        final ComputerControlSessionImpl session = findSession(virtualDeviceId);
-        if (session == null) {
-            Slog.e(TAG, "closeSessionAsRemoteUser: session not found with virtual deviceId "
-                    + virtualDeviceId);
-            return;
-        }
-
-        final CrossDeviceAuthenticatedMessage authMsg =
-                session.getCrossDeviceAuthenticatedMessage();
-        if (authMsg == null) {
-            Slog.e(TAG, "closeSessionAsRemoteUser: session does not have x-device auth "
-                    + "message for virtual deviceId" + virtualDeviceId);
-            return;
-        }
-
-        AssociationInfo association = null;
-        final List<UserInfo> aliveUsers = mUserManager.getAliveUsers();
-        for (int i = 0; i < aliveUsers.size(); i++) {
-            AssociationInfo info = mCompanionDeviceManager.getAssociationByDeviceId(
-                    aliveUsers.get(i).id, authMsg.getSourceDeviceId());
-            if (info != null && info.getId() == associationId) {
-                association = info;
-                break;
-            }
-        }
-        if (association == null) {
-            Slog.e(TAG, "closeSessionAsRemoteUser: session has invalid x-device association "
-                    + "for virtual deviceId" + virtualDeviceId);
-            return;
-        }
-
-        session.close(ComputerControlSession.CLOSE_REASON_USER_INITIATED);
     }
 
     private void notifySessionStateChanged(int deviceId, @NonNull LifecycleState state) {
