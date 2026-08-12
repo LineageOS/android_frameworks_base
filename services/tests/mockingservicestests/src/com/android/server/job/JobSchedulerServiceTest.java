@@ -84,6 +84,8 @@ import static org.mockito.Mockito.when;
 
 import org.mockito.ArgumentCaptor;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -133,6 +135,7 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
+import android.util.Slog;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.AppStateTracker;
@@ -245,6 +248,7 @@ public class JobSchedulerServiceTest {
                 .mockStatic(PermissionChecker.class)
                 .mockStatic(ServiceManager.class)
                 .mockStatic(AppGlobals.class)
+                .mockStatic(Slog.class)
                 .startMocking();
 
         when(AppGlobals.getPackageManager()).thenReturn(mIPackageManager);
@@ -2860,13 +2864,13 @@ public class JobSchedulerServiceTest {
     public void testSchedule_jobCountLimit_systemUid_enhancedException() throws Exception {
         // Schedule up to and including the max number of jobs.
         for (int i = 0; i <= TEST_MAX_JOBS_PER_APP; i++) {
-            JobInfo job = createJobInfo(i).setMinimumLatency(3600_000).build();
+            JobInfo job = createJobInfo(i).setMinimumLatency(HOUR_IN_MILLIS).build();
             assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
                     job, null, Process.SYSTEM_UID, null, 0, TEST_NAMESPACE, ""));
         }
 
         JobInfo extraJob = createJobInfo(TEST_MAX_JOBS_PER_APP + 1).setMinimumLatency(
-                3600_000).build();
+                HOUR_IN_MILLIS).build();
         try {
             mService.scheduleAsPackage(
                     extraJob, null, Process.SYSTEM_UID, null, 0, TEST_NAMESPACE, "");
@@ -2885,13 +2889,13 @@ public class JobSchedulerServiceTest {
     public void testSchedule_jobCountLimit_regularUid() throws Exception {
         // Schedule up to and including the max number of jobs.
         for (int i = 0; i <= TEST_MAX_JOBS_PER_APP; i++) {
-            JobInfo job = createJobInfo(i).setMinimumLatency(3600_000).build();
+            JobInfo job = createJobInfo(i).setMinimumLatency(HOUR_IN_MILLIS).build();
             assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
                     job, null, TEST_UID, null, 0, TEST_NAMESPACE, ""));
         }
 
         JobInfo extraJob = createJobInfo(TEST_MAX_JOBS_PER_APP + 1).setMinimumLatency(
-                3600_000).build();
+                HOUR_IN_MILLIS).build();
         try {
             mService.scheduleAsPackage(
                     extraJob, null, TEST_UID, null, 0, TEST_NAMESPACE, "");
@@ -2919,22 +2923,22 @@ public class JobSchedulerServiceTest {
         // Schedule up to the limit.
         for (int i = 0; i < TEST_MAX_PROXIED_JOBS_PER_APP; i++) {
             final JobInfo job = createJobInfo(i)
-                    .setMinimumLatency(3600_000).build();
+                    .setMinimumLatency(HOUR_IN_MILLIS).build();
             assertEquals("Job " + i + " should succeed", JobScheduler.RESULT_SUCCESS,
                     mService.scheduleAsPackage(
                             job, null, callingUid, sourcePackage,
-                            sourceUserId, TEST_NAMESPACE, ""));
+                            sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
         }
 
         // Try to schedule one more, it should fail.
         final JobInfo extraJob =
                 createJobInfo(TEST_MAX_PROXIED_JOBS_PER_APP)
-                        .setMinimumLatency(3600_000).build();
+                        .setMinimumLatency(HOUR_IN_MILLIS).build();
         assertEquals("Scheduling proxied job beyond limit should have failed",
                 JobScheduler.RESULT_FAILURE,
                 mService.scheduleAsPackage(
                         extraJob, null, callingUid, sourcePackage,
-                        sourceUserId, TEST_NAMESPACE, ""));
+                        sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
     }
 
     @Test
@@ -2948,11 +2952,11 @@ public class JobSchedulerServiceTest {
         // Schedule up to the limit and then some more. All should succeed.
         for (int i = 0; i < TEST_MAX_PROXIED_JOBS_PER_APP + 5; i++) {
             final JobInfo job = createJobInfo(i)
-                    .setMinimumLatency(3600_000).build();
+                    .setMinimumLatency(HOUR_IN_MILLIS).build();
             assertEquals("Job " + i + " should succeed", JobScheduler.RESULT_SUCCESS,
                     mService.scheduleAsPackage(
                             job, null, callingUid, sourcePackage,
-                            sourceUserId, TEST_NAMESPACE, ""));
+                            sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
         }
     }
 
@@ -2969,9 +2973,10 @@ public class JobSchedulerServiceTest {
                 .getPackageUid(eq(sourcePackage), anyLong(), eq(sourceUserId));
 
         // Schedule job 1 as Proxied
-        final JobInfo job1 = createJobInfo(1).setMinimumLatency(3600_000).build();
+        final JobInfo job1 = createJobInfo(1).setMinimumLatency(HOUR_IN_MILLIS).build();
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
         assertEquals("Count should be 1 after scheduling Proxy job", 1,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
 
@@ -2983,7 +2988,8 @@ public class JobSchedulerServiceTest {
         // Reschedule/Replace job 1 as Proxied. This cancels the old job 1 and adds the new job 1.
         // (Proxy -> Proxy)
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
         assertEquals("Count should remain 1 after replacement", 1,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
 
@@ -3010,16 +3016,17 @@ public class JobSchedulerServiceTest {
                 .getPackageUid(eq(sourcePackage), anyLong(), eq(sourceUserId));
 
         // Schedule job 1 as Proxied
-        final JobInfo job1 = createJobInfo(1).setMinimumLatency(3600_000).build();
+        final JobInfo job1 = createJobInfo(1).setMinimumLatency(HOUR_IN_MILLIS).build();
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
         assertEquals("Count should be 1 after scheduling Proxy job", 1,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
 
         // Replace job 1 with a Non-Proxied job (calling UID = SYSTEM_UID, source = SYSTEM_UID)
         // (Proxy -> Non-Proxy)
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
 
         assertEquals("Count should decrement to 0 after replacement with Non-Proxy job", 0,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
@@ -3038,16 +3045,17 @@ public class JobSchedulerServiceTest {
                 .getPackageUid(eq(sourcePackage), anyLong(), eq(sourceUserId));
 
         // Schedule job 1 as Non-Proxied (calling UID = SYSTEM_UID, source = SYSTEM_UID)
-        final JobInfo job1 = createJobInfo(1).setMinimumLatency(3600_000).build();
+        final JobInfo job1 = createJobInfo(1).setMinimumLatency(HOUR_IN_MILLIS).build();
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
         assertEquals("Count should be 0 after scheduling Non-Proxy job", 0,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
 
         // Replace job 1 with a Proxied job (calling UID = SYSTEM_UID, source = sourceUid)
         // (Non-Proxy -> Proxy)
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
 
         assertEquals("Count should increment to 1 after replacement with Proxy job", 1,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
@@ -3066,18 +3074,110 @@ public class JobSchedulerServiceTest {
                 .getPackageUid(eq(sourcePackage), anyLong(), eq(sourceUserId));
 
         // Schedule job 1 as Non-Proxied (calling UID = SYSTEM_UID, source = SYSTEM_UID)
-        final JobInfo job1 = createJobInfo(1).setMinimumLatency(3600_000).build();
+        final JobInfo job1 = createJobInfo(1).setMinimumLatency(HOUR_IN_MILLIS).build();
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
         assertEquals("Count should be 0 after scheduling Non-Proxy job", 0,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
 
         // Replace job 1 with another Non-Proxied job (Non-Proxy -> Non-Proxy)
         assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
-                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, ""));
+                job1, null, callingUid, null, sourceUserId, TEST_NAMESPACE, /* tag= */ ""));
 
         assertEquals("Count should remain 0 after Non-Proxy job -> Non-Proxy job replacement", 0,
                 mService.getProxiedJobCount(sourceUid, sourcePackage));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENFORCE_PROXIED_JOBS_LIMIT)
+    public void testProxiedJobCount_initializeProxiedJobCountsAtBoot_preventsDoubleCounting()
+            throws Exception {
+        final String sourcePackage = "test.source.pkg";
+        final int sourceUid = 10001;
+        final int sourceUserId = 0;
+        final int callingUid = Process.SYSTEM_UID;
+
+        doReturn(sourceUid).when(mIPackageManager)
+                .getPackageUid(eq(sourcePackage), anyLong(), eq(sourceUserId));
+
+        // Schedule two proxied jobs (simulating jobs loaded/scheduled before or during boot)
+        final JobInfo job1 = createJobInfo(1).setMinimumLatency(HOUR_IN_MILLIS).build();
+        final JobInfo job2 = createJobInfo(2).setMinimumLatency(HOUR_IN_MILLIS).build();
+        assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
+                job1, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
+        assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
+                job2, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
+        assertEquals("Count should be 2 after scheduling 2 Proxy jobs", 2,
+                mService.getProxiedJobCount(sourceUid, sourcePackage));
+
+        // Simulate boot stage initializing proxied job counts from existing jobs
+        mService.initializeProxiedJobCountsAtBoot();
+
+        // Without clear() in boot init, this would double-count to 4.
+        // With clear(), count remains 2.
+        assertEquals("Count should remain 2 without double-counting after boot initialization", 2,
+                mService.getProxiedJobCount(sourceUid, sourcePackage));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENFORCE_PROXIED_JOBS_LIMIT)
+    public void testProxiedJobCount_removesEntryWhenCountDecrementsToZero() throws Exception {
+        final String sourcePackage = "test.source.pkg";
+        final int sourceUid = 10001;
+        final int sourceUserId = 0;
+        final int callingUid = Process.SYSTEM_UID;
+
+        doReturn(sourceUid).when(mIPackageManager)
+                .getPackageUid(eq(sourcePackage), anyLong(), eq(sourceUserId));
+
+        final JobInfo job = createJobInfo(1).setMinimumLatency(HOUR_IN_MILLIS).build();
+        // Schedule job 1 as Proxied
+        assertEquals(JobScheduler.RESULT_SUCCESS, mService.scheduleAsPackage(
+                job, null, callingUid, sourcePackage, sourceUserId, TEST_NAMESPACE,
+                /* tag= */ ""));
+
+        assertTrue("Package should be tracked after scheduling proxy job",
+                mService.isTrackingProxiedJobsForPackage(sourcePackage));
+        assertTrue("UID should be tracked after scheduling proxy job",
+                mService.isTrackingProxiedJobForUid(sourceUid, sourcePackage));
+        assertEquals("Count should be 1 after scheduling proxy job", 1,
+                mService.getProxiedJobCount(sourceUid, sourcePackage));
+
+        // Decrement the proxied job count directly
+        synchronized (mService.mLock) {
+            mService.decrementProxiedJobCountLocked(sourceUid, sourcePackage);
+        }
+
+        assertEquals("Count should decrement to 0 after decrementing proxy job", 0,
+                mService.getProxiedJobCount(sourceUid, sourcePackage));
+        assertFalse("UID should no longer be tracked after count hits 0",
+                mService.isTrackingProxiedJobForUid(sourceUid, sourcePackage));
+        assertFalse("Package should no longer be tracked after count hits 0",
+                mService.isTrackingProxiedJobsForPackage(sourcePackage));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENFORCE_PROXIED_JOBS_LIMIT)
+    public void testProxiedJobCount_decrementBeforeBootInit_doesNotCrash() throws Exception {
+        final String sourcePackage = "test.source.pkg";
+        final int sourceUid = 10001;
+
+        // Simulate decrementing before boot initialization finishes.
+        // It shouldn't crash or throw exceptions even if the package is not tracked yet.
+        try {
+            synchronized (mService.mLock) {
+                mService.decrementProxiedJobCountLocked(sourceUid, sourcePackage);
+            }
+        } catch (Exception e) {
+            fail("Decrementing proxied job count before boot initialization should not crash: "
+                    + e.getMessage());
+        }
+
+        // Verify that no warning or WTF logs were generated.
+        ExtendedMockito.verify(() -> Slog.w(eq(JobSchedulerService.TAG), anyString()), never());
+        ExtendedMockito.verify(() -> Slog.wtf(eq(JobSchedulerService.TAG), anyString()), never());
     }
 
     @Test
