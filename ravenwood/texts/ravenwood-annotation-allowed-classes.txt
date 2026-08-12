@@ -73,6 +73,7 @@ android.app.SharedPreferencesImpl
 android.app.SystemServiceRegistry
 android.app.UiAutomation
 android.app.WindowConfiguration
+android.app.admin.PolicyValue
 android.content.AttributionSource
 android.content.AutofillOptions
 android.content.ClipData
