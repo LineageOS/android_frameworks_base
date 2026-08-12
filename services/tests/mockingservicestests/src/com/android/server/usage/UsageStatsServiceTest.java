@@ -48,12 +48,13 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
-import android.app.role.RoleManager;
 import android.app.AppOpsManager;
 import android.app.IActivityManager;
+import android.app.role.RoleManager;
 import android.app.usage.AppStandbyInfo;
 import android.app.usage.AppUsageDuration;
 import android.app.usage.AppUsageDurationQuery;
+import android.app.usage.Flags;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageEventsQuery;
 import android.app.usage.UsageStatsManager;
@@ -67,12 +68,11 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
-import android.os.FileUtils;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
-import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -80,18 +80,15 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 
-import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.FrameworkStatsLog;
+import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
-import com.android.internal.os.BackgroundThread;
-import com.android.server.IoThread;
 
-import java.io.File;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -100,22 +97,31 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.HashMap;
 
 @RunWith(AndroidJUnit4.class)
 public class UsageStatsServiceTest {
     private static final long TIMEOUT = 5000;
     private static final String TEST_PKG = "com.android.test";
+    private static final String TEST_APP_PKG = "com.test.app";
+    private static final String TEST_NEW_APP_PKG = "com.test.newapp";
+    private static final String SIMULATED_WRITE_FAILURE = "Simulated write failure";
     private static final String TEST_ACTIVITY = "com.android.test.TestActivity";
     private static final String OTHER_PKG = "com.android.test1";
     private static final int TEST_USER_ID = 0;
@@ -133,7 +139,6 @@ public class UsageStatsServiceTest {
     private static final String GET_APP_STANDBY_BUCKETS = "getAppStandbyBuckets";
     private static final String QUERY_APP_USAGE_DURATION = "queryAppUsageDuration";
     private static final String SYSTEM_ENTITY = "system_entity";
-
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -186,6 +191,8 @@ public class UsageStatsServiceTest {
         mMockingSession = mockitoSession()
                 .initMocks(this)
                 .mockStatic(FrameworkStatsLog.class)
+                .mockStatic(Environment.class, Mockito.CALLS_REAL_METHODS)
+                .mockStatic(UsageStatsProtoV2.class, Mockito.CALLS_REAL_METHODS)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         IActivityManager activityManager = ActivityManager.getService();
@@ -1682,5 +1689,255 @@ public class UsageStatsServiceTest {
         userUsageStatsService.init(currentTimeMs, new HashMap<>(), true);
         mService.putUserUsageStatsServiceForTest(userId, userUsageStatsService);
         return userUsageStatsService;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_PENDING_EVENTS_WRITE)
+    public void testPersistPendingEventsLocked_optimizeEnabled() throws Exception {
+        ExtendedMockito.doReturn(mTemporaryFolder.getRoot())
+                .when(() -> Environment.getDataSystemDeDirectory(anyInt()));
+
+        final Object reportedEventsLock = getReportedEventsLock();
+        final UsageEvents.Event concurrentEvent =
+                createEvent(TEST_NEW_APP_PKG, UsageEvents.Event.ACTIVITY_RESUMED, 2000L);
+
+        // Simulates a new event being reported concurrently while the disk write is in progress.
+        ExtendedMockito.doAnswer(invocation -> {
+            synchronized (reportedEventsLock) {
+                LinkedList<UsageEvents.Event> reportedEventsList = getReportedEvents(TEST_USER_ID);
+                reportedEventsList.add(concurrentEvent);
+            }
+            invocation.callRealMethod();
+            return null;
+        }).when(() -> UsageStatsProtoV2.writePendingEvents(any(), any()));
+
+        LinkedList<UsageEvents.Event> events =
+                createEvents(createEvent(TEST_APP_PKG, UsageEvents.Event.ACTIVITY_RESUMED, 1000L));
+
+        setReportedEvents(TEST_USER_ID, events);
+
+        mService.persistPendingEventsLocked(TEST_USER_ID);
+
+        LinkedList<UsageEvents.Event> remaining = getReportedEvents(TEST_USER_ID);
+        assertNotNull(remaining);
+        assertEquals(1, remaining.size());
+        assertEquals(TEST_NEW_APP_PKG, remaining.get(0).mPackage);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_OPTIMIZE_PENDING_EVENTS_WRITE)
+    public void testPersistPendingEventsLocked_optimizeDisabled() throws Exception {
+        ExtendedMockito.doReturn(mTemporaryFolder.getRoot())
+                .when(() -> Environment.getDataSystemDeDirectory(anyInt()));
+
+        final Object reportedEventsLock = getReportedEventsLock();
+        final UsageEvents.Event concurrentEvent =
+                createEvent(TEST_NEW_APP_PKG, UsageEvents.Event.ACTIVITY_RESUMED, 2000L);
+
+        // Simulates a new event being reported concurrently while the disk write is in progress.
+        ExtendedMockito.doAnswer(invocation -> {
+            synchronized (reportedEventsLock) {
+                LinkedList<UsageEvents.Event> reportedEventsList = getReportedEvents(TEST_USER_ID);
+                reportedEventsList.add(concurrentEvent);
+            }
+            invocation.callRealMethod();
+            return null;
+        }).when(() -> UsageStatsProtoV2.writePendingEvents(any(), any()));
+
+        LinkedList<UsageEvents.Event> events =
+                createEvents(createEvent(TEST_APP_PKG, UsageEvents.Event.ACTIVITY_RESUMED, 1000L));
+
+        setReportedEvents(TEST_USER_ID, events);
+
+        mService.persistPendingEventsLocked(TEST_USER_ID);
+
+        LinkedList<UsageEvents.Event> remaining = getReportedEvents(TEST_USER_ID);
+        assertTrue(remaining == null || remaining.isEmpty());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_PENDING_EVENTS_WRITE)
+    public void testPersistPendingEventsLocked_writeFailure() throws Exception {
+        ExtendedMockito.doReturn(mTemporaryFolder.getRoot())
+                .when(() -> Environment.getDataSystemDeDirectory(anyInt()));
+
+        // Stub writePendingEvents to throw an IOException, simulating write failure
+        ExtendedMockito.doThrow(new IOException(SIMULATED_WRITE_FAILURE))
+                .when(() -> UsageStatsProtoV2.writePendingEvents(any(), any()));
+
+        LinkedList<UsageEvents.Event> events =
+                createEvents(createEvent(TEST_APP_PKG, UsageEvents.Event.ACTIVITY_RESUMED, 1000L));
+
+        setReportedEvents(TEST_USER_ID, events);
+
+        // Verify that a retry flush message was scheduled on the handler
+        final Field handlerField = UsageStatsService.class.getDeclaredField("mHandler");
+        handlerField.setAccessible(true);
+        final Handler handler = (Handler) handlerField.get(mService);
+        handler.removeMessages(UsageStatsService.MSG_FLUSH_TO_DISK);
+
+        mService.persistPendingEventsLocked(TEST_USER_ID);
+
+        LinkedList<UsageEvents.Event> remaining = getReportedEvents(TEST_USER_ID);
+        // Verify that the list was NOT cleared or trimmed, retaining the event
+        assertNotNull(remaining);
+        assertEquals(1, remaining.size());
+        assertEquals(TEST_APP_PKG, remaining.get(0).mPackage);
+        assertTrue(handler.hasMessages(UsageStatsService.MSG_FLUSH_TO_DISK));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_PENDING_EVENTS_WRITE)
+    public void testPersistPendingEventsLocked_userAlreadyRemoved() throws Exception {
+        // Return a directory that does not exist and whose subdirectory cannot be created without
+        // mkdirs
+        final File nonExistentDir = new File(mTemporaryFolder.getRoot(), "removed_user_dir");
+        ExtendedMockito.doReturn(nonExistentDir)
+                .when(() -> Environment.getDataSystemDeDirectory(anyInt()));
+
+        LinkedList<UsageEvents.Event> events =
+                createEvents(createEvent(TEST_APP_PKG, 0, 0L));
+
+        setReportedEvents(TEST_USER_ID, events);
+
+        mService.persistPendingEventsLocked(TEST_USER_ID);
+
+        LinkedList<UsageEvents.Event> remaining = getReportedEvents(TEST_USER_ID);
+        // Verify that the list was cleared because user was removed
+        assertTrue(remaining == null || remaining.isEmpty());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_PENDING_EVENTS_WRITE)
+    public void testPersistPendingEventsLocked_integrationWithFlushToDisk() throws Exception {
+        ExtendedMockito.doReturn(mTemporaryFolder.getRoot())
+                .when(() -> Environment.getDataSystemDeDirectory(anyInt()));
+
+        // Stub writePendingEvents to throw an IOException, simulating write failure
+        ExtendedMockito.doThrow(new IOException(SIMULATED_WRITE_FAILURE))
+                .when(() -> UsageStatsProtoV2.writePendingEvents(any(), any()));
+
+        LinkedList<UsageEvents.Event> events =
+                createEvents(createEvent(TEST_APP_PKG, UsageEvents.Event.ACTIVITY_RESUMED, 1000L));
+
+        registerLockedUserForTest(TEST_USER_ID);
+        setReportedEvents(TEST_USER_ID, events);
+
+        // Verify that a retry flush message was scheduled on the handler
+        final Field handlerField = UsageStatsService.class.getDeclaredField("mHandler");
+        handlerField.setAccessible(true);
+        final Handler handler = (Handler) handlerField.get(mService);
+        handler.removeMessages(UsageStatsService.MSG_FLUSH_TO_DISK);
+
+        mService.flushToDisk();
+
+        // Verify that the list was NOT cleared or trimmed, retaining the event.
+        // Note: mService.flushToDisk() queues an internal FLUSH_TO_DISK event for all users,
+        // so the list contains both the initial event and the FLUSH_TO_DISK event.
+        LinkedList<UsageEvents.Event> remaining = getReportedEvents(TEST_USER_ID);
+        assertNotNull(remaining);
+        assertEquals(2, remaining.size());
+        assertEquals(TEST_APP_PKG, remaining.get(0).mPackage);
+        assertEquals(UsageEvents.Event.FLUSH_TO_DISK, remaining.get(1).mEventType);
+        // Verify that the retry message remains in the queue after flushToDisk finishes
+        assertTrue(handler.hasMessages(UsageStatsService.MSG_FLUSH_TO_DISK));
+    }
+
+    /**
+     * Helper method to create a {@link UsageEvents.Event} with the specified parameters.
+     *
+     * @param pkg the package name for the event.
+     * @param eventType the event type (e.g. {@link UsageEvents.Event#ACTIVITY_RESUMED}).
+     * @param timestamp the timestamp of the event.
+     * @return the constructed {@link UsageEvents.Event}.
+     */
+    private UsageEvents.Event createEvent(String pkg, int eventType, long timestamp) {
+        UsageEvents.Event event = new UsageEvents.Event();
+        event.mPackage = pkg;
+        event.mEventType = eventType;
+        event.mTimeStamp = timestamp;
+        return event;
+    }
+
+    /**
+     * Helper method to wrap one or more events into a {@link LinkedList}.
+     *
+     * @param events the events to add to the list.
+     * @return a {@link LinkedList} containing the specified events.
+     */
+    private LinkedList<UsageEvents.Event> createEvents(UsageEvents.Event... events) {
+        final LinkedList<UsageEvents.Event> eventsList = new LinkedList<>();
+        for (UsageEvents.Event event : events) {
+            eventsList.add(event);
+        }
+        return eventsList;
+    }
+
+    /**
+     * Registers a user as locked and uninitialized for internal service state testing.
+     * This uses reflection to fake the user state.
+     *
+     * @param userId the user ID to record as locked.
+     * @throws Exception if reflection lookup or access fails.
+     */
+    private void registerLockedUserForTest(int userId) throws Exception {
+        Field fUserState = UsageStatsService.class.getDeclaredField("mUserState");
+        fUserState.setAccessible(true);
+        SparseArray<UserUsageStatsService> userState =
+                (SparseArray<UserUsageStatsService>) fUserState.get(mService);
+        userState.put(userId, null);
+
+        Field fUnlockedStates = UsageStatsService.class.getDeclaredField("mUserUnlockedStates");
+        fUnlockedStates.setAccessible(true);
+        CopyOnWriteArraySet<Integer> unlockedStates =
+                (CopyOnWriteArraySet<Integer>) fUnlockedStates.get(mService);
+        unlockedStates.remove(userId);
+    }
+
+    /**
+     * Retrieves the private {@code mReportedEvents} field from the service via reflection.
+     *
+     * @return the {@link SparseArray} mapping user IDs to their list of reported events.
+     * @throws Exception if reflection lookup or access fails.
+     */
+    private SparseArray<LinkedList<UsageEvents.Event>> getReportedEventsSparseArray()
+            throws Exception {
+        Field f = UsageStatsService.class.getDeclaredField("mReportedEvents");
+        f.setAccessible(true);
+        return (SparseArray<LinkedList<UsageEvents.Event>>) f.get(mService);
+    }
+
+    /**
+     * Seed or override the list of reported events for a specific user.
+     *
+     * @param userId the user ID.
+     * @param events the mock events list to inject.
+     * @throws Exception if reflection lookup or access fails.
+     */
+    private void setReportedEvents(int userId, LinkedList<UsageEvents.Event> events)
+            throws Exception {
+        getReportedEventsSparseArray().put(userId, events);
+    }
+
+    /**
+     * Retrieves the list of reported events for a specific user.
+     *
+     * @param userId the user ID.
+     * @return the list of reported events.
+     * @throws Exception if reflection lookup or access fails.
+     */
+    private LinkedList<UsageEvents.Event> getReportedEvents(int userId) throws Exception {
+        return getReportedEventsSparseArray().get(userId);
+    }
+
+    /**
+     * Gets the object instance used as the lock for synchronization on the reported events.
+     * Under the hood, this is the {@code mReportedEvents} field instance itself.
+     *
+     * @return the lock object.
+     * @throws Exception if reflection lookup or access fails.
+     */
+    private Object getReportedEventsLock() throws Exception {
+        return getReportedEventsSparseArray();
     }
 }
