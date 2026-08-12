@@ -390,50 +390,6 @@ class BubbleControllerTest {
     }
 
     @Test
-    fun hasStableBubbleForTask_whenBubbleIsCollapsed_returnsTrue() {
-        val taskId = 777
-        val bubble = createBubble("key", taskId)
-        getInstrumentation().runOnMainSync {
-            bubbleData.notificationEntryUpdated(
-                bubble,
-                true, /* suppressFlyout */
-                true,
-            /* showInShade= */ )
-        }
-
-        assertThat(bubbleController.hasStableBubbleForTask(taskId)).isTrue()
-    }
-
-    @Test
-    fun hasStableBubbleForTask_whenBubbleInTransition_returnsFalse() {
-        val taskId = 777
-        val bubble = createBubble("key", taskId).apply { currentTransition = mock() }
-        getInstrumentation().runOnMainSync {
-            bubbleData.notificationEntryUpdated(
-                bubble,
-                true, /* suppressFlyout */
-                true,
-            /* showInShade= */ )
-        }
-
-        assertThat(bubbleController.hasStableBubbleForTask(taskId)).isFalse()
-    }
-
-    @Test
-    fun hasStableBubbleForTask_noBubble_returnsFalse() {
-        val bubble = createBubble("key", taskId = 123)
-        getInstrumentation().runOnMainSync {
-            bubbleData.notificationEntryUpdated(
-                bubble,
-                true, /* suppressFlyout */
-                true,
-            /* showInShade= */ )
-        }
-
-        assertThat(bubbleController.hasStableBubbleForTask(777)).isFalse()
-    }
-
-    @Test
     fun expandStackAndSelectBubbleForExistingTransition_reusesExistingBubble() {
         val bubbleStateListener = FakeBubblesStateListener()
 

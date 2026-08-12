@@ -30,7 +30,7 @@ import com.android.internal.R
 import com.android.internal.policy.TransitionAnimation
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
-import com.android.wm.shell.bubbles.BubbleController
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.protolog.ShellProtoLogGroup
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import java.util.Optional
@@ -46,7 +46,7 @@ class CustomCrossActivityBackAnimation(
     transaction: SurfaceControl.Transaction,
     private val customAnimationLoader: CustomAnimationLoader,
     @ShellMainThread handler: Handler,
-    bubbleController: Optional<BubbleController>,
+    bubbleHelper: Optional<BubbleHelper>,
 ) :
     CrossActivityBackAnimation(
         context,
@@ -54,7 +54,7 @@ class CustomCrossActivityBackAnimation(
         rootTaskDisplayAreaOrganizer,
         transaction,
         handler,
-        bubbleController,
+        bubbleHelper,
     ) {
 
     private var enterAnimation: Animation? = null
@@ -69,7 +69,7 @@ class CustomCrossActivityBackAnimation(
         background: BackAnimationBackground,
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
         @ShellMainThread handler: Handler,
-        bubbleController: Optional<BubbleController>,
+        bubbleHelper: Optional<BubbleHelper>,
     ) : this(
         context,
         background,
@@ -79,7 +79,7 @@ class CustomCrossActivityBackAnimation(
             TransitionAnimation(context, false /* debug */, "CustomCrossActivityBackAnimation")
         ),
         handler,
-        bubbleController,
+        bubbleHelper,
     )
 
     override fun preparePreCommitClosingRectMovement(swipeEdge: Int) {

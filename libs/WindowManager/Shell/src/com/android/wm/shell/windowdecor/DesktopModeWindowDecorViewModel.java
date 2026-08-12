@@ -95,7 +95,7 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.apptoweb.AppToWebGenericLinksParser;
 import com.android.wm.shell.apptoweb.AppToWebRepository;
 import com.android.wm.shell.apptoweb.AssistContentRequester;
-import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayChangeController;
 import com.android.wm.shell.common.DisplayController;
@@ -312,7 +312,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final UserProfileContexts mUserProfileContexts;
     private CaptionTouchStatusListener mCaptionTouchStatusListener;
     private final WindowDecorationsImpl mWindowDecorations;
-    private Optional<BubbleController> mBubbleController;
+    private Optional<BubbleHelper> mBubbleHelper;
 
     private final LockTaskChangeListener mLockTaskChangeListener;
 
@@ -375,7 +375,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             BubbleFeatureConfig bubbleFeatureConfig,
             Optional<DesktopFirstListenerManager> desktopFirstListenerManager) {
         this(
@@ -442,7 +442,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 multiDisplayTaskMover,
                 snapController,
                 decorThemeUtilFactory,
-                bubbleController,
+                bubbleHelper,
                 bubbleFeatureConfig,
                 desktopFirstListenerManager);
     }
@@ -512,7 +512,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             BubbleFeatureConfig bubbleFeatureConfig,
             Optional<DesktopFirstListenerManager> desktopFirstListenerManager) {
         mContext = context;
@@ -622,7 +622,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mWindowDecorations = new WindowDecorationsImpl(
                 this, appHandleNotifier, mMainImmediateScope);
         mShellController.addStatusBarHoverListener(this);
-        mBubbleController = bubbleController;
+        mBubbleHelper = bubbleHelper;
         desktopFirstListenerManager.ifPresent(manager -> manager.registerListener(this));
         shellInit.addInitCallback(this::onInit, this);
     }
@@ -2047,16 +2047,15 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {
-        if (mBubbleController.isEmpty()) {
+        if (mBubbleHelper.isEmpty()) {
             return false;
         }
         // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
         // the other bubble tasks (e.g. chat bubbles) reset alwaysOnTop when reordering its task
         // to the bottom to hide its task view. So, we need to explicitly check here to prevent
         // showing app handles for bubbles.
-        final BubbleController controller = mBubbleController.get();
-        return controller.hasStableBubbleForTask(taskInfo.taskId)
-                || controller.getBubbleHelper().isAppBubbleTask(taskInfo);
+        final BubbleHelper helper = mBubbleHelper.get();
+        return helper.hasStableBubbleForTask(taskInfo.taskId) || helper.isAppBubbleTask(taskInfo);
     }
 
     private void createWindowDecoration(

@@ -62,4 +62,8 @@ open class FakeBubbleHelper : BubbleHelper {
     }
 
     override fun hasBubbles() = false
+
+    override fun hasStableBubbleForTask(taskId: Int): Boolean = false
+
+    override fun getBubbleCornerRadius(taskId: Int): Float = -1f
 }

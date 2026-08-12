@@ -188,6 +188,7 @@ import com.android.wm.shell.freeform.FreeformTaskTransitionStarterInitializer;
 import com.android.wm.shell.freeform.TaskChangeListener;
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler;
 import com.android.wm.shell.fullscreen.FullscreenReconnectHandler;
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.onehanded.OneHandedController;
 import com.android.wm.shell.packageupdate.PackageUpdateController;
@@ -214,7 +215,6 @@ import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
-import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
@@ -1497,7 +1497,7 @@ public abstract class WMShellModule {
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             BubbleFeatureConfig bubbleFeatureConfig,
             Optional<DesktopFirstListenerManager> desktopFirstListenerManager
     ) {
@@ -1524,7 +1524,7 @@ public abstract class WMShellModule {
                 desksOrganizer, shelldesktopState, desktopConfig, userProfileContexts,
                 lockTaskChangeListener, pinnedLayerController.orElse(null),
                 pinnedLayerUiState.orElse(null), fluidTaskResizer, veiledTaskResizer,
-                multiDisplayTaskMover, snapController, decorThemeUtilFactory, bubbleController,
+                multiDisplayTaskMover, snapController, decorThemeUtilFactory, bubbleHelper,
                 bubbleFeatureConfig, desktopFirstListenerManager));
     }
 
@@ -1603,10 +1603,10 @@ public abstract class WMShellModule {
             @NonNull DisplayController displayController,
             @NonNull DesktopModeCompatPolicy desktopModeCompatPolicy,
             @NonNull DesktopState desktopState,
-            Optional<BubbleController> bubbleController,
+            Optional<BubbleHelper> bubbleHelper,
             LockTaskChangeListener lockTaskChangeListener) {
         return new CaptionVisibilityHelper(displayController,
-                desktopModeCompatPolicy, desktopState, bubbleController, lockTaskChangeListener);
+                desktopModeCompatPolicy, desktopState, bubbleHelper, lockTaskChangeListener);
     }
 
     @WMSingleton

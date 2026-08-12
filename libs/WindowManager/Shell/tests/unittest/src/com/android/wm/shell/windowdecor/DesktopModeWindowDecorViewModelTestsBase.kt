@@ -53,7 +53,6 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.apptoweb.AppToWebGenericLinksParser
 import com.android.wm.shell.apptoweb.AppToWebRepositoryImpl
 import com.android.wm.shell.apptoweb.AssistContentRequester
-import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.common.DisplayChangeController
 import com.android.wm.shell.common.DisplayController
@@ -187,8 +186,6 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
     private val display = mock<Display>()
     private val packageManager = mock<PackageManager>()
     protected val bubbleHelper = mock<BubbleHelper>()
-    protected val bubbleController =
-        mock<BubbleController> { on { bubbleHelper } doReturn bubbleHelper }
     protected val homeComponentName = ComponentName(HOME_LAUNCHER_PACKAGE_NAME, /* class */ "")
     protected lateinit var spyContext: TestableContext
     private lateinit var desktopModeEventLogger: DesktopModeEventLogger
@@ -250,14 +247,13 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
         whenever(mockUserProfileContexts.getOrCreate(anyInt())).thenReturn(spyContext)
         whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(false)
         whenever(bubbleHelper.isBubbleTask(any())).thenReturn(false)
-        whenever(bubbleController.bubbleHelper).thenReturn(bubbleHelper)
         desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
         captionVisibilityHelper =
             CaptionVisibilityHelper(
                 displayController = mockDisplayController,
                 desktopModeCompatPolicy = desktopModeCompatPolicy,
                 desktopState = desktopState,
-                bubbleController = Optional.of(bubbleController),
+                bubbleHelper = Optional.of(bubbleHelper),
                 lockTaskChangeListener = mockLockTaskChangeListener,
             )
         whenever(mockRecentTasksController.deskLayerPropertyTargetHelper)
@@ -327,7 +323,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockMultiDisplayTaskMover,
                 snapController,
                 decorThemeUtilFactory,
-                Optional.of(bubbleController),
+                Optional.of(bubbleHelper),
                 mock(),
                 mock(),
             )

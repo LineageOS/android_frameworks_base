@@ -28,6 +28,7 @@ import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleData
 import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.bubbles.BubbleHelperImpl
+import com.android.wm.shell.bubbles.BubblePositioner
 import com.android.wm.shell.bubbles.BubbleRootTask
 import com.android.wm.shell.bubbles.BubbleViewInfoTask
 import com.android.wm.shell.taskview.TaskView
@@ -66,7 +67,9 @@ class BubbleTransitionsPlannerTest : ShellTestCase() {
     private val bubbleRootTask = mock<BubbleRootTask>()
     private val bubbleViewInfoTaskFactory = mock<BubbleViewInfoTask.Factory>()
     private val repository: TaskViewRepository = TaskViewRepository()
-    private val bubbleHelper: BubbleHelper = spy(BubbleHelperImpl(bubbleRootTask, bubbleData))
+    private val bubblePositioner = mock<BubblePositioner>()
+    private val bubbleHelper: BubbleHelper =
+        spy(BubbleHelperImpl(bubbleRootTask, bubbleData, bubblePositioner))
     private val taskViewTransitions: TaskViewTransitions =
         TaskViewTransitions(
             transitions,
