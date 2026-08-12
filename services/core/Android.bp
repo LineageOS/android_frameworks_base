@@ -363,7 +363,6 @@ java_library_static {
         "profiling_flags_lib",
         "android.adpf.sessionmanager_aidl-java",
         "clipboard_flags_lib",
-        "aconfig_adbdauth_flags_java_lib",
         "AvfBuildFlags",
         "textclassifier_flags_lib",
         "lights_flags_lib",
