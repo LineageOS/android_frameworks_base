@@ -1013,7 +1013,7 @@ private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifie
     val mobileSubIds = viewModel.mobileSubIds
 
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (mobileSubIds.isEmpty()) {
+        if (mobileSubIds.isEmpty() || viewModel.isInSatelliteMode) {
             CarrierTextNoSubscriptionId(viewModel)
         } else {
             for (subId in mobileSubIds) {
@@ -1044,7 +1044,7 @@ private fun ShadeCarrierGroupKairos(
             kairosNetwork = viewModel.kairosNetwork,
             name = nameTag("ShadeCarrierGroupKairos"),
         ) { iconsViewModel: MobileIconsViewModelKairosComposeWrapper ->
-            if (iconsViewModel.icons.isEmpty()) {
+            if (iconsViewModel.icons.isEmpty() || viewModel.isInSatelliteMode) {
                 CarrierTextNoSubscriptionId(viewModel)
             } else {
                 for ((subId, icon) in iconsViewModel.icons) {
