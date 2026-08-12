@@ -54,6 +54,7 @@ import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
+import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeCarrierTextInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeMobileIconsInteractor
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.fakeAvControlsChipInteractor
@@ -96,6 +97,15 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
             ),
         )
         kosmos.underTest.activateIn(kosmos.testScope)
+    }
+
+    @Test
+    fun isInSatelliteMode_updatesFromInteractor() = kosmos.runTest {
+        assertThat(underTest.isInSatelliteMode).isFalse()
+
+        fakeCarrierTextInteractor.isInSatelliteMode.value = true
+
+        assertThat(underTest.isInSatelliteMode).isTrue()
     }
 
     @Test

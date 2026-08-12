@@ -124,6 +124,9 @@ constructor(
 
     val carrierText: CharSequence? by carrierTextInteractor.carrierText.hydratedStateOf()
 
+    val isInSatelliteMode: Boolean by
+        carrierTextInteractor.isInSatelliteMode.hydratedStateOf(initialValue = false)
+
     /** Whether mic & camera indicators are enabled in the device privacy config. */
     val isMicCameraIndicationEnabled: Boolean by
         privacyChipInteractor.isMicCameraIndicationEnabled.hydratedStateOf()
