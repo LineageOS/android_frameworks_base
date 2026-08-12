@@ -1715,8 +1715,8 @@ private fun CardGuts(
 private fun ContentScope.AppIcon(
     viewModel: MediaCardViewModel,
     tintColor: Color,
-    padding: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    padding: Dp = 0.dp,
 ) {
     Element(key = Media.Elements.AppIcon, modifier = modifier) {
         Icon(
