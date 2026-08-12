@@ -698,7 +698,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         mode: Int = TRANSIT_CHANGE,
         displayId: Int = 1,
     ): TransitionInfo.Change =
-        ChangeBuilder(taskInfo, mode).build().apply {
+        ChangeBuilder.forTask(taskInfo, mode).build().apply {
             startAbsBounds.set(startBounds)
             endAbsBounds.set(endBounds)
             setDisplayId(displayId, displayId)

@@ -29,47 +29,24 @@ import android.window.WindowContainerToken
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
-/**
- * Utility for creating/editing synthetic [TransitionInfo.Change] for tests.
- */
-class ChangeBuilder {
-    private val change: TransitionInfo.Change
-
-    constructor(container: WindowContainerToken, @WindowManager.TransitionType mode: Int) {
-        change = TransitionInfo.Change(container, createMockSurface())
-        change.mode = mode
-    }
-
-    constructor(
-        taskInfo: ActivityManager.RunningTaskInfo,
-        @WindowManager.TransitionType mode: Int,
-    ) {
-        change = TransitionInfo.Change(taskInfo.token, createMockSurface())
-        change.taskInfo = taskInfo
-        change.mode = mode
-    }
-
-    constructor(@WindowManager.TransitionType mode: Int) {
-        change =
-            TransitionInfo.Change(
-                if (com.android.window.flags.Flags.transitMixpatcherBase())
-                    WindowContainerToken.createProxy("Change")
-                else null,
-                createMockSurface(),
-            )
-        change.mode = mode
-    }
-
-    constructor(@WindowManager.TransitionType mode: Int, leash: SurfaceControl) {
-        change =
-            TransitionInfo.Change(
-                if (com.android.window.flags.Flags.transitMixpatcherBase())
-                    WindowContainerToken.createProxy("Change")
-                else null,
-                leash,
-            )
-        change.mode = mode
-    }
+/** Utility for creating/editing synthetic [TransitionInfo.Change] for tests. */
+class ChangeBuilder
+private constructor(
+    taskInfo: ActivityManager.RunningTaskInfo? = null,
+    token: WindowContainerToken? =
+        if (com.android.window.flags.Flags.transitMixpatcherBase()) {
+            WindowContainerToken.createProxy("Change")
+        } else null,
+    leash: SurfaceControl = createMockSurface(),
+    @WindowManager.TransitionType mode: Int,
+) {
+    private val change =
+        TransitionInfo.Change(token, leash).apply {
+            this.mode = mode
+            if (taskInfo != null) {
+                this.taskInfo = taskInfo
+            }
+        }
 
     fun setFlags(@TransitionInfo.ChangeFlags flags: Int): ChangeBuilder {
         change.flags = flags
@@ -142,5 +119,23 @@ class ChangeBuilder {
                 on { isValid } doReturn valid
                 on { toString() } doReturn "TestSurface"
             }
+
+        @JvmStatic
+        fun forContainer(container: WindowContainerToken, @WindowManager.TransitionType mode: Int) =
+            ChangeBuilder(token = container, mode = mode)
+
+        @JvmStatic
+        @JvmOverloads
+        fun forTask(
+            taskInfo: ActivityManager.RunningTaskInfo,
+            @WindowManager.TransitionType mode: Int,
+            leash: SurfaceControl = createMockSurface(),
+        ) = ChangeBuilder(token = taskInfo.token, leash = leash, mode = mode, taskInfo = taskInfo)
+
+        @JvmStatic fun withMode(@WindowManager.TransitionType mode: Int) = ChangeBuilder(mode = mode)
+
+        @JvmStatic
+        fun withLeash(@WindowManager.TransitionType mode: Int, leash: SurfaceControl) =
+            ChangeBuilder(leash = leash, mode = mode)
     }
 }

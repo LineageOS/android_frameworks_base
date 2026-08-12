@@ -89,10 +89,11 @@ public class ActivityPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansActivityClose() {
-        final TransitionInfo.Change closeActivity = new ChangeBuilder(TRANSIT_CLOSE)
-                .setActivityTransitionInfo(new ActivityTransitionInfo(
-                        new ComponentName("pkg", "class"), 1))
-                .build();
+        final TransitionInfo.Change closeActivity =
+                ChangeBuilder.withMode(TRANSIT_CLOSE)
+                        .setActivityTransitionInfo(
+                                new ActivityTransitionInfo(new ComponentName("pkg", "class"), 1))
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CLOSE)
@@ -111,10 +112,11 @@ public class ActivityPlannerTest extends ShellTestCase {
     @Test
     public void testPlansActivityOpen() {
 
-        final TransitionInfo.Change openActivity = new ChangeBuilder(TRANSIT_OPEN)
-                .setActivityTransitionInfo(new ActivityTransitionInfo(
-                        new ComponentName("pkg", "class"), 1))
-                .build();
+        final TransitionInfo.Change openActivity =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setActivityTransitionInfo(
+                                new ActivityTransitionInfo(new ComponentName("pkg", "class"), 1))
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -131,11 +133,12 @@ public class ActivityPlannerTest extends ShellTestCase {
 
     @Test
     public void testAppliesEdgeExtensionWhenFillsTask() {
-        final TransitionInfo.Change openActivity = new ChangeBuilder(TRANSIT_OPEN)
-                .setActivityTransitionInfo(new ActivityTransitionInfo(
-                        new ComponentName("pkg", "class"), 1))
-                .setFlags(FLAG_FILLS_TASK)
-                .build();
+        final TransitionInfo.Change openActivity =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setActivityTransitionInfo(
+                                new ActivityTransitionInfo(new ComponentName("pkg", "class"), 1))
+                        .setFlags(FLAG_FILLS_TASK)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -153,8 +156,8 @@ public class ActivityPlannerTest extends ShellTestCase {
 
     @Test
     public void testIgnoresTaskOpen() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN).build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)

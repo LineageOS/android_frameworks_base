@@ -86,9 +86,10 @@ public class TaskPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansTaskClose() {
-        final TransitionInfo.Change closeTask = new ChangeBuilder(
-                new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_CLOSE)
-                .build();
+        final TransitionInfo.Change closeTask =
+                ChangeBuilder.forTask(
+                                new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_CLOSE)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CLOSE)
@@ -107,9 +108,9 @@ public class TaskPlannerTest extends ShellTestCase {
     @Test
     public void testPlansTaskOpen() {
 
-        final TransitionInfo.Change openTask = new ChangeBuilder(
-                new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_OPEN)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -126,10 +127,11 @@ public class TaskPlannerTest extends ShellTestCase {
 
     @Test
     public void testIgnoresActivityOpen() {
-        final TransitionInfo.Change openActivity = new ChangeBuilder(TRANSIT_OPEN)
-                .setActivityTransitionInfo(new ActivityTransitionInfo(
-                        new ComponentName("pkg", "class"), 1))
-                .build();
+        final TransitionInfo.Change openActivity =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setActivityTransitionInfo(
+                                new ActivityTransitionInfo(new ComponentName("pkg", "class"), 1))
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
