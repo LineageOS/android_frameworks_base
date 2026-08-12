@@ -55,9 +55,8 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
-import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.common.ui.compose.gestures.detectLongPressGesture
-import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 
 /**
  * Renders the agent's short whisper UI on the start-side of the status bar. Contains text and/or
@@ -66,9 +65,11 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 // TODO: b/514310130 - Limit number of trailing icons shown if they don't fit.
 @Composable
 fun ContentScope.ShortWhisperScene(
-    viewModel: ShortWhisperSceneViewModel,
+    agentIconViewModel: AgentIconViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val viewModel = agentIconViewModel.shortWhisperSceneViewModel
+
     val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
     val text = viewModel.mainContent?.text
     val isEmptyText = TextUtils.isEmpty(text)
@@ -81,7 +82,7 @@ fun ContentScope.ShortWhisperScene(
             modifier
                 .element(AgentIconStl.Elements.ShortWhisper)
                 .onLayoutRectChanged { modifiableBounds = it.boundsInScreen.toAndroidRect() }
-                .limitWidthToCutout(LocalDisplayCutout.current)
+                .limitWidthToContainer(agentIconViewModel.startSideContainerBounds)
                 // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
                 // center-aligned with the cutout.
                 .fillMaxHeight()
