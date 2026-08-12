@@ -540,6 +540,14 @@ public class DesktopModeTouchEventListener
                 mTaskId,
                 viewName,
                 MotionEvent.actionToString(e.getAction()));
+        if (v == null) {
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION_NOISY,
+                    "(taskId=%d) handleMotionEvent(%s) but view is null, ignoring",
+                    mTaskId,
+                    viewName);
+            return false;
+        }
         final WindowDecorationWrapper decoration = mWindowDecorationFinder.apply(mTaskId);
         if (decoration == null) {
             ProtoLog.d(
