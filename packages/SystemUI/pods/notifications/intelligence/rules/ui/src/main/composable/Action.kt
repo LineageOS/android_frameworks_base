@@ -151,7 +151,6 @@ private fun ActionModel.toIconPainter(): Painter {
     return painterResource(resourceId)
 }
 
-@Composable
 fun ActionModel.toColor(): Color {
     return when (this) {
         // TODO: b/478225883 - Also include light theme variants.
