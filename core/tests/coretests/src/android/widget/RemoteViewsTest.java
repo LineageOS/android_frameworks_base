@@ -224,15 +224,17 @@ public class RemoteViewsTest {
         assertEquals(getParcelSize(original), getParcelSize(original.clone()));
     }
 
-    @Ignore("b/529138788")
     @Test
     public void parcelSize_differentOrientation() {
         RemoteViews landscape = new RemoteViews(mPackage, R.layout.remote_views_test);
         RemoteViews portrait = new RemoteViews(mPackage, 33);
+        // Expected size must be calculated before combining them, as combining them
+        // configures them as child views (non-root), which reduces their individual parcel size.
+        int expectedSize = getParcelSize(landscape) + getParcelSize(portrait);
 
         // The application info will get written only once.
         RemoteViews views = new RemoteViews(landscape, portrait);
-        assertTrue(getParcelSize(views) < (getParcelSize(landscape) + getParcelSize(portrait)));
+        assertTrue(getParcelSize(views) < expectedSize);
         assertEquals(getParcelSize(views), getParcelSize(views.clone()));
     }
 
