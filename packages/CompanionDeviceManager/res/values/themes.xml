@@ -22,6 +22,7 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:filterTouchesWhenObscured">true</item>
+        <item name="android:windowActivityTransitions">false</item>
     </style>
 
 </resources>
