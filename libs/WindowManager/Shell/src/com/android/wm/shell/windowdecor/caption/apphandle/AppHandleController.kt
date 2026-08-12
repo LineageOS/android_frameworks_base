@@ -101,7 +101,7 @@ class AppHandleController(
     private val userContext: Context,
     private val transitions: Transitions,
     private val displayController: DisplayController,
-    taskResourceLoader: WindowDecorTaskResourceLoader,
+    private val taskResourceLoader: WindowDecorTaskResourceLoader,
     private val splitScreenController: SplitScreenController,
     taskOrganizer: ShellTaskOrganizer,
     private val taskSurface: SurfaceControl,
@@ -139,7 +139,6 @@ class AppHandleController(
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
         windowDecorViewHostSupplier,
-        taskResourceLoader,
         taskOrganizer,
         bgScope,
         mainScope,
