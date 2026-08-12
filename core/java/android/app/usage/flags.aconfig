@@ -80,3 +80,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "use_carrier_privileges_callback_for_app_standby"
+    namespace: "backstage_power"
+    description: "Use CarrierPrivilegesCallback in AppStandbyController to track carrier privileged apps instead of polling."
+    bug: "494935580"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
