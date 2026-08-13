@@ -15,8 +15,10 @@
  */
 package com.android.systemui.supervision.ui.viewmodel
 
+import androidx.annotation.RawRes
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.res.R
 import com.android.systemui.supervision.domain.interactor.SupervisionInteractor
 import com.android.systemui.supervision.shared.model.LockMode
 import com.android.systemui.supervision.shared.model.RestrictionMode
@@ -35,6 +37,17 @@ constructor(
 
     val lockMode: LockMode
         get() = supervisionInteractor.lockMode
+
+    @get:RawRes
+    val lottieResId: Int?
+        get() =
+            when (restrictedMode) {
+                RestrictionMode.DAILY_LIMIT -> R.raw.supervision_downtime
+                RestrictionMode.SCHOOL_TIME -> R.raw.supervision_school_time
+                RestrictionMode.BREAK -> R.raw.supervision_break
+                RestrictionMode.WAKE -> R.raw.supervision_wake
+                else -> null
+            }
 
     fun onUnlockClicked() {
         // TODO: b/517612945 - Wire "unlock" button to launch
