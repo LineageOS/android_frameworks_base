@@ -18,6 +18,9 @@ package com.android.server.security.trusttoken;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.CancellationSignal;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -67,6 +70,7 @@ import javax.crypto.spec.SecretKeySpec;
 final class TrustTokenMasterKey {
     private static final String TAG = "TrustTokenMasterKey";
     private static final String ANDROID_KEY_STORE = "AndroidKeyStore";
+    private static final byte[] ATTESTATION_CHALLENGE = "trusttoken".getBytes();
     private static final int MINI_BATCH_SIZE = 50;
 
     @NonNull private final String mKeyPrefix;
@@ -75,15 +79,15 @@ final class TrustTokenMasterKey {
     private AtomicLong mAttestationKeySequence = new AtomicLong(0);
 
     @NonNull
-    static TrustTokenMasterKey generateMasterKey(@NonNull String keyPrefix) {
-        var helper = new KeyStoreHelper();
+    static TrustTokenMasterKey generateMasterKey(Context context, @NonNull String keyPrefix) {
+        var helper = new KeyStoreHelper(context);
         var encryptionKey = helper.generateMasterEncryptionKey(encryptionKeyAlias(keyPrefix));
         return new TrustTokenMasterKey(keyPrefix, helper, encryptionKey);
     }
 
     @Nullable
-    static TrustTokenMasterKey fromKeyStore(@NonNull String keyPrefix) {
-        var helper = new KeyStoreHelper();
+    static TrustTokenMasterKey fromKeyStore(Context context, @NonNull String keyPrefix) {
+        var helper = new KeyStoreHelper(context);
         var encryptionEntry =
                 (KeyStore.SecretKeyEntry) helper.getEntry(encryptionKeyAlias(keyPrefix));
         if (encryptionEntry == null) {
@@ -92,8 +96,8 @@ final class TrustTokenMasterKey {
         return new TrustTokenMasterKey(keyPrefix, helper, encryptionEntry.getSecretKey());
     }
 
-    static void removeFromKeyStore(@NonNull String keyPrefix) {
-        var helper = new KeyStoreHelper();
+    static void removeFromKeyStore(Context context, @NonNull String keyPrefix) {
+        var helper = new KeyStoreHelper(context);
         helper.deleteEntry(encryptionKeyAlias(keyPrefix));
     }
 
@@ -190,11 +194,13 @@ final class TrustTokenMasterKey {
 
     private static class KeyStoreHelper {
         @NonNull private final KeyStore mKeyStore;
+        @Nullable private final PackageManager mPackageManager;
 
-        KeyStoreHelper() {
+        KeyStoreHelper(Context context) {
             try {
                 mKeyStore = KeyStore.getInstance(ANDROID_KEY_STORE);
                 mKeyStore.load(null);
+                mPackageManager = context.getPackageManager();
             } catch (KeyStoreException
                     | CertificateException
                     | IOException
@@ -333,6 +339,27 @@ final class TrustTokenMasterKey {
 
         @NonNull
         KeyStore.PrivateKeyEntry generateAttestationKey(@NonNull String alias) {
+            try {
+                return doGenerateAttestationKey(alias, /* useStrongBox= */ false);
+            } catch (TrustTokenUnavailableException e) {
+                if (Build.isDebuggable()
+                        && mPackageManager != null
+                        && mPackageManager.hasSystemFeature(
+                                PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
+                    Slog.e(TAG, "Failed to generate attestation key. Retrying with StrongBox");
+                    // Certain devices (e.g. some QCom) have different secure storage for locked and
+                    // unlocked boot. The unlocked boot may not be provisioned. We try StrongBox if
+                    // it's available.
+                    return doGenerateAttestationKey(alias, /* useStrongBox= */ true);
+                } else {
+                    throw e;
+                }
+            }
+        }
+
+        @NonNull
+        KeyStore.PrivateKeyEntry doGenerateAttestationKey(
+                @NonNull String alias, boolean useStrongBox) {
             // Since AndroidKeyStore overwrites existing key with the same alias, we remove the key
             // manually to avoid any incompatibility error.
             try {
@@ -340,11 +367,9 @@ final class TrustTokenMasterKey {
             } catch (IllegalStateException e) {
                 Slog.w(TAG, "Failed to delete previous attestation key: " + e.toString());
             }
-            // TODO(b/468195017): Change to Ed25519 once the issue with loading Ed25519 keys is
-            // resolved.
             try {
                 var keyPairGenerator =
-                        KeyPairGenerator.getInstance(
+                        KeyPairGeneratorFactory.getInstance(
                                 KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEY_STORE);
                 keyPairGenerator.initialize(
                         new KeyGenParameterSpec.Builder(
@@ -352,7 +377,10 @@ final class TrustTokenMasterKey {
                                         KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY)
                                 .setKeySize(256)
                                 .setDigests(KeyProperties.DIGEST_SHA256)
-                                .setAttestationChallenge(new byte[] {})
+                                // Some KeyMint implementation doesn't allow an empty attestation
+                                // challenge.
+                                .setAttestationChallenge(ATTESTATION_CHALLENGE)
+                                .setIsStrongBoxBacked(useStrongBox)
                                 .build());
                 keyPairGenerator.generateKeyPair();
                 return (KeyStore.PrivateKeyEntry) getEntry(alias);
@@ -386,6 +414,14 @@ final class TrustTokenMasterKey {
                 throw new IllegalStateException("invalid key", e);
             }
             return cipher;
+        }
+    }
+
+    // A mockable proxy for KeyPairGenerator.getInstance().
+    static class KeyPairGeneratorFactory {
+        static KeyPairGenerator getInstance(String algorithm, String provider)
+                throws NoSuchProviderException, NoSuchAlgorithmException {
+            return KeyPairGenerator.getInstance(algorithm, provider);
         }
     }
 }

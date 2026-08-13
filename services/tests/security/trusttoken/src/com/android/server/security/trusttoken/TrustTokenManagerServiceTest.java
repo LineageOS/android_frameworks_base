@@ -195,7 +195,7 @@ public final class TrustTokenManagerServiceTest {
                 spy(
                         TrustTokenSqliteDatabase.create(
                                 mContext, mContext.getDatabasePath(DATABASE_NAME), mClock));
-        mMasterKey = spy(TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX));
+        mMasterKey = spy(TrustTokenMasterKey.generateMasterKey(mContext, MASTER_KEY_PREFIX));
         doReturn(CHALLENGE_RESPONSE)
                 .when(mMasterKey)
                 .sign(any(TrustTokenKey.class), aryEq(CHALLENGE));
@@ -234,7 +234,7 @@ public final class TrustTokenManagerServiceTest {
     public void tearDown() {
         mDatabase.close();
         mContext.deleteDatabase(DATABASE_NAME);
-        TrustTokenMasterKey.removeFromKeyStore(MASTER_KEY_PREFIX);
+        TrustTokenMasterKey.removeFromKeyStore(mContext, MASTER_KEY_PREFIX);
     }
 
     <T> T getLogEvent(ExtensionLite<Atom, T> extension) throws Exception {
