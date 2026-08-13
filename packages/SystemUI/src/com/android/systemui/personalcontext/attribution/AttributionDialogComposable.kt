@@ -176,6 +176,13 @@ fun SingleSourceAttribution(attributionLine: AttributionLine) {
 // TODO: b/457388639 - support feedback bottomsheet entrypoint.
 @Composable
 fun AttributionFooter() {
+    val settingsContentDescription =
+        stringResource(R.string.ace_attribution_settings_button_accessibility_description)
+    val thumbsUpContentDescription =
+        stringResource(R.string.ace_attribution_thumbs_up_button_accessibility_description)
+    val thumbsDownContentDescription =
+        stringResource(R.string.ace_attribution_thumbs_down_button_accessibility_description)
+
     Row(
         modifier = Modifier.padding(8.dp).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -192,10 +199,7 @@ fun AttributionFooter() {
                         }
                     )
                     .semantics {
-                        contentDescription =
-                            ctx.getString(
-                                R.string.ace_attribution_settings_button_accessibility_description
-                            )
+                        contentDescription = settingsContentDescription
                     },
         ) {
             Icon(
@@ -217,10 +221,7 @@ fun AttributionFooter() {
             onClick = { ctx.getActivity()?.finish() },
             modifier =
                 Modifier.size(48.dp).semantics {
-                    contentDescription =
-                        ctx.getString(
-                            R.string.ace_attribution_thumbs_up_button_accessibility_description
-                        )
+                    contentDescription = thumbsUpContentDescription
                 },
         ) {
             Icon(
@@ -235,10 +236,7 @@ fun AttributionFooter() {
             onClick = { ctx.getActivity()?.finish() },
             modifier =
                 Modifier.size(48.dp).semantics {
-                    contentDescription =
-                        ctx.getString(
-                            R.string.ace_attribution_thumbs_down_button_accessibility_description
-                        )
+                    contentDescription = thumbsDownContentDescription
                 },
         ) {
             Icon(

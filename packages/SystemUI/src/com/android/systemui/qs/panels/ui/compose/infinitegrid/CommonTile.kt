@@ -71,6 +71,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -253,6 +254,7 @@ fun SmallTileContent(
     animateToEnd: Boolean = false,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val icon = iconProvider(context)
     val animatedColor by animateColorAsState(color, label = "QSTileIconColor")
     val sizeValue = size()
@@ -262,10 +264,10 @@ fun SmallTileContent(
             .sysuiResTag(TEST_TAG_TILE_ICON)
 
     val loadedDrawable =
-        remember(icon, context) {
+        remember(icon, resources, context.theme) {
             when (icon) {
                 is Icon.Loaded -> icon.drawable
-                is Icon.Resource -> context.getDrawable(icon.resId)
+                is Icon.Resource -> resources.getDrawable(icon.resId, context.theme)
             }
         }
 
