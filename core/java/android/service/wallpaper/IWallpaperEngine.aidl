@@ -53,4 +53,5 @@ interface IWallpaperEngine {
     oneway void setWallpaperFlags(int which);
     @nullable WallpaperDescription onApplyWallpaper(int which);
     oneway void updateDescription(in WallpaperDescription description);
+    oneway void setLatencyCritical(boolean critical);
 }

@@ -103,6 +103,7 @@ import com.android.internal.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
+import com.android.server.wm.ActivityMetricsLaunchObserverRegistry;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.DesktopModeHelper;
 import com.android.server.wm.WindowManagerInternal;
@@ -198,6 +199,8 @@ public class WallpaperManagerServiceTests {
         sWindowManagerInternal = mock(WindowManagerInternal.class);
         LocalServices.addService(WindowManagerInternal.class, sWindowManagerInternal);
         sActivityTaskManagerInternal = mock(ActivityTaskManagerInternal.class);
+        doReturn(mock(ActivityMetricsLaunchObserverRegistry.class))
+                .when(sActivityTaskManagerInternal).getLaunchObserverRegistry();
         LocalServices.addService(ActivityTaskManagerInternal.class,
                 sActivityTaskManagerInternal);
 
@@ -1569,6 +1572,40 @@ public class WallpaperManagerServiceTests {
 
         // Verify that the fallback engine received the dimming request
         verify(mockFallbackEngine).applyDimming(eq(dimAmount), eq(0.0f));
+    }
+
+    @Test
+    public void testSetLatencyCritical_dispatchesToEnginesAsynchronously() throws Exception {
+        mService.switchUser(USER_SYSTEM, null);
+        IWallpaperEngine mockEngine = mock(IWallpaperEngine.class);
+        mService.mLastWallpaper.connection.attachEngine(mockEngine, DEFAULT_DISPLAY);
+
+        // Call the method. It shouldn't execute synchronously.
+        mService.setLatencyCritical(true);
+
+        // Wait for BackgroundThread to process its message queue.
+        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        com.android.internal.os.BackgroundThread.getHandler().post(latch::countDown);
+        assertTrue("Background thread did not execute in time",
+                latch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+
+        // Verify the engine received the asynchronous update.
+        verify(mockEngine).setLatencyCritical(true);
+    }
+
+    @Test
+    public void testSetLatencyCritical_withNoActiveEngines_doesNotCrash() throws Exception {
+        mService.switchUser(USER_SYSTEM, null);
+
+        // Call the method without attaching any connection or engine.
+        mService.setLatencyCritical(true);
+
+        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        com.android.internal.os.BackgroundThread.getHandler().post(latch::countDown);
+        assertTrue("Background thread did not execute in time",
+                latch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+
+        // As long as no exception is thrown, the test passes.
     }
 
     /**
