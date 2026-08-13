@@ -187,6 +187,16 @@ flag {
 }
 
 flag {
+  name: "legacy_focusability_cleanup"
+  namespace: "windowing_frontend"
+  description: "Clean up redundant focusability checks and optimize canReceiveTouchInput"
+  bug: "542470584"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "reduce_lock_on_process_start"
   namespace: "windowing_frontend"
   description: "Avoid acquiring WM lock when initializing process record"

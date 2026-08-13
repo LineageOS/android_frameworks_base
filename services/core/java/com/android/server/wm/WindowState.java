@@ -3129,12 +3129,15 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 + " canReceiveTouchInput=" + canReceiveTouchInput()
                 + " displayIsOnTop=" + getDisplayContent().isOnTop()
                 + " displayIsTrusted=" + getDisplayContent().isTrusted()
-                + " transitShouldKeepFocus=" + (mActivityRecord != null
-                        && mTransitionController.shouldKeepFocus(mActivityRecord));
+                + (com.android.window.flags.Flags.legacyFocusabilityCleanup()
+                        ? ""
+                        : (" transitShouldKeepFocus=" + (mActivityRecord != null
+                              && mTransitionController.shouldKeepFocus(mActivityRecord))));
     }
 
     public boolean canReceiveKeys(boolean fromUserTouch) {
-        if (mActivityRecord != null && mTransitionController.shouldKeepFocus(mActivityRecord)) {
+        if (!com.android.window.flags.Flags.legacyFocusabilityCleanup() && mActivityRecord != null
+                && mTransitionController.shouldKeepFocus(mActivityRecord)) {
             // During transient launch, the transient-hide windows are not visibleRequested
             // or on-top but are kept focusable and thus can receive keys.
             return true;
@@ -3144,8 +3147,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 && ((mAttrs.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0)
                 && (mActivityRecord == null || mActivityRecord.windowsAreFocusable(fromUserTouch))
                 // can it receive touches
-                && (mActivityRecord == null || mActivityRecord.getTask() == null
-                        || !mActivityRecord.getTask().getRootTask().shouldIgnoreInput());
+                && (!com.android.window.flags.Flags.legacyFocusabilityCleanup()
+                        && (mActivityRecord == null || mActivityRecord.getTask() == null
+                        || !mActivityRecord.getTask().getRootTask().shouldIgnoreInput()));
 
         if (!canReceiveKeys) {
             return false;
@@ -3177,24 +3181,34 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 null /* task */);
     }
 
-    /**
-     * @return {@code true} if this window can receive touches based on among other things,
-     * windowing state and recents animation state.
-     **/
+    /** Returns {@code true} if this window can receive touches based on windowing states. */
     boolean canReceiveTouchInput() {
-        if (mActivityRecord == null  || mActivityRecord.getTask() == null) {
-            return true;
-        }
-        // During transient launch, the transient-hide windows are not visibleRequested
-        // or on-top but are kept focusable and thus can receive touch input.
-        if (mTransitionController.shouldKeepFocus(mActivityRecord)) {
-            return true;
+        if (com.android.window.flags.Flags.legacyFocusabilityCleanup()) {
+            if (mActivityRecord == null) {
+                return true;
+            }
+            if (!mActivityRecord.isVisibleRequested() || inPinnedWindowingMode()) {
+                return false;
+            }
+        } else {
+            if (mActivityRecord == null || mActivityRecord.getTask() == null) {
+                return true;
+            }
+            // During transient launch, the transient-hide windows are not visibleRequested
+            // or on-top but are kept focusable and thus can receive touch input.
+            if (mTransitionController.shouldKeepFocus(mActivityRecord)) {
+                return true;
+            }
         }
 
         // Do not allow back predictive animation target to receive touch, app can trigger an
         // unexpected transition so basically unable to polish it.
         if (mWmService.mAtmService.mBackNavigationController.shouldPauseTouch(mActivityRecord)) {
             return false;
+        }
+        if (com.android.window.flags.Flags.legacyFocusabilityCleanup()) {
+            // TODO(b/542470584): Remove Task#shouldIgnoreInput.
+            return true;
         }
         return !mActivityRecord.getTask().getRootTask().shouldIgnoreInput()
                 && mActivityRecord.isVisibleRequested();
