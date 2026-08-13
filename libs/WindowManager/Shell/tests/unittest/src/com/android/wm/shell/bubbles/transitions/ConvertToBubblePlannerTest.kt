@@ -189,7 +189,13 @@ class ConvertToBubblePlannerTest : ShellTestCase() {
             null, // layerView
             homeIntentProvider,
             dragData,
-            bubbleTransitions,
+            transitions,
+            taskOrganizer,
+            repository,
+            bubbleData,
+            taskViewTransitions,
+            bubbleHelper,
+            shellExecutor,
         )
     }
 

@@ -126,6 +126,7 @@ class RecentsMixedTransitionTest : ShellTestCase() {
                 bubbleTransitions,
                 bubbleHelper,
                 bubbleFeatureConfig,
+                taskViewTransitions,
             )
         shellInit.init()
         doReturn(true)

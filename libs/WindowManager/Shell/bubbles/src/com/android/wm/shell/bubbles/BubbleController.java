@@ -238,6 +238,7 @@ public class BubbleController implements ConfigurationChangeListener,
     private final ShellTaskOrganizer mTaskOrganizer;
     private final DisplayController mDisplayController;
     private final TaskViewController mTaskViewController;
+    private final TaskViewTransitions mTaskViewTransitions;
     private final Transitions mTransitions;
     private final ShellController mShellController;
     private final ShellCommandHandler mShellCommandHandler;
@@ -436,6 +437,7 @@ public class BubbleController implements ConfigurationChangeListener,
                         com.android.internal.R.dimen.importance_ring_stroke_width));
         mDisplayController = displayController;
         mTaskViewController = new BubbleTaskViewController(taskViewTransitions);
+        mTaskViewTransitions = taskViewTransitions;
         mTransitions = transitions;
         mOneHandedOptional = oneHandedOptional;
         mDragAndDropController = dragAndDropController;
@@ -584,7 +586,7 @@ public class BubbleController implements ConfigurationChangeListener,
         }, mMainHandler);
 
         mTransitions.registerObserver(new BubblesTransitionObserver(this, mBubbleData,
-                mBubbleTransitions.mTaskViewTransitions, mFeatureConfig));
+                mTaskViewTransitions, mFeatureConfig));
 
         mTaskStackListener.addListener(new BubbleTaskStackListener(mBubbleHelper, mBubbleData));
 
@@ -2640,7 +2642,7 @@ public class BubbleController implements ConfigurationChangeListener,
             @NonNull TransitionInfo.Change change,
             @NonNull SurfaceControl.Transaction startT,
             @NonNull SurfaceControl.Transaction finishT) {
-        if (!mBubbleTransitions.mTaskViewTransitions.isTaskViewTask(taskInfo)
+        if (!mTaskViewTransitions.isTaskViewTask(taskInfo)
                 && !mBubbleHelper.isAppBubbleRootTask(taskInfo)) {
             // if this task isn't managed by bubble transitions just bail.
             return false;
@@ -2659,7 +2661,7 @@ public class BubbleController implements ConfigurationChangeListener,
             return false;
         }
 
-        boolean merged = mBubbleTransitions.mTaskViewTransitions.updateBoundsForUnfold(
+        boolean merged = mTaskViewTransitions.updateBoundsForUnfold(
                 change.getEndAbsBounds(), startT, finishT, change.getTaskInfo(), change.getLeash());
         if (merged) {
             BubbleViewProvider selectedBubble = mBubbleData.getSelectedBubble();
@@ -3274,7 +3276,7 @@ public class BubbleController implements ConfigurationChangeListener,
         mImpl.mCachedState.dump(pw);
         pw.println();
 
-        mBubbleTransitions.mTaskViewTransitions.dump(pw);
+        mTaskViewTransitions.dump(pw);
 
         mBubblePositioner.dump(pw);
 

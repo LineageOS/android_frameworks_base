@@ -67,6 +67,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.view.SurfaceControl;
 import android.view.ViewRootImpl;
 import android.window.TransitionInfo;
+import android.window.TransitionRequestInfo;
 import android.window.WindowAnimationState;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
@@ -970,6 +971,10 @@ public class BubbleTransitionsTest extends ShellTestCase {
                 animCb.capture()
         );
 
+        TransitionRequestInfo transitionRequestInfo =
+                buildTransitionRequestInfo(info.getChange(taskInfo.token).getTaskInfo());
+        assertThat(mBubbleTransitions.hasPendingEnterTransition(transitionRequestInfo)).isTrue();
+
         // Trigger animation callback to finish
         assertThat(finishCalled[0]).isFalse();
         verify(mBubble, never()).setCurrentTransition(isNull());
@@ -979,9 +984,8 @@ public class BubbleTransitionsTest extends ShellTestCase {
         assertThat(finishCalled[0]).isTrue();
 
         // Verify that the playing transition and pending cookie are removed
-        assertThat(mBubbleTransitions.mEnterTransitions).doesNotContainKey(transitionToken);
-        assertThat(mBubbleTransitions.mPendingEnterTransitions).doesNotContainKey(
-                bt.mLaunchCookie.binder);
+        assertThat(mBubbleTransitions.getRunningEnterTransition(transitionToken)).isNull();
+        assertThat(mBubbleTransitions.hasPendingEnterTransition(transitionRequestInfo)).isFalse();
     }
 
     @Test
@@ -1088,6 +1092,10 @@ public class BubbleTransitionsTest extends ShellTestCase {
                 animCb.capture()
         );
 
+        TransitionRequestInfo transitionRequestInfo =
+                buildTransitionRequestInfo(info.getChange(taskInfo.token).getTaskInfo());
+        assertThat(mBubbleTransitions.hasPendingEnterTransition(transitionRequestInfo)).isTrue();
+
         // Trigger animation callback to finish
         assertThat(finishCalled[0]).isFalse();
         verify(mBubble, never()).setCurrentTransition(isNull());
@@ -1097,9 +1105,8 @@ public class BubbleTransitionsTest extends ShellTestCase {
         assertThat(finishCalled[0]).isTrue();
 
         // Verify that the playing transition and pending cookie are removed
-        assertThat(mBubbleTransitions.mEnterTransitions).doesNotContainKey(transitionToken);
-        assertThat(mBubbleTransitions.mPendingEnterTransitions).doesNotContainKey(
-                bt.mLaunchCookie.binder);
+        assertThat(mBubbleTransitions.getRunningEnterTransition(transitionToken)).isNull();
+        assertThat(mBubbleTransitions.hasPendingEnterTransition(transitionRequestInfo)).isFalse();
     }
 
     @Test
@@ -1156,14 +1163,17 @@ public class BubbleTransitionsTest extends ShellTestCase {
         assertThat(finishCalled[0]).isFalse();
         verify(mBubble, never()).setCurrentTransition(isNull());
 
+        TransitionRequestInfo transitionRequestInfo =
+                buildTransitionRequestInfo(info.getChange(taskInfo.token).getTaskInfo());
+        assertThat(mBubbleTransitions.hasPendingEnterTransition(transitionRequestInfo)).isTrue();
+
         animCb.getValue().run();
 
         assertThat(finishCalled[0]).isTrue();
 
         // Verify that the playing transition and pending cookie are removed
-        assertThat(mBubbleTransitions.mEnterTransitions).doesNotContainKey(transitionToken);
-        assertThat(mBubbleTransitions.mPendingEnterTransitions).doesNotContainKey(
-                bt.mLaunchCookie.binder);
+        assertThat(mBubbleTransitions.getRunningEnterTransition(transitionToken)).isNull();
+        assertThat(mBubbleTransitions.hasPendingEnterTransition(transitionRequestInfo)).isFalse();
     }
 
     @Test
@@ -2075,7 +2085,9 @@ public class BubbleTransitionsTest extends ShellTestCase {
 
         final FloatingToBarPlanner planner =
                 new FloatingToBarPlanner(
-                        mBubbleTransitions, mBubble, mBubblePositioner, transactionProvider);
+                        mTransitions, mRepository, mTaskViewTransitions,
+                        mBubbleTransitions, mBubble,
+                        mBubblePositioner, transactionProvider);
 
         when(mTransitions.startTransition(
                         eq(TRANSIT_BUBBLE_CONVERT_FLOATING_TO_BAR), any(), isNull()))
@@ -2141,7 +2153,9 @@ public class BubbleTransitionsTest extends ShellTestCase {
 
         final BarToFloatingPlanner planner =
                 new BarToFloatingPlanner(
-                        mBubbleTransitions, mBubble, mBubblePositioner, transactionProvider);
+                        mTransitions, mRepository, mTaskViewTransitions,
+                        mBubbleTransitions, mBubble,
+                        mBubblePositioner, transactionProvider);
 
         when(mTransitions.startTransition(eq(TRANSIT_CHANGE), any(), isNull()))
                 .thenReturn(new Binder());
@@ -2161,5 +2175,12 @@ public class BubbleTransitionsTest extends ShellTestCase {
         verify(finishT).setPosition(taskLeash, 0, 0);
         verify(finishT).setWindowCrop(taskLeash, 50, 100);
         verify(expandedView).setContentVisibility(true);
+    }
+
+    private TransitionRequestInfo buildTransitionRequestInfo(
+            ActivityManager.RunningTaskInfo taskInfo) {
+        TransitionRequestInfo info = mock(TransitionRequestInfo.class);
+        when(info.getTriggerTask()).thenReturn(taskInfo);
+        return info;
     }
 }

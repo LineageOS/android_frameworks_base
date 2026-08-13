@@ -143,6 +143,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
                 bubbleTransitions,
                 bubbleHelper,
                 bubbleFeatureConfig,
+                mock(),
             )
         shellInit.init()
         bubbleTransitions.setBubbleController(bubbleController)

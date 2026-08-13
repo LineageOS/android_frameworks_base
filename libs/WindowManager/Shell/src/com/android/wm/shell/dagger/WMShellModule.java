@@ -219,6 +219,7 @@ import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.taskview.TaskViewTransitions;
 import com.android.wm.shell.transition.DefaultMixedHandler;
 import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.InteractiveTasksTransitionObserver;
@@ -669,6 +670,7 @@ public abstract class WMShellModule {
             BubbleTransitions bubbleTransitions,
             BubbleHelper bubbleHelper,
             BubbleFeatureConfig bubbleFeatureConfig,
+            @Bubbles TaskViewTransitions bubbleTaskViewTransitions,
             Transitions transitions) {
         return new DefaultMixedHandler(
                 shellInit,
@@ -687,7 +689,8 @@ public abstract class WMShellModule {
                 displayDisconnectHandler,
                 bubbleTransitions,
                 bubbleHelper,
-                bubbleFeatureConfig);
+                bubbleFeatureConfig,
+                bubbleTaskViewTransitions);
     }
 
     @WMSingleton

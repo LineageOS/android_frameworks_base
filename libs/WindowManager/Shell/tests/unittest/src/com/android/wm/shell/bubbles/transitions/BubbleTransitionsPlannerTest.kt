@@ -91,7 +91,7 @@ class BubbleTransitionsPlannerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
-        planner = BubbleTransitionsPlanner(transitions, bubbleTransitions)
+        planner = BubbleTransitionsPlanner(transitions, bubbleTransitions, bubbleData, bubbleHelper)
     }
 
     @Test
