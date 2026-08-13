@@ -65,7 +65,6 @@ import com.android.systemui.plugins.keyguard.ui.clocks.TimeFormatKind
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Clock
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
-import com.android.systemui.shared.Flags.enableAiClocks
 import com.android.systemui.shared.clocks.FlexClockContext
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
 import com.android.systemui.shared.clocks.view.FlexClockViewGroup
@@ -104,14 +103,10 @@ class FlexClockFaceController(
         DigitalTimeFormatter("h:mm", clockCtx.timeKeeper, enableContentDescription = true)
     val cfg = SMALL_LAYER_CONFIG.copy(timeFormatter = timeFormatter)
     val layerController: FlexClockViewController =
-        if (enableAiClocks()) {
-            FlexClockViewGroupController(clockCtx, cfg, isLargeClock)
+        if (isLargeClock) {
+            FlexClockViewGroupController(clockCtx, cfg)
         } else {
-            if (isLargeClock) {
-                FlexClockViewGroupController(clockCtx, cfg, isLargeClock)
-            } else {
-                FlexClockTextViewController(clockCtx, cfg, isLargeClock)
-            }
+            FlexClockTextViewController(clockCtx, cfg, isLargeClock)
         }
 
     init {
