@@ -98,6 +98,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
+import com.android.modules.utils.testing.TestableDeviceConfig.TestableDeviceConfigRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
@@ -145,6 +146,7 @@ public class PersonalContextManagerServiceTest {
 
     @Rule public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final TestableDeviceConfigRule mDeviceConfigRule = new TestableDeviceConfigRule();
 
     @Rule
     public final PersonalContextTestableContext mContext =
@@ -162,6 +164,7 @@ public class PersonalContextManagerServiceTest {
 
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
     @Mock private UnderstanderSettings mUnderstanderSettings;
+    @Mock private OperationGovernor mOperationGovernor;
 
     private final List<UnderstanderSettings.EnabledUnderstander> mEnabledUnderstanders =
             new ArrayList<>();
@@ -216,6 +219,7 @@ public class PersonalContextManagerServiceTest {
         // By Default, allow all behavior through
         when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(true);
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
+        when(mOperationGovernor.checkHintLimitAndRecord(anyInt())).thenReturn(true);
 
         mContext.getTestablePermissions()
                 .setPermission(Manifest.permission.INTERACT_ACROSS_USERS, PERMISSION_GRANTED);
@@ -245,7 +249,8 @@ public class PersonalContextManagerServiceTest {
                                 (userContext, executor) -> mSurfaceEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
-                                userId -> mUnderstanderSettings));
+                                userId -> mUnderstanderSettings,
+                                mOperationGovernor));
 
         mLocalService = mService.new LocalService();
 
@@ -2013,5 +2018,67 @@ public class PersonalContextManagerServiceTest {
         assertThat(receivedInsights.get(0).getInsightId()).isEqualTo(chosenInsight.getInsightId());
         assertThat(((DisplayInsight) receivedInsights.get(0)).getDetails())
                 .isEqualTo(chosenInsight.getDetails());
+    }
+
+    @Test
+    public void testStartHintProcessingWorkflow_hintLimitAllowed_processesHints() {
+        when(mOperationGovernor.checkHintLimitAndRecord(1)).thenReturn(true);
+        mService.onUserStarting(mUser1);
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        mService.startHintProcessingWorkflow(
+                USER_ID_1,
+                Process.myUid(),
+                mContext.getPackageName(),
+                Set.of(hint),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                Collections.emptySet());
+
+        verify(mOperationGovernor).checkHintLimitAndRecord(1);
+        verify(mAccessController)
+                .isPackageAllowed(
+                        eq(mContext.getPackageName()),
+                        eq(
+                                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
+    }
+
+    @Test
+    public void testStartHintProcessingWorkflow_hintLimitExceeded_dropsHints() {
+        when(mOperationGovernor.checkHintLimitAndRecord(1)).thenReturn(false);
+        mService.onUserStarting(mUser1);
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        mService.startHintProcessingWorkflow(
+                USER_ID_1,
+                Process.myUid(),
+                mContext.getPackageName(),
+                Set.of(hint),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                Collections.emptySet());
+
+        verify(mOperationGovernor).checkHintLimitAndRecord(1);
+        verify(mAccessController, never())
+                .isPackageAllowed(any(), anyInt());
+    }
+
+    @Test
+    public void testStartHintProcessingWorkflow_userDisabled_hintLimitIgnored() {
+        mBinderService.setEnabled(mMetadataUser1, false);
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        mService.startHintProcessingWorkflow(
+                USER_ID_1,
+                Process.myUid(),
+                mContext.getPackageName(),
+                Set.of(hint),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                Collections.emptySet());
+
+        verify(mOperationGovernor, never()).checkHintLimitAndRecord(anyInt());
+        verify(mAccessController, never()).isPackageAllowed(any(), anyInt());
     }
 }
