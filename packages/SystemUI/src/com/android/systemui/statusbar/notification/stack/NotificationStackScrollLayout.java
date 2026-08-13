@@ -300,6 +300,7 @@ public class NotificationStackScrollLayout
     private Runnable mOnKeyguardTopLevelNotificationRemovedRunnable;
     private OnEmptySpaceClickListener mOnEmptySpaceClickListener;
     private boolean mNeedsAnimation;
+    private boolean mGeneratingAnimationEvents;
     private boolean mTopPaddingNeedsAnimation;
     private boolean mHideSensitiveNeedsAnimation;
     private boolean mActivateNeedsAnimation;
@@ -3710,18 +3711,23 @@ public class NotificationStackScrollLayout
     }
 
     private void generateAllAnimationEvents() {
-        generateHeadsUpAnimationEvents();
-        generateChildRemovalEvents();
-        generateChildAdditionEvents();
-        generatePositionChangeEvents();
-        generateTopPaddingEvent();
-        generateActivateEvent();
-        generateHideSensitiveEvent();
-        generateGoToFullShadeEvent();
-        generateViewResizeEvent();
-        generateGroupExpansionEvent();
-        generateShadeToLSEvent();
-        generateAnimateEverythingEvent();
+        mGeneratingAnimationEvents = true;
+        try {
+            generateHeadsUpAnimationEvents();
+            generateChildRemovalEvents();
+            generateChildAdditionEvents();
+            generatePositionChangeEvents();
+            generateTopPaddingEvent();
+            generateActivateEvent();
+            generateHideSensitiveEvent();
+            generateGoToFullShadeEvent();
+            generateViewResizeEvent();
+            generateGroupExpansionEvent();
+            generateShadeToLSEvent();
+            generateAnimateEverythingEvent();
+        } finally {
+            mGeneratingAnimationEvents = false;
+        }
     }
 
     private void generateHeadsUpAnimationEvents() {
@@ -3761,7 +3767,13 @@ public class NotificationStackScrollLayout
                             event.headsUpHasStatusBarChip = true;
                             mAnimationEvents.add(event);
                             logHunAnimationEventAdded(row, originDisappearType);
-                            startAnimationToState();
+
+                            // Only trigger the animation if we're not already in the animation
+                            // pipeline. Otherwise, this callback might be called synchronously,
+                            // leading to infinite recursion.
+                            if (!mGeneratingAnimationEvents) {
+                                startAnimationToState();
+                            }
                         } else {
                             int disappearType = resolveDisappearAnimationType(row);
                             if (disappearType == AnimationEvent.ANIMATION_TYPE_NONE) {
@@ -3770,7 +3782,13 @@ public class NotificationStackScrollLayout
                             generateAnimationEventFromHeadsUpEvent(
                                     headsUpEvent, row, disappearType, /* onBottom */ false,
                                     /* isHeadsUp */ false);
-                            startAnimationToState();
+
+                            // Only trigger the animation if we're not already in the animation
+                            // pipeline. Otherwise, this callback might be called synchronously,
+                            // leading to infinite recursion.
+                            if (!mGeneratingAnimationEvents) {
+                                startAnimationToState();
+                            }
                         }
                     });
 
