@@ -21,6 +21,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.ConfigUpdate;
 import android.util.EventLog;
 import android.util.Slog;
 
@@ -108,7 +109,8 @@ public class ConfigUpdateInstallReceiver extends BroadcastReceiver {
     }
 
     private int getVersionFromIntent(Intent i) throws NumberFormatException {
-        String extraValue = i.getStringExtra(EXTRA_VERSION_NUMBER);
+        String extraKey = ConfigUpdate.EXTRA_VERSION;
+        String extraValue = i.getStringExtra(extraKey);
         if (extraValue == null) {
             throw new IllegalStateException("Missing required version number, ignoring.");
         }
@@ -116,7 +118,8 @@ public class ConfigUpdateInstallReceiver extends BroadcastReceiver {
     }
 
     private String getRequiredHashFromIntent(Intent i) {
-        String extraValue = i.getStringExtra(EXTRA_REQUIRED_HASH);
+        String extraKey = ConfigUpdate.EXTRA_REQUIRED_HASH;
+        String extraValue = i.getStringExtra(extraKey);
         if (extraValue == null) {
             throw new IllegalStateException("Missing required previous hash, ignoring.");
         }
