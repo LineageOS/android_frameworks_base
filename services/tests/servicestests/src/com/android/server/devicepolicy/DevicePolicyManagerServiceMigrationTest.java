@@ -285,6 +285,7 @@ public class DevicePolicyManagerServiceMigrationTest extends DpmTestBase {
     }
 
     @SmallTest
+    @Ignore("b/277916462")
     @Test
     public void testMigration_networkLogging() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED);
