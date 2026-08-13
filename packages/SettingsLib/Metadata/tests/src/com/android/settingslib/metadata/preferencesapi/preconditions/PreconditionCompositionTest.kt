@@ -24,6 +24,7 @@ import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 import com.android.settingslib.metadata.preferencesapi.ApiPreferenceConfigBuilder
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.multiusers.ManagementScope.OWN_USER
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
@@ -49,7 +50,7 @@ class PreconditionCompositionTest {
 
     private val allowedPrecondition = FakePrecondition("Allowed", Allowed)
     private val disallowedPrecondition =
-        FakePrecondition("Disallowed", Custom("Failed", PreconditionStability.UNSTABLE))
+        FakePrecondition("Disallowed", Custom("Failed", Stability.UNSTABLE))
 
     @Test
     fun description_isCombinedCorrectly() {
@@ -75,7 +76,7 @@ class PreconditionCompositionTest {
 
     @Test
     fun evaluate_disallowedAndAllowed_returnsLeftDisallowed_andShortCircuits() = runTest {
-        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", Stability.UNSTABLE))
         val p2 = FakePrecondition("Right", Allowed)
         val composite = p1 and p2
 
@@ -89,7 +90,7 @@ class PreconditionCompositionTest {
     @Test
     fun evaluate_allowedAndDisallowed_returnsRightDisallowed() = runTest {
         val p1 = FakePrecondition("Left", Allowed)
-        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Custom("RightFailed", Stability.UNSTABLE))
         val composite = p1 and p2
 
         val result = composite.evaluate(apiOperationContext)
@@ -114,7 +115,7 @@ class PreconditionCompositionTest {
 
     @Test
     fun evaluate_disallowedOrAllowed_returnsAllowed() = runTest {
-        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", Stability.UNSTABLE))
         val p2 = FakePrecondition("Right", Allowed)
         val composite = p1 or p2
 
@@ -128,7 +129,7 @@ class PreconditionCompositionTest {
     @Test
     fun evaluate_allowedOrDisallowed_returnsAllowed_andShortCircuits() = runTest {
         val p1 = FakePrecondition("Left", Allowed)
-        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Custom("RightFailed", Stability.UNSTABLE))
         val composite = p1 or p2
 
         val result = composite.evaluate(apiOperationContext)
@@ -140,8 +141,8 @@ class PreconditionCompositionTest {
 
     @Test
     fun evaluate_disallowedOrDisallowed_returnsLeftDisallowed() = runTest {
-        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
-        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", Stability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Custom("RightFailed", Stability.UNSTABLE))
         val composite = p1 or p2
 
         val result = composite.evaluate(apiOperationContext)
@@ -171,7 +172,7 @@ class PreconditionCompositionTest {
 
     @Test
     fun not_evaluate_disallowed_returnsAllowed() = runTest {
-        val p = FakePrecondition("P", Custom("Failed", PreconditionStability.UNSTABLE))
+        val p = FakePrecondition("P", Custom("Failed", Stability.UNSTABLE))
         val negated = !p
 
         val result = negated.evaluate(apiOperationContext)
@@ -238,7 +239,7 @@ class PreconditionCompositionTest {
 
     @Test
     fun dsl_acceptsNegatedPrecondition() = runTest {
-        val p = FakePrecondition("P", Custom("Failed", PreconditionStability.UNSTABLE))
+        val p = FakePrecondition("P", Custom("Failed", Stability.UNSTABLE))
 
         val preference = ApiPreferenceConfigBuilder(
             "key",

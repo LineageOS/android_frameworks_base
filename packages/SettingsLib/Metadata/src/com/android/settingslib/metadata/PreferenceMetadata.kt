@@ -27,10 +27,10 @@ import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.utils.applications.AppUtils
 
 /** Indicates how sensitive of the data. */
@@ -220,8 +220,7 @@ interface PreferenceMetadata {
      *
      * It does not need to be set if [isEnabled] always returns `true`.
      */
-    fun getEnabledStability(): PreconditionStability? =
-        PreconditionStability.STABLE_UNTIL_APK_UPDATE
+    fun getEnabledStability(): Stability? = Stability.STABLE_UNTIL_APK_UPDATE
 
     /**
      * Returns the keys of depended preferences.
@@ -467,30 +466,24 @@ suspend fun PreferenceMetadata.stableAccessPreconditionFailuresAsString(
     val preconditions =
         if (this is ApiPreference<*, *>) {
             val failure = this.evaluatePreconditions(context, apiContext, this.get.preconditions)
-            if (
-                failure is Disallowed &&
-                    failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE
-            ) {
+            if (failure is Disallowed && failure.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
             } else ""
         } else if (this is PreferencesApiScreen) {
             val failure = this.evaluatePreconditions(context, apiContext)
-            if (
-                failure is Disallowed &&
-                    failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE
-            ) {
+            if (failure is Disallowed && failure.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
             } else ""
         } else if (
             this is PreferenceScreenMetadata &&
                 getEnabledDescription() != null &&
                 !isEnabled(context) &&
-                getEnabledStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE
+                getEnabledStability() == Stability.STABLE_UNTIL_APK_UPDATE
         ) {
             "Failed precondition: ${getEnabledDescription()}"
         } else if (
             this is PreferenceAvailabilityProvider &&
-                getAvailabilityStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE &&
+                getAvailabilityStability() == Stability.STABLE_UNTIL_APK_UPDATE &&
                 !isAvailable(context)
         ) {
             "Failed precondition: $availabilityDescription"
@@ -537,18 +530,12 @@ suspend fun PreferenceMetadata.stableSetPreconditionFailuresAsString(
                     apiContext,
                     this.set?.preconditions ?: emptyList(),
                 )
-            if (
-                failure is Disallowed &&
-                    failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE
-            ) {
+            if (failure is Disallowed && failure.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
             } else ""
         } else if (this !is PreferenceScreenMetadata && getEnabledDescription() != null) {
             // Screens are not settable so no need to communicate set preconditions.
-            if (
-                getEnabledStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE &&
-                    !isEnabled(context)
-            ) {
+            if (getEnabledStability() == Stability.STABLE_UNTIL_APK_UPDATE && !isEnabled(context)) {
                 "Failed precondition: ${getEnabledDescription()}"
             } else ""
         } else {
