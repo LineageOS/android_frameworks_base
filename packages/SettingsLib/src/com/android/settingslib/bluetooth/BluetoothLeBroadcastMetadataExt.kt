@@ -198,9 +198,9 @@ object BluetoothLeBroadcastMetadataExt {
         var numSubgroups = -1
 
         // List of subgroup data
-        var subgroupBisSyncList = mutableListOf<UInt>()
-        var subgroupNumOfBisesList = mutableListOf<UInt>()
-        var subgroupMetadataList = mutableListOf<ByteArray?>()
+        val subgroupBisSyncList = mutableListOf<UInt>()
+        val subgroupNumOfBisesList = mutableListOf<UInt>()
+        val subgroupMetadataList = mutableListOf<ByteArray?>()
 
         val builder = BluetoothLeBroadcastMetadata.Builder()
 
@@ -317,7 +317,7 @@ object BluetoothLeBroadcastMetadataExt {
         val device = adapter.getRemoteLeDevice(requireNotNull(addr), addrType)
 
         // add source device and set broadcast code
-        var audioConfigQuality =
+        val audioConfigQuality =
             BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_NONE or
                 (if (audioConfigQualityStandard != -1) audioConfigQualityStandard else 0) or
                 (if (audioConfigQualityHigh != -1) audioConfigQualityHigh else 0)
@@ -400,7 +400,7 @@ object BluetoothLeBroadcastMetadataExt {
         Log.d(TAG, "convertToChannels: bisSync=$bisSync, bisNum=$bisNum")
         // if no BIS_SYNC or BIS_NUM available or BIS_SYNC is no preference
         // return empty channel map with one placeholder channel
-        var selectedChannels = if (bisSync != null && bisNum != null) bisSync else 0u
+        val selectedChannels = if (bisSync != null && bisNum != null) bisSync else 0u
         val channels = mutableListOf<BluetoothLeBroadcastChannel>()
         val audioCodecConfigMetadata =
             BluetoothLeAudioCodecConfigMetadata.Builder().setAudioLocation(0).build()
