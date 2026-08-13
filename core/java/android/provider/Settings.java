@@ -11782,6 +11782,13 @@ public final class Settings {
         public static final String FLASHLIGHT_ENABLED = "flashlight_enabled";
 
         /**
+         * Whether or not to illuminate to brighten the screen in dim lighting.
+         */
+        @Hide
+        @Readable
+        public static final String ILLUMINATION_ENABLED = "illumination_enabled";
+
+        /**
          * Whether or not face unlock is allowed on Keyguard.
          */
         @Hide
