@@ -16,11 +16,43 @@
 
 package com.android.systemui.statusbar.connectivity.ui
 
+import android.content.Context
 import com.android.systemui.kosmos.Kosmos
-import org.mockito.kotlin.mock
+import com.android.systemui.kosmos.Kosmos.Fixture
 
-// NOTE: `mobileContextProvider` is a mock instance.
-val Kosmos.mobileContextProvider by
-Kosmos.Fixture {
-    mock<MobileContextProvider>()
+val Kosmos.mobileContextProvider: MobileContextProvider by Fixture { FakeMobileContextProvider() }
+
+/**
+ * TODO(b/542602037): MobileContextProviderImpl should move off of NetworkController callbacks and
+ *   then we can replace this fake with a real instance
+ */
+class FakeMobileContextProvider : MobileContextProvider {
+    /** Set this map to simulate individual subscription's mcc-mnc tuples. */
+    var subToMccMncTupleMap: Map<Int, Pair<Int, Int>> = mapOf()
+
+    /**
+     * Some tests expected to be able to set the returned context directly. This supports those. If
+     * set, this takes precedence over the above map
+     */
+    var subToContextMap: Map<Int, Context>? = null
+
+    override fun getMobileContextForSub(subId: Int, context: Context): Context {
+        subToContextMap?.let {
+            return it[subId]!!
+        }
+
+        if (subToMccMncTupleMap[subId] == null) {
+            return context
+        }
+
+        val mccMncTuple = subToMccMncTupleMap[subId]!!
+        return MobileContextProviderImpl.createCarrierConfigContext(
+            context,
+            mccMncTuple.first,
+            mccMncTuple.second,
+        )
+    }
 }
+
+val MobileContextProvider.fake
+    get() = this as FakeMobileContextProvider

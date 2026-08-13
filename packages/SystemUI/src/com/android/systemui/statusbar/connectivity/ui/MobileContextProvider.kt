@@ -21,6 +21,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.telephony.SubscriptionInfo
 import android.view.ContextThemeWrapper
+import androidx.annotation.VisibleForTesting
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.demomode.DemoMode
@@ -45,14 +46,20 @@ import javax.inject.Inject
  *
  * TODO(b/258503704): consider removing this class in favor of the `carrierId` overrides
  */
+interface MobileContextProvider {
+    fun getMobileContextForSub(subId: Int, context: Context): Context
+}
+
+// TODO(b/542602037): remove dependency on NetworkController; maybe move this entire bit of logic
+// directly into MobileConnectionRepository since it directly depends on that state.
 @SysUISingleton
-class MobileContextProvider
+class MobileContextProviderImpl
 @Inject
 constructor(
     networkController: NetworkController,
     dumpManager: DumpManager,
     private val demoModeController: DemoModeController,
-) : Dumpable, DemoMode {
+) : MobileContextProvider, Dumpable, DemoMode {
     private val subscriptions = mutableMapOf<Int, SubscriptionInfo>()
     private val signalCallback =
         object : SignalCallback {
@@ -76,7 +83,7 @@ constructor(
      * @return a context with the MCC/MNC [Configuration] values corresponding to this
      *   subscriptionId
      */
-    fun getMobileContextForSub(subId: Int, context: Context): Context {
+    override fun getMobileContextForSub(subId: Int, context: Context): Context {
         if (demoModeController.isInDemoMode) {
             return createMobileContextForDemoMode(context)
         }
@@ -130,7 +137,8 @@ constructor(
          * Creates a context based on this [SubscriptionInfo]'s MCC/MNC values, allowing the overlay
          * system to properly load different carrier's iconography
          */
-        private fun createCarrierConfigContext(context: Context, mcc: Int, mnc: Int): Context {
+        @VisibleForTesting
+        fun createCarrierConfigContext(context: Context, mcc: Int, mnc: Int): Context {
             // Create an empty Configuration, and only set the fields that need to be
             // overridden. This way all the other fields will have the values of the base
             // context, even after other Configuration changes.
