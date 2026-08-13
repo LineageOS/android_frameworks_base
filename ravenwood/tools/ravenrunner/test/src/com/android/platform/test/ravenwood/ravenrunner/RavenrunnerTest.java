@@ -44,4 +44,12 @@ public class RavenrunnerTest {
             System.out.println("Test is not running from a JAR file: " + jarFile);
         }
     }
+
+    @Test
+    public void testFormatStatusLine() {
+        assertThat(Ravenrunner.formatStatusLine(111, 112, 1, 321, 32))
+                .isEqualTo("Completed 111/112 classes, 1 running  (321 tests passed, 32 failed)");
+        assertThat(Ravenrunner.formatStatusLine(0, 0, 0, 0, 0))
+                .isEqualTo("Preparing...");
+    }
 }
