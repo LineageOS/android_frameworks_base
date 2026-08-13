@@ -18,7 +18,6 @@ package com.android.server.theming;
 
 import android.Manifest;
 import android.annotation.Hide;
-import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.app.WallpaperColors;
 import android.content.BroadcastReceiver;
@@ -58,7 +57,6 @@ class ThemeInitializationObserver {
 
     private final AtomicBoolean mTriggered = new AtomicBoolean(false);
     private final AtomicBoolean mWaitingForOverlay = new AtomicBoolean(false);
-    private volatile Runnable mWallpaperTimeoutRunnable;
 
     private final WallpaperManagerInternal.ColorsChangedCallbackInternal mWallpaperListener =
             this::onWallpaperColorsChanged;
@@ -116,29 +114,16 @@ class ThemeInitializationObserver {
     /**
      * Registers listeners for initialization triggers.
      */
-    @RequiresPermission(allOf = {
-            Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE,
-            Manifest.permission.INTERACT_ACROSS_USERS_FULL
-    })
+    @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
     void registerListeners() {
         Slog.d(TAG, "Registering initialization listeners.");
 
         // Always listen for overlay changes to confirm completion.
         final IntentFilter filter = new IntentFilter(Intent.ACTION_OVERLAY_CHANGED);
         filter.addDataScheme("package");
-        mContext.registerReceiverForAllUsers(
-                mOverlayReceiver, filter, null, BackgroundThread.getHandler());
-    }
+        mContext.registerReceiver(mOverlayReceiver, filter, null, BackgroundThread.getHandler());
 
-    /**
-     * Called when a user is starting during boot.
-     */
-    void onUserStarting(@NonNull SystemService.TargetUser user) {
-        final int userId = user.getUserIdentifier();
-        if (!mEnvironment.isManagedUser(userId) || mTriggered.get()) {
-            return;
-        }
-
+        int userId = mEnvironment.getCurrentUserId();
         boolean requiresWallpaper = mImpl.requiresWallpaperForInitialization(userId);
         boolean wallpaperManagerAvailable = mWallpaperManager.isWallpaperManagerAvailable();
 
@@ -148,25 +133,20 @@ class ThemeInitializationObserver {
             mWallpaperManager.addOnColorsChangedListener(mWallpaperListener,
                     BackgroundThread.getHandler());
 
-            if (mWallpaperTimeoutRunnable != null) {
-                BackgroundThread.getHandler().removeCallbacks(mWallpaperTimeoutRunnable);
-            }
-            mWallpaperTimeoutRunnable = () -> {
+            BackgroundThread.getHandler().postDelayed(() -> {
                 if (!mTriggered.get()) {
                     Slog.w(TAG,
                             "Wallpaper colors not received within timeout. Forcing initialization"
                                     + ".");
-                    triggerInitialization(mEnvironment.getCurrentUserId());
+                    triggerInitialization(userId);
                 }
-            };
-            BackgroundThread.getHandler()
-                    .postDelayed(mWallpaperTimeoutRunnable, WALLPAPER_TIMEOUT_MS);
+            }, WALLPAPER_TIMEOUT_MS);
         } else {
             if (!wallpaperManagerAvailable) {
                 Slog.i(TAG, "Wallpaper service unavailable. Triggering immediate initialization.");
             } else {
-                Slog.i(TAG, "Theme for user " + userId + " does not require wallpaper colors. "
-                        + "Triggering immediate initialization.");
+                Slog.i(TAG, "Theme does not require wallpaper colors. Triggering immediate "
+                        + "initialization.");
             }
             triggerInitialization(userId);
         }
@@ -187,8 +167,7 @@ class ThemeInitializationObserver {
     @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
     private void onWallpaperColorsChanged(WallpaperColors colors, int which,
             int displayId, int userId, boolean fromForegroundApp) {
-        if (mTriggered.get() || displayId != Display.DEFAULT_DISPLAY ||
-                userId != mEnvironment.getCurrentUserId()) {
+        if (displayId != Display.DEFAULT_DISPLAY || userId != mEnvironment.getCurrentUserId()) {
             Slog.d(TAG, "Ignoring wallpaper colors from display=" + displayId + " user=" + userId);
             return;
         }
@@ -206,9 +185,6 @@ class ThemeInitializationObserver {
         Slog.i(TAG, "Triggering initialization for user " + userId);
 
         mWaitingForOverlay.set(true);
-        if (mWallpaperTimeoutRunnable != null) {
-            BackgroundThread.getHandler().removeCallbacks(mWallpaperTimeoutRunnable);
-        }
 
         if (mImpl.initializeThemingSystem()) {
             // Check if we are already ready (e.g. if the update was synchronous and already

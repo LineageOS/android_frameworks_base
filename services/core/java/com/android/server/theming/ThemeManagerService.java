@@ -162,9 +162,7 @@ public class ThemeManagerService extends SystemService {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: onUserStarting");
         try {
             // Only process users immediately if the initialization sequence has finished.
-            if (mEnvironment.isBooting()) {
-                mInitializationObserver.onUserStarting(user);
-            } else {
+            if (!mEnvironment.isBooting()) {
                 mUserLifecycle.onUserStarting(user);
             }
         } finally {
