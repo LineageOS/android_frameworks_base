@@ -49,8 +49,8 @@ class SurfaceProperties(
         private set
 
     // Matrix relative to the parent surface, this is only used for updating the surface control
-    private var tmpMatrix = Matrix(Matrix.IDENTITY_MATRIX)
-    private var tmpMatrixValues = FloatArray(9)
+    private val tmpMatrix = Matrix(Matrix.IDENTITY_MATRIX)
+    private val tmpMatrixValues = FloatArray(9)
 
     var alpha = 1f
         private set

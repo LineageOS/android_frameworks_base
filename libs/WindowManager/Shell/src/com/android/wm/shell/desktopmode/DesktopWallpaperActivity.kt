@@ -48,7 +48,7 @@ class DesktopWallpaperActivity : FragmentActivity() {
     private var wallpaperManager: WallpaperManager? = null
     private var displayManager: DisplayManager? = null
     // TODO(b/432710419): Refresh current user on user change if needed
-    private var currentUser: Int = getCurrentUser()
+    private val currentUser: Int = getCurrentUser()
     private var initialDisplayId: Int? = null
 
     private val wallpaperColorsListener =

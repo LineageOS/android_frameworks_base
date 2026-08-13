@@ -47,7 +47,7 @@ class ManageEducationView(context: Context, private val positioner: BubblePositi
     private val gotItButton by lazy { requireViewById<Button>(R.id.got_it) }
 
     private var isHiding = false
-    private var realManageButtonRect = Rect()
+    private val realManageButtonRect = Rect()
     private var bubbleExpandedView: BubbleExpandedView? = null
 
     init {

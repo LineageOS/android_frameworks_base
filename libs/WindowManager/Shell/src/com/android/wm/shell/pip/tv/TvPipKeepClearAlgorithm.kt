@@ -68,7 +68,7 @@ class TvPipKeepClearAlgorithm() {
     private var screenSize = Size(0, 0)
 
     /** The bounds the PiP is allowed to move in */
-    private var movementBounds = Rect()
+    private val movementBounds = Rect()
 
     /** Padding to add between a keep clear area that caused the PiP to move and the PiP */
     var pipAreaPadding = DEFAULT_PIP_MARGINS

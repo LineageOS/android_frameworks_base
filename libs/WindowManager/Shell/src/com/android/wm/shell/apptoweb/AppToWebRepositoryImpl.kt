@@ -74,11 +74,11 @@ class AppToWebRepositoryImpl(
 ) : TaskVanishedListener, AppToWebRepository {
     private val appToWebShellCommandHandler = AppToWebShellCommandHandler(this, shellController)
 
-    private var appToWebDataByTask = SparseArray<TaskAppToWebData>()
+    private val appToWebDataByTask = SparseArray<TaskAppToWebData>()
     private val firstRunPromptTargetPackageByTaskId = SparseArray<String>()
     private val firstRunPromptShownByTaskId = mutableSetOf<Int>()
     private val firstRunPromptSuppressedByTaskId = mutableSetOf<Int>()
-    private var firstRunPromptAckedPackagesByUserId: MutableMap<Int, MutableSet<String>> =
+    private val firstRunPromptAckedPackagesByUserId: MutableMap<Int, MutableSet<String>> =
         mutableMapOf()
 
     private val launcherAppsCallback =
