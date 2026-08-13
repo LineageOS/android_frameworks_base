@@ -22,7 +22,7 @@ package android.app.trust.crossdevice;
  */
 interface ICrossDeviceTrustManager {
     @EnforcePermission("MANAGE_CROSS_DEVICE_TRUST")
-    void enroll(int associationId);
+    void enroll(int userId, int associationId);
     @EnforcePermission("MANAGE_CROSS_DEVICE_TRUST")
-    void unenroll(int associationId);
+    void unenroll(int userId, int associationId);
 }

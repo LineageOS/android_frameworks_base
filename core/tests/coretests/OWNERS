@@ -8,3 +8,4 @@ per-file AppOpsLoggingTest.kt,AppOpsLoggingTest.cpp,IAppOps*.aidl = file:/core/j
 per-file WallpaperDescriptionTest,WallpaperInstanceTest = file:/core/java/android/service/wallpaper/OWNERS
 per-file *User*.java = file:/MULTIUSER_OWNERS
 per-file BucketPriorityQueueTest.java = file:/services/core/java/com/android/server/am/psc/OWNERS
+per-file src/android/app/trust/crossdevice/* = file:/CROSS_DEVICE_AUTHENTICATION_OWNERS

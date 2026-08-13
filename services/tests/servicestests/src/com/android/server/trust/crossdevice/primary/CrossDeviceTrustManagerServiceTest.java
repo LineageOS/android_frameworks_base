@@ -17,11 +17,13 @@
 package com.android.server.trust.crossdevice.primary;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 
 import android.Manifest;
 import android.app.trust.crossdevice.ICrossDeviceTrustManager;
 import android.content.Context;
 import android.os.IBinder;
+import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -59,7 +61,46 @@ public class CrossDeviceTrustManagerServiceTest {
         IBinder binder = mService.getBinderService();
         assertNotNull(binder);
         ICrossDeviceTrustManager manager = ICrossDeviceTrustManager.Stub.asInterface(binder);
-        manager.enroll(100);
-        manager.unenroll(100);
+        manager.enroll(mContext.getUserId(), 100);
+        manager.unenroll(mContext.getUserId(), 100);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testEnrollAndUnenroll_anotherUser_throwsSecurityException() throws Exception {
+        IBinder binder = mService.getBinderService();
+        assertNotNull(binder);
+        ICrossDeviceTrustManager manager = ICrossDeviceTrustManager.Stub.asInterface(binder);
+        int otherUserId = mContext.getUserId() + 10;
+
+        assertThrows(SecurityException.class, () -> manager.enroll(otherUserId, 100));
+        assertThrows(SecurityException.class, () -> manager.unenroll(otherUserId, 100));
+    }
+
+    // TODO(b/521418695): Miss a test case that the caller has the INTERACT_ACROSS_USERS_FULL
+    // permission should be able to call enroll/unenroll for other users. Currently I don't
+    // have a way to grant this permission to the caller in unit tests.
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testEnrollAndUnenroll_nullUser_throwsSecurityException() throws Exception {
+        IBinder binder = mService.getBinderService();
+        assertNotNull(binder);
+        ICrossDeviceTrustManager manager = ICrossDeviceTrustManager.Stub.asInterface(binder);
+
+        assertThrows(SecurityException.class, () -> manager.enroll(UserHandle.USER_NULL, 100));
+        assertThrows(SecurityException.class, () -> manager.unenroll(UserHandle.USER_NULL, 100));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testEnrollAndUnenroll_withoutPermission_throwsSecurityException() throws Exception {
+        mFakePermissionEnforcer.revoke(Manifest.permission.MANAGE_CROSS_DEVICE_TRUST);
+        IBinder binder = mService.getBinderService();
+        assertNotNull(binder);
+        ICrossDeviceTrustManager manager = ICrossDeviceTrustManager.Stub.asInterface(binder);
+
+        assertThrows(SecurityException.class, () -> manager.enroll(mContext.getUserId(), 100));
+        assertThrows(SecurityException.class, () -> manager.unenroll(mContext.getUserId(), 100));
     }
 }
