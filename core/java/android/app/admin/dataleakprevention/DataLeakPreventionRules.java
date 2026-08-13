@@ -39,7 +39,7 @@ public final class DataLeakPreventionRules implements Parcelable {
     /**
      * Creates a {@link DataLeakPreventionRules} with the given rules.
      *
-     * The order of the rules in the list is significant. When evaluating an event against the
+     * <p>The order of the rules in the list is significant. When evaluating an event against the
      * policy, the rules are evaluated sequentially in the order they are provided, and the first
      * matching rule is applied. If the rules is an empty list, it means no Data Leak Prevention
      * rules will be applied and existing rules will be removed.
@@ -127,5 +127,5 @@ public final class DataLeakPreventionRules implements Parcelable {
                     return new DataLeakPreventionRules[size];
                 }
             };
-    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
+    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

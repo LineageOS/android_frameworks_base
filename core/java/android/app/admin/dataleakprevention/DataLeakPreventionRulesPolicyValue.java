@@ -26,9 +26,7 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Objects;
 
-/**
- * Policy value representing Data Leak Prevention Rules.
- */
+/** Policy value representing Data Leak Prevention Rules. */
 @Hide
 @RavenwoodKeepWholeClass
 public final class DataLeakPreventionRulesPolicyValue extends PolicyValue<DataLeakPreventionRules> {

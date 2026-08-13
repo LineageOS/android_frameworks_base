@@ -26,7 +26,10 @@ import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.PortableStorageMatcher;
+import android.app.admin.dataleakprevention.SharedStorageMatcher;
 import android.app.admin.dataleakprevention.SourceMatcher;
+import android.app.admin.dataleakprevention.StorageDestinationMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.util.Xml;
@@ -78,6 +81,42 @@ public class DataLeakPreventionRulesPolicySerializerTest {
                                         /* reportingEnabled= */ false))
                         .setTransferActionMatcher(
                                 new TransferActionMatcher(Collections.emptyList()))
+                        .build();
+        DataLeakPreventionRules policy = new DataLeakPreventionRules(Arrays.asList(rule));
+        DataLeakPreventionRules deserialized = serializeAndDeserialize(policy);
+        assertThat(deserialized).isEqualTo(policy);
+    }
+
+    @Test
+    public void testSerialization_storageDestinationMatcher_sharedStorage() throws Exception {
+        DestinationMatcher destMatcher =
+                new StorageDestinationMatcher(
+                        new SharedStorageMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER}));
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_shared_storage",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ true))
+                        .setDestinationMatcher(destMatcher)
+                        .build();
+        DataLeakPreventionRules policy = new DataLeakPreventionRules(Arrays.asList(rule));
+        DataLeakPreventionRules deserialized = serializeAndDeserialize(policy);
+        assertThat(deserialized).isEqualTo(policy);
+    }
+
+    @Test
+    public void testSerialization_storageDestinationMatcher_portableStorage() throws Exception {
+        DestinationMatcher destMatcher =
+                new StorageDestinationMatcher(new PortableStorageMatcher());
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_portable_storage",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .setDestinationMatcher(destMatcher)
                         .build();
         DataLeakPreventionRules policy = new DataLeakPreventionRules(Arrays.asList(rule));
         DataLeakPreventionRules deserialized = serializeAndDeserialize(policy);

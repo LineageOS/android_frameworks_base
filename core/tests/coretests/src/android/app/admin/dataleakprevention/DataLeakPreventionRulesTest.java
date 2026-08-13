@@ -194,6 +194,136 @@ public class DataLeakPreventionRulesTest {
     }
 
     @Test
+    public void testPortableStorageMatcher_valid() {
+        PortableStorageMatcher matcher1 = new PortableStorageMatcher();
+        PortableStorageMatcher matcher2 = new PortableStorageMatcher();
+        assertThat(matcher1).isEqualTo(matcher2);
+        assertThat(matcher1.hashCode()).isEqualTo(matcher2.hashCode());
+        assertThat(matcher1.toString()).isEqualTo("PortableStorageMatcher {}");
+        assertThat(matcher1.describeContents()).isEqualTo(0);
+        assertThat(PortableStorageMatcher.CREATOR.newArray(3).length).isEqualTo(3);
+    }
+
+    @Test
+    public void testPortableStorageMatcher_parceling() {
+        PortableStorageMatcher original = new PortableStorageMatcher();
+        PortableStorageMatcher parceled =
+                parcelAndUnparcel(original, PortableStorageMatcher.CREATOR);
+        assertThat(original).isEqualTo(parceled);
+    }
+
+    @Test
+    public void testSharedStorageMatcher_valid() {
+        int[] userAffiliatedStates = new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF};
+        SharedStorageMatcher matcher1 = new SharedStorageMatcher(userAffiliatedStates);
+        SharedStorageMatcher matcher2 = new SharedStorageMatcher(userAffiliatedStates);
+        assertThat(matcher1.getUserAffiliatedStates()).isEqualTo(userAffiliatedStates);
+        assertThat(matcher1).isEqualTo(matcher2);
+        assertThat(matcher1.hashCode()).isEqualTo(matcher2.hashCode());
+        assertThat(matcher1.describeContents()).isEqualTo(0);
+        assertThat(SharedStorageMatcher.CREATOR.newArray(3).length).isEqualTo(3);
+    }
+
+    @Test
+    public void testSharedStorageMatcher_invalidUserAffiliatedState_throws() {
+        assertThrows(
+                IllegalArgumentException.class, () -> new SharedStorageMatcher(new int[] {-1}));
+    }
+
+    @Test
+    public void testSharedStorageMatcher_nullUserAffiliatedState_throws() {
+        assertThrows(NullPointerException.class, () -> new SharedStorageMatcher(null));
+    }
+
+    @Test
+    public void testSharedStorageMatcher_parceling() {
+        int[] userAffiliatedStates =
+                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_AFFILIATED};
+        SharedStorageMatcher original = new SharedStorageMatcher(userAffiliatedStates);
+        SharedStorageMatcher parceled = parcelAndUnparcel(original, SharedStorageMatcher.CREATOR);
+        assertThat(original).isEqualTo(parceled);
+    }
+
+    @Test
+    public void testStorageMatcher_polymorphicParceling() {
+        StorageMatcher original = new PortableStorageMatcher();
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeParcelable((Parcelable) original, 0);
+            parcel.setDataPosition(0);
+
+            StorageMatcher parceled =
+                    parcel.readParcelable(
+                            StorageMatcher.class.getClassLoader(), StorageMatcher.class);
+
+            assertThat(parceled).isEqualTo(original);
+            assertThat(parceled).isInstanceOf(PortableStorageMatcher.class);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    public void testStorageDestinationMatcher_validSharedStorage() {
+        StorageMatcher storageMatcher =
+                new SharedStorageMatcher(new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF});
+        StorageDestinationMatcher destMatcher = new StorageDestinationMatcher(storageMatcher);
+        assertThat(destMatcher.getStorageMatcher()).isEqualTo(storageMatcher);
+        assertThat(destMatcher.describeContents()).isEqualTo(0);
+        assertThat(StorageDestinationMatcher.CREATOR.newArray(3).length).isEqualTo(3);
+    }
+
+    @Test
+    public void testStorageDestinationMatcher_validPortableStorage() {
+        StorageMatcher storageMatcher = new PortableStorageMatcher();
+        StorageDestinationMatcher destMatcher = new StorageDestinationMatcher(storageMatcher);
+        assertThat(destMatcher.getStorageMatcher()).isEqualTo(storageMatcher);
+    }
+
+    @Test
+    public void testStorageDestinationMatcher_invalidStorageMatcherInstance_throws() {
+        StorageMatcher anonymousMatcher = new StorageMatcher() {};
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new StorageDestinationMatcher(anonymousMatcher));
+    }
+
+    @Test
+    public void testStorageDestinationMatcher_nullStorageMatcher_throws() {
+        assertThrows(IllegalArgumentException.class, () -> new StorageDestinationMatcher(null));
+    }
+
+    @Test
+    public void testStorageDestinationMatcher_parceling() {
+        StorageDestinationMatcher original =
+                new StorageDestinationMatcher(
+                        new SharedStorageMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_AFFILIATED}));
+        StorageDestinationMatcher parceled =
+                parcelAndUnparcel(original, StorageDestinationMatcher.CREATOR);
+        assertThat(original).isEqualTo(parceled);
+    }
+
+    @Test
+    public void testStorageDestinationMatcher_polymorphicParceling() {
+        DestinationMatcher original = new StorageDestinationMatcher(new PortableStorageMatcher());
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeParcelable((Parcelable) original, 0);
+            parcel.setDataPosition(0);
+
+            DestinationMatcher parceled =
+                    parcel.readParcelable(
+                            DestinationMatcher.class.getClassLoader(), DestinationMatcher.class);
+
+            assertThat(parceled).isEqualTo(original);
+            assertThat(parceled).isInstanceOf(StorageDestinationMatcher.class);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
     public void testEnforcementAction_allow_valid() {
         EnforcementAction enforcement1 =
                 new EnforcementAction(
@@ -444,6 +574,36 @@ public class DataLeakPreventionRulesTest {
     }
 
     @Test
+    public void testDataLeakPreventionRule_valid_storageDestinationMatcher_sharedStorage() {
+        SourceMatcher sourceMatcher =
+                new AppSourceMatcher(new AppMatcher(Arrays.asList(PACKAGE_1)));
+        DestinationMatcher destMatcher =
+                new StorageDestinationMatcher(
+                        new SharedStorageMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_AFFILIATED}));
+        TransferAction transferAction =
+                new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER);
+        TransferActionMatcher transferActionMatcher =
+                new TransferActionMatcher(Arrays.asList(transferAction));
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
+
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(RULE_ID, enforcement)
+                        .setSourceMatcher(sourceMatcher)
+                        .setDestinationMatcher(destMatcher)
+                        .setTransferActionMatcher(transferActionMatcher)
+                        .build();
+
+        assertThat(rule.getRuleId()).isEqualTo(RULE_ID);
+        assertThat(rule.getSourceMatcher()).isEqualTo(sourceMatcher);
+        assertThat(rule.getDestinationMatcher()).isEqualTo(destMatcher);
+        assertThat(rule.getTransferActionMatcher()).isEqualTo(transferActionMatcher);
+        assertThat(rule.getEnforcementAction()).isEqualTo(enforcement);
+    }
+
+    @Test
     public void testDataLeakPreventionRule_valid_emptySourceMatcher() {
         EnforcementAction enforcement =
                 new EnforcementAction(
@@ -469,6 +629,34 @@ public class DataLeakPreventionRulesTest {
                 new DataLeakPreventionRule.Builder(RULE_ID, enforcement).build();
 
         assertThat(rule.getSourceMatcher()).isNull();
+    }
+
+    @Test
+    public void testDataLeakPreventionRule_valid_storageDestinationMatcher_portableStorage() {
+        SourceMatcher sourceMatcher =
+                new AppSourceMatcher(new AppMatcher(Arrays.asList(PACKAGE_1)));
+        DestinationMatcher destMatcher =
+                new StorageDestinationMatcher(new PortableStorageMatcher());
+        TransferAction transferAction =
+                new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER);
+        TransferActionMatcher transferActionMatcher =
+                new TransferActionMatcher(Arrays.asList(transferAction));
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
+
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(RULE_ID, enforcement)
+                        .setSourceMatcher(sourceMatcher)
+                        .setDestinationMatcher(destMatcher)
+                        .setTransferActionMatcher(transferActionMatcher)
+                        .build();
+
+        assertThat(rule.getRuleId()).isEqualTo(RULE_ID);
+        assertThat(rule.getSourceMatcher()).isEqualTo(sourceMatcher);
+        assertThat(rule.getDestinationMatcher()).isEqualTo(destMatcher);
+        assertThat(rule.getTransferActionMatcher()).isEqualTo(transferActionMatcher);
+        assertThat(rule.getEnforcementAction()).isEqualTo(enforcement);
     }
 
     @Test
@@ -533,7 +721,9 @@ public class DataLeakPreventionRulesTest {
                                         .setDestinationMatcher(customDestMatcher));
         assertThat(e)
                 .hasMessageThat()
-                .contains("destinationMatcher must be an instance of AppDestinationMatcher");
+                .contains(
+                        "destinationMatcher must be an instance of either AppDestinationMatcher or"
+                                + " StorageDestinationMatcher");
     }
 
     @Test

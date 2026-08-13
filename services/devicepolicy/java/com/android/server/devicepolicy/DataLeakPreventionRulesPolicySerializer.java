@@ -26,7 +26,11 @@ import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.PortableStorageMatcher;
+import android.app.admin.dataleakprevention.SharedStorageMatcher;
 import android.app.admin.dataleakprevention.SourceMatcher;
+import android.app.admin.dataleakprevention.StorageDestinationMatcher;
+import android.app.admin.dataleakprevention.StorageMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.util.Log;
@@ -53,7 +57,10 @@ final class DataLeakPreventionRulesPolicySerializer
     private static final String TAG_APP_SOURCE_MATCHER = "app-source-matcher";
     private static final String TAG_DESTINATION_MATCHER = "destination-matcher";
     private static final String TAG_APP_DESTINATION_MATCHER = "app-destination-matcher";
+    private static final String TAG_STORAGE_DESTINATION_MATCHER = "storage-destination-matcher";
     private static final String TAG_APP_MATCHER = "app-matcher";
+    private static final String TAG_SHARED_STORAGE_MATCHER = "shared-storage-matcher";
+    private static final String TAG_PORTABLE_STORAGE_MATCHER = "portable-storage-matcher";
     private static final String TAG_PACKAGE = "package";
     private static final String ATTR_PACKAGE_NAME = "name";
     private static final String TAG_USER_AFFILIATED_STATES = "user-affiliated-states";
@@ -95,6 +102,20 @@ final class DataLeakPreventionRulesPolicySerializer
                             serializer, appDestinationMatcher.getUserAffiliatedStates());
                     saveAppMatcher(serializer, appDestinationMatcher.getAppMatcher());
                     serializer.endTag(null, TAG_APP_DESTINATION_MATCHER);
+                } else if (rule.getDestinationMatcher()
+                        instanceof StorageDestinationMatcher storageDestinationMatcher) {
+                    serializer.startTag(null, TAG_STORAGE_DESTINATION_MATCHER);
+                    StorageMatcher storageMatcher = storageDestinationMatcher.getStorageMatcher();
+                    if (storageMatcher instanceof SharedStorageMatcher sharedStorageMatcher) {
+                        serializer.startTag(null, TAG_SHARED_STORAGE_MATCHER);
+                        saveUserAffiliatedStates(
+                                serializer, sharedStorageMatcher.getUserAffiliatedStates());
+                        serializer.endTag(null, TAG_SHARED_STORAGE_MATCHER);
+                    } else if (storageMatcher instanceof PortableStorageMatcher) {
+                        serializer.startTag(null, TAG_PORTABLE_STORAGE_MATCHER);
+                        serializer.endTag(null, TAG_PORTABLE_STORAGE_MATCHER);
+                    }
+                    serializer.endTag(null, TAG_STORAGE_DESTINATION_MATCHER);
                 }
                 serializer.endTag(null, TAG_DESTINATION_MATCHER);
             }
@@ -268,6 +289,8 @@ final class DataLeakPreventionRulesPolicySerializer
             String tagName = parser.getName();
             if (TAG_APP_DESTINATION_MATCHER.equals(tagName)) {
                 return readAppDestinationMatcher(parser);
+            } else if (TAG_STORAGE_DESTINATION_MATCHER.equals(tagName)) {
+                return readStorageDestinationMatcher(parser);
             }
         }
         return null;
@@ -298,6 +321,54 @@ final class DataLeakPreventionRulesPolicySerializer
             userAffiliatedStates = new int[0];
         }
         return new AppDestinationMatcher(userAffiliatedStates, appMatcher);
+    }
+
+    private StorageDestinationMatcher readStorageDestinationMatcher(TypedXmlPullParser parser)
+            throws XmlPullParserException, IOException {
+        StorageMatcher storageMatcher = null;
+        int depth = parser.getDepth();
+        int type;
+        while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
+                && (type != XmlPullParser.END_TAG || parser.getDepth() > depth)) {
+            if (type == XmlPullParser.END_TAG || type == XmlPullParser.TEXT) {
+                continue;
+            }
+            String tagName = parser.getName();
+            if (TAG_SHARED_STORAGE_MATCHER.equals(tagName)) {
+                storageMatcher = readSharedStorageMatcher(parser);
+            } else if (TAG_PORTABLE_STORAGE_MATCHER.equals(tagName)) {
+                storageMatcher = readPortableStorageMatcher(parser);
+            }
+        }
+        if (storageMatcher == null) {
+            return null;
+        }
+        return new StorageDestinationMatcher(storageMatcher);
+    }
+
+    private PortableStorageMatcher readPortableStorageMatcher(TypedXmlPullParser parser) {
+        return new PortableStorageMatcher();
+    }
+
+    private SharedStorageMatcher readSharedStorageMatcher(TypedXmlPullParser parser)
+            throws XmlPullParserException, IOException {
+        int[] userAffiliatedStates = null;
+        int depth = parser.getDepth();
+        int type;
+        while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
+                && (type != XmlPullParser.END_TAG || parser.getDepth() > depth)) {
+            if (type == XmlPullParser.END_TAG || type == XmlPullParser.TEXT) {
+                continue;
+            }
+            String tagName = parser.getName();
+            if (TAG_USER_AFFILIATED_STATES.equals(tagName)) {
+                userAffiliatedStates = readUserAffiliatedStates(parser);
+            }
+        }
+        if (userAffiliatedStates == null) {
+            userAffiliatedStates = new int[0];
+        }
+        return new SharedStorageMatcher(userAffiliatedStates);
     }
 
     private int[] readUserAffiliatedStates(TypedXmlPullParser parser)
