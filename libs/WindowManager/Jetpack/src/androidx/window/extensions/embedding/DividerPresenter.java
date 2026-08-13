@@ -94,7 +94,6 @@ class DividerPresenter implements View.OnTouchListener {
     private static final int VEIL_LAYER = 0;
     private static final int DIVIDER_LAYER = 1;
 
-    // TODO(b/327067596) Update based on UX guidance.
     private static final Color DEFAULT_PRIMARY_VEIL_COLOR = Color.valueOf(Color.BLACK);
     private static final Color DEFAULT_SECONDARY_VEIL_COLOR = Color.valueOf(Color.GRAY);
     @VisibleForTesting
