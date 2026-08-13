@@ -381,6 +381,20 @@ public class BluetoothEventManagerTest {
                         mCachedBluetoothDevice, BluetoothAdapter.STATE_CONNECTED);
     }
 
+    @Test
+    public void dispatchAclConnectionStateChanged_aclDisconnectedDeviceNotFound_noDeviceAdded() {
+        when(mCachedDeviceManager.findDevice(mBluetoothDevice)).thenReturn(null);
+        mBluetoothEventManager.registerCallback(mBluetoothCallback);
+        mIntent = new Intent(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+        mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
+
+        mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        verify(mCachedDeviceManager, never()).addDevice(any());
+        verify(mBluetoothCallback, never()).onAclConnectionStateChanged(any(), anyInt());
+    }
+
     /**
      * Test to verify onActiveDeviceChanged().
      */
