@@ -19,7 +19,6 @@ package com.android.wm.shell.shared.bubbles
 import android.content.Context
 import android.graphics.Rect
 import android.util.TypedValue
-import androidx.annotation.DimenRes
 import androidx.annotation.VisibleForTesting
 import com.android.wm.shell.shared.bubbles.DragZone.Bounds.CircleZone
 import com.android.wm.shell.shared.bubbles.DragZone.Bounds.RectZone
@@ -226,9 +225,6 @@ constructor(
                 }
                 .dpToPx()
     }
-
-    private fun Context.resolveDimension(@DimenRes dimension: Int) =
-        resources.getDimensionPixelSize(dimension)
 
     private fun Int.dpToPx() = dpToPxResolver.invoke(this, context)
 
