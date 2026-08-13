@@ -308,7 +308,7 @@ constructor(
         paletteBounds: Region,
         settingsBounds: Region,
         shouldFillBounds: Boolean,
-        modifier: Modifier,
+        modifier: Modifier = Modifier,
     ) {
         val motionScheme = MaterialTheme.motionScheme
         val shouldUseWideLayout =

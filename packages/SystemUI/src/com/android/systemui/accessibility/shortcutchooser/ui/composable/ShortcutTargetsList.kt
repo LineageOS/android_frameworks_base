@@ -92,7 +92,7 @@ fun ShortcutTargetsList(
 }
 
 @Composable
-private fun ScrollBorder(visible: Boolean, modifier: Modifier) {
+private fun ScrollBorder(visible: Boolean, modifier: Modifier = Modifier) {
     if (visible) {
         HorizontalDivider(thickness = 1.dp, modifier = modifier.fillMaxWidth())
     }

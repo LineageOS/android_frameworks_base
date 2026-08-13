@@ -153,7 +153,7 @@ fun ContentScope.BouncerContentLayout(
     layout: BouncerOverlayLayout,
     viewModel: BouncerOverlayContentViewModel,
     dialogFactory: SystemUIDialog.Factory,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     BackHandler(enabled = viewModel.shouldSignOutOnGoBack) { viewModel.onGoBack() }
 

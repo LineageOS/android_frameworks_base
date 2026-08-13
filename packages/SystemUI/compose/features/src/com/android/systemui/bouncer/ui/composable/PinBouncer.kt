@@ -303,7 +303,7 @@ fun DigitButton(
     scaling: () -> Float,
     isAnimationEnabled: Boolean,
     backgroundColor: Color,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -355,7 +355,7 @@ fun ActionButton(
     scaling: () -> Float,
     backgroundColor: Color,
     foregroundColor: Color = colorResource(PinBouncerConstants.Color.action),
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val isHidden = appearance == ActionButtonAppearance.Hidden
     val hiddenAlpha by animateFloatAsState(if (isHidden) 0f else 1f, label = "Action button alpha")

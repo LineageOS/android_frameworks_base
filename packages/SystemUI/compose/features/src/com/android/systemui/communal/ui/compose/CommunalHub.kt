@@ -1489,7 +1489,7 @@ fun HighlightedItem(modifier: Modifier = Modifier, alpha: Float = 1.0f) {
 }
 
 @Composable
-private fun AnimatedWidgetPlaceholder(modifier: Modifier, alphaState: () -> Float) {
+private fun AnimatedWidgetPlaceholder(modifier: Modifier = Modifier, alphaState: () -> Float) {
     val alpha by animateFloatAsState(targetValue = alphaState(), label = "PlaceholderAlpha")
     HighlightedItem(modifier, alpha = alpha)
 }
