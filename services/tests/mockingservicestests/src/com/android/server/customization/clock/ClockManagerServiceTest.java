@@ -59,6 +59,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -756,5 +758,43 @@ public class ClockManagerServiceTest {
         assertTrue(
                 "File " + file.getName() + " was not created or fully written in time.",
                 file.exists() && file.length() == expectedSize);
+    }
+
+    @Test
+    public void testDump_outputsStateAndAssets() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock1",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ List.of("asset1.png"),
+                        /* content= */ null);
+
+        mService.registerClockChangedListener(new TestCallback(), USER_ID);
+
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ new TestCallback(),
+                        /* userId= */ USER_ID);
+
+        writeToPfdAndClose(pipes.get("asset1.png"), new byte[] {1, 2, 3, 4});
+        File assetFile = new File(new File(mTestSystemDeDir, "clock"), "asset1.png");
+        waitForFile(assetFile, 4);
+
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        mService.dump(null, pw, new String[0]);
+        pw.flush();
+
+        String dumpOutput = sw.toString();
+        assertTrue(dumpOutput.contains("ClockManagerService State:"));
+        assertTrue(dumpOutput.contains("Registered Listeners"));
+        assertTrue(dumpOutput.contains("clock1"));
+        assertTrue(dumpOutput.contains("asset1.png"));
     }
 }
