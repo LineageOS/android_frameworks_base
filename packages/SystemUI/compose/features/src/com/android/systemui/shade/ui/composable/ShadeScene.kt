@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -68,6 +67,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -348,11 +348,15 @@ private fun ContentScope.SingleShade(
     val paddingTop =
         shadeDimensions?.contentPaddingTop
             ?: dimensionResource(id = R.dimen.notification_side_paddings_single)
-    val paddingBottom =
-        shadeDimensions?.contentPaddingBottom
-            ?: with(density) { WindowInsets.systemBars.getBottom(this).toDp() }
+    val systemBarsWindowInsets = WindowInsets.systemBars
+    val paddingBottom: () -> Dp =
+        if (shadeDimensions != null) {
+            { shadeDimensions.contentPaddingBottom }
+        } else {
+            { with(density) { systemBarsWindowInsets.getBottom(this).toDp() } }
+        }
     val stackVerticalPaddingsPx = {
-        with(density) { (paddingTop + paddingBottom).toPx() }.roundToInt()
+        with(density) { (paddingTop + paddingBottom()).toPx() }.roundToInt()
     }
 
     val targetScrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
@@ -664,7 +668,7 @@ private fun ContentScope.SingleShade(
                     shouldContentFillMaxSize = true,
                     shouldScrimBackgroundFillMaxHeight = true,
                     stackTopPadding = paddingTop,
-                    stackBottomPadding = { paddingBottom },
+                    stackBottomPadding = paddingBottom,
                     contentScrollState = scrollState,
                     scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
@@ -726,7 +730,7 @@ private fun ContentScope.SingleShade(
         Spacer(
             modifier =
                 Modifier.align(Alignment.BottomCenter)
-                    .height(paddingBottom)
+                    .height { paddingBottom().roundToPx() }
                     // Intercepts touches, prevents the scrollable container behind from scrolling.
                     .clickable(interactionSource = null, indication = null) { /* do nothing */ }
                     .semantics { hideFromAccessibility() }
