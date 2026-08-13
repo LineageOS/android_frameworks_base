@@ -36,7 +36,7 @@ class ScreenshotViewModelTest : SysuiTestCase() {
         assertThat(viewModel.actions.value).isEmpty()
 
         var onClickCalled = false
-        viewModel.addAction(appearance) { onClickCalled = true }
+        viewModel.addAction(ActionButton(appearance) { onClickCalled = true })
 
         assertThat(viewModel.actions.value).hasSize(1)
 
@@ -51,9 +51,9 @@ class ScreenshotViewModelTest : SysuiTestCase() {
     @Test
     fun testRemoveAction() {
         val viewModel = ScreenshotViewModel()
-        val firstId = viewModel.addAction(ActionButtonAppearance(null, "", ""), {})
+        val firstId = viewModel.addAction(ActionButton(ActionButtonAppearance(null, "", ""), {}))
         var onClickCalled = false
-        val secondId = viewModel.addAction(appearance) { onClickCalled = true }
+        val secondId = viewModel.addAction(ActionButton(appearance) { onClickCalled = true })
 
         assertThat(viewModel.actions.value).hasSize(2)
         assertThat(firstId).isNotEqualTo(secondId)
@@ -74,7 +74,7 @@ class ScreenshotViewModelTest : SysuiTestCase() {
     fun testUpdateActionLabel() {
         val viewModel = ScreenshotViewModel()
         var onClickCalled = false
-        val id = viewModel.addAction(appearance) { onClickCalled = true }
+        val id = viewModel.addAction(ActionButton(appearance) { onClickCalled = true })
         val otherLabel = "Other"
 
         viewModel.updateActionLabel(id, otherLabel)
@@ -113,7 +113,7 @@ class ScreenshotViewModelTest : SysuiTestCase() {
         viewModel.setIsAnimating(true)
 
         var actionClicked = false
-        viewModel.addAction(appearance) { actionClicked = true }
+        viewModel.addAction(ActionButton(appearance) { actionClicked = true })
 
         val action = viewModel.actions.value[0]
 
