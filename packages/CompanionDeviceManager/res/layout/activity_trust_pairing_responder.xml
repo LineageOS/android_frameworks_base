@@ -58,7 +58,7 @@
 
             <LinearLayout style="@style/ButtonContainer">
 
-                <Button
+                <com.android.companiondevicemanager.SecureButton
                     android:id="@+id/btn_positive"
                     style="@style/PositiveButton"
                     android:text="@string/consent_confirm" />
