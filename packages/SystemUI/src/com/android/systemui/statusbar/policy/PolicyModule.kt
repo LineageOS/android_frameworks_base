@@ -31,6 +31,7 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tiles.AlarmTile
+import com.android.systemui.qs.tiles.CameraTile
 import com.android.systemui.qs.tiles.CameraToggleTile
 import com.android.systemui.qs.tiles.FlashlightTile
 import com.android.systemui.qs.tiles.FlashlightTileWithLevel
@@ -51,6 +52,10 @@ import com.android.systemui.qs.tiles.impl.alarm.domain.interactor.AlarmTileDataI
 import com.android.systemui.qs.tiles.impl.alarm.domain.interactor.AlarmTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.alarm.domain.model.AlarmTileModel
 import com.android.systemui.qs.tiles.impl.alarm.ui.mapper.AlarmTileMapper
+import com.android.systemui.qs.tiles.impl.camera.domain.interactor.CameraTileDataInteractor
+import com.android.systemui.qs.tiles.impl.camera.domain.interactor.CameraTileUserActionInteractor
+import com.android.systemui.qs.tiles.impl.camera.domain.model.CameraTileModel
+import com.android.systemui.qs.tiles.impl.camera.ui.mapper.CameraTileMapper
 import com.android.systemui.qs.tiles.impl.flashlight.domain.interactor.FlashlightTileDataInteractor
 import com.android.systemui.qs.tiles.impl.flashlight.domain.interactor.FlashlightTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.flashlight.ui.mapper.FlashlightTileMapper
@@ -120,6 +125,13 @@ interface PolicyModule {
 
     @Binds
     @IntoMap
+    @StringKey(CAMERA_TILE_SPEC)
+    fun provideCameraAvailabilityInteractor(
+        impl: CameraTileDataInteractor
+    ): QSTileAvailabilityInteractor
+
+    @Binds
+    @IntoMap
     @StringKey(UIMODENIGHT_TILE_SPEC)
     fun provideUiModeNightAvailabilityInteractor(
         impl: UiModeNightTileDataInteractor
@@ -136,6 +148,7 @@ interface PolicyModule {
         const val FLASHLIGHT_TILE_SPEC = "flashlight"
         const val LOCATION_TILE_SPEC = "location"
         const val ALARM_TILE_SPEC = "alarm"
+        const val CAMERA_TILE_SPEC = "camera"
         const val UIMODENIGHT_TILE_SPEC = "dark"
         const val WORK_MODE_TILE_SPEC = "work"
         const val CAMERA_TOGGLE_TILE_SPEC = "cameratoggle"
@@ -253,6 +266,39 @@ interface PolicyModule {
         ): QSTileViewModel =
             factory.create(
                 TileSpec.create(ALARM_TILE_SPEC),
+                userActionInteractor,
+                stateInteractor,
+                mapper,
+            )
+
+        /** Inject camera config */
+        @Provides
+        @IntoMap
+        @StringKey(CAMERA_TILE_SPEC)
+        fun provideCameraTileConfig(uiEventLogger: QsEventLogger): QSTileConfig =
+            QSTileConfig(
+                tileSpec = TileSpec.create(CAMERA_TILE_SPEC),
+                uiConfig =
+                    QSTileUIConfig.Resource(
+                        iconRes = R.drawable.ic_camera,
+                        labelRes = R.string.quick_settings_camera_tile_label,
+                    ),
+                instanceId = uiEventLogger.getNewInstanceId(),
+                category = TileCategory.UTILITIES,
+            )
+
+        /** Inject CameraTile into tileViewModelMap in QSModule */
+        @Provides
+        @IntoMap
+        @StringKey(CAMERA_TILE_SPEC)
+        fun provideCameraTileViewModel(
+            factory: QSTileViewModelFactory.Static<CameraTileModel>,
+            mapper: CameraTileMapper,
+            stateInteractor: CameraTileDataInteractor,
+            userActionInteractor: CameraTileUserActionInteractor,
+        ): QSTileViewModel =
+            factory.create(
+                TileSpec.create(CAMERA_TILE_SPEC),
                 userActionInteractor,
                 stateInteractor,
                 mapper,
@@ -525,4 +571,10 @@ interface PolicyModule {
     @IntoMap
     @StringKey(UiModeNightTile.TILE_SPEC)
     fun bindUiModeNightTile(uiModeNightTile: UiModeNightTile): QSTileImpl<*>
+
+    /** Inject CameraTile into tileMap in QSModule */
+    @Binds
+    @IntoMap
+    @StringKey(CameraTile.TILE_SPEC)
+    fun bindCameraTile(cameraTile: CameraTile): QSTileImpl<*>
 }
