@@ -169,13 +169,14 @@ class DesksController(
             return null
         }
         val repository = userRepositories.getProfile(userId)
-        val deskId = createDeskRootSuspending(displayId, userId)
+        val parentUserId = repository.userId
+        val deskId = createDeskRootSuspending(displayId, parentUserId)
         if (deskId == null) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
                 "Failed to add desk in displayId=%d for userId=%d",
                 displayId,
-                userId,
+                parentUserId,
             )
         } else {
             repository.addDesk(
@@ -186,7 +187,7 @@ class DesksController(
             if (activateDesk) {
                 backDependency.activateDesk(
                     deskId = deskId,
-                    userId = userId,
+                    userId = parentUserId,
                     enterReason = enterReason,
                 )
             }
@@ -221,13 +222,14 @@ class DesksController(
             return
         }
         val repository = userRepositories.getProfile(userId)
-        createDeskRoot(displayId, userId) { deskId ->
+        val parentUserId = repository.userId
+        createDeskRoot(displayId, parentUserId) { deskId ->
             if (deskId == null) {
                 ProtoLog.w(
                     WM_SHELL_DESKTOP_MODE,
                     "Failed to add desk in displayId=%d for userId=%d",
                     displayId,
-                    userId,
+                    parentUserId,
                 )
             } else {
                 repository.addDesk(
@@ -239,7 +241,7 @@ class DesksController(
                 if (activateDesk) {
                     backDependency.activateDesk(
                         deskId = deskId,
-                        userId = userId,
+                        userId = parentUserId,
                         enterReason = enterReason,
                     )
                 }
@@ -275,18 +277,19 @@ class DesksController(
             onResult(null)
             return
         }
-        if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == userId) {
+        val parentUserId = userRepositories.getProfile(userId).userId
+        if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == parentUserId) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "createDesk ignoring attempt for system user")
             onResult(null)
             return
         }
-        desksOrganizer.createDesk(displayId, userId) { deskId ->
+        desksOrganizer.createDesk(displayId, parentUserId) { deskId ->
             ProtoLog.d(
                 WM_SHELL_DESKTOP_MODE,
                 "createDesk obtained deskId=%d for displayId=%d and userId=%d",
                 deskId,
                 displayId,
-                userId,
+                parentUserId,
             )
             onResult(deskId)
         }

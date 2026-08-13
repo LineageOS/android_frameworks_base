@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode.multidesks
 
+import android.content.pm.UserInfo
 import android.os.UserHandle
 import android.os.UserManager
 import android.testing.AndroidTestingRunner
@@ -63,6 +64,7 @@ class DesksControllerTest : ShellTestCase() {
     private val mockDisplayController = mock<DisplayController>()
     private val mockDesksOrganizer = mock<DesksOrganizer>()
     private val mockShellTaskOrganizer = mock<ShellTaskOrganizer>()
+    private val mockUserManager = mock<UserManager>()
     private lateinit var desktopState: FakeDesktopState
     private lateinit var desktopConfig: FakeDesktopConfig
     private lateinit var desktopUserRepositories: DesktopUserRepositories
@@ -77,6 +79,12 @@ class DesksControllerTest : ShellTestCase() {
         desktopState = FakeDesktopState()
         desktopConfig = FakeDesktopConfig()
         whenever(mockShellController.currentUserId).thenReturn(USER_ID_1)
+        val profiles: MutableList<UserInfo> =
+            mutableListOf(
+                UserInfo(USER_ID_1, "User 1", UserInfo.FLAG_FULL or UserInfo.FLAG_MAIN),
+                UserInfo(PROFILE_ID_1, "Profile 1", UserInfo.FLAG_PROFILE),
+            )
+        whenever(mockUserManager.getProfiles(USER_ID_1)).thenReturn(profiles)
         desktopUserRepositories =
             DesktopUserRepositories(
                 ShellInit(TestShellExecutor()),
@@ -85,7 +93,7 @@ class DesksControllerTest : ShellTestCase() {
                 /* repositoryInitializer= */ mock(),
                 testScope.backgroundScope,
                 testScope.backgroundScope,
-                /* userManager= */ mock(),
+                /* userManager= */ mockUserManager,
                 desktopState,
                 desktopConfig,
             )
@@ -110,34 +118,34 @@ class DesksControllerTest : ShellTestCase() {
     @Test
     fun testRecreateDesk() =
         testScope.runTest {
-            val userId = 1
-            val displayId = 2
-            val deskId = 3
-            val newDeskId = 4
-            whenever(mockDesksOrganizer.createDesk(eq(displayId), eq(userId), any())).thenAnswer {
-                val callback = it.getArgument<DesksOrganizer.OnCreateCallback>(2)
-                callback.onCreated(newDeskId)
-            }
-
-            val result = controller.recreateDeskRoot(userId, displayId, deskId)
-
-            assertThat(result).isEqualTo(newDeskId)
+        val userId = 1
+        val displayId = 2
+        val deskId = 3
+        val newDeskId = 4
+        whenever(mockDesksOrganizer.createDesk(eq(displayId), eq(userId), any())).thenAnswer {
+            val callback = it.getArgument<DesksOrganizer.OnCreateCallback>(2)
+            callback.onCreated(newDeskId)
         }
+
+        val result = controller.recreateDeskRoot(userId, displayId, deskId)
+
+        assertThat(result).isEqualTo(newDeskId)
+    }
 
     @Test
     fun testRemoveDeskRoots() =
         testScope.runTest {
-            val requests =
-                listOf(
-                    DeskRootRemovalRequest(deskId = 1, userId = 2),
-                    DeskRootRemovalRequest(deskId = 3, userId = 4),
-                )
+        val requests =
+            listOf(
+                DeskRootRemovalRequest(deskId = 1, userId = 2),
+                DeskRootRemovalRequest(deskId = 3, userId = 4),
+            )
 
-            controller.removeDeskRoots(requests)
+        controller.removeDeskRoots(requests)
 
-            verify(mockDesksOrganizer).removeDesk(any(), eq(1), eq(2))
-            verify(mockDesksOrganizer).removeDesk(any(), eq(3), eq(4))
-        }
+        verify(mockDesksOrganizer).removeDesk(any(), eq(1), eq(2))
+        verify(mockDesksOrganizer).removeDesk(any(), eq(3), eq(4))
+    }
 
     @Test
     fun testGetActiveDeskId_returnsValueFromRepository() {
@@ -309,45 +317,45 @@ class DesksControllerTest : ShellTestCase() {
     @Test
     fun testCreateDeskSuspending_createsDeskReturningId() =
         testScope.runTest {
-            val newDeskId = 5
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            val currentDeskCount = repository.getNumberOfDesks(DEFAULT_DISPLAY)
-            whenever(mockDesksOrganizer.createDesk(eq(DEFAULT_DISPLAY), any(), any())).thenAnswer {
-                invocation ->
-                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(newDeskId)
-            }
-
-            assertThat(controller.createDeskSuspending(DEFAULT_DISPLAY, repository.userId))
-                .isEqualTo(newDeskId)
-
-            assertThat(repository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(currentDeskCount + 1)
+        val newDeskId = 5
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        val currentDeskCount = repository.getNumberOfDesks(DEFAULT_DISPLAY)
+        whenever(mockDesksOrganizer.createDesk(eq(DEFAULT_DISPLAY), any(), any())).thenAnswer {
+            invocation ->
+            (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(newDeskId)
         }
+
+        assertThat(controller.createDeskSuspending(DEFAULT_DISPLAY, repository.userId))
+            .isEqualTo(newDeskId)
+
+        assertThat(repository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(currentDeskCount + 1)
+    }
 
     @Test
     fun testCreateDeskSuspending_displayNotSupported_returnsNull() =
         testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
 
-            assertThat(controller.createDeskSuspending(DEFAULT_DISPLAY)).isNull()
-        }
+        assertThat(controller.createDeskSuspending(DEFAULT_DISPLAY)).isNull()
+    }
 
     @Test
     fun testCreateDeskSuspending_invalidDisplay_returnsNull() =
         testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
 
-            assertThat(controller.createDeskSuspending(INVALID_DISPLAY)).isNull()
-        }
+        assertThat(controller.createDeskSuspending(INVALID_DISPLAY)).isNull()
+    }
 
     @Test
     fun testCreateDeskSuspending_systemUser_returnsNull() =
         testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            assumeTrue(UserManager.isHeadlessSystemUserMode())
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        assumeTrue(UserManager.isHeadlessSystemUserMode())
 
-            assertThat(controller.createDeskSuspending(DEFAULT_DISPLAY, UserHandle.USER_SYSTEM))
-                .isNull()
-        }
+        assertThat(controller.createDeskSuspending(DEFAULT_DISPLAY, UserHandle.USER_SYSTEM))
+            .isNull()
+    }
 
     @Test
     fun testCreateDeskSuspending_atLimit_limitNotEnforced_createsDeskReturningId() =
@@ -404,8 +412,51 @@ class DesksControllerTest : ShellTestCase() {
         assertThat(controller.isTaskInActiveDesk(taskId, DEFAULT_DISPLAY)).isFalse()
     }
 
+    @Test
+    fun testCreateDesk_profileUserId_createsDeskRootForParentUser() {
+        val newDeskId = 5
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        whenever(mockDesksOrganizer.createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(newDeskId)
+            }
+
+        var createdDeskId: Int? = null
+        controller.createDesk(
+            displayId = DEFAULT_DISPLAY,
+            userId = PROFILE_ID_1,
+            enforceDeskLimit = false,
+        ) { deskId ->
+            createdDeskId = deskId
+        }
+
+        assertThat(createdDeskId).isEqualTo(newDeskId)
+        verify(mockDesksOrganizer).createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any())
+    }
+
+    @Test
+    fun testCreateDeskSuspending_profileUserId_createsDeskRootForParentUser() = testScope.runTest {
+        val newDeskId = 5
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        whenever(mockDesksOrganizer.createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(newDeskId)
+            }
+
+        val deskId =
+            controller.createDeskSuspending(
+                displayId = DEFAULT_DISPLAY,
+                userId = PROFILE_ID_1,
+                enforceDeskLimit = false,
+            )
+
+        assertThat(deskId).isEqualTo(newDeskId)
+        verify(mockDesksOrganizer).createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any())
+    }
+
     private companion object {
         private const val USER_ID_1 = 6
+        private const val PROFILE_ID_1 = 11
         private const val DESK_LIMIT_NO_LIMIT = 0
     }
 }
