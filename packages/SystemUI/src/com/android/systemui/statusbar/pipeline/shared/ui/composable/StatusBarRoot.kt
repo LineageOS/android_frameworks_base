@@ -67,7 +67,6 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -673,7 +672,7 @@ private fun addStartSideComposable(
                                                     end = 2.dp,
                                                 )
                                                 .wrapContentSize()
-                                                .onGloballyPositioned { coordinates ->
+                                                .onPlaced { coordinates ->
                                                     val boundsInWindow =
                                                         coordinates.boundsInWindow()
                                                     val bounds =
