@@ -1,0 +1,181 @@
+metric_bundles {
+  bundle_id: "android_cui"
+  row {
+    values {
+      double_value: 13000000.0
+    }
+    values {
+      double_value: 21000000.0
+    }
+    values {
+      double_value: 17000000.0
+    }
+    values {
+      double_value: 2.0
+    }
+    dimension {
+      string_value: "NOTIFICATION_ADD"
+    }
+  }
+  row {
+    values {
+      double_value: 20000000.0
+    }
+    values {
+      double_value: 20000000.0
+    }
+    values {
+      double_value: 20000000.0
+    }
+    values {
+      double_value: 1.0
+    }
+    dimension {
+      string_value: "SHADE_EXPAND_COLLAPSE"
+    }
+  }
+  specs {
+    id: "android_cui_min_dur"
+    dimensions: "cuj_name"
+    value: "min_dur"
+    query {
+      sql {
+        sql: "\n        INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;\n\n        SELECT cuj_name, dur\n        FROM android_jank_latency_cujs\n        WHERE state = \'completed\'\n          AND dur > 0\n          AND cuj_name IS NOT NULL\n      "
+        column_names: "cuj_name"
+        column_names: "dur"
+      }
+      group_by {
+        column_names: "cuj_name"
+        aggregates {
+          column_name: "dur"
+          op: MIN
+          result_column_name: "min_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MAX
+          result_column_name: "max_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MEAN
+          result_column_name: "avg_dur"
+        }
+        aggregates {
+          column_name: "cuj_name"
+          op: COUNT
+          result_column_name: "count"
+        }
+      }
+    }
+    bundle_id: "android_cui"
+  }
+  specs {
+    id: "android_cui_max_dur"
+    dimensions: "cuj_name"
+    value: "max_dur"
+    query {
+      sql {
+        sql: "\n        INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;\n\n        SELECT cuj_name, dur\n        FROM android_jank_latency_cujs\n        WHERE state = \'completed\'\n          AND dur > 0\n          AND cuj_name IS NOT NULL\n      "
+        column_names: "cuj_name"
+        column_names: "dur"
+      }
+      group_by {
+        column_names: "cuj_name"
+        aggregates {
+          column_name: "dur"
+          op: MIN
+          result_column_name: "min_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MAX
+          result_column_name: "max_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MEAN
+          result_column_name: "avg_dur"
+        }
+        aggregates {
+          column_name: "cuj_name"
+          op: COUNT
+          result_column_name: "count"
+        }
+      }
+    }
+    bundle_id: "android_cui"
+  }
+  specs {
+    id: "android_cui_avg_dur"
+    dimensions: "cuj_name"
+    value: "avg_dur"
+    query {
+      sql {
+        sql: "\n        INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;\n\n        SELECT cuj_name, dur\n        FROM android_jank_latency_cujs\n        WHERE state = \'completed\'\n          AND dur > 0\n          AND cuj_name IS NOT NULL\n      "
+        column_names: "cuj_name"
+        column_names: "dur"
+      }
+      group_by {
+        column_names: "cuj_name"
+        aggregates {
+          column_name: "dur"
+          op: MIN
+          result_column_name: "min_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MAX
+          result_column_name: "max_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MEAN
+          result_column_name: "avg_dur"
+        }
+        aggregates {
+          column_name: "cuj_name"
+          op: COUNT
+          result_column_name: "count"
+        }
+      }
+    }
+    bundle_id: "android_cui"
+  }
+  specs {
+    id: "android_cui_count"
+    dimensions: "cuj_name"
+    value: "count"
+    query {
+      sql {
+        sql: "\n        INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;\n\n        SELECT cuj_name, dur\n        FROM android_jank_latency_cujs\n        WHERE state = \'completed\'\n          AND dur > 0\n          AND cuj_name IS NOT NULL\n      "
+        column_names: "cuj_name"
+        column_names: "dur"
+      }
+      group_by {
+        column_names: "cuj_name"
+        aggregates {
+          column_name: "dur"
+          op: MIN
+          result_column_name: "min_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MAX
+          result_column_name: "max_dur"
+        }
+        aggregates {
+          column_name: "dur"
+          op: MEAN
+          result_column_name: "avg_dur"
+        }
+        aggregates {
+          column_name: "cuj_name"
+          op: COUNT
+          result_column_name: "count"
+        }
+      }
+    }
+    bundle_id: "android_cui"
+  }
+}
