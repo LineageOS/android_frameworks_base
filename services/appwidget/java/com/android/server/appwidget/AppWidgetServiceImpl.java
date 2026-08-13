@@ -38,6 +38,7 @@ import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.PermissionName;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
@@ -5135,11 +5136,11 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
     @Override
     @Nullable
     public RemoteViews getWidgetPreview(@NonNull String callingPackage,
-            @NonNull ComponentName providerComponent, final int profileId,
+            @NonNull ComponentName providerComponent, int profileId,
             @AppWidgetProviderInfo.CategoryFlags int widgetCategory) {
-        final int callingUid = Binder.getCallingUid();
+        final int callingUserId = UserHandle.getCallingUserId();
         if (DEBUG) {
-            Slog.i(TAG, "getWidgetPreview() " + callingUid);
+            Slog.i(TAG, "getWidgetPreview() " + callingUserId);
         }
         mSecurityPolicy.enforceCallFromPackage(callingPackage);
         ensureWidgetCategoryCombinationIsValid(widgetCategory);
@@ -5151,31 +5152,33 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             for (int i = 0; i < providerCount; i++) {
                 Provider provider = mProviders.get(i);
                 final ComponentName componentName = provider.id.componentName;
-                if (provider.zombie
-                        || !providerComponent.equals(componentName)
-                        || provider.getUserId() != profileId) {
+                if (provider.zombie || !providerComponent.equals(componentName)) {
                     continue;
                 }
 
-                // Allow access to this provider if the caller is provider itself
-                boolean canAccessProvider = provider.isInPackageForUser(
-                        callingPackage, UserHandle.getUserId(callingUid));
-                if (!canAccessProvider) {
-                    // Also allow access if the caller has BIND_APPWIDGET permission and the
-                    // provider is visible to the caller
-                    String providerPackageName = componentName.getPackageName();
-                    final boolean providerIsInCallerProfile =
-                            mSecurityPolicy.canAccessProvider(providerPackageName, profileId);
-                    final boolean shouldFilterAppAccess = mPackageManagerInternal.filterAppAccess(
-                            providerPackageName, callingUid, profileId);
-                    final boolean hasBindAppWidgetPermission =
-                            mSecurityPolicy.hasCallerBindPermissionOrBindWhiteListedLocked(
-                                    callingPackage);
-                    canAccessProvider = providerIsInCallerProfile
-                            && !shouldFilterAppAccess
-                            && hasBindAppWidgetPermission;
+                final AppWidgetProviderInfo info = provider.getInfoLocked(mContext);
+                final int providerProfileId = info.getProfile().getIdentifier();
+                if (providerProfileId != profileId) {
+                    continue;
                 }
-                if (canAccessProvider) {
+
+                // Allow access to this provider if it is from the calling package or the caller has
+                // BIND_APPWIDGET permission.
+                final int callingUid = Binder.getCallingUid();
+                final String providerPackageName = componentName.getPackageName();
+                final boolean providerIsInCallerProfile =
+                        mSecurityPolicy.canAccessProvider(
+                                providerPackageName, providerProfileId);
+                final boolean shouldFilterAppAccess = mPackageManagerInternal.filterAppAccess(
+                        providerPackageName, callingUid, providerProfileId);
+                final boolean providerIsInCallerPackage =
+                        mSecurityPolicy.isProviderInPackageForUid(provider, callingUid,
+                                callingPackage);
+                final boolean hasBindAppWidgetPermission =
+                        mSecurityPolicy.hasCallerBindPermissionOrBindWhiteListedLocked(
+                                callingPackage);
+                if (providerIsInCallerProfile && !shouldFilterAppAccess
+                        && (providerIsInCallerPackage || hasBindAppWidgetPermission)) {
                     if (remoteViewsProto()) {
                         result = getGeneratedPreviewsAsync(provider, widgetCategory);
                     } else {
@@ -5866,12 +5869,39 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         }
 
         public boolean canAccessAppWidget(Widget widget, int uid, String packageName) {
+            if (packageName != null
+                    && widget.provider != null
+                    && isDifferentPackageFromProvider(widget.provider, packageName)
+                    && widget.host != null
+                    && isDifferentPackageFromHost(widget.host, packageName)) {
+                // An AppWidget can only be accessed by either
+                // 1. The package that provides the AppWidget.
+                // 2. The package that hosts the AppWidget.
+                return false;
+            }
+            if (isHostInPackageForUid(widget.host, uid, packageName)) {
+                // Apps hosting the AppWidget have access to it.
+                return true;
+            }
+            if (isProviderInPackageForUid(widget.provider, uid, packageName)) {
+                // Apps providing the AppWidget have access to it.
+                return true;
+            }
+            if (isHostAccessingProvider(widget.host, widget.provider, uid, packageName)) {
+                // Apps hosting the AppWidget get to bind to a remote view service in the provider.
+                return true;
+            }
             final int userId = UserHandle.getUserId(uid);
-            var host = widget.host;
-            if (host != null && host.isInPackageForUser(packageName, userId)) return true;
-
-            var provider = widget.provider;
-            if (provider != null && provider.isInPackageForUser(packageName, userId)) return true;
+            if ((widget.host.getUserId() == userId
+                    || (widget.provider != null && widget.provider.getUserId() == userId)
+                    || hasCallerInteractAcrossUsersPermission())
+                    && callerHasPermission(android.Manifest.permission.BIND_APPWIDGET)) {
+                // Access to the widget requires the app to:
+                // - Run in the same user as the host or provider, or have permission to interact
+                //   across users
+                // - Have bind widget permission
+                return true;
+            }
             if (DEBUG) {
                 Slog.i(TAG, "canAccessAppWidget() failed. packageName=" + packageName
                         + " uid=" + uid + " userId=" + userId + " widget=" + widget);
@@ -5933,6 +5963,40 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             return (parentId != UNKNOWN_USER_ID) ? parentId : profileId;
         }
 
+        public boolean isHostInPackageForUid(Host host, int uid, String packageName) {
+            return host.id.uid == uid && host.id.packageName.equals(packageName);
+        }
+
+        public boolean isProviderInPackageForUid(Provider provider, int uid,
+                String packageName) {
+            // Packages providing the AppWidget have access to it.
+            return provider != null && provider.id.uid == uid
+                    && provider.id.componentName.getPackageName().equals(packageName);
+        }
+
+        public boolean isHostAccessingProvider(Host host, Provider provider, int uid,
+                String packageName) {
+            // The host creates a package context to bind to remote views service in the provider.
+            return host.id.uid == uid && provider != null
+                    && provider.id.componentName.getPackageName().equals(packageName);
+        }
+
+        private boolean isDifferentPackageFromHost(
+                @NonNull final Host host, @NonNull final String packageName) {
+            if (host.id == null || host.id.packageName == null) {
+                return true;
+            }
+            return !packageName.equals(host.id.packageName);
+        }
+
+        private boolean isDifferentPackageFromProvider(
+                @NonNull final Provider provider, @NonNull final String packageName) {
+            if (provider.id == null || provider.id.componentName == null) {
+                return true;
+            }
+            return !packageName.equals(provider.id.componentName.getPackageName());
+        }
+
         private boolean isProfileEnabled(int profileId) {
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -5944,6 +6008,16 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 Binder.restoreCallingIdentity(identity);
             }
             return true;
+        }
+
+        /** Returns true if the caller has permission to interact across users. */
+        public boolean hasCallerInteractAcrossUsersPermission() {
+            return callerHasPermission(Manifest.permission.INTERACT_ACROSS_USERS)
+                    || callerHasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+        }
+
+        private boolean callerHasPermission(@NonNull @PermissionName String permission) {
+            return mContext.checkCallingPermission(permission) == PackageManager.PERMISSION_GRANTED;
         }
     }
 
