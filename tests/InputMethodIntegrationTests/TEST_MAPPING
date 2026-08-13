@@ -7,22 +7,31 @@
   "desktop-presubmit": [
     {
       "name": "InputMethodIntegrationTests",
-      // TODO(543301724): Fix following tests on desktop.
       "options": [
         {
+          // TODO(b/543301724): Fix the following test on desktop.
           "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testShowSoftInputExplicitly_fullScreenMode"
         },
         {
+          // TODO(b/543301724): Fix the following test on desktop.
           "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testShowSoftInputImplicitly_fullScreenMode"
         },
         {
+          // TODO(b/543301724): Fix the following test on desktop.
           "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testFullScreenMode"
         },
         {
+          // TODO(b/543301724): Fix the following test on desktop.
           "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testImeSwitcherMenu_noLanguageSettingsWhenScreenLocked"
         },
         {
+          // TODO(b/543301724): Fix the following test on desktop.
           "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testNoNavigationBar_thenImeNoCaptionBar"
+        },
+        {
+          // TODO(b/545894922): Fix the following order-dependent test that
+          // fails in pre-submits & local runs but not post-submits.
+          "exclude-filter": "com.android.inputmethodservice.ImeSwitcherMenuDialogPositionTest#testImeSwitcherMenuPosition_fromSysuiNavigationBar_desktop"
         }
       ]
     }
