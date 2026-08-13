@@ -33,7 +33,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -54,6 +56,7 @@ import android.appwidget.flags.Flags;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -61,6 +64,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.LauncherApps;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ShortcutServiceInternal;
@@ -72,10 +76,12 @@ import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.Environment;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
@@ -123,7 +129,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -1347,18 +1355,465 @@ public class AppWidgetServiceImplTest {
         }
     }
 
+    @Test
+    public void restoreWidgetState_triggersUserStateLoad() throws Exception {
+        int userId = mTestContext.getUserId();
 
+        // Ensure memory is clean
+        mService.resetStateForTest();
+
+        // Prepare a minimal restore payload
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        TypedXmlSerializer out = Xml.resolveSerializer(outStream);
+        out.startDocument(null, true);
+        out.startTag(null, "ws");
+        out.attributeInt(null, "version", 1);
+        out.attribute(null, "pkg", mPkgName);
+        out.endTag(null, "ws");
+        out.endDocument();
+        byte[] restoredState = outStream.toByteArray();
+
+        mService.restoreWidgetState(mPkgName, restoredState, userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // If loading of data happened, getEnabledProfileIds must have been called.
+        verify(mTestContext.getSpiedUserManager(), atLeastOnce()).getEnabledProfileIds(eq(userId));
+    }
+
+
+    @Test
+    public void callbackHandler_usesCurrentCallbacks() throws Exception {
+        int widgetId = setupHostAndWidget();
+
+        Field handlerField = AppWidgetServiceImpl.class.getDeclaredField("mCallbackHandler");
+        handlerField.setAccessible(true);
+        Handler handler = (Handler) handlerField.get(mService);
+
+        // Block the callback handler thread
+        CountDownLatch blockLatch = new CountDownLatch(1);
+        handler.post(() -> {
+            try {
+                blockLatch.await();
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+        });
+
+        // Trigger update (message is queued behind the blocked runnable)
+        RemoteViews views = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+        mManager.updateAppWidget(widgetId, views);
+
+        // Register Callback B (runs synchronously on test thread, updates host.callbacks)
+        IAppWidgetHost mockHost2 = mock(IAppWidgetHost.class);
+        mService.startListening(mockHost2, mPkgName, HOST_ID, new int[0]);
+
+        // Unblock the callback handler
+        blockLatch.countDown();
+
+        // Flush threads to let the update be processed
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // The latest callback B must have received the update (not Callback A)
+        verify(mockHost2, times(1)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
+        verify(mMockHost, never()).updateAppWidget(eq(widgetId), any(RemoteViews.class));
+    }
+
+    @Test
+    public void packageAdded_resolvesAllPendingHosts() throws Exception {
+        int restoredWidgetId1 = 43;
+        int restoredWidgetId2 = 44;
+        int hostId1 = 1025;
+        int hostId2 = 1026;
+        String pkgName = mPkgName;
+        int myUid = Process.myUid();
+        int userId = mTestContext.getUserId();
+
+        // Prepare restored state with 2 hosts and 2 widgets.
+        // Both hosts will get UID = -1 (simulated by package not found)
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        TypedXmlSerializer out = Xml.newFastSerializer();
+        out.setOutput(outStream, "UTF-8");
+        out.startDocument(null, true);
+        out.startTag(null, "ws");
+        out.attributeInt(null, "version", 1);
+        out.attribute(null, "pkg", pkgName);
+
+        out.startTag(null, "p");
+        out.attribute(null, "pkg", pkgName);
+        out.attribute(null, "cl", "com.android.server.appwidget.TestAppWidgetProvider");
+        out.endTag(null, "p");
+
+        // Host 1
+        out.startTag(null, "h");
+        out.attribute(null, "pkg", pkgName);
+        out.attributeIntHex(null, "id", hostId1);
+        out.endTag(null, "h");
+
+        // Host 2
+        out.startTag(null, "h");
+        out.attribute(null, "pkg", pkgName);
+        out.attributeIntHex(null, "id", hostId2);
+        out.endTag(null, "h");
+
+        // Widget 1 on Host 1
+        out.startTag(null, "g");
+        out.attributeIntHex(null, "id", restoredWidgetId1);
+        out.attributeIntHex(null, "h", 0); // index 0
+        out.attributeIntHex(null, "p", 0);
+        out.attributeBoolean(null, "restore_completed", true);
+        out.attributeIntHex(null, "min_width", 16);
+        out.endTag(null, "g");
+
+        // Widget 2 on Host 2
+        out.startTag(null, "g");
+        out.attributeIntHex(null, "id", restoredWidgetId2);
+        out.attributeIntHex(null, "h", 1); // index 1
+        out.attributeIntHex(null, "p", 0);
+        out.attributeBoolean(null, "restore_completed", true);
+        out.attributeIntHex(null, "min_width", 32);
+        out.endTag(null, "g");
+
+        out.endTag(null, "ws");
+        out.endDocument();
+        byte[] restoredState = outStream.toByteArray();
+
+        // Mock package manager to return null (simulate not installed) during restore
+        when(mMockIPm.getPackageInfo(eq(pkgName), anyLong(), eq(userId))).thenReturn(null);
+
+        // Restore state
+        mService.restoreWidgetState(pkgName, restoredState, userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // Verify access is denied to both widgets (hosts UID is -1)
+        assertTrue(mService.getAppWidgetOptions(pkgName, restoredWidgetId1).isEmpty());
+        assertTrue(mService.getAppWidgetOptions(pkgName, restoredWidgetId2).isEmpty());
+
+        // Trigger resolution by sending broadcast
+        // Update mock to return real UID now
+        PackageInfo pi = new PackageInfo();
+        pi.packageName = pkgName;
+        pi.applicationInfo = new ApplicationInfo();
+        pi.applicationInfo.uid = myUid;
+        when(mMockIPm.getPackageInfo(eq(pkgName), anyLong(), eq(userId))).thenReturn(pi);
+
+        // Stub getMainUser to return current test user
+        doReturn(UserHandle.of(userId)).when(mTestContext.getSpiedUserManager()).getMainUser();
+        doReturn(true)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(eq(userId));
+
+        // Send package added broadcast
+        Intent intent = new Intent(Intent.ACTION_PACKAGE_ADDED);
+        intent.setData(Uri.parse("package:" + pkgName));
+        intent.putExtra(Intent.EXTRA_UID, myUid);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, userId);
+
+        BroadcastReceiver receiver = mTestContext.getCapturedReceiver();
+        assertNotNull("Receiver not registered", receiver);
+        setPendingResult(receiver, userId);
+        receiver.onReceive(mTestContext, intent);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // Verify access is now allowed to BOTH widgets (both hosts resolved to myUid)
+        ComponentName providerComponent =
+                new ComponentName(pkgName, "com.android.server.appwidget.TestAppWidgetProvider");
+        int[] localWidgetIds = mService.getAppWidgetIds(providerComponent);
+        assertEquals("Should have 2 restored widgets", 2, localWidgetIds.length);
+
+        // We don't strictly guarantee order, so check both options and match them
+        Bundle optionsA = mService.getAppWidgetOptions(pkgName, localWidgetIds[0]);
+        Bundle optionsB = mService.getAppWidgetOptions(pkgName, localWidgetIds[1]);
+
+        assertFalse("Access denied to widget A", optionsA.isEmpty());
+        assertFalse("Access denied to widget B", optionsB.isEmpty());
+
+        int widthA = optionsA.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        int widthB = optionsB.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+
+        assertTrue("Expected width 16 or 32 for A, got " + widthA, widthA == 16 || widthA == 32);
+        assertTrue("Expected width 16 or 32 for B, got " + widthB, widthB == 16 || widthB == 32);
+        assertTrue("Both widgets have same width: " + widthA, widthA != widthB);
+    }
+
+    private void setPendingResult(BroadcastReceiver receiver, int sendingUserId) {
+        try {
+            Constructor<BroadcastReceiver.PendingResult> constructor =
+                    BroadcastReceiver.PendingResult.class.getDeclaredConstructor(
+                            int.class,
+                            String.class,
+                            Bundle.class,
+                            int.class,
+                            boolean.class,
+                            boolean.class,
+                            IBinder.class,
+                            int.class,
+                            int.class);
+            constructor.setAccessible(true);
+            BroadcastReceiver.PendingResult pendingResult =
+                    constructor.newInstance(0, null, null, 0, false, false, null, sendingUserId, 0);
+
+            Method setPendingResult =
+                    BroadcastReceiver.class.getDeclaredMethod(
+                            "setPendingResult", BroadcastReceiver.PendingResult.class);
+            setPendingResult.setAccessible(true);
+            setPendingResult.invoke(receiver, pendingResult);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to set pending result for testing", e);
+        }
+    }
+
+    @Test
+    public void restoreWidgetState_fullLifecycle() throws Exception {
+        int restoredWidgetId = 42;
+        int hostId = 1024;
+        String pkgName = mPkgName;
+        int myUid = Process.myUid();
+        int userId = mTestContext.getUserId();
+
+        // Start restore
+        mService.systemRestoreStarting(userId);
+
+        // Prepare restored state
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        TypedXmlSerializer out = Xml.newFastSerializer();
+        out.setOutput(outStream, "UTF-8");
+        out.startDocument(null, true);
+        out.startTag(null, "ws");
+        out.attributeInt(null, "version", 1);
+        out.attribute(null, "pkg", pkgName);
+
+        out.startTag(null, "p");
+        out.attribute(null, "pkg", "com.example.provider");
+        out.attribute(null, "cl", "com.android.server.appwidget.TestAppWidgetProvider");
+        out.endTag(null, "p");
+
+        out.startTag(null, "h");
+        out.attribute(null, "pkg", pkgName);
+        out.attributeIntHex(null, "id", hostId);
+        out.endTag(null, "h");
+
+        out.startTag(null, "g");
+        out.attributeIntHex(null, "id", restoredWidgetId);
+        out.attributeIntHex(null, "h", 0);
+        out.attributeIntHex(null, "p", 0);
+        out.attributeBoolean(null, "restore_completed", true);
+        out.endTag(null, "g");
+
+        out.endTag(null, "ws");
+        out.endDocument();
+        byte[] restoredState = outStream.toByteArray();
+
+        // Mock PM to return package info (installed)
+        PackageInfo pi = new PackageInfo();
+        pi.packageName = pkgName;
+        pi.applicationInfo = new ApplicationInfo();
+        pi.applicationInfo.uid = myUid;
+        when(mMockIPm.getPackageInfo(eq(pkgName), anyLong(), eq(userId))).thenReturn(pi);
+
+        // Restore state
+        mService.restoreWidgetState(pkgName, restoredState, userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // Verify no broadcasts yet (restore not finished)
+        assertTrue(mTestContext.getSentBroadcasts().isEmpty());
+
+        // Finish restore
+        mService.systemRestoreFinished(userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // Verify host broadcast is sent
+        List<Intent> sent = mTestContext.getSentBroadcasts();
+        assertEquals("Should have sent 1 broadcast", 1, sent.size());
+        Intent intent = sent.get(0);
+        assertEquals(AppWidgetManager.ACTION_APPWIDGET_HOST_RESTORED, intent.getAction());
+        assertEquals(pkgName, intent.getPackage());
+        assertEquals(hostId, intent.getIntExtra(AppWidgetManager.EXTRA_HOST_ID, -1));
+        int[] oldIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_OLD_IDS);
+        int[] newIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS);
+        assertNotNull(oldIds);
+        assertNotNull(newIds);
+        assertEquals(1, oldIds.length);
+        assertEquals(1, newIds.length);
+        assertEquals(restoredWidgetId, oldIds[0]);
+        assertTrue(newIds[0] >= 0);
+    }
+
+    @Test
+    public void restoreWidgetState_hostAlreadyExists() throws Exception {
+        int userId = mTestContext.getUserId();
+        int hostId = HOST_ID;
+        int restoredWidgetId = 99;
+        int myUid = Process.myUid();
+
+        String pkgName = mPkgName;
+
+        // Setup host
+        int existingWidgetId = setupHostAndWidget();
+
+        // Prepare restored state
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        TypedXmlSerializer out = Xml.newFastSerializer();
+        out.setOutput(outStream, "UTF-8");
+        out.startDocument(null, true);
+        out.startTag(null, "ws");
+        out.attributeInt(null, "version", 1);
+        out.attribute(null, "pkg", pkgName);
+
+        out.startTag(null, "p");
+        out.attribute(null, "pkg", pkgName);
+        out.attribute(null, "cl", "com.android.server.appwidget.TestAppWidgetProvider");
+        out.endTag(null, "p");
+
+        out.startTag(null, "h");
+        out.attribute(null, "pkg", pkgName);
+        out.attributeIntHex(null, "id", hostId);
+        out.endTag(null, "h");
+
+        out.startTag(null, "g");
+        out.attributeIntHex(null, "id", restoredWidgetId);
+        out.attributeIntHex(null, "h", 0);
+        out.attributeIntHex(null, "p", 0);
+        out.attributeBoolean(null, "restore_completed", true);
+        out.endTag(null, "g");
+
+        out.endTag(null, "ws");
+        out.endDocument();
+        byte[] restoredState = outStream.toByteArray();
+
+        // Mock PM to return package info (installed)
+        PackageInfo pi = new PackageInfo();
+        pi.packageName = pkgName;
+        pi.applicationInfo = new ApplicationInfo();
+        pi.applicationInfo.uid = myUid;
+        when(mMockIPm.getPackageInfo(eq(pkgName), anyLong(), eq(userId))).thenReturn(pi);
+
+        // Restore state
+        mService.restoreWidgetState(pkgName, restoredState, userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // Verify we can get the restored widget ID
+        ComponentName providerComponent =
+                new ComponentName(pkgName, "com.android.server.appwidget.TestAppWidgetProvider");
+        int[] localWidgetIds = mService.getAppWidgetIds(providerComponent);
+        assertEquals("Should have 1 widget (existing was pruned)", 1, localWidgetIds.length);
+
+        int restoredLocalId = localWidgetIds[0];
+        assertTrue(existingWidgetId != restoredLocalId);
+
+        // Verify access is allowed immediately
+        assertFalse(mService.getAppWidgetOptions(pkgName, restoredLocalId).isEmpty());
+    }
+
+    @Test
+    public void restoreWidgetState_packageMismatch() throws Exception {
+        int userId = mTestContext.getUserId();
+        String pkgName = mPkgName;
+        String otherPkgName = "com.example.other";
+        int myUid = Process.myUid();
+
+        // Prepare restored state with pkg mismatch
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        TypedXmlSerializer out = Xml.newFastSerializer();
+        out.setOutput(outStream, "UTF-8");
+        out.startDocument(null, true);
+        out.startTag(null, "ws");
+        out.attributeInt(null, "version", 1);
+        out.attribute(null, "pkg", otherPkgName);
+        out.endTag(null, "ws");
+        out.endDocument();
+        byte[] restoredState = outStream.toByteArray();
+
+        // Mock PM to return package info (installed)
+        PackageInfo pi = new PackageInfo();
+        pi.packageName = pkgName;
+        pi.applicationInfo = new ApplicationInfo();
+        pi.applicationInfo.uid = myUid;
+        when(mMockIPm.getPackageInfo(eq(pkgName), anyLong(), eq(userId))).thenReturn(pi);
+
+        // Restore state
+        mService.restoreWidgetState(pkgName, restoredState, userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // If package mismatch, it should abort and not load anything.
+        ComponentName providerComponent =
+                new ComponentName(pkgName, "com.android.server.appwidget.TestAppWidgetProvider");
+        int[] localWidgetIds = mService.getAppWidgetIds(providerComponent);
+        assertEquals("Should have 0 widgets", 0, localWidgetIds.length);
+    }
+
+    @Test
+    public void restoreWidgetState_versionUnsupported() throws Exception {
+        int userId = mTestContext.getUserId();
+        String pkgName = mPkgName;
+        int myUid = Process.myUid();
+
+        // Prepare restored state with version 3
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        TypedXmlSerializer out = Xml.newFastSerializer();
+        out.setOutput(outStream, "UTF-8");
+        out.startDocument(null, true);
+        out.startTag(null, "ws");
+        out.attributeInt(null, "version", 3); // Unsupported version
+        out.attribute(null, "pkg", pkgName);
+        out.endTag(null, "ws");
+        out.endDocument();
+        byte[] restoredState = outStream.toByteArray();
+
+        // Mock PM to return package info (installed)
+        PackageInfo pi = new PackageInfo();
+        pi.packageName = pkgName;
+        pi.applicationInfo = new ApplicationInfo();
+        pi.applicationInfo.uid = myUid;
+        when(mMockIPm.getPackageInfo(eq(pkgName), anyLong(), eq(userId))).thenReturn(pi);
+
+        // Restore state
+        mService.restoreWidgetState(pkgName, restoredState, userId);
+        flushBackgroundThread();
+        flushServiceThread();
+
+        // Should abort and not load anything
+        ComponentName providerComponent =
+                new ComponentName(pkgName, "com.android.server.appwidget.TestAppWidgetProvider");
+        int[] localWidgetIds = mService.getAppWidgetIds(providerComponent);
+        assertEquals("Should have 0 widgets", 0, localWidgetIds.length);
+    }
 
     private class TestContext extends ContextWrapper {
         private PackageManager mPackageManager;
+        private UserManager mSpiedUserManager;
+        private @Nullable BroadcastReceiver mReceiver;
+        private final List<Intent> mSentBroadcasts = new ArrayList<>();
 
         public TestContext() {
             super(InstrumentationRegistry.getInstrumentation().getTargetContext());
             mPackageManager = super.getPackageManager();
+            UserManager realUserManager = getBaseContext().getSystemService(UserManager.class);
+            mSpiedUserManager = spy(realUserManager);
         }
 
         void setPackageManager(PackageManager pm) {
             mPackageManager = pm;
+        }
+
+        UserManager getSpiedUserManager() {
+            return mSpiedUserManager;
+        }
+
+        @Nullable
+        BroadcastReceiver getCapturedReceiver() {
+            return mReceiver;
+        }
+
+        List<Intent> getSentBroadcasts() {
+            return mSentBroadcasts;
         }
 
         @Override
@@ -1367,9 +1822,17 @@ public class AppWidgetServiceImplTest {
         }
 
         @Override
+        public Object getSystemService(String name) {
+            if (Context.USER_SERVICE.equals(name)) {
+                return mSpiedUserManager;
+            }
+            return super.getSystemService(name);
+        }
+
+        @Override
         public Intent registerReceiverAsUser(BroadcastReceiver receiver, UserHandle user,
                 IntentFilter filter, String broadcastPermission, Handler scheduler) {
-            // ignore.
+            mReceiver = receiver;
             return null;
         }
 
@@ -1385,10 +1848,8 @@ public class AppWidgetServiceImplTest {
 
         @Override
         public void sendBroadcastAsUser(Intent intent, UserHandle user) {
-            // ignore.
+            mSentBroadcasts.add(intent);
         }
-
-        final List<Intent> mSentBroadcasts = new ArrayList<>();
 
         @Override
         public void sendBroadcastAsUser(

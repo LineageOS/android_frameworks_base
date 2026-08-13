@@ -1244,7 +1244,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                     Slog.i(TAG, "host " + host.id + " resolved to uid " + uid);
                 }
                 host.id = new HostId(uid, host.id.hostId, host.id.packageName);
-                return;
+                // continue looking since there may be multiple hosts provided by a single host app
+                // that's installed later.
             }
         }
     }
@@ -3788,8 +3789,12 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
     }
 
     @Override
+    @SuppressWarnings("GuardedBy")
     public void restoreWidgetState(String packageName, byte[] restoredState, int userId) {
-        mBackupRestoreController.restoreWidgetState(packageName, restoredState, userId);
+        synchronized (mLock) {
+            ensureGroupStateLoadedLocked(userId);
+            mBackupRestoreController.restoreWidgetStateLocked(packageName, restoredState, userId);
+        }
     }
 
     @Override
@@ -4551,26 +4556,22 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                         }
                     } else if ("h".equals(tag)) {
                         legacyHostIndex++;
-                        Host host = new Host();
                         // TODO: do we need to check that this package has the same signature
                         // as before?
                         String pkg = parser.getAttributeValue(null, "pkg");
-
                         final int uid = getUidForPackage(pkg, userId);
-                        if (uid < 0) {
-                            host.zombie = true;
-                        }
+                        final int hostId = parser.getAttributeIntHex(null, "id");
 
-                        if (!host.zombie || mSafeMode) {
+                        final boolean zombie = (uid < 0);
+                        if (!zombie || mSafeMode) {
                             // In safe mode, we don't discard the hosts we don't recognize
                             // so that they're not pruned from our list. Otherwise, we do.
-                            final int hostId = parser.getAttributeIntHex(null, "id");
                             final int hostTag = parser.getAttributeIntHex(null, "tag",
                                     legacyHostIndex);
-
+                            HostId id = new HostId(uid, hostId, pkg);
+                            Host host = lookupOrAddHostLocked(id);
+                            host.zombie = zombie;
                             host.tag = hostTag;
-                            host.id = new HostId(uid, hostId, pkg);
-                            mHosts.add(host);
                         }
                     } else if ("b".equals(tag)) {
                         String packageName = parser.getAttributeValue(null, "packageName");
@@ -5742,11 +5743,20 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         public void handleMessage(Message message) {
             var args = (SomeArgs) message.obj;
             var host = (Host) args.arg1;
-            var callbacks = (IAppWidgetHost) args.arg2;
             var data = args.arg3;
             long requestId = args.argl1;
             int appWidgetId = args.argi1;
             args.recycle();
+
+            IAppWidgetHost callbacks;
+            synchronized (mLock) {
+                // Use latest callbacks in the referenced host object.
+                callbacks = host.callbacks;
+            }
+            if (callbacks == null) {
+                return;
+            }
+
 
             switch (message.what) {
                 case MSG_NOTIFY_UPDATE_APP_WIDGET -> handleNotifyUpdateAppWidget(
@@ -6030,12 +6040,10 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
          * be completely parsed and only contain placeHolder information like
          * {@link AppWidgetProviderInfo#providerInfo}
          */
-        @GuardedBy("AppWidgetServiceImpl.mLock")
         public AppWidgetProviderInfo getPartialInfoLocked() {
             return info;
         }
 
-        @GuardedBy("AppWidgetServiceImpl.mLock")
         public void setPartialInfoLocked(AppWidgetProviderInfo info) {
             this.info = info;
             if (DEBUG) {
@@ -6044,7 +6052,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             mInfoParsed = false;
         }
 
-        @GuardedBy("AppWidgetServiceImpl.mLock")
         public void setInfoLocked(AppWidgetProviderInfo info) {
             this.info = info;
             if (DEBUG) {
@@ -6663,7 +6670,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             }
         }
 
-        public void restoreWidgetState(String packageName, byte[] restoredState, int userId) {
+        @GuardedBy("mLock")
+        public void restoreWidgetStateLocked(String packageName, byte[] restoredState, int userId) {
             if (DEBUG) {
                 Slog.i(TAG, "Restoring widget state for user:" + userId
                         + " package: " + packageName);
@@ -6679,139 +6687,139 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
                 TypedXmlPullParser parser = Xml.newFastPullParser();
                 parser.setInput(stream, StandardCharsets.UTF_8.name());
+                int type;
+                do {
+                    type = parser.next();
+                    if (type == XmlPullParser.START_TAG) {
+                        final String tag = parser.getName();
+                        if ("ws".equals(tag)) {
+                            final int versionNumber = parser.getAttributeInt(null, "version");
+                            if (versionNumber > WIDGET_STATE_VERSION) {
+                                Slog.w(TAG, "Unable to process state version " + versionNumber);
+                                return;
+                            }
 
-                synchronized (mLock) {
-                    int type;
-                    do {
-                        type = parser.next();
-                        if (type == XmlPullParser.START_TAG) {
-                            final String tag = parser.getName();
-                            if ("ws".equals(tag)) {
-                                final int versionNumber = parser.getAttributeInt(null, "version");
-                                if (versionNumber > WIDGET_STATE_VERSION) {
-                                    Slog.w(TAG, "Unable to process state version " + versionNumber);
-                                    return;
-                                }
+                            // TODO: fix up w.r.t. canonical vs current package names
+                            String pkg = parser.getAttributeValue(null, "pkg");
+                            if (!packageName.equals(pkg)) {
+                                Slog.w(TAG, "Package mismatch in ws");
+                                return;
+                            }
+                        } else if ("p".equals(tag)) {
+                            String pkg = parser.getAttributeValue(null, "pkg");
+                            String cl = parser.getAttributeValue(null, "cl");
 
-                                // TODO: fix up w.r.t. canonical vs current package names
-                                String pkg = parser.getAttributeValue(null, "pkg");
-                                if (!packageName.equals(pkg)) {
-                                    Slog.w(TAG, "Package mismatch in ws");
-                                    return;
-                                }
-                            } else if ("p".equals(tag)) {
-                                String pkg = parser.getAttributeValue(null, "pkg");
-                                String cl = parser.getAttributeValue(null, "cl");
+                            // hostedProviders index will match 'p' attribute in widget's
+                            // entry in the xml file being restored
+                            // If there's no live entry for this provider, add an inactive one
+                            // so that widget IDs referring to them can be properly allocated
 
-                                // hostedProviders index will match 'p' attribute in widget's
-                                // entry in the xml file being restored
-                                // If there's no live entry for this provider, add an inactive one
-                                // so that widget IDs referring to them can be properly allocated
+                            // Backup and restore only for the parent profile.
+                            ComponentName componentName = new ComponentName(pkg, cl);
 
-                                // Backup and restore only for the parent profile.
-                                ComponentName componentName = new ComponentName(pkg, cl);
+                            Provider p = findProviderLocked(componentName, userId);
+                            if (p == null) {
+                                AppWidgetProviderInfo info = new AppWidgetProviderInfo();
+                                info.provider = componentName;
 
-                                Provider p = findProviderLocked(componentName, userId);
-                                if (p == null) {
-                                    AppWidgetProviderInfo info = new AppWidgetProviderInfo();
-                                    info.provider = componentName;
+                                p = new Provider();
+                                p.id =
+                                        new ProviderId(
+                                                UNKNOWN_UID,
+                                                componentName,
+                                                /* profileId= */ userId);
+                                p.setPartialInfoLocked(info);
+                                p.zombie = true;
+                                mProviders.add(p);
+                            }
+                            if (DEBUG) {
+                                Slog.i(TAG, "   provider " + p.id);
+                            }
+                            restoredProviders.add(p);
+                        } else if ("h".equals(tag)) {
+                            // The host app may not yet exist on the device.  If it's here we
+                            // just use the existing Host entry, otherwise we create a
+                            // placeholder whose uid will be fixed up at PACKAGE_ADDED time.
+                            String pkg = parser.getAttributeValue(null, "pkg");
 
-                                    p = new Provider();
-                                    p.id =
-                                            new ProviderId(
-                                                    UNKNOWN_UID,
-                                                    componentName,
-                                                    /* profileId= */ userId);
-                                    p.setPartialInfoLocked(info);
-                                    p.zombie = true;
-                                    mProviders.add(p);
+                            final int uid = getUidForPackage(pkg, userId);
+                            final int hostId = parser.getAttributeIntHex(null, "id");
+
+                            HostId id = new HostId(uid, hostId, pkg);
+                            Host h = lookupOrAddHostLocked(id);
+                            restoredHosts.add(h);
+
+                            if (DEBUG) {
+                                Slog.i(
+                                        TAG,
+                                        "   host[" + restoredHosts.size() + "]: {" + h.id + "}");
+                            }
+                        } else if ("g".equals(tag)) {
+                            int restoredId = parser.getAttributeIntHex(null, "id");
+                            int hostIndex = parser.getAttributeIntHex(null, "h");
+                            Host host = restoredHosts.get(hostIndex);
+                            Provider p = null;
+                            int which = parser.getAttributeIntHex(null, "p", -1);
+                            if (which != -1) {
+                                // could have been null if the app had allocated an id
+                                // but not yet established a binding under that id
+                                p = restoredProviders.get(which);
+                            }
+
+                            // We'll be restoring widget state for both the host and
+                            // provider sides of this widget ID, so make sure we are
+                            // beginning from a clean slate on both fronts.
+                            pruneWidgetStateLocked(host.id.packageName, userId);
+                            if (p != null) {
+                                pruneWidgetStateLocked(p.id.componentName.getPackageName(), userId);
+                            }
+
+                            // Have we heard about this ancestral widget instance before?
+                            Widget id = findRestoredWidgetLocked(restoredId, host, p);
+                            if (id == null) {
+                                id = new Widget();
+                                id.appWidgetId = incrementAndGetAppWidgetIdLocked(userId);
+                                id.restoredId = restoredId;
+                                id.options = parseWidgetIdOptions(parser);
+                                id.host = host;
+                                id.host.widgets.add(id);
+                                id.provider = p;
+                                if (id.provider != null) {
+                                    id.provider.widgets.add(id);
                                 }
                                 if (DEBUG) {
-                                    Slog.i(TAG, "   provider " + p.id);
+                                    Slog.i(TAG, "New restored id " + restoredId + " now " + id);
                                 }
-                                restoredProviders.add(p);
-                            } else if ("h".equals(tag)) {
-                                // The host app may not yet exist on the device.  If it's here we
-                                // just use the existing Host entry, otherwise we create a
-                                // placeholder whose uid will be fixed up at PACKAGE_ADDED time.
-                                String pkg = parser.getAttributeValue(null, "pkg");
+                                addWidgetLocked(id);
+                            }
+                            if (id.provider != null && id.provider.getPartialInfoLocked() != null) {
+                                stashProviderRestoreUpdateLocked(
+                                        id.provider, restoredId, id.appWidgetId);
+                            } else {
+                                Slog.w(TAG, "Missing provider for restored widget " + id);
+                            }
+                            stashHostRestoreUpdateLocked(id.host, restoredId, id.appWidgetId);
 
-                                final int uid = getUidForPackage(pkg, userId);
-                                final int hostId = parser.getAttributeIntHex(null, "id");
-
-                                HostId id = new HostId(uid, hostId, pkg);
-                                Host h = lookupOrAddHostLocked(id);
-                                restoredHosts.add(h);
-
-                                if (DEBUG) {
-                                    Slog.i(TAG, "   host[" + restoredHosts.size()
-                                            + "]: {" + h.id + "}");
-                                }
-                            } else if ("g".equals(tag)) {
-                                int restoredId = parser.getAttributeIntHex(null, "id");
-                                int hostIndex = parser.getAttributeIntHex(null, "h");
-                                Host host = restoredHosts.get(hostIndex);
-                                Provider p = null;
-                                int which = parser.getAttributeIntHex(null, "p", -1);
-                                if (which != -1) {
-                                    // could have been null if the app had allocated an id
-                                    // but not yet established a binding under that id
-                                    p = restoredProviders.get(which);
-                                }
-
-                                // We'll be restoring widget state for both the host and
-                                // provider sides of this widget ID, so make sure we are
-                                // beginning from a clean slate on both fronts.
-                                pruneWidgetStateLocked(host.id.packageName, userId);
-                                if (p != null) {
-                                    pruneWidgetStateLocked(p.id.componentName.getPackageName(),
-                                            userId);
-                                }
-
-                                // Have we heard about this ancestral widget instance before?
-                                Widget id = findRestoredWidgetLocked(restoredId, host, p);
-                                if (id == null) {
-                                    id = new Widget();
-                                    id.appWidgetId = incrementAndGetAppWidgetIdLocked(userId);
-                                    id.restoredId = restoredId;
-                                    id.options = parseWidgetIdOptions(parser);
-                                    id.host = host;
-                                    id.host.widgets.add(id);
-                                    id.provider = p;
-                                    if (id.provider != null) {
-                                        id.provider.widgets.add(id);
-                                    }
-                                    if (DEBUG) {
-                                        Slog.i(TAG, "New restored id " + restoredId
-                                                + " now " + id);
-                                    }
-                                    addWidgetLocked(id);
-                                }
-                                if (id.provider != null
-                                        && id.provider.getPartialInfoLocked() != null) {
-                                    stashProviderRestoreUpdateLocked(id.provider,
-                                            restoredId, id.appWidgetId);
-                                } else {
-                                    Slog.w(TAG, "Missing provider for restored widget " + id);
-                                }
-                                stashHostRestoreUpdateLocked(id.host, restoredId, id.appWidgetId);
-
-                                if (DEBUG) {
-                                    Slog.i(TAG, "   instance: " + restoredId
-                                            + " -> " + id.appWidgetId
-                                            + " :: p=" + id.provider);
-                                }
+                            if (DEBUG) {
+                                Slog.i(
+                                        TAG,
+                                        "   instance: "
+                                                + restoredId
+                                                + " -> "
+                                                + id.appWidgetId
+                                                + " :: p="
+                                                + id.provider);
                             }
                         }
-                    } while (type != XmlPullParser.END_DOCUMENT);
+                    }
+                } while (type != XmlPullParser.END_DOCUMENT);
 
-                    // We've updated our own bookkeeping.  We'll need to notify the hosts and
-                    // providers about the changes, but we can't do that yet because the restore
-                    // target is not necessarily fully live at this moment.  Set aside the
-                    // information for now; the backup manager will call us once more at the
-                    // end of the process when all of the targets are in a known state, and we
-                    // will update at that point.
-                }
+                // We've updated our own bookkeeping.  We'll need to notify the hosts and
+                // providers about the changes, but we can't do that yet because the restore
+                // target is not necessarily fully live at this moment.  Set aside the
+                // information for now; the backup manager will call us once more at the
+                // end of the process when all of the targets are in a known state, and we
+                // will update at that point.
             } catch (XmlPullParserException | IOException e) {
                 Slog.w(TAG, "Unable to restore widget state for " + packageName);
             } finally {
@@ -6847,7 +6855,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         // Called following the conclusion of a restore operation and when widget components
         // are added or changed.  This is when we send out updates to apps involved in widget-state
         // restore telling them about the new widget ID space.
-        @GuardedBy("mLock")
+        @GuardedBy("AppWidgetServiceImpl.this.mLock")
         private void maybeSendWidgetRestoreBroadcastsLocked(int userId) {
             if (DEBUG) {
                 Slog.i(TAG, "maybeSendWidgetRestoreBroadcasts for " + userId);
@@ -6990,7 +6998,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             return false;
         }
 
-        @GuardedBy("mLock")
+        @GuardedBy("AppWidgetServiceImpl.this.mLock")
         private void stashProviderRestoreUpdateLocked(Provider provider, int oldId, int newId) {
             List<RestoreUpdateRecord> r = mUpdatesByProvider.get(provider);
             if (r == null) {
@@ -7021,7 +7029,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             return false;
         }
 
-        @GuardedBy("mLock")
+        @GuardedBy("AppWidgetServiceImpl.this.mLock")
         private void stashHostRestoreUpdateLocked(Host host, int oldId, int newId) {
             List<RestoreUpdateRecord> r = mUpdatesByHost.get(host);
             if (r == null) {
@@ -7062,7 +7070,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         // instances that are hosted by that app, and (b) all instances in other hosts
         // for which 'pkg' is the provider.  We assume that we'll be restoring all of
         // these hosts & providers, so will be reconstructing a correct live state.
-        @GuardedBy("mLock")
+        @GuardedBy("AppWidgetServiceImpl.this.mLock")
         private void pruneWidgetStateLocked(String pkg, int userId) {
             final Set<String> prunedApps = getPrunedAppsLocked(userId);
             if (!prunedApps.contains(pkg)) {
@@ -7095,7 +7103,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             }
         }
 
-        @GuardedBy("mLock")
+        @GuardedBy("AppWidgetServiceImpl.this.mLock")
         @NonNull
         private Set<String> getPrunedAppsLocked(int userId) {
             if (!mPrunedAppsPerUser.contains(userId)) {
