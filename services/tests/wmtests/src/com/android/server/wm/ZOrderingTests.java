@@ -23,11 +23,13 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ABOVE_SUB_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_MEDIA;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_MEDIA_OVERLAY;
+import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_SUB_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
@@ -524,7 +526,7 @@ public class ZOrderingTests extends WindowTestsBase {
 
         // Verify the surface layer of the popupWindow should higher than IME
         verify(systemDialogWindow).needsRelativeLayeringToIme();
-        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isTrue();
+        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isFalse();
         final var imeContainer = mDisplayContent.getImeContainer();
         assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
                 imeContainer.getSurfaceControl());
@@ -532,6 +534,38 @@ public class ZOrderingTests extends WindowTestsBase {
             assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
                     imeContainer.getImeWindowToken().getSurfaceControl());
         }
+    }
+
+    /**
+     * Verifies that system overlay windows in multi window mode that are below the current IME
+     * window (in z-order) get relative layering to IME so they are placed above the IME.
+     */
+    @Test
+    public void testSystemOverlayWindow_belowIme_expectRelativeLayeringToIme_inMultiWindow() {
+        // Simulate the app window is in multi windowing mode and is IME layering and input target
+        mAppWindow.getConfiguration().windowConfiguration.setWindowingMode(
+                WINDOWING_MODE_MULTI_WINDOW);
+        mDisplayContent.setImeInputTarget(mAppWindow);
+        mDisplayContent.setImeLayeringTarget(mAppWindow);
+        assertWithMessage("IME control target was updated")
+                .that(mDisplayContent.getImeControlTarget()).isEqualTo(mAppWindow);
+        makeWindowVisible(mImeWindow);
+
+        // Create a system overlay window that is natively below IME
+        final WindowState systemOverlayWindow = newWindowBuilder("SystemOverlay",
+                TYPE_APPLICATION_OVERLAY).setDisplay(
+                mDisplayContent).setOwnerCanAddInternalSystemWindow(true).build();
+        systemOverlayWindow.mAttrs.flags |= FLAG_ALT_FOCUSABLE_IM;
+        systemOverlayWindow.mAttrs.privateFlags |= PRIVATE_FLAG_TRUSTED_OVERLAY;
+        spyOn(systemOverlayWindow);
+
+        mDisplayContent.assignChildLayers(mTransaction);
+
+        verify(systemOverlayWindow).needsRelativeLayeringToIme();
+        assertThat(systemOverlayWindow.needsRelativeLayeringToIme()).isTrue();
+        final var imeContainer = mDisplayContent.getImeContainer();
+        assertZOrderGreaterThan(mTransaction, systemOverlayWindow.getSurfaceControl(),
+                imeContainer.getSurfaceControl());
     }
 
     /**
@@ -567,7 +601,7 @@ public class ZOrderingTests extends WindowTestsBase {
 
         // Verify the surface layer of the popupWindow should higher than IME
         verify(systemDialogWindow).needsRelativeLayeringToIme();
-        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isTrue();
+        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isFalse();
         assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
                 imeContainer.getSurfaceControl());
         assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
@@ -578,7 +612,7 @@ public class ZOrderingTests extends WindowTestsBase {
         assertWithMessage("imeWin2 should have an ImeWindowToken parent").that(imeWindowToken2)
                         .isNotNull();
 
-        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isTrue();
+        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isFalse();
         assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
                 imeContainer.getSurfaceControl());
         // Greater than the first IME window (current).
@@ -589,7 +623,7 @@ public class ZOrderingTests extends WindowTestsBase {
         makeWindowVisible(imeWin2);
         mDisplayContent.assignChildLayers(mTransaction);
 
-        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isTrue();
+        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isFalse();
         assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
                 imeContainer.getSurfaceControl());
         // Greater than the first IME window (not current).
@@ -602,7 +636,7 @@ public class ZOrderingTests extends WindowTestsBase {
         imeContainer.setImeWindowToken(imeWindowToken1);
         mDisplayContent.assignChildLayers(mTransaction);
 
-        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isTrue();
+        assertThat(systemDialogWindow.needsRelativeLayeringToIme()).isFalse();
         assertZOrderGreaterThan(mTransaction, systemDialogWindow.getSurfaceControl(),
                 imeContainer.getSurfaceControl());
         // Greater than the first IME window (current).

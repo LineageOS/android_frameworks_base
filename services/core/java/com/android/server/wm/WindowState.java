@@ -5894,8 +5894,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             // Check the current IME layering target so that it does not lift this window above the
             // IME if the Z-order of the current IME layering target is greater than it.
             final WindowState imeLayeringTarget = getImeLayeringTarget();
-            return imeLayeringTarget != null && imeLayeringTarget != this
+            final WindowState imeWindow = mDisplayContent.getImeWindow();
+            boolean isAboveImeLayeringTarget = imeLayeringTarget != null
                     && imeLayeringTarget.compareTo(this) <= 0;
+            boolean isBelowImeWindow = imeWindow != null && imeWindow.compareTo(this) >= 0;
+            return imeLayeringTarget != null && imeLayeringTarget != this
+                    && isAboveImeLayeringTarget && isBelowImeWindow;
         }
         return false;
     }
