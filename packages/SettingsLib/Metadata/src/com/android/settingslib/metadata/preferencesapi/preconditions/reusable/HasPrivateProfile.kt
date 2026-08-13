@@ -28,6 +28,7 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 
 /**
  * Passes if a private profile exists on the device.

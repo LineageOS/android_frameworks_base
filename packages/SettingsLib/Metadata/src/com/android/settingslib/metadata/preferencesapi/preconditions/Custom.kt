@@ -17,7 +17,6 @@
 package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import androidx.annotation.StringRes
-import com.android.settingslib.metadata.preferencesapi.Stability
 
 /**
  * Any failure reason not covered by the above. This should be rare so please discuss with the
@@ -25,7 +24,7 @@ import com.android.settingslib.metadata.preferencesapi.Stability
  * result type.
  */
 class Custom : Disallowed {
-    constructor(@StringRes reason: Int, stability: Stability) : super(reason, stability)
+    constructor(@StringRes reason: Int, stability: PreconditionStability) : super(reason, stability)
 
-    constructor(reason: String, stability: Stability) : super(reason, stability)
+    constructor(reason: String, stability: PreconditionStability) : super(reason, stability)
 }

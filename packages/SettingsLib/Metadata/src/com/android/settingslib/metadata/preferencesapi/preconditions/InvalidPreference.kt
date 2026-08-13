@@ -18,7 +18,6 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.KeyParameters
-import com.android.settingslib.metadata.preferencesapi.Stability
 
 /**
  * The getter is unavailable due to the value or state of another preference. The
@@ -33,14 +32,14 @@ class InvalidPreference : Disallowed {
         otherPreferenceKey: String,
         otherPreferenceParams: KeyParameters?,
         @StringRes reason: Int,
-    ) : super(reason, stability = Stability.UNSTABLE)
+    ) : super(reason, stability = PreconditionStability.UNSTABLE)
 
     constructor(
         otherPreferenceScreenKey: String,
         otherPreferenceKey: String,
         otherPreferenceParams: KeyParameters?,
         reason: String,
-    ) : super(reason, stability = Stability.UNSTABLE)
+    ) : super(reason, stability = PreconditionStability.UNSTABLE)
 
     constructor(
         otherPreferenceScreenKey: String,

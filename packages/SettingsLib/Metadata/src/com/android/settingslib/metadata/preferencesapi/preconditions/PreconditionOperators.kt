@@ -19,7 +19,6 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 import android.content.Context
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
-import com.android.settingslib.metadata.preferencesapi.Stability
 
 /**
  * Returns a composite precondition that evaluates to [Allowed] if both this and [other] evaluate to [Allowed].
@@ -97,12 +96,11 @@ private class NotPrecondition(
             Allowed
         } else {
             if (reasonRes != null) {
-                Custom(reasonRes, Stability.UNSTABLE)
+                Custom(reasonRes, PreconditionStability.UNSTABLE)
             } else {
                 Custom(
-                    reasonString
-                        ?: "Precondition was met: (${precondition.getDescription(apiContext.context)})",
-                    Stability.UNSTABLE,
+                    reasonString ?: "Precondition was met: (${precondition.getDescription(apiContext.context)})",
+                    PreconditionStability.UNSTABLE
                 )
             }
         }

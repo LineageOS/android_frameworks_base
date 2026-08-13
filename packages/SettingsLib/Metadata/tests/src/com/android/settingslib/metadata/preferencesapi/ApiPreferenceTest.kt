@@ -27,6 +27,7 @@ import com.android.settingslib.metadata.preferencesapi.multiusers.ManagementScop
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.test.R
 import com.android.settingslib.testutils.GraphTestUtils
@@ -51,18 +52,18 @@ class ApiPreferenceTest {
         }
 
         ApiPreferenceConfigBuilder(
-                KEY,
-                R.string.preference_purpose1,
-                AnyBoolean,
-                IntroducedVersion.API_BAKLAVA,
-                USER(canManage = OWN_USER),
-                null,
-                emptyList(),
-                { null },
-                getScreenParameters,
-            )
-            .apply { get { execute { true } } }
-            .build()
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+        }.build()
 
         assertThat(testCounter).isEqualTo(0)
     }
@@ -76,20 +77,20 @@ class ApiPreferenceTest {
                 null
             }
 
-            val preference =
-                ApiPreferenceConfigBuilder(
-                        KEY,
-                        R.string.preference_purpose1,
-                        AnyBoolean,
-                        IntroducedVersion.API_BAKLAVA,
-                        USER(canManage = OWN_USER),
-                        null,
-                        emptyList(),
-                        { null },
-                        getScreenParameters,
-                    )
-                    .apply { get { execute { true } } }
-                    .build()
+            val preference = ApiPreferenceConfigBuilder(
+                KEY,
+                R.string.preference_purpose1,
+                AnyBoolean,
+                IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+                null,
+                emptyList(),
+                { null },
+                getScreenParameters
+            ).apply {
+                get { execute { true } }
+            }.build()
+
 
             val result = preference.getReadPermit(context, apiContext)
 
@@ -105,20 +106,24 @@ class ApiPreferenceTest {
             null
         }
 
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    listOf(PreconditionConfig(R.string.preconditions_description1) { Allowed }),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply { get { execute { true } } }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            listOf(
+                PreconditionConfig(
+                    R.string.preconditions_description1
+                ) { Allowed }
+            ),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+        }.build()
+
 
         val result = preference.getReadPermit(context, apiContext)
 
@@ -134,20 +139,20 @@ class ApiPreferenceTest {
             null
         }
 
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply { get { execute { true } } }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+        }.build()
+
 
         val result = preference.storage(context, apiContext)
 
@@ -163,23 +168,22 @@ class ApiPreferenceTest {
             null
         }
 
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply { get { execute { true } } }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+        }.build()
 
-        val result =
-            preference.storage(context, apiContext).getValue("Key2737", Boolean::class.java)
+
+        val result = preference.storage(context, apiContext).getValue("Key2737", Boolean::class.java)
 
         assertThat(result).isNull()
         assertThat(testCounter).isEqualTo(0)
@@ -193,20 +197,20 @@ class ApiPreferenceTest {
             null
         }
 
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply { get { execute { true } } }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+        }.build()
+
 
         val result = preference.storage(context, apiContext).getValue(KEY, Boolean::class.java)
 
@@ -222,23 +226,20 @@ class ApiPreferenceTest {
             null
         }
         var executed = false
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply {
-                    get { execute { true } }
-                    set { execute { executed = true } }
-                }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+            set { execute { executed = true } }
+        }.build()
 
         preference.storage(context, apiContext).setValue("key2737", Boolean::class.java, true)
 
@@ -253,23 +254,20 @@ class ApiPreferenceTest {
             testCounter++
             null
         }
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply {
-                    get { execute { true } }
-                    set { execute {} }
-                }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+            set { execute {} }
+        }.build()
 
         assertThrows(IllegalArgumentException::class.java) {
             preference.storage(context, apiContext).setValue(KEY, Int::class.java, 2737)
@@ -284,31 +282,25 @@ class ApiPreferenceTest {
             testCounter++
             null
         }
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply {
-                    get { execute { true } }
-                    set {
-                        valuePrecondition(R.string.preconditions_description1) {
-                            Custom(
-                                R.string.preconditions_description1,
-                                stability = Stability.UNSTABLE,
-                            )
-                        }
-                        execute {}
-                    }
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+            set {
+                valuePrecondition(R.string.preconditions_description1) {
+                    Custom(R.string.preconditions_description1, stability = PreconditionStability.UNSTABLE)
                 }
-                .build()
+                execute {}
+            }
+        }.build()
 
         assertThrows(IllegalStateException::class.java) {
             preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
@@ -324,23 +316,20 @@ class ApiPreferenceTest {
             null
         }
         var executedValue: Boolean? = null
-        val preference =
-            ApiPreferenceConfigBuilder<Boolean, Boolean>(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply {
-                    get { execute { true } }
-                    set { execute { value -> executedValue = value } }
-                }
-                .build()
+        val preference = ApiPreferenceConfigBuilder<Boolean, Boolean>(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+            set { execute { value -> executedValue = value } }
+        }.build()
 
         preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
 
@@ -355,31 +344,25 @@ class ApiPreferenceTest {
             testCounter++
             null
         }
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply {
-                    get { execute { true } }
-                    set {
-                        precondition(R.string.preconditions_description1) {
-                            Custom(
-                                R.string.preconditions_description1,
-                                stability = Stability.UNSTABLE,
-                            )
-                        }
-                        execute {}
-                    }
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+            set {
+                precondition(R.string.preconditions_description1) {
+                    Custom(R.string.preconditions_description1, stability = PreconditionStability.UNSTABLE)
                 }
-                .build()
+                execute {}
+            }
+        }.build()
 
         assertThrows(IllegalStateException::class.java) {
             preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
@@ -389,44 +372,33 @@ class ApiPreferenceTest {
 
     @Test
     fun setValue_whenPreconditionsAndValuePreconditionsAreBothDefined_evaluatesPreconditionsFirst() {
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    { null },
-                )
-                .apply {
-                    get { execute { true } }
-                    set {
-                        precondition(R.string.preconditions_description1) {
-                            Custom(
-                                R.string.preconditions_custom_message,
-                                stability = Stability.UNSTABLE,
-                            )
-                        }
-                        valuePrecondition(R.string.value_preconditions_even_number_description) {
-                            Custom(
-                                R.string.value_preconditions_disallow_custom_reason,
-                                stability = Stability.UNSTABLE,
-                            )
-                        }
-                        execute {}
-                    }
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            get { execute { true } }
+            set {
+                precondition(R.string.preconditions_description1) {
+                    Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                 }
-                .build()
-
-        val exception =
-            assertThrows(IllegalStateException::class.java) {
-                preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
+                valuePrecondition(R.string.value_preconditions_even_number_description) {
+                    Custom(R.string.value_preconditions_disallow_custom_reason, stability = PreconditionStability.UNSTABLE)
+                }
+                execute {}
             }
-        assertThat(exception.message)
-            .isEqualTo(context.getString(R.string.preconditions_custom_message))
+        }.build()
+
+        val exception = assertThrows(IllegalStateException::class.java) {
+            preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
+        }
+        assertThat(exception.message).isEqualTo(context.getString(R.string.preconditions_custom_message))
     }
 
     @Test
@@ -435,27 +407,24 @@ class ApiPreferenceTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            1,
+            1
         )
         val getScreenParameters: () -> ValidatedKeyParameters? = { null }
 
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    getScreenParameters,
-                )
-                .apply {
-                    flag { false }
-                    get { execute { true } }
-                }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            flag { false }
+            get { execute { true } }
+        }.build()
 
         assertThat(preference.isFlagEnabled(context)).isTrue()
     }
@@ -466,7 +435,7 @@ class ApiPreferenceTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            1,
+            1
         )
 
         assertThat(shouldSkipFlagCheck(context)).isTrue()
@@ -478,7 +447,7 @@ class ApiPreferenceTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            1,
+            1
         )
 
         assertThat(shouldSkipFlagCheck(context)).isFalse()
@@ -490,7 +459,7 @@ class ApiPreferenceTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            0,
+            0
         )
 
         assertThat(shouldSkipFlagCheck(context)).isFalse()
@@ -498,71 +467,63 @@ class ApiPreferenceTest {
 
     @Test
     fun tags_whenTagsAreDefined_returnsTagsWithApiFirst() {
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    { null },
-                )
-                .apply {
-                    tags("tag1", "tag2")
-                    get { execute { true } }
-                }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            tags("tag1", "tag2")
+            get { execute { true } }
+        }.build()
 
         val tags = preference.tags(context)
 
-        assertThat(tags.toList())
-            .containsExactly("api-first", "tag1", "tag2", IntroducedVersion.API_BAKLAVA)
+        assertThat(tags.toList()).containsExactly("api-first", "tag1", "tag2")
     }
 
     @Test
     fun tags_whenNoTagsAreDefined_returnsApiFirstOnly() {
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    { null },
-                )
-                .apply { get { execute { true } } }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            get { execute { true } }
+        }.build()
 
         val tags = preference.tags(context)
 
-        assertThat(tags.toList()).containsExactly("api-first", IntroducedVersion.API_BAKLAVA)
+        assertThat(tags.toList()).containsExactly("api-first")
     }
 
     @Test
     fun hide_setsHidden() {
-        val preference =
-            ApiPreferenceConfigBuilder(
-                    KEY,
-                    R.string.preference_purpose1,
-                    AnyBoolean,
-                    IntroducedVersion.API_BAKLAVA,
-                    USER(canManage = OWN_USER),
-                    null,
-                    emptyList(),
-                    { null },
-                    { null },
-                )
-                .apply {
-                    hide("Hide message")
-                    get { execute { true } }
-                }
-                .build()
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            IntroducedVersion.API_BAKLAVA,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            hide("Hide message")
+            get { execute { true } }
+        }.build()
 
         assertThat(preference.isHidden).isTrue()
     }
