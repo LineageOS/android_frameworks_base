@@ -211,4 +211,9 @@
     <item msgid="1066087104657394367">"Off"</item>
     <item msgid="176718350035680369">"On"</item>
   </string-array>
+  <string-array name="tile_states_wireless_connected_displays">
+    <item msgid="4170106548524445911">"Unavailable"</item>
+    <item msgid="2531047695718710881">"Off"</item>
+    <item msgid="1806920602179573721">"On"</item>
+  </string-array>
 </resources>
