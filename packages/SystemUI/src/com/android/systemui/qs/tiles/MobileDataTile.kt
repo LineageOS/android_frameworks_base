@@ -36,7 +36,9 @@ import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.asQSTileIcon
 import com.android.systemui.qs.logging.QSLogger
+import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tileimpl.QSTileImpl
+import com.android.systemui.qs.tiles.base.shared.logging.QSTileLogger
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.dialog.InternetDetailsViewModel
@@ -68,6 +70,7 @@ constructor(
     private val tileMapper: MobileDataTileMapper,
     private val userActionInteractor: MobileDataTileUserActionInteractor,
     private val internetDetailsViewModelFactory: InternetDetailsViewModel.Factory,
+    private val qsTileLogger: QSTileLogger,
 ) :
     QSTileImpl<QSTile.State?>(
         host,
@@ -139,10 +142,17 @@ constructor(
     }
 
     override fun isAvailable(): Boolean {
-        return dataInteractor.isTileSupported() && currentTileUser == userRepository.mainUserId
+        val isSupported = dataInteractor.isTileSupported()
+        val mainUser = userRepository.mainUserId
+        qsTileLogger.logInfo(
+            MobileDataTile.tileSpec,
+            "isAvailable: isSupported=$isSupported, currentTileUser=$currentTileUser, mainUserId=$mainUser",
+        )
+        return isSupported && currentTileUser == mainUser
     }
 
     companion object {
         const val TILE_SPEC = "cell"
+        val tileSpec = TileSpec.create(TILE_SPEC)
     }
 }

@@ -23,8 +23,10 @@ import android.text.Html
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.qs.flags.QsSplitInternetTile
+import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
+import com.android.systemui.qs.tiles.base.shared.logging.QSTileLogger
 import com.android.systemui.qs.tiles.impl.cell.domain.model.MobileDataTileModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
@@ -51,6 +53,7 @@ constructor(
     private val airplaneModeInteractor: AirplaneModeInteractor,
     private val mobileContextProvider: MobileContextProvider,
     private val connectivityConstants: ConnectivityConstants,
+    private val qsTileLogger: QSTileLogger,
 ) : QSTileDataInteractor<MobileDataTileModel> {
 
     override fun tileData(
@@ -149,31 +152,32 @@ constructor(
 
     fun tileData(): Flow<MobileDataTileModel> =
         combine(
-            mobileIconsInteractor.defaultDataIconInteractor,
-            airplaneModeInteractor.isAirplaneMode,
-        ) { default, isAirplaneMode ->
-            if (default == null) {
-                flowOf(
-                    MobileDataTileModel(
-                        isSimActive = false,
-                        isEnabled = false,
-                        isAirplaneModeEnabled = isAirplaneMode,
+                mobileIconsInteractor.defaultDataIconInteractor,
+                airplaneModeInteractor.isAirplaneMode,
+            ) { default, isAirplaneMode ->
+                if (default == null) {
+                    flowOf(
+                        MobileDataTileModel(
+                            isSimActive = false,
+                            isEnabled = false,
+                            isAirplaneModeEnabled = isAirplaneMode,
+                        )
                     )
-                )
-            } else {
-                combine(default.isDataEnabled, mobileDescriptionFlow, default.networkName) {
-                    isDataEnabled,
-                    description,
-                    defaultName ->
-                    MobileDataTileModel(
-                        isSimActive = true,
-                        isEnabled = isDataEnabled,
-                        isAirplaneModeEnabled = isAirplaneMode,
-                        secondaryLabel = description ?: defaultName.name,
-                    )
+                } else {
+                    combine(default.isDataEnabled, mobileDescriptionFlow, default.networkName) {
+                        isDataEnabled,
+                        description,
+                        defaultName ->
+                        MobileDataTileModel(
+                            isSimActive = true,
+                            isEnabled = isDataEnabled,
+                            isAirplaneModeEnabled = isAirplaneMode,
+                            secondaryLabel = description ?: defaultName.name,
+                        )
+                    }
                 }
             }
-        }.flatMapLatest { it }
+            .flatMapLatest { it }
 
     private fun mobileDataContentConcat(
         networkName: String?,
@@ -204,10 +208,27 @@ constructor(
         }
 
     override fun availability(user: UserHandle): Flow<Boolean> {
-        return flowOf(isTileSupported() && user.identifier == userRepository.mainUserId)
+        val isSupported = isTileSupported()
+        val mainUser = userRepository.mainUserId
+        qsTileLogger.logInfo(
+            tileSpec,
+            "availability: isSupported=$isSupported, user.identifier=${user.identifier}, mainUserId=$mainUser",
+        )
+        return flowOf(isSupported && user.identifier == mainUser)
     }
 
     fun isTileSupported(): Boolean {
-        return QsSplitInternetTile.isEnabled && connectivityConstants.hasDataCapabilities
+        val splitInternetEnabled = QsSplitInternetTile.isEnabled
+        val hasDataCapabilities = connectivityConstants.hasDataCapabilities
+        qsTileLogger.logInfo(
+            tileSpec,
+            "isTileSupported: splitInternetEnabled=$splitInternetEnabled, hasDataCapabilities=$hasDataCapabilities",
+        )
+        return splitInternetEnabled && hasDataCapabilities
+    }
+
+    companion object {
+        const val TILE_SPEC = "cell"
+        val tileSpec = TileSpec.create(TILE_SPEC)
     }
 }
