@@ -20,7 +20,6 @@ import android.annotation.LayoutRes
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
 import android.os.PowerManager
 import android.view.LayoutInflater
 import android.view.View
@@ -508,10 +507,3 @@ abstract class TemporaryViewDisplayController<T : TemporaryViewInfo, U : Tempora
 private const val REMOVAL_REASON_TIMEOUT = "TIMEOUT"
 private const val REMOVAL_REASON_TIME_EXPIRED = "TIMEOUT_EXPIRED_BEFORE_REDISPLAY"
 private const val MIN_REQUIRED_TIME_FOR_REDISPLAY = 1000
-
-private data class IconInfo(
-    val iconName: String,
-    val icon: Drawable,
-    /** True if [icon] is the app's icon, and false if [icon] is some generic default icon. */
-    val isAppIcon: Boolean
-)
