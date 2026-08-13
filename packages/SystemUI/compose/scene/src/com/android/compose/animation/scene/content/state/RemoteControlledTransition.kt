@@ -23,8 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.SceneKey
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 
 /**
  * Signature for coroutine controlling the progress of a transition.
@@ -114,8 +116,10 @@ private class RemoteControllableTransition(
         } finally {
             isUserInputOngoing = false
             // TODO: b/417444347 - use the correct spring spec.
-            Animatable(progress).animateTo(targetProgress, initialVelocity = progressVelocity) {
-                progress = value
+            withContext(NonCancellable) {
+                Animatable(progress).animateTo(targetProgress, initialVelocity = progressVelocity) {
+                    progress = value
+                }
             }
         }
     }
