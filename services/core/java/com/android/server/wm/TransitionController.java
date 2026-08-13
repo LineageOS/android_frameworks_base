@@ -499,7 +499,10 @@ class TransitionController {
         tryStartCollectFromQueue();
     }
 
-    @Nullable ITransitionPlayer getTransitionPlayer() {
+    @NonNull ITransitionPlayer getTransitionPlayer() {
+        if (isFlushing()) {
+            throw new IllegalStateException("Cannot use transition player while flushing");
+        }
         return mTransitionPlayers.getLast().mPlayer;
     }
 
@@ -1047,6 +1050,12 @@ class TransitionController {
 
             transition.mLogger.mRequestTimeNs = SystemClock.elapsedRealtimeNanos();
             transition.mLogger.mRequest = request;
+            if (isFlushing()) {
+                Slog.w(TAG, "Unable to request start transition #" + transition.getSyncId()
+                        + ", transition player is null");
+                transition.start();
+                return transition;
+            }
             getTransitionPlayer().requestStartTransition(transition.getToken(), request);
             if (remoteTransition != null) {
                 transition.setRemoteAnimationApp(remoteTransition.getAppThread());

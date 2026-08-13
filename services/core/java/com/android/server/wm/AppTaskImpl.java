@@ -492,14 +492,21 @@ class AppTaskImpl extends IAppTask.Stub {
                 // ongoing collecting transition.
                 final Transition collecting = getCollectingOpenTransition(controller, task);
                 if (collecting != null) {
-                    final android.window.ITransitionPlayer player =
-                            controller.getTransitionPlayer();
+                    if (controller.isFlushing()) {
+                        Slog.e(TAG, "Cannot request windowing layer change: transition "
+                                + "controller is flushing");
+                        sendWindowingLayerResult(
+                                TaskWindowingLayerRequestHandler.RESULT_FAILED_BAD_STATE,
+                                callback);
+                        collecting.abort();
+                        return;
+                    }
                     final Transition.ReadyCondition requestProcessed =
                             new Transition.ReadyCondition("PinnedLayerRequestProcessed");
                     collecting.mReadyTracker.add(requestProcessed);
 
                     try {
-                        player.requestWindowingLayerChange(
+                        controller.getTransitionPlayer().requestWindowingLayerChange(
                                 collecting.getToken(),
                                 task.getTaskInfo(),
                                 createWindowingLayerChange(collecting, task, layer, callback),

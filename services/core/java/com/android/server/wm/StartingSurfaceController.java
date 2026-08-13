@@ -49,7 +49,6 @@ import android.util.proto.ProtoOutputStream;
 import android.view.Display;
 import android.view.SurfaceControl;
 import android.window.ITaskOrganizer;
-import android.window.ITransitionPlayer;
 import android.window.IWindowlessStartingSurfaceCallback;
 import android.window.SplashScreenView;
 import android.window.StartingWindowInfo;
@@ -311,15 +310,13 @@ public class StartingSurfaceController {
             return mService.mAtmService.mTaskOrganizerController.addStartingWindow(() ->
                     getStartingWindowInfo(task, activity, launchTheme, taskSnapshot));
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (task.mTransitionController.isFlushing()) {
             return false;
         }
         final StartingWindowInfo info = getStartingWindowInfo(task, activity, launchTheme,
                 taskSnapshot);
         try {
-            transitionPlayer.addStartingWindow(info);
+            task.mTransitionController.getTransitionPlayer().addStartingWindow(info);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending addStartingWindow callback", e);
             return false;
@@ -335,16 +332,14 @@ public class StartingSurfaceController {
                             withTransition));
             return;
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (task.mTransitionController.isFlushing()) {
             return;
         }
         final StartingWindowRemovalInfo removalInfo =
                 getStartingWindowRemovalInfo(task, prepareAnimation, hasImeSurface,
                         withTransition);
         try {
-            transitionPlayer.removeStartingWindow(removalInfo);
+            task.mTransitionController.getTransitionPlayer().removeStartingWindow(removalInfo);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending removeStartingWindow callback", e);
         }
@@ -383,15 +378,13 @@ public class StartingSurfaceController {
                     task, () -> getWindowlessStartingWindowInfo(task, activity, root,
                             taskSnapshot, configuration, callback));
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (task.mTransitionController.isFlushing()) {
             return ActivityTaskManager.INVALID_TASK_ID;
         }
         final StartingWindowInfo info = getWindowlessStartingWindowInfo(task, activity, root,
                 taskSnapshot, configuration, callback);
         try {
-            transitionPlayer.addStartingWindow(info);
+            task.mTransitionController.getTransitionPlayer().addStartingWindow(info);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending addWindowlessStartingSurface callback", e);
             return ActivityTaskManager.INVALID_TASK_ID;
@@ -422,15 +415,14 @@ public class StartingSurfaceController {
             mService.mAtmService.mTaskOrganizerController.removeWindowlessStartingSurface(
                     () -> getWindowlessRemovalInfo(taskId, immediately, deferRemove));
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (mService.mAtmService.getTransitionController().isFlushing()) {
             return;
         }
         final StartingWindowRemovalInfo removalInfo = getWindowlessRemovalInfo(taskId,
                 immediately, deferRemove);
         try {
-            transitionPlayer.removeStartingWindow(removalInfo);
+            mService.mAtmService.getTransitionController().getTransitionPlayer()
+                    .removeStartingWindow(removalInfo);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending removeWindowlessStartingSurface callback", e);
         }
@@ -441,13 +433,11 @@ public class StartingSurfaceController {
             return mService.mAtmService.mTaskOrganizerController.copySplashScreenView(task,
                     taskOrganizer);
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (task.mTransitionController.isFlushing()) {
             return false;
         }
         try {
-            transitionPlayer.copySplashScreenView(task.mTaskId);
+            task.mTransitionController.getTransitionPlayer().copySplashScreenView(task.mTaskId);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending copySplashScreenView callback", e);
             return false;
@@ -460,7 +450,7 @@ public class StartingSurfaceController {
             return mService.mAtmService.mTaskOrganizerController
                     .isSupportWindowlessStartingSurface();
         }
-        return mService.mAtmService.getTransitionController().getTransitionPlayer() != null;
+        return true;
     }
 
     /**
@@ -474,13 +464,12 @@ public class StartingSurfaceController {
             mService.mAtmService.mTaskOrganizerController.onAppSplashScreenViewRemoved(task,
                     taskOrganizer);
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (task.mTransitionController.isFlushing()) {
             return;
         }
         try {
-            transitionPlayer.onAppSplashScreenViewRemoved(task.mTaskId);
+            task.mTransitionController.getTransitionPlayer()
+                    .onAppSplashScreenViewRemoved(task.mTaskId);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending onAppSplashScreenViewRemoved callback", e);
         }
@@ -490,13 +479,11 @@ public class StartingSurfaceController {
         if (!isStartingWindowViaTransitionPlayer()) {
             mService.mAtmService.mTaskOrganizerController.reportImeDrawnOnTask(task);
         }
-        final ITransitionPlayer transitionPlayer =
-                mService.mAtmService.getTransitionController().getTransitionPlayer();
-        if (transitionPlayer == null) {
+        if (task.mTransitionController.isFlushing()) {
             return;
         }
         try {
-            transitionPlayer.onImeDrawnOnTask(task.mTaskId);
+            task.mTransitionController.getTransitionPlayer().onImeDrawnOnTask(task.mTaskId);
         } catch (RemoteException e) {
             Slog.e(TAG, "Exception sending onImeDrawnOnTask callback", e);
         }
