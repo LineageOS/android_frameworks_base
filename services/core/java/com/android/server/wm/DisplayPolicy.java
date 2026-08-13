@@ -135,6 +135,7 @@ import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
+import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.InsetsFlags;
 import android.view.InsetsFrameProvider;
@@ -1866,35 +1867,49 @@ public class DisplayPolicy {
      * @param win The window to apply the keyguard policy.
      * @param imeLayeringTarget The current IME layering target, if any.
      */
-    private void applyKeyguardPolicy(WindowState win, @Nullable WindowState imeLayeringTarget) {
-        if (win.canBeHiddenByKeyguard()) {
-            final boolean shouldBeHiddenByKeyguard = shouldBeHiddenByKeyguard(win,
-                    imeLayeringTarget);
-            if (win.mIsImWindow) {
-                // Notify IME insets provider to freeze the IME insets. In case when turning off
-                // the screen, the IME insets source window will be hidden because of keyguard
-                // policy change and affects the system to freeze the last insets state. (And
-                // unfreeze when the IME is going to show)
-                mDisplayContent.getInsetsStateController().getImeSourceProvider().setFrozen(
-                        shouldBeHiddenByKeyguard);
-            }
-            if (shouldBeHiddenByKeyguard) {
-                win.hide(false /* doAnimation */, true /* requestAnim */);
-            } else {
-                win.show(false /* doAnimation */, true /* requestAnim */);
-            }
+    private void applyKeyguardPolicy(@NonNull WindowState win,
+            @Nullable WindowState imeLayeringTarget) {
+        if (!win.canBeHiddenByKeyguard()) {
+            return;
+        }
+        final boolean shouldBeHiddenByKeyguard;
+        if (win.mIsImWindow) {
+            shouldBeHiddenByKeyguard = shouldImeBeHiddenByKeyguard(win, imeLayeringTarget);
+            // Notify IME insets provider to freeze the IME insets. In case when turning off
+            // the screen, the IME insets source window will be hidden because of keyguard
+            // policy change and affects the system to freeze the last insets state. (And
+            // unfreeze when the IME is going to show)
+            mDisplayContent.getInsetsStateController().getImeSourceProvider().setFrozen(
+                    shouldBeHiddenByKeyguard);
+        } else {
+            shouldBeHiddenByKeyguard = shouldWindowBeHiddenByKeyguard(win);
+        }
+
+        if (shouldBeHiddenByKeyguard) {
+            win.hide(false /* doAnimation */, true /* requestAnim */);
+        } else {
+            win.show(false /* doAnimation */, true /* requestAnim */);
         }
     }
 
     @VisibleForTesting
-    boolean shouldBeHiddenByKeyguard(WindowState win,
+    boolean shouldImeBeHiddenByKeyguard(@NonNull WindowState imeWin,
             @Nullable WindowState imeLayeringTarget) {
-        if (!mDisplayContent.isDefaultDisplay || !isKeyguardShowing()) {
+        if (!isKeyguardShowing()) {
+            return false;
+        }
+
+        // isKeyguardShowing() returns a global state. On non-default displays, only hide the IME
+        // if it belongs to the default display user, avoiding hiding IMEs for visible background
+        // users (e.g. MUMD passenger displays).
+        if (!mDisplayContent.isDefaultDisplay
+                && mService.mUmInternal.getMainDisplayAssignedToUser(imeWin.mShowUserId)
+                        != Display.DEFAULT_DISPLAY) {
             return false;
         }
 
         // Show IME over the keyguard if the target allows it.
-        if (win.mIsImWindow && imeLayeringTarget != null && imeLayeringTarget.isDisplayed()) {
+        if (imeLayeringTarget != null && imeLayeringTarget.isDisplayed()) {
             final boolean isActivity = imeLayeringTarget.mActivityRecord != null;
             final boolean showImeOverKeyguard = imeLayeringTarget.canShowWhenLocked()
                     || (!isActivity && !imeLayeringTarget.canBeHiddenByKeyguard());
@@ -1902,6 +1917,15 @@ public class DisplayPolicy {
             if (showImeOverKeyguard) {
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    @VisibleForTesting
+    boolean shouldWindowBeHiddenByKeyguard(@NonNull WindowState win) {
+        if (!mDisplayContent.isDefaultDisplay || !isKeyguardShowing()) {
+            return false;
         }
 
         // Show SHOW_WHEN_LOCKED windows if keyguard is occluded.
