@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import android.app.Notification
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -30,18 +31,30 @@ import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
+import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
+import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
+import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
+import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
+import com.android.systemui.statusbar.notification.data.repository.addNotif
+import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
+import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +63,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val kosmos =
+        testKosmos().useUnconfinedTestDispatcher().apply {
+            // Heads up state will only update if the keyguard is not locked.
+            fakeKeyguardTransitionRepository =
+                FakeKeyguardTransitionRepository(initInLockscreen = false, testScope = testScope)
+        }
     private val Kosmos.underTest by Kosmos.Fixture {
         displayAwareHeadlineViewModelImpl.also { it.activateIn(testScope) }
     }
@@ -136,7 +154,80 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
         assertThat(underTest.chips).hasSize(2)
     }
 
+    @Test
+    @EnableSceneContainer
+    fun items_showingHeadsUp_largeScreen_omitsChip() = kosmos.runTest {
+        setDeviceEntered(true)
+        headlineItemsAdapter = headlineItemsAdapterImpl
+        statusBarNotificationChipsInteractor.start()
+        displayStateRepository.setIsWideScreen(true)
+
+        activeNotificationListRepository.addNotif(
+            createNotifModel(key = "notif1", packageName = "pkg1")
+        )
+        activeNotificationListRepository.addNotif(
+            createNotifModel(key = "notif2", packageName = "pkg2")
+        )
+
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "notif2",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
+            )
+        )
+
+        assertThat(underTest.chips).hasSize(1)
+        assertThat(underTest.chips[0].key.key).isEqualTo("notif1")
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun items_showingHeadsUp_notLargeScreen_includesChip() = kosmos.runTest {
+        setDeviceEntered(true)
+        headlineItemsAdapter = headlineItemsAdapterImpl
+        statusBarNotificationChipsInteractor.start()
+        displayStateRepository.setIsWideScreen(false)
+
+        activeNotificationListRepository.addNotif(
+            createNotifModel(key = "notif1", packageName = "pkg1")
+        )
+        activeNotificationListRepository.addNotif(
+            createNotifModel(key = "notif2", packageName = "pkg2")
+        )
+
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "notif2",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
+            )
+        )
+
+        assertThat(underTest.chips).hasSize(2)
+        assertThat(underTest.chips[0].key.key).isEqualTo("notif1")
+        assertThat(underTest.chips[1].key.key).isEqualTo("notif2")
+    }
+
     private companion object {
+        fun createNotifModel(key: String, packageName: String) =
+            activeNotificationModel(
+                key = key,
+                packageName = packageName,
+                promotedContent =
+                    PromotedNotificationContentBuilder(key = key)
+                        .applyToShared {
+                            compactContent =
+                                Notification.ResolvedBasicCompactContent(
+                                    Notification.ResolvedCompactIcon(
+                                        Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                                        null,
+                                    ),
+                                    null,
+                                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                                )
+                        }
+                        .build(),
+            )
+
         fun createEmptyHeadlineItem(key: Int): HeadlineChipItemViewModel {
             return HeadlineChipItemViewModel(
                 key = HeadlineItemKey.HeadlineChipItemKey(key),

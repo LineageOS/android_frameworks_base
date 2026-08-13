@@ -29,6 +29,7 @@ import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayAwareStatusBar
 import com.android.systemui.display.dagger.PerDisplaySingleton
+import com.android.systemui.headline.ui.viewmodel.HeadlineFormatModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.res.R
@@ -56,6 +57,7 @@ import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsets
 import com.android.systemui.statusbar.phone.ConfigurationControllerImpl
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.DisplayAwareHeadlineFormatModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.DisplayAwareHeadlineViewModelImpl
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HeadlineItemsAdapterImpl
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
@@ -134,6 +136,10 @@ interface PerDisplayStatusBarModule {
     @Binds
     @DisplayAware
     fun headlineItemsAdapter(impl: HeadlineItemsAdapterImpl): HeadlineItemsAdapter
+
+    @Binds
+    @DisplayAware
+    fun headlineFormatModel(impl: DisplayAwareHeadlineFormatModel): HeadlineFormatModel
 
     @Binds
     @DisplayAware
