@@ -130,4 +130,72 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                 )
             )
     }
+
+    @Test
+    fun getMessage_withCallerAppAndUri_returnsWarningMessagesWithAppLabelAndUri() = kosmos.runTest {
+        val component = ComponentName("pkg.test", "cls.test")
+        val appLabel = "My Test App"
+        val outputUri = mock<android.net.Uri>()
+        fakeScreenCaptureLabelRepository.fakeLabel = Result.success(appLabel)
+
+        kosmos.screenCaptureUiParameters =
+            ScreenCaptureUiParameters.Record(
+                recordingUiParameters =
+                    recordingUiParameters(
+                        caller = CallerParameters(component, 0),
+                        outputUri = outputUri,
+                    )
+            )
+
+        assertThat(underTest.getMessage(entireScreen))
+            .isEqualTo(
+                context.getString(
+                    R.string.screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri,
+                    appLabel,
+                    appLabel,
+                )
+            )
+
+        assertThat(underTest.getMessage(singleApp))
+            .isEqualTo(
+                context.getString(
+                    R.string.screenrecord_permission_dialog_warning_single_app_with_app_and_uri,
+                    appLabel,
+                    appLabel,
+                )
+            )
+
+        assertThat(underTest.getMessage(singleAppNoRecents))
+            .isEqualTo(
+                context.getString(
+                    R.string.screenrecord_permission_dialog_warning_single_app_with_app_and_uri,
+                    appLabel,
+                    appLabel,
+                )
+            )
+    }
+
+    @Test
+    fun getMessage_withUriWithoutCallerApp_returnsGenericWarningMessages() = kosmos.runTest {
+        val outputUri = mock<android.net.Uri>()
+        kosmos.screenCaptureUiParameters =
+            ScreenCaptureUiParameters.Record(
+                recordingUiParameters = recordingUiParameters(caller = null, outputUri = outputUri)
+            )
+
+        assertThat(underTest.getMessage(entireScreen))
+            .isEqualTo(
+                context.getString(R.string.screenrecord_permission_dialog_warning_entire_screen)
+            )
+
+        assertThat(underTest.getMessage(singleApp))
+            .isEqualTo(
+                context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
+            )
+
+        assertThat(underTest.getMessage(singleAppNoRecents))
+            .isEqualTo(
+                context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
+            )
+    }
 }
