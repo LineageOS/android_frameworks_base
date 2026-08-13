@@ -55,6 +55,7 @@ class DeviceItemFactoryTest : SysuiTestCase() {
 
     private val availableMediaDeviceItemFactory = AvailableMediaDeviceItemFactory()
     private val connectedDeviceItemFactory = ConnectedDeviceItemFactory()
+    private val connectedHearingDeviceItemFactory = ConnectedHearingDeviceItemFactory()
     private val savedDeviceItemFactory = SavedDeviceItemFactory()
 
     @Before
@@ -282,6 +283,38 @@ class DeviceItemFactoryTest : SysuiTestCase() {
 
         assertThat(
                 connectedDeviceItemFactory.isFilterMatched(
+                    context,
+                    cachedDevice,
+                    isOngoingCall = false,
+                )
+            )
+            .isFalse()
+    }
+
+    @Test
+    fun testConnectedHearingDeviceFactory_isFilterMatched_connected_returnsTrue() {
+        `when`(cachedDevice.isHearingDevice).thenReturn(true)
+        `when`(cachedDevice.bondState).thenReturn(BluetoothDevice.BOND_BONDED)
+        `when`(cachedDevice.isConnected).thenReturn(true)
+
+        assertThat(
+                connectedHearingDeviceItemFactory.isFilterMatched(
+                    context,
+                    cachedDevice,
+                    isOngoingCall = false,
+                )
+            )
+            .isTrue()
+    }
+
+    @Test
+    fun testConnectedHearingDeviceFactory_isFilterMatched_notConnected_returnsFalse() {
+        `when`(cachedDevice.isHearingDevice).thenReturn(true)
+        `when`(cachedDevice.bondState).thenReturn(BluetoothDevice.BOND_BONDED)
+        `when`(cachedDevice.isConnected).thenReturn(false)
+
+        assertThat(
+                connectedHearingDeviceItemFactory.isFilterMatched(
                     context,
                     cachedDevice,
                     isOngoingCall = false,

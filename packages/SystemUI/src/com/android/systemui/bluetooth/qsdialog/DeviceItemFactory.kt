@@ -256,7 +256,7 @@ internal class ConnectedHearingDeviceItemFactory : ConnectedDeviceItemFactory() 
     ): Boolean {
         return cachedDevice.isHearingDevice &&
             cachedDevice.bondState == BluetoothDevice.BOND_BONDED &&
-            cachedDevice.device.isConnected
+            cachedDevice.isConnected
     }
 }
 
