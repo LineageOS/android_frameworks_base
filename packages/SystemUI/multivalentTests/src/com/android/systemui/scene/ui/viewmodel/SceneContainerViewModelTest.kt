@@ -205,7 +205,7 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                 .filter { it != underTest.currentScene }
                 .filter {
                     // These scenes are not currently falsing protected.
-                    it != Scenes.Dream && it != Scenes.Occluded
+                    it != Scenes.Dream && it != Scenes.Occluded && it != Scenes.Supervision
                 }
                 .forEach { toScene ->
                     // Lockscreen => toScene, initiatedByUserInput=true
@@ -246,7 +246,7 @@ class SceneContainerViewModelTest : SysuiTestCase() {
             sceneContainerConfig.sceneKeys
                 .filter {
                     // Moving to the Communal scene is not currently falsing protected.
-                    it == Scenes.Dream || it == Scenes.Occluded
+                    it == Scenes.Dream || it == Scenes.Occluded || it == Scenes.Supervision
                 }
                 .forEach { toScene ->
                     // Lockscreen => toScene, initiatedByUserInput=true

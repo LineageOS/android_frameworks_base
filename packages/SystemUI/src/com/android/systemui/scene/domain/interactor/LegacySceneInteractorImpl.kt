@@ -29,6 +29,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.deviceentry.domain.interactor.RestrictedModeInteractor
+import com.android.systemui.deviceentry.domain.interactor.SupervisionRestrictedModeInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.scenetransition.LockscreenSceneTransitionInteractor
 import com.android.systemui.log.table.Diffable
@@ -69,6 +70,7 @@ constructor(
     deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     keyguardEnabledInteractor: Lazy<KeyguardEnabledInteractor>,
     restrictedModeInteractor: Lazy<RestrictedModeInteractor>,
+    supervisionRestrictedModeInteractor: Lazy<SupervisionRestrictedModeInteractor>,
     disabledContentInteractor: DisabledContentInteractor,
     shadeModeInteractor: ShadeModeInteractor,
     authenticationInteractor: Lazy<AuthenticationInteractor>,
@@ -83,6 +85,7 @@ constructor(
         deviceUnlockedInteractor,
         keyguardEnabledInteractor,
         restrictedModeInteractor,
+        supervisionRestrictedModeInteractor,
         disabledContentInteractor,
         shadeModeInteractor,
         authenticationInteractor,

@@ -18,6 +18,8 @@ package com.android.systemui.supervision.data.repository
 
 import android.graphics.drawable.Drawable
 import com.android.systemui.supervision.data.model.SupervisionModel
+import com.android.systemui.supervision.shared.model.LockMode
+import com.android.systemui.supervision.shared.model.RestrictionMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -34,6 +36,10 @@ class FakeSupervisionRepository : SupervisionRepository {
         MutableStateFlow(currentModel)
 
     override val supervision: Flow<SupervisionModel> = supervisionStateFlow
+
+    override var restrictionMode: RestrictionMode = RestrictionMode.NONE
+
+    override var lockMode: LockMode = LockMode.HARD_LOCK
 
     fun updateState(newModel: SupervisionModel) {
         currentModel = newModel
