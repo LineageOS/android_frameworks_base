@@ -33,6 +33,7 @@ import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AppEgressModel
+import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
@@ -43,6 +44,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -157,6 +159,19 @@ class IconSceneViewModelTest : SysuiTestCase() {
         underTest.onIconAnimated(underTest.icon)
 
         assertThat(iconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+    }
+
+    @Test
+    fun onClick_falsingOn_clickNotProcessed() = kosmos.runTest {
+        kosmos.iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.clickIntent = clickIntent
+
+        fakeFalsingManager.setFalseTap(true)
+
+        underTest.launchAgentClickAction(bounds = null)
+
+        verify(activityStarter, never())
+            .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
     }
 
     private companion object {

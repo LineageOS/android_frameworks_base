@@ -21,13 +21,22 @@ import android.content.Intent
 import android.graphics.Rect
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.plugins.FalsingManager
 import javax.inject.Inject
 
 /** Helper class for common view model operations between agent icons and agent whispers. */
 @SysUISingleton
-class AgentIconViewModelHelper @Inject constructor(private val activityStarter: ActivityStarter) {
+class AgentIconViewModelHelper
+@Inject
+constructor(
+    private val activityStarter: ActivityStarter,
+    private val falsingManager: FalsingManager,
+) {
     /** Launches the given intent, filling in [bounds] as source bounds if provided. */
     fun launchAgentIntent(intent: PendingIntent, bounds: Rect?) {
+        if (falsingManager.isFalseTap(FalsingManager.LOW_PENALTY)) {
+            return
+        }
         val fillInIntent = bounds?.let { Intent().apply { sourceBounds = it } }
         activityStarter.postStartActivityDismissingKeyguard(intent, fillInIntent)
     }
