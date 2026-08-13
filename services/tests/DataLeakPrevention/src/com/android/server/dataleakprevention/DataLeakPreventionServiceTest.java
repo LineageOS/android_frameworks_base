@@ -546,7 +546,8 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testIsScreenCaptureDisallowed_dlpPolicy_block_returnsTrue() {
+    public void testIsScreenCaptureDisallowed_dlpPolicy_returnsFalse() {
+        // When DLP policy is enabled, it should not be disallowed because target is unknown.
         DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
@@ -557,39 +558,6 @@ public class DataLeakPreventionServiceTest {
                                 EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
-        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isTrue();
-    }
-
-    @Test
-    public void testIsScreenCaptureDisallowed_dlpPolicy_redact_returnsTrue() {
-        DataLeakPreventionRules policy =
-                createPolicyWithOneRule(
-                        "rule1",
-                        createSourceMatcher(SOURCE_PACKAGE),
-                        null,
-                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
-                        new EnforcementAction(
-                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
-        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
-
-        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isTrue();
-    }
-
-    @Test
-    public void testIsScreenCaptureDisallowed_dlpPolicyMatched_devicePolicyIgnored() {
-        DataLeakPreventionRules policy =
-                createPolicyWithOneRule(
-                        "rule1",
-                        createSourceMatcher(SOURCE_PACKAGE),
-                        null,
-                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
-                        new EnforcementAction(
-                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
-        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
-
-        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isFalse();
-
-        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isFalse();
     }
 

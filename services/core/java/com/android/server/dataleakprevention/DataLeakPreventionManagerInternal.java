@@ -98,16 +98,9 @@ public abstract class DataLeakPreventionManagerInternal {
      * when deciding whether to treat windows owned by the application as secure (e.g., applying
      * {@code FLAG_SECURE}).
      *
-     * <p>The result is determined with the following precedence:
-     *
-     * <ol>
-     *   <li>If Data Leak Prevention (DLP) policy is active for the user, checks whether any DLP
-     *       rule for the application package yields {@code VERDICT_BLOCKED} or {@code
-     *       VERDICT_REDACTED} for screen capture of this source application regardless of the
-     *       target application.
-     *   <li>If DLP policy is not active for the user, falls back to checking the Android Enterprise
-     *       (AE) screen capture policy set via {@link #setScreenCaptureDisallowedUser}.
-     * </ol>
+     * <p>This is reserved for fallback logic in Android Enterprise (AE) screen capture policy set
+     * via {@link #setScreenCaptureDisallowedUser}. AE policy was applied to source app owner
+     * regardless of target.
      *
      * @param sourceAppUid the UID of the source application owning the content/windows
      * @return {@code true} if screen capture is disallowed for the source application regardless of

@@ -344,27 +344,8 @@ public final class DataLeakPreventionService {
                 }
             }
 
-            String[] sourcePackages = mPackageManager.getPackagesForUid(sourceAppUid);
-            if (ArrayUtils.isEmpty(sourcePackages)) {
-                return false;
-            }
-            for (String sourcePackage : sourcePackages) {
-                List<FastRule> rules =
-                        evaluateDataLeakPreventionWithSourceAndActionType(
-                                userId, sourcePackage, TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
-                if (rules != null) {
-                    for (FastRule rule : rules) {
-                        int verdict = rule.getOriginalRule().getEnforcementAction().getVerdict();
-                        // Also redact the window even if the verdict is BLOCKED here,
-                        // because target app is not known, hence cannot influence target app's
-                        // screen capture UX to interrupt the capture.
-                        if (verdict == EnforcementAction.VERDICT_BLOCKED
-                                || verdict == EnforcementAction.VERDICT_REDACTED) {
-                            return true;
-                        }
-                    }
-                }
-            }
+            // TODO: b/535447983 - disallow screen capture regardless of target app when adb
+            // debugging is enabled.
             return false;
         }
 
