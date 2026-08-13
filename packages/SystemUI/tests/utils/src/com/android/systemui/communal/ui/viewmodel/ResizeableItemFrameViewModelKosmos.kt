@@ -20,29 +20,27 @@ import android.content.ComponentName
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.resizeableItemFrameViewModel by
-    Kosmos.Fixture {
-        ResizeableItemFrameViewModel(
-            uiEventLogger = uiEventLogger,
-            componentName = null,
-            1,
-            Int.MAX_VALUE,
-        )
-    }
+val Kosmos.resizeableItemFrameViewModel by Kosmos.Fixture {
+    ResizeableItemFrameViewModel(
+        uiEventLogger = uiEventLogger,
+        componentName = null,
+        1,
+        Int.MAX_VALUE,
+    )
+}
 
-val Kosmos.resizeableItemFrameViewModelFactory by
-    Kosmos.Fixture {
-        object : ResizeableItemFrameViewModel.Factory {
-            override fun create(
-                componentName: ComponentName?,
-                minWidgetConfigSpan: Int,
-                maxWidgetConfigSpan: Int,
-            ) =
-                ResizeableItemFrameViewModel(
-                    uiEventLogger,
-                    componentName,
-                    minWidgetConfigSpan,
-                    maxWidgetConfigSpan,
-                )
-        }
+val Kosmos.resizeableItemFrameViewModelFactory by Kosmos.Fixture {
+    object : ResizeableItemFrameViewModel.Factory {
+        override fun create(
+            componentName: ComponentName?,
+            minWidgetConfigSpan: Int,
+            maxWidgetConfigSpan: Int,
+        ) =
+            ResizeableItemFrameViewModel(
+                uiEventLogger,
+                componentName,
+                minWidgetConfigSpan,
+                maxWidgetConfigSpan,
+            )
     }
+}
