@@ -21996,7 +21996,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mService.handleRankingReconsideration(m);
 
-        verify(mAttentionHelper).evaluateLateCallLightLocked(eq(r), any());
+        verify(mAttentionHelper).evaluateLatePriorityLightLocked(eq(r), any());
     }
 
     @Test
@@ -22029,7 +22029,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mService.handleRankingReconsideration(m);
 
-        verify(mAttentionHelper, never()).evaluateLateCallLightLocked(eq(r), any());
+        verify(mAttentionHelper, never()).evaluateLatePriorityLightLocked(eq(r), any());
     }
 
     @Test
@@ -22062,7 +22062,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mService.handleRankingReconsideration(m);
 
-        verify(mAttentionHelper, never()).evaluateLateCallLightLocked(eq(r), any());
+        verify(mAttentionHelper, never()).evaluateLatePriorityLightLocked(eq(r), any());
     }
 
     @Test
@@ -22095,7 +22095,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mService.handleRankingReconsideration(m);
 
-        verify(mAttentionHelper, never()).evaluateLateCallLightLocked(eq(r), any());
+        verify(mAttentionHelper, never()).evaluateLatePriorityLightLocked(eq(r), any());
     }
 
     private NotificationRule createHighlightRule(int id, boolean isEnabled) {

@@ -341,6 +341,16 @@ flag {
 }
 
 flag {
+  name: "messaging_lights"
+  namespace: "notifications"
+  description: "Triggers lights for messages from favorites"
+  bug: "546174683"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "metric_value_alternative_strings"
   namespace: "notifications"
   description: "Produce different versions of the string representation of a MetricValue (e.g. 10000 -> 10,000, 10k) and choose the most appropriate for display."

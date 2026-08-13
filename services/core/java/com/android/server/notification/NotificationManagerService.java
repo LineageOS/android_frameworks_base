@@ -12287,7 +12287,7 @@ public class NotificationManagerService extends SystemService {
                     record.isRealCallIncomingNotification() &&
                     affinityChanged &&
                     record.isNewEnoughForAlerting(System.currentTimeMillis())) {
-                mAttentionHelper.evaluateLateCallLightLocked(
+                mAttentionHelper.evaluateLatePriorityLightLocked(
                         record,
                         createAttentionSignals(record));
             }
