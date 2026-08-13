@@ -141,7 +141,7 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"录制“%s”屏幕"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"“<xliff:g id="APPNAME">%1$s</xliff:g>”正在请求录制您的屏幕。录制整个屏幕时，屏幕上显示的所有内容均会被录制。因此，请务必小心操作，谨防泄露密码、支付信息、消息、照片、音频、视频等。"</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"“<xliff:g id="APPNAME">%1$s</xliff:g>”正在请求录制您的屏幕。录制单个应用时，该应用中显示或播放的所有内容均会被录制。因此，请务必小心操作，谨防泄露密码、支付信息、消息、照片、音频、视频等。"</string>
-    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"录制整个屏幕时，屏幕上显示的所有内容均会被录制。因此，请务必小心操作，谨防泄露密码、支付信息、消息、照片、音频、视频等。"</string>
+    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"录制整个屏幕时，系统会录下屏幕上的所有内容。因此，请务必小心操作，谨防泄露密码、支付信息、消息、照片、音频、视频等。"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"录制单个应用时，该应用中显示或播放的所有内容均会被录制。因此，请务必小心操作，谨防泄露密码、支付信息、消息、照片、音频、视频等。"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"录制屏幕"</string>
     <string name="screenrecord_app_selector_title" msgid="3854492366333954736">"选择要录制的应用"</string>
@@ -196,7 +196,7 @@
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>（共 <xliff:g id="DURATION">%2$s</xliff:g>）"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"双指张合、拖动并点按自拍画面，即可进行调整"</string>
     <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"拖动并双指张合即可调整"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"拖动即可调整自拍画面位置，双指张合即可调整自拍画面大小。"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"拖动即可调整自拍画面位置，双指张合可调整画面大小。"</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"点按即可更改形状"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"点按自拍画面即可更改其背景形状。"</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"IT 管理员已禁止屏幕截图"</string>
@@ -1518,8 +1518,7 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"无法隐藏当前的媒体会话。"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"隐藏"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"媒体设置"</string>
-    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
-    <skip />
+    <string name="controls_media_playing_item_description_no_artist" msgid="7818195975843677755">"正在通过“<xliff:g id="APP_LABEL">%2$s</xliff:g>”播放《<xliff:g id="SONG_NAME">%1$s</xliff:g>》"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"正在通过<xliff:g id="APP_LABEL">%3$s</xliff:g>播放<xliff:g id="ARTIST_NAME">%2$s</xliff:g>的《<xliff:g id="SONG_NAME">%1$s</xliff:g>》"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> / <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”正在运行"</string>
@@ -1556,10 +1555,8 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"未知应用"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"停止投放"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"音频输出的可用设备。"</string>
-    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
-    <skip />
-    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
-    <skip />
+    <string name="media_input_dialog_accessibility_title" msgid="3550797072128388384">"音频输入的可用设备。"</string>
+    <string name="media_output_and_input_dialog_accessibility_title" msgid="5624231345766281467">"音频输出和输入的可用设备。"</string>
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"音量"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"如需查看更多设备，您可能需要向“<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>”授予相应权限"</string>
@@ -1629,6 +1626,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"正在进行"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"展开通知"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"收起通知"</string>
+    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <skip />
+    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
+    <skip />
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"移动数据网络"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"已连接"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"已暂时连接"</string>

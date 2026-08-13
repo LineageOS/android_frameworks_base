@@ -1518,8 +1518,7 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"मौजूदा मीडिया सेशन को छिपाया नहीं जा सकता."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"छिपाएं"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"मीडिया सेटिंग"</string>
-    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
-    <skip />
+    <string name="controls_media_playing_item_description_no_artist" msgid="7818195975843677755">"<xliff:g id="SONG_NAME">%1$s</xliff:g>, <xliff:g id="APP_LABEL">%2$s</xliff:g> से चलाया जा रहा है"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g> पर, <xliff:g id="ARTIST_NAME">%2$s</xliff:g> का <xliff:g id="SONG_NAME">%1$s</xliff:g> चल रहा है"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> में से <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> चालू है"</string>
@@ -1556,10 +1555,8 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"अनजान ऐप्लिकेशन"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"कास्ट करना बंद करें"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ऑडियो आउटपुट के लिए उपलब्ध डिवाइस."</string>
-    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
-    <skip />
-    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
-    <skip />
+    <string name="media_input_dialog_accessibility_title" msgid="3550797072128388384">"ऑडियो इनपुट के लिए उपलब्ध डिवाइस."</string>
+    <string name="media_output_and_input_dialog_accessibility_title" msgid="5624231345766281467">"ऑडियो डिवाइस और इनपुट के लिए उपलब्ध डिवाइस."</string>
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"वॉल्यूम"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"ज़्यादा डिवाइस देखने के लिए, <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> को अनुमतियां देनी पड़ेंगी"</string>
@@ -1629,6 +1626,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"जारी है"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"सूचना वाले सेक्शन को बड़ा करें"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"सूचना वाले सेक्शन को छोटा करें"</string>
+    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <skip />
+    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
+    <skip />
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"मोबाइल डेटा"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"कनेक्ट हो गया"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"इंटरनेट कनेक्शन कुछ समय के लिए है"</string>
@@ -2004,7 +2005,7 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"\'सेटिंग\' बटन"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"\'पसंद है\' बटन"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"\'नापसंद है\' बटन"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"क्या &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; को आपकी स्क्रीन और सूचनाओं का डेटा ऐक्सेस करने की अनुमति देनी है?"</string>
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"क्या &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; को आपकी स्क्रीन पर दिख रहे कॉन्टेंट और सूचनाओं का डेटा ऐक्सेस करने की अनुमति देनी है?"</string>
     <string name="personal_context_consent_message" msgid="2537076923044575960">"सुझाव देने के लिए <xliff:g id="APP_NAME_0">%1$s</xliff:g>, आपकी सूचनाएं, जगह की जानकारी, और स्क्रीन पर दिख रहे ऐप्लिकेशन के कॉन्टेंट को ऐक्सेस कर पाएगा.\n\nआपका डेटा, <xliff:g id="APP_NAME_1">%1$s</xliff:g> के साथ शेयर किया जाएगा."</string>
     <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"सभी ऐप्लिकेशन के लिए अनुमति दें"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"अनुमति न दें"</string>
