@@ -349,6 +349,46 @@ public class SystemConfigTest {
     }
 
     /**
+     * Tests that readPermissions correctly parses and adds a feature when its associated
+     * feature flag is enabled.
+     */
+    @Test
+    public void testReadFeature_featureFlagEnabled() throws Exception {
+        final String contents =
+                "<permissions>\n"
+                        + "    <feature name=\"android.hardware.camera\" "
+                        + "featureFlag=\"" + ALWAYS_ON_FLAG + "\" />\n"
+                        + "</permissions>";
+
+        final File folder = createTempSubfolder("folder/etc/permissions");
+        createTempFile(folder, "platform.xml", contents);
+
+        readPermissions(folder, /* Grant all permission flags */ ~0);
+
+        assertThat(mSysConfig.getAvailableFeatures()).containsKey("android.hardware.camera");
+    }
+
+    /**
+     * Tests that readPermissions correctly skips a feature when its associated
+     * feature flag is disabled.
+     */
+    @Test
+    public void testReadFeature_featureFlagDisabled() throws Exception {
+        final String contents =
+                "<permissions>\n"
+                        + "    <feature name=\"android.hardware.camera\" "
+                        + "featureFlag=\"" + ALWAYS_OFF_FLAG + "\" />\n"
+                        + "</permissions>";
+
+        final File folder = createTempSubfolder("folder/etc/permissions");
+        createTempFile(folder, "platform.xml", contents);
+
+        readPermissions(folder, /* Grant all permission flags */ ~0);
+
+        assertThat(mSysConfig.getAvailableFeatures()).doesNotContainKey("android.hardware.camera");
+    }
+
+    /**
      * Tests that readPermissions works correctly with {@link SystemConfig#ALLOW_APP_CONFIGS}
      * permission flag for the tag: allowlisted-staged-installer.
      */
