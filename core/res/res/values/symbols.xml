@@ -3944,6 +3944,7 @@
   <java-symbol type="integer" name="config_reduceBrightColorsStrengthDefault" />
   <java-symbol type="integer" name="config_reduceBrightColorsStrengthMin" />
   <java-symbol type="integer" name="config_reduceBrightColorsStrengthMax" />
+  <java-symbol type="integer" name="config_colorFilterDefaultIntensity" />
   <java-symbol type="array" name="config_availableColorModes" />
   <java-symbol type="array" name="config_mappedColorModes" />
   <java-symbol type="string" name="config_vendorColorModesRestoreHint" />

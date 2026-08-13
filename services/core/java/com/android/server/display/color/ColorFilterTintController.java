@@ -20,7 +20,10 @@ import static com.android.server.display.color.DisplayTransformManager.LEVEL_COL
 
 import android.annotation.ColorInt;
 import android.content.Context;
+import android.hardware.display.ColorDisplayManager;
 import android.opengl.Matrix;
+
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Arrays;
 
@@ -29,19 +32,53 @@ import java.util.Arrays;
  */
 public class ColorFilterTintController extends TintController {
 
+    @VisibleForTesting
+    static final float MIN_TINT_COEFFICIENT = 0.2f;
+    @VisibleForTesting
+    static final float MAX_TINT_COEFFICIENT = 1.0f;
+    // Tint strength modifier (kept at 1.0f for future flexibility/tuning)
+    private static final float TINT_STRENGTH = 1.0f;
+    private static final float INTENSITY_SCALE = 100.0f;
+    private static final int DEFAULT_INTENSITY_SCALE = 40;
+
     private final float[] mMatrix = new float[16];
+    private int mDefaultIntensity = DEFAULT_INTENSITY_SCALE;
 
     @Override
     public void setUp(Context context, boolean needsLinear) {
+        if (context != null) {
+            mDefaultIntensity = ColorDisplayManager.getDefaultColorFilterIntensity(context);
+        }
+
         // Reset to identity matrix by default
         Matrix.setIdentityM(mMatrix, 0);
     }
 
     @Override
     public void setMatrix(@ColorInt int color) {
-        // TODO(b/531454847): Implement 4x4 matrix derivation in applying color filtering to
-        // matrix diagonal: M[channel] = 1.0 - k * S * (1.0 - BaseColor) with normalized
-        // intensity coefficient clamping.
+        // Extract and normalize RGB channels to [0.0f, 1.0f]
+        float r = ((color >> 16) & 0xFF) / 255.0f;
+        float g = ((color >> 8) & 0xFF) / 255.0f;
+        float b = (color & 0xFF) / 255.0f;
+
+        // Extract Alpha channel intensity level percentage
+        int rawIntensity = (color >> 24) & 0xFF;
+
+        // If intensity is 0, default to 40% strength (or config default)
+        int intensity = rawIntensity;
+        if (intensity == 0) {
+            intensity = mDefaultIntensity;
+        }
+        float rawCoefficient = intensity / INTENSITY_SCALE;
+
+        float tintCoefficient = Math.max(MIN_TINT_COEFFICIENT,
+                Math.min(MAX_TINT_COEFFICIENT, rawCoefficient));
+        float totalSuppression = tintCoefficient * TINT_STRENGTH;
+
+        // Apply color filtering to the matrix diagonal
+        mMatrix[0] = 1.0f - totalSuppression * (1.0f - r);  // Red channel
+        mMatrix[5] = 1.0f - totalSuppression * (1.0f - g);  // Green channel
+        mMatrix[10] = 1.0f - totalSuppression * (1.0f - b); // Blue channel
     }
 
     @Override

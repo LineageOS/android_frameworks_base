@@ -507,6 +507,16 @@ public final class ColorDisplayManager {
     }
 
     /**
+     * Returns the default intensity level in percentage (0-100) for the color filter when
+     * activated.
+     */
+    @Hide
+    public static int getDefaultColorFilterIntensity(Context context) {
+        return context.getResources()
+                .getInteger(R.integer.config_colorFilterDefaultIntensity);
+    }
+
+    /**
      * Check if the color transforms are color accelerated. Some transforms are experimental only
      * on non-accelerated platforms due to the performance implications.
      */

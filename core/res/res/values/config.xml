@@ -1031,6 +1031,9 @@
     <!-- Maximum strength, in percentage, supported by bright color reduction. -->
     <integer name="config_reduceBrightColorsStrengthMax">90</integer>
 
+    <!-- Default intensity level, in percentage, of color filter when activated. -->
+    <integer name="config_colorFilterDefaultIntensity">40</integer>
+
     <!-- Boolean indicating whether display white balance is supported. -->
     <bool name="config_displayWhiteBalanceAvailable">false</bool>
 
