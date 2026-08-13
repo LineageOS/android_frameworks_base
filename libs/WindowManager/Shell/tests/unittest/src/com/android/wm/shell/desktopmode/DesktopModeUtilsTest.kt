@@ -222,31 +222,28 @@ class DesktopModeUtilsTest : ShellTestCase() {
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
     fun isVeilLessResizeAnimationEnabled_flagDisabled_returnsFalse() {
-        val context = mock(Context::class.java)
         val taskInfo = RunningTaskInfo()
         val desktopConfig = mock(DesktopConfig::class.java)
-        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+        assertThat(isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)).isFalse()
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
     fun isVeilLessResizeAnimationEnabled_flagEnabled_veiledResizeDisabled_returnsTrue() {
-        val context = mock(Context::class.java)
         val taskInfo = RunningTaskInfo()
         val desktopConfig = mock(DesktopConfig::class.java)
         `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(false)
-        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isTrue()
+        assertThat(isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)).isTrue()
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
     @DisableFlags(Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS)
     fun isVeilLessResizeAnimationEnabled_veiledResizeEnabled_fluidResizingFlagDisabled_returnsFalse() {
-        val context = mock(Context::class.java)
         val taskInfo = RunningTaskInfo()
         val desktopConfig = mock(DesktopConfig::class.java)
         `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
-        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+        assertThat(isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)).isFalse()
     }
 
     @Test
@@ -255,7 +252,6 @@ class DesktopModeUtilsTest : ShellTestCase() {
         Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS,
     )
     fun isVeilLessResizeAnimationEnabled_fluidResizingFlagEnabled_compatChangeDisabled_returnsFalse() {
-        val context = mock(Context::class.java)
         val taskInfo =
             RunningTaskInfo().apply {
                 realActivity = ComponentName("pkg", "act")
@@ -269,7 +265,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
             CompatChanges.isChangeEnabled(anyLong(), anyString(), any(UserHandle::class.java))
         }
 
-        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+        assertThat(isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)).isFalse()
     }
 
     @Test
@@ -278,7 +274,6 @@ class DesktopModeUtilsTest : ShellTestCase() {
         Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS,
     )
     fun isVeilLessResizeAnimationEnabled_compatChangeEnabled_returnsTrue() {
-        val context = mock(Context::class.java)
         val taskInfo =
             RunningTaskInfo().apply {
                 realActivity = ComponentName("pkg", "act")
@@ -292,7 +287,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
             CompatChanges.isChangeEnabled(anyLong(), anyString(), any(UserHandle::class.java))
         }
 
-        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isTrue()
+        assertThat(isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)).isTrue()
     }
 
     @Test
@@ -301,14 +296,13 @@ class DesktopModeUtilsTest : ShellTestCase() {
         Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS,
     )
     fun isVeilLessResizeAnimationEnabled_packageNameNull_returnsFalse() {
-        val context = mock(Context::class.java)
         // A TaskInfo without realActivity or baseIntent will yield a null package name
         val taskInfo = RunningTaskInfo()
         val desktopConfig = mock(DesktopConfig::class.java)
         `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
 
         // Verifies that if the package name cannot be resolved, the function safely returns false
-        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+        assertThat(isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)).isFalse()
     }
 
     @Test

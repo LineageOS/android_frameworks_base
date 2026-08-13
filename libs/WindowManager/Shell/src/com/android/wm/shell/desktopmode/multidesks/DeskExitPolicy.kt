@@ -81,6 +81,7 @@ class DeskExitPolicy(
      * This is used for the specific case of a split display move, where a split task is moved from
      * one display to another where [deskId] is currently active.
      */
+    @Suppress("UnusedParameter")
     fun getDeskExitActionForSplitDisplayMove(deskId: Int): DeskExitAction {
         val action = DeskExitAction.DEACTIVATE
         ProtoLog.d(
@@ -98,6 +99,7 @@ class DeskExitPolicy(
      * This is used for the specific case of launching the home app in the same display as the
      * active desk, which should always result in the desk being deactivated, but not removed.
      */
+    @Suppress("UnusedParameter")
     fun getDeskExitActionForHomeLaunch(deskId: Int): DeskExitAction {
         // TODO: b/393978539 - desktop-first displays may need to keep the desk active.
         val action = DeskExitAction.DEACTIVATE

@@ -41,7 +41,6 @@ import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKT
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.animation.VeilLessResizeAnimationHelper
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
-import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
@@ -149,7 +148,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
         val tx = transactionSupplier.get()
         boundsAnimators.remove(taskId)?.cancel()
 
-        val isVeilLess = isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)
+        val isVeilLess = isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)
         val snapshot = change.snapshot
         val veilLessHelper =
             if (isVeilLess && snapshot != null) {

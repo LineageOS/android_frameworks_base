@@ -54,7 +54,6 @@ import android.content.pm.UserInfo
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_PROFILE
-import android.content.res.Configuration
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Point
@@ -114,7 +113,6 @@ import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
-import com.android.window.flags.Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -7725,12 +7723,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFullscreenTask()
         setUpLandscapeDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(DEFAULT_LANDSCAPE_BOUNDS)
     }
@@ -7745,12 +7738,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFullscreenTask(screenOrientation = SCREEN_ORIENTATION_LANDSCAPE)
         setUpLandscapeDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(DEFAULT_LANDSCAPE_BOUNDS)
     }
@@ -7769,12 +7757,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         setUpLandscapeDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(RESIZABLE_PORTRAIT_BOUNDS)
     }
@@ -7793,12 +7776,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         setUpLandscapeDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(DEFAULT_LANDSCAPE_BOUNDS)
     }
@@ -7817,12 +7795,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 shouldLetterbox = true,
             )
         setUpLandscapeDisplay()
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(UNRESIZABLE_PORTRAIT_BOUNDS)
     }
@@ -7837,12 +7810,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFullscreenTask(deviceOrientation = ORIENTATION_PORTRAIT)
         setUpPortraitDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(DEFAULT_PORTRAIT_BOUNDS)
     }
@@ -7861,12 +7829,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         setUpPortraitDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(DEFAULT_PORTRAIT_BOUNDS)
     }
@@ -7886,12 +7849,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         setUpPortraitDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(RESIZABLE_LANDSCAPE_BOUNDS)
     }
@@ -7911,12 +7869,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         setUpPortraitDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(800f, 1280f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(800f, 1280f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(DEFAULT_PORTRAIT_BOUNDS)
     }
@@ -7937,12 +7890,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         setUpPortraitDisplay()
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(200f, 200f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(200f, 200f), task, mockSurface)
         val wct = getLatestDragToDesktopWct()
         assertThat(findBoundsChange(wct, task)).isEqualTo(UNRESIZABLE_LANDSCAPE_BOUNDS)
     }
@@ -7955,12 +7903,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(200f, 200f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(200f, 200f), task, mockSurface)
 
         val wct = getLatestDragToDesktopWct()
         verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, task)
@@ -7974,12 +7917,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(200f, 200f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(200f, 200f), task, mockSurface)
 
         val wct = getLatestDragToDesktopWct()
         verify(desksOrganizer).activateDesk(wct, deskId = 0)
@@ -7993,12 +7931,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(200f, 200f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(200f, 200f), task, mockSurface)
 
         verify(desktopRemoteListener)
             .onEnterDesktopModeTransitionStarted(
@@ -8017,12 +7950,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_DESKTOP_INDICATOR)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        spyController.onDragPositioningEndThroughStatusBar(
-            DEFAULT_DISPLAY,
-            PointF(200f, 200f),
-            task,
-            mockSurface,
-        )
+        spyController.onDragPositioningEndThroughStatusBar(PointF(200f, 200f), task, mockSurface)
 
         verify(desksTransitionsObserver)
             .addPendingTransition(
@@ -13032,7 +12960,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.snapToHalfScreen(
             task2,
-            mockSurface,
             TASK_BOUNDS,
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
@@ -13069,7 +12996,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.snapToHalfScreen(
             task2,
-            mockSurface,
             TASK_BOUNDS,
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
@@ -13100,7 +13026,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.snapToHalfScreen(
             task2,
-            mockSurface,
             TASK_BOUNDS,
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
@@ -13132,7 +13057,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.snapToHalfScreen(
             task1,
-            mockSurface,
             TASK_BOUNDS,
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,
@@ -13161,7 +13085,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.snapToHalfScreen(
             task,
-            mockSurface,
             TASK_BOUNDS,
             SnapPosition.LEFT,
             ResizeTrigger.SNAP_LEFT_MENU,

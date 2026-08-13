@@ -182,12 +182,14 @@ class DesktopTilingDecorViewModel(
         }
     }
 
+    @Suppress("UnusedParameter")
     fun onDeskSwitchAnimationStarting(displayId: Int, fromDeskId: Int, toDeskId: Int) {
         val userHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
         userHandlers[fromDeskId]?.hideDividerBar()
         userHandlers[toDeskId]?.hideDividerBar()
     }
 
+    @Suppress("UnusedParameter")
     fun onDeskSwitchAnimationEnded(displayId: Int, deskId: Int) {
         val userHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
         userHandlers[deskId]?.showDividerBar(isTilingVisibleAfterRecents = false)

@@ -23,7 +23,6 @@ import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.content.Context
 import android.graphics.PointF
 import android.os.Handler
-import android.os.IBinder
 import android.util.TypedValue
 import android.view.Display
 import android.view.SurfaceControl
@@ -103,7 +102,6 @@ constructor(
      * transaction mutations, and leftover dispatch validation internally.
      */
     fun handleTransition(
-        transition: IBinder,
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
