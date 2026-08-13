@@ -16,6 +16,9 @@
 
 package com.android.wm.shell.common.pip;
 
+import static com.android.wm.shell.common.pip.PipBoundsState.STASH_TYPE_LEFT;
+import static com.android.wm.shell.common.pip.PipBoundsState.STASH_TYPE_RIGHT;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
@@ -740,6 +743,80 @@ public class PipBoundsAlgorithmTest extends ShellTestCase {
                 insetBounds.right, bounds.right);
         assertEquals("Bounds are snapped to bottom edge of movement bounds",
                 insetBounds.bottom, bounds.bottom);
+    }
+
+    @Test
+    public void transformBoundsToAspectRatio_stashedLeft_preservesStashedLeftPosition() {
+        // Set stashed state to left with an initial aspect ratio and bounds positioned at left
+        // stash.
+        final float initialAspectRatio = 1.0f;
+        final float newAspectRatio = 1.5f;
+        final Size defaultSize = mSizeSpecSource.getDefaultSize(initialAspectRatio);
+        final Rect insetBounds = mPipDisplayLayoutState.getDisplayLayout().stableInsets();
+        final int initialLeft = mPipBoundsState.getStashOffset() - defaultSize.getWidth()
+                + insetBounds.left;
+        final Rect bounds = new Rect(initialLeft, 200, initialLeft + defaultSize.getWidth(),
+                200 + defaultSize.getHeight());
+        mPipBoundsState.setStashed(STASH_TYPE_LEFT);
+
+        mPipBoundsAlgorithm.transformBoundsToAspectRatio(bounds, newAspectRatio,
+                true /* useCurrentMinEdgeSize */, false /* useCurrentSize */);
+
+        // Verify bounds match new aspect ratio and left edge preserves the stashed offset.
+        final int expectedLeft = mPipBoundsState.getStashOffset() - bounds.width()
+                + insetBounds.left;
+        assertEquals(expectedLeft, bounds.left);
+        assertEquals(newAspectRatio, getRectAspectRatio(bounds), ASPECT_RATIO_ERROR_MARGIN);
+    }
+
+    @Test
+    public void transformBoundsToAspectRatio_stashedRight_preservesStashedRightPosition() {
+        // Set stashed state to right with an initial aspect ratio and bounds positioned at right
+        // stash.
+        final float initialAspectRatio = 1.0f;
+        final float newAspectRatio = 1.5f;
+        final Size defaultSize = mSizeSpecSource.getDefaultSize(initialAspectRatio);
+        final Rect insetBounds = mPipDisplayLayoutState.getDisplayLayout().stableInsets();
+        final Rect displayBounds = mPipDisplayLayoutState.getDisplayBounds();
+        final int initialLeft = displayBounds.right - mPipBoundsState.getStashOffset()
+                - insetBounds.right;
+        final Rect bounds = new Rect(initialLeft, 200, initialLeft + defaultSize.getWidth(),
+                200 + defaultSize.getHeight());
+        mPipBoundsState.setStashed(STASH_TYPE_RIGHT);
+
+        mPipBoundsAlgorithm.transformBoundsToAspectRatio(bounds, newAspectRatio,
+                true /* useCurrentMinEdgeSize */, false /* useCurrentSize */);
+
+        // Verify bounds match new aspect ratio and left edge preserves the stashed offset.
+        final int expectedLeft = displayBounds.right - mPipBoundsState.getStashOffset()
+                - insetBounds.right;
+        assertEquals(expectedLeft, bounds.left);
+        assertEquals(newAspectRatio, getRectAspectRatio(bounds), ASPECT_RATIO_ERROR_MARGIN);
+    }
+
+    @Test
+    public void getAdjustedDestinationBounds_stashedLeft_returnsStashedBounds() {
+        // Prepare stashed left state and calculate adjusted destination bounds for new aspect
+        // ratio.
+        final float initialAspectRatio = 1.0f;
+        final float newAspectRatio = 0.75f;
+        final Size defaultSize = mSizeSpecSource.getDefaultSize(initialAspectRatio);
+        final Rect insetBounds = mPipDisplayLayoutState.getDisplayLayout().stableInsets();
+        final int initialLeft = mPipBoundsState.getStashOffset() - defaultSize.getWidth()
+                + insetBounds.left;
+        final Rect currentBounds = new Rect(initialLeft, 200, initialLeft + defaultSize.getWidth(),
+                200 + defaultSize.getHeight());
+        mPipBoundsState.setStashed(STASH_TYPE_LEFT);
+
+        final Rect destinationBounds = mPipBoundsAlgorithm.getAdjustedDestinationBounds(
+                currentBounds, newAspectRatio);
+
+        // Verify destination bounds adjust to aspect ratio while remaining stashed on the left.
+        final int expectedLeft = mPipBoundsState.getStashOffset() - destinationBounds.width()
+                + insetBounds.left;
+        assertEquals(expectedLeft, destinationBounds.left);
+        assertEquals(newAspectRatio, getRectAspectRatio(destinationBounds),
+                ASPECT_RATIO_ERROR_MARGIN);
     }
 
     private void overrideDefaultAspectRatio(float aspectRatio) {
