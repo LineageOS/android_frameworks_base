@@ -143,7 +143,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     @Mock
     private MirrorWindowControl mMirrorWindowControl;
     @Mock
-    private WindowMagnifierCallback mWindowMagnifierCallback;
+    private WindowMagnificationCallback mWindowMagnificationCallback;
     @Mock
     IRemoteMagnificationAnimationCallback mAnimationCallback;
     @Mock
@@ -250,7 +250,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                         mWindowMagnificationAnimationController,
                         mMirrorWindowControl,
                         mTransaction,
-                        mWindowMagnifierCallback,
+                        mWindowMagnificationCallback,
                         mSysUiState,
                         mSecureSettings,
                         mUserTracker,
@@ -433,8 +433,8 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         });
 
         verify(mMirrorWindowControl).showControl();
-        verify(mWindowMagnifierCallback,
-                timeout(LAYOUT_CHANGE_TIMEOUT_MS).atLeastOnce()).onWindowMagnifierBoundsChanged(
+        verify(mWindowMagnificationCallback,
+                timeout(LAYOUT_CHANGE_TIMEOUT_MS).atLeastOnce()).onWindowMagnificationBoundsChanged(
                 eq(mContext.getDisplayId()), any(Rect.class));
     }
 
@@ -446,7 +446,8 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                         /* magnificationFrameOffsetRatioY= */ 0, null));
 
         // Waits for the surface created
-        verify(mWindowMagnifierCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS)).onSourceBoundsChanged(
+        verify(mWindowMagnificationCallback,
+                timeout(LAYOUT_CHANGE_TIMEOUT_MS)).onSourceBoundsChanged(
                 (eq(mContext.getDisplayId())), any());
     }
 
@@ -455,7 +456,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         enableWindowMagnification_notifySourceBoundsChanged();
         mInstrumentation.runOnMainSync(
                 () -> mWindowMagnificationController.deleteWindowMagnification(null));
-        Mockito.reset(mWindowMagnifierCallback);
+        Mockito.reset(mWindowMagnificationCallback);
 
         enableWindowMagnification_notifySourceBoundsChanged();
     }
@@ -475,18 +476,18 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifier_enabled_notifySourceBoundsChanged() {
+    public void moveWindowMagnification_enabled_notifySourceBoundsChanged() {
         mInstrumentation.runOnMainSync(() -> {
             mWindowMagnificationController.enableWindowMagnification(Float.NaN, Float.NaN,
                     Float.NaN, 0, 0, null);
         });
 
         mInstrumentation.runOnMainSync(() -> {
-            mWindowMagnificationController.moveWindowMagnifier(10, 10);
+            mWindowMagnificationController.moveWindowMagnification(10, 10);
         });
 
         final ArgumentCaptor<Rect> sourceBoundsCaptor = ArgumentCaptor.forClass(Rect.class);
-        verify(mWindowMagnifierCallback, atLeast(2)).onSourceBoundsChanged(
+        verify(mWindowMagnificationCallback, atLeast(2)).onSourceBoundsChanged(
                 (eq(mContext.getDisplayId())), sourceBoundsCaptor.capture());
         assertThat(mWindowMagnificationController.getMagnificationFrameCenterX())
                 .isEqualTo(sourceBoundsCaptor.getValue().exactCenterX());
@@ -594,7 +595,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         // The first time is for notifying magnification enabled and the second time is for
         // notifying magnification disabled.
-        verify(mWindowMagnifierCallback, times(2)).onSourceBoundsChanged(
+        verify(mWindowMagnificationCallback, times(2)).onSourceBoundsChanged(
                 (eq(mContext.getDisplayId())), any());
     }
 
@@ -641,7 +642,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveMagnifier_schedulesFrame() {
+    public void moveMagnification_schedulesFrame() {
         mInstrumentation.runOnMainSync(() -> {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
@@ -649,14 +650,14 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         waitForIdleSync();
         mInstrumentation.runOnMainSync(
-                () -> mWindowMagnificationController.moveWindowMagnifier(100f, 100f));
+                () -> mWindowMagnificationController.moveWindowMagnification(100f, 100f));
 
         verify(mTransaction, atLeastOnce()).setGeometry(any(), any(), any(),
                 eq(Surface.ROTATION_0));
     }
 
     @Test
-    public void moveWindowMagnifierToPositionWithAnimation_expectedValuesAndInvokeCallback()
+    public void moveWindowMagnificationToPositionWithAnimation_expectedValuesAndInvokeCallback()
             throws RemoteException {
         mInstrumentation.runOnMainSync(() -> {
             mWindowMagnificationController.enableWindowMagnification(Float.NaN, Float.NaN,
@@ -664,21 +665,21 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         });
 
         final ArgumentCaptor<Rect> sourceBoundsCaptor = ArgumentCaptor.forClass(Rect.class);
-        verify(mWindowMagnifierCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
+        verify(mWindowMagnificationCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
                 .onSourceBoundsChanged((eq(mContext.getDisplayId())), sourceBoundsCaptor.capture());
         final float targetCenterX = sourceBoundsCaptor.getValue().exactCenterX() + 10;
         final float targetCenterY = sourceBoundsCaptor.getValue().exactCenterY() + 10;
 
-        reset(mWindowMagnifierCallback);
+        reset(mWindowMagnificationCallback);
         mInstrumentation.runOnMainSync(() -> {
-            mWindowMagnificationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationController.moveWindowMagnificationToPosition(
                     targetCenterX, targetCenterY, mAnimationCallback);
         });
         advanceTimeBy(mWaitAnimationDuration);
 
         verify(mAnimationCallback, times(1)).onResult(eq(true));
         verify(mAnimationCallback, never()).onResult(eq(false));
-        verify(mWindowMagnifierCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
+        verify(mWindowMagnificationCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
                 .onSourceBoundsChanged((eq(mContext.getDisplayId())), sourceBoundsCaptor.capture());
         assertThat(mWindowMagnificationController.getMagnificationFrameCenterX())
                 .isEqualTo(sourceBoundsCaptor.getValue().exactCenterX());
@@ -691,7 +692,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierToPositionMultipleTimes_expectedValuesAndInvokeCallback()
+    public void moveWindowMagnificationToPositionMultipleTimes_expectedValuesAndInvokeCallback()
             throws RemoteException {
         mInstrumentation.runOnMainSync(() -> {
             mWindowMagnificationController.enableWindowMagnification(Float.NaN, Float.NaN,
@@ -699,20 +700,20 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         });
 
         final ArgumentCaptor<Rect> sourceBoundsCaptor = ArgumentCaptor.forClass(Rect.class);
-        verify(mWindowMagnifierCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
+        verify(mWindowMagnificationCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
                 .onSourceBoundsChanged((eq(mContext.getDisplayId())), sourceBoundsCaptor.capture());
         final float centerX = sourceBoundsCaptor.getValue().exactCenterX();
         final float centerY = sourceBoundsCaptor.getValue().exactCenterY();
 
-        reset(mWindowMagnifierCallback);
+        reset(mWindowMagnificationCallback);
         mInstrumentation.runOnMainSync(() -> {
-            mWindowMagnificationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationController.moveWindowMagnificationToPosition(
                     centerX + 10, centerY + 10, mAnimationCallback);
-            mWindowMagnificationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationController.moveWindowMagnificationToPosition(
                     centerX + 20, centerY + 20, mAnimationCallback);
-            mWindowMagnificationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationController.moveWindowMagnificationToPosition(
                     centerX + 30, centerY + 30, mAnimationCallback);
-            mWindowMagnificationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationController.moveWindowMagnificationToPosition(
                     centerX + 40, centerY + 40, mAnimationCallback2);
         });
         advanceTimeBy(mWaitAnimationDuration);
@@ -721,7 +722,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         verify(mAnimationCallback2).onResult(eq(true));
         // the others will return false
         verify(mAnimationCallback, times(3)).onResult(eq(false));
-        verify(mWindowMagnifierCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
+        verify(mWindowMagnificationCallback, timeout(LAYOUT_CHANGE_TIMEOUT_MS))
                 .onSourceBoundsChanged((eq(mContext.getDisplayId())), sourceBoundsCaptor.capture());
         assertThat(mWindowMagnificationController.getMagnificationFrameCenterX())
                 .isEqualTo(sourceBoundsCaptor.getValue().exactCenterX());
@@ -838,7 +839,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void onScreenSizeAndDensityChanged_enabled_restoreSavedMagnifierIndexAndWindow() {
+    public void onScreenSizeAndDensityChanged_enabled_restoreSavedMagnificationIndexAndWindow() {
         int newSmallestScreenWidthDp =
                 mContext.getResources().getConfiguration().smallestScreenWidthDp * 2;
         int windowFrameSize = mResources.getDimensionPixelSize(
@@ -869,7 +870,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         // wait for rect update
         waitForIdleSync();
-        verify(mWindowMagnifierCallback).onWindowMagnifierBoundsRestored(
+        verify(mWindowMagnificationCallback).onWindowMagnificationBoundsRestored(
                 eq(mContext.getDisplayId()),
                 eq(MagnificationPanel.MagnificationSize.CUSTOM));
         ViewGroup.LayoutParams params = mSurfaceControlViewHost.getView().getLayoutParams();
@@ -979,12 +980,12 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         assertThat(mirrorView.performAccessibilityAction(R.id.accessibility_action_zoom_out, null))
                 .isTrue();
         // Minimum scale is 1.0.
-        verify(mWindowMagnifierCallback).onPerformScaleAction(
+        verify(mWindowMagnificationCallback).onPerformScaleAction(
                 eq(displayId), /* scale= */ eq(1.0f), /* updatePersistence= */ eq(true));
 
         assertThat(mirrorView.performAccessibilityAction(R.id.accessibility_action_zoom_in, null))
                 .isTrue();
-        verify(mWindowMagnifierCallback).onPerformScaleAction(
+        verify(mWindowMagnificationCallback).onPerformScaleAction(
                 eq(displayId), /* scale= */ eq(2.5f), /* updatePersistence= */ eq(true));
 
         // TODO: Verify the final state when the mirror surface is visible.
@@ -999,11 +1000,11 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         assertThat(
                 mirrorView.performAccessibilityAction(R.id.accessibility_action_move_left, null))
                 .isTrue();
-        verify(mWindowMagnifierCallback, times(4)).onMove(eq(displayId));
+        verify(mWindowMagnificationCallback, times(4)).onMove(eq(displayId));
 
         assertThat(mirrorView.performAccessibilityAction(
                 AccessibilityAction.ACTION_CLICK.getId(), null)).isTrue();
-        verify(mWindowMagnifierCallback).onClickPanelButton(eq(displayId));
+        verify(mWindowMagnificationCallback).onClickPanelButton(eq(displayId));
     }
 
     @Test
@@ -1017,15 +1018,15 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         final View mirrorView = mSurfaceControlViewHost.getView();
         mirrorView.performAccessibilityAction(R.id.accessibility_action_move_up, null);
 
-        verify(mWindowMagnifierCallback).onAccessibilityActionPerformed(eq(displayId));
+        verify(mWindowMagnificationCallback).onAccessibilityActionPerformed(eq(displayId));
     }
 
     @Test
-    public void windowMagnifierEditMode_performA11yClickAction_exitEditMode() {
+    public void windowMagnificationEditMode_performA11yClickAction_exitEditMode() {
         mInstrumentation.runOnMainSync(() -> {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         View closeButton = getInternalView(R.id.close_button);
@@ -1090,7 +1091,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingWidth, startingHeight);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1109,7 +1110,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         final int mirrorSurfaceMargin = mResources.getDimensionPixelSize(
                 R.dimen.magnification_mirror_surface_margin);
-        // Window width includes the magnifier frame and the margin. Increasing the window size
+        // Window width includes the magnification frame and the margin. Increasing the window size
         // will be increasing the amount of the frame size only.
         int newWindowWidth =
                 (int) ((startingWidth - 2 * mirrorSurfaceMargin) * (1 + changeWindowSizeAmount))
@@ -1132,7 +1133,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingWidth, startingHeight);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1151,7 +1152,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         final int mirrorSurfaceMargin = mResources.getDimensionPixelSize(
                 R.dimen.magnification_mirror_surface_margin);
-        // Window height includes the magnifier frame and the margin. Increasing the window size
+        // Window height includes the magnification frame and the margin. Increasing the window size
         // will be increasing the amount of the frame size only.
         int newWindowHeight =
                 (int) ((startingHeight - 2 * mirrorSurfaceMargin) * (1 + changeWindowSizeAmount))
@@ -1170,7 +1171,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingWidth, startingHeight);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1193,7 +1194,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingWidth, startingHeight);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1217,7 +1218,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingSize, startingSize);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1236,7 +1237,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         final int mirrorSurfaceMargin = mResources.getDimensionPixelSize(
                 R.dimen.magnification_mirror_surface_margin);
-        // Window width includes the magnifier frame and the margin. Decreasing the window size
+        // Window width includes the magnification frame and the margin. Decreasing the window size
         // will be decreasing the amount of the frame size only.
         int newWindowWidth =
                 (int) ((startingSize - 2 * mirrorSurfaceMargin) * (1 - changeWindowSizeAmount))
@@ -1259,7 +1260,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingSize, startingSize);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1278,7 +1279,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         final int mirrorSurfaceMargin = mResources.getDimensionPixelSize(
                 R.dimen.magnification_mirror_surface_margin);
-        // Window height includes the magnifier frame and the margin. Decreasing the window size
+        // Window height includes the magnification frame and the margin. Decreasing the window size
         // will be decreasing the amount of the frame size only.
         int newWindowHeight =
                 (int) ((startingSize - 2 * mirrorSurfaceMargin) * (1 - changeWindowSizeAmount))
@@ -1297,7 +1298,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingSize, startingSize);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1318,7 +1319,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
                     Float.NaN);
             mWindowMagnificationController.setWindowSize(startingSize, startingSize);
-            mWindowMagnificationController.setEditMagnifierSizeMode(true);
+            mWindowMagnificationController.setEditSizeEnabled(true);
         });
 
         final View mirrorView = mSurfaceControlViewHost.getView();
@@ -1443,7 +1444,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         });
 
         mInstrumentation.runOnMainSync(() -> {
-            mWindowMagnificationController.moveWindowMagnifier(0, bounds.height());
+            mWindowMagnificationController.moveWindowMagnification(0, bounds.height());
         });
 
         ReferenceTestUtils.waitForCondition(() -> hasMagnificationOverlapFlag());
@@ -1477,10 +1478,10 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                 (float) (bounds.bottom - INSET_BOTTOM - params.height + outerBorderSize);
 
         mInstrumentation.runOnMainSync(() -> {
-            mWindowMagnificationController.moveWindowMagnifier(0, bounds.height());
+            mWindowMagnificationController.moveWindowMagnification(0, bounds.height());
         });
 
-        assertThat(mWindowMagnificationController.getMagnifierWindowY()).isEqualTo(expectedY);
+        assertThat(mWindowMagnificationController.getMagnificationWindowY()).isEqualTo(expectedY);
     }
 
     @Test
@@ -1499,10 +1500,10 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                 (float) (bounds.bottom - INSET_BOTTOM - params.height + outerBorderSize);
 
         mInstrumentation.runOnMainSync(() -> {
-            mWindowMagnificationController.moveWindowMagnifier(0, bounds.height());
+            mWindowMagnificationController.moveWindowMagnification(0, bounds.height());
         });
 
-        assertThat(mWindowMagnificationController.getMagnifierWindowY()).isEqualTo(expectedY);
+        assertThat(mWindowMagnificationController.getMagnificationWindowY()).isEqualTo(expectedY);
     }
 
     @Test
@@ -1535,7 +1536,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.onDrag(null, 0, bounds.height());
         });
 
-        assertThat(mWindowMagnificationController.getMagnifierWindowY()).isEqualTo(expectedY);
+        assertThat(mWindowMagnificationController.getMagnificationWindowY()).isEqualTo(expectedY);
     }
 
     @Test
@@ -1569,7 +1570,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
             mWindowMagnificationController.onDrag(null, 0, bounds.height());
         });
 
-        assertThat(mWindowMagnificationController.getMagnifierWindowY()).isEqualTo(expectedY);
+        assertThat(mWindowMagnificationController.getMagnificationWindowY()).isEqualTo(expectedY);
     }
 
     @Test
@@ -1587,7 +1588,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         mInstrumentation.runOnMainSync(
                 () -> {
-                    mWindowMagnificationController.moveWindowMagnifier(bounds.width(), 0);
+                    mWindowMagnificationController.moveWindowMagnification(bounds.width(), 0);
                 });
         // Wait for Region updated.
         waitForIdleSync();
@@ -1616,7 +1617,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         mInstrumentation.runOnMainSync(
                 () -> {
-                    mWindowMagnificationController.moveWindowMagnifier(-bounds.width(), 0);
+                    mWindowMagnificationController.moveWindowMagnification(-bounds.width(), 0);
                 });
         // Wait for Region updated.
         waitForIdleSync();
@@ -1764,7 +1765,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         mInstrumentation.runOnMainSync(
                 () -> {
                     mWindowMagnificationController.setWindowSize(startingSize, startingSize);
-                    mWindowMagnificationController.setEditMagnifierSizeMode(true);
+                    mWindowMagnificationController.setEditSizeEnabled(true);
                 });
 
         waitForIdleSync();
@@ -1800,7 +1801,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         mInstrumentation.runOnMainSync(
                 () -> {
                     mWindowMagnificationController.setWindowSize(startingSize, startingSize);
-                    mWindowMagnificationController.setEditMagnifierSizeMode(true);
+                    mWindowMagnificationController.setEditSizeEnabled(true);
                     mWindowMagnificationController
                             .onDrag(getInternalView(R.id.bottom_handle), 2, 1);
                     actualWindowHeight.set(

@@ -203,15 +203,15 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
             SeekBarWithIconButtonsView.OnSeekBarWithIconButtonsChangeListener {
         @Override
         public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-            // Notify the service to update the magnifier scale only when the progress changed is
-            // triggered by user interaction on seekbar.
+            // Notify the service to update the magnification scale only when the progress
+            // changed is triggered by user interaction on seekbar.
             if (!fromUser) {
                 return;
             }
             final float scale = transformProgressToScale(progress);
             // We don't need to update the persisted scale when the seekbar progress is
             // changing. The update should be triggered when the changing is ended.
-            mCallback.onMagnifierScale(scale, /* updatePersistence= */ false);
+            mCallback.onMagnificationScale(scale, /* updatePersistence= */ false);
         }
 
         @Override
@@ -229,7 +229,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
             // Update the Settings persisted scale only when user interaction with seekbar ends.
             final int progress = seekBar.getProgress();
             final float scale = transformProgressToScale(progress);
-            mCallback.onMagnifierScale(scale, /* updatePersistence= */ true);
+            mCallback.onMagnificationScale(scale, /* updatePersistence= */ true);
         }
 
         private float transformProgressToScale(float progress) {
@@ -289,15 +289,15 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         public void onClick(View view) {
             int id = view.getId();
             if (id == R.id.magnifier_small_button) {
-                setMagnifierSize(MagnificationSize.SMALL);
+                setWindowMagnificationSize(MagnificationSize.SMALL);
             } else if (id == R.id.magnifier_medium_button) {
-                setMagnifierSize(MagnificationSize.MEDIUM);
+                setWindowMagnificationSize(MagnificationSize.MEDIUM);
             } else if (id == R.id.magnifier_large_button) {
-                setMagnifierSize(MagnificationSize.LARGE);
+                setWindowMagnificationSize(MagnificationSize.LARGE);
             } else if (id == R.id.magnifier_full_button) {
-                setMagnifierSize(MagnificationSize.FULLSCREEN);
+                setWindowMagnificationSize(MagnificationSize.FULLSCREEN);
             } else if (id == R.id.magnifier_edit_button) {
-                editMagnifierSizeMode(true);
+                startEditWindowMagnificationSize();
             } else if (id == R.id.magnifier_done_button) {
                 hidePanel();
             }
@@ -493,11 +493,11 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     }
 
     /**
-     * Only called from outside to notify the controlling magnifier scale changed
+     * Only called from outside to notify the controlling magnification scale changed
      *
-     * @param scale The new controlling magnifier scale
+     * @param scale The new controlling magnification scale
      */
-    public void setMagnificationScale(float scale) {
+    public void updateScaleSlider(float scale) {
         mScale = scale;
 
         if (isPanelShowing()) {
@@ -719,9 +719,9 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         }
     }
 
-    public void editMagnifierSizeMode(boolean enable) {
+    private void startEditWindowMagnificationSize() {
         @MagnificationSize int index = MagnificationSize.CUSTOM;
-        setEditMagnifierSizeMode(enable);
+        mCallback.onEditWindowMagnificationSize();
         updateSelectedButton(index);
         if (mA11yLogger != null) {
             mA11yLogger.logWithPosition(
@@ -732,14 +732,14 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         hidePanel();
     }
 
-    private void setMagnifierSize(@MagnificationSize int index) {
+    private void setWindowMagnificationSize(@MagnificationSize int index) {
         if (index == MagnificationSize.FULLSCREEN) {
-            // transit to fullscreen magnifier if needed
+            // transit to fullscreen magnification if needed
             transitToMagnificationMode(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         } else if (index != MagnificationSize.CUSTOM) {
-            // update the window magnifier size
-            mCallback.onSetMagnifierSize(index);
-            // transit to window magnifier if needed
+            // update the window magnification size
+            mCallback.onSetWindowMagnificationSize(index);
+            // transit to window magnification if needed
             transitToMagnificationMode(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
         } else {
             return;
@@ -791,10 +791,6 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
                     : MagnificationSettingsEvent
                             .MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_DISABLED);
         }
-    }
-
-    private void setEditMagnifierSizeMode(boolean enable) {
-        mCallback.onEditMagnifierSizeMode(enable);
     }
 
     private void updatePanelSize(Context context) {

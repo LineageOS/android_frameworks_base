@@ -24,13 +24,13 @@ import android.graphics.Rect;
  * A callback to inform {@link com.android.server.accessibility.AccessibilityManagerService} about
  * the UI state change or the user interaction.
  */
-interface WindowMagnifierCallback {
+interface WindowMagnificationCallback {
     /**
-     * Called when the bounds of window magnifier is changed.
+     * Called when the bounds of window magnification is changed.
      * @param displayId The logical display id.
-     * @param bounds The bounds of window magnifier on the screen.
+     * @param bounds The bounds of window magnification on the screen.
      */
-    void onWindowMagnifierBoundsChanged(int displayId, Rect bounds);
+    void onWindowMagnificationBoundsChanged(int displayId, Rect bounds);
 
     /**
      * Called when the magnified bounds is changed.
@@ -74,5 +74,5 @@ interface WindowMagnifierCallback {
     /**
      * Called when restoring the magnification window size.
      */
-    void onWindowMagnifierBoundsRestored(int displayId, @MagnificationSize int index);
+    void onWindowMagnificationBoundsRestored(int displayId, @MagnificationSize int index);
 }

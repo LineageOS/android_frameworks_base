@@ -177,20 +177,20 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifier() throws RemoteException {
+    public void moveWindowMagnification() throws RemoteException {
         mIMagnificationConnection.moveWindowMagnifier(TEST_DISPLAY, 100f, 200f);
         processAllPendingMessages();
 
-        verify(mWindowMagnificationController).moveWindowMagnifier(100f, 200f);
+        verify(mWindowMagnificationController).moveWindowMagnification(100f, 200f);
     }
 
     @Test
-    public void moveWindowMagnifierToPosition() throws RemoteException {
+    public void moveWindowMagnificationToPosition() throws RemoteException {
         mIMagnificationConnection.moveWindowMagnifierToPosition(TEST_DISPLAY,
                 100f, 200f, mAnimationCallback);
         processAllPendingMessages();
 
-        verify(mWindowMagnificationController).moveWindowMagnifierToPosition(
+        verify(mWindowMagnificationController).moveWindowMagnificationToPosition(
                 eq(100f), eq(200f), any(IRemoteMagnificationAnimationCallback.class));
     }
 
@@ -268,7 +268,7 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
     }
 
     @Test
-    public void onUserMagnificationScaleChanged() throws RemoteException {
+    public void onMagnificationScaleChanged() throws RemoteException {
         final int testUserId = 1;
         final float testScale = 3.0f;
         mIMagnificationConnection.onUserMagnificationScaleChanged(
@@ -278,7 +278,7 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         assertTrue(mMagnification.mUsersScales.contains(testUserId));
         assertEquals(mMagnification.mUsersScales.get(testUserId).get(TEST_DISPLAY),
                 (Float) testScale);
-        verify(mMagnificationPanelController).setMagnificationScale(eq(testScale));
+        verify(mMagnificationPanelController).updateScaleSlider(eq(testScale));
     }
 
     private void processAllPendingMessages() {

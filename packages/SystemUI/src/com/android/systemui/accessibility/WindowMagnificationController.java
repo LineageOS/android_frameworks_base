@@ -198,7 +198,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     private final Configuration mConfiguration;
 
     @NonNull
-    private final WindowMagnifierCallback mWindowMagnifierCallback;
+    private final WindowMagnificationCallback mWindowMagnificationCallback;
 
     private final View.OnLayoutChangeListener mMirrorViewLayoutChangeListener;
     private final View.OnLayoutChangeListener mMirrorSurfaceViewLayoutChangeListener;
@@ -312,7 +312,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             @NonNull WindowMagnificationAnimationController animationController,
             MirrorWindowControl mirrorWindowControl,
             SurfaceControl.Transaction transaction,
-            @NonNull WindowMagnifierCallback callback,
+            @NonNull WindowMagnificationCallback callback,
             SysUiState sysUiState,
             SecureSettings secureSettings,
             @NonNull UserTracker userTracker,
@@ -324,7 +324,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         mAnimationController = animationController;
         mAnimationController.setOnAnimationEndRunnable(this::notifySourceBoundsChanged);
         mAnimationController.setWindowMagnificationController(this);
-        mWindowMagnifierCallback = callback;
+        mWindowMagnificationCallback = callback;
         mSysUiState = sysUiState;
         mSecureSettings = secureSettings;
         mUserTracker = userTracker;
@@ -404,7 +404,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
                         mPreviousBounds.set(mMirrorViewBounds);
                     }
                     updateSystemUIStateIfNeeded();
-                    mWindowMagnifierCallback.onWindowMagnifierBoundsChanged(
+                    mWindowMagnificationCallback.onWindowMagnificationBoundsChanged(
                             mDisplayId, mMirrorViewBounds);
                 }
             }
@@ -494,7 +494,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         return getMagnificationWindowSizeFromIndex(index) - 2 * mMirrorSurfaceMargin;
     }
 
-    void setEditMagnifierSizeMode(boolean enable) {
+    void setEditSizeEnabled(boolean enable) {
         mEditSizeEnable = enable;
         applyResourcesValues();
 
@@ -504,7 +504,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         }
 
         if (!enable) {
-            // Keep the magnifier size when exiting edit mode
+            // Keep the magnification size when exiting edit mode
             mWindowMagnificationFrameSizePrefs.saveIndexAndSizeForCurrentDensity(
                     mSelectedSizeIndex,
                     new Size(mMagnificationFrame.width(), mMagnificationFrame.height()));
@@ -621,12 +621,12 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         mMirrorViewBounds.setEmpty();
         mSourceBounds.setEmpty();
         updateSystemUIStateIfNeeded();
-        setEditMagnifierSizeMode(false);
+        setEditSizeEnabled(false);
 
         mContext.unregisterComponentCallbacks(this);
         unregisterSecureSettingsObserver();
         // Notify source bounds empty when magnification is deleted.
-        mWindowMagnifierCallback.onSourceBoundsChanged(mDisplayId, new Rect());
+        mWindowMagnificationCallback.onSourceBoundsChanged(mDisplayId, new Rect());
     }
 
     @Override
@@ -971,7 +971,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             // Send the callback only if the window magnification is activated. The check is to
             // avoid updating the settings panel in the cases that window magnification is not yet
             // activated such as during the constructor initialization of this class.
-            mWindowMagnifierCallback.onWindowMagnifierBoundsRestored(mDisplayId, index);
+            mWindowMagnificationCallback.onWindowMagnificationBoundsRestored(mDisplayId, index);
         }
     }
 
@@ -991,7 +991,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             return;
         }
         // Set the surface of the SurfaceView to black to avoid users seeing the contents below the
-        // magnifier when the mirrored surface has an alpha less than 1.
+        // magnification when the mirrored surface has an alpha less than 1.
         mTransaction.setColor(mMirrorSurfaceView.getSurfaceControl(), COLOR_BLACK_ARRAY);
         mTransaction.show(mMirrorSurface)
                 .reparent(mMirrorSurface, mMirrorSurfaceView.getSurfaceControl());
@@ -1066,7 +1066,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             mTmpRect.set(0, 0, mMagnificationFrame.width(), mMagnificationFrame.height());
             mTransaction.setGeometry(mMirrorSurface, mSourceBounds, mTmpRect, Surface.ROTATION_0);
 
-            // Notify source bounds change when the magnifier is not animating.
+            // Notify source bounds change when window magnification is not animating.
             if (!mAnimationController.isAnimating()) {
                 notifySourceBoundsChanged();
             }
@@ -1074,7 +1074,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     }
 
     private void notifySourceBoundsChanged() {
-        mWindowMagnifierCallback.onSourceBoundsChanged(mDisplayId, mSourceBounds);
+        mWindowMagnificationCallback.onSourceBoundsChanged(mDisplayId, mSourceBounds);
     }
 
     /**
@@ -1281,8 +1281,8 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
 
     @Override
     public void move(int xOffset, int yOffset) {
-        moveWindowMagnifier(xOffset, yOffset);
-        mWindowMagnifierCallback.onMove(mDisplayId);
+        moveWindowMagnification(xOffset, yOffset);
+        mWindowMagnificationCallback.onMove(mDisplayId);
     }
 
     /**
@@ -1393,7 +1393,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         }
     }
 
-    // The magnifier is activated when the window is visible,
+    // Window magnification is activated when the window is visible,
     // and the window is visible when it is existed.
     boolean isActivated() {
         if (Flags.floatingMenuMagnificationStatusFix()) {
@@ -1426,14 +1426,14 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     }
 
     /**
-     * Moves the window magnifier with specified offset in pixels unit.
+     * Moves window magnification with specified offset in pixels unit.
      *
-     * @param offsetX the amount in pixels to offset the window magnifier in the X direction, in
+     * @param offsetX the amount in pixels to offset the window magnification in the X direction, in
      *                current screen pixels.
-     * @param offsetY the amount in pixels to offset the window magnifier in the Y direction, in
+     * @param offsetY the amount in pixels to offset the window magnification in the Y direction, in
      *                current screen pixels.
      */
-    void moveWindowMagnifier(float offsetX, float offsetY) {
+    void moveWindowMagnification(float offsetX, float offsetY) {
         if (mAnimationController.isAnimating() || mMirrorSurfaceView == null) {
             return;
         }
@@ -1453,12 +1453,12 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         }
     }
 
-    void moveWindowMagnifierToPosition(float positionX, float positionY,
+    void moveWindowMagnificationToPosition(float positionX, float positionY,
                                        IRemoteMagnificationAnimationCallback callback) {
         if (mMirrorSurfaceView == null) {
             return;
         }
-        mAnimationController.moveWindowMagnifierToPosition(positionX, positionY, callback);
+        mAnimationController.moveWindowMagnificationToPosition(positionX, positionY, callback);
     }
 
     private int selectDirectionForMove(float diffX, float diffY) {
@@ -1501,22 +1501,22 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     }
 
     /**
-     * Returns the screen-relative X coordinate of the center of the magnifier window.
+     * Returns the screen-relative X coordinate of the center of the magnification window.
      * This could be different from the position of the magnification frame since the magnification
-     * frame could overlap with the bottom inset, but the magnifier window would not.
-     * @return the Y coordinate. {@link Float#NaN} if the window is invisible.
+     * frame could overlap with the bottom inset, but the magnification window would not.
+     * @return the X coordinate. {@link Float#NaN} if the window is invisible.
      */
-    float getMagnifierWindowX() {
+    float getMagnificationWindowX() {
         return isWindowCreated() ? (float) mMirrorViewBounds.left : Float.NaN;
     }
 
     /**
-     * Returns the screen-relative Y coordinate of the center of the magnifier window.
+     * Returns the screen-relative Y coordinate of the center of the magnification window.
      * This could be different from the position of the magnification frame since the magnification
-     * frame could overlap with the bottom inset, but the magnifier window would not.
+     * frame could overlap with the bottom inset, but the magnification window would not.
      * @return the Y coordinate. {@link Float#NaN} if the window is invisible.
      */
-    float getMagnifierWindowY() {
+    float getMagnificationWindowY() {
         return isWindowCreated() ? (float) mMirrorViewBounds.top : Float.NaN;
     }
 
@@ -1566,16 +1566,16 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     private void handleSingleTap(View view) {
         int id = view.getId();
         if (id == R.id.drag_handle) {
-            mWindowMagnifierCallback.onClickPanelButton(mDisplayId);
+            mWindowMagnificationCallback.onClickPanelButton(mDisplayId);
         } else if (id == R.id.close_button) {
-            setEditMagnifierSizeMode(false);
+            setEditSizeEnabled(false);
         } else {
             animateBounceEffectIfNeeded();
         }
     }
 
     private void applyResourcesValues() {
-        // Sets the border appearance for the magnifier window
+        // Sets the border appearance for the magnification window
         mMirrorBorderView.setBackground(mResources.getDrawable(mEditSizeEnable
                 ? R.drawable.accessibility_window_magnification_background_change
                 : R.drawable.accessibility_window_magnification_background));
@@ -1587,7 +1587,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
                                 mEditSizeEnable ? 16f : 28f,
                                 mContext.getResources().getDisplayMetrics()));
 
-        // Sets visibility of components for the magnifier window
+        // Sets visibility of components for the magnification window
         if (mEditSizeEnable) {
             mDragView.setVisibility(View.GONE);
             mCloseView.setVisibility(View.VISIBLE);
@@ -1870,8 +1870,8 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
 
             if (action == AccessibilityAction.ACTION_CLICK.getId()) {
                 if (mEditSizeEnable) {
-                    // When edit mode is enabled, click the magnifier to exit edit mode.
-                    setEditMagnifierSizeMode(false);
+                    // When edit mode is enabled, click the magnification window to exit edit mode.
+                    setEditSizeEnabled(false);
                 } else {
                     // Simulate tapping the drag view so it opens the Settings.
                     handleSingleTap(mDragView);
@@ -1909,13 +1909,13 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
                 return false;
             }
 
-            mWindowMagnifierCallback.onAccessibilityActionPerformed(mDisplayId);
+            mWindowMagnificationCallback.onAccessibilityActionPerformed(mDisplayId);
             return true;
         }
 
         private void performScale(float scale) {
             scale = A11Y_ACTION_SCALE_RANGE.clamp(scale);
-            mWindowMagnifierCallback.onPerformScaleAction(
+            mWindowMagnificationCallback.onPerformScaleAction(
                     mDisplayId, scale, /* updatePersistence= */ true);
         }
     }
