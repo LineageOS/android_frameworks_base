@@ -783,13 +783,8 @@ public class AudioModeSession extends IAudioModeSession.Stub
 
     private static IAudioModeSession.Route deviceToRoute(AudioDeviceInfo info) {
         if (info == null) return null;
-        var route = new IAudioModeSession.Route();
-        DeviceIdentity output = new DeviceIdentity();
-        output.role = ROLE_OUTPUT;
-        output.type = info.getType();
-        output.address = info.getAddress();
-        route.output = output;
-        return route;
+        var output = new DeviceIdentity(ROLE_OUTPUT, info.getType(), info.getAddress());
+        return new IAudioModeSession.Route(output, null);
     }
 
     private static int getDevicePriority(AudioDeviceInfo device, boolean isDisplayActiveUseCase) {

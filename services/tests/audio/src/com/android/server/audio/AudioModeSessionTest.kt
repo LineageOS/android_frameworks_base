@@ -162,14 +162,10 @@ class AudioModeSessionTest {
     }
 
     private fun createRoute(device: AudioDeviceInfo) =
-        IAudioModeSession.Route().apply {
-            output =
-                DeviceIdentity().apply {
-                    type = device.type
-                    role = ROLE_OUTPUT
-                    address = device.address
-                }
-        }
+        IAudioModeSession.Route(
+            DeviceIdentity(ROLE_OUTPUT, device.type, device.address),
+            null
+        )
 
     private fun verifySetCommDevice(
         device: AudioDeviceInfo?,
@@ -259,8 +255,7 @@ class AudioModeSessionTest {
         // Mock filter to exclude SCO in RINGTONE mode
         val scoRoute = createRoute(mScoHeadset)
         val speakerRoute = createRoute(mSpeaker)
-        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE)))
-            .thenReturn(false)
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE))
 
         session.setMode(MODE_RINGTONE)
 
@@ -279,8 +274,7 @@ class AudioModeSessionTest {
         clearInvocations(mCallback, mDeviceBroker)
 
         // Switch to RINGTONE where SCO is filtered out
-        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE)))
-            .thenReturn(false)
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE))
 
         session.setMode(MODE_RINGTONE)
 
@@ -293,8 +287,7 @@ class AudioModeSessionTest {
         val scoRoute = createRoute(mScoHeadset)
 
         session.setMode(MODE_RINGTONE)
-        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE)))
-            .thenReturn(false)
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(scoRoute), eq(MODE_RINGTONE))
         session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
 
         val result = session.setRequestedRoute(scoRoute)
@@ -312,8 +305,7 @@ class AudioModeSessionTest {
         clearInvocations(mCallback)
 
         // Mock filter to exclude SCO (e.g. async IBR policy change)
-        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), anyInt()))
-            .thenReturn(false)
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(scoRoute), anyInt())
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
 
@@ -331,8 +323,7 @@ class AudioModeSessionTest {
         clearInvocations(mCallback)
 
         // Connect SCO headset, but mock filter to exclude SCO (e.g. IBR disabled in RINGTONE mode)
-        whenever(mDeviceBroker.isRouteEligibleForMode(eq(scoRoute), anyInt()))
-            .thenReturn(false)
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(scoRoute), anyInt())
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
 

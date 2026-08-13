@@ -166,18 +166,18 @@ public final class AudioModeSession implements AutoCloseable {
              */
             @NonNull
             public AudioRoute build() {
-                var r = new IAudioModeSession.Route();
-                r.output = new DeviceIdentity();
-                r.output.role = AudioDeviceAttributes.ROLE_OUTPUT;
-                r.output.type = mOutputDevice.getType();
-                r.output.address = mOutputDevice.getAddress();
+                var output = new DeviceIdentity(
+                        AudioDeviceAttributes.ROLE_OUTPUT,
+                        mOutputDevice.getType(),
+                        mOutputDevice.getAddress());
+                DeviceIdentity input = null;
                 if (mInputDevice != null) {
-                    r.input = new DeviceIdentity();
-                    r.input.role = AudioDeviceAttributes.ROLE_INPUT;
-                    r.input.type = mInputDevice.getType();
-                    r.input.address = mInputDevice.getAddress();
+                    input = new DeviceIdentity(
+                            AudioDeviceAttributes.ROLE_INPUT,
+                            mInputDevice.getType(),
+                            mInputDevice.getAddress());
                 }
-                return new AudioRoute(r);
+                return new AudioRoute(new IAudioModeSession.Route(output, input));
             }
         }
     }
