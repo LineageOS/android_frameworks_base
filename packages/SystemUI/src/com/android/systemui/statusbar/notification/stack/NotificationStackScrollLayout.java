@@ -5988,7 +5988,8 @@ public class NotificationStackScrollLayout
                     + " hasStatusBarChip=" + hasStatusBarChip);
         }
 
-        if (StatusBarHeadline.isEnabled() && hasStatusBarChip && !isHeadsUp && addAnimation) {
+        if (StatusBarHeadline.isEnabled()
+                        && hasStatusBarChip && !mIsExpanded && !isHeadsUp && addAnimation) {
             // The actual start of the animation comes later, and requires waiting for both sources
             // (origin and target) to become available. Meanwhile, the internal view state of the
             // row has already been updated. For this reason, it needs to be marked as animation in
