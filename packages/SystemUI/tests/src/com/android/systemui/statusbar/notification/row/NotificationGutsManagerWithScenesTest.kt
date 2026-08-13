@@ -65,6 +65,7 @@ import com.android.systemui.scene.domain.interactor.WindowRootViewVisibilityInte
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.UserContextProvider
+import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeControllerSceneImpl
 import com.android.systemui.shared.system.activityManagerWrapper
@@ -130,7 +131,7 @@ class NotificationGutsManagerWithScenesTest(flags: FlagsParameterization) : Sysu
             NotificationManager.IMPORTANCE_DEFAULT,
         )
 
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmos().apply { disableDualShade() }
     private val testScope = kosmos.testScope
     private val executor = kosmos.fakeExecutor
     private val handler = kosmos.fakeExecutorHandler
@@ -251,7 +252,7 @@ class NotificationGutsManagerWithScenesTest(flags: FlagsParameterization) : Sysu
         val row = spy(realRow)
         whenever(row!!.windowToken).thenReturn(Binder())
         whenever(row.guts).thenReturn(guts)
-        Assert.assertTrue(gutsManager.openGutsInternal(row, 0, 0, menuItem))
+        assertTrue(gutsManager.openGutsInternal(row, 0, 0, menuItem))
         assertEquals(View.INVISIBLE.toLong(), guts.visibility.toLong())
         executor.runAllReady()
         verify(guts).openControls(any<Int>(), any<Int>(), any<Boolean>(), any<Runnable>())

@@ -287,6 +287,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
     fun interactive_whenIdleOnQsScene_isFalse() = kosmos.runTest {
+        enableSingleShade()
         val interactive by collectLastValue(underTest.interactive)
 
         // GIVEN the stack is otherwise interactive
@@ -294,9 +295,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
         // GIVEN we are idle on QuickSettings scene
         sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
-        sceneInteractor.setTransitionState(
-            flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
-        )
+        sceneInteractor.setTransitionState(flowOf(Idle(Scenes.QuickSettings)))
 
         // THEN the notification stack is NOT interactive
         assertThat(interactive).isFalse()
@@ -305,6 +304,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     @Test
     @DisableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
     fun interactive_whenIdleOnQsScene_flagDisabled_isTrue() = kosmos.runTest {
+        enableSingleShade()
         val interactive by collectLastValue(underTest.interactive)
 
         // GIVEN the stack is otherwise interactive
@@ -312,9 +312,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
         // GIVEN we are idle on QuickSettings scene
         sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
-        sceneInteractor.setTransitionState(
-            flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
-        )
+        sceneInteractor.setTransitionState(flowOf(Idle(Scenes.QuickSettings)))
 
         // THEN the notification stack is interactive
         assertThat(interactive).isTrue()
@@ -324,6 +322,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DUAL_SHADE)
     @DisableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
     fun allowScrimClipping_toNotifOverlay_false_whenFlagDisabled() = kosmos.runTest {
+        enableDualShade()
         val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
 
         // GIVEN a transition to NotificationsShade overlay
@@ -352,6 +351,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_DUAL_SHADE, FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
     fun allowScrimClipping_toNotifOverlay_true_whenFlagEnabled() = kosmos.runTest {
+        enableDualShade()
         val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
 
         // GIVEN a transition to NotificationsShade overlay
