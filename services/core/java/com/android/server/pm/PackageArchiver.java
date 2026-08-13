@@ -134,7 +134,6 @@ public class PackageArchiver {
      * The maximum time granted for an app store to start a foreground service when unarchival
      * is requested.
      */
-    // TODO(b/297358628) Make this configurable through a flag.
     private static final int DEFAULT_UNARCHIVE_FOREGROUND_TIMEOUT_MS = 120 * 1000;
 
     private static final String ARCHIVE_ICONS_DIR = "package_archiver";
@@ -982,7 +981,6 @@ public class PackageArchiver {
                 userId);
         attachListenerToSession(statusReceiver, sessionId, userId);
 
-        // TODO(b/297358628) Also cleanup sessions upon device restart.
         mPm.mHandler.postDelayed(() -> mPm.mInstallerService.cleanupDraftIfUnclaimed(sessionId),
                 getUnarchiveForegroundTimeout());
         return sessionId;
