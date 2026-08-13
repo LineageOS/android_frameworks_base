@@ -1476,9 +1476,10 @@ class ActivityStarter {
             callingUid = mInterceptor.mCallingUid;
             checkedOptions = mInterceptor.mActivityOptions;
 
-            // The interception target shouldn't get any permission grants
+            // The interception target shouldn't get any permission grants or caller info
             // intended for the original destination
             intentGrants = null;
+            resolvedCallerInfo = null;
         }
 
         if (abort) {
@@ -1532,9 +1533,10 @@ class ActivityStarter {
                 }
                 intent = newIntent;
 
-                // The permissions review target shouldn't get any permission
-                // grants intended for the original destination
+                // The permissions review target shouldn't get any permission grants or caller info
+                // intended for the original destination
                 intentGrants = null;
+                resolvedCallerInfo = null;
 
                 resolvedType = null;
                 callingUid = realCallingUid;
@@ -1570,9 +1572,10 @@ class ActivityStarter {
             callingUid = realCallingUid;
             callingPid = realCallingPid;
 
-            // The ephemeral installer shouldn't get any permission grants
+            // The ephemeral installer shouldn't get any permission grants or caller info
             // intended for the original destination
             intentGrants = null;
+            resolvedCallerInfo = null;
 
             aInfo = mSupervisor.resolveActivity(intent, rInfo, startFlags, null /*profilerInfo*/);
         }

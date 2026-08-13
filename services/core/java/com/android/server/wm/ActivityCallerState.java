@@ -117,12 +117,13 @@ final class ActivityCallerState {
      * @param callerUid                    The UID of the caller.
      * @param isCallerShareIdentityEnabled Whether the caller has share identity enabled.
      * @param passedCallerInfo             The {@link CallerInfo} instance received from the caller
-     *                                     to validate against.
+     *                                     to validate against, or {@code null} if not available or
+     *                                     cleared due to redirection.
      */
     void validateAndAddPrecomputedCallerInfo(IBinder callerToken, Intent intent, int callerUid,
-            boolean isCallerShareIdentityEnabled, CallerInfo passedCallerInfo) {
+            boolean isCallerShareIdentityEnabled, @Nullable CallerInfo passedCallerInfo) {
         if (passedCallerInfo == null) {
-            Slog.e(TAG, "validateAndAddPrecomputedCallerInfo: passed caller info is null");
+            Slog.d(TAG, "validateAndAddPrecomputedCallerInfo: passed caller info is null");
             return;
         }
         if (passedCallerInfo.mUid != callerUid) {

@@ -1915,7 +1915,8 @@ final class ActivityRecord extends WindowToken {
      * <p>Note that {@code isCallerShareIdentityEnabled} was most likely unavailable during
      * computation of {@code callerInfo}, so it's not taken into account for matching.
      */
-    void validateAndAddPrecomputedInitialCallerInfo(ActivityCallerState.CallerInfo callerInfo) {
+    void validateAndAddPrecomputedInitialCallerInfo(
+            @Nullable ActivityCallerState.CallerInfo callerInfo) {
         validateAndAddPrecomputedCallerInfo(initialCallerInfoAccessToken, callerInfo, intent,
                 launchedFromUid, mShareIdentity);
     }
@@ -1951,7 +1952,7 @@ final class ActivityRecord extends WindowToken {
      * of {@code callerInfo}, so it's not taken into account for matching.
      */
     void validateAndAddPrecomputedCallerInfo(IBinder callerToken,
-            ActivityCallerState.CallerInfo callerInfo, Intent intent, int callerUid,
+            @Nullable ActivityCallerState.CallerInfo callerInfo, Intent intent, int callerUid,
             boolean isCallerShareIdentityEnabled) {
         mCallerState.validateAndAddPrecomputedCallerInfo(callerToken, intent, callerUid,
                 isCallerShareIdentityEnabled, callerInfo);
