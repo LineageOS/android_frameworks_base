@@ -901,6 +901,7 @@ public class StatsPullAtomService extends SystemService {
                         return pullSlabInfoStats(atomTag, data);
                     case FrameworkStatsLog.KSWAPD_LATENCY:
                     case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY:
+                    case FrameworkStatsLog.DMABUF_REQUEST_SIZES:
                     case FrameworkStatsLog.CMA_ALLOCATION_LATENCY:
                     case FrameworkStatsLog.COMPACTION_DURATION:
                         return pullKernelTelemetry(atomTag, data);
@@ -2126,6 +2127,7 @@ public class StatsPullAtomService extends SystemService {
                 FrameworkStatsLog.CMA_ALLOCATION_LATENCY,
                 FrameworkStatsLog.COMPACTION_DURATION,
                 FrameworkStatsLog.DIRECT_RECLAIM_LATENCY,
+                FrameworkStatsLog.DMABUF_REQUEST_SIZES,
                 FrameworkStatsLog.KSWAPD_LATENCY,
         };
         for (int tagId : atoms) {
@@ -2142,6 +2144,8 @@ public class StatsPullAtomService extends SystemService {
                 "/sys/fs/bpf/kernelstats/map_compaction_compaction_latency_map";
             case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY ->
                 "/sys/fs/bpf/kernelstats/map_directReclaim_direct_reclaim_latency_map";
+            case FrameworkStatsLog.DMABUF_REQUEST_SIZES ->
+                "/sys/fs/bpf/kernelstats/map_dmabufStats_dmabuf_size_map";
             case FrameworkStatsLog.KSWAPD_LATENCY ->
                 "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map";
             default -> null;
