@@ -324,10 +324,9 @@ constructor(
                     // Similar behavior to [CallChipViewModel].
                     OngoingActivityChipModel.Content.IconOnly
                 }
-                textVariants != null && textVariants.size == 1 ->
-                    OngoingActivityChipModel.Content.Text(text = textVariants.first())
-                textVariants != null ->
-                    OngoingActivityChipModel.Content.TextVariants(textVariants = textVariants)
+                // non-null textVariants without text are an explicit request to show no text, and
+                // don't fall through to chronometer.
+                textVariants != null -> contentFromTextVariants(textVariants)
                 chronometer != null ->
                     OngoingActivityChipModel.Content.Timer(
                         value = chronometer,
@@ -376,6 +375,23 @@ constructor(
             instanceId = instanceId,
             isScreenShareNotification = isScreenShareNotification,
         )
+    }
+
+    private fun contentFromTextVariants(
+        textVariants: List<String>
+    ): OngoingActivityChipModel.Content {
+        if (textVariants.isEmpty()) {
+            return OngoingActivityChipModel.Content.IconOnly
+        }
+        if (textVariants.size == 1) {
+            val singleText = textVariants.first()
+            return if (singleText.isEmpty()) {
+                OngoingActivityChipModel.Content.IconOnly
+            } else {
+                OngoingActivityChipModel.Content.Text(singleText)
+            }
+        }
+        return OngoingActivityChipModel.Content.TextVariants(textVariants)
     }
 
     private fun PrunedNotificationChipModel.getIcon(
