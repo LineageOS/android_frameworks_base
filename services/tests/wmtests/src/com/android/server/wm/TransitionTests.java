@@ -1777,8 +1777,7 @@ public class TransitionTests extends WindowTestsBase {
         activity1.setVisibleRequested(false);
         activity2.setVisibleRequested(true);
 
-        final ActionChain chain = ActionChain.testFinish(null);
-        openTransition.finishTransition(chain);
+        controller.finishTransition(ActionChain.testFinish(openTransition));
 
         // We finished the openTransition. Even though activity1 is visibleRequested=false, since
         // the closeTransition animation hasn't played yet, make sure that we didn't commit
@@ -1791,7 +1790,7 @@ public class TransitionTests extends WindowTestsBase {
         // normally.
         mWm.mSyncEngine.abort(closeTransition.getSyncId());
 
-        closeTransition.finishTransition(chain);
+        controller.finishTransition(ActionChain.testFinish(closeTransition));
 
         assertFalse(activity1.isVisible());
         assertTrue(activity2.isVisible());
@@ -1811,7 +1810,7 @@ public class TransitionTests extends WindowTestsBase {
         activity1.setState(ActivityRecord.State.INITIALIZING, "test");
         activity1.mLaunchTaskBehind = true;
         mWm.mSyncEngine.abort(noChangeTransition.getSyncId());
-        noChangeTransition.finishTransition(chain);
+        controller.finishTransition(ActionChain.testFinish(noChangeTransition));
         assertTrue(activity1.mLaunchTaskBehind);
     }
 
