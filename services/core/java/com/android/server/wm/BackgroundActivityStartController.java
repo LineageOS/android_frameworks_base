@@ -77,6 +77,7 @@ import android.provider.DeviceConfig;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.Slog;
+import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.view.WindowManager;
@@ -1904,13 +1905,35 @@ public class BackgroundActivityStartController {
         return true;
     }
 
-    @VisibleForTesting void showToast(String toastText) {
-        if (ActivityManager.isRunningInTestHarness()) {
-            Slog.i(TAG, "Suppressing system toast in test harness: " + toastText);
-            return;
+    @VisibleForTesting
+    boolean showToast(String toastText) {
+        if (!Build.IS_DEBUGGABLE) {
+            return false;
+        }
+        if (ActivityManager.isRunningInTestHarness()
+                || ActivityManager.isRunningInUserTestHarness()
+                || mService.isControllerAMonkey()
+                || hasActiveInstrumentation()) {
+            Slog.d(TAG, "Suppressing system toast in test: " + toastText);
+            return false;
         }
         UiThread.getHandler().post(() -> Toast.makeText(getService().mContext,
                 toastText, Toast.LENGTH_LONG).show());
+        return true;
+    }
+
+    @VisibleForTesting
+    boolean hasActiveInstrumentation() {
+        synchronized (mService.mGlobalLock) {
+            final SparseArray<WindowProcessController> pidMap = mService.mProcessMap.getPidMap();
+            for (int i = pidMap.size() - 1; i >= 0; i--) {
+                final WindowProcessController proc = pidMap.valueAt(i);
+                if (proc != null && proc.isInstrumenting()) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /**
@@ -2671,7 +2694,7 @@ public class BackgroundActivityStartController {
     }
 
     static boolean shouldShowToast(int uid) {
-        return android.security.Flags.asmToastsEnabled();
+        return Build.IS_DEBUGGABLE && android.security.Flags.asmToastsEnabled();
     }
 
     static boolean shouldRestrictActivitySwitch(int uid) {
