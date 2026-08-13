@@ -108,7 +108,7 @@ public class CustomizationBackupAgent extends BackupAgent {
             }
 
             backupClockDescriptionFile(isClockChanged, data);
-            backupClockAssetsFile(sharedPrefs, isClockChanged, data);
+            backupClockAssetsFile(clockInstance, sharedPrefs, isClockChanged, data);
         } catch (Exception e) {
             Slog.e(TAG, "Unable to back up clock", e);
             mEventLogger.onBackupException(e);
@@ -232,10 +232,11 @@ public class CustomizationBackupAgent extends BackupAgent {
     }
 
     private void backupClockAssetsFile(
-            SharedPreferences sharedPrefs, boolean isClockChanged, FullBackupDataOutput data)
+            ClockInstance clockInstance,
+            SharedPreferences sharedPrefs,
+            boolean isClockChanged,
+            FullBackupDataOutput data)
             throws IOException {
-
-        final ClockInstance clockInstance = mClockManager.getClockInstance();
         if (clockInstance == null) {
             Slog.w(TAG, "Clock instance is null");
             return;
