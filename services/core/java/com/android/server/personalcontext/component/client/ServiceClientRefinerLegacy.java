@@ -25,7 +25,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.Parcel;
 import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -35,6 +34,7 @@ import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
@@ -221,18 +221,8 @@ public class ServiceClientRefinerLegacy
         runWithScopedBinder(
                 (binder, opCallback) -> {
                     try {
-                        Parcel parcel = Parcel.obtain();
-                        android.app.personalcontext.insight.interaction.InsightEvent appEvent;
-                        try {
-                            event.writeToParcel(parcel, 0);
-                            parcel.setDataPosition(0);
-                            appEvent =
-                                    android.app.personalcontext.insight.interaction.InsightEvent
-                                            .CREATOR
-                                            .createFromParcel(parcel);
-                        } finally {
-                            parcel.recycle();
-                        }
+                        android.app.personalcontext.insight.interaction.InsightEvent appEvent =
+                                InsightConversionUtils.toApp(event);
                         binder.handleEvent(
                                 getParcelComponentId(), packageName, appEvent, opCallback);
                     } catch (RemoteException e) {
@@ -246,19 +236,10 @@ public class ServiceClientRefinerLegacy
         runWithScopedBinder(
                 (binder, opCallback) -> {
                     try {
-                        android.os.Parcel parcel = android.os.Parcel.obtain();
                         android.app.personalcontext.insight.PublishedContextInsightWrapper
-                                appWrapper;
-                        try {
-                            new PublishedContextInsightWrapper(insight).writeToParcel(parcel, 0);
-                            parcel.setDataPosition(0);
-                            appWrapper =
-                                    android.app.personalcontext.insight
-                                            .PublishedContextInsightWrapper.CREATOR
-                                            .createFromParcel(parcel);
-                        } finally {
-                            parcel.recycle();
-                        }
+                                appWrapper =
+                                        InsightConversionUtils.toApp(
+                                                new PublishedContextInsightWrapper(insight));
                         binder.handleFeedback(
                                 getParcelComponentId(), appWrapper, feedback, opCallback);
                     } catch (RemoteException e) {
