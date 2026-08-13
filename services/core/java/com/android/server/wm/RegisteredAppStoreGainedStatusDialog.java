@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManagerInternal;
 import android.net.Uri;
+import android.text.Html;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -45,6 +46,9 @@ import com.android.server.LocalServices;
  */
 class RegisteredAppStoreGainedStatusDialog extends AppWarnings.BaseDialog {
     private static final String TAG = "RegisteredAppStoreGainedStatusDialog";
+    // TODO(b/540383358): Update to properly p-link when it's available
+    private static final String HELP_URL = "https://support.google.com/android";
+
 
     RegisteredAppStoreGainedStatusDialog(final AppWarnings manager, Context context,
             String packageName, int userId) {
@@ -89,7 +93,9 @@ class RegisteredAppStoreGainedStatusDialog extends AppWarnings.BaseDialog {
         // Learn more link
         TextView learnMoreView = view.findViewById(R.id.ras_dialog_learn_more_message);
         if (learnMoreView != null) {
-            learnMoreView.setText(mUiContext.getText(R.string.ras_gained_detail_learn_more));
+            learnMoreView.setText(Html.fromHtml(
+                    mUiContext.getString(R.string.ras_gained_detail_learn_more, HELP_URL),
+                    Html.FROM_HTML_MODE_COMPACT));
             learnMoreView.setMovementMethod(LinkMovementMethod.getInstance());
         }
 
