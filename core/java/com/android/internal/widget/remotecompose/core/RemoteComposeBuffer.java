@@ -211,6 +211,7 @@ public class RemoteComposeBuffer {
     protected int mApiLevel = CoreDocument.DOCUMENT_API_LEVEL;
     private final java.util.Stack<Integer> mPatternDefineOffsets = new java.util.Stack<>();
     protected int mProfileMask = 0;
+    protected boolean mIsCustomMap = false;
 
     Operations.UniqueIntMap<CompanionOperation> mMap = new Operations.UniqueIntMap<>();
 
@@ -1040,7 +1041,11 @@ public class RemoteComposeBuffer {
                 // Invalid API level (or invalid Header)
                 return;
             }
-            mMap = Operations.getOperations(mApiLevel, profiles);
+            // Read the api and profile from the document and use that unless it's previously been
+            // specifically overridden.
+            if (!mIsCustomMap) {
+                setVersion(mApiLevel, profiles, (Set<Integer>) null);
+            }
         }
         if (mMap == null) {
             // Invalid operations map
@@ -2864,19 +2869,49 @@ public class RemoteComposeBuffer {
         Skip.applyEndSkip(mBuffer, offset);
     }
 
-    /** Set current version of the buffer (typically for writing) */
-    public void setVersion(int documentApiLevel, int profiles) {
-        mApiLevel = documentApiLevel;
-        mProfileMask = profiles;
-        mBuffer.setVersion(documentApiLevel, profiles);
-    }
-
-    /** Set current version of the buffer (typically for writing) */
+    /**
+     * Set current version of the buffer.
+     *
+     * @param documentApiLevel the API level of the document
+     * @param profileMask the profile mask used
+     * @param supportedOperations the set of allowed operation IDs. If null, operations known for
+     *     this version and profile will be used by default.
+     */
     public void setVersion(
-            int documentApiLevel, int profileMask, @NonNull Set<Integer> supportedOperations) {
+            int documentApiLevel, int profileMask, @Nullable Set<Integer> supportedOperations) {
         mApiLevel = documentApiLevel;
         mProfileMask = profileMask;
-        mBuffer.setValidOperations(supportedOperations);
+        Operations.UniqueIntMap<CompanionOperation> map =
+                Operations.getOperations(documentApiLevel, profileMask);
+        if (map != null) {
+            mMap = map;
+            if (supportedOperations == null) {
+                supportedOperations = map.keySet();
+            }
+        }
+        if (supportedOperations != null) {
+            mBuffer.setValidOperations(supportedOperations);
+        }
+    }
+
+    /**
+     * Set current version of the buffer with custom operation implementations.
+     *
+     * <p>This allows providing custom operation mappings for inflation.
+     *
+     * @param documentApiLevel the API level of the document
+     * @param profileMask the profile mask used
+     * @param customMap custom operations map to use
+     */
+    public void setVersion(
+            int documentApiLevel,
+            int profileMask,
+            @NonNull Operations.UniqueIntMap<CompanionOperation> customMap) {
+        mApiLevel = documentApiLevel;
+        mProfileMask = profileMask;
+        mMap = customMap;
+        mIsCustomMap = true;
+        mBuffer.setValidOperations(customMap.keySet());
     }
 
     /**

@@ -23,13 +23,16 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.RemoteViews.RemoteView;
@@ -240,15 +243,37 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      */
     public void setDefaultMaxFps(int defaultMaxFps) {
         Limits.DEFAULT_MAX_FPS = defaultMaxFps;
+        mInner.setMaxFps(defaultMaxFps);
     }
 
     /**
-     * Sets the absolute maximum frames per second for the player.
+     * Sets the default sustained average frames per second for the player.
      *
-     * @param maxFps the absolute maximum fps
+     * @param defaultMaxAvgFps the default maximum average fps
+     */
+    public void setDefaultMaxAvgFps(int defaultMaxAvgFps) {
+        Limits.DEFAULT_MAX_AVG_FPS = defaultMaxAvgFps;
+        mInner.setMaxAvgFps(defaultMaxAvgFps);
+    }
+
+    /**
+     * Sets the default duration of the averaging window in seconds.
+     *
+     * @param defaultWindowSec the default window in seconds
+     */
+    public void setDefaultFpsWindow(int defaultWindowSec) {
+        Limits.DEFAULT_WINDOW_SEC = defaultWindowSec;
+        mInner.setFpsWindow(defaultWindowSec);
+    }
+
+    /**
+     * Sets the maximum frames per second for the player.
+     *
+     * @param maxFps the maximum fps
      */
     public void setMaxFps(int maxFps) {
         Limits.MAX_FPS = maxFps;
+        mInner.setMaxFps(maxFps);
     }
 
     private @NonNull RemoteContext getRemoteContext() {
@@ -543,7 +568,9 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
     }
 
     private void init(@NonNull Context context, @NonNull AttributeSet attrs, int defStyleAttr) {
-        mSoundSupport.init(context);
+        if (!isInEditMode()) {
+            mSoundSupport.init(context);
+        }
         LayoutParams layoutParams =
                 new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         setBackgroundColor(Color.TRANSPARENT);
@@ -593,7 +620,7 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      *
      * @return The current TypefaceResolver.
      */
-    public @Nullable TypefaceResolver getTypefaceResolver() {
+    public @NonNull TypefaceResolver getTypefaceResolver() {
         return ((AndroidRemoteContext) mInner.getRemoteContext()).getTypefaceResolver();
     }
 
@@ -783,6 +810,36 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
         mInner.setUseChoreographer(value);
     }
 
+    /** Returns the instantaneous maximum frame rate. */
+    public int getMaxFps() {
+        return mInner.getMaxFps();
+    }
+
+    /** Set the sustained average frame rate limit over the sliding window (e.g. 10 fps). */
+    public void setMaxAvgFps(int maxAvgFps) {
+        mInner.setMaxAvgFps(maxAvgFps);
+    }
+
+    /** Returns the sustained average frame rate limit. */
+    public int getMaxAvgFps() {
+        return mInner.getMaxAvgFps();
+    }
+
+    /** Set the duration of the rolling average window in seconds. */
+    public void setFpsWindow(int windowSeconds) {
+        mInner.setFpsWindow(windowSeconds);
+    }
+
+    /** Returns the duration of the rolling average window in seconds. */
+    public int getFpsWindow() {
+        return mInner.getFpsWindow();
+    }
+
+    /** Temporarily boost the frame rate back to maxFps (clears window throttling). */
+    public void touchBoost() {
+        mInner.touchBoost();
+    }
+
     /** Reload the palette colors */
     public void reloadPalette() {
         mThemeSupport.mapColors(getContext(), mInner);
@@ -889,6 +946,24 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
     }
 
     @Override
+    public boolean performClick() {
+        ViewParent parent = getParent();
+        if (parent instanceof View) {
+            ((View) parent).performClick();
+        }
+        return super.performClick();
+    }
+
+    @Override
+    public boolean performLongClick() {
+        ViewParent parent = getParent();
+        if (parent instanceof View) {
+            ((View) parent).performLongClick();
+        }
+        return super.performLongClick();
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mSensorsSupport.unregisterListener();
@@ -970,5 +1045,36 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
             mInner.setResolvedData(remoteDoc.getResolvedData());
         }
         setDocument(doc.getOriginalDoc());
+    }
+
+    /**
+     * Get a named float value.
+     *
+     * @param name name of the float
+     * @return the value
+     */
+    public float getNamedFloat(@NonNull String name) {
+        return mInner.getNamedFloat(name);
+    }
+
+    /**
+     * Get a named string value.
+     *
+     * @param name name of the string
+     * @return the value
+     */
+    public @Nullable String getNamedString(@NonNull String name) {
+        return mInner.getNamedString(name);
+    }
+
+    /**
+     * Get a named path value.
+     *
+     * @param name name of the path
+     * @param path path to set
+     * @return true if the path was set
+     */
+    public boolean getNamedPath(@NonNull String name, @NonNull Path path) {
+        return mInner.getNamedPath(name, path);
     }
 }

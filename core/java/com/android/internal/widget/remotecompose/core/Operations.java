@@ -16,7 +16,6 @@
 package com.android.internal.widget.remotecompose.core;
 
 import static com.android.internal.widget.remotecompose.core.RcProfiles.PROFILE_ANDROIDX;
-import static com.android.internal.widget.remotecompose.core.RcProfiles.PROFILE_ANDROID_NATIVE;
 import static com.android.internal.widget.remotecompose.core.RcProfiles.PROFILE_DEPRECATED;
 import static com.android.internal.widget.remotecompose.core.RcProfiles.PROFILE_EXPERIMENTAL;
 import static com.android.internal.widget.remotecompose.core.RcProfiles.PROFILE_WIDGETS;
@@ -632,10 +631,8 @@ public class Operations {
                 }
                 listProfiles.add(widgets);
             }
-            if ((profiles & PROFILE_ANDROID_NATIVE) != 0) {
-                throw new UnsupportedOperationException(
-                        "Android native profiles are defined externally");
-            }
+            // Profiles defined externally (e.g. PROFILE_ANDROID_NATIVE) add no built-in profile
+            // overrides here.
 
             if (listProfiles.size() == 1) {
                 mapV7.putAll(listProfiles.get(0));
