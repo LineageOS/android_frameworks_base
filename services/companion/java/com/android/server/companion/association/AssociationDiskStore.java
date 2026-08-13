@@ -224,6 +224,7 @@ public final class AssociationDiskStore {
     private static final String XML_ATTR_AI_AGENT_SUPPORTED = "support_ai_agent";
     private static final String XML_ATTR_TRUST_TYPES = "trust_types";
     private static final String XML_ATTR_REQUESTED_TRUST_TYPES = "requested_trust_types";
+    private static final String XML_ATTR_PACKAGE_CERTIFICATE_DIGEST = "package_certificate_digest";
 
     private static final String LEGACY_XML_ATTR_DEVICE = "device";
 
@@ -572,6 +573,7 @@ public final class AssociationDiskStore {
         final String requestedTrustTypesString = readStringAttribute(
                 parser, XML_ATTR_REQUESTED_TRUST_TYPES);
         final int[] requestedTrustTypes = deserializeIntArray(requestedTrustTypesString);
+        final String certDigest = readStringAttribute(parser, XML_ATTR_PACKAGE_CERTIFICATE_DIGEST);
         final String associationTokenStr = readStringAttribute(parser, XML_ATTR_ASSOCIATION_TOKEN);
         UUID associationToken;
         if (TextUtils.isEmpty(associationTokenStr)) {
@@ -630,6 +632,7 @@ public final class AssociationDiskStore {
                 .setRemoteAiAgentSupported(isRemoteAiAgentSupported)
                 .setTrustTypes(trustTypes)
                 .setRequestedTrustTypes(requestedTrustTypes)
+                .setPackageCertificateDigest(certDigest)
                 .build();
     }
 
@@ -725,6 +728,10 @@ public final class AssociationDiskStore {
                 serializeIntArray(a.getTrustTypes()));
         writeStringAttribute(serializer, XML_ATTR_REQUESTED_TRUST_TYPES,
                 serializeIntArray(a.getRequestedTrustTypes()));
+        if (a.getPackageCertificateDigest() != null) {
+            writeStringAttribute(serializer, XML_ATTR_PACKAGE_CERTIFICATE_DIGEST,
+                    a.getPackageCertificateDigest());
+        }
 
         if (a.getDeviceId() != null) {
             writeDeviceId(serializer, a);
