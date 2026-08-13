@@ -37,7 +37,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,8 +81,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -92,7 +89,6 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.PlatformIconButton
 import com.android.compose.modifiers.animatedBackground
-import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.lifecycle.rememberViewModel
@@ -109,7 +105,6 @@ import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallS
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -310,11 +305,10 @@ constructor(
                                 recording = viewModel.isRecording,
                                 onClick = {
                                     if (buttonJob == null) {
-                                        buttonJob =
-                                            coroutineScope.launch {
-                                                viewModel.onPrimaryButtonTapped()
-                                                buttonJob = null
-                                            }
+                                        buttonJob = coroutineScope.launch {
+                                            viewModel.onPrimaryButtonTapped()
+                                            buttonJob = null
+                                        }
                                     }
                                 },
                                 viewModel = viewModel,
@@ -534,31 +528,3 @@ private fun TransientSurface(
         Box(content = content, modifier = Modifier.graphicsLayer { alpha = contentAlpha })
     }
 }
-
-@Composable
-private fun Modifier.dim(isVisible: Boolean, onClick: () -> Unit, region: Region): Modifier {
-    val backgroundScrim = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
-    val backgroundOpacity by animateFloatAsState(if (isVisible) 1f else 0f)
-    return animatedBackground(color = { backgroundScrim }, alpha = { backgroundOpacity })
-        .clickable(
-            enabled = isVisible,
-            interactionSource = null,
-            indication = null,
-            onClick = onClick,
-        )
-        .fillBoundsInWindowIf(region = region, condition = isVisible)
-}
-
-private fun Modifier.fillBoundsInWindowIf(region: Region, condition: Boolean): Modifier =
-    thenIf(condition) {
-        Modifier.onGloballyPositioned { layoutCoordinates ->
-            with(layoutCoordinates.boundsInWindow()) {
-                region.set(
-                    left.roundToInt(),
-                    top.roundToInt(),
-                    right.roundToInt(),
-                    bottom.roundToInt(),
-                )
-            }
-        }
-    }

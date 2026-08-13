@@ -40,9 +40,9 @@ import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,13 +116,11 @@ private fun Camera(
     val display: Display? = getDisplay()
     val viewModel =
         rememberViewModel("ScreenCaptureCameraViewModel") { cameraViewModelFactory.create() }
-    LightLaunchedEffect(display, viewModel) {
-        if (display != null) viewModel.onDisplayReady(display)
-    }
+    SideEffect(display, viewModel) { if (display != null) viewModel.onDisplayReady(display) }
     val surfaceSize = viewModel.surfaceSize?.let { IntSize(width = it.width, height = it.height) }
     val shouldShowCamera = viewModel.shouldShowCamera
     val shouldEmptyOutTouchableRegion = shouldShowCamera != true || surfaceSize == null
-    ConditionalLaunchedEffect(shouldEmptyOutTouchableRegion) { outTouchableRegion.setEmpty() }
+    ConditionalSideEffect(shouldEmptyOutTouchableRegion) { outTouchableRegion.setEmpty() }
     if (shouldShowCamera != null && surfaceSize != null) {
         val transformationViewModel =
             rememberViewModel("ScreenCaptureCameraTransformationViewModel") {
@@ -131,7 +129,7 @@ private fun Camera(
         var windowBounds: Rect by remember { mutableStateOf(Rect.Zero) }
         transformationViewModel.OnUiBoundsChangedWithInsets(windowBounds)
         transformationViewModel.FillTouchableRegionInto(outTouchableRegion)
-        ConditionalLaunchedEffect(!shouldEmptyOutTouchableRegion) {
+        ConditionalSideEffect(!shouldEmptyOutTouchableRegion) {
             outTouchableRegion.set(transformationViewModel.touchableRegion)
         }
 
@@ -266,7 +264,7 @@ private fun ScreenCaptureCameraTransformationViewModel.OnUiBoundsChangedWithInse
     val insets: WindowInsets = WindowInsets.safeGestures
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    LaunchedEffect(this, density, layoutDirection, windowBounds, insets) {
+    SideEffect(this, density, layoutDirection, windowBounds, insets) {
         onUiBoundsChanged(
             uiBounds = windowBounds,
             safeGestureBounds =
@@ -305,18 +303,10 @@ private fun getDisplay(): Display? =
 
 /** Runs [action] if the [condition] is met. */
 @Composable
-private fun ConditionalLaunchedEffect(condition: Boolean, action: suspend () -> Unit) {
-    LaunchedEffect(condition) {
+private fun ConditionalSideEffect(condition: Boolean, action: () -> Unit) {
+    SideEffect(condition) {
         if (condition) {
             action()
         }
-    }
-}
-
-@Composable
-private fun LightLaunchedEffect(key1: Any?, key2: Any?, action: () -> Unit) {
-    DisposableEffect(key1, key2) {
-        action()
-        onDispose {}
     }
 }
