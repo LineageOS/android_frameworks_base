@@ -332,11 +332,6 @@ class DesktopTasksLimiter(
             return taskChange.mode == TRANSIT_TO_BACK
         }
 
-        private fun getMinimizeChange(info: TransitionInfo, taskId: Int): TransitionInfo.Change? =
-            info.changes.find { change ->
-                change.taskInfo?.taskId == taskId && change.mode == TRANSIT_TO_BACK
-            }
-
         override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
             activeTransitionTokensAndTasks.remove(merged)
             pendingTransitionTokensAndTasks.remove(merged)?.let { taskToTransfer ->

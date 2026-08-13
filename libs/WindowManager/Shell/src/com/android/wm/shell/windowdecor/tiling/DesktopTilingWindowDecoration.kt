@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.pm.ActivityInfo.CONFIG_ASSETS_PATHS
 import android.content.pm.ActivityInfo.CONFIG_UI_MODE
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.Rect
 import android.os.IBinder
 import android.os.UserHandle
@@ -42,7 +41,6 @@ import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
-import com.android.launcher3.icons.BaseIconFactory
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -791,13 +789,6 @@ class DesktopTilingWindowDecoration(
         }
 
         fun hideVeil() = resizeVeil.hideVeil()
-
-        private fun createIconFactory(context: Context, dimensions: Int): BaseIconFactory {
-            val resources: Resources = context.resources
-            val densityDpi: Int = resources.getDisplayMetrics().densityDpi
-            val iconSize: Int = resources.getDimensionPixelSize(dimensions)
-            return BaseIconFactory(context, densityDpi, iconSize)
-        }
 
         fun getLeash(): SurfaceControl = windowDecoration.taskSurface
 

@@ -43,20 +43,13 @@ import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTC
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
-import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.FocusReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.MinimizeReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.TaskUpdate
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.UnminimizeReason
-import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
-import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT
-import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_ENTER_DESKTOP_FROM_OVERVIEW_TASK_MENU
-import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_EXIT_DESKTOP_MODE_HANDLE_MENU_BUTTON
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_EXIT_DESKTOP_MODE_KEYBOARD_SHORTCUT
-import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_EXIT_DESKTOP_MODE_TASK_DRAG
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
@@ -98,10 +91,6 @@ class DesktopModeLoggerTransitionObserver(
 
     // Caching whether the previous transition was exit to overview.
     private var wasPreviousTransitionExitToOverview: Boolean = false
-
-    // Caching whether the previous transition was exit due to screen off. This helps check if a
-    // following enter reason could be Screen On
-    private var wasPreviousTransitionExitByScreenOff: Boolean = false
 
     private var focusedFreeformTask: TaskInfo? = null
 
@@ -536,81 +525,6 @@ class DesktopModeLoggerTransitionObserver(
             focusReason = focusChangedReason,
         )
     }
-
-    /** Get [EnterReason] for this session enter */
-    private fun getEnterReason(transitionInfo: TransitionInfo?): EnterReason {
-        val enterReason =
-            when {
-                transitionInfo?.type == WindowManager.TRANSIT_WAKE
-                // If there is a screen lock, desktop window entry is after dismissing keyguard
-                ||
-                    (transitionInfo?.type == WindowManager.TRANSIT_TO_BACK &&
-                        wasPreviousTransitionExitByScreenOff) -> EnterReason.SCREEN_ON
-                transitionInfo?.type == TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP ->
-                    EnterReason.APP_HANDLE_DRAG
-                transitionInfo?.type == TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON ->
-                    EnterReason.APP_HANDLE_MENU_BUTTON
-                transitionInfo?.type == TRANSIT_ENTER_DESKTOP_FROM_OVERVIEW_TASK_MENU ->
-                    EnterReason.OVERVIEW_TASK_MENU
-                transitionInfo?.type == TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT ->
-                    EnterReason.KEYBOARD_SHORTCUT_ENTER
-                // NOTE: the below condition also applies for EnterReason quickswitch
-                transitionInfo?.type == WindowManager.TRANSIT_TO_FRONT -> EnterReason.OVERVIEW
-                // Enter desktop mode from cancelled recents has no transition. Enter is detected on
-                // the
-                // next transition involving freeform windows.
-                // TODO(b/346564416): Modify logging for cancelled recents once it transition is
-                //  changed. Also see how to account to time difference between actual enter time
-                // and
-                //  time of this log. Also account for the missed session when exit happens just
-                // after
-                //  a cancelled recents.
-                wasPreviousTransitionExitToOverview -> EnterReason.OVERVIEW
-                transitionInfo?.type == WindowManager.TRANSIT_OPEN ->
-                    EnterReason.APP_FREEFORM_INTENT
-                else -> {
-                    ProtoLog.w(
-                        WM_SHELL_DESKTOP_MODE,
-                        "Unknown enter reason for transition type: %s",
-                        transitionInfo?.type ?: "null",
-                    )
-                    EnterReason.UNKNOWN_ENTER
-                }
-            }
-        wasPreviousTransitionExitByScreenOff = false
-        return enterReason
-    }
-
-    /** Get [ExitReason] for this session exit */
-    private fun getExitReason(transitionInfo: TransitionInfo?): ExitReason =
-        when {
-            transitionInfo?.type == WindowManager.TRANSIT_SLEEP -> {
-                wasPreviousTransitionExitByScreenOff = true
-                ExitReason.SCREEN_OFF
-            }
-            // TODO(b/384490301): differentiate back gesture / button exit from clicking the close
-            // button located in the window top corner.
-            transitionInfo?.type == WindowManager.TRANSIT_TO_BACK -> ExitReason.TASK_MOVED_TO_BACK
-            transitionInfo?.type == WindowManager.TRANSIT_CLOSE -> ExitReason.TASK_FINISHED
-            transitionInfo?.type == TRANSIT_EXIT_DESKTOP_MODE_TASK_DRAG -> ExitReason.DRAG_TO_EXIT
-            transitionInfo?.type == TRANSIT_EXIT_DESKTOP_MODE_HANDLE_MENU_BUTTON ->
-                ExitReason.APP_HANDLE_MENU_BUTTON_EXIT
-
-            transitionInfo?.type == TRANSIT_EXIT_DESKTOP_MODE_KEYBOARD_SHORTCUT ->
-                ExitReason.KEYBOARD_SHORTCUT_EXIT
-
-            transitionInfo?.isExitToRecentsTransition() == true ->
-                ExitReason.RETURN_HOME_OR_OVERVIEW
-            transitionInfo?.type == Transitions.TRANSIT_MINIMIZE -> ExitReason.TASK_MINIMIZED
-            else -> {
-                ProtoLog.w(
-                    WM_SHELL_DESKTOP_MODE,
-                    "Unknown exit reason for transition type: %s",
-                    transitionInfo?.type ?: "null",
-                )
-                ExitReason.UNKNOWN_EXIT
-            }
-        }
 
     /** Adds task to the saved copy of freeform taskId, transition change. Only used for testing. */
     @VisibleForTesting
