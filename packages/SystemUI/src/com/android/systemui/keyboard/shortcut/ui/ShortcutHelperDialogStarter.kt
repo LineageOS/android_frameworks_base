@@ -39,9 +39,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
 import com.android.systemui.keyboard.shortcut.ui.composable.ShortcutHelper
 import com.android.systemui.keyboard.shortcut.ui.composable.ShortcutHelperBottomSheet
 import com.android.systemui.keyboard.shortcut.ui.composable.getWidth
@@ -76,7 +76,7 @@ constructor(
     private val userTracker: UserTracker,
     private val activityStarter: ActivityStarter,
     @Main private val mainDispatcher: CoroutineDispatcher,
-) : LifecycleListener {
+) : DisplayLifecycleListener {
 
     @VisibleForTesting var dialog: Dialog? = null
     @VisibleForTesting var isBottomSheet: Boolean? = null

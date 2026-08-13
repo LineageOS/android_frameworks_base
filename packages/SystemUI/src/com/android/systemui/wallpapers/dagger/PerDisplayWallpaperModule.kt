@@ -16,9 +16,9 @@
 
 package com.android.systemui.wallpapers.dagger
 
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.wallpapers.WallpaperPresentationEnabled
 import com.android.systemui.wallpapers.WallpaperPresentationManager
 import com.android.systemui.wallpapers.domain.interactor.DisplayWallpaperPresentationInteractor
@@ -54,7 +54,7 @@ interface PerDisplayWallpaperModule {
         fun bindWallpaperPresentationManagerLifecycleListener(
             @WallpaperPresentationEnabled isWallpaperPresentationEnabled: Boolean,
             impl: Provider<WallpaperPresentationManager>,
-        ): Set<SystemUIDisplaySubcomponent.LifecycleListener> =
+        ): Set<DisplayLifecycleListener> =
             if (isWallpaperPresentationEnabled) {
                 setOf(impl.get())
             } else {

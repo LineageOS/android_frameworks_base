@@ -100,7 +100,7 @@ constructor(
     private val dualShadeEducationInteractor: DualShadeEducationInteractor,
     desktopInteractor: DesktopInteractor,
     val agentIconComposer: AgentIcon,
-    val agentIconSceneViewModelFactory: IconSceneViewModel.Factory,
+    val agentIconSceneViewModel: IconSceneViewModel,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
     @Assisted private val ignoreTestHarness: Boolean,
 ) : HydratedActivatable() {

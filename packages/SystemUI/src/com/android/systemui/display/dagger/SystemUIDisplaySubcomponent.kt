@@ -19,6 +19,7 @@ package com.android.systemui.display.dagger
 import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.decor.dagger.SystemDecorationsSubcomponentRepository
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.data.repository.DisplayStateRepository
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.fold.domain.interactor.FoldPostureInteractor
@@ -39,7 +40,6 @@ import com.android.systemui.statusbar.systemstatusicons.shared.SharedSystemStatu
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.statusbar.window.StatusBarWindowStateController
 import dagger.BindsInstance
-import dagger.Subcomponent
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -65,7 +65,7 @@ interface SystemUIDisplaySubcomponent {
 
     @get:DisplayAware val statusBarIconRefreshInteractor: StatusBarIconRefreshInteractor
 
-    @get:DisplayAware val lifecycleListeners: Set<LifecycleListener>
+    @get:DisplayAware val lifecycleListeners: Set<DisplayLifecycleListener>
 
     @get:DisplayAware val statusBarWindowStateController: StatusBarWindowStateController
 
@@ -103,27 +103,5 @@ interface SystemUIDisplaySubcomponent {
 
     interface Factory {
         fun create(@BindsInstance @DisplayId displayId: Int): SystemUIDisplaySubcomponent
-    }
-
-    /**
-     * Listens for lifecycle events of the [SystemUIDisplaySubcomponent], which correspond to the
-     * lifecycle of the display associated with this [Subcomponent].
-     */
-    interface LifecycleListener {
-        /**
-         * Called when the display associated with this [SystemUIDisplaySubcomponent] has been
-         * created, and the [Subcomponent] has been created.
-         */
-        fun start() {}
-
-        /**
-         * Called when the display associated with this [SystemUIDisplaySubcomponent] has been
-         * removed, and the component will be destroyed.
-         */
-        fun stop() {}
-
-        companion object {
-            val NOP: LifecycleListener = object : LifecycleListener {}
-        }
     }
 }

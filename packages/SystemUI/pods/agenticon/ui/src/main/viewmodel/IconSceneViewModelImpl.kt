@@ -22,11 +22,14 @@ import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import com.android.systemui.dagger.SysUISingleton
+import javax.inject.Inject
 
+// TODO(b/514312074): this should be a @PerDisplaySingleton but is currently injected in
+//  `StatusBarElementProvider` which is a @SysUISingleton
+@SysUISingleton
 class IconSceneViewModelImpl
-@AssistedInject
+@Inject
 constructor(
     private val interactor: IconSceneInteractor,
     private val egressInteractor: AgentEgressInteractor,
@@ -59,11 +62,6 @@ constructor(
         val clickIntent = interactor.clickIntent ?: return
         eventLogger.logIconClick(icon)
         agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)
-    }
-
-    @AssistedFactory
-    interface Factory : IconSceneViewModel.Factory {
-        override fun create(): IconSceneViewModelImpl
     }
 }
 

@@ -181,7 +181,7 @@ constructor(
     @DisplayAware private val homeStatusBarViewBinder: HomeStatusBarViewBinder,
     @DisplayAware private val homeStatusBarViewModelFactory: HomeStatusBarViewModelFactory,
     private val largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
-    private val agentIconViewModelFactory: AgentIconViewModel.Factory,
+    @DisplayAware private val agentIconViewModel: AgentIconViewModel,
     @DisplayAware private val headlineViewModelFactory: HeadlineViewModel.Factory,
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     private val shadeWindowRootView: WindowRootView,
@@ -216,7 +216,7 @@ constructor(
                                 clockViewModelFactory = clockViewModelFactory,
                                 darkIconManagerFactory = darkIconManagerFactory,
                                 tintedIconManagerFactory = tintedIconManagerFactory,
-                                agentIconViewModelFactory = agentIconViewModelFactory,
+                                agentIconViewModel = agentIconViewModel,
                                 agentIconComposer = agentIconComposer,
                                 headlineViewModelFactory = headlineViewModelFactory,
                                 headlineComposer = headlineComposer,
@@ -270,7 +270,7 @@ fun StatusBarRoot(
     clockViewModelFactory: ClockViewModel.Factory,
     darkIconManagerFactory: DarkIconManager.Factory,
     tintedIconManagerFactory: TintedIconManager.Factory,
-    agentIconViewModelFactory: AgentIconViewModel.Factory,
+    agentIconViewModel: AgentIconViewModel,
     agentIconComposer: AgentIcon,
     headlineViewModelFactory: HeadlineViewModel.Factory,
     headlineComposer: Headline,
@@ -302,12 +302,6 @@ fun StatusBarRoot(
         StatusBarAgentIcon.isEnabled &&
             statusBarViewModel.isAgentIconSupported &&
             displayId == Display.DEFAULT_DISPLAY
-    val agentIconViewModel =
-        if (shouldShowAgentIconUi) {
-            rememberViewModel("AgentIconViewModel-statusBar") { agentIconViewModelFactory.create() }
-        } else {
-            null
-        }
     val headlineViewModel =
         if (StatusBarHeadline.isEnabled) {
             rememberViewModel("HeadlineViewModel") { headlineViewModelFactory.create() }

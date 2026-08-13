@@ -22,17 +22,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import com.android.systemui.display.dagger.PerDisplaySingleton
+import javax.inject.Inject
 
+@PerDisplaySingleton
 class AgentIconViewModelImpl
-@AssistedInject
+@Inject
 constructor(
     private val interactor: AgentIconInteractor,
-    iconSceneViewModelFactory: IconSceneViewModel.Factory,
+    override val iconSceneViewModel: IconSceneViewModel,
     override val shortWhisperSceneViewModel: ShortWhisperSceneViewModel,
 ) : AgentIconViewModel {
-    override val iconSceneViewModel: IconSceneViewModel = iconSceneViewModelFactory.create()
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = interactor.stlState
@@ -41,10 +41,5 @@ constructor(
 
     override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {
         interactor.updateAgentStateIconBounds(displayId, bounds)
-    }
-
-    @AssistedFactory
-    interface Factory : AgentIconViewModel.Factory {
-        override fun create(): AgentIconViewModelImpl
     }
 }

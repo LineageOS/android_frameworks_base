@@ -25,10 +25,10 @@ import com.android.systemui.Flags
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.ConfigurationStateImpl
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayAwareStatusBar
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.res.R
@@ -97,7 +97,7 @@ interface PerDisplayStatusBarModule {
     @DisplayAware
     fun statusBarWindowStateControllerAsLifecycleListener(
         controller: StatusBarWindowStateController
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 
     @Binds
     @DisplayAware
@@ -110,7 +110,7 @@ interface PerDisplayStatusBarModule {
     @IntoSet
     fun statusBarContentInsetsProviderAsLifecycleListener(
         impl: StatusBarContentInsetsProviderImpl
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 
     @Binds
     @PerDisplaySingleton
@@ -179,7 +179,7 @@ interface PerDisplayStatusBarModule {
     @DisplayAware
     fun modeRepoAsLifecycleListener(
         impl: StatusBarModePerDisplayRepositoryImpl
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 
     @Binds
     @DisplayAware

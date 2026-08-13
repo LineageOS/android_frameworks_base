@@ -30,9 +30,9 @@ import com.android.internal.view.AppearanceRegion
 import com.android.systemui.Dumpable
 import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.core.StatusBarInitializer.StatusBarViewLifecycleListener
@@ -131,7 +131,7 @@ constructor(
     private val dumpManager: DumpManager,
     private val desktopMode: Optional<DesktopMode>,
     @Background private val bgExecutor: Executor,
-) : StatusBarModePerDisplayRepository, SystemUIDisplaySubcomponent.LifecycleListener, Dumpable {
+) : StatusBarModePerDisplayRepository, DisplayLifecycleListener, Dumpable {
 
     // When true, enforces an opaque dark status bar regardless of the theme.
     private val useOpaqueDarkBackground =

@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
-import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.fakeDarkIconDispatcher
@@ -32,26 +32,25 @@ import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.largeScreenSt
 import com.android.systemui.statusbar.ui.viewmodel.statusBarRegionSamplingViewModelFactory
 import org.mockito.kotlin.mock
 
-val Kosmos.statusBarRootFactory by
-    Kosmos.Fixture {
-        StatusBarRootFactory(
-            notificationIconsBinder = mock(),
-            notificationIconsViewModel = notificationIconContainerStatusBarViewModel,
-            shadeWindowRootView = mockShadeRootView,
-            iconViewStoreFactory = connectedDisplaysStatusBarNotificationIconViewStoreFactory,
-            clockViewModelFactory = clockViewModelFactory,
-            darkIconManagerFactory = mock(),
-            tintedIconManagerFactory = mock(),
-            agentIconComposer = mock(),
-            headlineComposer = mock(),
-            iconController = statusBarIconController,
-            eventAnimationInteractor = systemStatusEventAnimationInteractor,
-            darkIconDispatcher = fakeDarkIconDispatcher,
-            homeStatusBarViewBinder = homeStatusBarViewBinder,
-            homeStatusBarViewModelFactory = defaultDisplayHomeStatusBarViewModelFactory,
-            largeScreenStatusBarViewModelFactory = largeScreenStatusBarViewModelFactory,
-            statusBarRegionSamplingViewModelFactory = statusBarRegionSamplingViewModelFactory,
-            agentIconViewModelFactory = agentIconViewModelFactory,
-            headlineViewModelFactory = displayAwareHeadlineViewModelImplFactory,
-        )
-    }
+val Kosmos.statusBarRootFactory by Kosmos.Fixture {
+    StatusBarRootFactory(
+        notificationIconsBinder = mock(),
+        notificationIconsViewModel = notificationIconContainerStatusBarViewModel,
+        shadeWindowRootView = mockShadeRootView,
+        iconViewStoreFactory = connectedDisplaysStatusBarNotificationIconViewStoreFactory,
+        clockViewModelFactory = clockViewModelFactory,
+        darkIconManagerFactory = mock(),
+        tintedIconManagerFactory = mock(),
+        agentIconComposer = mock(),
+        headlineComposer = mock(),
+        iconController = statusBarIconController,
+        eventAnimationInteractor = systemStatusEventAnimationInteractor,
+        darkIconDispatcher = fakeDarkIconDispatcher,
+        homeStatusBarViewBinder = homeStatusBarViewBinder,
+        homeStatusBarViewModelFactory = defaultDisplayHomeStatusBarViewModelFactory,
+        largeScreenStatusBarViewModelFactory = largeScreenStatusBarViewModelFactory,
+        statusBarRegionSamplingViewModelFactory = statusBarRegionSamplingViewModelFactory,
+        agentIconViewModel = agentIconViewModel,
+        headlineViewModelFactory = displayAwareHeadlineViewModelImplFactory,
+    )
+}

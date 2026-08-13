@@ -22,9 +22,9 @@ import android.view.Display
 import android.view.WindowManager.InvalidDisplayException
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.wallpapers.domain.interactor.DisplayWallpaperPresentationInteractor
 import com.android.systemui.wallpapers.domain.interactor.DisplayWallpaperPresentationInteractor.WallpaperPresentationType
@@ -55,7 +55,7 @@ constructor(
         >,
     @Application private val appCoroutineScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
-) : SystemUIDisplaySubcomponent.LifecycleListener {
+) : DisplayLifecycleListener {
 
     private var presentation: Presentation? = null
 

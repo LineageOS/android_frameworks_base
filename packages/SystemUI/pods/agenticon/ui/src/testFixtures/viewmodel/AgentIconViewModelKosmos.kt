@@ -40,14 +40,6 @@ val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
     )
 }
 
-val Kosmos.iconSceneViewModelFactory by Kosmos.Fixture {
-    object : IconSceneViewModel.Factory {
-        override fun create(): IconSceneViewModel {
-            return iconSceneViewModelImpl
-        }
-    }
-}
-
 val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
     ShortWhisperSceneViewModelImpl(
         interactor = shortWhisperSceneInteractor,
@@ -59,16 +51,12 @@ val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
     )
 }
 
-val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by Kosmos.Fixture {
-    object : AgentIconViewModel.Factory {
-        override fun create(): AgentIconViewModel {
-            return AgentIconViewModelImpl(
-                interactor = agentIconInteractor,
-                iconSceneViewModelFactory = iconSceneViewModelFactory,
-                shortWhisperSceneViewModel = shortWhisperSceneViewModelImpl,
-            )
-        }
-    }
+val Kosmos.agentIconViewModel: AgentIconViewModel by Kosmos.Fixture {
+    AgentIconViewModelImpl(
+        interactor = agentIconInteractor,
+        iconSceneViewModel = iconSceneViewModelImpl,
+        shortWhisperSceneViewModel = shortWhisperSceneViewModelImpl,
+    )
 }
 
 val Kosmos.fakeIconSceneViewModel by Kosmos.Fixture { FakeIconSceneViewModel() }

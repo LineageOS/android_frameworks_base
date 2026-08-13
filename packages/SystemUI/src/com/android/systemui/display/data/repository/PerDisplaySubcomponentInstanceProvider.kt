@@ -21,7 +21,7 @@ import com.android.app.displaylib.PerDisplayInstanceProviderWithSetup
 import com.android.app.displaylib.PerDisplayInstanceProviderWithTeardown
 import com.android.app.tracing.ListenersTracing.forEachTraced
 import com.android.app.tracing.traceSection
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.shared.DisplayNotFoundException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -35,7 +35,7 @@ abstract class PerDisplaySubcomponentInstanceProvider<T>(
     private val debugName: String,
     private val componentFactory: (Int) -> T,
     private val coroutineScopeExtractor: (T) -> CoroutineScope,
-    private val lifecycleListenersExtractor: (T) -> Set<LifecycleListener>,
+    private val lifecycleListenersExtractor: (T) -> Set<DisplayLifecycleListener>,
 ) : PerDisplayInstanceProviderWithTeardown<T>, PerDisplayInstanceProviderWithSetup<T> {
 
     override fun createInstance(displayId: Int): T? =

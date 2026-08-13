@@ -19,7 +19,7 @@ package com.android.systemui.display.data.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.testKosmos
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,8 +38,7 @@ class DisplayComponentInstanceProviderTest : SysuiTestCase() {
 
     @Test
     fun createInstance_doesNotNotifyLifecycleListenersWithStart() {
-        val lifecycleListeners =
-            (1..10).map { mock<SystemUIDisplaySubcomponent.LifecycleListener>() }
+        val lifecycleListeners = (1..10).map { mock<DisplayLifecycleListener>() }
 
         kosmos.sysUiDefaultDisplaySubcomponentLifecycleListeners += lifecycleListeners
 
@@ -50,8 +49,7 @@ class DisplayComponentInstanceProviderTest : SysuiTestCase() {
 
     @Test
     fun setupInstance_notifiesLifecycleListenersWithSetupInstance() {
-        val lifecycleListeners =
-            (1..10).map { mock<SystemUIDisplaySubcomponent.LifecycleListener>() }
+        val lifecycleListeners = (1..10).map { mock<DisplayLifecycleListener>() }
 
         kosmos.sysUiDefaultDisplaySubcomponentLifecycleListeners += lifecycleListeners
 
@@ -63,8 +61,7 @@ class DisplayComponentInstanceProviderTest : SysuiTestCase() {
 
     @Test
     fun destroyInstance_notifiesLifecycleListenersWithStop() {
-        val lifecycleListeners =
-            (1..10).map { mock<SystemUIDisplaySubcomponent.LifecycleListener>() }
+        val lifecycleListeners = (1..10).map { mock<DisplayLifecycleListener>() }
 
         kosmos.sysUiDefaultDisplaySubcomponentLifecycleListeners += lifecycleListeners
 

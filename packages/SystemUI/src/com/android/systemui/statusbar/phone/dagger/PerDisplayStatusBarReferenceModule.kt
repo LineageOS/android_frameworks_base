@@ -19,10 +19,10 @@ package com.android.systemui.statusbar.phone.dagger
 import android.content.Context
 import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Default
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayAwareStatusBar
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.statusbar.events.SystemStatusAnimationScheduler
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector
 import com.android.systemui.statusbar.phone.fragment.dagger.HomeStatusBarComponent
@@ -61,14 +61,14 @@ interface PerDisplayStatusBarReferenceModule {
     @DisplayAware
     fun ongoingCallStatusBarInteractorAsLifecycleListener(
         interactor: OngoingCallStatusBarInteractor
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 
     @Binds
     @IntoSet
     @DisplayAware
     fun systemStatusSchedulerAsLifecycleListener(
         @DisplayAware scheduler: SystemStatusAnimationScheduler
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 
     companion object {
 

@@ -16,9 +16,9 @@
 
 package com.android.systemui.scene
 
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.fold.domain.interactor.FoldPostureInteractor
 import com.android.systemui.window.layout.WindowInfoTrackerFactoryModule
 import dagger.Binds
@@ -37,7 +37,5 @@ interface PerDisplaySceneContainerFrameworkModule {
     @Binds
     @IntoSet
     @DisplayAware
-    fun bindLifecycleListener(
-        impl: FoldPostureInteractor
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    fun bindLifecycleListener(impl: FoldPostureInteractor): DisplayLifecycleListener
 }
