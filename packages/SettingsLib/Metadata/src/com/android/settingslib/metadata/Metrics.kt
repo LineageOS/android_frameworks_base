@@ -66,17 +66,42 @@ interface PreferenceRemoteOpMetricsLogger {
  * Interface for logging App Function events.
  */
 interface AppFunctionMetricsLoggerInterface {
+
+    /** Logs app function execution. */
     fun logAppFunction(
         functionType: Int,
         callingPackage: String,
         latencyMs: Long,
         context: Context,
+    ) {
+        logAppFunction(functionType, callingPackage, latencyMs, context, emptyList())
+    }
+
+    /** Logs app function execution with preference keys. */
+    fun logAppFunction(
+        functionType: Int,
+        callingPackage: String,
+        latencyMs: Long,
+        context: Context,
+        keys: List<String>,
     )
 
+    /** Logs app function execution error. */
     fun logAppFunctionError(
         callingPackage: String,
         errorCode: Int,
         context: Context,
         functionType: Int?,
+    ) {
+        logAppFunctionError(callingPackage, errorCode, context, functionType, emptyList())
+    }
+
+    /** Logs app function execution error with preference keys. */
+    fun logAppFunctionError(
+        callingPackage: String,
+        errorCode: Int,
+        context: Context,
+        functionType: Int?,
+        keys: List<String>,
     )
 }
