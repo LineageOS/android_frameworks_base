@@ -43,6 +43,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManagerInternal;
+import android.icu.text.SimpleDateFormat;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -73,6 +74,8 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.io.File;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -98,6 +101,8 @@ public class ApplicationStartInfoTest {
     private static final int APP_1_PID_USER_2 = 12347;
     private static final String APP_1_PROCESS_NAME = "com.android.test.stub1:process";
     private static final String APP_1_PACKAGE_NAME = "com.android.test.stub1";
+
+    private static long sStartSeqCounter = 1;
 
     @Rule public ServiceThreadRule mServiceThreadRule = new ServiceThreadRule();
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -978,6 +983,7 @@ public class ApplicationStartInfoTest {
         }
         app.setPid(pid);
         app.info.uid = packageUid;
+        app.setStartSeq(sStartSeqCounter++);
         if (definingUid != null) {
             app.setHostingRecord(HostingRecord.byAppZygote(
                     HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
@@ -1633,6 +1639,52 @@ public class ApplicationStartInfoTest {
 
         verify(listener, never()).onApplicationStartInfoComplete(any());
         mAppStartInfoTracker.removeStartInfoCompleteListener(listener, parentUid, true);
+    }
+
+    @Test
+    public void testDumpsys() throws Exception {
+        mAppStartInfoTracker.clearProcessStartInfo(true);
+        ProcessRecord app = makeProcessRecord(APP_1_PID_1, APP_1_UID, APP_1_UID, null,
+                APP_1_PROCESS_NAME, APP_1_PACKAGE_NAME, false);
+        mAppStartInfoTracker.handleProcessBroadcastStart(1000L, app, null, false);
+
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        // Call AppStartInfoTracker dumpsys method.
+        mAppStartInfoTracker.dumpHistoryProcessStartInfo(pw, APP_1_PACKAGE_NAME);
+        pw.flush();
+        String dump = sw.toString();
+        assertTrue("Dump should contain package name", dump.contains(APP_1_PACKAGE_NAME));
+    }
+
+    @Test
+    public void testApplicationStartInfo_equalsAndHashCode() throws Exception {
+        ApplicationStartInfo info = new ApplicationStartInfo(1000L);
+        info.setPid(1234);
+
+        ApplicationStartInfo info2 = new ApplicationStartInfo(1000L);
+        info2.setPid(1234);
+
+        assertEquals(0, info.describeContents());
+        assertTrue(info.equals(info2));
+        assertEquals(info.hashCode(), info2.hashCode());
+        assertFalse(info.equals(null));
+        assertFalse(info.equals(new Object()));
+
+        ApplicationStartInfo infoDiff = new ApplicationStartInfo(1000L);
+        infoDiff.setPid(5678);
+        assertFalse(info.equals(infoDiff));
+    }
+
+    @Test
+    public void testApplicationStartInfo_dump() throws Exception {
+        ApplicationStartInfo info = new ApplicationStartInfo(1000L);
+        info.setPid(1234);
+
+        StringWriter sw = new StringWriter();
+        info.dump(new PrintWriter(sw), "  ", "#0", new SimpleDateFormat());
+        String dump = sw.toString();
+        assertTrue(dump.contains("1234"));
     }
 
     // TODO: [b/302724778] Remove manual JNI load
