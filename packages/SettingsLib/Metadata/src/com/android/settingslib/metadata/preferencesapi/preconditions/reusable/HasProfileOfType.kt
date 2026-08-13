@@ -23,11 +23,11 @@ import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 
 /**
  * Base precondition for checking if a profile of a specific type exists.
@@ -57,10 +57,12 @@ abstract class HasProfileOfType(
     ): Boolean
 
     protected open fun buildDisallowed(context: Context, reason: String): ApiPreconditions =
-        Custom(reason, PreconditionStability.UNSTABLE)
+        Custom(reason, Stability.UNSTABLE)
 
-    protected open fun buildDisallowed(context: Context, @StringRes reasonRes: Int): ApiPreconditions =
-        Custom(reasonRes, PreconditionStability.UNSTABLE)
+    protected open fun buildDisallowed(
+        context: Context,
+        @StringRes reasonRes: Int,
+    ): ApiPreconditions = Custom(reasonRes, Stability.UNSTABLE)
 
     @RequiresApi(Build.VERSION_CODES.M)
     override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {

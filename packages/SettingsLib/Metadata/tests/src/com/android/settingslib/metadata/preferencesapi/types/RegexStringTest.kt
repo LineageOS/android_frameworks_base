@@ -61,7 +61,7 @@ class RegexStringTest {
     fun getDescription_returnsRegexDescription() {
         val regexString = RegexString("^[0-9]+$")
         assertThat(regexString.getDescription(context))
-            .isEqualTo("A string matching regex '^[0-9]+$'.")
+            .isEqualTo("A string matching the regular expression: ^[0-9]+$")
     }
 
     @Test

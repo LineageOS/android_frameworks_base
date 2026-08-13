@@ -24,7 +24,7 @@ import androidx.core.net.toUri
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.UI_ONLY_PREFERENCE
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.systemui.accessibility.accessibilitymenu.R
 
 /** Preference for displaying help information. */
@@ -52,7 +52,7 @@ class HelpPreference : PreferenceMetadata, PreferenceAvailabilityProvider {
     override val availabilityDescription =
         "Must not be during setup. The intent must resolve to an activity."
 
-    override fun getAvailabilityStability() = PreconditionStability.UNSTABLE
+    override fun getAvailabilityStability() = Stability.UNSTABLE
 
     override fun isAvailable(context: Context): Boolean {
         // Do not allow access to web during setup.
