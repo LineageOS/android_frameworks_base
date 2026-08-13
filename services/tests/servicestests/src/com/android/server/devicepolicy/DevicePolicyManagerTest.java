@@ -11929,4 +11929,17 @@ public class DevicePolicyManagerTest extends DpmTestBase {
             reset(getServices().settings);
         }
     }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SINGLE_USER_DEVICE_MANAGEMENT_MODES_CONFIG_ENABLED)
+    public void testIsOrganizationOwnedManagedProfileProvisioningSupported() {
+        mServiceContext.permissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+
+        assertThat(dpm.isOrganizationOwnedManagedProfileProvisioningSupported()).isTrue();
+
+        when(mServiceContext.resources.getBoolean(
+                        R.bool.config_disableSingleUserDeviceManagementModes))
+                .thenReturn(true);
+        assertThat(dpm.isOrganizationOwnedManagedProfileProvisioningSupported()).isFalse();
+    }
 }

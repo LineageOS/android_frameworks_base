@@ -1627,6 +1627,7 @@ package android.app.admin {
     method @RequiresPermission(android.Manifest.permission.MANAGE_USERS) public boolean isDeviceProvisioningConfigApplied();
     method @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS) public boolean isDpcDownloaded();
     method @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS}) public boolean isManagedKiosk();
+    method @FlaggedApi("android.app.admin.flags.single_user_device_management_modes_config_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS) public boolean isOrganizationOwnedManagedProfileProvisioningSupported();
     method @FlaggedApi("android.app.admin.flags.secure_adb_role_bypassing") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean isPackageAllowedToBypassDevicePolicyManagementRoleQualification(@NonNull String);
     method public boolean isSecondaryLockscreenEnabled(@NonNull android.os.UserHandle);
     method @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS}) public boolean isUnattendedManagedKiosk();

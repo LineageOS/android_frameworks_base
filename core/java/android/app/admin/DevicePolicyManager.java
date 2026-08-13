@@ -29,6 +29,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_M
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_KEYGUARD;
@@ -38,7 +39,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
@@ -15326,6 +15326,18 @@ public class DevicePolicyManager {
             @NonNull String action, @NonNull String packageName) {
         try {
             return mService.checkProvisioningPrecondition(action, packageName);
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /** Returns whether single user device management modes are enabled on this device. */
+    @SystemApi
+    @RequiresPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS)
+    @FlaggedApi(Flags.FLAG_SINGLE_USER_DEVICE_MANAGEMENT_MODES_CONFIG_ENABLED)
+    public boolean isOrganizationOwnedManagedProfileProvisioningSupported() {
+        try {
+            return mService.isOrganizationOwnedManagedProfileProvisioningSupported();
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }
