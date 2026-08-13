@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.Edge
@@ -34,6 +33,7 @@ import com.android.compose.animation.scene.TestElements
 import com.android.compose.animation.scene.TestScenes
 import com.android.compose.animation.scene.inScene
 import com.android.compose.animation.scene.testTransition
+import com.android.compose.test.assertPositionInRootIsEqualTo
 import com.android.compose.test.assertSizeIsEqualTo
 import org.junit.Rule
 import org.junit.Test

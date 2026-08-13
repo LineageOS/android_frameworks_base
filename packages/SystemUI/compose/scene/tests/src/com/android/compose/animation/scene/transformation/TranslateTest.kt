@@ -21,11 +21,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.TestElements
 import com.android.compose.animation.scene.testTransition
+import com.android.compose.test.assertPositionInRootIsEqualTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
