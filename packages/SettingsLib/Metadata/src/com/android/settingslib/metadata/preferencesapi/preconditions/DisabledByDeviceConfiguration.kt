@@ -17,7 +17,6 @@
 package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import androidx.annotation.StringRes
-import com.android.settingslib.metadata.preferencesapi.Stability
 
 /**
  * The getter is unavailable because the device configuration forbids it (e.g. the feature is not
@@ -28,7 +27,9 @@ import com.android.settingslib.metadata.preferencesapi.Stability
 class DisabledByDeviceConfiguration : Disallowed {
     constructor(
         @StringRes reason: Int
-    ) : super(reason, stability = Stability.STABLE_UNTIL_APK_UPDATE)
+    ) : super(reason, stability = PreconditionStability.STABLE_UNTIL_APK_UPDATE)
 
-    constructor(reason: String) : super(reason, stability = Stability.STABLE_UNTIL_APK_UPDATE)
+    constructor(
+        reason: String
+    ) : super(reason, stability = PreconditionStability.STABLE_UNTIL_APK_UPDATE)
 }

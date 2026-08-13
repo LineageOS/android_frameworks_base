@@ -18,42 +18,41 @@ package com.android.settingslib.metadata.preferencesapi.adapter
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.android.settingslib.datastore.ApiContext
-import com.android.settingslib.datastore.KeyValueStore
-import com.android.settingslib.datastore.NoOpKeyedObservable
-import com.android.settingslib.datastore.Permissions
-import com.android.settingslib.metadata.IntRangeValuePreference
-import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
 import com.android.settingslib.metadata.PersistentPreference
-import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceRestrictionProvider
 import com.android.settingslib.metadata.PreferenceSetWarningProvider
-import com.android.settingslib.metadata.ReadWritePermit
-import com.android.settingslib.metadata.SensitivityLevel
-import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.WarningInfo
-import com.android.settingslib.metadata.preferenceHierarchy
-import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
-import com.android.settingslib.metadata.preferencesapi.ApiPreference
-import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
-import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
-import com.android.settingslib.metadata.preferencesapi.Stability
-import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.EnterpriseRestriction
+import com.android.settingslib.datastore.Permissions
+import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.PreferenceAvailabilityProvider
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
-import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
+import com.android.settingslib.metadata.preferencesapi.types.AnyInt
+import com.android.settingslib.datastore.KeyValueStore
+import com.android.settingslib.datastore.NoOpKeyedObservable
+import com.android.settingslib.metadata.ReadWritePermit
+import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
+import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.metadata.preferenceHierarchy
+import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
+import com.android.settingslib.metadata.preferencesapi.ApiPreference
+import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
+import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.types.IntInRange
-import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowBinder
+import org.robolectric.RobolectricTestRunner
+import com.google.common.truth.Truth.assertThat
 
 @RunWith(RobolectricTestRunner::class)
 class ApiPreferenceAdapterTest {
@@ -71,18 +70,16 @@ class ApiPreferenceAdapterTest {
             val precondition = adapter.preconditions[0]
 
             // Allowed by default
-            val opContext =
-                ApiOperationContext(
-                    context = context,
-                    apiContext = mock<ApiContext>(),
-                    parameters = ValidatedKeyParameters.EMPTY,
-                )
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
             assertThat(precondition.evaluate(opContext)).isEqualTo(Allowed)
 
             // Making preference restricted should result in enterprise restriction
             fakePref.isRestrictedVal = true
-            assertThat(precondition.evaluate(opContext))
-                .isInstanceOf(EnterpriseRestriction::class.java)
+            assertThat(precondition.evaluate(opContext)).isInstanceOf(EnterpriseRestriction::class.java)
         }
     }
 
@@ -97,12 +94,11 @@ class ApiPreferenceAdapterTest {
             val precondition = adapter.preconditions[0]
             assertThat(precondition.getDescription(context)).isEqualTo("Fake enabled description")
 
-            val opContext =
-                ApiOperationContext(
-                    context = context,
-                    apiContext = mock<ApiContext>(),
-                    parameters = ValidatedKeyParameters.EMPTY,
-                )
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
             // Enabled by default
             assertThat(precondition.evaluate(opContext)).isEqualTo(Allowed)
 
@@ -110,7 +106,8 @@ class ApiPreferenceAdapterTest {
             fakePref.isEnabledVal = false
             val result = precondition.evaluate(opContext)
             assertThat(result).isInstanceOf(Custom::class.java)
-            assertThat((result as Custom).getReason(context)).isEqualTo("Fake enabled description")
+            assertThat((result as Custom).getReason(context))
+                .isEqualTo("Fake enabled description")
         }
     }
 
@@ -123,15 +120,13 @@ class ApiPreferenceAdapterTest {
             // Verify availability mapped to preconditions list
             assertThat(adapter.preconditions).hasSize(1)
             val precondition = adapter.preconditions[0]
-            assertThat(precondition.getDescription(context))
-                .isEqualTo("Fake availability description")
+            assertThat(precondition.getDescription(context)).isEqualTo("Fake availability description")
 
-            val opContext =
-                ApiOperationContext(
-                    context = context,
-                    apiContext = mock<ApiContext>(),
-                    parameters = ValidatedKeyParameters.EMPTY,
-                )
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
             // Available by default
             assertThat(precondition.evaluate(opContext)).isEqualTo(Allowed)
 
@@ -156,19 +151,15 @@ class ApiPreferenceAdapterTest {
             val enabledPrecondition = adapter.preconditions[1]
             val restrictionPrecondition = adapter.preconditions[2]
 
-            assertThat(availabilityPrecondition.getDescription(context))
-                .isEqualTo("Fake availability description")
-            assertThat(enabledPrecondition.getDescription(context))
-                .isEqualTo("Fake enabled description")
-            assertThat(restrictionPrecondition.getDescription(context))
-                .isEqualTo("Enterprise restriction enabled check")
+            assertThat(availabilityPrecondition.getDescription(context)).isEqualTo("Fake availability description")
+            assertThat(enabledPrecondition.getDescription(context)).isEqualTo("Fake enabled description")
+            assertThat(restrictionPrecondition.getDescription(context)).isEqualTo("Enterprise restriction enabled check")
 
-            val opContext =
-                ApiOperationContext(
-                    context = context,
-                    apiContext = mock<ApiContext>(),
-                    parameters = ValidatedKeyParameters.EMPTY,
-                )
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
 
             // All allowed by default
             assertThat(availabilityPrecondition.evaluate(opContext)).isEqualTo(Allowed)
@@ -177,8 +168,7 @@ class ApiPreferenceAdapterTest {
 
             // Test availability failure
             fakePref.isAvailableVal = false
-            assertThat(availabilityPrecondition.evaluate(opContext))
-                .isInstanceOf(Custom::class.java)
+            assertThat(availabilityPrecondition.evaluate(opContext)).isInstanceOf(Custom::class.java)
 
             // Test enabled failure
             fakePref.isEnabledVal = false
@@ -186,8 +176,7 @@ class ApiPreferenceAdapterTest {
 
             // Test restriction failure
             fakePref.isRestrictedVal = true
-            assertThat(restrictionPrecondition.evaluate(opContext))
-                .isInstanceOf(EnterpriseRestriction::class.java)
+            assertThat(restrictionPrecondition.evaluate(opContext)).isInstanceOf(EnterpriseRestriction::class.java)
         }
     }
 
@@ -211,19 +200,22 @@ class ApiPreferenceAdapterTest {
 
             // Verify reading from datastore maps to get.execute()
             fakePref.fakeStorage.setValue("data_pref", Boolean::class.javaObjectType, true)
-            val opContext =
-                ApiOperationContext(
-                    context = context,
-                    apiContext = mock<ApiContext>(),
-                    parameters = ValidatedKeyParameters.EMPTY,
-                )
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
             assertThat(adapter.get.execute(opContext)).isTrue()
 
             // Verify writing to datastore maps to set.execute()
             assertThat(adapter.set).isNotNull()
             adapter.set?.execute?.invoke(opContext, false)
-            assertThat(fakePref.fakeStorage.getValue("data_pref", Boolean::class.javaObjectType))
-                .isFalse()
+            assertThat(
+                fakePref.fakeStorage.getValue(
+                    "data_pref",
+                    Boolean::class.javaObjectType
+                )
+            ).isFalse()
         }
     }
 
@@ -240,8 +232,7 @@ class ApiPreferenceAdapterTest {
             .asList()
             .containsExactly("pref_tag", API_BAKLAVA, "api-first-adapted")
 
-        // Verify preconditions list is empty for default preference that does not override
-        // isEnabled or restriction
+        // Verify preconditions list is empty for default preference that does not override isEnabled or restriction
         assertThat(adapter.preconditions).isEmpty()
     }
 
@@ -251,10 +242,8 @@ class ApiPreferenceAdapterTest {
         val adapter = ApiPreferenceAdapter.create(context, fakePref)
 
         // Verify permission overrides delegate
-        assertThat(adapter.getReadPermissions(context))
-            .isEqualTo(Permissions.allOf("read_permission"))
-        assertThat(adapter.getWritePermissions(context))
-            .isEqualTo(Permissions.allOf("write_permission"))
+        assertThat(adapter.getReadPermissions(context)).isEqualTo(Permissions.allOf("read_permission"))
+        assertThat(adapter.getWritePermissions(context)).isEqualTo(Permissions.allOf("write_permission"))
     }
 
     @Test
@@ -269,8 +258,7 @@ class ApiPreferenceAdapterTest {
 
         // Verify child preference inherits parent screen preconditions
         assertThat(childPref.screenPreconditions).hasSize(1)
-        assertThat(childPref.screenPreconditions[0].getDescription(context))
-            .isEqualTo("Parent screen precondition")
+        assertThat(childPref.screenPreconditions[0].getDescription(context)).isEqualTo("Parent screen precondition")
         assertThat(childPref.screenPreconditions).isEqualTo(parentScreen.screenPreconditions)
     }
 
@@ -278,21 +266,18 @@ class ApiPreferenceAdapterTest {
     fun testAdapter_PreferenceWritePermitMapping() {
         runBlocking {
             val fakePref = FakeWritePermitPreference()
-            val adapter =
-                ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
+            val adapter = ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
 
             assertThat(adapter.set).isNotNull()
             assertThat(adapter.set?.valuePreconditions).hasSize(1)
             val precondition = adapter.set!!.valuePreconditions[0]
-            assertThat(precondition.getDescription(context))
-                .isEqualTo("Legacy getWritePermit check")
+            assertThat(precondition.getDescription(context)).isEqualTo("Legacy getWritePermit check")
 
-            val opContext =
-                ApiOperationContext(
-                    context = context,
-                    apiContext = mock<ApiContext>(),
-                    parameters = ValidatedKeyParameters.EMPTY,
-                )
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
 
             // Allowed by default (permitVal = ALLOW)
             assertThat(precondition.evaluate(opContext, true)).isEqualTo(Allowed)
@@ -332,28 +317,23 @@ class ApiPreferenceAdapterTest {
     fun testAdapter_GeneralWritePermitMapping() {
         runBlocking {
             val fakePref = FakeWritePermitPreference()
-            val adapter =
-                ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
+            val adapter = ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
 
             val mockApiContext = mock<ApiContext>()
             ShadowBinder.setCallingPid(123)
             ShadowBinder.setCallingUid(456)
 
-            // If general permit is null, should default to base permit (ALLOW since supportsWrite
-            // is true and no preconditions)
+            // If general permit is null, should default to base permit (ALLOW since supportsWrite is true and no preconditions)
             fakePref.generalPermitVal = null
-            assertThat(adapter.getWritePermit(context, mockApiContext))
-                .isEqualTo(ReadWritePermit.ALLOW)
+            assertThat(adapter.getWritePermit(context, mockApiContext)).isEqualTo(ReadWritePermit.ALLOW)
 
             // If general permit is DISALLOW, should return DISALLOW
             fakePref.generalPermitVal = ReadWritePermit.DISALLOW
-            assertThat(adapter.getWritePermit(context, mockApiContext))
-                .isEqualTo(ReadWritePermit.DISALLOW)
+            assertThat(adapter.getWritePermit(context, mockApiContext)).isEqualTo(ReadWritePermit.DISALLOW)
 
             // If general permit is ALLOW, should return ALLOW
             fakePref.generalPermitVal = ReadWritePermit.ALLOW
-            assertThat(adapter.getWritePermit(context, mockApiContext))
-                .isEqualTo(ReadWritePermit.ALLOW)
+            assertThat(adapter.getWritePermit(context, mockApiContext)).isEqualTo(ReadWritePermit.ALLOW)
         }
     }
 
@@ -361,22 +341,33 @@ class ApiPreferenceAdapterTest {
     fun testAdapter_TypeMapping() {
         // Boolean (object & primitive) maps to AnyBoolean
         val fakeBool = FakePreferenceWithType(Boolean::class.javaObjectType)
-        assertThat(ApiPreferenceAdapter.create(context, fakeBool).type).isEqualTo(AnyBoolean)
+        assertThat(ApiPreferenceAdapter.create(context, fakeBool).type).isEqualTo(
+            AnyBoolean
+        )
         val fakeBoolPrimitive = FakePreferenceWithType(Boolean::class.java)
-        assertThat(ApiPreferenceAdapter.create(context, fakeBoolPrimitive).type)
-            .isEqualTo(AnyBoolean)
+        assertThat(ApiPreferenceAdapter.create(context, fakeBoolPrimitive).type).isEqualTo(
+            AnyBoolean
+        )
 
         // String & CharSequence map to AnyString
         val fakeStr = FakePreferenceWithType(String::class.java)
-        assertThat(ApiPreferenceAdapter.create(context, fakeStr).type).isEqualTo(AnyString)
+        assertThat(ApiPreferenceAdapter.create(context, fakeStr).type).isEqualTo(
+            AnyString
+        )
         val fakeCharSequence = FakePreferenceWithType(CharSequence::class.javaObjectType)
-        assertThat(ApiPreferenceAdapter.create(context, fakeCharSequence).type).isEqualTo(AnyString)
+        assertThat(ApiPreferenceAdapter.create(context, fakeCharSequence).type).isEqualTo(
+            AnyString
+        )
 
         // Int (object & primitive) maps to AnyInt
         val fakeInt = FakePreferenceWithType(Int::class.javaObjectType)
-        assertThat(ApiPreferenceAdapter.create(context, fakeInt).type).isEqualTo(AnyInt)
+        assertThat(ApiPreferenceAdapter.create(context, fakeInt).type).isEqualTo(
+            AnyInt
+        )
         val fakeIntPrimitive = FakePreferenceWithType(Int::class.java)
-        assertThat(ApiPreferenceAdapter.create(context, fakeIntPrimitive).type).isEqualTo(AnyInt)
+        assertThat(ApiPreferenceAdapter.create(context, fakeIntPrimitive).type).isEqualTo(
+            AnyInt
+        )
 
         // IntRangeValuePreference maps dynamically to IntInRange
         val fakeIntRange = FakeIntRangePreference()
@@ -408,9 +399,7 @@ class ApiPreferenceAdapterTest {
         var isEnabledVal = true
 
         override fun getEnabledDescription() = "Fake enabled description"
-
-        override fun getEnabledStability() = Stability.UNSTABLE
-
+        override fun getEnabledStability() = PreconditionStability.UNSTABLE
         override fun isEnabled(context: Context) = isEnabledVal
     }
 
@@ -423,16 +412,12 @@ class ApiPreferenceAdapterTest {
         var isAvailableVal = true
 
         override val availabilityDescription = "Fake availability description"
-
-        override fun getAvailabilityStability() = Stability.STABLE_UNTIL_APK_UPDATE
-
+        override fun getAvailabilityStability() = PreconditionStability.STABLE_UNTIL_APK_UPDATE
         override fun isAvailable(context: Context) = isAvailableVal
     }
 
-    class FakeMultiplePreconditionsPreference :
-        PersistentPreference<Boolean>,
-        PreferenceAvailabilityProvider,
-        PreferenceRestrictionProvider {
+    class FakeMultiplePreconditionsPreference : PersistentPreference<Boolean>,
+        PreferenceAvailabilityProvider, PreferenceRestrictionProvider {
         override val key = "multi_preconditions_pref"
         override val purpose = 0
         override val valueType = Boolean::class.javaObjectType
@@ -443,15 +428,11 @@ class ApiPreferenceAdapterTest {
         var isRestrictedVal = false
 
         override val availabilityDescription = "Fake availability description"
-
-        override fun getAvailabilityStability() = Stability.STABLE_UNTIL_APK_UPDATE
-
+        override fun getAvailabilityStability() = PreconditionStability.STABLE_UNTIL_APK_UPDATE
         override fun isAvailable(context: Context) = isAvailableVal
 
         override fun getEnabledDescription() = "Fake enabled description"
-
-        override fun getEnabledStability() = Stability.UNSTABLE
-
+        override fun getEnabledStability() = PreconditionStability.UNSTABLE
         override fun isEnabled(context: Context) = isEnabledVal
 
         override fun isRestricted(context: Context) = isRestrictedVal
@@ -463,11 +444,10 @@ class ApiPreferenceAdapterTest {
         override val valueType = Boolean::class.javaObjectType
         override val supportsWrite = true
 
-        override val setWarning =
-            WarningInfo(
-                preconditionsDescription = "Preconditions description",
-                warningMessage = "Fake warning message",
-            )
+        override val setWarning = WarningInfo(
+            preconditionsDescription = "Preconditions description",
+            warningMessage = "Fake warning message"
+        )
     }
 
     class FakeDataPreferenceWithStorage : PersistentPreference<Boolean> {
@@ -476,21 +456,15 @@ class ApiPreferenceAdapterTest {
         override val valueType = Boolean::class.javaObjectType
         override val supportsWrite = true
 
-        val fakeStorage: KeyValueStore =
-            object : NoOpKeyedObservable<String>(), KeyValueStore {
-                private val map = mutableMapOf<String, Any?>()
-
-                override fun contains(key: String) = map.containsKey(key)
-
-                override fun <T : Any> getValue(key: String, valueType: Class<T>): T? =
-                    map[key] as? T
-
-                override fun <T : Any> getDefaultValue(key: String, valueType: Class<T>): T? = null
-
-                override fun <T : Any> setValue(key: String, valueType: Class<T>, value: T?) {
-                    map[key] = value
-                }
+        val fakeStorage: KeyValueStore = object : NoOpKeyedObservable<String>(), KeyValueStore {
+            private val map = mutableMapOf<String, Any?>()
+            override fun contains(key: String) = map.containsKey(key)
+            override fun <T : Any> getValue(key: String, valueType: Class<T>): T? = map[key] as? T
+            override fun <T : Any> getDefaultValue(key: String, valueType: Class<T>): T? = null
+            override fun <T : Any> setValue(key: String, valueType: Class<T>, value: T?) {
+                map[key] = value
             }
+        }
 
         override fun storage(context: Context) = fakeStorage
     }
@@ -501,7 +475,6 @@ class ApiPreferenceAdapterTest {
         override val valueType = Boolean::class.javaObjectType
         override val supportsWrite = true
         override val sensitivityLevel = SensitivityLevel.DEEP_LINK_ONLY
-
         override fun tags(context: Context) = arrayOf("pref_tag")
     }
 
@@ -512,7 +485,6 @@ class ApiPreferenceAdapterTest {
         override val supportsWrite = true
 
         override fun getReadPermissions(context: Context) = Permissions.allOf("read_permission")
-
         override fun getWritePermissions(context: Context) = Permissions.allOf("write_permission")
     }
 
@@ -523,32 +495,33 @@ class ApiPreferenceAdapterTest {
         override val supportsWrite = true
     }
 
-    class FakeParentScreen :
-        PreferencesApiScreen(
-            key = "parent_screen",
-            topLevelSettingsCategory = Category.SYSTEM,
-            purpose = 0,
-        ) {
+    class FakeParentScreen : PreferencesApiScreen(
+        key = "parent_screen",
+        topLevelSettingsCategory = Category.SYSTEM,
+        purpose = 0
+    ) {
         init {
             screenPermissions = Permissions.allOf("parent_permission")
             screenPreconditions.add(
-                PreconditionConfig(description = "Parent screen precondition", check = { Allowed })
+                PreconditionConfig(
+                    description = "Parent screen precondition",
+                    check = { Allowed }
+                )
             )
         }
 
         override fun getPreferenceHierarchy(context: Context, coroutineScope: CoroutineScope) =
-            preferenceHierarchy(context) { +FakeDataPreferenceWithMetadata() }
+            preferenceHierarchy(context) {
+                +FakeDataPreferenceWithMetadata()
+            }
     }
 
-    class FakeIntRangePreference : IntRangeValuePreference {
+    class FakeIntRangePreference : com.android.settingslib.metadata.IntRangeValuePreference {
         override val key = "range_pref"
         override val purpose = 0
         override val supportsWrite = true
-
         override fun getMinValue(context: Context) = 10
-
         override fun getMaxValue(context: Context) = 50
-
         override fun getIncrementStep(context: Context) = 5
     }
 
@@ -562,14 +535,17 @@ class ApiPreferenceAdapterTest {
         var generalPermitVal: Int? = null
         var enabledDescVal = "Fake enabled description"
 
-        override fun getWritePermit(context: Context, callingPid: Int, callingUid: Int): Int? =
-            generalPermitVal
+        override fun getWritePermit(
+            context: Context,
+            callingPid: Int,
+            callingUid: Int
+        ): Int? = generalPermitVal
 
         override fun getWritePermit(
             context: Context,
             value: Boolean?,
             callingPid: Int,
-            callingUid: Int,
+            callingUid: Int
         ): Int = permitVal
 
         override fun getEnabledDescription() = enabledDescVal

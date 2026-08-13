@@ -468,15 +468,6 @@ abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
      * options are acceptable, both programmatically and in a human-readable way.
      */
     abstract val type: ApiType<InternalType, ExternalType>
-
-    /**
-     * The stability of this preference.
-     *
-     * This defines how frequently the preference's value can change. It is permissable to set a
-     * stability level which is less stable than the actual stability of the preference, but not to
-     * set a level which is more stable.
-     */
-    abstract val stability: Stability
 }
 
 /**
@@ -1061,7 +1052,6 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     val getScreenParameters: () -> ValidatedKeyParameters?,
     val delegateKey: String? = null,
     val getPreferences: () -> List<ApiPreference<*, *>> = { emptyList() },
-    val stability: Stability = Stability.UNSTABLE,
 ) {
     private var flagConfig: FlagConfig? = null
     private var sensitivityLevelValue: Int? = null
@@ -1073,17 +1063,6 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     private val valueType: Class<ExternalType> = type.getType()
     internal var isHiddenConfig: Boolean = false
     internal var hideMessageConfig: String? = null
-    private var stabilityConfig: Stability? = null
-
-    /**
-     * Sets the stability level for this preference.
-     *
-     * This will determine whether the value of this preference can be included in cached/static
-     * data.
-     */
-    fun stability(stability: Stability) {
-        this.stabilityConfig = stability
-    }
 
     /** Hides the preference from external API consumers. */
     fun hide(message: String? = null) {
@@ -1348,10 +1327,5 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
 
             override val getParameters: () -> ValidatedKeyParameters? =
                 delegate?.getParameters ?: this@ApiPreferenceConfigBuilder.getScreenParameters
-
-            override val stability: Stability =
-                this@ApiPreferenceConfigBuilder.stabilityConfig
-                    ?: delegate?.stability
-                    ?: Stability.UNSTABLE
         }
 }
