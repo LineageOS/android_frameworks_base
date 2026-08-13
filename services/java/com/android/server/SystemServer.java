@@ -308,6 +308,7 @@ import com.android.server.timezonedetector.location.LocationTimeZoneManagerServi
 import com.android.server.tracing.TracingServiceProxy;
 import com.android.server.translation.TranslationManagerService;
 import com.android.server.trust.TrustManagerService;
+import com.android.server.trust.crossdevice.primary.CrossDeviceTrustManagerService;
 import com.android.server.tv.TvInputManagerService;
 import com.android.server.tv.TvRemoteService;
 import com.android.server.tv.interactive.TvInteractiveAppManagerService;
@@ -2600,6 +2601,12 @@ public final class SystemServer implements Dumpable {
             t.traceBegin("StartTrustManager");
             mSystemServiceManager.startService(TrustManagerService.class);
             t.traceEnd();
+
+            if (android.security.Flags.enableCrossDeviceUnlock()) {
+                t.traceBegin("StartCrossDeviceTrustManagerService");
+                mSystemServiceManager.startService(CrossDeviceTrustManagerService.class);
+                t.traceEnd();
+            }
 
             if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_BACKUP)) {
                 t.traceBegin("StartBackupManager");
