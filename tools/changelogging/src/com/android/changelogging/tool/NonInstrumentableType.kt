@@ -21,5 +21,5 @@ data class NonInstrumentableType(
     val changeTracking: ChangeTracking,
     val fields: List<Field> = emptyList(),
 ) {
-    data class Field(val name: String, val proto: String)
+    data class Field(val name: String, val proto: String, val isFinal: Boolean)
 }

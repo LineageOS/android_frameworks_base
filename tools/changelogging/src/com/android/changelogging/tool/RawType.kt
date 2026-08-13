@@ -18,6 +18,7 @@ package com.android.changelogging.tool
 
 data class RawType(
     val classFqn: String,
+    val isExternal: Boolean = false,
     val parentClassFqn: String? = null,
     val entryPointProto: List<String> = emptyList(),
     val isPolymorphic: Boolean = false,

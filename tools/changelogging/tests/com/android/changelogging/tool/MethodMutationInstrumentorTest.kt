@@ -321,6 +321,7 @@ class MethodMutationInstrumentorTest : TestBase() {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
             val graph = TrackedGraph(types, nonInstrumentableTypes)
+            PolymorphismAnalyzer().analyze(graph)
             ImmutabilityAnalyzer().analyze(graph)
             DirtyBitAssigner().assign(graph)
             val instrumentor = MutationInstrumentor(graph)
