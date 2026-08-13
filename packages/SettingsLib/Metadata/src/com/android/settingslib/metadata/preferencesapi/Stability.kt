@@ -14,18 +14,18 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi
 
 /**
- * Stability of the precondition state.
+ * Stability of the preference state.
  *
- * This allows us to inform clients how frequently they should check
- * precondition state. It is acceptable (but suboptimal) to report a
- * precondition as being LESS stable than it actually is, but never more stable.
+ * This allows us to inform clients how frequently they should check preference state. It is
+ * acceptable (but suboptimal) to report a preference as being LESS stable than it actually is, but
+ * never more stable.
  */
-enum class PreconditionStability {
-    /** The precondition state will not change until the APK is updated. */
+enum class Stability {
+    /** The state will not change until the APK is updated. */
     STABLE_UNTIL_APK_UPDATE,
-    /** The precondition state can change at any time. */
-    UNSTABLE
+    /** The state can change at any time. */
+    UNSTABLE,
 }

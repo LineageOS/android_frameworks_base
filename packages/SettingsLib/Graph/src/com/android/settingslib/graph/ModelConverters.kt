@@ -40,18 +40,7 @@ import com.android.settingslib.metadata.preferencesapi.types.IntInRange
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition as MetadataPrecondition
 import com.android.settingslib.metadata.preferencesapi.adapter.ApiPreferenceAdapter
 
-/**
- * Converts a [PreferenceMetadata] object to a [PreferenceDefinition].
- *
- * @param context The application context.
- * @param screenMetadata The metadata of the screen containing this preference.
- * @param apiContext The context used for API evaluations.
- * @param allTypeSpecs A mutable set where resolved [TypeSpecState]s are collected.
- * @param typeSpecGenerator The generator to resolve type specifications.
- * @param screenParamsSchema Optional parameters schema map of the containing screen.
- * @param typeSpecsIncluded Whether type specifications should be resolved and added to [allTypeSpecs].
- * @return The resolved [PreferenceDefinition].
- */
+/** Converts [PreferenceMetadata] to [PreferenceDefinition] directly. */
 suspend fun PreferenceMetadata.toDefinition(
     context: Context,
     screenMetadata: PreferenceScreenMetadata,

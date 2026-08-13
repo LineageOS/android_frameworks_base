@@ -17,6 +17,7 @@
 package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import androidx.annotation.StringRes
+import com.android.settingslib.metadata.preferencesapi.Stability
 
 /**
  * The getter is unavailable due to some hardware issue, the reason should give details.
@@ -26,9 +27,7 @@ import androidx.annotation.StringRes
 class HardwareUnsupported : Disallowed {
     constructor(
         @StringRes reason: Int
-    ) : super(reason, stability = PreconditionStability.STABLE_UNTIL_APK_UPDATE)
+    ) : super(reason, stability = Stability.STABLE_UNTIL_APK_UPDATE)
 
-    constructor(
-        reason: String
-    ) : super(reason, stability = PreconditionStability.STABLE_UNTIL_APK_UPDATE)
+    constructor(reason: String) : super(reason, stability = Stability.STABLE_UNTIL_APK_UPDATE)
 }
