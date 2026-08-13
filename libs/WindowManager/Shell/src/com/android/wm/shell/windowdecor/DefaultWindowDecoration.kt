@@ -1138,6 +1138,12 @@ constructor(
         resizeVeil?.hideVeil()
     }
 
+    /** Cancels any active drag resize session. */
+    fun cancelDrag() {
+        dragResizeListener?.cancelDrag()
+        (gestureInterceptor as? DesktopModeTouchEventListener)?.cancelDrag()
+    }
+
     private fun disposeResizeVeil() {
         resizeVeil?.dispose()
         resizeVeil = null

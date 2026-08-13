@@ -179,6 +179,23 @@ class VeiledTaskResizerTest : ShellTestCase() {
         verify(mockDesktopRepository, never()).removeBoundsBeforeSnapOrMaximize(any())
     }
 
+    @Test
+    fun testOnResizeCancelled_notifiesListenersAndHidesVeil() {
+        taskResizer.onResizeUpdate(dragSession, 150f, 110f)
+
+        taskResizer.onResizeCancelled(dragSession)
+
+        verify(mockDragEventListener)
+            .onDragResizeEnded(
+                eq(TASK_ID),
+                eq(dragSession.resizeTrigger),
+                eq(dragSession.inputMethod),
+                eq(STARTING_BOUNDS),
+            )
+        verify(mockWindowDecoration).hideResizeVeil()
+        Assert.assertFalse(dragSession.isResizingOrAnimatingResize)
+    }
+
     companion object {
         private const val TASK_ID = 5
         private val STARTING_BOUNDS = Rect(100, 100, 200, 200)

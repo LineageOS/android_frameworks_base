@@ -331,6 +331,13 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
             Assert.assertFalse(dragSession.shouldRestoreBoundsOnMove)
         }
 
+    @Test
+    fun testOnMoveCancelled_callsOnDragEnd() = runOnUiThread {
+        taskMover.onMoveCancelled(dragSession)
+
+        verify(mockIndicatorController).onDragEnd(eq(TASK_ID), any())
+    }
+
     companion object {
         private const val TASK_ID = 5
         private val STARTING_BOUNDS = Rect(100, 100, 200, 200)

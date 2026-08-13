@@ -116,6 +116,18 @@ class VeiledTaskResizer(
         }
     }
 
+    override fun onResizeCancelled(session: DragSession) {
+        for (listener in session.resizeEventListeners) {
+            listener.onDragResizeEnded(
+                session.windowDecoration.taskInfo.taskId,
+                session.resizeTrigger,
+                session.inputMethod,
+                session.taskBoundsAtDragStart,
+            )
+        }
+        endDragResizeSession(session)
+    }
+
     override fun cleanup(session: DragSession) {
         ProtoLog.d(
             WM_SHELL_WINDOW_DECORATION,
