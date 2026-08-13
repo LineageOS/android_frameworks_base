@@ -254,7 +254,7 @@ internal class DraggableHandler(
     private inner class DelegatingOverscrollEffectToFlingTarget :
         OverscrollEffect, SpaceVectorConverter by SpaceVectorConverter(orientation) {
         private var lastDelegate: OverscrollEffect? = null
-        private var allDelegates: MutableSet<OverscrollEffect> = mutableSetOf()
+        private val allDelegates: MutableSet<OverscrollEffect> = mutableSetOf()
 
         override val isInProgress: Boolean
             get() = lastDelegate?.isInProgress ?: false
