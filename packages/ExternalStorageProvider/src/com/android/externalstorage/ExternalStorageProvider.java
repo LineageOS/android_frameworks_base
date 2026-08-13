@@ -355,9 +355,9 @@ public class ExternalStorageProvider extends FileSystemProvider {
     }
 
     /**
-     * Mark {@code Android/data/}, {@code Android/obb/} and {@code Android/sandbox/} on the
-     * integrated shared ("external") storage along with all their content and subdirectories as
-     * hidden.
+     * Mark {@code Android/data/}, {@code Android/obb/}, {@code Android/sandbox/}, and
+     * {@code .trash-storage/} on the integrated shared ("external") storage along with all their
+     * content and subdirectories as hidden.
      */
     @Override
     protected boolean shouldHideDocument(@NonNull String documentId) {
@@ -376,8 +376,8 @@ public class ExternalStorageProvider extends FileSystemProvider {
     }
 
     /**
-     * Based on the given root id and path, we restrict path access if file is Android/data or
-     * Android/obb or Android/sandbox or one of their subdirectories.
+     * Based on the given root id and path, we restrict path access if file is Android/data,
+     * Android/obb, Android/sandbox, .trash-storage, or one of their subdirectories.
      *
      * @param canonicalPath of the file
      * @return true if path is restricted
@@ -404,7 +404,8 @@ public class ExternalStorageProvider extends FileSystemProvider {
         List<java.nio.file.Path> restrictedPathList = Arrays.asList(
                 Paths.get(rootPath, "Android", "data"),
                 Paths.get(rootPath, "Android", "obb"),
-                Paths.get(rootPath, "Android", "sandbox"));
+                Paths.get(rootPath, "Android", "sandbox"),
+                Paths.get(rootPath, DIRECTORY_TRASH_STORAGE));
         // We need to identify restricted parent paths which actually exist on the device
         List<java.nio.file.Path> validRestrictedPathsToCheck = restrictedPathList.stream().filter(
                 Files::exists).collect(Collectors.toList());
@@ -437,8 +438,8 @@ public class ExternalStorageProvider extends FileSystemProvider {
     /**
      * Checks if the given normalized path is restricted under scoped storage policies.
      *
-     * <p>Enforces restrictions on Android/data, Android/obb, and Android/sandbox using fast
-     * string-based matching.
+     * <p>Enforces restrictions on Android/data, Android/obb, Android/sandbox, and .trash-storage
+     * using fast string-based matching.
      *
      * @param normalizedPath the canonicalized and normalized path to check
      * @return true if the path is restricted
@@ -446,7 +447,8 @@ public class ExternalStorageProvider extends FileSystemProvider {
     private boolean isRestrictedPathFast(String normalizedPath) {
         return matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/data")
                 || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/obb")
-                || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/sandbox");
+                || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/sandbox")
+                || matchesRestrictedPathCaseInsensitive(normalizedPath, DIRECTORY_TRASH_STORAGE);
     }
 
     /**
@@ -502,9 +504,10 @@ public class ExternalStorageProvider extends FileSystemProvider {
             return true;
         }
 
-        // Block /Download/ and /Android/ folders from the tree.
+        // Block /Download/, /Android/, and /.trash-storage/ folders from the tree.
         if (equalIgnoringCase(normalizedPath, Environment.DIRECTORY_DOWNLOADS)
-                || equalIgnoringCase(normalizedPath, Environment.DIRECTORY_ANDROID)) {
+                || equalIgnoringCase(normalizedPath, Environment.DIRECTORY_ANDROID)
+                || equalIgnoringCase(normalizedPath, DIRECTORY_TRASH_STORAGE)) {
             return true;
         }
 
