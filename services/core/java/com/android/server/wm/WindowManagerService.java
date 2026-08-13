@@ -7134,8 +7134,11 @@ public class WindowManagerService extends IWindowManager.Stub
     }
 
     @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR)
     public void updateStaticPrivacyIndicatorBounds(int displayId,
             Rect[] staticBounds) {
+        updateStaticPrivacyIndicatorBounds_enforcePermission();
+
         synchronized (mGlobalLock) {
             final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
             if (displayContent != null) {
