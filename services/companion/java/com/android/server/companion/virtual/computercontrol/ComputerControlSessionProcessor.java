@@ -69,6 +69,7 @@ import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -84,7 +85,6 @@ import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
-import java.io.PrintWriter;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -229,8 +229,7 @@ public final class ComputerControlSessionProcessor {
                 ? LocalServices.getService(AppInteractionAccessServiceInterface.class)
                 : null;
         mComputerControlPackageManager = new ComputerControlPackageManager(context,
-                allowlistController, mDevicePolicyManagerInternal, mDevicePolicyManager,
-                mUserManager, mPermissionManager);
+                allowlistController);
         mDisplayConfig = ComputerControlDisplayConfig.loadFromResources(context);
     }
 
@@ -993,24 +992,28 @@ public final class ComputerControlSessionProcessor {
     /**
      * Dump debug information about the state of ComputerControl sessions.
      */
-    public void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
+    public void dump(@NonNull FileDescriptor fd, @NonNull IndentingPrintWriter ipw,
             @Nullable String[] args) {
-        String indent = "    ";
-        fout.println(indent + "Computer Control Version: " +
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION);
-        fout.println(indent + "Maximum Concurrent Sessions: " + MAXIMUM_CONCURRENT_SESSIONS);
-        fout.println(indent + "Active computer control sessions: ");
+        ipw.increaseIndent();
+        ipw.println("Computer Control Version: "
+                + VirtualDeviceManager.COMPUTER_CONTROL_VERSION);
+        ipw.println("Maximum Concurrent Sessions: " + MAXIMUM_CONCURRENT_SESSIONS);
+        ipw.println("Active computer control sessions: ");
         synchronized (mSessions) {
             for (int i = 0; i < mSessions.size(); i++) {
-                mSessions.valueAt(i).dump(fd, fout, args);
+                mSessions.valueAt(i).dump(fd, ipw, args);
             }
         }
-        fout.println(indent + "Failed computer control session requests: ");
+        ipw.println("Failed computer control session requests: ");
+        ipw.increaseIndent();
         synchronized (mFailedRequests) {
             for (int i = 0; i < mFailedRequests.size(); i++) {
-                fout.println(indent + "  " + mFailedRequests.get(i));
+                ipw.println(mFailedRequests.get(i));
             }
         }
+        ipw.decreaseIndent();
+        mComputerControlPackageManager.dump(ipw);
+        ipw.decreaseIndent();
     }
 
     public void monitor() {

@@ -54,21 +54,26 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
     private final AllowlistRequest mRequest;
     private final boolean mSkipCertificateChecks;
     private final boolean mSupportWildcards;
+    @Nullable
+    private final Runnable mOnAllowlistChanged;
 
     AllowlistManagerRemoteList(@NonNull AllowlistManager allowlistManager,
-            @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor) {
+            @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor,
+            @Nullable Runnable onAllowlistChanged) {
         this(allowlistManager, allowlistId, executor, false /* skipCertificateChecks */,
-                false /* supportWildcards */);
+                false /* supportWildcards */, onAllowlistChanged);
     }
 
     AllowlistManagerRemoteList(@NonNull AllowlistManager allowlistManager,
             @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor,
-            boolean skipCertificateChecks, boolean supportWildcards) {
+            boolean skipCertificateChecks, boolean supportWildcards,
+            @Nullable Runnable onAllowlistChanged) {
         mAllowlistManager = allowlistManager;
         mAllowlistId = allowlistId;
         mExecutor = executor;
         mSkipCertificateChecks = skipCertificateChecks;
         mSupportWildcards = supportWildcards;
+        mOnAllowlistChanged = onAllowlistChanged;
 
         final Bundle requestData = new Bundle();
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
@@ -151,6 +156,7 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                         setSignedPackages(new SignedPackages(true /* includeEverything */));
                         Slog.v(TAG, "Allowlist " + mAllowlistId + " was updated with "
                                 + " wildcard");
+                        notifyListener();
                         return;
                     }
                     internalSignedPackages.add(internalSignedPackage);
@@ -168,6 +174,7 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                             setSignedPackages(new SignedPackages(true /* includeEverything */));
                             Slog.v(TAG, "Allowlist " + mAllowlistId + " was updated with "
                                     + " wildcard");
+                            notifyListener();
                             return;
                         }
                         if (!internalSignedPackages.contains(internalSignedPackage)) {
@@ -180,8 +187,15 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
             Slog.v(TAG, "Allowlist " + mAllowlistId + " was updated with "
                     + internalSignedPackages.size() + " packages");
             setSignedPackages(new SignedPackages(internalSignedPackages));
+            notifyListener();
         } finally {
             mFirstFetchLatch.countDown();
+        }
+    }
+
+    private void notifyListener() {
+        if (mOnAllowlistChanged != null) {
+            mOnAllowlistChanged.run();
         }
     }
 

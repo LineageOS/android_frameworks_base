@@ -48,6 +48,7 @@ import android.os.allowlist.AllowlistManager;
 import android.util.Slog;
 
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
@@ -83,6 +84,10 @@ public final class ComputerControlAllowlistController {
     // which are allowed to automate any app.
     private final SignedPackageList mSuperAgentPackages = new SignedPackageList();
 
+    @GuardedBy("mOnAllowlistChangedListeners")
+    private final List<OnAllowlistChangedListener> mOnAllowlistChangedListeners =
+            new ArrayList<>();
+
     public ComputerControlAllowlistController(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor(),
                 context.getSystemService(AllowlistManager.class),
@@ -110,12 +115,13 @@ public final class ComputerControlAllowlistController {
             mDeviceConfigBackend = null;
         } else {
             mDeviceConfigBackend = new DeviceConfigAllowlistBackend(executor,
-                    agentAllowlistFile, automatableAppsAllowlistFile, automatableAppsDenylistFile);
+                    agentAllowlistFile, automatableAppsAllowlistFile, automatableAppsDenylistFile,
+                    this::notifyAllowlistChanged);
         }
 
         if (Flags.computerControlAllowlistFromAllowlistManager() && allowlistManager != null) {
             mAllowlistManagerBackend = new AllowlistManagerBackend(allowlistManager,
-                    executor);
+                    executor, this::notifyAllowlistChanged);
         } else {
             mAllowlistManagerBackend = null;
         }
@@ -163,6 +169,34 @@ public final class ComputerControlAllowlistController {
         }
         if (mAllowlistManagerBackend != null) {
             mAllowlistManagerBackend.close();
+        }
+    }
+
+    /**
+     * Adds a listener to be notified when any allowlist or denylist changes.
+     */
+    public void addOnAllowlistChangedListener(@NonNull OnAllowlistChangedListener listener) {
+        synchronized (mOnAllowlistChangedListeners) {
+            mOnAllowlistChangedListeners.add(Objects.requireNonNull(listener));
+        }
+    }
+
+    /**
+     * Removes a registered allowlist changed listener.
+     */
+    public void removeOnAllowlistChangedListener(@NonNull OnAllowlistChangedListener listener) {
+        synchronized (mOnAllowlistChangedListeners) {
+            mOnAllowlistChangedListeners.remove(listener);
+        }
+    }
+
+    private void notifyAllowlistChanged() {
+        final List<OnAllowlistChangedListener> listeners;
+        synchronized (mOnAllowlistChangedListeners) {
+            listeners = new ArrayList<>(mOnAllowlistChangedListeners);
+        }
+        for (int i = 0; i < listeners.size(); i++) {
+            listeners.get(i).onAllowlistChanged();
         }
     }
 
@@ -528,5 +562,11 @@ public final class ComputerControlAllowlistController {
             Slog.e(TAG, "Failed to get package info for " + packageName, e);
         }
         return null;
+    }
+
+    /** Listener interface for notifications when allowlist data changes. */
+    public interface OnAllowlistChangedListener {
+        /** Called when the allowlist configuration or content has changed. */
+        void onAllowlistChanged();
     }
 }
