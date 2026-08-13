@@ -2513,6 +2513,12 @@ public final class ViewRootImpl implements ViewParent,
                 mAttachInfo.mNeedsUpdateLightCenter = true;
             }
             if ((changes & WindowManager.LayoutParams.COLOR_MODE_CHANGED) != 0) {
+                if (com.android.graphics.hwui.flags.Flags.wideColorGamutByDefault()) {
+                    // Update color mode and HDR headroom directly since we skip window relayout
+                    // below when only the color mode has changed.
+                    updateColorModeIfNeeded(mWindowAttributes.getColorMode(),
+                            mWindowAttributes.getDesiredHdrHeadroom());
+                }
                 invalidate();
             }
             if (mWindowAttributes.packageName == null) {
@@ -2558,7 +2564,16 @@ public final class ViewRootImpl implements ViewParent,
                 requestFitSystemWindows();
             }
 
-            mWindowAttributesChanged = true;
+            if (com.android.graphics.hwui.flags.Flags.wideColorGamutByDefault()) {
+                // Color mode changes are handled entirely on the client side without needing
+                // an IPC to WindowManagerService, so avoid triggering a full relayoutWindow
+                // if only the color mode changed.
+                if ((changes & ~WindowManager.LayoutParams.COLOR_MODE_CHANGED) != 0) {
+                    mWindowAttributesChanged = true;
+                }
+            } else {
+                mWindowAttributesChanged = true;
+            }
             scheduleTraversals();
             setAccessibilityWindowAttributesIfNeeded();
         }
@@ -7297,6 +7312,15 @@ public final class ViewRootImpl implements ViewParent,
             float desiredRatio) {
         if (mAttachInfo.mThreadedRenderer == null) {
             return;
+        }
+
+        if (com.android.graphics.hwui.flags.Flags.wideColorGamutByDefault()
+                && colorMode == ActivityInfo.COLOR_MODE_DEFAULT) {
+            if (mDisplay != null && mDisplay.isWideColorGamut()
+                    && mDisplay.getOverlaySupport() != null
+                    && mDisplay.getOverlaySupport().isMixedColorSpacesSupported()) {
+                colorMode = ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT;
+            }
         }
 
         boolean isHdr = colorMode == ActivityInfo.COLOR_MODE_HDR
