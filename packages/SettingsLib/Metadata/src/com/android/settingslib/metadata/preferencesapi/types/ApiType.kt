@@ -19,7 +19,6 @@ package com.android.settingslib.metadata.preferencesapi.types
 import android.content.Context
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.ValidatedKeyParameters
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /**
  * A type that can be used to define the type of a preference or parameter.

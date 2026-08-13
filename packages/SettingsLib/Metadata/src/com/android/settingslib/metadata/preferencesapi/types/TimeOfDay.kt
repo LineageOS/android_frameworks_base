@@ -18,7 +18,6 @@ package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
 import com.android.settingslib.metadata.R
-import com.android.settingslib.metadata.preferencesapi.types.EType
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 

@@ -20,7 +20,6 @@ import android.content.Context
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.R
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /** Any int in the given range, along the given step. */
 class IntInRange(val min: Int?, val max: Int?, val step: Int = 1, val unitOfMeasurement: String? = null): DirectApiType<Int> {
