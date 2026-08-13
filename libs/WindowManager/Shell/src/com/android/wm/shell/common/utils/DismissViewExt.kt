@@ -15,7 +15,7 @@
  */
 @file:JvmName("DismissViewUtils")
 
-package com.android.wm.shell.bubbles
+package com.android.wm.shell.common.utils
 
 import androidx.annotation.DimenRes
 import com.android.wm.shell.R
