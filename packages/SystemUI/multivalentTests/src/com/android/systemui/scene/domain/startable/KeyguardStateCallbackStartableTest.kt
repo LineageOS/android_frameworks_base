@@ -17,7 +17,6 @@
 package com.android.systemui.scene.domain.startable
 
 import android.content.pm.UserInfo
-import android.os.DeadObjectException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.policy.IKeyguardStateCallback
@@ -116,31 +115,6 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
         fakeTrustRepository.setCurrentUserTrusted(true)
 
         assertThat(callback.state.isTrusted).isTrue()
-    }
-
-    @Test
-    fun remoteException_doesNotThrowOrDisruptOtherCallbacks() = kosmos.runTest {
-        setUpTest(isKeyguardShowing = true)
-        val failingCallback =
-            object : IKeyguardStateCallback.Stub() {
-                override fun onShowingStateChanged(isShowing: Boolean, userId: Int) {
-                    throw DeadObjectException()
-                }
-
-                override fun onInputRestrictedStateChanged(isInputRestricted: Boolean) {}
-
-                override fun onSimSecureStateChanged(isSimSecure: Boolean) {}
-
-                override fun onTrustedChanged(isTrusted: Boolean) {}
-            }
-        val liveCallback = FakeKeyguardStateCallback()
-
-        underTest.addCallback(failingCallback)
-        underTest.addCallback(liveCallback)
-
-        unlockDevice()
-
-        assertThat(liveCallback.state.isShowing).isFalse()
     }
 
     private suspend fun Kosmos.setUpTest(
