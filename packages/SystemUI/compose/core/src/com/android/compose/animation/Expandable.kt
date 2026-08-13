@@ -489,7 +489,6 @@ private fun Modifier.expandable(
  * @param priority The priority of the source within the [Expandable].
  * @return A [Modifier] that handles the lifecycle-aware registration.
  */
-@Composable
 fun Modifier.registerSource(
     transitionSource: TransitionSource,
     expandable: Expandable,
