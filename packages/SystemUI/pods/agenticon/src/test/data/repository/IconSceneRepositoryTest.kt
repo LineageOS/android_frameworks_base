@@ -36,9 +36,13 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -286,6 +290,37 @@ class IconSceneRepositoryTest : SysuiTestCase() {
 
         assertThat(resB.wasStateChanged).isFalse()
         assertThat(resC.wasStateChanged).isFalse()
+    }
+
+    // This test is meant to fail with high probability if accessing the map (with the current
+    // methods) could trigger a ConcurrentModificationException.
+    @Test
+    fun iconBounds_protectedAgainstCME() = kosmos.runTest {
+        val underTest = kosmos.underTest
+        underTest.updateAgentIconBounds(0, Rect())
+        underTest.updateAgentIconBounds(1, Rect())
+        val cmeThrown = AtomicBoolean(false)
+
+        val jobs =
+            List(100) { index ->
+                val display = index * 100
+                // Use default dispatcher to have true concurrency. All jobs are joined in the test
+                // scope
+                testScope.launch(Dispatchers.Default) {
+                    try {
+                        if (index % 2 == 0) {
+                            underTest.iconBounds
+                        } else {
+                            repeat(100) { underTest.updateAgentIconBounds(display + it, Rect()) }
+                        }
+                    } catch (_: ConcurrentModificationException) {
+                        cmeThrown.set(true)
+                    }
+                }
+            }
+
+        jobs.joinAll()
+        assertThat(cmeThrown.get()).isFalse()
     }
 
     companion object {
