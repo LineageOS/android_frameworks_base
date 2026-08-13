@@ -129,8 +129,8 @@ private fun Camera(
                 cameraTransformationViewModelFactory.create()
             }
         var windowBounds: Rect by remember { mutableStateOf(Rect.Zero) }
-        transformationViewModel.onUiBoundsChangedWithInsets(windowBounds)
-        transformationViewModel.fillTouchableRegionInto(outTouchableRegion)
+        transformationViewModel.OnUiBoundsChangedWithInsets(windowBounds)
+        transformationViewModel.FillTouchableRegionInto(outTouchableRegion)
         ConditionalLaunchedEffect(!shouldEmptyOutTouchableRegion) {
             outTouchableRegion.set(transformationViewModel.touchableRegion)
         }
@@ -250,7 +250,7 @@ private fun Modifier.selfieTransformableModifier(
 
 @OptIn(FlowPreview::class)
 @Composable
-private fun ScreenCaptureCameraTransformationViewModel.fillTouchableRegionInto(outRegion: Region) {
+private fun ScreenCaptureCameraTransformationViewModel.FillTouchableRegionInto(outRegion: Region) {
     LaunchedEffect(this, outRegion) {
         snapshotFlow { touchableRegion }
             .sample(outsideRegionUpdateSampleDuration)
@@ -260,7 +260,7 @@ private fun ScreenCaptureCameraTransformationViewModel.fillTouchableRegionInto(o
 }
 
 @Composable
-private fun ScreenCaptureCameraTransformationViewModel.onUiBoundsChangedWithInsets(
+private fun ScreenCaptureCameraTransformationViewModel.OnUiBoundsChangedWithInsets(
     windowBounds: Rect
 ) {
     val insets: WindowInsets = WindowInsets.safeGestures

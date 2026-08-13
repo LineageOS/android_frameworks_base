@@ -201,7 +201,7 @@ internal fun ContentScope.PasswordBouncer(
                     trailingIcon =
                         if (hasAnyTrailingIcons(viewModel, isImeSwitcherButtonVisible)) {
                             {
-                                trailingIcons(
+                                TrailingIcons(
                                     viewModel,
                                     isImeSwitcherButtonVisible,
                                     isPasswordRevealed,
@@ -240,7 +240,7 @@ private fun hasAnyTrailingIcons(
 }
 
 @Composable
-private fun trailingIcons(
+private fun TrailingIcons(
     viewModel: PasswordBouncerViewModel,
     isImeSwitcherButtonVisible: Boolean,
     isPasswordRevealed: Boolean,
