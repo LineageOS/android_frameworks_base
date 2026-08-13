@@ -16,13 +16,11 @@
 
 package android.app.supervision;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
-import android.app.supervision.flags.Flags;
 import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -34,7 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 /** Base class for supervision policies. */
 @SystemApi
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
-@FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
 public abstract class Policy implements Parcelable {
 
     /**
@@ -145,7 +142,6 @@ public abstract class Policy implements Parcelable {
      */
     @SuppressLint("StaticFinalBuilder")
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     public abstract static class Builder<P extends Policy, B extends Builder<P, B>> {
         long mVersion = 0;
 

@@ -16,7 +16,6 @@
 
 package android.app.supervision;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -25,7 +24,6 @@ import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.Service;
-import android.app.supervision.flags.Flags;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.IBinder;
@@ -110,6 +108,5 @@ public class SupervisionAppService extends Service {
      * @see Policy
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     public void onPolicyChanged(@NonNull Policy policy) {}
 }

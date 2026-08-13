@@ -48,7 +48,6 @@ import java.util.Objects;
  * </ul>
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
 public final class PackageUsagePolicy extends Policy {
     /** Policy type for allowed package usage. */
     public static final int TYPE_ALLOWED = 0;
@@ -225,7 +224,6 @@ public final class PackageUsagePolicy extends Policy {
 
     /** Builder for {@link PackageUsagePolicy}. */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     public static final class Builder extends Policy.Builder<PackageUsagePolicy, Builder> {
         private String mPackageName;
         private @Type int mType = -1;

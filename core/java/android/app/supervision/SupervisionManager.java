@@ -74,9 +74,7 @@ public class SupervisionManager {
 
                     @Override
                     public void onPolicyChanged(Policy policy) {
-                        if (Flags.enableSupervisionManagerPolicyApis()) {
-                            SupervisionListener.this.onPolicyChanged(policy);
-                        }
+                        SupervisionListener.this.onPolicyChanged(policy);
                     }
                 };
 
@@ -319,7 +317,6 @@ public class SupervisionManager {
      *     otherwise.
      */
     @TestApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresPermission(BYPASS_ROLE_QUALIFICATION)
     public void setShouldAllowBypassingSupervisionRoleQualification(boolean allowBypassing) {
         if (mService != null) {
@@ -426,7 +423,6 @@ public class SupervisionManager {
      * @throws SecurityException if the caller does not hold the required permissions
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresPermission(MANAGE_SUPERVISION)
     @NonNull
     public List<Policy> getPolicies() {
@@ -452,7 +448,6 @@ public class SupervisionManager {
      * @throws SecurityException if the caller does not hold the required permissions
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresPermission(MANAGE_SUPERVISION)
     public void setPolicy(@NonNull Policy policy) {
         if (mService != null) {
@@ -464,13 +459,11 @@ public class SupervisionManager {
         }
     }
 
-    /**
-     * Sets a user restriction for the given user.
-     */
+    /** Sets a user restriction for the given user. */
     @Hide
     @RequiresPermission(MANAGE_USERS)
-    public void setUserRestrictionForUser(@UserIdInt int userId, @NonNull String restriction,
-            boolean enabled) {
+    public void setUserRestrictionForUser(
+            @UserIdInt int userId, @NonNull String restriction, boolean enabled) {
         if (mService != null) {
             try {
                 mService.setUserRestrictionForUser(userId, restriction, enabled);

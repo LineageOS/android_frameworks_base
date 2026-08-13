@@ -223,7 +223,6 @@ class SupervisionSettingsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun saveAndGetSupervisionPolicies_storesAndRetrievesPoliciesCorrectly() {
         val policies = mutableListOf(TEST_PACKAGE_POLICY, TEST_PACKAGE_POLICY_2)
 
@@ -231,10 +230,7 @@ class SupervisionSettingsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun saveAndGetSupervisionPolicies_storesAndRetrievesPoliciesCorrectly_withTimeLimitPolicy() {
         val policies =
             mutableListOf(
@@ -248,7 +244,6 @@ class SupervisionSettingsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun loadUserData_withMixedPolicyIdentifiers_loadsKnownPoliciesCorrectly() {
         writeSupervisionSettingsFrom(R.xml.supervision_user_data_v0)
@@ -259,10 +254,7 @@ class SupervisionSettingsTest {
         assertThat(userData.policies.getPolicies()).containsExactly(TEST_PACKAGE_POLICY)
     }
 
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun loadUserData_withMixedPolicyIdentifiers_loadsTimeLimitPolicyCorrectly() {
         writeSupervisionSettingsFrom(R.xml.supervision_user_data_v0)
 
@@ -280,7 +272,6 @@ class SupervisionSettingsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun loadUserData_withUnknownTag_skipsTagAndLoadsCorrectly() {
         writeSupervisionSettingsFrom(R.xml.supervision_user_data_malformed_v0)
 
@@ -298,10 +289,7 @@ class SupervisionSettingsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun loadUserData_withMalformedPolicies_skipsPolicyAndLoadsCorrectly() {
         writeSupervisionSettingsFrom(R.xml.supervision_user_data_malformed_policies)
         mSupervisionSettings.loadUserData()
