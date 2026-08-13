@@ -1577,6 +1577,17 @@ flag {
 }
 
 flag {
+    name: "notify_recents_to_back"
+    namespace: "lse_desktop_experience"
+    description: "Notify recent tasks about TO_BACK changes in TaskStackTransitionObserver plus /n"
+                 "other necessary fixes."
+    bug: "481403078"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "prioritize_visible_task_display_over_source"
     namespace: "lse_desktop_experience"
     description: "When enabled enabled prioritizes the display of the visible task over the /n"
