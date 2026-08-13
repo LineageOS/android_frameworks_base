@@ -9625,7 +9625,33 @@ package android.app.admin.dataleakprevention {
     field public static final int VERDICT_REDACTED = 3; // 0x3
   }
 
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class PortableStorageMatcher implements android.os.Parcelable android.app.admin.dataleakprevention.StorageMatcher {
+    ctor public PortableStorageMatcher();
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.PortableStorageMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class SharedStorageMatcher implements android.os.Parcelable android.app.admin.dataleakprevention.StorageMatcher {
+    ctor public SharedStorageMatcher(@NonNull int[]);
+    method public int describeContents();
+    method @NonNull public int[] getUserAffiliatedStates();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.SharedStorageMatcher> CREATOR;
+  }
+
   @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface SourceMatcher {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class StorageDestinationMatcher implements android.app.admin.dataleakprevention.DestinationMatcher android.os.Parcelable {
+    ctor public StorageDestinationMatcher(@NonNull android.app.admin.dataleakprevention.StorageMatcher);
+    method public int describeContents();
+    method @NonNull public android.app.admin.dataleakprevention.StorageMatcher getStorageMatcher();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.StorageDestinationMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface StorageMatcher {
   }
 
   @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferAction implements android.os.Parcelable {

@@ -107,5 +107,5 @@ public final class TransferActionMatcher implements Parcelable {
                     return new TransferActionMatcher[size];
                 }
             };
-    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
+    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

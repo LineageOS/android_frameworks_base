@@ -185,6 +185,9 @@ public final class DataLeakPreventionRule implements Parcelable {
             dest.writeParcelable(null, flags);
         } else if (mDestinationMatcher instanceof AppDestinationMatcher appDestinationMatcher) {
             dest.writeParcelable(appDestinationMatcher, flags);
+        } else if (mDestinationMatcher
+                instanceof StorageDestinationMatcher storageDestinationMatcher) {
+            dest.writeParcelable(storageDestinationMatcher, flags);
         } else {
             throw new IllegalArgumentException(
                     "Unsupported DestinationMatcher type: " + mDestinationMatcher.getClass());
@@ -290,9 +293,11 @@ public final class DataLeakPreventionRule implements Parcelable {
         @NonNull
         public Builder setDestinationMatcher(@Nullable DestinationMatcher destinationMatcher) {
             if (destinationMatcher != null
-                    && !(destinationMatcher instanceof AppDestinationMatcher)) {
+                    && !(destinationMatcher instanceof AppDestinationMatcher
+                            || destinationMatcher instanceof StorageDestinationMatcher)) {
                 throw new IllegalArgumentException(
-                        "destinationMatcher must be an instance of AppDestinationMatcher");
+                        "destinationMatcher must be an instance of either AppDestinationMatcher or"
+                                + " StorageDestinationMatcher");
             }
             mDestinationMatcher = destinationMatcher;
             return this;
@@ -322,5 +327,5 @@ public final class DataLeakPreventionRule implements Parcelable {
             return new DataLeakPreventionRule(this);
         }
     }
-    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesSerializer.java)
+    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }
