@@ -37,6 +37,7 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.statusbar.chips.domain.interactor.privacySensitiveChipInteractor
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
@@ -89,6 +90,7 @@ val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
         backgroundScope = backgroundScope,
         mainDispatcher = testDispatcher,
         logBuffer = agentIconLogger,
+        privacySensitiveChipInteractor = privacySensitiveChipInteractor,
         uiDispatcher = agentIconUiDispatcher,
     )
 }

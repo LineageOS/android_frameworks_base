@@ -17,21 +17,23 @@
 package com.android.systemui.statusbar.chips.mediaprojection.domain.model
 
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.statusbar.chips.domain.model.PrivacySensitiveChipModel
 
 /**
  * Represents the state of media projection needed to show chips in the status bar. In particular,
  * also includes what type of projection is occurring.
  */
-sealed class ProjectionChipModel {
+sealed class ProjectionChipModel(override val isPrivacySensitive: Boolean) :
+    PrivacySensitiveChipModel {
     /** There is no media being projected. */
-    data object NotProjecting : ProjectionChipModel()
+    data object NotProjecting : ProjectionChipModel(isPrivacySensitive = false)
 
     /** Media is currently being projected. */
     data class Projecting(
         val receiver: Receiver,
         val contentType: ContentType,
         val projectionState: MediaProjectionState.Projecting,
-    ) : ProjectionChipModel()
+    ) : ProjectionChipModel(isPrivacySensitive = true)
 
     enum class Receiver {
         /** This projection is sharing to another app on the same device. */

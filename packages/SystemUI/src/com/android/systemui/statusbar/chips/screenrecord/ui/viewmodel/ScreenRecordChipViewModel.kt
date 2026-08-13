@@ -163,7 +163,7 @@ constructor(
         return OngoingActivityChipModel.Active(
             key = KEY,
             notificationKey = null, // Not tied to a notification
-            isImportantForPrivacy = true,
+            isImportantForPrivacy = isPrivacySensitive,
             content =
                 OngoingActivityChipModel.Content.Countdown(
                     secondsUntilStarted = millisUntilStarted.toCountdownSeconds()
@@ -196,7 +196,7 @@ constructor(
         return OngoingActivityChipModel.Active(
             key = KEY,
             notificationKey = null, // Not tied to a notification
-            isImportantForPrivacy = true,
+            isImportantForPrivacy = isPrivacySensitive,
             icon =
                 OngoingActivityChipModel.ChipIcon.SingleColorIcon(
                     Icon.Resource(

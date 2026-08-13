@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.testableContext
+import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.camera.domain.interactor.cameraProtectionInteractor
 import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
@@ -36,6 +37,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
         notificationBriefsInteractor,
         shadeInteractor,
         cameraProtectionInteractor,
+        agentIconInteractor = agentIconInteractor,
     )
 }
 

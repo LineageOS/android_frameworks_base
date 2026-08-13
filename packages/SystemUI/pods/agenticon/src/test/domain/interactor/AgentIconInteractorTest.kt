@@ -47,6 +47,7 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.assertLogsWtf
+import com.android.systemui.statusbar.chips.domain.interactor.fakePrivacySensitiveChipInteractor
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
@@ -420,8 +421,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
         // WHEN a null update is sent
         val clearUpdateOutcome = underTest.setAgentTask(null)
 
-        // THEN the state & event update is completed because it was superseded, and the
-        // cancellation indicates that ONLY the event was shown
+        // THEN the state & event update is completed because it was superseded, but the
+        // state was not applied because it was cleared before reaching the screen
         assertThat(stateAndEventUpdateDeferred.isCompleted).isTrue()
         val firstResult = stateAndEventUpdateDeferred.await() as SetAgentTaskResultModel.Outcome
         assertThat(firstResult.wasStateChanged).isFalse()
@@ -973,6 +974,139 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
 
             // THEN the second call completes
+            assertThat(secondDeferred.isCompleted).isTrue()
+            val secondOutcome = secondDeferred.await() as SetAgentTaskResultModel.Outcome
+            assertThat(secondOutcome.wasStateChanged).isTrue()
+            assertThat(secondOutcome.wasEventShown).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withStateAndEvent_thenSupersededByEventOnly_showsFirstStateAfterSecondWhisper() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val firstState = AgentTaskStateModel(addIcon, fakeClickAction)
+            val firstEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text #1"),
+                    background = null,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val firstUpdate = AgentTaskUpdateModel(state = firstState, event = firstEvent)
+            val firstDeferred = testScope.async { underTest.setAgentTask(firstUpdate) }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+
+            // WHEN a second event-only update comes in before the first whisper finishes
+            advanceTimeBy(2.seconds)
+            runCurrent()
+
+            val secondEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text #2"),
+                    background = null,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val secondUpdate = AgentTaskUpdateModel(state = null, event = secondEvent)
+            val secondDeferred = testScope.async { underTest.setAgentTask(secondUpdate) }
+            runCurrent()
+
+            // First call remains in queue
+            assertThat(firstDeferred.isCompleted).isFalse()
+
+            // Second whisper is shown
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text #2")
+
+            // WHEN second whisper finishes
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+            runCurrent()
+
+            // THEN transitions to Icon showing the queued first state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+
+            assertThat(firstDeferred.isCompleted).isTrue()
+            val firstOutcome = firstDeferred.await() as SetAgentTaskResultModel.Outcome
+            assertThat(firstOutcome.wasStateChanged).isTrue()
+            assertThat(firstOutcome.wasEventShown).isTrue()
+
+            assertThat(secondDeferred.isCompleted).isTrue()
+            val secondOutcome = secondDeferred.await() as SetAgentTaskResultModel.Outcome
+            assertThat(secondOutcome.wasStateChanged).isFalse()
+            assertThat(secondOutcome.wasEventShown).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withStateAndEvent_supersededWhileSuppressed_showsBothStatesSequentially() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+
+            val firstState = AgentTaskStateModel(addIcon, fakeClickAction)
+            val firstEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text #1"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val firstDeferred = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = firstState, event = firstEvent))
+            }
+            runCurrent()
+
+            // While suppressed, stays on default icon
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+
+            // Second update arrives while still suppressed
+            val secondState = AgentTaskStateModel(editIcon, fakeClickAction)
+            val secondEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text #2"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val secondDeferred = testScope.async {
+                underTest.setAgentTask(
+                    AgentTaskUpdateModel(state = secondState, event = secondEvent)
+                )
+            }
+            runCurrent()
+
+            // First is in queue
+            assertThat(firstDeferred.isCompleted).isFalse()
+
+            // Unsuppress
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
+            runCurrent()
+
+            // Shows second whisper
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text #2")
+
+            // WHEN second whisper finishes
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+            runCurrent()
+
+            // THEN transitions to Icon showing the first state in queue
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+            assertThat(firstDeferred.isCompleted).isTrue()
+            val firstOutcome = firstDeferred.await() as SetAgentTaskResultModel.Outcome
+            assertThat(firstOutcome.wasStateChanged).isTrue()
+            assertThat(firstOutcome.wasEventShown).isFalse()
+
+            // WHEN first icon finishes animating
+            iconSceneRepository.onStateIconAnimationFinished(firstState.icon)
+            runCurrent()
+
+            // THEN transitions to second state
+            assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
             assertThat(secondDeferred.isCompleted).isTrue()
             val secondOutcome = secondDeferred.await() as SetAgentTaskResultModel.Outcome
             assertThat(secondOutcome.wasStateChanged).isTrue()
@@ -2336,7 +2470,295 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(outcomeB.wasEventShown).isFalse()
     }
 
-    private companion object {
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskWithEvent_whisperSuppressed_showsIconInsteadOfWhisper() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        // Suppress whispers
+        fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+
+        val state = AgentTaskStateModel(editIcon, fakeClickAction)
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Suppressed text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val deferredResult = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = event))
+        }
+        runCurrent()
+
+        // While suppressed from the start, it stays on resting scene showing default icon
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+
+        // WHEN the whisper times out (meaning it can't be shown anymore)
+        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION + 1.seconds)
+        runCurrent()
+
+        // THEN it shows the task state icon
+        assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(deferredResult.isCompleted).isTrue()
+        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+        assertThat(outcome.wasEventShown).isFalse()
+        assertThat(outcome.wasStateChanged).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun suppressionChanged_whenNotWhispering_doesNotChangeScene() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val state = AgentTaskStateModel(editIcon, fakeClickAction)
+        underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+
+        // Suppress whispers while in resting Icon scene
+        fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+        runCurrent()
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+
+        // Unsuppress whispers
+        fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
+        runCurrent()
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+
+        // Advance time to verify no whisper or icon reset occurs
+        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        runCurrent()
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskWithEvent_suppressedWhileWhispering_transitionsToIconImmediately() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Whisper text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val state = AgentTaskStateModel(editIcon, fakeClickAction)
+
+            val deferredResult = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = event))
+            }
+            runCurrent()
+
+            // Shows whisper initially
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Whisper text")
+
+            // Suppress whisper during the task (after it was shown the first time)
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+            runCurrent()
+
+            // Because it was shown the first time, it transitions to Icon showing the task icon
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION * 2)
+            runCurrent()
+
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasEventShown).isTrue()
+            assertThat(outcome.wasStateChanged).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskWithEvent_suppressedAtStart_thenUnsuppressed_showsTaskIconWhenSuppressedAgain() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            // Suppress at start
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Whisper text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val state = AgentTaskStateModel(editIcon, fakeClickAction)
+
+            val deferredResult = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = event))
+            }
+            runCurrent()
+
+            // Stays on default icon while suppressed at start
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+
+            // WHEN unsuppressed
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
+            runCurrent()
+
+            // THEN transitions to ShortWhisper
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Whisper text")
+
+            // WHEN suppressed again (after being shown the first time)
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+            runCurrent()
+
+            // THEN transitions to Icon showing the task state icon
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+
+            // WHEN the task finishes
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION * 2)
+            runCurrent()
+
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasEventShown).isTrue()
+            assertThat(outcome.wasStateChanged).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_eventOnly_whisperSuppressed_transitionsToDefaultIconAndBack() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Whisper text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+
+            val deferredResult = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+            }
+            runCurrent()
+
+            // Shows whisper initially
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Whisper text")
+
+            // Suppress 1s into the whisper
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+            runCurrent()
+
+            // Transitions to resting scene (default icon)
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+
+            // Unsuppress 1s later
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
+            runCurrent()
+
+            // Transitions back to whisper scene
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Whisper text")
+
+            // Wait until the whisper completes
+            advanceTimeBy(6.seconds)
+            runCurrent()
+
+            // Returns to default icon and reports outcome
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasEventShown).isTrue()
+            assertThat(outcome.wasStateChanged).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun publishContextualEvent_whisperSuppressed_transitionsToShortWhisperOnUnsuppression() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            // Suppress before contextual event is published
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+
+            val event =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual Text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                    contentDescription = "content description",
+                )
+
+            val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
+            runCurrent()
+
+            // Stays on default icon while suppressed
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+            // WHEN unsuppressed
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
+            runCurrent()
+
+            // THEN transitions to ShortWhisper showing contextual event text
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual Text")
+            assertThat(deferredResult.isCompleted).isFalse()
+
+            // WHEN contextual event finishes
+            advanceTimeBy(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION * 2)
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(deferredResult.isCompleted).isTrue()
+            assertThat(deferredResult.await()).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_whisperSuppressed_settingDisabled_clearsAllAndTransitionsToGone() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
+
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Suppressed text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+
+            val deferredResult = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+            }
+            runCurrent()
+
+            // Disable setting while suppressed
+            disableAgentIconSetting()
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            assertThat(iconSceneRepository.icon).isNull()
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+        }
+
+    companion object {
         private const val PACKAGE_ONE = "package.one"
         private const val PACKAGE_TWO = "package.two"
     }

@@ -245,7 +245,7 @@ constructor(
         return OngoingActivityChipModel.Active(
             key = KEY,
             notificationKey = null, // Not tied to a notification
-            isImportantForPrivacy = true,
+            isImportantForPrivacy = state.isPrivacySensitive,
             icon =
                 OngoingActivityChipModel.ChipIcon.SingleColorIcon(
                     Icon.Resource(
@@ -294,7 +294,7 @@ constructor(
         return OngoingActivityChipModel.Active(
             key = KEY,
             notificationKey = null, // Not tied to a notification
-            isImportantForPrivacy = true,
+            isImportantForPrivacy = state.isPrivacySensitive,
             icon =
                 OngoingActivityChipModel.ChipIcon.SingleColorIcon(
                     Icon.Resource(

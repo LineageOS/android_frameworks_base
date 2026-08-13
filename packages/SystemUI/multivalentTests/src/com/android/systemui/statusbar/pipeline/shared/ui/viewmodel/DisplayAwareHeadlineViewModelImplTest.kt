@@ -21,6 +21,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
 import com.android.systemui.animation.Expandable
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.flags.EnableSceneContainer
@@ -53,7 +55,11 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
         displayAwareHeadlineViewModelImpl.also { it.activateIn(testScope) }
     }
 
-    @Before fun setUp() = kosmos.run { headlineItemsAdapter = fakeHeadlineItemsAdapter }
+    @Before
+    fun setUp() = kosmos.run {
+        headlineItemsAdapter = fakeHeadlineItemsAdapter
+        agentIconInteractor = fakeAgentIconInteractor
+    }
 
     @Test
     fun items_correctlyProvidesItems() = kosmos.runTest {
@@ -116,6 +122,18 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
         underTest.onOverflowDotClicked()
 
         assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.NotificationsShade)
+    }
+
+    @Test
+    fun chips_whenAgentWhisperingOnDefaultDisplay_chipsAreSuppressed() = kosmos.runTest {
+        fakeHeadlineItemsAdapter.chips.value = listOf(Item1, Item2)
+        assertThat(underTest.chips).hasSize(2)
+
+        fakeAgentIconInteractor.isAgentWhispering = true
+        assertThat(underTest.chips).isEmpty()
+
+        fakeAgentIconInteractor.isAgentWhispering = false
+        assertThat(underTest.chips).hasSize(2)
     }
 
     private companion object {
