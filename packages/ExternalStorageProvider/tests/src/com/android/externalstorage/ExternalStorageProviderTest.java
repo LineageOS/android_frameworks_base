@@ -199,13 +199,14 @@ public class ExternalStorageProviderTest {
         assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId("Android/data")));
         assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId("Android/obb")));
         assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId("Android/sandbox")));
+        assertTrue(mExternalStorageProvider.shouldHideDocument(buildDocId(".trash-storage")));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ESP_PERFORMANCE_OPTIMIZATIONS)
     public void test_shouldHideDocument() {
-        // Should hide "Android/data", "Android/obb", "Android/sandbox" and all their
-        // "subtrees".
+        // Should hide "Android/data", "Android/obb", "Android/sandbox", ".trash-storage"
+        // and all their "subtrees".
         final String[] shouldHide = {
             // "Android/data" and all its subdirectories
             "Android/data",
@@ -222,6 +223,14 @@ public class ExternalStorageProviderTest {
             // "Android/sandbox" and all its subdirectories
             "Android/sandbox",
             "Android/sandbox/com.my.app",
+
+            // ".trash-storage" and all its subdirectories
+            ".trash-storage",
+            ".trash-storage/Android",
+            ".trash-storage/Android/data",
+            ".trash-storage/Android/data/com.my.app",
+            ".trash-storage/Pictures",
+            ".trash-storage/Pictures/image.png",
 
             // Also make sure we are not allowing path traversals
             "Android/./data",
@@ -532,6 +541,10 @@ public class ExternalStorageProviderTest {
                 "Android/\u200B",
                 "android",
                 "DOWNLOAD",
+                ".trash-storage",
+                ".trash-storage\u200B",
+                ".trash-storage/\u200B",
+                ".TRASH-STORAGE",
         };
         for (String path : shouldBlock) {
             final String docId = buildDocId(path);
