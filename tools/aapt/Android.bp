@@ -58,6 +58,8 @@ cc_defaults {
     cflags: [
         "-Wall",
         "-Werror",
+        // Bulk-suppressed; see b/477268523 for details
+        "-Wno-nontrivial-memcall",
     ],
 
     target: {
