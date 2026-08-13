@@ -20,9 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"‏هل تريد السماح لـ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; بالوصول إلى &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;؟"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"يجب التأكّد من أنّ <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> مفعَّل في <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>، وإبقاء <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> بالقرب منك."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"لم يتم العثور على أي أجهزة. يُرجى إعادة المحاولة لاحقًا."</string>
-    <string name="discovery_bluetooth" msgid="5693557668470016164">"البلوتوث"</string>
-    <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
-    <string name="discovery_mixed" msgid="7071466134150760127">"‏البلوتوث وWi-Fi"</string>
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"البلوتوث والموقع الجغرافي"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"‏شبكة Wi-Fi والموقع الجغرافي"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"‏البلوتوث وشبكة Wi-Fi والموقع الجغرافي"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"ساعة"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"ساعتك"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"‏اختيار جهاز ليديره تطبيق &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
