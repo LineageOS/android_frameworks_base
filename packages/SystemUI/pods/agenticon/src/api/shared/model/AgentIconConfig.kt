@@ -26,6 +26,9 @@ object AgentIconConfig {
     object Icon {
         /** The maximum time we allow for an icon to animate. */
         val maxAnimationDuration: Duration = 3.seconds
+
+        /** The maximum time we allow for an icon request to be queued and processed. */
+        val timeout: Duration = 60.seconds
     }
 
     /** Configuration specific to whispers. */

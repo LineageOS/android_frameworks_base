@@ -45,11 +45,11 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.statusbar.chips.domain.interactor.PrivacySensitiveChipInteractor
 import javax.inject.Inject
-import kotlin.coroutines.resume
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlin.time.measureTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -57,7 +57,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -88,16 +87,14 @@ constructor(
          * has been shown.
          */
         val whisperDeferred: Deferred<Boolean>?,
-        /** The callback to invoke when the icon has been shown (or not) */
-        val callback: (SetAgentTaskResultModel) -> Unit,
-    )
+    ) {
+        /** The deferred result to be completed when the task update finishes. */
+        val result: CompletableDeferred<SetAgentTaskResultModel> = CompletableDeferred()
+    }
 
     private val logger = Logger(logBuffer, tag = "Interactor")
 
     private var defaultState by agentIconRepository::defaultState
-
-    private var queuedContextualEventElapsedTimeJob by
-        agentIconRepository::queuedContextualEventElapsedTimeJob
 
     /**
      * A list of pending state updates (icons) that were received while a whisper was displaying.
@@ -113,6 +110,13 @@ constructor(
      * and resolve it with `wasEventShown = true`.
      */
     private var activeWhisperPendingState: PendingStateUpdate? = null
+
+    /**
+     * Tracks an active deferred job measuring the wait duration for a queued contextual event while
+     * task whispers are displaying. If another contextual event or cancellation arrives, this job
+     * is cancelled.
+     */
+    private var queuedContextualEventElapsedTimeJob: Deferred<Duration?>? = null
 
     private val isAgentIconSettingEnabled by agentIconRepository::isAgentIconSettingEnabled
 
@@ -191,14 +195,14 @@ constructor(
                         } else {
                             result
                         }
-                    item.callback(outcome)
+                    item.result.complete(outcome)
                     index++
                 }
             } finally {
                 if (index < pending.size) {
                     for (i in index until pending.size) {
                         val item = pending[i]
-                        item.callback(
+                        item.result.complete(
                             SetAgentTaskResultModel.Outcome(
                                 wasStateChanged = false,
                                 wasEventShown = item.whisperDeferred.resolveWasShown(),
@@ -381,20 +385,10 @@ constructor(
         val deferredWhisperTimer = agentIconRepository.whisperTimer.startTimerForWhisper(duration)
 
         return if (state != null) {
-            suspendCancellableCoroutine { continuation ->
-                val pendingUpdate =
-                    PendingStateUpdate(
-                        state,
-                        whisperDeferred = deferredWhisperTimer,
-                        callback = { result ->
-                            if (continuation.isActive) {
-                                continuation.resume(result)
-                            }
-                        },
-                    )
-                activeWhisperPendingState = pendingUpdate
-                pendingStatesAfterWhisper.add(pendingUpdate)
-            }
+            val pendingUpdate = PendingStateUpdate(state, whisperDeferred = deferredWhisperTimer)
+            activeWhisperPendingState = pendingUpdate
+            pendingStatesAfterWhisper.add(pendingUpdate)
+            pendingUpdate.result.await()
         } else {
             val wasEventShown =
                 try {
@@ -420,10 +414,13 @@ constructor(
                     wasEventShown = false,
                 )
         val remaining = event.duration - elapsed
-        logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
-            long1 = remaining.inWholeMilliseconds
-        }
-        return if (remaining > AgentIconConfig.Whisper.Contextual.minRemainingDuration) {
+        return if (
+            remaining > AgentIconConfig.Whisper.Contextual.minRemainingDuration &&
+                !agentIconRepository.whisperTimer.isActive
+        ) {
+            logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
+                long1 = remaining.inWholeMilliseconds
+            }
             processWhisperEventAndState(event = event, state = null, durationOverride = remaining)
         } else {
             logger.i({ "Contextual event not showing with remaining time $long1 ms" }) {
@@ -458,19 +455,9 @@ constructor(
         }
 
         if (agentIconRepository.whisperTimer.isActive) {
-            return suspendCancellableCoroutine { continuation ->
-                pendingStatesAfterWhisper.add(
-                    PendingStateUpdate(
-                        state,
-                        whisperDeferred = null,
-                        callback = { result ->
-                            if (continuation.isActive) {
-                                continuation.resume(result)
-                            }
-                        },
-                    )
-                )
-            }
+            val pendingUpdate = PendingStateUpdate(state, whisperDeferred = null)
+            pendingStatesAfterWhisper.add(pendingUpdate)
+            return pendingUpdate.result.await()
         }
 
         if (state.shouldInterruptPreviousAnimation) {
@@ -560,6 +547,8 @@ constructor(
             shortWhisperSceneRepository.clearWhisper()
             agentIconRepository.whisperTimer.cancelCurrentTimer()
             iconSceneRepository.clearIconQueue()
+            queuedContextualEventElapsedTimeJob?.cancel()
+            queuedContextualEventElapsedTimeJob = null
         } else {
             activeWhisperPendingState = null
             shortWhisperSceneRepository.clearWhisper()
@@ -577,7 +566,7 @@ constructor(
         wasStateChanged: Boolean = false,
     ) {
         cleared.forEach { item ->
-            item.callback(
+            item.result.complete(
                 SetAgentTaskResultModel.Outcome(
                     wasStateChanged = wasStateChanged,
                     wasEventShown = item.whisperDeferred.resolveWasShown(),
