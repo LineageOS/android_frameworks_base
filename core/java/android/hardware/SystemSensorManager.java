@@ -22,7 +22,6 @@ import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALI
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_SENSORS;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.hardware.flags.Flags.suspendSensorEventDeliveryOnFrozenPid;
 
 import android.annotation.Hide;
 import android.companion.virtual.VirtualDeviceManager;
@@ -150,15 +149,10 @@ public class SystemSensorManager extends SensorManager {
 
     private Optional<Boolean> mHasHighSamplingRateSensorsPermission = Optional.empty();
 
-    private static ISensorClientListener sSensorClientListener;
-
-    static {
-        if (suspendSensorEventDeliveryOnFrozenPid()) {
-            sSensorClientListener = new ISensorClientListener.Stub() {
+    private static final ISensorClientListener sSensorClientListener =
+            new ISensorClientListener.Stub() {
                 // This is an empty implementation, as the service only needs the Binder object.
             };
-        }
-    }
 
     @Hide
     public SystemSensorManager(Context context, Looper mainLooper) {
@@ -176,12 +170,10 @@ public class SystemSensorManager extends SensorManager {
         mNativeInstance = nativeCreate(context.getOpPackageName());
         mIsPackageDebuggable = (0 != (appInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE));
 
-        if (suspendSensorEventDeliveryOnFrozenPid()) {
-            if (sSensorClientListener == null) {
-                Log.e(TAG, "sSensorClientListener is null when flag enabled");
-            } else {
-                nativeRegisterClientListener(mNativeInstance, sSensorClientListener.asBinder());
-            }
+        if (sSensorClientListener == null) {
+            Log.e(TAG, "sSensorClientListener is null");
+        } else {
+            nativeRegisterClientListener(mNativeInstance, sSensorClientListener.asBinder());
         }
        // initialize the sensor list
         if (getSensorPolicy(mContext.getDeviceId()) == DEVICE_POLICY_CUSTOM) {
