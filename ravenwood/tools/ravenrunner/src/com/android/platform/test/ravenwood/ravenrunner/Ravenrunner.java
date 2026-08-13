@@ -542,6 +542,132 @@ public class Ravenrunner {
         }
     }
 
+    static class ClassResultCounts {
+        int mPassed = 0;
+        int mFailed = 0;
+        int mSkipped = 0;
+    }
+
+    enum EventResult {
+        CONTINUE,
+        CLASS_FINISH,
+        PROCESS_FINISH,
+    }
+
+    static EventResult processTestEvent(String line, String moduleName, String className,
+            ActiveClassStatus status, ClassResultCounts counts) {
+        String event = getJsonKeyValue(line, "event");
+        if (event == null) {
+            return EventResult.CONTINUE;
+        }
+        switch (event) {
+            case "process-start":
+                if (sStartedModules.add(moduleName)) {
+                    log("Module start: " + moduleName);
+                }
+                break;
+            case "class-start":
+                break;
+            case "test-start":
+                String method = getJsonKeyValue(line, "method");
+                if (status != null) {
+                    status.mCurrentMethod = method;
+                    updateProgress();
+                }
+                log(moduleName + ":" + className + "#" + method + " "
+                        + color("STARTED", ANSI_CYAN));
+                break;
+            case "test-finish":
+                method = getJsonKeyValue(line, "method");
+                String result = getJsonKeyValue(line, "result");
+                if ("pass".equals(result)) {
+                    sPassedTestsCount.incrementAndGet();
+                } else if ("failure".equals(result)) {
+                    sFailedTestsCount.incrementAndGet();
+                }
+                if (status != null) {
+                    status.mCurrentMethod = null;
+                    if ("pass".equals(result)) {
+                        status.mPassed++;
+                    } else if ("failure".equals(result)) {
+                        status.mFailed++;
+                    } else if ("skip".equals(result)) {
+                        status.mSkipped++;
+                    }
+                    updateProgress();
+                }
+                if ("pass".equals(result)) {
+                    counts.mPassed++;
+                    log(moduleName + ":" + className + "#" + method + " "
+                            + color("PASSED", ANSI_BOLD_GREEN));
+                } else if ("failure".equals(result)) {
+                    counts.mFailed++;
+                    synchronized (sLogLock) {
+                        log(moduleName + ":" + className + "#" + method + " "
+                                + color("FAILED", ANSI_BOLD_RED));
+                        sFailedTests.add(moduleName + ":" + className + "#" + method);
+                        String stack = getJsonKeyValue(line, "stack");
+                        if (stack != null) {
+                            log("STACKTRACE:");
+                            log(unescapeJson(stack));
+                        }
+                    }
+                } else if ("skip".equals(result)) {
+                    counts.mSkipped++;
+                    log(moduleName + ":" + className + "#" + method + " "
+                            + color("SKIPPED", ANSI_BOLD_YELLOW));
+                }
+                break;
+            case "class-finish":
+                return EventResult.CLASS_FINISH;
+            case "process-finish":
+                return EventResult.PROCESS_FINISH;
+        }
+        return EventResult.CONTINUE;
+    }
+
+    static void handleAbnormalTermination(String moduleName, String className,
+            File logFile, boolean timedOut) {
+        if (timedOut) {
+            String timeoutLine = String.format("%s:%s TIMEOUT!!  file://%s",
+                    moduleName, className, logFile.getAbsolutePath());
+            timeoutLine = color(timeoutLine, ANSI_BOLD_RED);
+            log(timeoutLine);
+            sSummaryLines.add(timeoutLine);
+            sTimedOutClasses.add(moduleName + ":" + className);
+        } else {
+            String crashLine = String.format("%s:%s CRASH!!  file://%s",
+                    moduleName, className, logFile.getAbsolutePath());
+            crashLine = color(crashLine, ANSI_BOLD_RED);
+            log(crashLine);
+            sSummaryLines.add(crashLine);
+            sCrashedClasses.add(moduleName + ":" + className);
+        }
+    }
+
+    static void printClassSummary(String moduleName, String className,
+            ClassResultCounts counts, File logFile) {
+        String passedLabel = color("PASSED", counts.mPassed > 0 ? ANSI_BOLD_GREEN : ANSI_GRAY);
+        String failedLabel = color("FAILED", counts.mFailed > 0 ? ANSI_BOLD_RED : ANSI_GRAY);
+        String skippedLabel = color("SKIPPED", counts.mSkipped > 0 ? ANSI_BOLD_YELLOW : ANSI_GRAY);
+
+        String summary = String.format("%s:%s %s: %d %s: %d %s: %d",
+                moduleName, className, passedLabel, counts.mPassed,
+                failedLabel, counts.mFailed, skippedLabel, counts.mSkipped);
+        if (sShowLogPath) {
+            summary += "\n    file://" + logFile.getAbsolutePath();
+        }
+        log(summary);
+        sSummaryLines.add(summary);
+    }
+
+    static void finishClassProgress(String className) {
+        if (sProgressOpsEnabled) {
+            removeActiveClass(className);
+            updateProgress();
+        }
+    }
+
     private static boolean executeTaskOnSubprocess(SubprocessHandle handle, TestTask task) {
         String moduleName = task.mModuleName;
         String className = task.mClassName;
@@ -586,9 +712,7 @@ public class Ravenrunner {
             watchdog.setDaemon(true);
             watchdog.start();
 
-            int passed = 0;
-            int failed = 0;
-            int skipped = 0;
+            ClassResultCounts counts = new ClassResultCounts();
             boolean sawClassFinish = false;
             ActiveClassStatus status = sProgressOpsEnabled
                     ? sActiveClasses.get(className) : null;
@@ -596,64 +720,12 @@ public class Ravenrunner {
             try {
                 String line;
                 while ((line = handle.mFifoReader.readLine()) != null) {
-                    String event = getJsonKeyValue(line, "event");
-                    if (event == null) {
-                        continue;
-                    }
-                    if ("class-start".equals(event)) {
-                        // Class started
-                    } else if ("test-start".equals(event)) {
-                        String method = getJsonKeyValue(line, "method");
-                        if (status != null) {
-                            status.mCurrentMethod = method;
-                            updateProgress();
-                        }
-                        log(moduleName + ":" + className + "#" + method + " "
-                                + color("STARTED", ANSI_CYAN));
-                    } else if ("test-finish".equals(event)) {
-                        String method = getJsonKeyValue(line, "method");
-                        String result = getJsonKeyValue(line, "result");
-                        if ("pass".equals(result)) {
-                            sPassedTestsCount.incrementAndGet();
-                        } else if ("failure".equals(result)) {
-                            sFailedTestsCount.incrementAndGet();
-                        }
-                        if (status != null) {
-                            status.mCurrentMethod = null;
-                            if ("pass".equals(result)) {
-                                status.mPassed++;
-                            } else if ("failure".equals(result)) {
-                                status.mFailed++;
-                            } else if ("skip".equals(result)) {
-                                status.mSkipped++;
-                            }
-                            updateProgress();
-                        }
-                        if ("pass".equals(result)) {
-                            passed++;
-                            log(moduleName + ":" + className + "#" + method + " "
-                                    + color("PASSED", ANSI_BOLD_GREEN));
-                        } else if ("failure".equals(result)) {
-                            failed++;
-                            synchronized (sLogLock) {
-                                log(moduleName + ":" + className + "#" + method + " "
-                                        + color("FAILED", ANSI_BOLD_RED));
-                                sFailedTests.add(moduleName + ":" + className + "#" + method);
-                                String stack = getJsonKeyValue(line, "stack");
-                                if (stack != null) {
-                                    log("STACKTRACE:");
-                                    log(unescapeJson(stack));
-                                }
-                            }
-                        } else if ("skip".equals(result)) {
-                            skipped++;
-                            log(moduleName + ":" + className + "#" + method + " "
-                                    + color("SKIPPED", ANSI_BOLD_YELLOW));
-                        }
-                    } else if ("class-finish".equals(event)) {
+                    EventResult ev = processTestEvent(
+                            line, moduleName, className, status, counts);
+                    if (ev == EventResult.CLASS_FINISH) {
                         sawClassFinish = true;
                         break;
-                    } else if ("process-finish".equals(event)) {
+                    } else if (ev == EventResult.PROCESS_FINISH) {
                         break;
                     }
                 }
@@ -666,47 +738,18 @@ public class Ravenrunner {
 
             if (!sawClassFinish) {
                 handle.markDead();
-                if (timedOut.get()) {
-                    String timeoutLine = String.format("%s:%s TIMEOUT!!  file://%s",
-                            moduleName, className, logFile.getAbsolutePath());
-                    timeoutLine = color(timeoutLine, ANSI_BOLD_RED);
-                    log(timeoutLine);
-                    sSummaryLines.add(timeoutLine);
-                    sTimedOutClasses.add(moduleName + ":" + className);
-                } else {
-                    String crashLine = String.format("%s:%s CRASH!!  file://%s",
-                            moduleName, className, logFile.getAbsolutePath());
-                    crashLine = color(crashLine, ANSI_BOLD_RED);
-                    log(crashLine);
-                    sSummaryLines.add(crashLine);
-                    sCrashedClasses.add(moduleName + ":" + className);
-                }
+                handleAbnormalTermination(moduleName, className, logFile, timedOut.get());
                 return false;
             }
 
-            if (passed == 0 && failed == 0 && skipped == 0) {
+            if (counts.mPassed == 0 && counts.mFailed == 0 && counts.mSkipped == 0) {
                 return true;
             }
 
-            String passedLabel = color("PASSED", passed > 0 ? ANSI_BOLD_GREEN : ANSI_GRAY);
-            String failedLabel = color("FAILED", failed > 0 ? ANSI_BOLD_RED : ANSI_GRAY);
-            String skippedLabel = color("SKIPPED", skipped > 0 ? ANSI_BOLD_YELLOW : ANSI_GRAY);
-
-            String summary = String.format("%s:%s %s: %d %s: %d %s: %d",
-                    moduleName, className, passedLabel, passed,
-                    failedLabel, failed, skippedLabel, skipped);
-            if (sShowLogPath) {
-                summary += "\n    file://" + logFile.getAbsolutePath();
-            }
-            log(summary);
-            sSummaryLines.add(summary);
-
-            return (failed == 0);
+            printClassSummary(moduleName, className, counts, logFile);
+            return (counts.mFailed == 0);
         } finally {
-            if (sProgressOpsEnabled) {
-                removeActiveClass(className);
-                updateProgress();
-            }
+            finishClassProgress(className);
         }
     }
 
@@ -1151,12 +1194,8 @@ public class Ravenrunner {
             StartedSubprocess sub = startSubprocess(moduleName, testJar, runtimeDir, logFile,
                     logHeader, extraArgs, timedOut);
 
-            int passed = 0;
-            int failed = 0;
-            int skipped = 0;
+            ClassResultCounts counts = new ClassResultCounts();
             boolean sawClassFinish = false;
-            String simpleClassName = className.substring(className.lastIndexOf('.') + 1);
-
             ActiveClassStatus status = sProgressOpsEnabled
                     ? sActiveClasses.get(className) : null;
 
@@ -1169,70 +1208,13 @@ public class Ravenrunner {
                         BufferedReader reader = new BufferedReader(fr)) {
                     String line;
                     while ((line = reader.readLine()) != null) {
-                        String event = getJsonKeyValue(line, "event");
-                        if (event == null) {
-                            continue;
-                        }
-                        switch (event) {
-                            case "process-start":
-                                if (sStartedModules.add(moduleName)) {
-                                    log("Module start: " + moduleName);
-                                }
-                                break;
-                            case "test-start":
-                                String method = getJsonKeyValue(line, "method");
-                                if (status != null) {
-                                    status.mCurrentMethod = method;
-                                    updateProgress();
-                                }
-                                log(moduleName + ":" + className + "#" + method + " "
-                                        + color("STARTED", ANSI_CYAN));
-                                break;
-                            case "test-finish":
-                                method = getJsonKeyValue(line, "method");
-                                String result = getJsonKeyValue(line, "result");
-                                if ("pass".equals(result)) {
-                                    sPassedTestsCount.incrementAndGet();
-                                } else if ("failure".equals(result)) {
-                                    sFailedTestsCount.incrementAndGet();
-                                }
-                                if (status != null) {
-                                    status.mCurrentMethod = null;
-                                    if ("pass".equals(result)) {
-                                        status.mPassed++;
-                                    } else if ("failure".equals(result)) {
-                                        status.mFailed++;
-                                    } else if ("skip".equals(result)) {
-                                        status.mSkipped++;
-                                    }
-                                    updateProgress();
-                                }
-                                if ("pass".equals(result)) {
-                                    passed++;
-                                    log(moduleName + ":" + className + "#" + method + " "
-                                            + color("PASSED", ANSI_BOLD_GREEN));
-                                } else if ("failure".equals(result)) {
-                                    failed++;
-                                    synchronized (sLogLock) {
-                                        log(moduleName + ":" + className + "#" + method + " "
-                                                + color("FAILED", ANSI_BOLD_RED));
-                                        sFailedTests.add(
-                                                moduleName + ":" + className + "#" + method);
-                                        String stack = getJsonKeyValue(line, "stack");
-                                        if (stack != null) {
-                                            log("STACKTRACE:");
-                                            log(unescapeJson(stack));
-                                        }
-                                    }
-                                } else if ("skip".equals(result)) {
-                                    skipped++;
-                                    log(moduleName + ":" + className + "#" + method + " "
-                                            + color("SKIPPED", ANSI_BOLD_YELLOW));
-                                }
-                                break;
-                            case "class-finish":
-                                sawClassFinish = true;
-                                break;
+                        EventResult ev = processTestEvent(
+                                line, moduleName, className, status, counts);
+                        if (ev == EventResult.CLASS_FINISH) {
+                            sawClassFinish = true;
+                            break;
+                        } else if (ev == EventResult.PROCESS_FINISH) {
+                            break;
                         }
                     }
                 }
@@ -1246,65 +1228,18 @@ public class Ravenrunner {
             }
 
             if (!sawClassFinish) {
-                if (timedOut.get()) {
-                    String timeoutLine = String.format("%s:%s TIMEOUT!!  file://%s",
-                            moduleName, className, logFile.getAbsolutePath());
-                    timeoutLine = color(timeoutLine, ANSI_BOLD_RED);
-                    log(timeoutLine);
-                    sSummaryLines.add(timeoutLine);
-                    sTimedOutClasses.add(moduleName + ":" + className);
-                } else {
-                    // Crash!
-                    String crashLine = String.format("%s:%s CRASH!!  file://%s",
-                            moduleName, className, logFile.getAbsolutePath());
-                    crashLine = color(crashLine, ANSI_BOLD_RED);
-                    log(crashLine);
-                    sSummaryLines.add(crashLine);
-                    sCrashedClasses.add(moduleName + ":" + className);
-                }
+                handleAbnormalTermination(moduleName, className, logFile, timedOut.get());
                 return false;
             }
 
-            if (passed == 0 && failed == 0 && skipped == 0) {
+            if (counts.mPassed == 0 && counts.mFailed == 0 && counts.mSkipped == 0) {
                 return (exitCode == 0);
             }
 
-            // Print class summary
-            String passedLabel = "PASSED";
-            String failedLabel = "FAILED";
-            String skippedLabel = "SKIPPED";
-
-            if (failed > 0) {
-                failedLabel = color("FAILED", ANSI_BOLD_RED);
-            } else {
-                failedLabel = color("FAILED", ANSI_GRAY);
-            }
-            if (skipped > 0) {
-                skippedLabel = color("SKIPPED", ANSI_BOLD_YELLOW);
-            } else {
-                skippedLabel = color("SKIPPED", ANSI_GRAY);
-            }
-            if (passed > 0) {
-                passedLabel = color("PASSED", ANSI_BOLD_GREEN);
-            } else {
-                passedLabel = color("PASSED", ANSI_GRAY);
-            }
-
-            String summary = String.format("%s:%s %s: %d %s: %d %s: %d",
-                    moduleName, className, passedLabel, passed,
-                    failedLabel, failed, skippedLabel, skipped);
-            if (sShowLogPath) {
-                summary += "\n    file://" + logFile.getAbsolutePath();
-            }
-            log(summary);
-            sSummaryLines.add(summary);
-
-            return (failed == 0) && (exitCode == 0);
+            printClassSummary(moduleName, className, counts, logFile);
+            return (counts.mFailed == 0) && (exitCode == 0);
         } finally {
-            if (sProgressOpsEnabled) {
-                removeActiveClass(className);
-                updateProgress();
-            }
+            finishClassProgress(className);
         }
     }
 
