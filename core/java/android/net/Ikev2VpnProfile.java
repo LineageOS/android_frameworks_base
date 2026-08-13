@@ -44,7 +44,9 @@ import android.net.ipsec.ike.IkeKeyIdIdentification;
 import android.net.ipsec.ike.IkeRfc822AddrIdentification;
 import android.net.ipsec.ike.IkeSessionParams;
 import android.net.ipsec.ike.IkeTunnelConnectionParams;
+import android.net.platform.flags.Flags;
 import android.security.Credentials;
+import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -140,6 +142,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
     @Nullable private final PrivateKey mRsaPrivateKey;
     @Nullable private final X509Certificate mUserCert;
 
+    @Nullable private final String mEapIdentity;
+
     @Nullable private final ProxyInfo mProxyInfo;
     @NonNull private final List<String> mAllowedAlgorithms;
     private final boolean mIsBypassable; // Defaults in builder
@@ -160,6 +164,7 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
             @Nullable String password,
             @Nullable PrivateKey rsaPrivateKey,
             @Nullable X509Certificate userCert,
+            @Nullable String eapIdentity,
             @Nullable ProxyInfo proxyInfo,
             @NonNull List<String> allowedAlgorithms,
             boolean isBypassable,
@@ -184,6 +189,7 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
         mPassword = password;
         mRsaPrivateKey = rsaPrivateKey;
         mUserCert = userCert;
+        mEapIdentity = eapIdentity;
         mProxyInfo = (proxyInfo == null) ? null : new ProxyInfo(proxyInfo);
 
         // UnmodifiableList doesn't make a defensive copy by default.
@@ -231,6 +237,10 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
                 break;
             case TYPE_IKEV2_IPSEC_PSK:
                 checkNotNull(mPresharedKey, MISSING_PARAM_MSG_TMPL, "Preshared Key");
+                if (mEapIdentity != null) {
+                    throw new IllegalArgumentException(
+                            "EAP identity is only valid for Username/Password (EAP) profiles");
+                }
                 break;
             case TYPE_IKEV2_IPSEC_RSA:
                 checkNotNull(mUserCert, MISSING_PARAM_MSG_TMPL, "User cert");
@@ -239,6 +249,10 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
                 checkCert(mUserCert);
                 if (mServerRootCaCert != null) checkCert(mServerRootCaCert);
 
+                if (mEapIdentity != null) {
+                    throw new IllegalArgumentException(
+                            "EAP identity is only valid for Username/Password (EAP) profiles");
+                }
                 break;
             default:
                 throw new IllegalArgumentException("Invalid auth method set");
@@ -386,6 +400,19 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
         return mUserCert;
     }
 
+    /**
+     * Retrieves the optional EAP identity for IKEv2/IPsec Username/Password authentication.
+     *
+     * <p>EAP Identity (RFC 3748 Section 5.1) is an optional outer identity used during EAP
+     * authentication, commonly formatted as user@realm or anonymous. Returns {@code null} if no
+     * custom identity is set (defaulting to standard EAP authentication using username).
+     */
+    @Hide
+    @Nullable
+    public String getEapIdentity() {
+        return mEapIdentity;
+    }
+
     /** Retrieves the proxy information if any was set */
     @Nullable
     public ProxyInfo getProxyInfo() {
@@ -464,7 +491,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
                 mRequiresInternetValidation,
                 mIkeTunConnParams,
                 mAutomaticNattKeepaliveTimerEnabled,
-                mAutomaticIpVersionSelectionEnabled);
+                mAutomaticIpVersionSelectionEnabled,
+                mEapIdentity);
     }
 
     @Override
@@ -493,7 +521,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
                 && mRequiresInternetValidation == other.mRequiresInternetValidation
                 && Objects.equals(mIkeTunConnParams, other.mIkeTunConnParams)
                 && mAutomaticNattKeepaliveTimerEnabled == other.mAutomaticNattKeepaliveTimerEnabled
-                && mAutomaticIpVersionSelectionEnabled == other.mAutomaticIpVersionSelectionEnabled;
+                && mAutomaticIpVersionSelectionEnabled == other.mAutomaticIpVersionSelectionEnabled
+                && Objects.equals(mEapIdentity, other.mEapIdentity);
     }
 
     /**
@@ -505,10 +534,12 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
     @Hide
     @NonNull
     public VpnProfile toVpnProfile() throws IOException, GeneralSecurityException {
+        final String eapIdentity = (Flags.enableVpnEapIdentity() && mEapIdentity != null)
+                ? mEapIdentity : "";
         final VpnProfile profile = new VpnProfile("" /* Key; value unused by IKEv2VpnProfile(s) */,
                 mIsRestrictedToTestNetworks, mExcludeLocalRoutes, mRequiresInternetValidation,
                 mIkeTunConnParams, mAutomaticNattKeepaliveTimerEnabled,
-                mAutomaticIpVersionSelectionEnabled);
+                mAutomaticIpVersionSelectionEnabled, eapIdentity);
         profile.proxy = mProxyInfo;
         profile.isBypassable = mIsBypassable;
         profile.isMetered = mIsMetered;
@@ -601,6 +632,10 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
                             profile.username,
                             profile.password,
                             certificateFromPemString(profile.ipsecCaCert));
+                    if (Flags.enableVpnEapIdentity()
+                            && !profile.eapIdentity.isEmpty()) {
+                        builder.setEapIdentity(profile.eapIdentity);
+                    }
                     break;
                 case TYPE_IKEV2_IPSEC_PSK:
                     builder.setAuthPsk(decodeFromIpsecSecret(profile.ipsecSecret));
@@ -816,6 +851,7 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
         // Username/Password authentication
         @Nullable private String mUsername;
         @Nullable private String mPassword;
+        @Nullable private String mEapIdentity;
 
         // RSA Certificate authentication
         @Nullable private PrivateKey mRsaPrivateKey;
@@ -872,6 +908,7 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
             mPassword = null;
             mRsaPrivateKey = null;
             mUserCert = null;
+            mEapIdentity = null;
         }
 
         /**
@@ -911,6 +948,25 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
             mPassword = pass;
             mServerRootCaCert = serverRootCa;
             mType = VpnProfile.TYPE_IKEV2_IPSEC_USER_PASS;
+            return this;
+        }
+
+        /**
+         * Sets the optional EAP identity for IKEv2/IPsec Username/Password authentication.
+         *
+         * @param eapIdentity the identity to be used for EAP authentication (RFC 3748 Section 5.1),
+         *                    commonly formatted as user@realm or anonymous. Passing null or an
+         *                    empty string clears the custom identity and defaults to standard
+         *                    EAP authentication using username.
+         * @return this {@link Builder} object to facilitate chaining of method calls
+         * @throws IllegalArgumentException if an IkeTunnelConnectionParams has already been set
+         */
+        @Hide
+        @NonNull
+        @RequiresFeature(PackageManager.FEATURE_IPSEC_TUNNELS)
+        public Builder setEapIdentity(@Nullable String eapIdentity) {
+            checkBuilderSetter(mIkeTunConnParams != null, "eapIdentity");
+            mEapIdentity = TextUtils.isEmpty(eapIdentity) ? null : eapIdentity;
             return this;
         }
 
@@ -1211,6 +1267,7 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
                     mPassword,
                     mRsaPrivateKey,
                     mUserCert,
+                    mEapIdentity,
                     mProxyInfo,
                     mAllowedAlgorithms,
                     mIsBypassable,
