@@ -303,6 +303,28 @@ class AudioModeSessionTest {
     }
 
     @Test
+    fun onAvailableDevicesChanged_disabledCallRoutingDevice_filtersRoute() {
+        val session = createSessionWithDevices(listOf(mScoHeadset, mUsbHeadset, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(
+            eq(mScoHeadset), eq(MODE_IN_COMMUNICATION))
+
+        session.onAvailableRoutesChanged(listOf(mScoHeadset, mUsbHeadset, mEarpiece))
+
+        val captor = argumentCaptor<List<Route>>()
+        verify(mCallback).onAvailableRoutesChanged(captor.capture())
+        assertThat(captor.lastValue).containsExactly(mUsbHeadset, mEarpiece).inOrder()
+
+        val newDefaultReqId = verifySetCommDevice(mUsbHeadset)
+        session.onRequestFulfilled(newDefaultReqId, true, mUsbHeadset)
+        verify(mCallback).onRoutingResult(
+            eq(newDefaultReqId), eq(mUsbHeadset), eq(ROUTING_RESULT_SUCCESSFUL))
+    }
+
+    @Test
     fun onAvailableDevicesChanged_updatesCallback() {
         val session = createSession()
         clearInvocations(mCallback)

@@ -34,6 +34,7 @@ import android.media.AudioDeviceVolumeManager;
 import android.media.AudioManager;
 import android.media.MediaRecorder.AudioSource;
 import android.media.VolumeInfo;
+import android.media.audio.DeviceIdentity;
 import android.media.audiopolicy.AudioProductStrategy;
 import android.os.ShellCommand;
 
@@ -128,6 +129,8 @@ class AudioManagerShellCommand extends ShellCommand {
                 return setPreferredInputDevice();
             case "hfp-audio-disconnect":
                 return hfpAudioDisconnect();
+            case "call-routing-disabled-devices":
+                return handleCallRoutingDisabledDevices();
         }
         return 0;
     }
@@ -226,6 +229,14 @@ class AudioManagerShellCommand extends ShellCommand {
         pw.println("  hfp-audio-disconnect REASON [ADDRESS]");
         pw.println("    Disconnects HFP audio for device with ADDRESS for REASON. If ADDRESS is not"
                 + " provided, the active device will be used.");
+        pw.println("  call-routing-disabled-devices <add|remove|get|clear> "
+                + "[AUDIO_DEVICE_TYPE] [ADDRESS]");
+        pw.println("    Manages the list of devices disabled for call/communication routing.");
+        pw.println("    add: adds a device type (and optional address) to the disabled list.");
+        pw.println("         (An empty address matches all devices of that type)");
+        pw.println("    remove: removes a device entry from the disabled list.");
+        pw.println("    get: lists all currently disabled devices.");
+        pw.println("    clear: clears the disabled list.");
     }
 
     private int setSurroundFormatEnabled() {
@@ -986,5 +997,101 @@ class AudioManagerShellCommand extends ShellCommand {
             String audioSourceString) {
         return sAudioSourceStringToInteger.getOrDefault(
                 audioSourceString, AudioSource.DEFAULT);
+    }
+
+    private int parseAudioDeviceType(String deviceTypeText, PrintWriter err) {
+        int deviceType = convertAudioDeviceTypeFromString(deviceTypeText);
+        if (deviceType == AudioDeviceInfo.TYPE_UNKNOWN) {
+            try {
+                deviceType = Integer.parseInt(deviceTypeText);
+            } catch (NumberFormatException e) {
+                err.println("Error: invalid device type: " + deviceTypeText);
+                return AudioDeviceInfo.TYPE_UNKNOWN;
+            }
+        }
+        return deviceType;
+    }
+
+    private int handleCallRoutingDisabledDevices() {
+        final PrintWriter pw = getOutPrintWriter();
+        final PrintWriter err = getErrPrintWriter();
+        final String action = getNextArg();
+
+        if (action == null) {
+            err.println("Error: no action specified for call-routing-disabled-devices");
+            return 1;
+        }
+
+        switch (action) {
+            case "add" -> {
+                String deviceTypeText = getNextArg();
+                if (deviceTypeText == null) {
+                    err.println("Error: no device type specified");
+                    return 1;
+                }
+                int deviceType = parseAudioDeviceType(deviceTypeText, err);
+                if (deviceType == AudioDeviceInfo.TYPE_UNKNOWN) {
+                    return 1;
+                }
+                String address = getNextArg();
+                if (address == null) {
+                    address = "";
+                }
+                DeviceIdentity identity = new DeviceIdentity(
+                        AudioDeviceAttributes.ROLE_OUTPUT, deviceType, address);
+                mService.addDisabledCallRoutingDevice(identity);
+                pw.println("Added device type "
+                        + sDeviceTypeIntegerToString.getOrDefault(deviceType,
+                            String.valueOf(deviceType))
+                        + " (address: \"" + address
+                        + "\") to call routing disabled list");
+                return 0;
+            }
+            case "remove" -> {
+                String deviceTypeText = getNextArg();
+                if (deviceTypeText == null) {
+                    err.println("Error: no device type specified");
+                    return 1;
+                }
+                int deviceType = parseAudioDeviceType(deviceTypeText, err);
+                if (deviceType == AudioDeviceInfo.TYPE_UNKNOWN) {
+                    return 1;
+                }
+                String address = getNextArg();
+                if (address == null) {
+                    address = "";
+                }
+                DeviceIdentity identity = new DeviceIdentity(
+                        AudioDeviceAttributes.ROLE_OUTPUT, deviceType, address);
+                mService.removeDisabledCallRoutingDevice(identity);
+                pw.println("Removed device type " + deviceTypeText + " (address: \"" + address
+                        + "\") from call routing disabled list");
+                return 0;
+            }
+            case "get" -> {
+                List<DeviceIdentity> devices =
+                        mService.getDisabledCallRoutingDevices();
+                pw.println("Disabled call routing devices:");
+                if (devices.isEmpty()) {
+                    pw.println("  (none)");
+                } else {
+                    for (DeviceIdentity device : devices) {
+                        String typeStr = sDeviceTypeIntegerToString.getOrDefault(
+                                device.type, String.valueOf(device.type));
+                        pw.println("  type=" + typeStr + ", address=\"" + device.address + "\"");
+                    }
+                }
+                return 0;
+            }
+            case "clear" -> {
+                mService.clearDisabledCallRoutingDevices();
+                pw.println("Cleared call routing disabled list");
+                return 0;
+            }
+            default -> {
+                err.println("Error: unknown action for call-routing-disabled-devices: " + action);
+                return 1;
+            }
+        }
     }
 }
