@@ -508,6 +508,8 @@
     <!-- Dimensions shared between "overlays" (clipboard and screenshot preview UIs) -->
     <!-- Constrained size of the floating overlay preview -->
     <dimen name="overlay_x_scale">80dp</dimen>
+    <dimen name="large_screen_screenshot_width">192dp</dimen>
+    <dimen name="large_screen_screenshot_height">107dp</dimen>
     <!-- Radius of the chip background on floating overlay actions -->
     <dimen name="overlay_button_corner_radius">16dp</dimen>
     <!-- Margin between successive chips -->

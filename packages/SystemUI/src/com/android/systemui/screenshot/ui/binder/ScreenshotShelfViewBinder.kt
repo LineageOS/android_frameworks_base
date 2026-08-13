@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenshot.ScreenshotEvent
 import com.android.systemui.screenshot.ui.ScreenshotAnimationController
 import com.android.systemui.screenshot.ui.ScreenshotShelfView
@@ -47,7 +48,10 @@ import kotlinx.coroutines.Dispatchers
 
 class ScreenshotShelfViewBinder
 @Inject
-constructor(private val buttonViewBinder: ActionButtonViewBinder) {
+constructor(
+    private val buttonViewBinder: ActionButtonViewBinder,
+    private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
+) {
     fun bind(
         view: ScreenshotShelfView,
         viewModel: ScreenshotViewModel,
@@ -212,17 +216,33 @@ constructor(private val buttonViewBinder: ActionButtonViewBinder) {
 
     private fun setScreenshotBitmap(screenshotPreview: ImageView, bitmap: Bitmap) {
         screenshotPreview.setImageBitmap(bitmap)
-        val hasPortraitAspectRatio = bitmap.width < bitmap.height
-        val fixedSize = screenshotPreview.resources.getDimensionPixelSize(R.dimen.overlay_x_scale)
         val params: ViewGroup.LayoutParams = screenshotPreview.layoutParams
-        if (hasPortraitAspectRatio) {
-            params.width = fixedSize
-            params.height = FrameLayout.LayoutParams.WRAP_CONTENT
-            screenshotPreview.scaleType = ImageView.ScaleType.FIT_START
+        if (
+            screenCaptureRecordFeaturesInteractor.isLargeScreen &&
+                screenCaptureRecordFeaturesInteractor.isAutoCopyEnabled
+        ) {
+            params.width =
+                screenshotPreview.resources.getDimensionPixelSize(
+                    R.dimen.large_screen_screenshot_width
+                )
+            params.height =
+                screenshotPreview.resources.getDimensionPixelSize(
+                    R.dimen.large_screen_screenshot_height
+                )
+            screenshotPreview.scaleType = ImageView.ScaleType.CENTER_CROP
         } else {
-            params.width = FrameLayout.LayoutParams.WRAP_CONTENT
-            params.height = fixedSize
-            screenshotPreview.scaleType = ImageView.ScaleType.FIT_END
+            val fixedSize =
+                screenshotPreview.resources.getDimensionPixelSize(R.dimen.overlay_x_scale)
+            val hasPortraitAspectRatio = bitmap.width < bitmap.height
+            if (hasPortraitAspectRatio) {
+                params.width = fixedSize
+                params.height = FrameLayout.LayoutParams.WRAP_CONTENT
+                screenshotPreview.scaleType = ImageView.ScaleType.FIT_START
+            } else {
+                params.width = FrameLayout.LayoutParams.WRAP_CONTENT
+                params.height = fixedSize
+                screenshotPreview.scaleType = ImageView.ScaleType.FIT_END
+            }
         }
 
         screenshotPreview.layoutParams = params
