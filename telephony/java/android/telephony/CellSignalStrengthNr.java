@@ -157,12 +157,13 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
     private int mParametersUseForLevel;
 
     /**
-     * Timing advance value for a one way trip from cell to device in microseconds.
-     * Approximate distance is calculated using 300m/us * timingAdvance.
+     * Timing advance value for a one way trip from cell to device.
+     * Note: This value represents the raw 3GPP TS 38.213 Section 4.2 Timing Advance
+     * command index (T_A), not physical microseconds.
      *
-     * Reference: 3GPP TS 36.213 section 4.2.3.
+     * Reference: 3GPP TS 38.213 section 4.2.
      *
-     * Range: [0, 1282]
+     * Range: [0, 3846] (raw index)
      */
     private int mTimingAdvance;
 
@@ -195,7 +196,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         mSsRsrp = inRangeOrUnavailable(ssRsrp, -156, -31);
         mSsRsrq = inRangeOrUnavailable(ssRsrq, -43, 20);
         mSsSinr = inRangeOrUnavailable(ssSinr, -23, 40);
-        mTimingAdvance = inRangeOrUnavailable(timingAdvance, 0, 1282);
+        mTimingAdvance = inRangeOrUnavailable(timingAdvance, 0, 3846);
         updateLevel(null, null);
     }
 
@@ -316,17 +317,20 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
     }
 
     /**
-     * Get the timing advance value for a one way trip from cell to device for NR in microseconds.
+     * Get the timing advance value for a one way trip from cell to device for NR.
+     * Note: This value represents the raw 3GPP TS 38.213 Section 4.2 Timing Advance
+     * command index (T_A), not physical microseconds, despite the method name.
+     *
      * {@link android.telephony.CellInfo#UNAVAILABLE} is reported when there is no
      * active RRC connection.
      *
-     * Reference: 3GPP TS 36.213 section 4.2.3.
-     * Range: 0 us to 1282 us.
+     * Reference: 3GPP TS 38.213 section 4.2.
+     * Range: 0 to 3846 (raw index).
      *
      * @return the NR timing advance if available or
      *         {@link android.telephony.CellInfo#UNAVAILABLE} if unavailable.
      */
-    @IntRange(from = 0, to = 1282)
+    @IntRange(from = 0, to = 3846)
     public int getTimingAdvanceMicros() {
         return mTimingAdvance;
     }
