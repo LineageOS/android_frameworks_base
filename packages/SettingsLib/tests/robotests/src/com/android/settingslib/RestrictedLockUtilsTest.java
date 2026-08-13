@@ -231,18 +231,6 @@ public class RestrictedLockUtilsTest {
         assertThat(enforcedAdmin.component).isEqualTo(mAdmin1);
     }
 
-    @RequiresFlagsDisabled(Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
-    @Test
-    public void checkIfPolicyEnforced_flagDisabled_returnsNull() {
-        PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
-
-        EnforcingAdmin enforcingAdmin = RestrictedLockUtilsInternal
-                .checkIfPolicyEnforced(mContext, policyIdentifier, mUserId);
-
-        assertThat(enforcingAdmin).isNull();
-    }
-
-    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
     @Test
     public void checkIfPolicyEnforced_shouldNotShowAdminDetails_returnsNull() {
         PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
@@ -256,7 +244,6 @@ public class RestrictedLockUtilsTest {
         assertThat(enforcingAdmin).isNull();
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
     @Test
     public void checkIfPolicyEnforced_shouldShowAdminDetails_returnsAdmin() {
         PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
