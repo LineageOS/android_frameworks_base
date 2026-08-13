@@ -569,7 +569,7 @@ internal class SceneTransitionLayoutImpl(
     }
 
     @Composable
-    internal fun Content(modifier: Modifier) {
+    internal fun Content(modifier: Modifier = Modifier) {
         // Update currentTransitionStatesHolder with the current transitions. This State is read by
         // Modifier.element() during layout and drawing, and we update it here during composition to
         // ensure that composition sees new values of transitionStates before layout and drawing.
