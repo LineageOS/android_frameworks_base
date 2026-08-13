@@ -282,7 +282,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
         }
     }
 
-    private suspend fun addOrUpdatePackageState(
+    private fun addOrUpdatePackageState(
         currentUserRepoBuilder: DesktopRepositoryState.Builder,
         rememberedBoundsRatioByPackageName: ArrayMap<String, RectF>,
     ) {
