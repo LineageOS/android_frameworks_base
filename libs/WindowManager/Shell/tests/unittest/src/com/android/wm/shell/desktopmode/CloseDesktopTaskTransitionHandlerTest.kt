@@ -37,7 +37,6 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
-import com.android.wm.shell.transition.Transitions.TRANSIT_HIDE_AND_REMOVE
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -173,7 +172,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
             mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         val info =
             createTransitionInfo(
-                type = TRANSIT_HIDE_AND_REMOVE,
+                type = WindowManager.TRANSIT_CLOSE,
                 changeMode = WindowManager.TRANSIT_TO_BACK,
                 task = createTask(WINDOWING_MODE_FREEFORM),
             )
@@ -184,6 +183,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
+                isHideAndRemove = true,
             )
 
         assertTrue("Should animate hide and remove transition for toBack change", animates)
@@ -196,7 +196,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
         val startTransaction = mock<SurfaceControl.Transaction>()
         val info =
             createTransitionInfo(
-                type = TRANSIT_HIDE_AND_REMOVE,
+                type = WindowManager.TRANSIT_CLOSE,
                 changeMode = WindowManager.TRANSIT_TO_BACK,
                 task = createTask(WINDOWING_MODE_FREEFORM),
             )
@@ -207,6 +207,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
+                isHideAndRemove = true,
             )
 
         assertFalse("Should not animate toBack change when flag is disabled", animates)
