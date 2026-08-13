@@ -18,19 +18,13 @@ package com.android.server.privatecompute;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.annotation.WorkerThread;
-import android.app.job.JobInfo;
-import android.app.job.JobParameters;
-import android.app.job.JobScheduler;
-import android.app.job.JobService;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.EgressResponse;
 import android.app.privatecompute.PccSandboxManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.service.personalcontext.hint.ContextHint;
 import android.sysprop.PccProperties;
@@ -46,7 +40,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Service that tracks hint counts in-memory, manages active agent sessions,
@@ -132,39 +125,6 @@ public final class EgressValidationHelper implements EgressValidationHelperInter
 
 
 
-    @SuppressLint("JobSchedulerService")
-    @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    void scheduleCleanupJob() {
-        final JobScheduler jobScheduler = mContext.getSystemService(JobScheduler.class);
-        if (jobScheduler == null) {
-            Log.w(TAG, "JobScheduler not available");
-            return;
-        }
-
-        final JobScheduler namespacedScheduler = jobScheduler.forNamespace(JOB_NAMESPACE);
-
-        if (namespacedScheduler.getPendingJob(CLEANUP_JOB_ID) != null) {
-            Log.d(TAG, "Cleanup job already scheduled, skipping rescheduling.");
-            return;
-        }
-
-        final ComponentName componentName = new ComponentName(mContext,
-                EgressValidationCleanupJobService.class);
-        final JobInfo jobInfo = new JobInfo.Builder(CLEANUP_JOB_ID, componentName)
-                .setPeriodic(TimeUnit.HOURS.toMillis(CLEANUP_INTERVAL_HOURS))
-                .setRequiresCharging(true)
-                .setRequiresDeviceIdle(true)
-                .setPersisted(true)
-                .build();
-
-        final int result = namespacedScheduler.schedule(jobInfo);
-        if (result == JobScheduler.RESULT_SUCCESS) {
-            Log.d(TAG, "Cleanup job scheduled successfully.");
-        } else {
-            Log.w(TAG, "Failed to schedule cleanup job.");
-        }
-    }
-
     @Nullable
     EgressValidationDatabase getDatabase() {
         synchronized (mDbLock) {
@@ -180,6 +140,7 @@ public final class EgressValidationHelper implements EgressValidationHelperInter
     void onPruneStaleData() {
         mEgressValidationProcessor.pruneStaleData();
     }
+
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     Map<String, SessionInfo> getActiveSessionsForTesting() {
@@ -318,34 +279,4 @@ public final class EgressValidationHelper implements EgressValidationHelperInter
                     egressValidationHelper, auditLogger, executor);
         }
     }
-
-    /**
-     * JobService to perform periodic cleanup of stale egress validation data.
-     */
-    public static final class EgressValidationCleanupJobService extends JobService {
-        @Override
-        public boolean onStartJob(JobParameters params) {
-            Log.d(TAG, "Periodic cleanup job started.");
-            final EgressValidationHelperInternal localService =
-                    LocalServices.getService(EgressValidationHelperInternal.class);
-            if (localService instanceof EgressValidationHelper) {
-                final EgressValidationHelper helper =
-                        (EgressValidationHelper) localService;
-                BackgroundThread.getExecutor().execute(() -> {
-                    helper.onPruneStaleData();
-                    jobFinished(params, false);
-                    Log.d(TAG, "Periodic cleanup job finished.");
-                });
-                return true;
-            }
-            Log.w(TAG, "EgressValidationHelper instance not found via LocalServices.");
-            return false;
-        }
-
-        @Override
-        public boolean onStopJob(JobParameters params) {
-            return false;
-        }
-    }
-
 }

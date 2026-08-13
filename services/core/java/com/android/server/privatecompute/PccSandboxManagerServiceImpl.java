@@ -30,6 +30,8 @@ import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AuditLogDataEntry;
@@ -114,6 +116,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -139,7 +142,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
-    private final EgressValidationHelperInternal mEgressValidationHelperInternal;
+    private final EgressValidationHelper mEgressValidationHelper;
     private final Injector mInjector;
 
     private static final int SESSION_ID_CACHE_INITIAL_CAPACITY = 16;
@@ -212,26 +215,27 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public PccSandboxManagerServiceImpl(
             Context context,
-            EgressValidationHelperInternal egressValidationHelperInternal) {
-        this(context, egressValidationHelperInternal, new Injector());
+            EgressValidationHelper egressValidationHelper) {
+        this(context, egressValidationHelper, new Injector());
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public PccSandboxManagerServiceImpl(
             Context context,
-            EgressValidationHelperInternal egressValidationHelperInternal,
+            EgressValidationHelper egressValidationHelper,
             Injector injector) {
         super(injector.getPermissionEnforcer(context));
         mContext = context;
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
-        mEgressValidationHelperInternal = egressValidationHelperInternal;
+        mEgressValidationHelper = egressValidationHelper;
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
         mIoExecutorService = mInjector.getIoExecutorService();
         mDatabaseManager = mInjector.getDatabaseManager(mContext);
         mRateLimiter = new AssistantQueryEgressRateLimiter();
-        mContentProtectionHandler = new ContentProtectionHandler(mContext, mExecutorService);
+        mContentProtectionHandler =
+                new ContentProtectionHandler(mContext, mExecutorService, this);
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
 
         // Data retention: Delete audit log files when the user is first unlocked, after boot.
@@ -841,11 +845,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("Error: Egress validation is not enabled");
                         return -1;
                     }
-                    final int callingUid = mInjector.getCallingUid();
-                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
-                        pw.println("Error: must be root or shell to use this command");
-                        return -1;
-                    }
                     mRateLimiter.clear();
                     if (mContentProtectionHandler != null) {
                         mContentProtectionHandler.resetForTesting();
@@ -875,12 +874,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     } else {
                         userId = ActivityManager.getCurrentUser();
                     }
-                    if (mEgressValidationHelperInternal != null) {
-                        mEgressValidationHelperInternal.endSession(userId, sessionId);
+                    if (mEgressValidationHelper != null) {
+                        mEgressValidationHelper.endSession(userId, sessionId);
                         pw.println("Ended session: " + sessionId);
                         return 0;
                     }
-                    pw.println("Error: EgressValidationHelperInternal not ready");
+                    pw.println("Error: EgressValidationHelper not ready");
                     return -1;
                 }
                 case "audit-all", "audit-start" -> {
@@ -974,16 +973,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     } else {
                         userId = ActivityManager.getCurrentUser();
                     }
-                    if (mEgressValidationHelperInternal != null) {
-                        String sessionId = mEgressValidationHelperInternal.startSession();
+                    if (mEgressValidationHelper != null) {
+                        String sessionId = mEgressValidationHelper.startSession();
                         BundleHint hint = new BundleHint.Builder()
                                 .setDataBundle(new Bundle()).build();
-                        mEgressValidationHelperInternal.streamHints(
+                        mEgressValidationHelper.streamHints(
                                 userId, sessionId, List.of(hint));
                         pw.println(sessionId);
                         return 0;
                     } else {
-                        pw.println("Error: EgressValidationHelperInternal not ready");
+                        pw.println("Error: EgressValidationHelper not ready");
                         return -1;
                     }
                 }
@@ -1304,8 +1303,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         // Validate egress session.
-        if (mEgressValidationHelperInternal == null
-                || !mEgressValidationHelperInternal.validateSession(userId, sessionId)) {
+        if (mEgressValidationHelper == null
+                || !mEgressValidationHelper.validateSession(userId, sessionId)) {
             throw new IllegalArgumentException(
                     "Egress session validation failed for session: " + sessionId);
         }
@@ -1320,8 +1319,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         final String targetPackage = getDefaultAssistantPackage(userId);
         if (targetPackage == null) {
             Log.e(TAG, "No default assistant package found for user: " + userId);
-            removeSessionIdConsumed(userId, sessionId);
-            notifyError(callback, PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
+            removeSessionIdAndNotifyError(
+                    userId,
+                    sessionId,
+                    callback,
+                    new PccEgressException(
+                            PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
+                            "No default assistant package found for user: " + userId));
             return;
         }
 
@@ -1331,13 +1335,15 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             // we reject the egress request to prevent unverified data from leaving the PCC sandbox.
             try {
                 ContentProtectionResponse response =
-                        mContentProtectionHandler.scanContentProtection(request);
+                        mContentProtectionHandler.scanContentProtection(request, userId);
                 if (response == null) {
-                    removeSessionIdConsumed(userId, sessionId);
-                    notifyError(
+                    removeSessionIdAndNotifyError(
+                            userId,
+                            sessionId,
                             callback,
-                            PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
-                            "Content protection setup is unavailable");
+                            new PccEgressException(
+                                    PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
+                                    "Content protection setup is unavailable"));
                     return;
                 }
                 if (response.isSensitive()) {
@@ -1345,13 +1351,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             TAG,
                             "Egress rejected: sensitive content category="
                                     + response.getDetectedCategories());
-                    removeSessionIdConsumed(userId, sessionId);
                     PccEgressException error =
                             new PccEgressException(
                                     PccEgressException.ERROR_CONTENT_SENSITIVE,
                                     "Egress rejected: sensitive content detected",
                                     mContentProtectionHandler.toSensitiveCategoryInfo(response));
-                    notifyError(callback, error);
+                    removeSessionIdAndNotifyError(userId, sessionId, callback, error);
                     return;
                 }
             } catch (Exception e) {
@@ -1362,13 +1367,27 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     Thread.currentThread().interrupt();
                 }
                 Log.e(TAG, "Error during content protection check; failing closed", e);
-                removeSessionIdConsumed(userId, sessionId);
-                notifyError(callback, PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
+                removeSessionIdAndNotifyError(
+                        userId,
+                        sessionId,
+                        callback,
+                        new PccEgressException(
+                                PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
+                                "Error during content protection check: " + e.getMessage()));
                 return;
             }
         }
 
         bindAndForwardToProxy(targetPackage, request, callback, callingUid, userId);
+    }
+
+    private void removeSessionIdAndNotifyError(
+            int userId,
+            @NonNull String sessionId,
+            @NonNull IEgressCallback callback,
+            @NonNull PccEgressException error) {
+        removeSessionIdConsumed(userId, sessionId);
+        notifyError(callback, error);
     }
 
     private boolean isSessionIdConsumed(int userId, @NonNull String sessionId) {
@@ -1448,7 +1467,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         return false;
     }
 
-    private boolean hasUserConsent(int userId, @NonNull String packageName) {
+    boolean hasUserConsent(int userId, @NonNull String packageName) {
         if (!android.service.personalcontext.Flags.allowUnderstanderRegistration()) {
             return true;
         }
@@ -1913,5 +1932,46 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 .setLastAuditTimestampMillis(lastTimestamp)
                 .setDatabaseSizeBytes(dbSize)
                 .build();
+    }
+
+    void onPeriodicCleanup() {
+        if (mEgressValidationHelper != null) {
+            mEgressValidationHelper.onPruneStaleData();
+        }
+        if (mContentProtectionHandler != null) {
+            var unused = mContentProtectionHandler.initializeContentProtectionModel();
+        }
+    }
+
+    void scheduleCleanupJob() {
+        final JobScheduler jobScheduler = mContext.getSystemService(JobScheduler.class);
+        if (jobScheduler == null) {
+            Log.w(TAG, "JobScheduler not available");
+            return;
+        }
+
+        final JobScheduler namespacedScheduler =
+                jobScheduler.forNamespace("com.android.server.privatecompute.egress_validation");
+
+        if (namespacedScheduler.getPendingJob(1) != null) {
+            Log.d(TAG, "Cleanup job already scheduled, skipping rescheduling.");
+            return;
+        }
+
+        final ComponentName componentName =
+                new ComponentName(mContext, PccEgressPeriodicService.class);
+        final JobInfo jobInfo =
+                new JobInfo.Builder(1, componentName)
+                        .setPeriodic(TimeUnit.HOURS.toMillis(12))
+                        .setRequiresCharging(true)
+                        .setRequiresDeviceIdle(true)
+                        .build();
+
+        final int result = namespacedScheduler.schedule(jobInfo);
+        if (result == JobScheduler.RESULT_SUCCESS) {
+            Log.d(TAG, "Cleanup job scheduled successfully.");
+        } else {
+            Log.w(TAG, "Failed to schedule cleanup job.");
+        }
     }
 }

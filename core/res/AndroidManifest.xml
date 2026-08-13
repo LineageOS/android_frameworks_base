@@ -11601,7 +11601,7 @@
         <service android:name="com.android.server.appwidget.ReportWidgetEventsJob"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <service android:name="com.android.server.privatecompute.EgressValidationHelper$EgressValidationCleanupJobService"
+        <service android:name="com.android.server.privatecompute.PccEgressPeriodicService"
                  android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service android:name="com.android.server.timezonedetector.HomeTimeZoneDetectorJobService"
