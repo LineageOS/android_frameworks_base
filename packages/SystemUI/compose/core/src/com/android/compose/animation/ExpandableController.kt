@@ -66,9 +66,6 @@ interface ExpandableController {
     /** The overlay in which we should animate the launch. */
     var overlay: ViewGroupOverlay?
 
-    /** The view that hosts the [overlay]. */
-    var overlayView: View?
-
     /** The current [ComposeView] being animated in the [overlay], if any. */
     var currentComposeViewInOverlay: View?
 
@@ -215,8 +212,6 @@ internal class ExpandableControllerImpl(
 
     override var overlay by mutableStateOf<ViewGroupOverlay?>(null)
 
-    override var overlayView by mutableStateOf<View?>(null)
-
     override var currentComposeViewInOverlay by mutableStateOf<View?>(null)
 
     override var boundsInComposeViewRoot by mutableStateOf(Rect.Zero)
@@ -248,12 +243,6 @@ internal class ExpandableControllerImpl(
                 get() = this@ExpandableControllerImpl.overlay
                 set(value) {
                     this@ExpandableControllerImpl.overlay = value
-                }
-
-            override var overlayView: View?
-                get() = this@ExpandableControllerImpl.overlayView
-                set(value) {
-                    this@ExpandableControllerImpl.overlayView = value
                 }
 
             override var currentComposeViewInOverlay: View?

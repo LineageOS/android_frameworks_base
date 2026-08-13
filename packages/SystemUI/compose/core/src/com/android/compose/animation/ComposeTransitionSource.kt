@@ -68,8 +68,6 @@ class ComposeTransitionSource(
 
     override var overlay by mutableStateOf<ViewGroupOverlay?>(null)
 
-    override var overlayView by mutableStateOf<View?>(null)
-
     override var currentComposeViewInOverlay by mutableStateOf<View?>(null)
 
     override var boundsInComposeViewRoot by mutableStateOf(Rect.Zero)
@@ -97,12 +95,6 @@ class ComposeTransitionSource(
                 get() = this@ComposeTransitionSource.overlay
                 set(value) {
                     this@ComposeTransitionSource.overlay = value
-                }
-
-            override var overlayView: View?
-                get() = this@ComposeTransitionSource.overlayView
-                set(value) {
-                    this@ComposeTransitionSource.overlayView = value
                 }
 
             override var currentComposeViewInOverlay: View?
