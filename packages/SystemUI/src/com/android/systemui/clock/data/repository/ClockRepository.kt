@@ -107,7 +107,11 @@ constructor(
                     } else {
                         broadcastFlowForActions(Intent.ACTION_TIME_TICK)
                     }
-                val manualOrTimezoneChanges = broadcastFlowForActions(Intent.ACTION_TIME_CHANGED)
+                val manualOrTimezoneChanges =
+                    broadcastFlowForActions(
+                        Intent.ACTION_TIME_CHANGED,
+                        Intent.ACTION_TIMEZONE_CHANGED,
+                    )
                 merge(ticker, manualOrTimezoneChanges).emitOnStart()
             }
             .map { Date(systemClock.currentTimeMillis()) }
@@ -145,10 +149,9 @@ constructor(
 
     override val nextAlarmIntent: StateFlow<PendingIntent?> =
         callbackFlow {
-                val callback =
-                    NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
-                        trySend(nextAlarm?.showIntent)
-                    }
+                val callback = NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
+                    trySend(nextAlarm?.showIntent)
+                }
                 nextAlarmController.addCallback(callback)
                 awaitClose { nextAlarmController.removeCallback(callback) }
             }

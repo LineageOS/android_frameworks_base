@@ -78,7 +78,7 @@ constructor(
             .flowOn(backgroundDispatcher)
             .stateIn(
                 scope = backgroundScope,
-                started = SharingStarted.WhileSubscribed(),
+                started = SharingStarted.Eagerly,
                 initialValue = createFormatters(showSeconds.value),
             )
 
@@ -90,7 +90,7 @@ constructor(
             .flowOn(backgroundDispatcher)
             .stateIn(
                 scope = backgroundScope,
-                started = SharingStarted.WhileSubscribed(),
+                started = SharingStarted.Eagerly,
                 initialValue = createFormattedClockTexts(formatters.value, currentTime.value),
             )
 
@@ -102,7 +102,7 @@ constructor(
             .flowOn(backgroundDispatcher)
             .stateIn(
                 scope = backgroundScope,
-                started = SharingStarted.WhileSubscribed(),
+                started = SharingStarted.Eagerly,
                 initialValue = createFormattedDateTexts(formatters.value, currentTime.value),
             )
 
