@@ -653,6 +653,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_first_use_hints"
+  namespace: "enterprise"
+  description: "Implement SKIP_FIRST_USE_HINTS as a generic setPolicy API"
+  bug: "444381084"
+  is_exported: true
+}
+
+flag {
   name: "policy_streamlining_lockscreen_message"
   namespace: "enterprise"
   description: "Implement setDeviceOwnerLockScreenInfo as a generic setPolicy API"
