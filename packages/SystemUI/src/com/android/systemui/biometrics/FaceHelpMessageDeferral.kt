@@ -189,6 +189,5 @@ open class BiometricMessageDeferral(
             val helpFaceAuthStatus = getMessageToShow(systemClock.get().elapsedRealtime())
             return acquiredInfoToHelpString[helpFaceAuthStatus?.msgId]
         }
-        return null
     }
 }

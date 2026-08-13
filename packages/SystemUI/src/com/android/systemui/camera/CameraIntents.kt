@@ -37,7 +37,7 @@ class CameraIntents {
             val packageName = context.resources.getString(R.string.config_cameraGesturePackage)!!
             try {
                 if (!TextUtils.isEmpty(packageName)
-                        && context.packageManager.getApplicationInfoAsUser(packageName, 0, userId).enabled ?: false) {
+                        && context.packageManager.getApplicationInfoAsUser(packageName, 0, userId).enabled) {
                     return packageName
                 }
             } catch (e: PackageManager.NameNotFoundException) {

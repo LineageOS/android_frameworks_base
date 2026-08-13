@@ -128,9 +128,8 @@ constructor(
     }
 
     private fun fetchGroupLabelByGestureType(@KeyGestureType keyGestureType: Int): String? {
-        inputGestureMaps.gestureToInternalKeyboardShortcutGroupLabelResIdMap[keyGestureType]?.let {
-            return context.getString(it)
-        } ?: return null
+        return inputGestureMaps.gestureToInternalKeyboardShortcutGroupLabelResIdMap[keyGestureType]
+            ?.let { context.getString(it) }
     }
 
     private fun fetchShortcutLabelByGestureType(
