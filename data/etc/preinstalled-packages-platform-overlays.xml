@@ -35,9 +35,6 @@
     <install-in-user-type package="com.android.internal.display.cutout.emulation.noCutout">
         <install-in user-type="FULL" />
     </install-in-user-type>
-    <install-in-user-type package="com.android.internal.display.cutout.emulation.avoidAppsInCutout">
-        <install-in user-type="FULL" />
-    </install-in-user-type>
     <install-in-user-type package="com.android.internal.systemui.navbar.gestural">
         <install-in user-type="FULL" />
     </install-in-user-type>
