@@ -16,4 +16,9 @@
 
 package com.android.printspooler.ui
 
-data class PrintUiState(val title: String? = null, val pageCount: Int = 0)
+import android.print.PrintDocumentInfo
+
+data class PrintUiState(
+    val title: String? = null,
+    val pageCount: Int = PrintDocumentInfo.PAGE_COUNT_UNKNOWN,
+)

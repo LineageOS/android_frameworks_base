@@ -19,6 +19,7 @@ package com.android.printspooler.ui
 import android.annotation.RequiresFlag
 import android.content.Context
 import android.os.Bundle
+import android.print.IPrintDocumentAdapter
 import android.print.PrintJobInfo
 import android.print.PrintManager
 import androidx.activity.ComponentActivity
@@ -73,34 +74,78 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.printspooler.R
 import com.android.printspooler.flags.Flags
+import com.android.printspooler.model.MutexFileProvider
 import com.android.printspooler.model.PrintSpoolerProvider
+import com.android.printspooler.model.PrintSpoolerService
+import com.android.printspooler.model.RemotePrintDocument
+import java.io.IOException
 
 @RequiresFlag(Flags.FLAG_NEW_PRINT_PREVIEW)
 class PrintPreviewActivity : ComponentActivity() {
 
-    private val viewModel: PrintPreviewViewModel by viewModels { PrintPreviewViewModel.Factory }
     private lateinit var spoolerProvider: PrintSpoolerProvider
     private lateinit var printJob: PrintJobInfo
+
+    private val viewModel: PrintPreviewViewModel by viewModels {
+        val documentAdapter =
+            IPrintDocumentAdapter.Stub.asInterface(
+                intent.extras?.getBinder(PrintManager.EXTRA_PRINT_DOCUMENT_ADAPTER)
+            )
+                ?: throw IllegalArgumentException(
+                    PrintManager.EXTRA_PRINT_DOCUMENT_ADAPTER + " cannot be null"
+                )
+        val fileProvider =
+            try {
+                MutexFileProvider(
+                    PrintSpoolerService.generateFileForPrintJob(application, printJob.id)
+                )
+            } catch (ioe: IOException) {
+                throw IllegalStateException("Cannot create print job file", ioe)
+            }
+        val deathObserver = RemotePrintDocument.RemoteAdapterDeathObserver {
+            spoolerProvider.spooler?.setPrintJobState(
+                printJob.id,
+                PrintJobInfo.STATE_CANCELED,
+                null,
+            )
+            finish()
+        }
+
+        PrintPreviewViewModel.provideFactory(
+            application,
+            documentAdapter,
+            fileProvider,
+            deathObserver,
+        )
+    }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // Initialize lateinit properties before accessing viewModel to ensure that they are
+        // available during viewModel initialization.
         printJob =
             intent.extras?.getParcelable(PrintManager.EXTRA_PRINT_JOB, PrintJobInfo::class.java)
                 ?: throw IllegalArgumentException(PrintManager.EXTRA_PRINT_JOB + " cannot be null")
-        viewModel.setDocumentTitle(printJob.label)
-
         spoolerProvider = providerFactory(this) {}
+
+        viewModel.setDocumentTitle(printJob.label)
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val windowSizeClass = calculateWindowSizeClass(this)
             val isWide = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
+
+            LifecycleStartEffect(Unit) {
+                viewModel.ensureDocumentStarted()
+                onStopOrDispose {}
+            }
 
             MaterialTheme {
                 PrintPreviewScreen(

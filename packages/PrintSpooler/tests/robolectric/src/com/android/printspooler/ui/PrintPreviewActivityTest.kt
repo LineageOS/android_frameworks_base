@@ -17,8 +17,10 @@
 package com.android.printspooler.ui
 
 import android.content.Intent
+import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.print.PrintJobId
 import android.print.PrintJobInfo
 import android.print.PrintManager
 import androidx.activity.compose.setContent
@@ -35,6 +37,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
 
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(Flags.FLAG_NEW_PRINT_PREVIEW)
@@ -46,7 +49,7 @@ class PrintPreviewActivityTest {
 
     @Before
     fun setUp() {
-        val mockProvider = org.mockito.Mockito.mock(PrintSpoolerProvider::class.java)
+        val mockProvider = mock(PrintSpoolerProvider::class.java)
         PrintPreviewActivity.providerFactory = { _, _ -> mockProvider }
     }
 
@@ -59,11 +62,17 @@ class PrintPreviewActivityTest {
 
     @Test
     fun launchWithValidIntent_doesNotCrash() {
-        val printJob = org.mockito.Mockito.mock(PrintJobInfo::class.java)
-        org.mockito.Mockito.`when`(printJob.label).thenReturn("Test Job")
+        val printJob =
+            PrintJobInfo().apply {
+                setLabel("Test Job")
+                setId(PrintJobId("test_id"))
+            }
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
-                .apply { putExtra(PrintManager.EXTRA_PRINT_JOB, printJob) }
+                .apply {
+                    putExtra(PrintManager.EXTRA_PRINT_JOB, printJob)
+                    putExtra(PrintManager.EXTRA_PRINT_DOCUMENT_ADAPTER, mock(IBinder::class.java))
+                }
 
         ActivityScenario.launch<PrintPreviewActivity>(intent).use { scenario ->
             scenario.onActivity {
@@ -73,7 +82,7 @@ class PrintPreviewActivityTest {
     }
 
     @Test
-    fun launchWithNullIntent_throwsException() {
+    fun launchWithoutPrintJobExtra_throwsException() {
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
 
@@ -92,12 +101,43 @@ class PrintPreviewActivityTest {
     }
 
     @Test
-    fun layout_compactWidth_rendersSingleColumn() {
-        val printJob = org.mockito.Mockito.mock(PrintJobInfo::class.java)
-        org.mockito.Mockito.`when`(printJob.label).thenReturn("Test Job")
+    fun launchWithoutDocumentAdapterExtra_throwsException() {
+        val printJob =
+            PrintJobInfo().apply {
+                setLabel("Test Job")
+                setId(PrintJobId("test_id"))
+            }
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
                 .apply { putExtra(PrintManager.EXTRA_PRINT_JOB, printJob) }
+
+        var exceptionCaught = false
+        try {
+            ActivityScenario.launch<PrintPreviewActivity>(intent)
+        } catch (e: Exception) {
+            val rootCause = generateSequence<Throwable>(e) { it.cause }.last()
+            if (rootCause is IllegalArgumentException) {
+                exceptionCaught = true
+            } else {
+                throw e
+            }
+        }
+        assertTrue(exceptionCaught, "Expected IllegalArgumentException to be thrown")
+    }
+
+    @Test
+    fun layout_compactWidth_rendersSingleColumn() {
+        val printJob =
+            PrintJobInfo().apply {
+                setLabel("Test Job")
+                setId(PrintJobId("test_id"))
+            }
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
+                .apply {
+                    putExtra(PrintManager.EXTRA_PRINT_JOB, printJob)
+                    putExtra(PrintManager.EXTRA_PRINT_DOCUMENT_ADAPTER, mock(IBinder::class.java))
+                }
 
         ActivityScenario.launch<PrintPreviewActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
@@ -116,11 +156,17 @@ class PrintPreviewActivityTest {
 
     @Test
     fun layout_mediumOrExpandedWidth_rendersDualColumn() {
-        val printJob = org.mockito.Mockito.mock(PrintJobInfo::class.java)
-        org.mockito.Mockito.`when`(printJob.label).thenReturn("Test Job")
+        val printJob =
+            PrintJobInfo().apply {
+                setLabel("Test Job")
+                setId(PrintJobId("test_id"))
+            }
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), PrintPreviewActivity::class.java)
-                .apply { putExtra(PrintManager.EXTRA_PRINT_JOB, printJob) }
+                .apply {
+                    putExtra(PrintManager.EXTRA_PRINT_JOB, printJob)
+                    putExtra(PrintManager.EXTRA_PRINT_DOCUMENT_ADAPTER, mock(IBinder::class.java))
+                }
 
         ActivityScenario.launch<PrintPreviewActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
