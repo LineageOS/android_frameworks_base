@@ -97,8 +97,6 @@ internal suspend inline fun AwaitPointerEventScope.awaitPanDragOrCancellation(
             return null
         }
     }
-
-    return null
 }
 
 /**
