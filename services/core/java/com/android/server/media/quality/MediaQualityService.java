@@ -632,8 +632,7 @@ public class MediaQualityService extends SystemService {
                 return true;
             }
 
-            boolean isPackageOwner = java.util.Objects.equals(
-                    fromDb.getPackageName(), getPackageOfUid(uid));
+            boolean isPackageOwner = incomingPackageEqualsUidPackage(fromDb.getPackageName(), uid);
             boolean isAppProfile = fromDb.getProfileType() == PictureProfile.TYPE_APPLICATION;
 
             return isPackageOwner && isAppProfile;
@@ -735,7 +734,7 @@ public class MediaQualityService extends SystemService {
 
         private boolean hasPermissionToRemovePictureProfile(PictureProfile toDelete, int uid) {
             if (toDelete != null) {
-                return toDelete.getPackageName().equalsIgnoreCase(getPackageOfUid(uid));
+                return incomingPackageEqualsUidPackage(toDelete.getPackageName(), uid);
             }
             return false;
         }
@@ -1501,12 +1500,15 @@ public class MediaQualityService extends SystemService {
 
         private boolean hasPermissionToUpdateSoundProfile(
                 SoundProfile fromDb, SoundProfile toUpdate, int uid, int pid) {
-            boolean isPackageOwner = fromDb.getPackageName().equals(getPackageOfUid(uid));
+            if (fromDb == null || toUpdate == null) {
+                return false;
+            }
+            boolean isPackageOwner = incomingPackageEqualsUidPackage(fromDb.getPackageName(), uid);
             boolean isSystemAppWithPermission = hasGlobalSoundQualityServicePermission(uid, pid)
                     && fromDb.getProfileType() == SoundProfile.TYPE_SYSTEM;
             return fromDb.getProfileType() == toUpdate.getProfileType()
-                    && fromDb.getName().equals(toUpdate.getName())
-                    && fromDb.getPackageName().equals(toUpdate.getPackageName())
+                    && java.util.Objects.equals(fromDb.getName(), toUpdate.getName())
+                    && java.util.Objects.equals(fromDb.getPackageName(), toUpdate.getPackageName())
                     && (isPackageOwner || isSystemAppWithPermission);
         }
 
@@ -1569,7 +1571,7 @@ public class MediaQualityService extends SystemService {
 
         private boolean hasPermissionToRemoveSoundProfile(SoundProfile toDelete, int uid) {
             if (toDelete != null) {
-                return toDelete.getPackageName().equalsIgnoreCase(getPackageOfUid(uid));
+                return incomingPackageEqualsUidPackage(toDelete.getPackageName(), uid);
             }
             return false;
         }
@@ -1712,7 +1714,19 @@ public class MediaQualityService extends SystemService {
         }
 
         private boolean incomingPackageEqualsUidPackage(String incomingPackage, int uid) {
-            return incomingPackage.equalsIgnoreCase(getPackageOfUid(uid));
+            if (incomingPackage == null) {
+                return false;
+            }
+            String[] packages = mPackageManager.getPackagesForUid(uid);
+            if (packages == null) {
+                return false;
+            }
+            for (String pkg : packages) {
+                if (incomingPackage.equalsIgnoreCase(pkg)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private boolean hasReadColorZonesPermission(int uid, int pid) {
@@ -2466,6 +2480,9 @@ public class MediaQualityService extends SystemService {
     @GuardedBy("mPictureProfileLock")
     private PictureProfile getPictureProfileInternal(int type, String name, boolean includeParams,
             @Nullable String packageName) {
+        if (type == PictureProfile.TYPE_APPLICATION && packageName == null) {
+            return null;
+        }
         synchronized (mPictureProfileLock) {
             for (PictureProfile cachedProfile : mBaseProfiles.values()) {
                 if (cachedProfile.getProfileType() == type
@@ -2528,6 +2545,9 @@ public class MediaQualityService extends SystemService {
     @GuardedBy("mSoundProfileLock")
     private SoundProfile getSoundProfileInternal(int type, String name, boolean includeParams,
             @Nullable String packageName) {
+        if (type == SoundProfile.TYPE_APPLICATION && packageName == null) {
+            return null;
+        }
         StringBuilder selection = new StringBuilder();
         selection.append(BaseParameters.PARAMETER_TYPE).append(" = ? AND ")
                 .append(BaseParameters.PARAMETER_NAME).append(" = ?");
@@ -4054,7 +4074,7 @@ public class MediaQualityService extends SystemService {
 
     private String getPackageOfUid(int uid) {
         String[] packageNames = mPackageManager.getPackagesForUid(uid);
-        if (packageNames != null && packageNames.length == 1 && !packageNames[0].isEmpty()) {
+        if (packageNames != null && packageNames.length >= 1 && !packageNames[0].isEmpty()) {
             return packageNames[0];
         }
         return null;
