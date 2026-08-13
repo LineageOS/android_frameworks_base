@@ -23,9 +23,8 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
+import android.util.Base64;
 import android.util.Slog;
-
-import java.nio.charset.StandardCharsets;
 
 /**
  * Coder/Decoder for {@link PackageDetails} using {@link PackageDetailsTransport}.
@@ -50,7 +49,7 @@ public final class PackageDetailsCodec {
         try {
             transport.writeToParcel(parcel, 0);
             byte[] bytes = parcel.marshall();
-            return new String(bytes, StandardCharsets.ISO_8859_1);
+            return Base64.encodeToString(bytes, Base64.NO_WRAP);
         } finally {
             parcel.recycle();
         }
@@ -62,7 +61,7 @@ public final class PackageDetailsCodec {
             return null;
         }
         try {
-            byte[] bytes = serialized.getBytes(StandardCharsets.ISO_8859_1);
+            byte[] bytes = Base64.decode(serialized, Base64.NO_WRAP);
             Parcel parcel = Parcel.obtain();
             try {
                 parcel.unmarshall(bytes, 0, bytes.length);

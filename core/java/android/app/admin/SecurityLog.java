@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import static android.app.admin.flags.Flags.FLAG_PACKAGE_FAILURE_SECURITY_LOGGING_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_USER_LOGOUT_SECURITY_LOGGING_ENABLED;
 import static android.nfc.Flags.FLAG_NFC_STATE_CHANGE_SECURITY_LOG_EVENT_ENABLED;
@@ -115,6 +116,8 @@ public class SecurityLog {
                 TAG_USER_LOGOUT,
                 TAG_DATA_LEAK_PREVENTION_EVENT,
                 TAG_USER_LOGIN_ATTEMPT,
+                TAG_PACKAGE_INSTALL_FAILED,
+                TAG_PACKAGE_UNINSTALL_FAILED,
             })
     public @interface SecurityLogTag {}
 
@@ -698,6 +701,28 @@ public class SecurityLog {
      */
     private static final int MAX_DATA_LEAK_PAYLOAD_SIZE_BYTES = 4000;
 
+    /**
+     * Indicates that an app installation has failed. The log entry contains the following
+     * information about the event, encapsulated in an {@link Object} array and accessible via
+     * {@link SecurityEvent#getData()}:
+     * <li>[0] UserHandle of the user on which installation failed ({@link UserHandle})
+     * <li>[1] Details of the package that failed installation ({@link PackageDetails})
+     */
+    @FlaggedApi(FLAG_PACKAGE_FAILURE_SECURITY_LOGGING_ENABLED)
+    public static final int TAG_PACKAGE_INSTALL_FAILED =
+            SecurityLogTags.SECURITY_PACKAGE_INSTALL_FAILED;
+
+    /**
+     * Indicates that an app uninstallation has failed. The log entry contains the following
+     * information about the event, encapsulated in an {@link Object} array and accessible via
+     * {@link SecurityEvent#getData()}:
+     * <li>[0] UserHandle of the user from which uninstallation failed ({@link UserHandle})
+     * <li>[1] Details of the package that failed uninstallation ({@link PackageDetails})
+     */
+    @FlaggedApi(FLAG_PACKAGE_FAILURE_SECURITY_LOGGING_ENABLED)
+    public static final int TAG_PACKAGE_UNINSTALL_FAILED =
+            SecurityLogTags.SECURITY_PACKAGE_UNINSTALL_FAILED;
+
     /** Event severity level indicating that the event corresponds to normal workflow. */
     public static final int LEVEL_INFO = 1;
 
@@ -763,11 +788,7 @@ public class SecurityLog {
          * Returns the payload contained in this log entry or {@code null} if there is no payload or
          * if the payload could not be successfully decoded.
          *
-         * <p>For {@link #TAG_USER_LOGOUT}, this returns a {@link UserHandle} instance representing
-         * the user that logged out.
-         *
-         * <p>For {@link #TAG_USER_LOGIN_ATTEMPT}, element [0] of the returned {@code Object} array
-         * is a {@link UserHandle} instance representing the user of the login attempt.
+         * <p>Please consult individual event type documentation for payload details.
          */
         public Object getData() {
             final Object data = mEvent.getData();
@@ -787,6 +808,19 @@ public class SecurityLog {
                     && getTag() == TAG_DATA_LEAK_PREVENTION_EVENT) {
                 if (data instanceof String) {
                     return DataLeakPreventionEventCodec.decode((String) data);
+                }
+            } else if (getTag() == TAG_PACKAGE_INSTALL_FAILED
+                    || getTag() == TAG_PACKAGE_UNINSTALL_FAILED) {
+                if (data instanceof Object[]) {
+                    final Object[] array = (Object[]) data;
+                    if (array.length >= 2) {
+                        final UserHandle userHandle = getUserHandle(data, 0);
+                        final PackageDetails packageDetails =
+                                array[1] instanceof String
+                                        ? PackageDetailsCodec.decode((String) array[1])
+                                        : null;
+                        return new Object[] {userHandle, packageDetails};
+                    }
                 }
             }
             return data;
@@ -956,6 +990,14 @@ public class SecurityLog {
                 case SecurityLog.TAG_PACKAGE_UNINSTALLED:
                     try {
                         userId = getIntegerData(2);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                    break;
+                case SecurityLog.TAG_PACKAGE_INSTALL_FAILED:
+                case SecurityLog.TAG_PACKAGE_UNINSTALL_FAILED:
+                    try {
+                        userId = getIntegerData(0);
                     } catch (Exception e) {
                         return null;
                     }

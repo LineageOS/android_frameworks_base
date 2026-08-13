@@ -54,3 +54,5 @@ option java_package android.app.admin
 210047 security_user_logout                     (user_id|1)
 210048 security_data_leak_prevention_event      (payload|3)
 210049 security_user_login_attempt              (user_id|1),(success|1)
+210050 security_package_install_failed          (user_id|1),(payload|3)
+210051 security_package_uninstall_failed        (user_id|1),(payload|3)
