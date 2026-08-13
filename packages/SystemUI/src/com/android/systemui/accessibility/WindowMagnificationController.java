@@ -18,6 +18,7 @@ package com.android.systemui.accessibility;
 
 import static android.view.WindowInsets.Type.systemGestures;
 import static android.view.WindowManager.LayoutParams;
+import static android.view.accessibility.Flags.enableMagnificationNewSettingsPage;
 
 import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP;
@@ -1595,7 +1596,9 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             mBottomRightCornerView.setVisibility(View.VISIBLE);
             mBottomLeftCornerView.setVisibility(View.VISIBLE);
         } else {
-            mDragView.setVisibility(View.VISIBLE);
+            // The mDragView should be completely removed during the flag cleanup phase.
+            mDragView.setVisibility(
+                    enableMagnificationNewSettingsPage() ? View.GONE : View.VISIBLE);
             mCloseView.setVisibility(View.GONE);
             mTopRightCornerView.setVisibility(View.GONE);
             mTopLeftCornerView.setVisibility(View.GONE);

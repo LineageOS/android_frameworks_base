@@ -17,6 +17,7 @@
 package com.android.systemui.accessibility;
 
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
+import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 import static android.view.MotionEvent.ACTION_CANCEL;
 import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_MOVE;
@@ -58,6 +59,8 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.view.Choreographer;
 import android.view.MotionEvent;
@@ -68,6 +71,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.Flags;
 import android.widget.ImageView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -156,8 +160,27 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showFullscreenModeButton_addViewAndSetImageResource() {
+    public void showButton_fullscreenMode_addViewAndSetImageResource() {
         mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+
+        verify(mSpyImageView).setImageResource(getIconResId());
+        assertEquals(mSpyImageView, mWindowManager.getAttachedView());
+        assertShowFadingAnimation(FADE_IN_ALPHA);
+        assertShowFadingAnimation(FADE_OUT_ALPHA);
+    }
+
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void showButton_windowMode_flagOff_notAdded() {
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+
+        verify(mWindowManager, never()).addView(any(), any());
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void showButton_windowMode_flagOn_addViewAndSetImageResource() {
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
 
         verify(mSpyImageView).setImageResource(getIconResId());
         assertEquals(mSpyImageView, mWindowManager.getAttachedView());
@@ -173,7 +196,9 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showMagnificationButton_setA11yTimeout_postDelayedAnimationWithA11yTimeout() {
+    public void showButton_setA11yTimeout_postDelayedAnimationWithA11yTimeout() {
+        // TODO(b/544912581): Parameterize this entire test class to run all tests for both
+        //  MODE_FULLSCREEN and MODE_WINDOW after the new settings page flag is rolled out.
         final int a11yTimeout = 12345;
         when(mAccessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt())).thenReturn(
                 a11yTimeout);
@@ -187,7 +212,7 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showMagnificationButton_noA11yServicesRunning_postDelayedAnimationsWithTimeout() {
+    public void showButton_noA11yServicesRunning_postDelayedAnimationsWithTimeout() {
         final int a11yTimeout = 12345;
         when(mAccessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt())).thenReturn(
                 a11yTimeout);
@@ -203,7 +228,7 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showMagnificationButton_voiceAccessRunning_noTimeout() {
+    public void showButton_voiceAccessRunning_noTimeout() {
         var serviceInfo = createServiceInfoWithName(
                 "com.google.android.apps.accessibility.voiceaccess.JustSpeakService");
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
@@ -215,7 +240,7 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showMagnificationButton_switchAccessRunning_noTimeout() {
+    public void showButton_switchAccessRunning_noTimeout() {
         var serviceInfo = createServiceInfoWithName(
                 "com.android.switchaccess.SwitchAccessService");
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
@@ -227,7 +252,7 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showMagnificationButton_switchAccessAndVoiceAccessBothRunning_noTimeout() {
+    public void showButton_switchAccessAndVoiceAccessBothRunning_noTimeout() {
         var switchAccessServiceInfo = createServiceInfoWithName(
                 "com.android.switchaccess.SwitchAccessService");
         var voiceAccessServiceInfo = createServiceInfoWithName(
@@ -241,7 +266,7 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
     }
 
     @Test
-    public void showMagnificationButton_someOtherServiceRunning_postDelayedAnimationsWithTimeout() {
+    public void showButton_someOtherServiceRunning_postDelayedAnimationsWithTimeout() {
         final int a11yTimeout = 12345;
         when(mAccessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt())).thenReturn(
                 a11yTimeout);

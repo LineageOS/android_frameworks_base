@@ -1764,40 +1764,66 @@ public class MagnificationControllerTest {
         assertEquals(config.getScale(), actualConfig.getScale(), 0);
     }
 
+    @DisableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
-    public void onAccessibilityActionPerformed_magnifierEnabled_showMagnificationButton()
+    public void onAccessibilityActionPerformed_capabilityAll_showMagnificationButton()
             throws RemoteException {
         setMagnificationEnabled(MODE_WINDOW);
+        clearInvocations(mMagnificationConnectionManager);
 
         mMagnificationController.onAccessibilityActionPerformed(TEST_DISPLAY);
 
-        // The first time is triggered when window mode is activated.
-        // The second time is triggered when accessibility action performed.
-        verify(mMagnificationConnectionManager, times(2)).showMagnificationButton(eq(TEST_DISPLAY),
+        verify(mMagnificationConnectionManager).showMagnificationButton(eq(TEST_DISPLAY),
                 eq(MODE_WINDOW));
-        // Never call removeMagnificationSettingsPanel if it is allowed to show the settings panel
-        // in current capability and mode, and the magnification is activated.
         verify(mMagnificationConnectionManager, never()).removeMagnificationSettingsPanel(
                 eq(TEST_DISPLAY));
     }
 
+    @DisableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void onAccessibilityActionPerformed_capabilityNotAll_removeMagnificationButton()
             throws RemoteException {
-        mMagnificationController.setMagnificationCapabilities(
-                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+        mMagnificationController.setMagnificationCapabilities(MODE_WINDOW);
         setMagnificationEnabled(MODE_WINDOW);
+        clearInvocations(mMagnificationConnectionManager);
 
         mMagnificationController.onAccessibilityActionPerformed(TEST_DISPLAY);
 
-        // The first time is triggered when window mode is activated.
-        // The second time is triggered when accessibility action performed.
-        verify(mMagnificationConnectionManager, times(2))
-                .removeMagnificationButton(eq(TEST_DISPLAY));
-        // Never call removeMagnificationSettingsPanel if it is allowed to show the settings panel
-        // in current capability and mode, and the magnification is activated.
+        verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
         verify(mMagnificationConnectionManager, never()).removeMagnificationSettingsPanel(
                 eq(TEST_DISPLAY));
+    }
+
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onAccessibilityActionPerformed_windowMode_buttonEnabled_showButton()
+            throws RemoteException {
+        mMagnificationController.setMagnificationCapabilities(MODE_WINDOW);
+        mMagnificationController.setMagnificationPanelButtonEnabled(true);
+        setMagnificationEnabled(MODE_WINDOW);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onAccessibilityActionPerformed(TEST_DISPLAY);
+
+        verify(mMagnificationConnectionManager).showMagnificationButton(eq(TEST_DISPLAY),
+                eq(MODE_WINDOW));
+        verify(mMagnificationConnectionManager, never()).removeMagnificationSettingsPanel(
+                eq(TEST_DISPLAY));
+    }
+
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onAccessibilityActionPerformed_windowMode_buttonDisabled_removeButton()
+            throws RemoteException {
+        mMagnificationController.setMagnificationCapabilities(MODE_WINDOW);
+        mMagnificationController.setMagnificationPanelButtonEnabled(false);
+        setMagnificationEnabled(MODE_WINDOW);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onAccessibilityActionPerformed(TEST_DISPLAY);
+
+        verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
+        verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
     }
 
     @Test public void activateWindowMagnification_triggerCallback() throws RemoteException {
@@ -2148,6 +2174,22 @@ public class MagnificationControllerTest {
         verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
     }
 
+    @DisableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onTouchInteractionStart_flagOff_windowMode_doesNothing() {
+        mMagnificationController.setMagnificationCapabilities(
+                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+        mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2.0f, Float.NaN,
+                Float.NaN);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onTouchInteractionStart(TEST_DISPLAY, MODE_WINDOW);
+
+        verify(mMagnificationConnectionManager, never()).showMagnificationButton(anyInt(),
+                anyInt());
+        verify(mMagnificationConnectionManager, never()).removeMagnificationButton(anyInt());
+    }
+
     @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
     public void onTouchInteractionStart_flagOn_fullScreenModeAndButtonDisabled_doNotShowButton() {
@@ -2179,6 +2221,39 @@ public class MagnificationControllerTest {
         verify(mMagnificationConnectionManager).showMagnificationButton(eq(TEST_DISPLAY),
                 eq(MODE_FULLSCREEN));
     }
+
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onTouchInteractionStart_flagOn_windowModeAndButtonDisabled_doNotShowButton() {
+        mMagnificationController.setMagnificationCapabilities(
+                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+        mMagnificationController.setMagnificationPanelButtonEnabled(false);
+        mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2.0f, Float.NaN,
+                Float.NaN);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onTouchInteractionStart(TEST_DISPLAY, MODE_WINDOW);
+
+        verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
+        verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
+    }
+
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onTouchInteractionStart_flagOn_windowModeAndButtonEnabled_showsButton() {
+        mMagnificationController.setMagnificationCapabilities(
+                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+        mMagnificationController.setMagnificationPanelButtonEnabled(true);
+        mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2.0f, Float.NaN,
+                Float.NaN);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onTouchInteractionStart(TEST_DISPLAY, MODE_WINDOW);
+
+        verify(mMagnificationConnectionManager).showMagnificationButton(eq(TEST_DISPLAY),
+                eq(MODE_WINDOW));
+    }
+
 
     @Test
     public void onMouseMove_fullScreenMode_showMagnificationButton() {

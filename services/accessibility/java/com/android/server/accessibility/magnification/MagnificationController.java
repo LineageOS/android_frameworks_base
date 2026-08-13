@@ -542,7 +542,8 @@ public class MagnificationController implements MagnificationConnectionManager.C
     }
 
     private void handleUserInteractionChanged(int displayId, int mode, boolean isMouse) {
-        if (mMagnificationCapabilities != Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL
+        if (!enableMagnificationNewSettingsPage() && mMagnificationCapabilities
+                != Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL
                 && mMagnificationCapabilities
                 != Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN) {
             return;
@@ -574,18 +575,19 @@ public class MagnificationController implements MagnificationConnectionManager.C
         // We keep ACCESSIBILITY_MAGNIFICATION_MODE_ALL to ensure existing test cases
         // relying on this mode pass. When MODE_ALL is eventually cleaned up/deprecated,
         // these test cases should be cleaned up together.
-        final boolean isMagnificationButtonAllowed = enableMagnificationNewSettingsPage()
-                ? (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL
-                   || (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN
-                       && mMagnificationPanelButtonEnabled))
-                : (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+        final boolean isButtonEnabledWithNewSettings =
+                enableMagnificationNewSettingsPage() && mMagnificationPanelButtonEnabled;
+        final boolean isMagnificationButtonAllowed =
+                capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL
+                        || isButtonEnabledWithNewSettings;
 
         final boolean showModeSwitchButton = isActivated
                 && ((isMagnificationButtonAllowed && !shouldHideSwitchButton)
                 || showMagnificationUIForFullScreen);
         final boolean enableSettingsPanel = isActivated
                 && (isMagnificationButtonAllowed
-                || capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
+                || (!enableMagnificationNewSettingsPage()
+                    && capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW)
                 || showMagnificationUIForFullScreen);
 
         if (showModeSwitchButton) {

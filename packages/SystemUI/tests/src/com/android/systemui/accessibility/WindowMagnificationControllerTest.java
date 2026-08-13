@@ -24,6 +24,7 @@ import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_UP;
 import static android.view.WindowInsets.Type.systemGestures;
 import static android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
+import static android.view.accessibility.Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE;
 
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP;
 
@@ -1049,6 +1050,30 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         assertThat(bottomLeftCorner.getVisibility()).isEqualTo(View.GONE);
         assertThat(topRightCorner.getVisibility()).isEqualTo(View.GONE);
         assertThat(topLeftCorner.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @DisableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void updateWindowMagnificationInternal_flagOff_dragButtonIsVisible() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
+                    Float.NaN);
+        });
+
+        View dragButton = getInternalView(R.id.drag_handle);
+        assertThat(dragButton.getVisibility()).isEqualTo(View.VISIBLE);
+    }
+
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void updateWindowMagnificationInternal_flagOn_dragButtonIsGone() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.updateWindowMagnificationInternal(Float.NaN, Float.NaN,
+                    Float.NaN);
+        });
+
+        View dragButton = getInternalView(R.id.drag_handle);
+        assertThat(dragButton.getVisibility()).isEqualTo(View.GONE);
     }
 
     @Test
