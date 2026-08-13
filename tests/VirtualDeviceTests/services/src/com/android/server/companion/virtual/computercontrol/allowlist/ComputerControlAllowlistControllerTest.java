@@ -50,6 +50,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.content.pm.SignedPackageWithMetadata;
 import android.content.pm.SigningInfo;
 import android.content.res.Resources;
 import android.os.Bundle;
@@ -143,13 +144,10 @@ public class ComputerControlAllowlistControllerTest {
         doReturn(mSpyContext).when(mSpyContext).createContextAsUser(any(), anyInt());
         doReturn(mPackageManager).when(mSpyContext).getPackageManager();
 
-        // Empty allowlists from AllowlistManager by default.
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+        // Error response from AllowlistManager by default.
         doAnswer(invocation -> {
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            consumer.accept(emptyResponse);
+            consumer.accept(createAllowlistErrorResponse());
             return null;
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
@@ -925,23 +923,18 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_denylistedInAllowlistManager_returnsFalse() throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_denylistedInAllowlistManager_returnsFalse(String responseKey)
+            throws Exception {
         final String packageName = "com.hello.denied";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigest));
-        final Bundle denylistResponseData = new Bundle();
-        denylistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse denylistResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse denylistResponse =
+                createNonEmptyAllowlistSuccessResponse(responseKey, pkg,
+                        /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -961,24 +954,18 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_allowlistedInAllowlistManager_returnsTrue() throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_allowlistedInAllowlistManager_returnsTrue(String responseKey)
+            throws Exception {
         final String packageName = "com.hello.good";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigest));
-        final Bundle automatableResponseData = new Bundle();
-        automatableResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse automatableResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse automatableResponse =
+                createNonEmptyAllowlistSuccessResponse(responseKey, pkg,
+                        /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -997,24 +984,16 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAllowedToCreateSession_allAgentsAllowlistedInAllowlistManager_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAllowedToCreateSession_allAgentsAllowlistedInAllowlistManager_returnsFalse(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.any";
         preparePackage(packageName, generateSignature((byte) 1));
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 "*", new byte[0]);
-        final Bundle automatableResponseData = new Bundle();
-        automatableResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse automatableResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse automatableResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, pkg, /* isPreinstalledAgent= */ true);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1032,24 +1011,16 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_allAppsAllowlistedInAllowlistManager_returnsTrue()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_allAppsAllowlistedInAllowlistManager_returnsTrue(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.any";
         preparePackage(packageName, generateSignature((byte) 1));
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 "*", new byte[0]);
-        final Bundle automatableResponseData = new Bundle();
-        automatableResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse automatableResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse automatableResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, pkg, /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1068,35 +1039,21 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_denylistedAppWithAllAppsAllowlistedInAllowlistManager_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_denylistedAppWithAllAppsAllowlistedInAllowlistManager_returnsFalse(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.blocked";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
-
-        final android.content.pm.SignedPackage pkgAllow = new android.content.pm.SignedPackage(
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 "*", new byte[0]);
-        final android.content.pm.SignedPackage pkgDeny = new android.content.pm.SignedPackage(
+        final AllowlistResponse automatableResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, pkg, /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
+        final android.content.pm.SignedPackage denied = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigest));
-
-        final Bundle automatableResponseData = new Bundle();
-        automatableResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkgAllow)));
-        final AllowlistResponse automatableResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
-
-        final Bundle denylistResponseData = new Bundle();
-        denylistResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkgDeny)));
-        final AllowlistResponse denylistResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse denylistResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, denied, /* isPreinstalledAgent= */ false);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1118,8 +1075,9 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_multipleAllowlistedAppsAndMultipleDenylistedAppsInAllowlistManager()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_multipleAllowlistedAppsAndMultipleDenylistedAppsInAllowlistManager(
+            String responseKey) throws Exception {
         final String packageName1 = "com.hello.app1";
         final Signature signature1 = generateSignature((byte) 1);
         final String certificateDigest1 = preparePackage(packageName1, signature1);
@@ -1129,30 +1087,17 @@ public class ComputerControlAllowlistControllerTest {
         final String packageName3 = "com.hello.app3";
         final Signature signature3 = generateSignature((byte) 3);
         final String certificateDigest3 = preparePackage(packageName3, signature3);
-
         final android.content.pm.SignedPackage pkg1 = new android.content.pm.SignedPackage(
                 packageName1, HexFormat.of().parseHex(certificateDigest1));
         final android.content.pm.SignedPackage pkg2 = new android.content.pm.SignedPackage(
                 packageName2, HexFormat.of().parseHex(certificateDigest2));
         final android.content.pm.SignedPackage pkg3 = new android.content.pm.SignedPackage(
                 packageName3, HexFormat.of().parseHex(certificateDigest3));
-
-        final Bundle allowlistResponseData = new Bundle();
-        allowlistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg1, pkg2, pkg3)));
-        final AllowlistResponse allowlistResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistResponseData);
-
-        final Bundle denylistResponseData = new Bundle();
-        denylistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg1, pkg2)));
-        final AllowlistResponse denylistResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse allowlistResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, List.of(pkg1, pkg2, pkg3), /* isPreinstalledAgent= */ false);
+        final AllowlistResponse denylistResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, List.of(pkg1, pkg2), /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1177,15 +1122,12 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_emptyResponseFromAllowlistManager_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_emptyResponseFromAllowlistManager_returnsFalse(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.good";
         preparePackage(packageName, generateSignature((byte) 1));
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
             consumer.accept(emptyResponse);
@@ -1199,25 +1141,48 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_returnsTrue()
+    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_noMetadata_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
         when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
                 .thenReturn(Process.myUid());
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
-        final Bundle agentResponseData = new Bundle();
-        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse agentResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
+        final AllowlistResponse agentResponse = createNonEmptyAllowlistSuccessResponse(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                pkg, /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA);
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR) {
+                consumer.accept(agentResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+        assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
+    }
 
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_returnsTrue(
+            String responseKey) throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid());
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
+        final AllowlistResponse agentResponse = createNonEmptyAllowlistSuccessResponse(responseKey,
+                pkg, /* isPreinstalledAgent= */ true);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1235,26 +1200,19 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_differentUid_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_differentUid_returnsFalse(
+            String responseKey) throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
         // UID mismatch
         when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
                 .thenReturn(Process.myUid() + 1);
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
-        final Bundle agentResponseData = new Bundle();
-        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse agentResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse agentResponse = createNonEmptyAllowlistSuccessResponse(responseKey,
+                pkg, /* isPreinstalledAgent= */ true);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1273,25 +1231,18 @@ public class ComputerControlAllowlistControllerTest {
     @Test
     @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER,
             Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5})
-    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInAllowlistManager_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInAllowlistManager_returnsFalse(
+            String responseKey) throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
         when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
                 .thenReturn(Process.myUid());
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
-        final Bundle agentResponseData = new Bundle();
-        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse agentResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse agentResponse = createNonEmptyAllowlistSuccessResponse(responseKey,
+                pkg, /* isPreinstalledAgent= */ true);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1312,17 +1263,14 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAllowedToCreateSession_emptyResponseFromAllowlistManager_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAllowedToCreateSession_emptyResponseFromAllowlistManager_returnsFalse(
+            String responseKey) throws Exception {
         final Signature signature = generateSignature((byte) 1);
         preparePackage(AGENT_PACKAGE, signature);
         when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
                 .thenReturn(Process.myUid());
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
             consumer.accept(emptyResponse);
@@ -1335,29 +1283,20 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAutomatable_allowlistedInAllowlistManager_differentSignature_returnsTrue()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_allowlistedInAllowlistManager_differentSignature_returnsTrue(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.good";
         final Signature signatureInSystem = generateSignature((byte) 1);
         preparePackage(packageName, signatureInSystem);
-
         final Signature signatureInAllowlist = generateSignature((byte) 2);
         final String certificateDigestInAllowlist = PackageUtils.computeSha256Digest(
                 signatureInAllowlist.toByteArray());
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigestInAllowlist));
-        final Bundle automatableResponseData = new Bundle();
-        automatableResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse automatableResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse automatableResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, pkg, /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1376,30 +1315,22 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAllowedToCreateSession_allowlisted_differentSignature_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAllowedToCreateSession_allowlisted_differentSignature_returnsFalse(
+            String responseKey) throws Exception {
         final String packageName = AGENT_PACKAGE;
         final Signature signatureInSystem = generateSignature((byte) 1);
         preparePackage(packageName, signatureInSystem);
         when(mPackageManager.getPackageUidAsUser(eq(packageName), anyInt()))
                 .thenReturn(Process.myUid());
-
         final Signature signatureInAllowlist = generateSignature((byte) 2);
         final String certificateDigestInAllowlist = PackageUtils.computeSha256Digest(
                 signatureInAllowlist.toByteArray());
-
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigestInAllowlist));
-        final Bundle agentResponseData = new Bundle();
-        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse agentResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
+        final AllowlistResponse agentResponse = createNonEmptyAllowlistSuccessResponse(responseKey,
+                pkg, /* isPreinstalledAgent= */ true);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1418,8 +1349,9 @@ public class ComputerControlAllowlistControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
-    public void isPackageAutomatable_allowlistedInDeviceConfigButDenylistedInAllowlistManager_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_allowlistedInDeviceConfigButDenylistedInAllowlistManager_returnsFalse(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.blocked";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -1431,14 +1363,9 @@ public class ComputerControlAllowlistControllerTest {
         // Denylist in AllowlistManager.
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigest));
-        final Bundle denylistResponseData = new Bundle();
-        denylistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse denylistResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+        final AllowlistResponse denylistResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, pkg, /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1459,8 +1386,9 @@ public class ComputerControlAllowlistControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
-    public void isPackageAutomatable_allowlistedInAllowlistManagerButDenylistedInDeviceConfig_returnsFalse()
-            throws Exception {
+    @Parameters(method = "getAllowlistManagerResponseKeys")
+    public void isPackageAutomatable_allowlistedInAllowlistManagerButDenylistedInDeviceConfig_returnsFalse(
+            String responseKey) throws Exception {
         final String packageName = "com.hello.blocked";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -1472,15 +1400,9 @@ public class ComputerControlAllowlistControllerTest {
         // Allowlist in AllowlistManager.
         final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
                 packageName, HexFormat.of().parseHex(certificateDigest));
-        final Bundle automatableResponseData = new Bundle();
-        automatableResponseData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse automatableResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+        final AllowlistResponse automatableResponse = createNonEmptyAllowlistSuccessResponse(
+                responseKey, pkg, /* isPreinstalledAgent= */ false);
+        final AllowlistResponse emptyResponse = createEmptyAllowlistSuccessResponse(responseKey);
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
@@ -1575,6 +1497,52 @@ public class ComputerControlAllowlistControllerTest {
         return new Signature(signatureBytes);
     }
 
+    private static AllowlistResponse createNonEmptyAllowlistSuccessResponse(
+            @NonNull String responseKey, @NonNull List<android.content.pm.SignedPackage> packages,
+            boolean isPreinstalledAgent) {
+        final Bundle responseData = new Bundle();
+        if (AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA.equals(responseKey)) {
+            final ArrayList<SignedPackageWithMetadata> packagesWithMetadata = new ArrayList<>();
+            for (android.content.pm.SignedPackage pkg : packages) {
+                Bundle metadata = new Bundle();
+                if (isPreinstalledAgent) {
+                    metadata.putBoolean(
+                            AllowlistManager.METADATA_KEY_COMPUTER_CONTROL_TYPE_PREINSTALLED, true);
+                }
+                packagesWithMetadata.add(new SignedPackageWithMetadata(pkg, metadata));
+            }
+            responseData.putParcelableArrayList(
+                    AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                    packagesWithMetadata);
+        } else if (AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES.equals(responseKey)) {
+            responseData.putParcelableArrayList(
+                    AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES, new ArrayList<>(packages));
+        } else {
+            throw new IllegalArgumentException(
+                    "Unknown AllowlistManager response key " + responseKey);
+        }
+        return new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, responseData);
+    }
+
+    private static AllowlistResponse createNonEmptyAllowlistSuccessResponse(
+            @NonNull String responseKey, @NonNull android.content.pm.SignedPackage pkg,
+            boolean isPreinstalledAgent) {
+        return createNonEmptyAllowlistSuccessResponse(responseKey, List.of(pkg),
+                isPreinstalledAgent);
+    }
+
+    private static AllowlistResponse createEmptyAllowlistSuccessResponse(
+            @NonNull String responseKey) {
+        final Bundle responseData = new Bundle();
+        responseData.putParcelableArrayList(responseKey, new ArrayList<>());
+        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, responseData);
+    }
+
+    private static AllowlistResponse createAllowlistErrorResponse() {
+        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_ERROR_UNKNOWN, new Bundle());
+    }
+
     @SuppressWarnings("unused") // Parameter for parametrized tests
     private static Object[][] getDeviceConfigMalformedValues() {
         return new Object[][]{
@@ -1603,6 +1571,14 @@ public class ComputerControlAllowlistControllerTest {
                 {"*,com.android.app:123456QWERTY,"},
                 {"*,com.android.app:123456QWERTY,*,"},
                 {"com.android.app1:98765QWERTY,*,com.android.app2:123456QWERTY,"}
+        };
+    }
+
+    @SuppressWarnings("unused") // Parameter for parametrized tests
+    private static String[] getAllowlistManagerResponseKeys() {
+        return new String[]{
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
         };
     }
 

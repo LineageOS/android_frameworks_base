@@ -21,9 +21,11 @@ import static com.android.server.companion.virtual.computercontrol.allowlist.Sig
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.content.pm.SignedPackageWithMetadata;
 import android.content.pm.SigningDetails;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.UserHandle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
@@ -77,6 +79,7 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
 
         final Bundle requestData = new Bundle();
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
+        requestData.putParcelable(AllowlistManager.REQUEST_KEY_USER, UserHandle.ALL);
         requestData.putParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, new ArrayList<>());
         mRequest = new AllowlistRequest(mAllowlistId, requestData);
@@ -145,6 +148,11 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                             AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                             SignedPackageMultiMap.class);
 
+            final List<SignedPackageWithMetadata> allowedPackagesWithMetadata =
+                    response.getData().getParcelableArrayList(
+                            AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                            SignedPackageWithMetadata.class);
+
             final List<SignedPackage> internalSignedPackages = new ArrayList<>();
 
             if (allowedPackages != null) {
@@ -159,6 +167,8 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                         notifyListener();
                         return;
                     }
+                    Slog.v(TAG, "RESPONSE_KEY_ALLOWED_PACKAGES: from allowlist id " + mAllowlistId
+                            + ", adding signedPackage " + internalSignedPackage);
                     internalSignedPackages.add(internalSignedPackage);
                 }
             }
@@ -178,8 +188,37 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                             return;
                         }
                         if (!internalSignedPackages.contains(internalSignedPackage)) {
+                            Slog.v(TAG, "RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP: from allowlist id "
+                                    + mAllowlistId + ", adding signedPackage "
+                                    + internalSignedPackage);
                             internalSignedPackages.add(internalSignedPackage);
                         }
+                    }
+                }
+            }
+
+            if (allowedPackagesWithMetadata != null) {
+                for (SignedPackageWithMetadata pkg : allowedPackagesWithMetadata) {
+                    final SignedPackage internalSignedPackage =
+                            toInternalSignedPackage(pkg, mSkipCertificateChecks);
+                    if (internalSignedPackage == null) {
+                        continue;
+                    }
+
+                    if (mSupportWildcards && Objects.equals(INCLUDE_EVERYTHING_WILDCARD,
+                            internalSignedPackage.getPackageName())) {
+                        setSignedPackages(new SignedPackages(true /* includeEverything */));
+                        Slog.v(TAG, "Allowlist " + mAllowlistId + " was updated with "
+                                + " wildcard");
+                        notifyListener();
+                        return;
+                    }
+                    if (!internalSignedPackages.contains(internalSignedPackage)) {
+                        Slog.v(TAG,
+                                "RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA: from allowlist id "
+                                        + mAllowlistId + ", adding signedPackage "
+                                        + internalSignedPackage);
+                        internalSignedPackages.add(internalSignedPackage);
                     }
                 }
             }
@@ -197,6 +236,19 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
         if (mOnAllowlistChanged != null) {
             mOnAllowlistChanged.run();
         }
+    }
+
+    @Nullable
+    private SignedPackage toInternalSignedPackage(
+            @NonNull SignedPackageWithMetadata pkg, boolean skipCertificateCheck) {
+        Slog.v(TAG, "toInternalSignedPackage: got signedPackage with metadata " + pkg);
+        final Bundle metadata = pkg.getMetadata();
+        if (mAllowlistId == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR
+                && !metadata.getBoolean(
+                AllowlistManager.METADATA_KEY_COMPUTER_CONTROL_TYPE_PREINSTALLED, false)) {
+            return null;
+        }
+        return toInternalSignedPackage(pkg.getSignedPackage(), skipCertificateCheck);
     }
 
     @NonNull
