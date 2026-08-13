@@ -20,6 +20,7 @@ import static com.android.server.display.color.DisplayTransformManager.LEVEL_COL
 
 import android.annotation.ColorInt;
 import android.content.Context;
+import android.graphics.Color;
 import android.hardware.display.ColorDisplayManager;
 import android.opengl.Matrix;
 
@@ -42,13 +43,13 @@ public class ColorFilterTintController extends TintController {
     private static final int DEFAULT_INTENSITY_SCALE = 40;
 
     private final float[] mMatrix = new float[16];
-    private int mDefaultIntensity = DEFAULT_INTENSITY_SCALE;
+    private int mDefaultIntensity;
+    private int mDefaultColor;
 
     @Override
     public void setUp(Context context, boolean needsLinear) {
-        if (context != null) {
-            mDefaultIntensity = ColorDisplayManager.getDefaultColorFilterIntensity(context);
-        }
+        mDefaultIntensity = ColorDisplayManager.getDefaultColorFilterIntensity(context);
+        mDefaultColor = ColorDisplayManager.getDefaultColorFilterColor(context);
 
         // Reset to identity matrix by default
         Matrix.setIdentityM(mMatrix, 0);
@@ -56,16 +57,19 @@ public class ColorFilterTintController extends TintController {
 
     @Override
     public void setMatrix(@ColorInt int color) {
+        int finalColor = color;
+        if (!isPureHueColor(finalColor)) {
+            finalColor = ((mDefaultIntensity & 0xFF) << 24) | (mDefaultColor & 0xFFFFFF);
+        }
+
         // Extract and normalize RGB channels to [0.0f, 1.0f]
-        float r = ((color >> 16) & 0xFF) / 255.0f;
-        float g = ((color >> 8) & 0xFF) / 255.0f;
-        float b = (color & 0xFF) / 255.0f;
+        float r = ((finalColor >> 16) & 0xFF) / 255.0f;
+        float g = ((finalColor >> 8) & 0xFF) / 255.0f;
+        float b = (finalColor & 0xFF) / 255.0f;
 
         // Extract Alpha channel intensity level percentage
-        int rawIntensity = (color >> 24) & 0xFF;
-
         // If intensity is 0, default to 40% strength (or config default)
-        int intensity = rawIntensity;
+        int intensity = (finalColor >> 24) & 0xFF;
         if (intensity == 0) {
             intensity = mDefaultIntensity;
         }
@@ -79,6 +83,32 @@ public class ColorFilterTintController extends TintController {
         mMatrix[0] = 1.0f - totalSuppression * (1.0f - r);  // Red channel
         mMatrix[5] = 1.0f - totalSuppression * (1.0f - g);  // Green channel
         mMatrix[10] = 1.0f - totalSuppression * (1.0f - b); // Blue channel
+    }
+
+    /**
+     * Validates if the specified color is a pure hue selected from the 360-degree HSV spectrum.
+     *
+     * <p>
+     * In HSV color space, all valid 360-degree spectrum colors (Red, Orange, Yellow, Green, Cyan,
+     * Blue, Magenta, etc.) have ~100% Saturation and Brightness.
+     * Only non-spectrum colors (like White, Black, Grey, or muddy dark browns) have
+     * Saturation/Brightness < 0.95 and return false.
+     *
+     * @param color the ARGB/RGB color integer to validate
+     * @return {@code true} if the color is a valid pure hue (Saturation and Brightness >= 0.95);
+     *         {@code false} otherwise
+     */
+    private boolean isPureHueColor(@ColorInt int color) {
+        if (color == 0) {
+            return false;
+        }
+
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+
+        boolean isFullySaturated = hsv[1] >= 0.95f;
+        boolean isFullBrightness = hsv[2] >= 0.95f;
+        return isFullySaturated && isFullBrightness;
     }
 
     @Override
