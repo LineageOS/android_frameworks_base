@@ -25,12 +25,17 @@ import android.app.supervision.SupervisionManager.SupervisionListener
 import android.content.Context
 import android.content.pm.UserInfo
 import android.os.UserHandle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.res.R
 import com.android.systemui.supervision.data.model.SupervisionModel
+import com.android.systemui.supervision.shared.model.LockMode
+import com.android.systemui.supervision.shared.model.RestrictionMode
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -48,6 +53,11 @@ import kotlinx.coroutines.flow.flowOn
 interface SupervisionRepository {
     /** The current [SupervisionModel] for the current user */
     val supervision: Flow<SupervisionModel>
+
+    /** The active supervision restriction mode (e.g. SCHOOL_TIME, NONE). */
+    var restrictionMode: RestrictionMode
+    /** The severity level of the active lock (e.g. HARD_LOCK, SOFT_LOCK). */
+    var lockMode: LockMode
 }
 
 @SuppressLint("MissingPermission")
@@ -62,6 +72,11 @@ constructor(
     @Application private val context: Context,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : SupervisionRepository {
+
+    override var restrictionMode: RestrictionMode by mutableStateOf(RestrictionMode.NONE)
+
+    override var lockMode: LockMode by mutableStateOf(LockMode.HARD_LOCK)
+
     private var currentModelForUser: SupervisionModel =
         SupervisionModel(
             isSupervisionEnabled = false,

@@ -29,10 +29,12 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
+import com.android.systemui.Flags.supervisionLockscreenScene
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.deviceentry.domain.interactor.RestrictedModeInteractor
+import com.android.systemui.deviceentry.domain.interactor.SupervisionRestrictedModeInteractor
 import com.android.systemui.dump.util.asIndenting
 import com.android.systemui.dump.util.println
 import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
@@ -67,6 +69,7 @@ open class SceneInteractorImpl(
     protected val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     protected val keyguardEnabledInteractor: Lazy<KeyguardEnabledInteractor>,
     protected val restrictedModeInteractor: Lazy<RestrictedModeInteractor>,
+    protected val supervisionRestrictedModeInteractor: Lazy<SupervisionRestrictedModeInteractor>,
     protected val disabledContentInteractor: DisabledContentInteractor,
     protected val shadeModeInteractor: ShadeModeInteractor,
     protected val authenticationInteractor: Lazy<AuthenticationInteractor>,
@@ -136,7 +139,7 @@ open class SceneInteractorImpl(
         }
 
         val currentSceneKey = currentSceneAsState
-        val resolvedScene = sceneFamilyResolvers.get()[toScene]?.resolvedScene?.value ?: toScene
+        var resolvedScene = sceneFamilyResolvers.get()[toScene]?.resolvedScene?.value ?: toScene
 
         if (resolvedScene == currentSceneKey && forceSettleToTargetScene) {
             logger.logSceneChangeCancellation(scene = resolvedScene, keyguardState = keyguardState)
@@ -157,6 +160,9 @@ open class SceneInteractorImpl(
             HideOverlayCommand.HideNone -> {}
         }
         restrictedModeInteractor.get().modifyOverlaysOnSceneChange(toScene)
+        if (supervisionLockscreenScene()) {
+            resolvedScene = supervisionRestrictedModeInteractor.get().redirectScene(resolvedScene)
+        }
 
         if (
             !validateSceneChange(
@@ -224,7 +230,10 @@ open class SceneInteractorImpl(
         }
 
         val currentSceneKey = currentSceneAsState
-        val resolvedScene = sceneFamilyResolvers.get()[toScene]?.resolvedScene?.value ?: toScene
+        var resolvedScene = sceneFamilyResolvers.get()[toScene]?.resolvedScene?.value ?: toScene
+        if (supervisionLockscreenScene()) {
+            resolvedScene = supervisionRestrictedModeInteractor.get().redirectScene(resolvedScene)
+        }
         if (
             !skipValidateSceneChange &&
                 !validateSceneChange(
