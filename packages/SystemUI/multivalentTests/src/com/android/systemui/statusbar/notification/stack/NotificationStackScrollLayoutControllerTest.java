@@ -31,7 +31,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -49,6 +48,7 @@ import android.view.ViewTreeObserver;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.jank.Cuj;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.nano.MetricsProto;
@@ -198,6 +198,12 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
 
     @Captor
     private ArgumentCaptor<StatusBarStateController.StateListener> mStateListenerArgumentCaptor;
+
+    @Captor
+    private ArgumentCaptor<Runnable> mOnStartRunnableCaptor;
+
+    @Captor
+    private ArgumentCaptor<Runnable> mOnEndRunnableCaptor;
 
     @Captor
     private ArgumentCaptor<Function1<CancellationException, Unit>> mCancellationCallbackCaptor;
@@ -1008,9 +1014,15 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
                 eq(chipExpandable),
                 eq(viewState.getExpandable()),
-                notNull(),
-                notNull());
+                mOnStartRunnableCaptor.capture(),
+                mOnEndRunnableCaptor.capture());
         verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
+        mOnStartRunnableCaptor.getValue().run();
+        verify(mKosmos.getInteractionJankMonitor())
+                .begin(row, Cuj.CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR);
+        mOnEndRunnableCaptor.getValue().run();
+        verify(mKosmos.getInteractionJankMonitor())
+                .end(Cuj.CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR);
     }
 
     @Test
@@ -1036,6 +1048,8 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // THEN: the row and chip states are reset.
         verify(row).setSharedContainerAnimationRunning(false);
         verify(chipExpandable).resetVisibilityOverrides();
+        verify(mKosmos.getInteractionJankMonitor())
+                .cancel(Cuj.CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR);
         assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
         assertThat(success).isTrue();
     }
@@ -1063,6 +1077,8 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // THEN: the row and chip states are reset.
         verify(row).setSharedContainerAnimationRunning(false);
         verify(chipExpandable).resetVisibilityOverrides();
+        verify(mKosmos.getInteractionJankMonitor())
+                .cancel(Cuj.CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR);
         assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
         assertThat(success).isTrue();
     }
@@ -1115,9 +1131,15 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
                 eq(viewState.getExpandable()),
                 eq(chipExpandable),
-                notNull(),
-                notNull());
+                mOnStartRunnableCaptor.capture(),
+                mOnEndRunnableCaptor.capture());
         verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
+        mOnStartRunnableCaptor.getValue().run();
+        verify(mKosmos.getInteractionJankMonitor())
+                .begin(row, Cuj.CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR);
+        mOnEndRunnableCaptor.getValue().run();
+        verify(mKosmos.getInteractionJankMonitor())
+                .end(Cuj.CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR);
     }
 
     @Test
@@ -1145,6 +1167,8 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // THEN: the row and chip states are reset.
         verify(row).setSharedContainerAnimationRunning(false);
         verify(chipExpandable).resetVisibilityOverrides();
+        verify(mKosmos.getInteractionJankMonitor())
+                .cancel(Cuj.CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR);
         assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
         assertThat(done.get()).isTrue();
     }
@@ -1174,6 +1198,8 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // THEN: the row and chip states are reset.
         verify(row).setSharedContainerAnimationRunning(false);
         verify(chipExpandable).resetVisibilityOverrides();
+        verify(mKosmos.getInteractionJankMonitor())
+                .cancel(Cuj.CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR);
         assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
         assertThat(done.get()).isTrue();
     }

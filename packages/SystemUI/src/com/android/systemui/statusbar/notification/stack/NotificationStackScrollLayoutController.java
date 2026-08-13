@@ -50,6 +50,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.jank.Cuj;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEvent;
@@ -1127,7 +1128,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         Expandable hunExpandable = row.getViewState().getExpandable();
         if (chipExpandable == null || hunExpandable == null) {
             // The origin animation won't run, so this state needs to be reset here.
-            onOriginAnimationAborted(row, /* chipExpandable */ null);
+            onOriginAnimationAborted(row, /* chip= */ null, /* cuj= */ null);
             return false;
         }
 
@@ -1135,20 +1136,23 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         // starts.
         hunExpandable.markWaitingToAnimateIn();
 
+        int cuj = Cuj.CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR;
         mJavaAdapter.runSuspend(
                 mSharedContainerTransitionAnimator.createRunAnimationTask(
                         chipExpandable,
                         hunExpandable,
-                        /* onStart= */ () ->
-                                mHeadsUpNotificationInteractor.addVisibleHun(row.getKey()),
-                        /* onEnd= */ () -> {}),
+                        /* onStart= */ () -> {
+                            mHeadsUpNotificationInteractor.addVisibleHun(row.getKey());
+                            mJankMonitor.begin(row, cuj);
+                        },
+                        /* onEnd= */ () -> mJankMonitor.end(cuj)),
                 unused -> Unit.INSTANCE,
                 exception -> {
-                    onOriginAnimationAborted(row, chipExpandable);
+                    onOriginAnimationAborted(row, chipExpandable, cuj);
                     return Unit.INSTANCE;
                 },
                 throwable -> {
-                    onOriginAnimationAborted(row, chipExpandable);
+                    onOriginAnimationAborted(row, chipExpandable, cuj);
                     return Unit.INSTANCE;
                 });
 
@@ -1172,8 +1176,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         Expandable hunExpandable = row.getViewState().getExpandable();
         if (chipExpandable == null || hunExpandable == null) {
             // The origin animation won't run, so this state needs to be reset here.
-            onOriginAnimationAborted(row, /* chipExpandable */ null);
-            then.accept(/* success */ false);
+            onOriginAnimationAborted(row, /* chip= */ null, /* cuj= */ null);
+            then.accept(/* success= */ false);
             return;
         }
 
@@ -1182,33 +1186,41 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         chipExpandable.markWaitingToAnimateIn();
         mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
 
+        int cuj = Cuj.CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR;
         mJavaAdapter.runSuspend(
                 mSharedContainerTransitionAnimator.createRunAnimationTask(
                         hunExpandable,
                         chipExpandable,
-                        () -> {},
-                        () -> then.accept(/* success */ true)),
+                        /* onStart= */ () -> mJankMonitor.begin(row, cuj),
+                        /* onEnd= */ () -> {
+                            then.accept(/* success= */ true);
+                            mJankMonitor.end(cuj);
+                        }),
                 unused -> Unit.INSTANCE,
                 exception -> {
-                    onOriginAnimationAborted(row, chipExpandable);
-                    then.accept(/* success */ false);
+                    onOriginAnimationAborted(row, chipExpandable, cuj);
+                    then.accept(/* success= */ false);
                     return Unit.INSTANCE;
                 },
                 throwable -> {
-                    onOriginAnimationAborted(row, chipExpandable);
-                    then.accept(/* success */ false);
+                    onOriginAnimationAborted(row, chipExpandable, cuj);
+                    then.accept(/* success= */ false);
                     return Unit.INSTANCE;
                 });
     }
 
     /** Resets a row's internal state following a failure to run or complete an origin animation. */
-    public void onOriginAnimationAborted(ExpandableNotificationRow row, @Nullable Expandable chip) {
+    public void onOriginAnimationAborted(
+            ExpandableNotificationRow row, @Nullable Expandable chip, @Nullable Integer cuj) {
         row.setSharedContainerAnimationRunning(false);
         if (row.getViewState().getExpandable() != null) {
             row.getViewState().getExpandable().resetVisibilityOverrides();
         }
         if (chip != null) {
             chip.resetVisibilityOverrides();
+        }
+        if (cuj != null) {
+            mJankMonitor.cancel(cuj);
         }
     }
 
