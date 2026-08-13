@@ -191,7 +191,7 @@ constructor(
 
         var windowInsets by mutableStateOf<WindowInsets?>(null)
 
-        if (StatusBarHeadline.isEnabled) {
+        if (StatusBarHeadline.isEnabled || StatusBarAgentIcon.isEnabled) {
             composeView.setOnApplyWindowInsetsListener { _, insets ->
                 windowInsets = insets
                 insets
@@ -230,7 +230,7 @@ constructor(
                             )
                         }
 
-                    if (StatusBarHeadline.isEnabled) {
+                    if (StatusBarHeadline.isEnabled || StatusBarAgentIcon.isEnabled) {
                         CompositionLocalProvider(
                             LocalDisplayCutout provides rememberDisplayCutout { windowInsets }
                         ) {
