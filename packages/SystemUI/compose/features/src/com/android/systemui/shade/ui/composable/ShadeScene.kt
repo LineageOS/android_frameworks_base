@@ -218,7 +218,7 @@ constructor(
             remember(layoutState) {
                 derivedStateOf { viewModel.calculateBlur(layoutState.transitionState) }
             }
-        val animatedBlurRadiusPxState =
+        val animatedBlurRadiusPxState: Float by
             animateFloatAsState(targetValue = targetBlur, label = "Shade-blurRadius")
         ShadeScene(
             notificationStackScrollView.get(),
@@ -227,7 +227,7 @@ constructor(
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
             notificationRulesParentViewModel = notificationRulesParentViewModel,
             jankMonitor = jankMonitor,
-            modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState.value },
+            modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
             shadeSession = shadeSession,
         )
     }
