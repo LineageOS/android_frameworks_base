@@ -356,7 +356,9 @@ private fun ContentScope.QuickSettingsContainer(
         // Since the content is always composed, reset any pending animations when this content
         // becomes invisible. Otherwise, the animation may get paused and resumed when this overlay
         // becomes visible again.
-        onDispose { coroutineScope.launch { animatedTransitionState.snapTo(currentTargetState) } }
+        onDispose {
+            coroutineScope.launch { animatedTransitionState.snapTo(ShadeBodyState.Default) }
+        }
     }
 
     val transitionJankMonitor = remember(animatedTransitionState) { TransitionJankMonitor() }
