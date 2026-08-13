@@ -166,11 +166,11 @@ fun FlickerTest.layerKeepVisible(component: ILayerMatcher) {
     assertLayers { this.isVisible(component) }
 }
 
-fun FlickerTest.layerKeepVisibleOrOccluded(component: ILayerMatcher) {
+fun FlickerTest.layerIsVisibleThenInvisibleThenVisible(component: ILayerMatcher) {
     assertLayers {
         this.isVisible(component)
             .then()
-            .isOccluded(component, isOptional = true)
+            .isInvisible(component, isOptional = true)
             .then()
             .isVisible(component)
     }
