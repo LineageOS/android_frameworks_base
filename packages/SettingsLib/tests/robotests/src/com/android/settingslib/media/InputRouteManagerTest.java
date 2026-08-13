@@ -369,6 +369,9 @@ public class InputRouteManagerTest {
             verify(mAudioManager, atLeastOnce())
                     .setPreferredDeviceForCapturePreset(preset, getUsbHeadsetDeviceAttributes());
         }
+        verify(mAudioManager, atLeastOnce())
+                .setPreferredDeviceForCapturePreset(
+                        MediaRecorder.AudioSource.HOTWORD, getUsbHeadsetDeviceAttributes());
     }
 
     @Test
@@ -398,6 +401,40 @@ public class InputRouteManagerTest {
             verify(mAudioManager, times(1))
                     .setPreferredDeviceForCapturePreset(preset, getBuiltinMicDeviceAttributes());
         }
+        verify(mAudioManager, times(1))
+                .setPreferredDeviceForCapturePreset(
+                        MediaRecorder.AudioSource.HOTWORD, getBuiltinMicDeviceAttributes());
+    }
+
+    @Test
+    public void selectDevice_bluetoothSco_setsHotwordToBuiltinMic() {
+        final MediaDevice btScoDevice =
+                InputMediaDevice.create(
+                        mContext,
+                        String.valueOf(INPUT_BLUETOOTH_SCO_ID),
+                        BT_DEVICE_ADDRESS,
+                        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                        MAX_VOLUME,
+                        CURRENT_VOLUME,
+                        VOLUME_FIXED_TRUE,
+                        /* isSelected= */ false,
+                        PRODUCT_NAME_BT_SCO);
+        mInputRouteManager.mInputMediaDevices.add(btScoDevice);
+
+        mInputRouteManager.selectDevice(btScoDevice);
+
+        for (@MediaRecorder.Source int preset : PRESETS) {
+            verify(mAudioManager, times(1))
+                    .setPreferredDeviceForCapturePreset(preset, new AudioDeviceAttributes(
+                            AudioDeviceAttributes.ROLE_INPUT,
+                            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                            BT_DEVICE_ADDRESS));
+        }
+
+        verify(mAudioManager, times(1))
+                .setPreferredDeviceForCapturePreset(
+                        MediaRecorder.AudioSource.HOTWORD,
+                        createInputDeviceAttributes(AudioDeviceInfo.TYPE_BUILTIN_MIC, "bottom"));
     }
 
     @Test
