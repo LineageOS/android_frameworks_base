@@ -37,7 +37,7 @@ class SegmentedButtonPreference @JvmOverloads constructor(
     defStyleRes: Int = 0
 ) : Preference(context, attrs, defStyleAttr, defStyleRes), GroupSectionDividerMixin {
     private var buttonGroup: MaterialButtonToggleGroup? = null
-    private var buttonLabels: MutableList<TextView> = mutableListOf()
+    private val buttonLabels: MutableList<TextView> = mutableListOf()
     private var buttonCheckedListener: MaterialButtonToggleGroup.OnButtonCheckedListener? = null
 
     // Data to be applied during onBindViewHolder
