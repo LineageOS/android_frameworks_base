@@ -159,6 +159,9 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
             }
         }
         holder.mIconView.setBackground(icon);
+        holder.mIconView.setForeground(
+                holder.itemView.getContext().getDrawable(
+                        R.drawable.accessibility_floating_menu_item_focus_ring));
         holder.mRightBadgeView.setBackground(null);
         holder.mLeftBadgeView.setBackground(null);
         holder.updateIconSize(mIconWidthHeight);
