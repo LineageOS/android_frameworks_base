@@ -1018,7 +1018,7 @@ public final class DataLeakPreventionService {
         int userAffiliatedState = getUserAffiliatedState(userId, destUserId);
 
         for (FastRule rule : rules) {
-            if (rule.matchesDestination(destPackage, userAffiliatedState)) {
+            if (rule.matchesAppDestination(destPackage, userAffiliatedState)) {
                 return rule.getOriginalRule();
             }
         }

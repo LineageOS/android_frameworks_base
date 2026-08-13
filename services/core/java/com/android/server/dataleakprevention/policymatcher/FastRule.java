@@ -24,7 +24,11 @@ import android.app.admin.dataleakprevention.AppSourceMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.PortableStorageMatcher;
+import android.app.admin.dataleakprevention.SharedStorageMatcher;
 import android.app.admin.dataleakprevention.SourceMatcher;
+import android.app.admin.dataleakprevention.StorageDestinationMatcher;
+import android.app.admin.dataleakprevention.StorageMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.util.ArraySet;
@@ -36,15 +40,23 @@ import java.util.List;
  * arrays with bitmasks for O(1) checks.
  */
 public final class FastRule {
+    private static final int DESTINATION_TYPE_ANY = 0;
+    private static final int DESTINATION_TYPE_APP = 1;
+    private static final int DESTINATION_TYPE_SHARED_STORAGE = 2;
+    private static final int DESTINATION_TYPE_PORTABLE_STORAGE = 3;
+
     private final DataLeakPreventionRule originalRule;
     private final @Nullable ArraySet<String> sourcePackages;
-    private final @Nullable ArraySet<String> destPackages;
+    private final @Nullable ArraySet<String> destinationPackages;
 
     /**
      * A bitmask representing allowed user affiliated states. Each bit corresponds to a {@link
      * DestinationMatcher.UserAffiliatedState}. If the i-th bit evaluates to 1 (i.e. (mask & (1 <<
      * userAffiliatedState)) != 0), the affiliated state is matched. A value of 0 means no mask is
      * applied and it matches ANY affiliated state (acting as a wildcard).
+     *
+     * <p>Note that this field is only used for App destination matchers and shared storage
+     * destination matchers, and will be zero for portable storage destination matchers.
      */
     public final int stateMask;
 
@@ -59,36 +71,59 @@ public final class FastRule {
     /** True if this rule has no enforcement consequence. */
     public final boolean isIneffective;
 
+    /** The type of the destination matching. */
+    private final int destinationType;
+
     public FastRule(@NonNull DataLeakPreventionRule rule) {
         this.originalRule = rule;
 
-        SourceMatcher sm = rule.getSourceMatcher();
-        if (sm instanceof AppSourceMatcher) {
-            this.sourcePackages = buildPackageSet(((AppSourceMatcher) sm).getAppMatcher());
+        SourceMatcher sourceMatcher = rule.getSourceMatcher();
+        if (sourceMatcher instanceof AppSourceMatcher appSourceMatcher) {
+            this.sourcePackages = buildPackageSet(appSourceMatcher.getAppMatcher());
         } else {
             this.sourcePackages = null;
         }
 
-        int sMask = 0;
-        DestinationMatcher dm = rule.getDestinationMatcher();
-        if (dm instanceof AppDestinationMatcher) {
-            this.destPackages = buildPackageSet(((AppDestinationMatcher) dm).getAppMatcher());
-            for (int userAffiliatedState : ((AppDestinationMatcher) dm).getUserAffiliatedStates()) {
-                sMask |= (1 << userAffiliatedState);
+        int stateMask = 0;
+        DestinationMatcher destinationMatcher = rule.getDestinationMatcher();
+        if (destinationMatcher instanceof AppDestinationMatcher appDestinationMatcher) {
+            this.destinationType = DESTINATION_TYPE_APP;
+            this.destinationPackages = buildPackageSet(appDestinationMatcher.getAppMatcher());
+            for (int userAffiliatedState : appDestinationMatcher.getUserAffiliatedStates()) {
+                stateMask |= (1 << userAffiliatedState);
             }
+        } else if (destinationMatcher
+                instanceof StorageDestinationMatcher storageDestinationMatcher) {
+            this.destinationPackages = null;
+            StorageMatcher storageMatcher = storageDestinationMatcher.getStorageMatcher();
+            if (storageMatcher instanceof SharedStorageMatcher sharedStorageMatcher) {
+                this.destinationType = DESTINATION_TYPE_SHARED_STORAGE;
+                for (int userAffiliatedState : sharedStorageMatcher.getUserAffiliatedStates()) {
+                    stateMask |= (1 << userAffiliatedState);
+                }
+            } else if (storageMatcher instanceof PortableStorageMatcher) {
+                this.destinationType = DESTINATION_TYPE_PORTABLE_STORAGE;
+            } else {
+                throw new IllegalArgumentException(
+                        "Unsupported storage matcher: " + storageMatcher);
+            }
+        } else if (destinationMatcher == null) {
+            this.destinationType = DESTINATION_TYPE_ANY;
+            this.destinationPackages = null;
         } else {
-            this.destPackages = null;
+            throw new IllegalArgumentException(
+                    "Unsupported destination matcher: " + destinationMatcher);
         }
-        this.stateMask = sMask;
+        this.stateMask = stateMask;
 
-        int aMask = 0;
-        TransferActionMatcher tam = rule.getTransferActionMatcher();
-        if (tam != null) {
-            for (TransferAction action : tam.getTransferActions()) {
-                aMask |= (1 << action.getActionType());
+        int actionMask = 0;
+        TransferActionMatcher transferActionMatcher = rule.getTransferActionMatcher();
+        if (transferActionMatcher != null) {
+            for (TransferAction action : transferActionMatcher.getTransferActions()) {
+                actionMask |= (1 << action.getActionType());
             }
         }
-        this.actionMask = aMask;
+        this.actionMask = actionMask;
 
         EnforcementAction action = originalRule.getEnforcementAction();
         int verdict = action.getVerdict();
@@ -107,19 +142,19 @@ public final class FastRule {
      * Checks if a given event matches this rule's criteria.
      *
      * @param sourcePackage the source package name
-     * @param destPackage the destination package name
+     * @param destinationPackage the destination package name
      * @param userAffiliatedState the user affiliated state
      * @param actionType the transfer action type
      * @return true if all criteria match, false otherwise.
      */
     public boolean matches(
             @Nullable String sourcePackage,
-            @Nullable String destPackage,
+            @Nullable String destinationPackage,
             int userAffiliatedState,
             int actionType) {
         return matches(
                 sourcePackage,
-                destPackage,
+                destinationPackage,
                 userAffiliatedState,
                 actionType,
                 /* requireExplicitDestinationMatch= */ false);
@@ -134,7 +169,7 @@ public final class FastRule {
      * (wildcard destination rules).
      *
      * @param sourcePackage the source package name
-     * @param destPackage the destination package name
+     * @param destinationPackage the destination package name
      * @param userAffiliatedState the user affiliated state
      * @param actionType the transfer action type
      * @return true if all criteria match and the rule explicitly specifies destination criteria
@@ -142,15 +177,48 @@ public final class FastRule {
      */
     public boolean matchesWithExplicitDestination(
             @Nullable String sourcePackage,
-            @Nullable String destPackage,
+            @Nullable String destinationPackage,
             int userAffiliatedState,
             int actionType) {
         return matches(
                 sourcePackage,
-                destPackage,
+                destinationPackage,
                 userAffiliatedState,
                 actionType,
                 /* requireExplicitDestinationMatch= */ true);
+    }
+
+    /**
+     * Checks if a given event matches this rule's criteria for shared storage destinations.
+     *
+     * <p>This method is a specialized version of rule matching method for shared storage
+     * destinations.
+     *
+     * @param sourcePackage the source package name
+     * @param userAffiliatedState the user affiliated state
+     * @param actionType the transfer action type
+     * @return true if all criteria match, false otherwise.
+     */
+    public boolean matchesWithSharedStorageDestination(
+            @Nullable String sourcePackage, int userAffiliatedState, int actionType) {
+        return matchesSourceAndActionType(sourcePackage, actionType)
+                && matchesSharedStorageDestination(userAffiliatedState);
+    }
+
+    /**
+     * Checks if a given event matches this rule's criteria for portable storage destinations.
+     *
+     * <p>This method is a specialized version of rule matching method for portable storage
+     * destinations.
+     *
+     * @param sourcePackage the source package name
+     * @param actionType the transfer action type
+     * @return true if all criteria match, false otherwise.
+     */
+    public boolean matchesWithPortableStorageDestination(
+            @Nullable String sourcePackage, int actionType) {
+        return matchesSourceAndActionType(sourcePackage, actionType)
+                && matchesPortableStorageDestination();
     }
 
     /**
@@ -167,24 +235,27 @@ public final class FastRule {
     /**
      * Checks if a given partial event matches this rule's destination criteria.
      *
-     * @param destPackage the destination package name
+     * @param destinationPackage the destination package name
      * @param userAffiliatedState the user affiliated state
      * @return true if the criteria matches, false otherwise
      */
-    public boolean matchesDestination(@Nullable String destPackage, int userAffiliatedState) {
-        return matchesDestination(
-                destPackage, userAffiliatedState, /* requireExplicitDestinationMatch= */ false);
+    public boolean matchesAppDestination(
+            @Nullable String destinationPackage, int userAffiliatedState) {
+        return matchesAppDestination(
+                destinationPackage,
+                userAffiliatedState,
+                /* requireExplicitDestinationMatch= */ false);
     }
 
     private boolean matches(
             @Nullable String sourcePackage,
-            @Nullable String destPackage,
+            @Nullable String destinationPackage,
             int userAffiliatedState,
             int actionType,
             boolean requireExplicitDestinationMatch) {
         return matchesSourceAndActionType(sourcePackage, actionType)
-                && matchesDestination(
-                        destPackage, userAffiliatedState, requireExplicitDestinationMatch);
+                && matchesAppDestination(
+                        destinationPackage, userAffiliatedState, requireExplicitDestinationMatch);
     }
 
     private boolean matchesSource(@Nullable String sourcePackage) {
@@ -199,17 +270,23 @@ public final class FastRule {
     /**
      * Checks if a given partial event matches this rule's destination criteria.
      *
-     * @param destPackage the destination package name
+     * @param destinationPackage the destination package name
      * @param userAffiliatedState the user affiliated state
      * @param requireExplicitDestinationMatch whether to require explicit destination matching
      * @return true if the criteria matches, false otherwise
      */
-    private boolean matchesDestination(
-            @Nullable String destPackage,
+    private boolean matchesAppDestination(
+            @Nullable String destinationPackage,
             int userAffiliatedState,
             boolean requireExplicitDestinationMatch) {
+        if (destinationType != DESTINATION_TYPE_APP && destinationType != DESTINATION_TYPE_ANY) {
+            // This rule is not an app destination rule.
+            return false;
+        }
         // 1. Check Destination Package.
-        if (destPackages != null && (destPackage == null || !destPackages.contains(destPackage))) {
+        if (destinationPackages != null
+                && (destinationPackage == null
+                        || !destinationPackages.contains(destinationPackage))) {
             // The destination packages of the rule are explicitly set, but the destination package
             // is not in them, no need to perform further check.
             return false;
@@ -227,13 +304,58 @@ public final class FastRule {
         // matched.
 
         // 3. Check Destination Wildcard Matching.
-        if (destPackages == null && requireExplicitDestinationMatch) {
+        if (destinationPackages == null && requireExplicitDestinationMatch) {
             // If the destination packages of the rule are not set, it means the rule is a wildcard
             // rule. If explicit destination matching is required, return false.
             return false;
         }
 
         return true;
+    }
+
+    /**
+     * Checks if a given partial event matches this rule's shared storage destination criteria.
+     *
+     * <p>If the destination type is DESTINATION_TYPE_ANY (original rule doesn't specify destination
+     * matcher), this method returns true regardless of the {@code userAffiliatedState}.
+     *
+     * <p>If the destination type is DESTINATION_TYPE_SHARED_STORAGE (original rule specifies {@link
+     * SharedStorageMatcher}), it matches the given user affiliated state if it is in the expected
+     * state mask, or matches any state if the expected state mask is 0.
+     *
+     * <p>Otherwise, it returns false.
+     *
+     * @param userAffiliatedState the user affiliated state
+     * @return true if the criteria matches, false otherwise
+     */
+    private boolean matchesSharedStorageDestination(int userAffiliatedState) {
+        if (destinationType == DESTINATION_TYPE_ANY) {
+            return true;
+        }
+
+        if (destinationType == DESTINATION_TYPE_SHARED_STORAGE) {
+            return stateMask == 0 || (stateMask & (1 << userAffiliatedState)) != 0;
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks if a given partial event matches this rule's portable storage destination criteria.
+     *
+     * <p>If the destination type is DESTINATION_TYPE_ANY (original rule doesn't specify destination
+     * matcher), this method returns true.
+     *
+     * <p>If the destination type is DESTINATION_TYPE_PORTABLE_STORAGE (original rule specifies
+     * {@link PortableStorageMatcher}), this method returns true.
+     *
+     * <p>Otherwise, it returns false.
+     *
+     * @return true if the criteria matches, false otherwise
+     */
+    private boolean matchesPortableStorageDestination() {
+        return destinationType == DESTINATION_TYPE_ANY
+                || destinationType == DESTINATION_TYPE_PORTABLE_STORAGE;
     }
 
     @Nullable

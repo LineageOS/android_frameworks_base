@@ -24,6 +24,9 @@ import android.app.admin.dataleakprevention.AppSourceMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.PortableStorageMatcher;
+import android.app.admin.dataleakprevention.SharedStorageMatcher;
+import android.app.admin.dataleakprevention.StorageDestinationMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 
@@ -137,7 +140,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                DestinationMatcher.USER_AFFILIATED_STATE_AFFILIATED,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
         assertThat(
@@ -182,9 +185,9 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                DestinationMatcher.USER_AFFILIATED_STATE_AFFILIATED,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
-                .isTrue();
+                .isFalse();
     }
 
     @Test
@@ -441,7 +444,7 @@ public class FastRuleTest {
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
-                        rule.matchesDestination(
+                        rule.matchesAppDestination(
                                 "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isTrue();
     }
@@ -459,11 +462,11 @@ public class FastRuleTest {
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
-                        rule.matchesDestination(
+                        rule.matchesAppDestination(
                                 "com.org.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isTrue();
         assertThat(
-                        rule.matchesDestination(
+                        rule.matchesAppDestination(
                                 "com.wrong.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isFalse();
     }
@@ -481,11 +484,11 @@ public class FastRuleTest {
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
-                        rule.matchesDestination(
+                        rule.matchesAppDestination(
                                 "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_SELF))
                 .isTrue();
         assertThat(
-                        rule.matchesDestination(
+                        rule.matchesAppDestination(
                                 "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isFalse();
     }
@@ -503,8 +506,451 @@ public class FastRuleTest {
 
         // MatchesDestination should return true regardless of source and action constraints
         assertThat(
-                        rule.matchesDestination(
+                        rule.matchesAppDestination(
                                 "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_SELF))
                 .isTrue();
+    }
+
+    @Test
+    public void testMatchesWithSharedStorageDestination_sharedStorage_matchesState() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(
+                                        new SharedStorageMatcher(
+                                                new int[] {
+                                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER
+                                                })))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+
+        // Mismatched user affiliated state
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithSharedStorageDestination_portableStorage_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(new PortableStorageMatcher()))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithPortableStorageDestination_portableStorage_matches() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(new PortableStorageMatcher()))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesWithPortableStorageDestination_sharedStorage_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(
+                                        new SharedStorageMatcher(
+                                                new int[] {
+                                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER
+                                                })))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithSharedStorageDestination_appDestination_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithPortableStorageDestination_appDestination_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithSharedStorageDestination_sourceOrActionMismatch_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(
+                                        new SharedStorageMatcher(
+                                                new int[] {
+                                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER
+                                                })))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        // Matching all criteria
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.org.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+
+        // Mismatched source
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.wrong.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+
+        // Mismatched action
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.org.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithPortableStorageDestination_sourceOrActionMismatch_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(new PortableStorageMatcher()))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        // Matching all criteria
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.org.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+
+        // Mismatched source
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.wrong.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+
+        // Mismatched action
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.org.source", TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithSharedStorageDestination_anyDestination_matchesSharedStorage() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.any.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_AFFILIATED,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesWithPortableStorageDestination_anyDestination_matchesPortableStorage() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesWithSharedStorageDestination_anyDest_mismatch_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        // Matching source and action
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.org.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+
+        // Mismatched source
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.wrong.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+
+        // Mismatched action
+        assertThat(
+                        rule.matchesWithSharedStorageDestination(
+                                "com.org.source",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesWithPortableStorageDestination_anyDest_mismatch_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        // Matching source and action
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.org.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+
+        // Mismatched source
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.wrong.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+
+        // Mismatched action
+        assertThat(
+                        rule.matchesWithPortableStorageDestination(
+                                "com.org.source", TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatches_storageDestination_returnsFalse() {
+        DataLeakPreventionRule sharedStorageRule =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(
+                                        new SharedStorageMatcher(
+                                                new int[] {
+                                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER
+                                                })))
+                        .build();
+
+        FastRule rule = new FastRule(sharedStorageRule);
+
+        assertThat(
+                        rule.matches(
+                                "com.any.source",
+                                "com.any.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+
+        DataLeakPreventionRule portableStorageRule =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(new PortableStorageMatcher()))
+                        .build();
+
+        FastRule portableRule = new FastRule(portableStorageRule);
+
+        assertThat(
+                        portableRule.matches(
+                                "com.any.source",
+                                "com.any.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesDestination_storageDestination_returnsFalse() {
+        DataLeakPreventionRule sharedStorageRule =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(
+                                        new SharedStorageMatcher(
+                                                new int[] {
+                                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER
+                                                })))
+                        .build();
+
+        FastRule rule = new FastRule(sharedStorageRule);
+
+        assertThat(
+                        rule.matchesAppDestination(
+                                "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
+                .isFalse();
+
+        DataLeakPreventionRule portableStorageRule =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new StorageDestinationMatcher(new PortableStorageMatcher()))
+                        .build();
+
+        FastRule portableRule = new FastRule(portableStorageRule);
+
+        assertThat(
+                        portableRule.matchesAppDestination(
+                                "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
+                .isFalse();
+    }
+
+    @Test
+    public void testGetOriginalRule_returnsOriginalRule() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(rule.getOriginalRule()).isEqualTo(dlpr);
+    }
+
+    @Test
+    public void testIsIneffective_allowedVerdictWithoutReporting_returnsTrue() {
+        EnforcementAction action =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false);
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, action).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(rule.isIneffective).isTrue();
+    }
+
+    @Test
+    public void testIsIneffective_allowedVerdictWithReporting_returnsFalse() {
+        EnforcementAction action =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ true);
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, action).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(rule.isIneffective).isFalse();
+    }
+
+    @Test
+    public void testIsIneffective_blockedVerdict_returnsFalse() {
+        EnforcementAction action =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false);
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, action).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(rule.isIneffective).isFalse();
     }
 }
