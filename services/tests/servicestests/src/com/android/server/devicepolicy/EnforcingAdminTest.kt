@@ -20,6 +20,7 @@ import android.app.admin.DeviceAdminAuthority
 import android.app.admin.DpcAuthority
 import android.app.admin.RoleAuthority
 import android.app.admin.SystemAuthority
+import android.app.admin.UnknownAuthority
 import android.content.ComponentName
 import android.os.UserHandle
 import android.platform.test.flag.junit.SetFlagsRule
@@ -29,6 +30,7 @@ import com.android.server.devicepolicy.EnforcingAdmin.ROLE_AUTHORITY_PREFIX
 import com.android.server.testutils.LocalManagerRegistryKeeperRule
 import com.android.testutils.assertNotEqualEitherWay
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -216,6 +218,63 @@ class EnforcingAdminTest {
         assertEquals(SYSTEM_USER_HANDLE, parcelableAdmin.userHandle)
         assertEquals(SYSTEM_AUTHORITY, parcelableAdmin.authority)
         assertEquals(SYSTEM_ENTITY, (parcelableAdmin.authority as SystemAuthority).systemEntity)
+    }
+
+    @Test
+    fun getParcelableAdmin_roleAuthority_noRoles() {
+        // Verifies getParcelableAdmin returns an admin with UnknownAuthority when no roles are held.
+        whenever(roleManagerLocal.getRolesAndHolders(SYSTEM_USER_ID)) doReturn emptyMap()
+        val enforcingAdmin = EnforcingAdmin.createRoleEnforcingAdmin(PACKAGE_NAME, SYSTEM_USER_ID)
+
+        // Execution: get the parcelable admin.
+        val parcelableAdmin = enforcingAdmin.parcelableAdmin
+
+        // Verification: The authority should be UnknownAuthority.
+        assertEquals(SYSTEM_USER_HANDLE, parcelableAdmin.userHandle)
+        assertEquals(PACKAGE_NAME, parcelableAdmin.packageName)
+        assertEquals(UnknownAuthority.UNKNOWN_AUTHORITY, parcelableAdmin.authority)
+    }
+
+    @Test
+    fun reloadRoleAuthorities_removesAuthorityWhenRoleIsRevoked() {
+        // Verifies that reloading authorities correctly removes an authority when a role is revoked.
+        // Setup: Initially, the package holds a role.
+        whenever(roleManagerLocal.getRolesAndHolders(SYSTEM_USER_ID)) doReturn
+                mapOf(ROLE_NAME to setOf(PACKAGE_NAME))
+        val enforcingAdmin = EnforcingAdmin.createRoleEnforcingAdmin(PACKAGE_NAME, SYSTEM_USER_ID)
+
+        // Verification: Initially has the role authority. This also loads them for the first time.
+        assertTrue(enforcingAdmin.hasAuthority(ROLE_AUTHORITY_PREFIX + ROLE_NAME))
+
+        // Setup: Now, the package holds no roles.
+        whenever(roleManagerLocal.getRolesAndHolders(SYSTEM_USER_ID)) doReturn emptyMap()
+
+        // Execution: Reload authorities.
+        enforcingAdmin.reloadRoleAuthorities()
+
+        // Verification: The authority should be gone, and no default authority should be present.
+        assertFalse(enforcingAdmin.hasAuthority(ROLE_AUTHORITY_PREFIX + ROLE_NAME))
+    }
+
+    @Test
+    fun reloadRoleAuthorities_addsAuthorityWhenRoleIsGranted() {
+        // Verifies that reloading authorities correctly adds an authority when a role is granted.
+        // Setup: Initially, the package holds no roles.
+        whenever(roleManagerLocal.getRolesAndHolders(SYSTEM_USER_ID)) doReturn emptyMap()
+        val enforcingAdmin = EnforcingAdmin.createRoleEnforcingAdmin(PACKAGE_NAME, SYSTEM_USER_ID)
+
+        // Verification: Initially has no authorities. This also loads them for the first time.
+        assertFalse(enforcingAdmin.hasAuthority(ROLE_AUTHORITY_PREFIX + ROLE_NAME))
+
+        // Setup: Now, the package is granted a role.
+        whenever(roleManagerLocal.getRolesAndHolders(SYSTEM_USER_ID)) doReturn
+                mapOf(ROLE_NAME to setOf(PACKAGE_NAME))
+
+        // Execution: Reload authorities.
+        enforcingAdmin.reloadRoleAuthorities()
+
+        // Verification: The authority should now be present.
+        assertTrue(enforcingAdmin.hasAuthority(ROLE_AUTHORITY_PREFIX + ROLE_NAME))
     }
 
     @Test

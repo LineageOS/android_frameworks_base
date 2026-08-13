@@ -116,7 +116,6 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.privacy.AbstractOngoingPrivacyChip
 import com.android.systemui.privacy.OngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyItem
@@ -226,13 +225,7 @@ fun ContentScope.CollapsedShadeHeader(
     val textColor = ShadeHeader.Colors.textColor
 
     val agentIconSceneViewModel =
-        viewModel.agentIconSceneViewModelFactory
-            .takeIf { StatusBarAgentIcon.isEnabled }
-            ?.let { factory ->
-                rememberViewModel("collapsed_header_agent_icon_scene_viewmodel") {
-                    factory.create()
-                }
-            }
+        viewModel.agentIconSceneViewModel.takeIf { StatusBarAgentIcon.isEnabled }
 
     // This layout assumes it is globally positioned at (0, 0) and is the same size as the screen.
     CutoutAwareShadeHeader(
@@ -299,7 +292,10 @@ fun ContentScope.CollapsedShadeHeader(
                             .layoutId(ShadeHeader.LayoutId.EndContent),
                 ) {
                     if (isSplitShade) {
-                        ShadeCarrierGroup(viewModel = viewModel)
+                        ShadeCarrierGroup(
+                            viewModel = viewModel,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
                     // TODO: b/529390851 - Use Row Instead of ShadeHighlightChip for Split Shade.
                     ShadeHighlightChip(
@@ -347,11 +343,7 @@ fun ContentScope.ExpandedShadeHeader(
     val textColor = ShadeHeader.Colors.textColor
 
     val agentIconSceneViewModel =
-        viewModel.agentIconSceneViewModelFactory
-            .takeIf { StatusBarAgentIcon.isEnabled }
-            ?.let { factory ->
-                rememberViewModel("expanded_header_agent_icon_scene_viewmodel") { factory.create() }
-            }
+        viewModel.agentIconSceneViewModel.takeIf { StatusBarAgentIcon.isEnabled }
 
     Box(modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root)) {
         if (viewModel.isPrivacyChipVisible) {
@@ -1010,7 +1002,7 @@ private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifie
     val mobileSubIds = viewModel.mobileSubIds
 
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (mobileSubIds.isEmpty()) {
+        if (mobileSubIds.isEmpty() || viewModel.isInSatelliteMode) {
             CarrierTextNoSubscriptionId(viewModel)
         } else {
             for (subId in mobileSubIds) {
@@ -1041,7 +1033,7 @@ private fun ShadeCarrierGroupKairos(
             kairosNetwork = viewModel.kairosNetwork,
             name = nameTag("ShadeCarrierGroupKairos"),
         ) { iconsViewModel: MobileIconsViewModelKairosComposeWrapper ->
-            if (iconsViewModel.icons.isEmpty()) {
+            if (iconsViewModel.icons.isEmpty() || viewModel.isInSatelliteMode) {
                 CarrierTextNoSubscriptionId(viewModel)
             } else {
                 for ((subId, icon) in iconsViewModel.icons) {

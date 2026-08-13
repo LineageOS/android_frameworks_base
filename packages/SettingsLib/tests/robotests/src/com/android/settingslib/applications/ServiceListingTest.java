@@ -28,9 +28,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -256,5 +258,14 @@ public class ServiceListingTest {
         verify(callback, times(1)).onServicesReloaded(captor.capture());
 
         assertThat(captor.getValue()).containsExactlyElementsIn(ImmutableList.of(s2, s1));
+    }
+
+    @Test
+    public void testSetListening_registersAndUnregisters() {
+        mServiceListing.setListening(true);
+        verify(mContext).registerReceiver(any(BroadcastReceiver.class), any(IntentFilter.class));
+
+        mServiceListing.setListening(false);
+        verify(mContext).unregisterReceiver(any(BroadcastReceiver.class));
     }
 }

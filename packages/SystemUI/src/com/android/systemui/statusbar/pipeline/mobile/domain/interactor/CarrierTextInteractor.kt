@@ -24,11 +24,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 interface CarrierTextInteractor {
     val initialValue: CharSequence?
     val carrierText: StateFlow<CharSequence?>
+    val isInSatelliteMode: StateFlow<Boolean>
 }
 
 @Suppress("EXPERIMENTAL_IS_NOT_ENABLED")
@@ -46,20 +48,30 @@ constructor(
             .setDebugLocationString("Interactor")
             .build()
 
-    override val initialValue: CharSequence? = null
-    override val carrierText: StateFlow<CharSequence?> =
+    private val callbackInfo: StateFlow<CarrierTextManager.CarrierTextCallbackInfo?> =
         conflatedCallbackFlow {
                 val callback =
                     object : CarrierTextManager.CarrierTextCallback {
                         override fun updateCarrierInfo(
                             info: CarrierTextManager.CarrierTextCallbackInfo
                         ) {
-                            trySend(info.carrierText)
+                            trySend(info)
                         }
                     }
 
                 carrierTextManager.setListening(callback)
                 awaitClose { carrierTextManager.setListening(null) }
             }
+            .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+
+    override val initialValue: CharSequence? = null
+    override val carrierText: StateFlow<CharSequence?> =
+        callbackInfo
+            .map { it?.carrierText }
             .stateIn(scope, SharingStarted.WhileSubscribed(), initialValue)
+
+    override val isInSatelliteMode: StateFlow<Boolean> =
+        callbackInfo
+            .map { it?.isInSatelliteMode ?: false }
+            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 }

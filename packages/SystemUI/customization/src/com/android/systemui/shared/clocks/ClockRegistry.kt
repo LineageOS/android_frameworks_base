@@ -52,6 +52,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -349,7 +350,7 @@ open class ClockRegistry(
             availableClocks["DIGITAL_CLOCK_ATLAS"]?.manager?.let { manager ->
                 if (!manager.isLoaded) return@let
                 manager.unloadPlugin()
-                Thread.sleep(250)
+                delay(250)
                 manager.loadPlugin()
             }
 

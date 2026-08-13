@@ -106,6 +106,7 @@ import com.android.internal.util.IntPair;
 import com.android.server.LocalServices;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.job.JobSchedulerService;
+import com.android.server.job.restrictions.JobRestriction;
 
 import org.junit.After;
 import org.junit.Before;
@@ -1278,6 +1279,68 @@ public class JobStatusTest {
         int reason = job.getPendingJobReasons(null)[0];
         assertTrue(reason == JobScheduler.PENDING_JOB_REASON_UNDEFINED
                 || reason == JobScheduler.PENDING_JOB_REASON_APP);
+    }
+
+    @EnableFlags(
+            com.android.server.job.Flags.FLAG_PRIORITIZE_ACTIVE_RESTRICTIONS_OVER_SOFT_CONSTRAINTS)
+    @Test
+    public void testPendingJobReasons_orderRestrictionsFirst_flagEnabled() {
+        final JobStatus job = createJobStatusWithUnsatisfiedFlexibleConstraint();
+
+        // Verify that the flexible constraint is not satisfied.
+        assertFalse(job.isConstraintSatisfied(CONSTRAINT_FLEXIBLE));
+
+        final JobRestriction restriction = mockJobRestriction(
+                JobScheduler.PENDING_JOB_REASON_DEVICE_STATE_THERMAL);
+
+        final int[] reasons = job.getPendingJobReasons(restriction);
+
+        assertArrayEquals(new int[] {
+                JobScheduler.PENDING_JOB_REASON_DEVICE_STATE_THERMAL,
+                JobScheduler.PENDING_JOB_REASON_JOB_SCHEDULER_OPTIMIZATION
+        }, reasons);
+    }
+
+    @DisableFlags(
+            com.android.server.job.Flags.FLAG_PRIORITIZE_ACTIVE_RESTRICTIONS_OVER_SOFT_CONSTRAINTS)
+    @Test
+    public void testPendingJobReasons_orderRestrictionsFirst_flagDisabled() {
+        final JobStatus job = createJobStatusWithUnsatisfiedFlexibleConstraint();
+        final JobRestriction restriction = mockJobRestriction(
+                JobScheduler.PENDING_JOB_REASON_DEVICE_STATE_THERMAL);
+
+        final int[] reasons = job.getPendingJobReasons(restriction);
+
+        assertArrayEquals(new int[] {
+                JobScheduler.PENDING_JOB_REASON_JOB_SCHEDULER_OPTIMIZATION,
+                JobScheduler.PENDING_JOB_REASON_DEVICE_STATE_THERMAL
+        }, reasons);
+    }
+
+    /**
+     * Creates a {@link JobStatus} instance with pre-configured unsatisfied flexible constraints.
+     *
+     * @return a {@link JobStatus} instance with {@link JobStatus#CONSTRAINT_FLEXIBLE} unsatisfied.
+     */
+    private JobStatus createJobStatusWithUnsatisfiedFlexibleConstraint() {
+        final JobInfo jobInfo = new JobInfo.Builder(101, new ComponentName("foo", "bar")).build();
+        final JobStatus job = createJobStatus(jobInfo);
+        markImplicitConstraintsSatisfied(job, /* isSatisfied= */ true);
+        job.setConstraintSatisfied(
+                JobStatus.CONSTRAINT_FLEXIBLE, sElapsedRealtimeClock.millis(), /* state= */ false);
+        return job;
+    }
+
+    /**
+     * Mocks a {@link JobRestriction} to return the given pending reason when queried.
+     *
+     * @param pendingReason the pending reason for the mock restriction to return
+     * @return a mocked {@link JobRestriction} instance.
+     */
+    private JobRestriction mockJobRestriction(int pendingReason) {
+        final JobRestriction restriction = mock(JobRestriction.class);
+        when(restriction.getPendingReason()).thenReturn(pendingReason);
+        return restriction;
     }
 
     @Test

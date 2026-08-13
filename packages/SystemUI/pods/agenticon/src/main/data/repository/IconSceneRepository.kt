@@ -34,6 +34,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.collections.getValue
 import kotlin.collections.setValue
@@ -179,7 +180,7 @@ constructor(
         }
     }
 
-    private val _iconBounds = mutableMapOf<Int, Rect>()
+    private val _iconBounds = ConcurrentHashMap<Int, Rect>()
 
     /**
      * On-screen bounds of the agent state icon UI in screen pixels. The key is the display ID, and

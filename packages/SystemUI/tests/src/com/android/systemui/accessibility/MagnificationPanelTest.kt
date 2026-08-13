@@ -99,7 +99,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     private lateinit var magnificationPanel: MagnificationPanel
     private val motionEventHelper = MotionEventHelper()
-    private lateinit var callbackMagnifierScaleCaptor: ArgumentCaptor<Float>
+    private lateinit var callbackMagnificationScaleCaptor: ArgumentCaptor<Float>
 
     @Before
     @Throws(Exception::class)
@@ -132,7 +132,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         zoomSeekbar = panelView.findViewById(R.id.magnifier_zoom_slider)
         magnifyTypingSwitch = panelView.findViewById(R.id.magnifier_typing_switch)
         magnifyKeyboardSwitch = panelView.findViewById(R.id.magnifier_keyboard_switch)
-        callbackMagnifierScaleCaptor = ArgumentCaptor.forClass(Float::class.java)
+        callbackMagnificationScaleCaptor = ArgumentCaptor.forClass(Float::class.java)
     }
 
     @After
@@ -294,57 +294,45 @@ class MagnificationPanelTest : SysuiTestCase() {
     }
 
     @Test
-    fun performClick_smallSizeButton_changeMagnifierSizeSmallAndSwitchToWindowMode() {
+    fun performClick_smallSizeButton_switchToWindowModeWithSizeSmall() {
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
         )
         magnificationPanel.showPanel()
 
-        verifyOnSetMagnifierSizeAndOnModeSwitch(
-            R.id.magnifier_small_button,
-            MagnificationSize.SMALL,
-        )
+        verifyModeSwitchAndSizeAfterClick(R.id.magnifier_small_button, MagnificationSize.SMALL)
     }
 
     @Test
-    fun performClick_mediumSizeButton_changeMagnifierSizeMediumAndSwitchToWindowMode() {
+    fun performClick_mediumSizeButton_switchToWindowModeWithSizeMedium() {
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
         )
         magnificationPanel.showPanel()
 
-        verifyOnSetMagnifierSizeAndOnModeSwitch(
-            R.id.magnifier_medium_button,
-            MagnificationSize.MEDIUM,
-        )
+        verifyModeSwitchAndSizeAfterClick(R.id.magnifier_medium_button, MagnificationSize.MEDIUM)
     }
 
     @Test
-    fun performClick_largeSizeButton_changeMagnifierSizeLargeAndSwitchToWindowMode() {
+    fun performClick_largeSizeButton_switchToWindowModeWithSizeLarge() {
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
         )
         magnificationPanel.showPanel()
 
-        verifyOnSetMagnifierSizeAndOnModeSwitch(
-            R.id.magnifier_large_button,
-            MagnificationSize.LARGE,
-        )
+        verifyModeSwitchAndSizeAfterClick(R.id.magnifier_large_button, MagnificationSize.LARGE)
     }
 
-    private fun verifyOnSetMagnifierSizeAndOnModeSwitch(
-        @IdRes viewId: Int,
-        expectedSizeIndex: Int,
-    ) {
+    private fun verifyModeSwitchAndSizeAfterClick(@IdRes viewId: Int, expectedSizeIndex: Int) {
         val changeSizeButton: View = getInternalView(viewId)
 
         // Perform click
         changeSizeButton.performClick()
 
-        verify(magnificationPanelCallback).onSetMagnifierSize(expectedSizeIndex)
+        verify(magnificationPanelCallback).onSetWindowMagnificationSize(expectedSizeIndex)
         verify(magnificationPanelCallback).onModeSwitch(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW)
         verify(a11yLogger)
             .logWithPosition(
@@ -376,7 +364,7 @@ class MagnificationPanelTest : SysuiTestCase() {
     }
 
     @Test
-    fun performClick_editButton_setEditMagnifierSizeMode() {
+    fun performClick_editButton_startEditWindowMagnificationSize() {
         val editButton: View = getInternalView(R.id.magnifier_edit_button)
 
         setupMagnificationCapabilityAndMode(
@@ -388,7 +376,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         // Perform click
         editButton.performClick()
 
-        verify(magnificationPanelCallback).onEditMagnifierSizeMode(true)
+        verify(magnificationPanelCallback).onEditWindowMagnificationSize()
         verify(windowManager).removeView(panelView)
         verify(a11yLogger)
             .logWithPosition(
@@ -812,7 +800,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun seekbarProgress_justInflated_maxValueAndProgressSetCorrectly() {
-        magnificationPanel.setMagnificationScale(2f)
+        magnificationPanel.updateScaleSlider(2f)
         magnificationPanel.inflateView()
 
         // inflateView() would create new settingsView in MagnificationPanel so we
@@ -825,7 +813,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun seekbarProgress_minMagnification_seekbarProgressIsCorrect() {
-        magnificationPanel.setMagnificationScale(1f)
+        magnificationPanel.updateScaleSlider(1f)
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -839,7 +827,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun seekbarProgress_belowMinMagnification_seekbarProgressIsZero() {
-        magnificationPanel.setMagnificationScale(0f)
+        magnificationPanel.updateScaleSlider(0f)
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -852,7 +840,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun seekbarProgress_magnificationBefore_seekbarProgressIsHalf() {
-        magnificationPanel.setMagnificationScale(4f)
+        magnificationPanel.updateScaleSlider(4f)
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -867,7 +855,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun seekbarProgress_maxMagnificationBefore_seekbarProgressIsMax() {
-        magnificationPanel.setMagnificationScale(SCALE_MAX_VALUE)
+        magnificationPanel.updateScaleSlider(SCALE_MAX_VALUE)
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -880,7 +868,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun seekbarProgress_aboveMaxMagnificationBefore_seekbarProgressIsMax() {
-        magnificationPanel.setMagnificationScale(SCALE_MAX_VALUE + 1f)
+        magnificationPanel.updateScaleSlider(SCALE_MAX_VALUE + 1f)
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -901,7 +889,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
 
         verify(magnificationPanelCallback, never())
-            .onMagnifierScale(/* scale= */ any(), /* updatePersistence= */ eq(false))
+            .onMagnificationScale(/* scale= */ any(), /* updatePersistence= */ eq(false))
     }
 
     @Test
@@ -913,7 +901,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             /* fromUser = */ true,
         )
 
-        verifyCallbackOnMagnifierScale(4f)
+        verifyCallbackOnMagnificationScale(4f)
     }
 
     @Test
@@ -925,7 +913,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             /* fromUser = */ true,
         )
 
-        verifyCallbackOnMagnifierScale(1f)
+        verifyCallbackOnMagnificationScale(1f)
     }
 
     @Test
@@ -937,7 +925,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             /* fromUser = */ true,
         )
 
-        verifyCallbackOnMagnifierScale(8f)
+        verifyCallbackOnMagnificationScale(8f)
     }
 
     @Test
@@ -951,9 +939,9 @@ class MagnificationPanelTest : SysuiTestCase() {
             OnSeekBarWithIconButtonsChangeListener.ControlUnitType.SLIDER,
         )
 
-        // Should trigger callback to update magnifier scale and persist the scale.
+        // Should trigger callback to update magnification scale and persist the scale.
         verify(magnificationPanelCallback)
-            .onMagnifierScale(/* scale= */ eq(4f), /* updatePersistence= */ eq(true))
+            .onMagnificationScale(/* scale= */ eq(4f), /* updatePersistence= */ eq(true))
     }
 
     @Test
@@ -961,9 +949,9 @@ class MagnificationPanelTest : SysuiTestCase() {
         val onChangeListener = zoomSeekbar.onSeekBarWithIconButtonsChangeListener
         onChangeListener!!.onProgressChanged(zoomSeekbar.seekbar, 30, false)
 
-        // Should not trigger callback to update magnifier scale and persist the scale.
+        // Should not trigger callback to update magnification scale and persist the scale.
         verify(magnificationPanelCallback, never())
-            .onMagnifierScale(/* scale= */ any(), /* updatePersistence= */ eq(true))
+            .onMagnificationScale(/* scale= */ any(), /* updatePersistence= */ eq(true))
     }
 
     @Test
@@ -975,15 +963,15 @@ class MagnificationPanelTest : SysuiTestCase() {
         magnificationPanel.showPanel()
 
         // Simulate outside changes.
-        magnificationPanel.setMagnificationScale(4f)
+        magnificationPanel.updateScaleSlider(4f)
 
         assertThat(zoomSeekbar.progress).isEqualTo(30)
     }
 
-    private fun verifyCallbackOnMagnifierScale(scale: Float) {
+    private fun verifyCallbackOnMagnificationScale(scale: Float) {
         verify(magnificationPanelCallback)
-            .onMagnifierScale(callbackMagnifierScaleCaptor.capture(), any())
-        assertThat(callbackMagnifierScaleCaptor.value).isWithin(0.01f).of(scale)
+            .onMagnificationScale(callbackMagnificationScaleCaptor.capture(), any())
+        assertThat(callbackMagnificationScaleCaptor.value).isWithin(0.01f).of(scale)
     }
 
     private fun <T : View> getInternalView(@IdRes idRes: Int): T {

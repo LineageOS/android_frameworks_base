@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -281,6 +282,7 @@ private fun rememberGridSize(): IntSize {
 }
 
 @Composable
+@ReadOnlyComposable
 fun calculateWindowSize(): DpSize {
     // Observe view configuration changes and recalculate the size class on each change.
     LocalConfiguration.current

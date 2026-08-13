@@ -47,6 +47,7 @@ import android.view.WindowManager;
 import android.view.WindowRelayoutResult;
 import android.view.WindowlessWindowManager;
 import android.view.inputmethod.ImeTracker;
+import android.window.WindowContainerToken;
 
 import com.android.internal.os.IResultReceiver;
 import com.android.internal.view.WindowClientTransactionHandler;
@@ -104,12 +105,21 @@ public class SystemWindows {
      */
     public void addView(View view, WindowManager.LayoutParams attrs, int displayId,
             @WindowManager.ShellRootLayer int shellRootLayer) {
+        addView(view, attrs, displayId, shellRootLayer, null /* token */);
+    }
+
+    /**
+     * Adds a view to system-ui window management with an associated task token.
+     */
+    public void addView(View view, WindowManager.LayoutParams attrs, int displayId,
+            @WindowManager.ShellRootLayer int shellRootLayer,
+            @Nullable WindowContainerToken token) {
         PerDisplay pd = mPerDisplay.get(displayId);
         if (pd == null) {
             pd = new PerDisplay(displayId);
             mPerDisplay.put(displayId, pd);
         }
-        pd.addView(view, attrs, shellRootLayer);
+        pd.addView(view, attrs, shellRootLayer, token);
     }
 
     /**
@@ -215,6 +225,12 @@ public class SystemWindows {
 
         public void addView(View view, WindowManager.LayoutParams attrs,
                 @WindowManager.ShellRootLayer int shellRootLayer) {
+            addView(view, attrs, shellRootLayer, null /* token */);
+        }
+
+        public void addView(View view, WindowManager.LayoutParams attrs,
+                @WindowManager.ShellRootLayer int shellRootLayer,
+                @Nullable WindowContainerToken token) {
             SysUiWindowManager wwm = addRoot(shellRootLayer);
             if (wwm == null) {
                 Slog.e(TAG, "Unable to create systemui root");
@@ -227,6 +243,9 @@ public class SystemWindows {
             viewRoot.setView(view, attrs);
             mViewRoots.put(view, viewRoot);
             setShellRootAccessibilityWindow(shellRootLayer, view);
+            if (token != null) {
+                wwm.setAssociatedWindowContainer(viewRoot.getWindowToken().asBinder(), token);
+            }
         }
 
         SysUiWindowManager addRoot(@WindowManager.ShellRootLayer int shellRootLayer) {

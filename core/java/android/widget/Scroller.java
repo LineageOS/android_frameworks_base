@@ -16,6 +16,8 @@
 
 package android.widget;
 
+import static android.view.flags.Flags.noMoreResync;
+
 import android.annotation.Hide;
 import android.companion.virtualdevice.flags.Flags;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -312,8 +314,12 @@ public class Scroller  {
             return false;
         }
 
-        int timePassed = (int)(AnimationUtils.currentAnimationTimeMillis() - mStartTime);
-    
+        long now = noMoreResync()
+                ? AnimationUtils.getAnimationTimeNanosOrNowOutsideOfAnimations()
+                        / android.util.TimeUtils.NANOS_PER_MS
+                : AnimationUtils.currentAnimationTimeMillis();
+        int timePassed = (int) (now - mStartTime);
+
         if (timePassed < mDuration) {
             switch (mMode) {
             case SCROLL_MODE:
@@ -398,7 +404,10 @@ public class Scroller  {
         mMode = SCROLL_MODE;
         mFinished = false;
         mDuration = duration;
-        mStartTime = AnimationUtils.currentAnimationTimeMillis();
+        mStartTime = noMoreResync()
+                ? AnimationUtils.getAnimationTimeNanosOrNowOutsideOfAnimations()
+                        / android.util.TimeUtils.NANOS_PER_MS
+                : AnimationUtils.currentAnimationTimeMillis();
         mStartX = startX;
         mStartY = startY;
         mFinalX = startX + dx;
@@ -456,7 +465,10 @@ public class Scroller  {
      
         mVelocity = velocity;
         mDuration = getSplineFlingDuration(velocity);
-        mStartTime = AnimationUtils.currentAnimationTimeMillis();
+        mStartTime = noMoreResync()
+                ? AnimationUtils.getAnimationTimeNanosOrNowOutsideOfAnimations()
+                        / android.util.TimeUtils.NANOS_PER_MS
+                : AnimationUtils.currentAnimationTimeMillis();
         mStartX = startX;
         mStartY = startY;
 
@@ -532,7 +544,11 @@ public class Scroller  {
      * @return The elapsed time in milliseconds.
      */
     public int timePassed() {
-        return (int)(AnimationUtils.currentAnimationTimeMillis() - mStartTime);
+        long now = noMoreResync()
+                ? AnimationUtils.getAnimationTimeNanosOrNowOutsideOfAnimations()
+                        / android.util.TimeUtils.NANOS_PER_MS
+                : AnimationUtils.currentAnimationTimeMillis();
+        return (int)(now - mStartTime);
     }
 
     /**

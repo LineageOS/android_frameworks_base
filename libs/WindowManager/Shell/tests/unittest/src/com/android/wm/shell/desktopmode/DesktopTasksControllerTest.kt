@@ -49,10 +49,12 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.content.pm.UserInfo
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_PROFILE
+import android.content.res.Configuration
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Point
@@ -155,7 +157,9 @@ import com.android.wm.shell.desktopmode.data.TopTransparentFullscreenTaskData
 import com.android.wm.shell.desktopmode.data.persistence.Desktop
 import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentRepository
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
+import com.android.wm.shell.desktopmode.desktopfirst.DesktopDisplayModeController
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
+import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
@@ -354,6 +358,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock
     private lateinit var desktopHomeScreenPeekTransitionHandler:
         DesktopHomeScreenPeekTransitionHandler
+    @Mock private lateinit var desktopDisplayModeController: DesktopDisplayModeController
 
     private lateinit var controller: DesktopTasksController
     private lateinit var shellInit: ShellInit
@@ -412,11 +417,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
         desktopConfig = FakeDesktopConfig()
         desktopState.canEnterDesktopMode = true
 
+        mContext.setMockPackageManager(packageManager)
         spyContext = spy(mContext)
         spyContext.setMockPackageManager(packageManager)
         spyContext
             .getTestablePermissions()
             .setPermission(MANAGE_ACTIVITY_TASKS, PackageManager.PERMISSION_GRANTED)
+        whenever(packageManager.getLaunchIntentForPackage(anyOrNull())).thenReturn(Intent())
         shellInit = spy(ShellInit(testExecutor))
         whenever(mockActivityTaskManager.getDestinationPackage(anyString())).thenAnswer {
             it.arguments[0] as String
@@ -457,17 +464,20 @@ class DesktopTasksControllerTest : ShellTestCase() {
                     MAX_TASK_LIMIT,
                 )
             )
-        desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
-        doReturn(false).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(any())
-        homeIntentProvider = HomeIntentProvider(context)
-
         mContext.getOrCreateTestableResources().apply {
             addOverride(SharedR.integer.to_desktop_animation_duration_ms, TO_DESKTOP_ANIM_DURATION)
             addOverride(
                 SharedR.integer.to_fullscreen_animation_duration_ms,
                 TO_FULLSCREEN_ANIM_DURATION,
             )
+            addOverride(
+                com.android.internal.R.array.config_desktopLaunchInFullscreenPackages,
+                arrayOf("com.test.fullscreen"),
+            )
         }
+        desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
+        doReturn(false).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(any())
+        homeIntentProvider = HomeIntentProvider(context)
 
         whenever(shellTaskOrganizer.getRunningTasks(anyInt())).thenAnswer { runningTasks }
         whenever(shellTaskOrganizer.getRunningTasks()).thenAnswer { runningTasks }
@@ -548,8 +558,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
             .thenReturn(ExitResult.NoExit)
         whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(wallpaperToken)
-        whenever(userProfileContexts[anyInt()]).thenReturn(context)
-        whenever(userProfileContexts.getOrCreate(anyInt())).thenReturn(context)
+        whenever(userProfileContexts[anyInt()]).thenReturn(spyContext)
+        whenever(userProfileContexts.getOrCreate(anyInt())).thenReturn(spyContext)
         whenever(freeformTaskTransitionStarter.startPipTransition(any())).thenReturn(Binder())
         whenever(rootTaskDisplayAreaOrganizer.displayIds)
             .thenReturn(intArrayOf(DEFAULT_DISPLAY, SECONDARY_DISPLAY_ID))
@@ -587,6 +597,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 pipDisplayDisconnectHandler = Optional.of(pipDisconnectHandler),
                 displayController = displayController,
                 focusTransitionObserver = focusTransitionObserver,
+                desktopDisplayModeController = Optional.of(desktopDisplayModeController),
             )
 
         shellInit.init()
@@ -605,6 +616,10 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         whenever(pipDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
+        whenever(desktopDisplayModeController.isDisplayDesktopFirstOrPending(any())).thenAnswer {
+            invocation ->
+            rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(invocation.arguments[0] as Int)
+        }
     }
 
     private fun createController(
@@ -2065,6 +2080,60 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val wct = getLatestDesktopMixedTaskWct(type = TRANSIT_OPEN)
         assertThat(wct.hierarchyOps).hasSize(1)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_LAUNCH_GAMES_IN_FULLSCREEN_BY_ALLOWLIST,
+        Flags.FLAG_CHECK_DESKTOP_EXEMPTIONS_BEFORE_LAUNCH_INTENT,
+    )
+    fun launchIntent_forceLaunchFullscreen_deactivatesDeskAndLaunchesFullscreen() {
+        setUpLandscapeDisplay()
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = DEFAULT_DISPLAY)
+        val freeformTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = DEFAULT_DISPLAY)
+        mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
+        val intent =
+            Intent()
+                .setComponent(
+                    ComponentName("com.test.fullscreen", "com.test.fullscreen.MainActivity")
+                )
+        val activityInfo =
+            ActivityInfo().apply {
+                packageName = "com.test.fullscreen"
+                name = "com.test.fullscreen.MainActivity"
+                applicationInfo = ApplicationInfo().apply { packageName = "com.test.fullscreen" }
+            }
+        val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
+        val pendingIntent = mock(PendingIntent::class.java)
+        whenever(pendingIntent.intent).thenReturn(intent)
+        whenever(pendingIntent.getIntent()).thenReturn(intent)
+        whenever(packageManager.resolveActivityAsUser(any<Intent>(), anyInt(), anyInt()))
+            .thenReturn(resolveInfo)
+        whenever(
+                packageManager.resolveActivityAsUser(
+                    any<Intent>(),
+                    any<PackageManager.ResolveInfoFlags>(),
+                    anyInt(),
+                )
+            )
+            .thenReturn(resolveInfo)
+        whenever(packageManager.resolveActivity(any<Intent>(), anyInt())).thenReturn(resolveInfo)
+        whenever(
+                packageManager.resolveActivity(
+                    any<Intent>(),
+                    any<PackageManager.ResolveInfoFlags>(),
+                )
+            )
+            .thenReturn(resolveInfo)
+        doReturn(true).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(activityInfo)
+
+        controller.startLaunchIntentTransition(pendingIntent, Bundle.EMPTY, DEFAULT_DISPLAY)
+
+        val wct = getLatestDesktopMixedTaskWct(type = TRANSIT_OPEN)
+        val hOps = wct.hierarchyOps.filter { it.type == HIERARCHY_OP_TYPE_PENDING_INTENT }
+        val modes = hOps.map { ActivityOptions.fromBundle(it.launchOptions).launchWindowingMode }
+        assertThat(modes).containsExactly(WINDOWING_MODE_FULLSCREEN)
+        verify(desksOrganizer).deactivateDesk(any(), eq(DEFAULT_DISPLAY), any())
     }
 
     @Test
@@ -5509,6 +5578,35 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleRequest_fullscreenTask_deskActive_overviewVisible_notMovedToDeskAndDeskDeactivated() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+        val fullscreenTask = createFullscreenTask()
+
+        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
+
+        verify(desksOrganizer, never())
+            .moveTaskToDesk(any(), any(), eq(fullscreenTask), any(), any())
+        verify(desksOrganizer).deactivateDesk(any(), eq(deskId), any())
+    }
+
+    @Test
+    fun handleRequest_fullscreenTask_deskWithTasksActive_overviewVisible_notMovedToDeskAndDeskDeactivated() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+        val fullscreenTask = createFullscreenTask()
+
+        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
+
+        verify(desksOrganizer, never())
+            .moveTaskToDesk(any(), any(), eq(fullscreenTask), any(), any())
+        verify(desksOrganizer).deactivateDesk(any(), eq(deskId), any())
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun handleRequest_fullscreenTask_deskActive_launchInFullscreenByAllowlist_withFlag_slideIn() {
         val deskId = 0
@@ -8799,7 +8897,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     private fun runOpenNewWindow(task: RunningTaskInfo) {
         markTaskVisible(task)
-        task.baseActivity = mock(ComponentName::class.java)
+        task.baseActivity = ComponentName("com.android.test", "MainActivity")
         task.isFocused = true
         runningTasks.add(task)
         controller.openNewWindow(task)
@@ -9660,7 +9758,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 transition,
                 DEFAULT_DISPLAY,
                 listOf(task1.taskId, task2.taskId),
-                MinimizeReason.KEY_GESTURE,
+                MinimizeReason.HOME_GESTURE,
             )
     }
 
@@ -9822,7 +9920,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     fun onDisplayDisconnect_notifiesFocusReset() {
         val transition = Binder()
-        controller.onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition)
+        controller.onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, true)
         verify(focusTransitionObserver).onDisplayDisconnected(SECOND_DISPLAY, DEFAULT_DISPLAY)
     }
 
@@ -10035,6 +10133,40 @@ class DesktopTasksControllerTest : ShellTestCase() {
                         this.token == transition &&
                         this.displayId == DEFAULT_DISPLAY &&
                         this.deskId == inactiveDeskId
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_MERGE)
+    fun onDisplayDisconnect_desktopModeSupported_reparentsActiveDeskToTop() {
+        val defaultDisplayTask = setUpFreeformTask()
+        val transition = Binder()
+        val activeDeskId = DISCONNECTED_DESK_ID
+
+        taskRepository.addDesk(SECOND_DISPLAY, activeDeskId)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = activeDeskId)
+        val activeDeskTask = setUpFreeformTask(SECOND_DISPLAY, deskId = activeDeskId)
+
+        performDisplayDisconnectTransition(
+            transition = transition,
+            desktopSupportedOnDefaultDisplay = true,
+            taskOnSecondDisplayHasFocus = false,
+            defaultDisplayTask = defaultDisplayTask,
+            secondDisplayTask = activeDeskTask,
+        )
+
+        // The active desk should be reparented to the destination display and to the top
+        verify(desksOrganizer)
+            .moveDeskToDisplay(any(), eq(activeDeskId), eq(DEFAULT_DISPLAY), eq(true))
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                argThat {
+                    this is DeskTransition.ChangeDeskDisplay &&
+                        this.token == transition &&
+                        this.displayId == DEFAULT_DISPLAY &&
+                        this.deskId == activeDeskId
                 }
             )
     }

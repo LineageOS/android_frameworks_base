@@ -329,7 +329,7 @@ private fun ToolbarIcon(icon: Icon, modifier: Modifier = Modifier, tint: Color) 
 @Composable
 private fun ToolbarTextFeedback(
     viewModelFactory: TextFeedbackContentViewModel.Factory,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
         val context = LocalContext.current

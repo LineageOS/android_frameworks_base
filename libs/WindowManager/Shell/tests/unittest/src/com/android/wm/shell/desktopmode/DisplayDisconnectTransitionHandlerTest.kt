@@ -17,6 +17,7 @@ package com.android.wm.shell.desktopmode
 
 import android.graphics.Rect
 import android.os.Binder
+import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
@@ -35,6 +36,7 @@ import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.window.flags.Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.desktopmode.desktopfirst.DesktopDisplayModeController
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.splitscreen.SplitMultiDisplayProvider
@@ -75,6 +77,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     private val pipDisconnectHandler = mock(PipDisplayDisconnectHandler::class.java)
     private val displayController = mock(DisplayController::class.java)
     private val focusTransitionObserver = mock(FocusTransitionObserver::class.java)
+    private val desktopDisplayModeController = mock(DesktopDisplayModeController::class.java)
 
     private lateinit var disconnectTransitionHandler: DisplayDisconnectTransitionHandler
     private lateinit var splitScreenControllerOptional: Optional<SplitScreenController>
@@ -82,6 +85,8 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     private lateinit var fullscreenDisconnectHandlerOptional: Optional<FullscreenDisconnectHandler>
     private lateinit var pinnedLayerControllerOptional: Optional<PinnedLayerController>
     private lateinit var pipDisconnectHandlerOptional: Optional<PipDisplayDisconnectHandler>
+    private lateinit var desktopDisplayModeControllerOptional:
+        Optional<DesktopDisplayModeController>
     private val transition = Binder()
     private val defaultDisplay = mock(Display::class.java)
 
@@ -92,6 +97,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
         fullscreenDisconnectHandlerOptional = Optional.of(fullscreenDisconnectHandler)
         pinnedLayerControllerOptional = Optional.of(pinnedLayerController)
         pipDisconnectHandlerOptional = Optional.of(pipDisconnectHandler)
+        desktopDisplayModeControllerOptional = Optional.of(desktopDisplayModeController)
         disconnectTransitionHandler =
             DisplayDisconnectTransitionHandler(
                 transitions,
@@ -103,11 +109,14 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 pipDisconnectHandlerOptional,
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         whenever(splitScreenController.multiDisplayProvider)
             .thenReturn(FakeSplitMultiDisplayProvider())
         whenever(displayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(defaultDisplay)
         whenever(defaultDisplay.uniqueId).thenReturn(DEFAULT_DISPLAY_UNIQUE_ID)
+        whenever(desktopDisplayModeController.isDisplayDesktopFirstOrPending(any()))
+            .thenReturn(true)
     }
 
     @Test
@@ -135,12 +144,13 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 pipDisconnectHandlerOptional,
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val finalWct =
             WindowContainerTransaction().apply {
                 setBounds(mock(WindowContainerToken::class.java), Rect())
             }
-        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any()))
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
             .thenReturn(finalWct)
         whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
@@ -148,7 +158,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
         disconnectTransitionHandler.handleRequest(transition, transitionRequestInfo)
 
         verify(desktopTasksController, never())
-            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition)
+            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, true)
     }
 
     @Test
@@ -178,12 +188,13 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 pipDisconnectHandlerOptional,
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val finalWct =
             WindowContainerTransaction().apply {
                 setBounds(mock(WindowContainerToken::class.java), Rect())
             }
-        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any()))
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
             .thenReturn(finalWct)
         whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
@@ -194,7 +205,57 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
 
         // Verify that the disconnect is forwarded to the controller.
         verify(desktopTasksController)
-            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition)
+            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, true)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY,
+    )
+    fun handleRequest_notDesktopFirst_informsDesktopTasksController() {
+        val displayChange = createDisplayChange(SECOND_DISPLAY)
+        displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY
+        whenever(desktopDisplayModeController.isDisplayDesktopFirstOrPending(DEFAULT_DISPLAY))
+            .thenReturn(false)
+        val transitionRequestInfo =
+            TransitionRequestInfo(
+                    TRANSIT_CHANGE,
+                    /* triggerTask = */ null,
+                    /* remoteTransition= */ null,
+                )
+                .apply { setDisplayChanges(listOf(displayChange)) }
+        val transition = Binder()
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                desktopTasksControllerOptional,
+                fullscreenDisconnectHandlerOptional,
+                pinnedLayerControllerOptional,
+                pipDisconnectHandlerOptional,
+                displayController,
+                focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
+            )
+        val finalWct =
+            WindowContainerTransaction().apply {
+                setBounds(mock(WindowContainerToken::class.java), Rect())
+            }
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
+            .thenReturn(finalWct)
+        whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
+            .thenReturn(WindowContainerTransaction())
+        whenever(pipDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
+            .thenReturn(WindowContainerTransaction())
+
+        disconnectTransitionHandler.handleRequest(transition, transitionRequestInfo)
+
+        // Verify that the disconnect is forwarded to the controller, but the destination display
+        // is flagged as touch first.
+        verify(desktopTasksController)
+            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, false)
     }
 
     @Test
@@ -207,7 +268,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
             WindowContainerTransaction().apply {
                 setBounds(mock(WindowContainerToken::class.java), Rect())
             }
-        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any()))
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
             .thenReturn(nonEmptyTransaction)
         whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
@@ -224,6 +285,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 pipDisconnectHandlerOptional,
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
 
         val displayChanges =
@@ -247,9 +309,9 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
 
         // Verify that the disconnect is forwarded to the controller for both displays
         verify(desktopTasksController)
-            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition)
+            .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, true)
         verify(desktopTasksController)
-            .onDisplayDisconnect(THIRD_DISPLAY, DEFAULT_DISPLAY, transition)
+            .onDisplayDisconnect(THIRD_DISPLAY, DEFAULT_DISPLAY, transition, true)
 
         // Verify that the transition is not animated by this handler
         val startT = mock(SurfaceControl.Transaction::class.java)
@@ -283,6 +345,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 Optional.empty(), // No PipDisplayDisconnectHandler
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
 
         val displayChange = createDisplayChange(SECOND_DISPLAY)
@@ -334,6 +397,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 Optional.empty(), // No PipDisplayDisconnectHandler
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
 
         val displayChange = createDisplayChange(SECOND_DISPLAY)
@@ -426,6 +490,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 /* pipDisconnectHandlerOptional */ Optional.empty(),
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val spyHandler = spy(disconnectTransitionHandler)
         spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
@@ -459,6 +524,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 /* pipDisconnectHandlerOptional */ Optional.empty(),
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val spyHandler = spy(disconnectTransitionHandler)
         spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
@@ -502,6 +568,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 /* pipDisconnectHandlerOptional */ Optional.empty(),
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val spyHandler = spy(disconnectTransitionHandler)
         val desktopWct = WindowContainerTransaction()
@@ -510,7 +577,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
             mock(WindowContainerToken::class.java),
             true,
         )
-        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any()))
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
             .thenReturn(desktopWct)
         val wct = spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
         assertNotNull(wct, "wct should not be null if handled by desktop")
@@ -539,6 +606,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 /* pipDisconnectHandlerOptional */ Optional.empty(),
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val spyHandler = spy(disconnectTransitionHandler)
         val wct = spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
@@ -568,6 +636,7 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 /* pipDisconnectHandlerOptional */ Optional.empty(),
                 displayController,
                 focusTransitionObserver,
+                desktopDisplayModeControllerOptional,
             )
         val spyHandler = spy(disconnectTransitionHandler)
         pinnedLayerController.stub {
@@ -577,6 +646,94 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
 
         val wct = spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
         assertNotNull(wct, "wct should not be null if handled by pinned layer")
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    fun testListener_onTransitionFinished_invokesListener() {
+        var appliedTransition = false
+        val listener =
+            object : DisplayDisconnectTransitionHandler.OnDisplayDisconnectListener {
+                override fun onDisplayDisconnectRequested(
+                    disconnectedDisplay: Int,
+                    destinationDisplay: Int,
+                    wct: WindowContainerTransaction,
+                ) {}
+
+                override fun onDisplayDisconnectApplied(transition: IBinder, displayId: Int) {
+                    appliedTransition = true
+                }
+
+                override fun onDisplayDisconnectAborted(displayId: Int) {}
+            }
+        disconnectTransitionHandler.addOnDisplayDisconnectListener(listener)
+        val displayChange = createDisplayChange(SECOND_DISPLAY)
+        displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY
+        val transitionRequestInfo =
+            TransitionRequestInfo(TRANSIT_CHANGE, null, null).apply {
+                setDisplayChanges(listOf(displayChange))
+            }
+        val desktopWct = WindowContainerTransaction()
+        desktopWct.reparent(
+            mock(WindowContainerToken::class.java),
+            mock(WindowContainerToken::class.java),
+            true,
+        )
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
+            .thenReturn(desktopWct)
+        whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
+            .thenReturn(WindowContainerTransaction())
+        whenever(pipDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
+            .thenReturn(WindowContainerTransaction())
+
+        disconnectTransitionHandler.handleRequest(transition, transitionRequestInfo)
+        disconnectTransitionHandler.onTransitionFinished(transition, false)
+
+        assertTrue(appliedTransition)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    fun testListener_onTransitionMerged_invokesListener() {
+        var appliedTransition = false
+        val listener =
+            object : DisplayDisconnectTransitionHandler.OnDisplayDisconnectListener {
+                override fun onDisplayDisconnectRequested(
+                    disconnectedDisplay: Int,
+                    destinationDisplay: Int,
+                    wct: WindowContainerTransaction,
+                ) {}
+
+                override fun onDisplayDisconnectApplied(transition: IBinder, displayId: Int) {
+                    appliedTransition = true
+                }
+
+                override fun onDisplayDisconnectAborted(displayId: Int) {}
+            }
+        disconnectTransitionHandler.addOnDisplayDisconnectListener(listener)
+        val displayChange = createDisplayChange(SECOND_DISPLAY)
+        displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY
+        val transitionRequestInfo =
+            TransitionRequestInfo(TRANSIT_CHANGE, null, null).apply {
+                setDisplayChanges(listOf(displayChange))
+            }
+        val desktopWct = WindowContainerTransaction()
+        whenever(desktopTasksController.onDisplayDisconnect(anyInt(), anyInt(), any(), any()))
+            .thenReturn(desktopWct)
+        desktopWct.reparent(
+            mock(WindowContainerToken::class.java),
+            mock(WindowContainerToken::class.java),
+            true,
+        )
+        whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
+            .thenReturn(WindowContainerTransaction())
+        whenever(pipDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
+            .thenReturn(WindowContainerTransaction())
+
+        disconnectTransitionHandler.handleRequest(transition, transitionRequestInfo)
+        disconnectTransitionHandler.onTransitionMerged(transition, Binder())
+
+        assertTrue(appliedTransition)
     }
 
     private fun createDisplayChange(displayId: Int): TransitionRequestInfo.DisplayChange {

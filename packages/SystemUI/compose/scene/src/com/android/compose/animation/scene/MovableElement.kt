@@ -37,7 +37,7 @@ internal fun Element(
     layoutImpl: SceneTransitionLayoutImpl,
     sceneOrOverlay: Content,
     key: ElementKey,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -53,7 +53,7 @@ internal fun ElementWithValues(
     layoutImpl: SceneTransitionLayoutImpl,
     sceneOrOverlay: Content,
     key: ElementKey,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable ElementScope<ElementContentScope>.() -> Unit,
 ) {
@@ -77,7 +77,7 @@ internal fun MovableElement(
     layoutImpl: SceneTransitionLayoutImpl,
     sceneOrOverlay: Content,
     key: MovableElementKey,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable ElementScope<MovableElementContentScope>.() -> Unit,
 ) {
@@ -198,6 +198,8 @@ private class MovableElementScopeImpl(
     }
 
     @Composable
+    // The MovableContent is manually remembered/cached in the movableContents map.
+    @Suppress("RememberInComposition")
     override fun content(content: @Composable MovableElementContentScope.() -> Unit) {
         if (shouldComposeMovableElement) {
             val rootStl = layoutImpl.getRootStl()

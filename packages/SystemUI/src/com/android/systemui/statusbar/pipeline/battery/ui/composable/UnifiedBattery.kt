@@ -162,7 +162,7 @@ private fun Int.scaledLevel(): Float {
 fun UnifiedBattery(
     viewModel: BatteryViewModel,
     isDarkProvider: () -> IsAreaDark,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     var bounds by remember { mutableStateOf(Rect()) }
 
@@ -197,7 +197,7 @@ fun BatteryLayout(
     isFullProvider: () -> Boolean,
     glyphsProvider: () -> List<BatteryGlyph>,
     colorsProvider: () -> BatteryColors,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     contentDescription: String = "",
 ) {
     Layout(

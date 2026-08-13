@@ -54,7 +54,7 @@ import com.android.systemui.keyboard.shortcut.ui.model.ShortcutCategoryUi
 @Composable
 fun StartSidePanel(
     onSearchQueryChanged: (String) -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     categories: List<ShortcutCategoryUi>,
     onKeyboardSettingsClicked: () -> Unit,
     selectedCategory: ShortcutCategoryType?,

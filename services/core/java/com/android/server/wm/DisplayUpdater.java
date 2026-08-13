@@ -321,8 +321,6 @@ class DisplayUpdater implements MultiDisplayListener {
                     displayId);
         }
 
-        mRootWindowContainer.updateDisplayImePolicyCache();
-
         // Displays are removed
         mRootWindowContainer.forAllDisplays(displayContent -> {
             final int displayId = displayContent.getDisplayId();
@@ -342,6 +340,8 @@ class DisplayUpdater implements MultiDisplayListener {
                 }
             }
         });
+
+        mRootWindowContainer.updateDisplayImePolicyCache();
 
         if (DEBUG && debugLog != null) {
             Slog.d(TAG, debugLog.toString());

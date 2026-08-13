@@ -75,20 +75,18 @@ constructor(private val uiEventLogger: UiEventLogger, private val clock: SystemC
         uiEventLogger.logWithPosition(event, /* uid= */ 0, /* packageName= */ null, position)
     }
 
-    /** Events regarding interaction with the magnifier settings panel */
+    /** Events regarding interaction with the magnification settings panel */
     enum class MagnificationSettingsEvent constructor(private val id: Int) : UiEventEnum {
         @UiEvent(
             doc =
                 "Magnification settings panel opened. The selection rank is from which " +
-                    "magnifier mode it was opened (fullscreen or window)"
+                    "magnification mode it was opened (fullscreen or window)"
         )
         MAGNIFICATION_SETTINGS_PANEL_OPENED(1381),
         @UiEvent(doc = "Magnification settings panel closed")
         MAGNIFICATION_SETTINGS_PANEL_CLOSED(1382),
         @UiEvent(doc = "Magnification settings panel edit size button clicked")
         MAGNIFICATION_SETTINGS_SIZE_EDITING_ACTIVATED(1383),
-        @UiEvent(doc = "Magnification settings panel edit size save button clicked")
-        MAGNIFICATION_SETTINGS_SIZE_EDITING_DEACTIVATED(1384),
         @UiEvent(doc = "Magnification settings panel zoom slider changed")
         MAGNIFICATION_SETTINGS_ZOOM_SLIDER_CHANGED(1385),
         @UiEvent(

@@ -1382,4 +1382,29 @@ public class RebootEscrowManagerTests {
         verify(mRebootEscrow).storeKey(eq(new byte[32]));
         assertFalse(mStorage.hasRebootEscrow(PRIMARY_USER_ID));
     }
+
+    @Test
+    public void callToRebootEscrowIfNeeded_WriteFails_SetsNotReady() throws Exception {
+        RebootEscrowListener mockListener = mock(RebootEscrowListener.class);
+
+        // Simulate an IOException when writing reboot escrow for the secondary user
+        mStorage.injectWriteRebootEscrowError(SECURE_SECONDARY_USER_ID);
+
+        mService.setRebootEscrowListener(mockListener);
+        mService.prepareRebootEscrow();
+
+        // First user succeeds, should set ready to true
+        mService.callToRebootEscrowIfNeeded(PRIMARY_USER_ID, FAKE_SP_VERSION, FAKE_AUTH_TOKEN);
+        waitForHandler();
+        verify(mockListener).onPreparedForReboot(eq(true));
+
+        // Second user fails, should catch IOException and set ready to false
+        mService.callToRebootEscrowIfNeeded(
+                SECURE_SECONDARY_USER_ID, FAKE_SP_VERSION, FAKE_AUTH_TOKEN);
+        waitForHandler();
+        verify(mockListener).onPreparedForReboot(eq(false));
+        assertFalse(
+                "The injected write error should have been thrown",
+                mStorage.isInjectedWriteRebootEscrowErrorPending());
+    }
 }

@@ -383,7 +383,7 @@ private fun ContentScope.QuickSettingsScene(
 
 @Composable
 private fun ContentScope.QuickSettingsContent(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     viewModel: QuickSettingsSceneContentViewModel,
     headerViewModel: ShadeHeaderViewModel,
     verticalOverscrollEffect: OverscrollEffect,

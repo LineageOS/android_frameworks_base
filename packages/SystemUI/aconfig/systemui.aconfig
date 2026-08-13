@@ -146,6 +146,16 @@ flag {
 }
 
 flag {
+    name: "bouncer_ime_transition_sync"
+    namespace: "systemui"
+    description: "Flows the IME keyboard y-translation and alpha in sync with the bouncer transition."
+    bug: "468211102"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bouncer_transition_state_to_snapshotflow"
     namespace: "systemui"
     description: "In bouncer, use snapshotFlow instead of transitionStateFlow"
@@ -490,7 +500,7 @@ flag {
     name: "dream_overlay_udf"
     namespace: "systemui"
     description: "Guard for refactoring dream overlay service to use UDF"
-    bug: "498128367"
+    bug: "545120640"
 }
 
 flag {
@@ -1777,13 +1787,6 @@ flag {
     namespace: "systemui"
     description: "Enables the new screen recording UX"
     bug: "410901215"
-}
-
-flag {
-    name: "screen_reactions_extension_green_screen"
-    namespace: "systemui"
-    description: "Switches to camera extensions for green screen selfie"
-    bug: "528993562"
 }
 
 flag {

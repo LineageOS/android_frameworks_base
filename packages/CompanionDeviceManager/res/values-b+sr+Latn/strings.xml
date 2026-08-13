@@ -20,9 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"Dozvolite da aplikacija &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; pristupa uređaju &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Uverite se da je na uređaju <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> uključen <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> i da u blizini imate <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Nije pronađen nijedan uređaj. Probajte ponovo kasnije."</string>
-    <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
-    <string name="discovery_wifi" msgid="1551782459721758773">"WiFi"</string>
-    <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth i WiFi"</string>
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"Bluetooth i lokacija"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"WiFi i lokacija"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"Bluetooth, WiFi i lokacija"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"sat"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"sat"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Odaberite uređaj kojim će upravljati aplikacija &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
@@ -104,7 +104,7 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tabletu"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"uređaj"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Potvrdite PIN da biste uparili aplikaciju &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; sa uređajem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Želite da potvrdite PIN da biste uparili aplikaciju &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; sa uređajem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Uparivanje omogućava korišćenje funkcija na različitim uređajima čak i kada je telefon zaključan."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Potvrdite PIN da biste uparili sa uređajem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatizacija ekrana"</string>

@@ -26,6 +26,7 @@ import android.util.Log
 import androidx.appcompat.content.res.AppCompatResources
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
@@ -86,6 +87,7 @@ constructor(
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     private val confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
     private val postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
+    private val displayRepository: DisplayRepository,
     @Assisted val requestId: UUID,
     @Assisted val request: ScreenshotData,
     @Assisted val actionExecutor: ActionExecutor,
@@ -206,13 +208,7 @@ constructor(
                 uiEventLogger.log(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED)
                 onDeferrableActionTapped { result ->
                     actionExecutor.viewProxy.requestDismissal(null)
-                    launchPostScreenshotDeleteFlow(
-                        applicationScope = applicationScope,
-                        confirmDeletionDialogsFactory = confirmDeletionDialogsFactory,
-                        context = context.applicationContext,
-                        postRecordSnackbarDialogs = postRecordSnackbarDialogs,
-                        uri = result.uri,
-                    )
+                    launchPostScreenshotDeleteFlow(result.uri)
                 }
             }
         }
@@ -270,6 +266,20 @@ constructor(
         return result
     }
 
+    private fun launchPostScreenshotDeleteFlow(uri: Uri) {
+        applicationScope.launch {
+            val display = displayRepository.getDisplay(request.displayId)
+            val confirmed =
+                confirmDeletionDialogsFactory.confirmScreenshotDelete(
+                    context = context.applicationContext,
+                    display = display,
+                )
+            if (confirmed) {
+                postRecordSnackbarDialogs.showScreenshotDeleted(uri, display)
+            }
+        }
+    }
+
     @AssistedFactory
     interface Factory : ScreenshotActionsProvider.Factory {
         override fun create(
@@ -282,20 +292,5 @@ constructor(
 
     companion object {
         private const val TAG = "ScreenshotActionsPrvdr"
-    }
-}
-
-private fun launchPostScreenshotDeleteFlow(
-    applicationScope: CoroutineScope,
-    confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
-    context: Context,
-    postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
-    uri: Uri,
-) {
-    applicationScope.launch {
-        val confirmed = confirmDeletionDialogsFactory.confirmScreenshotDelete(context = context)
-        if (confirmed) {
-            postRecordSnackbarDialogs.showScreenshotDeleted(uri)
-        }
     }
 }

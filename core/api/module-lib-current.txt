@@ -384,8 +384,8 @@ package android.net {
   }
 
   @RestrictedForEnvironment(environments="SDK Runtime", from=android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) public class VpnManager {
-    method @FlaggedApi("android.provider.expose_vpn_app_exclusion_settings") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.NETWORK_SETTINGS, android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK, android.Manifest.permission.NETWORK_STACK}) public java.util.List<String> getAppExclusionList(@NonNull android.os.UserHandle, @NonNull String);
-    method @FlaggedApi("android.provider.expose_vpn_app_exclusion_settings") @RequiresPermission(anyOf={android.Manifest.permission.NETWORK_SETTINGS, android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK, android.Manifest.permission.NETWORK_STACK}) public boolean setAppExclusionList(@NonNull android.os.UserHandle, @NonNull String, @NonNull java.util.List<String>);
+    method @Nullable @RequiresPermission(anyOf={android.Manifest.permission.NETWORK_SETTINGS, android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK, android.Manifest.permission.NETWORK_STACK}) public java.util.List<String> getAppExclusionList(@NonNull android.os.UserHandle, @NonNull String);
+    method @RequiresPermission(anyOf={android.Manifest.permission.NETWORK_SETTINGS, android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK, android.Manifest.permission.NETWORK_STACK}) public boolean setAppExclusionList(@NonNull android.os.UserHandle, @NonNull String, @NonNull java.util.List<String>);
     field public static final int TYPE_VPN_LEGACY = 3; // 0x3
     field public static final int TYPE_VPN_NONE = -1; // 0xffffffff
     field public static final int TYPE_VPN_OEM = 4; // 0x4

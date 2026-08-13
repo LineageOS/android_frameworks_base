@@ -97,3 +97,13 @@ flag {
     description: "Shorten job batching delays on Wear OS devices while they are charging."
     bug: "414755951"
 }
+
+flag {
+    name: "prioritize_active_restrictions_over_soft_constraints"
+    namespace: "backstage_power"
+    description: "Prioritize active job restrictions (like thermal) over soft/implicit constraints (like flexibility) in pending job reasons."
+    bug: "541722922"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

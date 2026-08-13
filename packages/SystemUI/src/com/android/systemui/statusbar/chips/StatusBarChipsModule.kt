@@ -20,6 +20,8 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
+import com.android.systemui.statusbar.chips.domain.interactor.PrivacySensitiveChipInteractor
+import com.android.systemui.statusbar.chips.domain.interactor.PrivacySensitiveChipInteractorImpl
 import com.android.systemui.statusbar.chips.notification.NotificationChipsStartable
 import com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsRefiner
@@ -60,4 +62,10 @@ abstract class StatusBarChipsModule {
     abstract fun bindNotificationChipsStartable(
         startable: NotificationChipsStartable
     ): CoreStartable
+
+    /** Binds the PrivacySensitiveChipInteractor. */
+    @Binds
+    abstract fun bindPrivacySensitiveChipInteractor(
+        impl: PrivacySensitiveChipInteractorImpl
+    ): PrivacySensitiveChipInteractor
 }

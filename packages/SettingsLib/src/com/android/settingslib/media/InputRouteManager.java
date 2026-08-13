@@ -340,6 +340,18 @@ public final class InputRouteManager {
             for (int preset : PRESETS) {
                 mAudioManager.setPreferredDeviceForCapturePreset(preset, mSelectedDeviceAttributes);
             }
+            if (isBluetoothInputDevice(mSelectedDeviceAttributes.getType())) {
+                // Route HOTWORD to built-in mic to avoid holding Bluetooth SCO connection open
+                // continuously, which would degrade audio quality (forcing HFP) and drain battery.
+                AudioDeviceAttributes builtinMic = createInputDeviceAttributes(
+                        AudioDeviceInfo.TYPE_BUILTIN_MIC, /* address= */ "bottom");
+                mAudioManager.setPreferredDeviceForCapturePreset(
+                        MediaRecorder.AudioSource.HOTWORD, builtinMic);
+            } else {
+                mAudioManager.setPreferredDeviceForCapturePreset(
+                        MediaRecorder.AudioSource.HOTWORD, mSelectedDeviceAttributes);
+            }
+
         } catch (IllegalArgumentException e) {
             Slog.e(
                     TAG,

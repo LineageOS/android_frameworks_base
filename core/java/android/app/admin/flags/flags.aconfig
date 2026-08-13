@@ -653,6 +653,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_first_use_hints"
+  namespace: "enterprise"
+  description: "Implement SKIP_FIRST_USE_HINTS as a generic setPolicy API"
+  bug: "444381084"
+  is_exported: true
+}
+
+flag {
   name: "policy_streamlining_lockscreen_message"
   namespace: "enterprise"
   description: "Implement setDeviceOwnerLockScreenInfo as a generic setPolicy API"
@@ -1199,4 +1207,12 @@ flag {
   namespace: "enterprise"
   description: "Gates system audit logging for package installation and uninstallation failure events."
   bug: "489599556"
+}
+
+flag {
+  name: "single_user_device_management_modes_config_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Respects the value of config_disableSingleUserDeviceManagementModes"
+  bug: "498559225"
 }

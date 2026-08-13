@@ -299,3 +299,14 @@ flag {
     description: "Feature flag to consolidate size-related config changes to avoid activity relaunch."
     bug: "527717849"
 }
+
+flag {
+    namespace: "aaos_core_contrib"
+    name: "per_container_visibility_barrier"
+    description: "Support per-container visibility barrier tasks in WindowManager"
+    bug: "408458240"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

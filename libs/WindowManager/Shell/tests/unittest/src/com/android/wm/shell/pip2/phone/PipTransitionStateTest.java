@@ -28,6 +28,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.ActivityManager;
+import android.content.ComponentName;
+import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
@@ -45,6 +48,9 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
 
 /**
  * Unit test against {@link PipTransitionState}.
@@ -334,5 +340,99 @@ public class PipTransitionStateTest extends ShellTestCase {
         Assert.assertNull("swipe PiP to home overlay not cleared",
                 mPipTransitionState.getSwipePipToHomeOverlay());
         Assert.assertEquals(new Rect(), mPipTransitionState.getSwipePipToHomeAppBounds());
+    }
+
+    @Test
+    public void testRecordStateChange_tracksTransitionsInOrder() {
+        // Initialize state machine and prepare entering task info bundle.
+        final ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = 123;
+        taskInfo.isVisible = true;
+        taskInfo.topActivity = new ComponentName("com.android.test",
+                "com.android.test.MainActivity");
+        final Bundle extra = new Bundle();
+        extra.putParcelable(PipTransition.PIP_TASK_INFO, taskInfo);
+
+        // Transition through scheduled, entering, and entered states.
+        mPipTransitionState.setState(PipTransitionState.SCHEDULED_ENTER_PIP);
+        mPipTransitionState.setState(PipTransitionState.ENTERING_PIP, extra);
+        mPipTransitionState.setPipTaskInfo(taskInfo);
+        mPipTransitionState.setState(PipTransitionState.ENTERED_PIP);
+
+        // Verify transition history records state progression and task info in dumpsys.
+        final StringWriter stringWriter = new StringWriter();
+        final PrintWriter printWriter = new PrintWriter(stringWriter);
+        mPipTransitionState.dump(printWriter, "  ");
+        final String dumpOutput = stringWriter.toString();
+        Assert.assertTrue(dumpOutput.contains("mHistory:"));
+        Assert.assertTrue(dumpOutput.contains("undefined->scheduled_enter_pip, null"));
+        Assert.assertTrue(dumpOutput.contains(
+                "scheduled_enter_pip->entering-pip, "
+                        + "TaskInfo(taskId=123, isVisible=true, com.android.test)"));
+        Assert.assertTrue(dumpOutput.contains(
+                "entering-pip->entered-pip, "
+                        + "TaskInfo(taskId=123, isVisible=true, com.android.test)"));
+    }
+
+    @Test
+    public void testRecordStateChange_formatsTaskInfoFromPipTaskInfo() {
+        // Prepare task info with base activity on transition state cache.
+        final ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = 456;
+        taskInfo.isVisible = true;
+        taskInfo.baseActivity = new ComponentName("com.example.app",
+                "com.example.app.MainActivity");
+        mPipTransitionState.setPipTaskInfo(taskInfo);
+
+        // Transition from undefined to exiting state.
+        mPipTransitionState.setState(PipTransitionState.EXITING_PIP);
+
+        // Verify task info is extracted from cached pip task info.
+        final StringWriter stringWriter = new StringWriter();
+        final PrintWriter printWriter = new PrintWriter(stringWriter);
+        mPipTransitionState.dump(printWriter, "  ");
+        final String dumpOutput = stringWriter.toString();
+        Assert.assertTrue(dumpOutput.contains(
+                "undefined->exiting-pip, "
+                        + "TaskInfo(taskId=456, isVisible=true, com.example.app)"));
+    }
+
+    @Test
+    public void testRecordStateChange_formatsTaskInfoFromBaseIntent() {
+        // Prepare task info with base intent component on transition state cache.
+        final ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = 789;
+        taskInfo.isVisible = true;
+        taskInfo.baseIntent = new Intent().setComponent(
+                new ComponentName("com.example.intent", "com.example.intent.MainActivity"));
+        mPipTransitionState.setPipTaskInfo(taskInfo);
+
+        // Transition from undefined to exiting state.
+        mPipTransitionState.setState(PipTransitionState.EXITING_PIP);
+
+        // Verify task info format falls back to base intent package name.
+        final StringWriter stringWriter = new StringWriter();
+        final PrintWriter printWriter = new PrintWriter(stringWriter);
+        mPipTransitionState.dump(printWriter, "  ");
+        final String dumpOutput = stringWriter.toString();
+        Assert.assertTrue(dumpOutput.contains(
+                "undefined->exiting-pip, "
+                        + "TaskInfo(taskId=789, isVisible=true, com.example.intent)"));
+    }
+
+    @Test
+    public void testDump_outputsStateHistory() {
+        // Record state transition and prepare print writer stream.
+        mPipTransitionState.setState(PipTransitionState.SCHEDULED_ENTER_PIP);
+        final StringWriter stringWriter = new StringWriter();
+        final PrintWriter printWriter = new PrintWriter(stringWriter);
+
+        // Dump transition state output.
+        mPipTransitionState.dump(printWriter, "  ");
+
+        // Verify dumpsys output contains history section header and recorded transition.
+        final String dumpOutput = stringWriter.toString();
+        Assert.assertTrue(dumpOutput.contains("mHistory:"));
+        Assert.assertTrue(dumpOutput.contains("undefined->scheduled_enter_pip, null"));
     }
 }

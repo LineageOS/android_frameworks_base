@@ -100,7 +100,7 @@ constructor(
     private val dualShadeEducationInteractor: DualShadeEducationInteractor,
     desktopInteractor: DesktopInteractor,
     val agentIconComposer: AgentIcon,
-    val agentIconSceneViewModelFactory: IconSceneViewModel.Factory,
+    val agentIconSceneViewModel: IconSceneViewModel,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
     @Assisted private val ignoreTestHarness: Boolean,
 ) : HydratedActivatable() {
@@ -123,6 +123,9 @@ constructor(
             .hydratedStateOf(initialValue = emptyList())
 
     val carrierText: CharSequence? by carrierTextInteractor.carrierText.hydratedStateOf()
+
+    val isInSatelliteMode: Boolean by
+        carrierTextInteractor.isInSatelliteMode.hydratedStateOf(initialValue = false)
 
     /** Whether mic & camera indicators are enabled in the device privacy config. */
     val isMicCameraIndicationEnabled: Boolean by

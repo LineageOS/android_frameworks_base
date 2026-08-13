@@ -25,5 +25,5 @@ fun Modifier.allowGestures(allowed: Boolean): Modifier =
     if (allowed) {
         this
     } else {
-        this.then(pointerInput(Unit) { consumeAllGestures() })
+        pointerInput(Unit) { consumeAllGestures() }
     }

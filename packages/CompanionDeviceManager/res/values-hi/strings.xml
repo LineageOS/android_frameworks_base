@@ -20,9 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"क्या &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ऐप्लिकेशन को &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ऐक्सेस करने की अनुमति देनी है?"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"पक्का करें कि इस <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> पर <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> चालू हो और <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> आस-पास हो."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"कोई डिवाइस नहीं मिला. कृपया बाद में कोशिश करें."</string>
-    <string name="discovery_bluetooth" msgid="5693557668470016164">"ब्लूटूथ"</string>
-    <string name="discovery_wifi" msgid="1551782459721758773">"वाई-फ़ाई"</string>
-    <string name="discovery_mixed" msgid="7071466134150760127">"ब्लूटूथ और वाई-फ़ाई"</string>
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"ब्लूटूथ और जगह की जानकारी"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"वाई-फ़ाई और जगह की जानकारी"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"ब्लूटूथ, वाई-फ़ाई, और जगह की जानकारी"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"स्मार्टवॉच"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"आपकी स्मार्टवॉच"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; से मैनेज किया जाने वाला डिवाइस चुनें"</string>
@@ -104,7 +104,7 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"टैबलेट"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"टीवी"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"डिवाइस"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"क्या आपको &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ऐप्लिकेशन को &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; से जोड़ने के लिए, पिन की पुष्टि करनी है?"</string>
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"क्या आपको &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; को &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; से जोड़ने के लिए, पिन की पुष्टि करनी है?"</string>
     <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"दूसरे डिवाइस से जोड़ने पर, फ़ोन लॉक होने पर भी अलग-अलग डिवाइसों पर सुविधाओं का इस्तेमाल किया जा सकता है."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"क्या आपको &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; से जोड़ने के लिए पिन की पुष्टि करनी है?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"स्क्रीन ऑटोमेशन"</string>

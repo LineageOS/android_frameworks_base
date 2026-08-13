@@ -72,11 +72,11 @@ public final class AppDestinationMatcher implements DestinationMatcher, Parcelab
     }
 
     /**
-     * Returns the array of user affiliated states to match, or empty list if any user
-     * affiliated state is allowed.
+     * Returns the array of user affiliated states to match, or empty list if any user affiliated
+     * state is allowed.
      *
-     * @return the array of user affiliated states to match, or empty list if any user
-     *     affiliated state is allowed.
+     * @return the array of user affiliated states to match, or empty list if any user affiliated
+     *     state is allowed.
      */
     @NonNull
     public @DestinationMatcher.UserAffiliatedState int[] getUserAffiliatedStates() {
@@ -144,5 +144,5 @@ public final class AppDestinationMatcher implements DestinationMatcher, Parcelab
                     return new AppDestinationMatcher[size];
                 }
             };
-    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
+    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

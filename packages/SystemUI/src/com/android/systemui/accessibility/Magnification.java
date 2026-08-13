@@ -25,6 +25,7 @@ import com.android.systemui.CoreStartable;
 /** Interface for managing magnification connection calls from system process. */
 public interface Magnification extends CoreStartable {
 
+    /** Enables window magnification. */
     @MainThread
     void enableWindowMagnification(
             int displayId,
@@ -35,33 +36,42 @@ public interface Magnification extends CoreStartable {
             float magnificationFrameOffsetRatioY,
             @Nullable IRemoteMagnificationAnimationCallback callback);
 
+    /** Sets the scale for window magnification. */
     @MainThread
     void setScaleForWindowMagnification(int displayId, float scale);
 
+    /** Offsets window magnification. */
     @MainThread
-    void moveWindowMagnifier(int displayId, float offsetX, float offsetY);
+    void moveWindowMagnification(int displayId, float offsetX, float offsetY);
 
+    /** Disables window magnification. */
     @MainThread
     void disableWindowMagnification(
             int displayId, @Nullable IRemoteMagnificationAnimationCallback callback);
 
+    /** Called when fullscreen magnification activation changes. */
     @MainThread
     void onFullscreenMagnificationActivationChanged(int displayId, boolean activated);
 
+    /** Shows the magnification button. */
     @MainThread
     void showMagnificationButton(int displayId, int magnificationMode);
 
+    /** Removes the magnification button. */
     @MainThread
     void removeMagnificationButton(int displayId);
 
+    /** Called when magnification scale changes. */
     @MainThread
-    void setUserMagnificationScale(int userId, int displayId, float scale);
+    void onMagnificationScaleChanged(int userId, int displayId, float scale);
 
+    /** Hides the magnification panel. */
     @MainThread
     void hideMagnificationPanel(int displayId);
 
+    /** Moves window magnification to position. */
     @MainThread
-    void moveWindowMagnifierToPosition(
+    void moveWindowMagnificationToPosition(
             int displayId,
             float positionX,
             float positionY,

@@ -242,7 +242,6 @@ public final class PersonalContextManager {
     private final ArrayList<UnderstanderCallbackWrapper> mUnderstanderCallbacks =
             new ArrayList<>();
     private ContentObserver mUnderstanderObserver;
-    private List<ComponentName> mCachedEnabledUnderstanders;
     private final List<PersonalContextEnabledChangedListenerWrapper>
             mEnabledChangedListeners = new ArrayList<>();
     private ContentObserver mEnabledChangedObserver;
@@ -1382,7 +1381,6 @@ public final class PersonalContextManager {
             if (mUnderstanderCallbacks.isEmpty() && mUnderstanderObserver != null) {
                 mSettingsProvider.unregisterContentObserver(mUnderstanderObserver);
                 mUnderstanderObserver = null;
-                mCachedEnabledUnderstanders = null;
             }
         }
     }
@@ -1390,7 +1388,6 @@ public final class PersonalContextManager {
     private void handleUnderstanderCallbacksChanged() {
         final List<UnderstanderCallbackWrapper> callbacksCopy;
         synchronized (mUnderstanderCallbacks) {
-            mCachedEnabledUnderstanders = null;
             callbacksCopy = new ArrayList<>(mUnderstanderCallbacks);
         }
         for (UnderstanderCallbackWrapper wrapper : callbacksCopy) {
@@ -1406,19 +1403,10 @@ public final class PersonalContextManager {
     @NonNull
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public List<ComponentName> getEnabledUnderstanders() {
-        synchronized (mUnderstanderCallbacks) {
-            if (mUnderstanderObserver != null && mCachedEnabledUnderstanders != null) {
-                return mCachedEnabledUnderstanders;
-            }
+        try {
+            return mService.getEnabledUnderstanders(mMetadata);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
         }
-        final String setting = mSettingsProvider.getString(
-                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS);
-        List<ComponentName> result = UnderstanderSettings.getComponentsFromSetting(setting);
-        synchronized (mUnderstanderCallbacks) {
-            if (mUnderstanderObserver != null) {
-                mCachedEnabledUnderstanders = result;
-            }
-        }
-        return result;
     }
 }

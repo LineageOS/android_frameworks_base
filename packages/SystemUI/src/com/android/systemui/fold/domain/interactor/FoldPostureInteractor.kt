@@ -20,9 +20,9 @@ import android.content.Context
 import android.view.WindowManager
 import androidx.window.layout.WindowLayoutInfo
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.fold.data.repository.FoldPostureRepository
 import com.android.systemui.window.layout.WindowInfoTrackerFactory
 import javax.inject.Inject
@@ -43,7 +43,7 @@ constructor(
     @param:Background private val backgroundContext: CoroutineContext,
     private val repository: FoldPostureRepository,
     private val windowInfoTrackerFactory: WindowInfoTrackerFactory,
-) : SystemUIDisplaySubcomponent.LifecycleListener {
+) : DisplayLifecycleListener {
 
     /** The [WindowLayoutInfo] of the display the instance of this class is bound to. */
     val layoutInfo: WindowLayoutInfo?

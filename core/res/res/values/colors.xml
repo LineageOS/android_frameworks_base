@@ -952,6 +952,7 @@
     <color name="accessibility_feature_background">#5F6368</color> <!-- Google grey 700 -->
     <color name="accessibility_magnification_background">#F50D60</color>
     <color name="accessibility_daltonizer_background">#00BCD4</color>
+    <color name="accessibility_color_filter_background">#2A95A7</color>
     <color name="accessibility_color_inversion_background">#546E7A</color>
     <color name="accessibility_autoclick_background">#67D4FF</color>
     <color name="accessibility_mouse_keys_background">#67D4FF</color>

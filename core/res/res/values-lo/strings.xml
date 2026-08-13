@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ແອັບຢຸດຊົ່ວຄາວ"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ມື້ນີ້ທ່ານໃຊ້ <xliff:g id="APP_NAME">%1$s</xliff:g> ຢູ່ອຸປະກອນນີ້ຮອດຂີດຈຳກັດເວລາແລ້ວ. ຂີດຈຳກັດນີ້ຖືກຕັ້ງໂດຍຜູ້ປົກຄອງຂອງທ່ານ ແລະ ຈະເລີ່ມອີກຄັ້ງໃນມື້ອື່ນ."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ເບິ່ງຂີດຈຳກັດແອັບ"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ຈະຢຸດຊົ່ວຄາວໃນໄວໆນີ້"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"ເຫຼືອອີກ <xliff:g id="TIME_LEFT">%1$d</xliff:g> ນທ"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ສົ່ງສັນຍານໄປຫາອຸປະກອນອື່ນໆ"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"ສົ່ງສັນຍານໄປຫາອຸປະກອນອື່ນໆ"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"ອຸປະກອນທີ່ປ່ອຍສັນຍານຜ່ານ USB ຈະບໍ່ເຮັດວຽກ"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"ອຸປະກອນທີ່ເຊື່ອມຕໍ່ໃຊ້ມາດຕະຖານການການປ່ອຍສັນຍານຜ່ານ USB ທີ່ບໍ່ຮອງຮັບ. ລອງໃຊ້ Wi-Fi ແທນ."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ຕົວແບ່ງທີ່ສາມາດລາກໄດ້"</string>

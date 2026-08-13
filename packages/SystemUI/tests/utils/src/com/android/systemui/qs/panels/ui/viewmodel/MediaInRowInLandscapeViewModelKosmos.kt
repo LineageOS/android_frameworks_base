@@ -18,7 +18,6 @@ package com.android.systemui.qs.panels.ui.viewmodel
 
 import android.content.res.Configuration
 import android.content.res.mainResources
-import android.content.testableContext
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.kosmos.Kosmos
@@ -27,36 +26,37 @@ import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarou
 import com.android.systemui.media.controls.ui.controller.mediaHostStatesManager
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
-import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 
-val Kosmos.mediaInRowInLandscapeViewModelFactory by
-    Kosmos.Fixture {
-        object : MediaInRowInLandscapeViewModel.Factory {
-            override fun create(
-                inLocation: Int,
-                mediaUiBehavior: MediaUiBehavior,
-            ): MediaInRowInLandscapeViewModel {
-                return MediaInRowInLandscapeViewModel(
-                    mainResources,
-                    configurationInteractor,
-                    shadeModeInteractor,
-                    mediaHostStatesManager,
-                    usingMediaInComposeFragment,
-                    mediaCarouselInteractor,
-                    inLocation,
-                    mediaUiBehavior,
-                )
-            }
+val Kosmos.mediaInRowInLandscapeViewModelFactory by Kosmos.Fixture {
+    object : MediaInRowInLandscapeViewModel.Factory {
+        override fun create(
+            inLocation: Int,
+            mediaUiBehavior: MediaUiBehavior,
+        ): MediaInRowInLandscapeViewModel {
+            return MediaInRowInLandscapeViewModel(
+                mainResources,
+                configurationInteractor,
+                shadeModeInteractor,
+                mediaHostStatesManager,
+                usingMediaInComposeFragment,
+                mediaCarouselInteractor,
+                inLocation,
+                mediaUiBehavior,
+            )
         }
     }
+}
 
-fun Kosmos.setConfigurationForMediaInRow(mediaInRow: Boolean) {
-    // Media in row only in non wide
-    testableContext.orCreateTestableResources.addOverride(
-        R.bool.config_use_split_notification_shade,
-        !mediaInRow,
-    )
+fun Kosmos.setConfigurationForMediaInRow(mediaInRow: Boolean, useDualShade: Boolean = false) {
+    when {
+        useDualShade -> enableDualShade()
+        mediaInRow -> enableSingleShade()
+        else -> enableSplitShade()
+    }
     val config =
         Configuration(mainResources.configuration).apply {
             orientation =

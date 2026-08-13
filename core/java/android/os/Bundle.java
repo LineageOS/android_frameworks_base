@@ -243,7 +243,6 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      */
     public Bundle(Bundle b) {
         super(b);
-        mFlags = b.mFlags;
     }
 
     /**

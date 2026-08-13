@@ -17,6 +17,7 @@
 package com.android.compose.gesture
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -125,6 +126,7 @@ enum class NestedScrollableBound {
          */
         val Start: NestedScrollableBound
             @Composable
+            @ReadOnlyComposable
             get() =
                 when (LocalLayoutDirection.current) {
                     LayoutDirection.Ltr -> TopOrLeft
@@ -139,6 +141,7 @@ enum class NestedScrollableBound {
          */
         val End: NestedScrollableBound
             @Composable
+            @ReadOnlyComposable
             get() =
                 when (LocalLayoutDirection.current) {
                     LayoutDirection.Ltr -> BottomOrRight

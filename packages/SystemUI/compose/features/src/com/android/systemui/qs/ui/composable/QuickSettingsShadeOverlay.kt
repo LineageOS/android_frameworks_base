@@ -943,6 +943,7 @@ object QuickSettingsShade {
      * right.
      */
     @Composable
+    @ReadOnlyComposable
     fun Modifier.systemGestureExclusionInShade(enabled: () -> Boolean): Modifier {
         val density = LocalDensity.current
         val padding = Dimensions.HorizontalPadding

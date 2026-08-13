@@ -43,5 +43,12 @@ class TrieTest {
         assertEquals(1, trie["ab12"])
         assertEquals(3, trie["ab123"])
         assertEquals(1, trie["ab@"])
+
+        assertNull(trie.getExact("a"))
+        assertEquals(1, trie.getExact("ab"))
+        assertEquals(2, trie.getExact("abc"))
+        assertNull(trie.getExact("abcd"))
+        assertNull(trie.getExact("ab1"))
+        assertEquals(3, trie.getExact("ab123"))
     }
 }

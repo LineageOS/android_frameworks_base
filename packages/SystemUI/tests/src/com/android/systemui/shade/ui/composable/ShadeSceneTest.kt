@@ -37,8 +37,11 @@ import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragmen
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.testKosmos
@@ -80,10 +83,16 @@ class ShadeSceneTest : SysuiTestCase() {
                 composeTestRule.setContent {
                     ObserveReadsRoot {
                         PlatformTheme {
-                            WithStatusIconContext(tintedIconManagerFactory) {
-                                with(shadeScene) {
-                                    TestContentScope(currentScene = Scenes.Shade) {
-                                        Content(Modifier)
+                            WithSceneContainerPreloadedResources(
+                                viewModel = sceneContainerPreloadedResourcesViewModel,
+                                sharedNotificationContainerBinderNotifier =
+                                    sharedNotificationContainerBinderNotifier,
+                            ) {
+                                WithStatusIconContext(tintedIconManagerFactory) {
+                                    with(shadeScene) {
+                                        TestContentScope(currentScene = Scenes.Shade) {
+                                            Content(Modifier)
+                                        }
                                     }
                                 }
                             }
@@ -113,9 +122,15 @@ class ShadeSceneTest : SysuiTestCase() {
         composeTestRule.setContent {
             ObserveReadsRoot {
                 PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(shadeScene) {
-                            TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                    WithSceneContainerPreloadedResources(
+                        viewModel = sceneContainerPreloadedResourcesViewModel,
+                        sharedNotificationContainerBinderNotifier =
+                            sharedNotificationContainerBinderNotifier,
+                    ) {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                            }
                         }
                     }
                 }

@@ -22,6 +22,7 @@ package com.android.platform.test.ravenwood.ravenhelper
  */
 
 import com.android.hoststubgen.GeneralUserErrorException
+import com.android.hoststubgen.HostStubGenErrors
 import com.android.hoststubgen.LogLevel
 import com.android.hoststubgen.executableName
 import com.android.hoststubgen.log
@@ -33,7 +34,7 @@ import com.android.platform.test.ravenwood.ravenhelper.sourcemap.MarkMethodHandl
 import com.android.platform.test.ravenwood.ravenhelper.stats.StatsHandler
 
 interface SubcommandHandler {
-    fun handle(args: List<String>)
+    fun handle(args: List<String>, errors: HostStubGenErrors)
 }
 
 fun usage() {
@@ -59,12 +60,12 @@ fun main(args: Array<String>) {
     executableName = "RavenHelper"
     logOptions.setConsoleLogLevel(LogLevel.Info)
 
-    runMainWithBoilerplate {
+    runMainWithBoilerplate { errors ->
         log.i("$executableName started")
 
         if (args.size == 0) {
             usage()
-            return
+            return@runMainWithBoilerplate
         }
 
         // Find the subcommand handler.
@@ -81,6 +82,6 @@ fun main(args: Array<String>) {
         }
 
         // Run the subcommand.
-        handler.handle(args.copyOfRange(1, args.size).toList())
+        handler.handle(args.copyOfRange(1, args.size).toList(), errors)
     }
 }

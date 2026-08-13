@@ -1116,7 +1116,9 @@ test_module_config {
         "device-tests",
     ],
     include_filters: [
+        "com.android.server.people.prediction.config",
         "com.android.server.people.prediction.core",
+        "com.android.server.people.prediction.expression",
         "com.android.server.people.prediction.fetch",
         "com.android.server.people.prediction.linkage",
         "com.android.server.people.prediction.utils",

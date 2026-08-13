@@ -22,7 +22,7 @@ package com.android.hoststubgen
  */
 fun main(args: Array<String>) {
     executableName = "HostStubGen"
-    runMainWithBoilerplate {
+    runMainWithBoilerplate { errors ->
         // Parse the command line arguments.
         var cleanupOnError = false
         try {
@@ -33,7 +33,7 @@ fun main(args: Array<String>) {
             log.v("Options: $options")
 
             // Run.
-            HostStubGen(options).run()
+            HostStubGen(options, errors).run()
         } catch (e: Throwable) {
             if (cleanupOnError) {
                 TODO("Remove output jars here")

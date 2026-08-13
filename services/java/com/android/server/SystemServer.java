@@ -33,7 +33,6 @@ import static android.system.OsConstants.O_RDONLY;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.server.utils.TimingsTraceAndSlog.SYSTEM_SERVER_TIMING_TAG;
-import static com.android.tradeinmode.flags.Flags.enableTradeInMode;
 
 import android.annotation.NonNull;
 import android.annotation.StringRes;
@@ -309,6 +308,7 @@ import com.android.server.timezonedetector.location.LocationTimeZoneManagerServi
 import com.android.server.tracing.TracingServiceProxy;
 import com.android.server.translation.TranslationManagerService;
 import com.android.server.trust.TrustManagerService;
+import com.android.server.trust.crossdevice.primary.CrossDeviceTrustManagerService;
 import com.android.server.tv.TvInputManagerService;
 import com.android.server.tv.TvRemoteService;
 import com.android.server.tv.interactive.TvInteractiveAppManagerService;
@@ -1875,7 +1875,7 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (!isWatch && !isTv && !isAutomotive && enableTradeInMode()) {
+            if (!isWatch && !isTv && !isAutomotive) {
                 t.traceBegin("StartTradeInModeService");
                 mSystemServiceManager.startService(TradeInModeService.class);
                 t.traceEnd();
@@ -2602,6 +2602,12 @@ public final class SystemServer implements Dumpable {
             mSystemServiceManager.startService(TrustManagerService.class);
             t.traceEnd();
 
+            if (android.security.Flags.enableCrossDeviceUnlock()) {
+                t.traceBegin("StartCrossDeviceTrustManagerService");
+                mSystemServiceManager.startService(CrossDeviceTrustManagerService.class);
+                t.traceEnd();
+            }
+
             if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_BACKUP)) {
                 t.traceBegin("StartBackupManager");
                 mSystemServiceManager.startService(BackupManagerService.Lifecycle.class);
@@ -2963,20 +2969,17 @@ public final class SystemServer implements Dumpable {
             mSystemServiceManager.startService(WEAR_MODE_SERVICE_CLASS);
             t.traceEnd();
 
-            if (android.server.Flags.wearGestureApi()
-                    && SystemProperties.getBoolean("config.enable_gesture_api", false)) {
+            if (SystemProperties.getBoolean("config.enable_gesture_api", false)) {
                 t.traceBegin("StartWearGestureService");
                 mSystemServiceManager.startService(WEAR_GESTURE_SERVICE_CLASS);
                 t.traceEnd();
             }
 
-            if (com.android.server.policy.Flags.wearKeyGestureHandling()) {
-                t.traceBegin("StartWearKeyGestureService");
-                try {
-                    mSystemServiceManager.startService(WEAR_INPUT_SERVICE_CLASS);
-                } finally {
-                    t.traceEnd();
-                }
+            t.traceBegin("StartWearKeyGestureService");
+            try {
+                mSystemServiceManager.startService(WEAR_INPUT_SERVICE_CLASS);
+            } finally {
+                t.traceEnd();
             }
         }
 

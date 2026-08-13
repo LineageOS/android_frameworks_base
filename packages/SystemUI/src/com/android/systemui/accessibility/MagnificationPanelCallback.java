@@ -32,14 +32,12 @@ public interface MagnificationPanelCallback {
      * 2 : MagnificationSize.MEDIUM, 3: MagnificationSize.LARGE,
      * 4 : MagnificationSize.FULLSCREEN
      */
-    void onSetMagnifierSize(@MagnificationSize int index);
+    void onSetWindowMagnificationSize(@MagnificationSize int index);
 
     /**
-     * Called when change magnification size on free mode.
-     *
-     * @param enable Free mode enable value.
+     * Called when start editing window magnification size.
      */
-    void onEditMagnifierSizeMode(boolean enable);
+    void onEditWindowMagnificationSize();
 
     /**
      * Called when set magnification scale.
@@ -47,7 +45,7 @@ public interface MagnificationPanelCallback {
      * @param scale Magnification scale value.
      * @param updatePersistence whether the scale should be persisted
      */
-    void onMagnifierScale(float scale, boolean updatePersistence);
+    void onMagnificationScale(float scale, boolean updatePersistence);
 
     /**
      * Called when magnification mode changed.

@@ -19,11 +19,13 @@ package android.app.admin;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Objects;
 
 /** Wrapper class to ensure that all policy values stored in the policy engine are parcelable. */
 @Hide
+@RavenwoodKeepWholeClass
 public abstract class PolicyValue<V> implements Parcelable {
     private V mValue;
 

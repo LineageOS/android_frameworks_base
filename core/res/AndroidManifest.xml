@@ -33,6 +33,7 @@
     <protected-broadcast android:name="android.intent.action.TIME_TICK" />
     <protected-broadcast android:name="android.intent.action.TIMEZONE_CHANGED" />
     <protected-broadcast android:name="android.intent.action.TIMEZONE_OFFSET_CHANGED" />
+    <protected-broadcast android:name="android.intent.action.HOME_TIME_ZONE_CHANGED" />
     <protected-broadcast android:name="android.intent.action.DATE_CHANGED" />
     <protected-broadcast android:name="android.intent.action.PRE_BOOT_COMPLETED" />
     <protected-broadcast android:name="android.intent.action.BOOT_COMPLETED" />
@@ -4242,6 +4243,15 @@
     -->
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_FUN"
                 android:protectionLevel="internal|role" />
+
+    <!-- Allows an application to set policy related to first-use hints.
+        <p>Protection level: internal|role
+        <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_FIRST_USE_HINTS)
+    -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_FIRST_USE_HINTS"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_first_use_hints" />
 
     <!-- Allows an application to set policy related to airplane mode.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is required to call
@@ -8518,6 +8528,7 @@
          @hide For security reasons, this is a platform-only permission. -->
     <permission android:name="android.permission.PROVIDE_TRUST_AGENT"
         android:protectionLevel="signature|privileged" />
+    <uses-permission android:name="android.permission.PROVIDE_TRUST_AGENT" />
 
     <!-- @SystemApi Allows an application to show a message
          on the keyguard when asking to dismiss it.
@@ -8802,11 +8813,9 @@
         {@link android.app.supervision.SupervisionManager}.
         @SystemApi
         @hide
-        @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     -->
     <permission android:name="android.permission.MANAGE_SUPERVISION"
-        android:protectionLevel="internal|role"
-        android:featureFlag="android.app.supervision.flags.enable_supervision_manager_policy_apis" />
+        android:protectionLevel="internal|role" />
 
     <!-- Must be required by system/priv apps to run sound trigger recognition sessions while in
          battery saver mode.
@@ -10346,6 +10355,17 @@
         android:protectionLevel="signature|privileged"
         android:featureFlag="android.hardware.biometrics.agent_auth_xdevice_token" />
 
+    <!-- @FlaggedApi(android.security.Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+        Allows an application to manage cross device trust service.
+        <p>Not for use by third-party applications.
+        <p>Protection level: signature
+        @hide
+    -->
+    <permission
+        android:name="android.permission.MANAGE_CROSS_DEVICE_TRUST"
+        android:protectionLevel="signature"
+        android:featureFlag="android.security.enable_cross_device_unlock" />
+
     <!-- Allows app to enter trade-in-mode and fetch hardware diagnostics info.
         The permission name was initially introduced to be used for the tradeinmode evaluate
         command to enter evaluation mode. TradeInModeService which implements evaluation mode
@@ -11265,6 +11285,15 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name="com.android.server.updates.CarrierPrivilegesInstallReceiver"
+                  android:exported="true"
+                  android:permission="android.permission.UPDATE_CONFIG">
+            <intent-filter>
+                <action android:name="android.os.action.UPDATE_CARRIER_PRIVILEGES_DB" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" />
+            </intent-filter>
+        </receiver>
+
         <receiver android:name="com.android.server.updates.EmergencyNumberDbInstallReceiver"
                   android:exported="true"
                   android:permission="android.permission.UPDATE_CONFIG">
@@ -11517,6 +11546,18 @@
                  android:permission="android.permission.BIND_JOB_SERVICE" >
         </service>
 
+        <service android:name="com.android.server.trust.crossdevice.primary.CrossDeviceTrustAgentService"
+                 android:label="Cross-Device Trust Agent"
+                 android:permission="android.permission.BIND_TRUST_AGENT"
+                 android:exported="true"
+                 android:featureFlag="android.security.enable_cross_device_unlock">
+            <intent-filter>
+                <action android:name="android.service.trust.TrustAgentService" />
+            </intent-filter>
+            <meta-data android:name="android.service.trust.trustagent"
+                       android:resource="@xml/cross_device_trust_agent" />
+        </service>
+
         <service android:name="com.android.server.companion.datatransfer.contextsync.CallMetadataSyncInCallService"
                  android:permission="android.permission.BIND_INCALL_SERVICE"
                  android:enabled="@bool/config_enableContextSyncInCall"
@@ -11562,6 +11603,10 @@
 
         <service android:name="com.android.server.privatecompute.EgressValidationHelper$EgressValidationCleanupJobService"
                  android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service android:name="com.android.server.timezonedetector.HomeTimeZoneDetectorJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE"
+                 android:exported="false" />
 
         <provider
             android:name="com.android.server.textclassifier.IconsContentProvider"

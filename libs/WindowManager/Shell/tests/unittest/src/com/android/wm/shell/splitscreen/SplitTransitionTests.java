@@ -654,13 +654,17 @@ public class SplitTransitionTests extends ShellTestCase {
 
         // The full transition contains the change of displayId for mMainChild, and can also
         // include the launcher becoming visible underneath.
-        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN, 0)
-                .addChange(TRANSIT_TO_FRONT, TransitionInfo.FLAG_SHOW_WALLPAPER, mHomeTask)
-                .addChange(TRANSIT_TO_FRONT, TransitionInfo.FLAG_IS_WALLPAPER)
-                .addChange(new ChangeBuilder(movedMainChild, TRANSIT_CHANGE)
-                        .moveToDisplay(DEFAULT_DISPLAY, mSecondaryDisplayAreaInfo.displayId)
-                        .build())
-                .build();
+        TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN, 0)
+                        .addChange(TRANSIT_TO_FRONT, TransitionInfo.FLAG_SHOW_WALLPAPER, mHomeTask)
+                        .addChange(TRANSIT_TO_FRONT, TransitionInfo.FLAG_IS_WALLPAPER)
+                        .addChange(
+                                ChangeBuilder.forTask(movedMainChild, TRANSIT_CHANGE)
+                                        .moveToDisplay(
+                                                DEFAULT_DISPLAY,
+                                                mSecondaryDisplayAreaInfo.displayId)
+                                        .build())
+                        .build();
 
         // Simulate the transition. Split does not need to play it, but does need to know about it.
         assertFalse("Display-move transition should not be played by StageCoordinator",

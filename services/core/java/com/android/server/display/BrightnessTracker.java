@@ -55,6 +55,7 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.AtomicFile;
 import android.util.Slog;
 import android.util.Xml;
@@ -296,6 +297,18 @@ public class BrightnessTracker {
      * @return List of recent {@link BrightnessChangeEvent}s
      */
     public ParceledListSlice<BrightnessChangeEvent> getEvents(int userId, boolean includePackage) {
+        return getEvents(userId, includePackage, false);
+    }
+    /**
+     * Fetch brightness change events for a specific user.
+     *
+     * @param userId The ID of the user whose events are to be fetched.
+     * @param includePackage Whether to include package names in the returned events.
+     * @param isAllowed Whether the calling package is allowed to receive the capped data.
+     * @return A {@link ParceledListSlice} containing the {@link BrightnessChangeEvent}s.
+     */
+    public ParceledListSlice<BrightnessChangeEvent> getEvents(int userId, boolean includePackage,
+            boolean isAllowed) {
         BrightnessChangeEvent[] events;
         synchronized (mEventsLock) {
             events = mEvents.toArray();
@@ -310,19 +323,52 @@ public class BrightnessTracker {
             toRedact.put(profiles[i], redact);
         }
         ArrayList<BrightnessChangeEvent> out = new ArrayList<>(events.length);
+        String cappingPackage = mInjector.getCappingAccessPackage(mContext);
+        boolean hasCappingPackage = !TextUtils.isEmpty(cappingPackage);
+
+        // TODO(b/542488220): Remove this multiplexing hack when proper API is designed.
         for (int i = 0; i < events.length; ++i) {
             Boolean redact = toRedact.get(events[i].userId);
             if (redact != null) {
-                if (!redact) {
+                if (!hasCappingPackage) {
+                    out.add(cloneEvent(events[i], redact, /* clearColorValues= */ false));
+                } else if (!redact && isAllowed) {
                     out.add(events[i]);
                 } else {
-                    BrightnessChangeEvent event = new BrightnessChangeEvent((events[i]),
-                            /* redactPackage */ true);
-                    out.add(event);
+                    out.add(cloneEvent(events[i], redact, /* clearColorValues= */ true));
                 }
             }
         }
         return new ParceledListSlice<>(out);
+    }
+
+    // TODO(b/542488220): Remove this temporary distinct function once proper API is available.
+    private BrightnessChangeEvent cloneEvent(BrightnessChangeEvent event,
+            boolean redactPackage, boolean clearColorValues) {
+        BrightnessChangeEvent.Builder builder = new BrightnessChangeEvent.Builder();
+        builder.setBrightness(event.brightness);
+        builder.setTimeStamp(event.timeStamp);
+        builder.setPowerBrightnessFactor(event.powerBrightnessFactor);
+        builder.setUserBrightnessPoint(event.isUserSetBrightness);
+        builder.setIsDefaultBrightnessConfig(event.isDefaultBrightnessConfig);
+        builder.setUniqueDisplayId(event.uniqueDisplayId);
+        builder.setLuxValues(event.luxValues);
+        builder.setLuxTimestamps(event.luxTimestamps);
+        builder.setBatteryLevel(event.batteryLevel);
+        builder.setLastBrightness(event.lastBrightness);
+        builder.setNightMode(event.nightMode);
+        builder.setColorTemperature(event.colorTemperature);
+        builder.setReduceBrightColors(event.reduceBrightColors);
+        builder.setReduceBrightColorsStrength(event.reduceBrightColorsStrength);
+        builder.setReduceBrightColorsOffset(event.reduceBrightColorsOffset);
+        builder.setUserId(event.userId);
+        if (!redactPackage) {
+            builder.setPackageName(event.packageName);
+        }
+        if (!clearColorValues && event.colorValueBuckets != null) {
+            builder.setColorValues(event.colorValueBuckets, event.colorSampleDuration);
+        }
+        return builder.build();
     }
 
     public void persistBrightnessTrackerState() {
@@ -338,6 +384,31 @@ public class BrightnessTracker {
             float powerBrightnessFactor, boolean wasShortTermModelActive,
             boolean isDefaultBrightnessConfig, String uniqueDisplayId, float[] luxValues,
             long[] luxTimestamps) {
+        notifyBrightnessChanged(brightness, userInitiated, powerBrightnessFactor,
+                wasShortTermModelActive, isDefaultBrightnessConfig, uniqueDisplayId, luxValues,
+                luxTimestamps, -1.0f, -1.0f, -1.0f);
+    }
+
+    /**
+     * Notify the tracker that the brightness has changed, with additional capping parameters.
+     *
+     * @param brightness The new brightness in nits.
+     * @param userInitiated Whether the change was initiated by the user.
+     * @param powerBrightnessFactor The power brightness factor.
+     * @param wasShortTermModelActive Whether the short term model was active.
+     * @param isDefaultBrightnessConfig Whether the default brightness config is active.
+     * @param uniqueDisplayId The unique ID of the display.
+     * @param luxValues The recent ambient lux values.
+     * @param luxTimestamps The timestamps of the lux values.
+     * @param sliderPosition The current slider position.
+     * @param lastSliderPosition The previous slider position.
+     * @param sliderPositionCap The current slider position cap.
+     */
+    public void notifyBrightnessChanged(float brightness, boolean userInitiated,
+            float powerBrightnessFactor, boolean wasShortTermModelActive,
+            boolean isDefaultBrightnessConfig, String uniqueDisplayId, float[] luxValues,
+            long[] luxTimestamps, float sliderPosition, float lastSliderPosition,
+            float sliderPositionCap) {
         if (DEBUG) {
             Slog.d(TAG, String.format("notifyBrightnessChanged(brightness=%f, userInitiated=%b)",
                         brightness, userInitiated));
@@ -345,7 +416,8 @@ public class BrightnessTracker {
         Message m = mBgHandler.obtainMessage(MSG_BRIGHTNESS_CHANGED,
                 userInitiated ? 1 : 0, 0 /*unused*/, new BrightnessChangeValues(brightness,
                         powerBrightnessFactor, wasShortTermModelActive, isDefaultBrightnessConfig,
-                        mInjector.currentTimeMillis(), uniqueDisplayId, luxValues, luxTimestamps));
+                        mInjector.currentTimeMillis(), uniqueDisplayId, luxValues, luxTimestamps,
+                        sliderPosition, lastSliderPosition, sliderPositionCap));
         m.sendToTarget();
     }
 
@@ -360,7 +432,8 @@ public class BrightnessTracker {
     private void handleBrightnessChanged(float brightness, boolean userInitiated,
             float powerBrightnessFactor, boolean wasShortTermModelActive,
             boolean isDefaultBrightnessConfig, long timestamp, String uniqueDisplayId,
-            float[] luxValues, long[] luxTimestamps) {
+            float[] luxValues, long[] luxTimestamps,
+            float sliderPosition, float lastSliderPosition, float sliderPositionCap) {
         BrightnessChangeEvent.Builder builder;
 
         synchronized (mDataCollectionLock) {
@@ -430,7 +503,18 @@ public class BrightnessTracker {
         builder.setReduceBrightColorsOffset(mInjector.getReduceBrightColorsOffsetFactor(mContext)
                 * brightness);
 
-        if (mColorSamplingEnabled) {
+        // TODO(b/542488220): Remove this temporary hack once proper API is available.
+        String cappingPackage = mInjector.getCappingAccessPackage(mContext);
+        boolean hasCappingPackage = !TextUtils.isEmpty(cappingPackage);
+
+        if (hasCappingPackage) {
+            long[] packedBuckets = new long[] {
+                Float.floatToIntBits(sliderPosition),
+                Float.floatToIntBits(lastSliderPosition),
+                Float.floatToIntBits(sliderPositionCap)
+            };
+            builder.setColorValues(packedBuckets, 1000L);
+        } else if (mColorSamplingEnabled) {
             DisplayedContentSample sample = mInjector.sampleColor(mNoFramesToSample);
             if (sample != null && sample.getSampleComponent(
                     DisplayedContentSample.ColorComponent.CHANNEL2) != null) {
@@ -847,7 +931,8 @@ public class BrightnessTracker {
     }
 
     private void enableColorSampling() {
-        if (!mInjector.isBrightnessModeAutomatic(mContentResolver)
+        if (!TextUtils.isEmpty(mInjector.getCappingAccessPackage(mContext))
+                || !mInjector.isBrightnessModeAutomatic(mContentResolver)
                 || !mInjector.isInteractive(mContext)
                 || !mIsDisplayActive
                 || mColorSamplingEnabled
@@ -1046,7 +1131,9 @@ public class BrightnessTracker {
                     handleBrightnessChanged(values.brightness, userInitiatedChange,
                             values.powerBrightnessFactor, values.wasShortTermModelActive,
                             values.isDefaultBrightnessConfig, values.timestamp,
-                            values.uniqueDisplayId, values.luxValues, values.luxTimestamps);
+                            values.uniqueDisplayId, values.luxValues, values.luxTimestamps,
+                            values.sliderPosition, values.lastSliderPosition,
+                            values.sliderPositionCap);
                     break;
                 case MSG_START_SENSOR_LISTENER:
                     startSensorListener();
@@ -1086,10 +1173,14 @@ public class BrightnessTracker {
         public final String uniqueDisplayId;
         public final float[] luxValues;
         public final long[] luxTimestamps;
+        public final float sliderPosition;
+        public final float lastSliderPosition;
+        public final float sliderPositionCap;
 
         BrightnessChangeValues(float brightness, float powerBrightnessFactor,
                 boolean wasShortTermModelActive, boolean isDefaultBrightnessConfig,
-                long timestamp, String uniqueDisplayId, float[] luxValues, long[] luxTimestamps) {
+                long timestamp, String uniqueDisplayId, float[] luxValues, long[] luxTimestamps,
+                float sliderPosition, float lastSliderPosition, float sliderPositionCap) {
             this.brightness = brightness;
             this.powerBrightnessFactor = powerBrightnessFactor;
             this.wasShortTermModelActive = wasShortTermModelActive;
@@ -1098,6 +1189,9 @@ public class BrightnessTracker {
             this.uniqueDisplayId = uniqueDisplayId;
             this.luxValues = luxValues;
             this.luxTimestamps = luxTimestamps;
+            this.sliderPosition = sliderPosition;
+            this.lastSliderPosition = lastSliderPosition;
+            this.sliderPositionCap = sliderPositionCap;
         }
     }
 
@@ -1275,6 +1369,11 @@ public class BrightnessTracker {
                 DisplayManager.DisplayListener listener) {
             final DisplayManager displayManager = context.getSystemService(DisplayManager.class);
             displayManager.unregisterDisplayListener(listener);
+        }
+
+        public String getCappingAccessPackage(Context context) {
+            return context.getString(
+                    com.android.internal.R.string.config_brightnessCappingAccessPackage);
         }
     }
 }

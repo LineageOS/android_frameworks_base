@@ -94,6 +94,7 @@ cc_defaults_for_libandroid_runtime {
         "android_util_StringBlock.cpp",
         "android_util_XmlBlock.cpp",
         "android_util_jar_StrictJarFile.cpp",
+        "android_view_BlurRegion.cpp",
         "android_view_InputDevice.cpp",
         "android_view_KeyCharacterMap.cpp",
         "android_view_KeyEvent.cpp",

@@ -16,6 +16,7 @@
 package com.android.platform.test.ravenwood.ravenhelper.policytoannot
 
 import com.android.hoststubgen.GeneralUserErrorException
+import com.android.hoststubgen.HostStubGenErrors
 import com.android.hoststubgen.LogLevel
 import com.android.hoststubgen.asm.CLASS_INITIALIZER_NAME
 import com.android.hoststubgen.asm.CTOR_NAME
@@ -43,7 +44,7 @@ import java.util.regex.Pattern
  * This is the main routine of the "pta" -- policy-to-annotation -- subcommands.
  */
 class PtaProcessor : SubcommandHandler {
-    override fun handle(args: List<String>) {
+    override fun handle(args: List<String>, errors: HostStubGenErrors) {
         val options = PtaOptions().apply { parseArgs(args) }
 
         log.v("Options: $options")

@@ -147,6 +147,16 @@ public abstract class PipMenuView extends FrameLayout {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            if (!hasWindowFocus) {
+                hideMenu();
+            }
+        }
+    }
+
+    @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (!mAllowTouches) {
             return false;

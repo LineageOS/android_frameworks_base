@@ -16,7 +16,7 @@
 
 package com.android.systemui.screencapture.record.camera.data.repository
 
-import android.graphics.Path
+import android.graphics.Region
 import android.util.Size
 import android.view.Surface
 import com.android.systemui.screencapture.record.camera.data.model.StreamConfiguration
@@ -39,8 +39,8 @@ class FakeScreenRecordCameraRepository : ScreenRecordCameraRepository {
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
-    private val _cameraSubjectBounds = MutableStateFlow<Path?>(null)
-    override val cameraSubjectBounds: StateFlow<Path?> = _cameraSubjectBounds.asStateFlow()
+    private val _cameraSubjectBounds = MutableStateFlow<Region?>(null)
+    override val cameraSubjectBounds: StateFlow<Region?> = _cameraSubjectBounds.asStateFlow()
 
     private val _isBackgroundColorAvailable = MutableStateFlow(false)
     override val isBackgroundColorAvailable: StateFlow<Boolean> =
@@ -55,19 +55,15 @@ class FakeScreenRecordCameraRepository : ScreenRecordCameraRepository {
     var optimalCameraStreamSize: Size? = null
     var backgroundColor: Int = 0
 
-    override suspend fun connect() {
+    override fun connect() {
         _isConnected.value = true
     }
 
-    override suspend fun disconnect() {
+    override fun disconnect() {
         _isConnected.value = false
     }
 
-    override suspend fun startStream(
-        surface: Surface,
-        size: Size,
-        @Surface.Rotation displayRotation: Int,
-    ) {
+    override suspend fun startStream(surface: Surface, size: Size) {
         _state.value = CameraState.Starting
         _state.value = CameraState.Started
     }
@@ -83,7 +79,7 @@ class FakeScreenRecordCameraRepository : ScreenRecordCameraRepository {
 
     override suspend fun isBackgroundColorSupported(): Boolean = isBackgroundColorSupported
 
-    override suspend fun getStreamConfiguration(
+    override suspend fun prepareStream(
         displayUniqueId: String?,
         @Surface.Rotation displayRotation: Int,
     ): StreamConfiguration? = optimalCameraStreamSize?.let { StreamConfiguration(it, it) }
@@ -96,7 +92,7 @@ class FakeScreenRecordCameraRepository : ScreenRecordCameraRepository {
         _taps.trySend(Unit)
     }
 
-    fun setCameraSubjectBounds(bounds: Path) {
+    fun setCameraSubjectBounds(bounds: Region) {
         _cameraSubjectBounds.value = bounds
     }
 

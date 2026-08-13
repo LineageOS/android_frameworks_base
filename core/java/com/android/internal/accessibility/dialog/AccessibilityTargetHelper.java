@@ -19,6 +19,7 @@ package com.android.internal.accessibility.dialog;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.AUTOCLICK_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_FILTER_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME;
@@ -221,6 +222,18 @@ public final class AccessibilityTargetHelper {
                         context.getDrawable(R.drawable.ic_accessibility_color_correction),
                         Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED);
         targets.add(daltonizer);
+
+        final ToggleAllowListingFeatureTarget colorFilter =
+                new ToggleAllowListingFeatureTarget(context,
+                        shortcutType,
+                        isShortcutContained(context, shortcutType,
+                                COLOR_FILTER_COMPONENT_NAME.flattenToString()),
+                        COLOR_FILTER_COMPONENT_NAME.flattenToString(),
+                        uid,
+                        context.getString(R.string.color_filter_feature_name),
+                        context.getDrawable(R.drawable.ic_accessibility_color_filter),
+                        Settings.Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED);
+        targets.add(colorFilter);
 
         final ToggleAllowListingFeatureTarget colorInversion =
                 new ToggleAllowListingFeatureTarget(context,

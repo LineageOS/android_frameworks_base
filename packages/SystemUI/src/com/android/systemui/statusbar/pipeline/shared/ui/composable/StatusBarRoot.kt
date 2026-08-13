@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
@@ -181,7 +182,7 @@ constructor(
     @DisplayAware private val homeStatusBarViewBinder: HomeStatusBarViewBinder,
     @DisplayAware private val homeStatusBarViewModelFactory: HomeStatusBarViewModelFactory,
     private val largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
-    private val agentIconViewModelFactory: AgentIconViewModel.Factory,
+    @DisplayAware private val agentIconViewModel: AgentIconViewModel,
     @DisplayAware private val headlineViewModelFactory: HeadlineViewModel.Factory,
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     private val shadeWindowRootView: WindowRootView,
@@ -191,7 +192,7 @@ constructor(
 
         var windowInsets by mutableStateOf<WindowInsets?>(null)
 
-        if (StatusBarHeadline.isEnabled) {
+        if (StatusBarHeadline.isEnabled || StatusBarAgentIcon.isEnabled) {
             composeView.setOnApplyWindowInsetsListener { _, insets ->
                 windowInsets = insets
                 insets
@@ -216,7 +217,7 @@ constructor(
                                 clockViewModelFactory = clockViewModelFactory,
                                 darkIconManagerFactory = darkIconManagerFactory,
                                 tintedIconManagerFactory = tintedIconManagerFactory,
-                                agentIconViewModelFactory = agentIconViewModelFactory,
+                                agentIconViewModel = agentIconViewModel,
                                 agentIconComposer = agentIconComposer,
                                 headlineViewModelFactory = headlineViewModelFactory,
                                 headlineComposer = headlineComposer,
@@ -230,7 +231,7 @@ constructor(
                             )
                         }
 
-                    if (StatusBarHeadline.isEnabled) {
+                    if (StatusBarHeadline.isEnabled || StatusBarAgentIcon.isEnabled) {
                         CompositionLocalProvider(
                             LocalDisplayCutout provides rememberDisplayCutout { windowInsets }
                         ) {
@@ -270,7 +271,7 @@ fun StatusBarRoot(
     clockViewModelFactory: ClockViewModel.Factory,
     darkIconManagerFactory: DarkIconManager.Factory,
     tintedIconManagerFactory: TintedIconManager.Factory,
-    agentIconViewModelFactory: AgentIconViewModel.Factory,
+    agentIconViewModel: AgentIconViewModel,
     agentIconComposer: AgentIcon,
     headlineViewModelFactory: HeadlineViewModel.Factory,
     headlineComposer: Headline,
@@ -302,12 +303,6 @@ fun StatusBarRoot(
         StatusBarAgentIcon.isEnabled &&
             statusBarViewModel.isAgentIconSupported &&
             displayId == Display.DEFAULT_DISPLAY
-    val agentIconViewModel =
-        if (shouldShowAgentIconUi) {
-            rememberViewModel("AgentIconViewModel-statusBar") { agentIconViewModelFactory.create() }
-        } else {
-            null
-        }
     val headlineViewModel =
         if (StatusBarHeadline.isEnabled) {
             rememberViewModel("HeadlineViewModel") { headlineViewModelFactory.create() }
@@ -765,6 +760,7 @@ private fun BoxScope.AgentIconContent(
         isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
         modifier = Modifier.align(Alignment.CenterStart).graphicsLayer { this.alpha = alpha },
     ) { tint ->
+        val maxHeight = dimensionResource(R.dimen.status_bar_height)
         agentIconComposer.Content(
             viewModel = agentIconViewModel,
             iconColor = tint,
@@ -776,7 +772,7 @@ private fun BoxScope.AgentIconContent(
                     bounds = bounds,
                 )
             },
-            modifier = Modifier,
+            modifier = Modifier.align(Alignment.TopCenter).heightIn(max = maxHeight),
         )
     }
 

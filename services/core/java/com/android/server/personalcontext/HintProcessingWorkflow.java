@@ -127,6 +127,7 @@ public final class HintProcessingWorkflow {
     public void expire() {
         // Expire the {@link FragileReference}. Outstanding components will be ignored.
         if (mFragileSelf.get() == null) return;
+        mFragileSelf.expire();
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, TextUtils.formatSimple(
@@ -134,7 +135,6 @@ public final class HintProcessingWorkflow {
                     mFlowId, mPendingComponentCallbacks.size()));
         }
 
-        mFragileSelf.expire();
         mEventListener.onHintProcessingWorkflowFinished(mFlowId);
     }
 
@@ -152,7 +152,7 @@ public final class HintProcessingWorkflow {
         });
     }
 
-    private void addHints(
+    private void handleHints(
             Set<ContextHint> newHints,
             Set<ContextHint> attributionHints,
             @NonNull Component source,
@@ -331,25 +331,26 @@ public final class HintProcessingWorkflow {
         // Report this batch to the listener.
         mEventListener.onHintsSentToComponent(mFlowId, interestedHints, component);
 
-        // Keep track of this callback that we're waiting for.
-        final ComponentCallback callback =
-                new ComponentCallback(mFragileSelf, mFlowId, interestedHints, component, mExecutor);
-
-        mPendingComponentCallbacks.add(callback);
-
         // Finally, actually call the component.
         if (component instanceof Refiner refiner) {
+            RefinerComponentCallback callback = new RefinerComponentCallback(
+                    mFragileSelf, mFlowId, refiner, mExecutor, interestedHints);
+
+            // Keep track of this callback that we're waiting for.
+            mPendingComponentCallbacks.add(callback);
+
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
             // TODO(b/534431572): Filter destination specs based on whether the understander is an
             // agent or legacy understander.
-            understander.understand(
-                    interestedHints,
-                    mSurfaces.keySet(),
-                    params -> {
-                        forwardInsightsToSurfaces(params);
-                        callback.accept(Set.of());
-                    });
+
+            UnderstanderComponentCallback callback = new UnderstanderComponentCallback(
+                    mFragileSelf, mFlowId, understander, mExecutor);
+
+            // Keep track of this callback that we're waiting for.
+            mPendingComponentCallbacks.add(callback);
+
+            understander.understand(interestedHints, mSurfaces.keySet(), callback::accept);
         }
     }
 
@@ -438,60 +439,109 @@ public final class HintProcessingWorkflow {
         default void onHintProcessingWorkflowError(long flowId, Throwable t) { }
     }
 
-    /** Explicit class for this callback so we don't hold a strong reference to the workflow. */
-    private static final class ComponentCallback implements Consumer<Set<ContextHint>> {
-        private FragileReference<HintProcessingWorkflow> mWorkflow;
+    /** Explicit base class for callbacks, so we don't hold a strong reference to the workflow. */
+    private abstract static class ComponentCallback<T> implements Consumer<T> {
+        private final FragileReference<HintProcessingWorkflow> mWorkflow;
         private final long mWorkflowId;
-        private final Set<ContextHint> mAttributionHints;
-        private final Component mComponent;
         private final ScheduledExecutorService mExecutor;
+        private boolean mUsed = false;
 
         ComponentCallback(
                 FragileReference<HintProcessingWorkflow> workflow,
                 long workflowId,
-                Set<ContextHint> attributionHints,
-                Component component,
                 ScheduledExecutorService executor) {
             mWorkflow = workflow;
             mWorkflowId = workflowId;
-            mAttributionHints = attributionHints;
-            mComponent = component;
             mExecutor = executor;
         }
 
-        @Override
-        public void accept(Set<ContextHint> hints) {
+        public final void accept(T response) {
             mExecutor.execute(() -> {
-                final int hintCount = hints == null ? 0 : hints.size();
-
-                if (Log.isLoggable(TAG, Log.DEBUG)) {
-                    Slog.d(TAG, TextUtils.formatSimple(
-                            "Received %s hints for workflow %s from %s",
-                            hintCount, mWorkflowId, mComponent));
-                }
-
                 // If mWorkflow is null then we've already reported hints.
-                if (mWorkflow == null) {
+                if (mUsed) {
                     Slog.e(TAG, TextUtils.formatSimple(
-                            "Callback has been used with workflow %s, ignoring %s hints",
-                            mWorkflowId, hintCount));
+                            "Callback has been used with workflow %s, ignoring response",
+                            mWorkflowId));
                     return;
                 }
 
-                // Grab the workflow, and set mWorkflow to null so it can't be used again.
+                // Mark this callback as used so it can't be used again.
+                mUsed = true;
+
+                // Grab the workflow. If the workflow is null then the workflow has timed out.
                 final HintProcessingWorkflow workflow = mWorkflow.get();
-                mWorkflow = null;
-
-                // If workflow is null then the workflow has timed out.
-                if (workflow == null && hintCount > 0) {
+                if (workflow == null) {
                     Slog.w(TAG, TextUtils.formatSimple(
-                            "Workflow %s has expired, ignoring %s hints", mWorkflowId, hintCount));
+                            "Workflow %s has expired, ignoring response", mWorkflowId));
                     return;
                 }
 
-                // Workflow is still accepting hints, forward them on.
-                workflow.addHints(hints, mAttributionHints, mComponent, this);
+                // Workflow is still accepting responses, forward it on.
+                acceptImpl(response, workflow);
             });
+        }
+
+        protected abstract void acceptImpl(T response, HintProcessingWorkflow workflow);
+    }
+
+    /** Callback for refiners. */
+    private static final class RefinerComponentCallback
+            extends ComponentCallback<Set<ContextHint>> {
+        private final Set<ContextHint> mAttributionHints;
+        private final long mWorkflowId;
+        private final Refiner mRefiner;
+
+        RefinerComponentCallback(
+                FragileReference<HintProcessingWorkflow> workflow,
+                long workflowId,
+                Refiner refiner,
+                ScheduledExecutorService executor,
+                Set<ContextHint> attributionHints) {
+            super(workflow, workflowId, executor);
+
+            mWorkflowId = workflowId;
+            mRefiner = refiner;
+            mAttributionHints = attributionHints;
+        }
+
+        @Override
+        public void acceptImpl(Set<ContextHint> hints, HintProcessingWorkflow workflow) {
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG, TextUtils.formatSimple(
+                        "Received %s hints for workflow %s from %s",
+                        hints == null ? 0 : hints.size(), mWorkflowId, mRefiner));
+            }
+
+            workflow.handleHints(hints, mAttributionHints, mRefiner, this);
+        }
+    }
+
+    /** Callback for refiners. */
+    private static final class UnderstanderComponentCallback
+            extends ComponentCallback<UnderstanderOutputParams> {
+        private final long mWorkflowId;
+        private final Understander mUnderstander;
+
+        UnderstanderComponentCallback(
+                FragileReference<HintProcessingWorkflow> workflow,
+                long workflowId,
+                Understander understander,
+                ScheduledExecutorService executor) {
+            super(workflow, workflowId, executor);
+
+            mWorkflowId = workflowId;
+            mUnderstander = understander;
+        }
+
+        @Override
+        public void acceptImpl(UnderstanderOutputParams params, HintProcessingWorkflow workflow) {
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG, TextUtils.formatSimple(
+                        "Received insights for workflow %s from %s", mWorkflowId, mUnderstander));
+            }
+
+            workflow.forwardInsightsToSurfaces(params);
+            workflow.handleHints(emptySet(), emptySet(), mUnderstander, this);
         }
     }
 }

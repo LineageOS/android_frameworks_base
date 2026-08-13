@@ -55,7 +55,7 @@ public abstract class AccessibilityManagerInternal {
             EditorInfo editorInfo, boolean restarting);
 
     /** Trigger a system action with the provided {@code actionId}. */
-    public abstract void performSystemAction(int actionId);
+    public abstract boolean performSystemAction(int actionId);
 
     /**
      * Queries whether touch-exploration mode is enabled or not for the specified user.
@@ -126,7 +126,8 @@ public abstract class AccessibilityManagerInternal {
         }
 
         @Override
-        public void performSystemAction(int actionId) {
+        public boolean performSystemAction(int actionId) {
+            return false;
         }
 
         @Override

@@ -21,6 +21,7 @@ import android.util.Log
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -72,7 +73,6 @@ import com.android.internal.R
  * @param layout The [ContainerLayout] (HORIZONTAL/VERTICAL) to map long/short edges to axes.
  * @param insets The [WindowInsets] to be consumed internally.
  */
-@Composable
 fun Modifier.containerize(
     config: ContainerConfig,
     layout: ContainerLayout,
@@ -263,6 +263,7 @@ fun containerConfig(): ContainerConfig {
  *   containerized horizontally (or vertically), or `null` if the UI should not be containerized.
  */
 @Composable
+@ReadOnlyComposable
 fun calculateContainerLayout(): ContainerLayout? {
     return calculateContainerLayout(LocalWindowSizeClass.current)
 }

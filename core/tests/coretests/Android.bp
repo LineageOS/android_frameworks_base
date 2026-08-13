@@ -632,6 +632,19 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksCoreTests_android_app_personalcontext",
+    base: "FrameworksCoreTests",
+    team: "trendy_team_personal_context",
+    test_suites: [
+        "automotive-tests",
+        "device-platinum-tests",
+        "device-tests",
+    ],
+    include_filters: ["android.app.personalcontext"],
+    exclude_annotations: ["org.junit.Ignore"],
+}
+
+test_module_config {
     name: "FrameworksCoreTests_android_appwidget",
     base: "FrameworksCoreTests",
     test_suites: [

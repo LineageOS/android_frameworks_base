@@ -417,7 +417,7 @@ private fun BoxScope.BackgroundTopScrim() {
 }
 
 /** Transparent (nothing) composable for when the background is blurred. */
-@Composable private fun BoxScope.Background() {}
+private fun BoxScope.Background() {}
 
 /** The duration to use for the gradient background animation. */
 private const val ANIMATION_DURATION_MS = 10_000

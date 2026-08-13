@@ -452,6 +452,101 @@ public class BrightnessTrackerTest {
     }
 
     @Test
+    public void testBrightnessCappingAccessPackage() {
+        final String allowedPackage = "com.allowed.package";
+        mInjector.mCappingAccessPackage = allowedPackage;
+        startTracker(mTracker, 0.3f, false);
+        mInjector.mBroadcastReceiver.onReceive(InstrumentationRegistry.getContext(),
+                batteryChangeEvent(30, 60));
+
+        float sliderPosition = 0.8f;
+        float lastSliderPosition = 0.5f;
+        float sliderPositionCap = 0.7f;
+
+        notifyBrightnessChanged(mTracker, 100.0f, DEFAULT_DISPLAY_ID, new float[] {1000.0f},
+                new long[] {TimeUnit.NANOSECONDS.toMillis(mInjector.elapsedRealtimeNanos())},
+                sliderPosition, lastSliderPosition, sliderPositionCap);
+
+        // Disallowed caller receives null colorValueBuckets
+        List<BrightnessChangeEvent> eventsDisallowed =
+                mTracker.getEvents(0, true, /* isAllowed= */ false).getList();
+        assertEquals(1, eventsDisallowed.size());
+        assertNull(eventsDisallowed.get(0).colorValueBuckets);
+        assertEquals(0L, eventsDisallowed.get(0).colorSampleDuration);
+
+        // Allowed caller receives the packed slider and cap values
+        List<BrightnessChangeEvent> eventsAllowed =
+                mTracker.getEvents(0, true, /* isAllowed= */ true).getList();
+        assertEquals(1, eventsAllowed.size());
+        long[] buckets = eventsAllowed.get(0).colorValueBuckets;
+        assertNotNull(buckets);
+        assertEquals(3, buckets.length);
+        assertEquals(sliderPosition, Float.intBitsToFloat((int) buckets[0]), FLOAT_DELTA);
+        assertEquals(lastSliderPosition, Float.intBitsToFloat((int) buckets[1]), FLOAT_DELTA);
+        assertEquals(sliderPositionCap, Float.intBitsToFloat((int) buckets[2]), FLOAT_DELTA);
+        assertEquals(1000L, eventsAllowed.get(0).colorSampleDuration);
+        mTracker.stop();
+    }
+
+    @Test
+    public void testBrightnessCappingAccessPackage_redactPackageClearsBuckets() {
+        final String allowedPackage = "com.allowed.package";
+        mInjector.mCappingAccessPackage = allowedPackage;
+        startTracker(mTracker, 0.3f, false);
+        mInjector.mBroadcastReceiver.onReceive(InstrumentationRegistry.getContext(),
+                batteryChangeEvent(30, 60));
+
+        notifyBrightnessChanged(mTracker, 100.0f, DEFAULT_DISPLAY_ID, new float[] {1000.0f},
+                new long[] {TimeUnit.NANOSECONDS.toMillis(mInjector.elapsedRealtimeNanos())},
+                0.8f, 0.5f, 0.7f);
+
+        // Even for allowed caller, requesting with includePackage=false redacts package and
+        // clears buckets
+        List<BrightnessChangeEvent> events = mTracker.getEvents(
+                0, /* includePackage= */ false, /* isAllowed= */ true).getList();
+        assertEquals(1, events.size());
+        assertNull(events.get(0).packageName);
+        assertNull(events.get(0).colorValueBuckets);
+        assertEquals(0L, events.get(0).colorSampleDuration);
+        mTracker.stop();
+    }
+
+    @Test
+    public void testBrightnessCappingAccessPackage_defaultNotifyValues() {
+        final String allowedPackage = "com.allowed.package";
+        mInjector.mCappingAccessPackage = allowedPackage;
+        startTracker(mTracker, 0.3f, false);
+        mInjector.mBroadcastReceiver.onReceive(InstrumentationRegistry.getContext(),
+                batteryChangeEvent(30, 60));
+
+        // Call the overload without slider parameters
+        notifyBrightnessChanged(mTracker, 100.0f, DEFAULT_DISPLAY_ID, new float[] {1000.0f},
+                new long[] {TimeUnit.NANOSECONDS.toMillis(mInjector.elapsedRealtimeNanos())});
+
+        List<BrightnessChangeEvent> events = mTracker.getEvents(
+                0, /* includePackage= */ true, /* isAllowed= */ true).getList();
+        assertEquals(1, events.size());
+        long[] buckets = events.get(0).colorValueBuckets;
+        assertNotNull(buckets);
+        assertEquals(3, buckets.length);
+        assertEquals(-1.0f, Float.intBitsToFloat((int) buckets[0]), FLOAT_DELTA);
+        assertEquals(-1.0f, Float.intBitsToFloat((int) buckets[1]), FLOAT_DELTA);
+        assertEquals(-1.0f, Float.intBitsToFloat((int) buckets[2]), FLOAT_DELTA);
+        assertEquals(1000L, events.get(0).colorSampleDuration);
+        mTracker.stop();
+    }
+
+    @Test
+    public void testBrightnessCappingAccessPackage_disablesColorSampling() {
+        final String allowedPackage = "com.allowed.package";
+        mInjector.mCappingAccessPackage = allowedPackage;
+        startTracker(mTracker, 0.3f, /* collectColor= */ true);
+        mInjector.waitForHandler();
+        assertFalse(mInjector.mColorSamplingEnabled);
+        mTracker.stop();
+    }
+
+    @Test
     public void testIgnoreAutomaticBrightnessChange() {
         final int initialBrightness = 30;
         startTracker(mTracker, initialBrightness, DEFAULT_COLOR_SAMPLING_ENABLED);
@@ -991,6 +1086,16 @@ public class BrightnessTrackerTest {
     }
 
     private void notifyBrightnessChanged(BrightnessTracker tracker, float brightness,
+            String displayId, float[] luxValues, long[] luxTimestamps,
+            float sliderPosition, float lastSliderPosition, float sliderPositionCap) {
+        tracker.notifyBrightnessChanged(brightness, /* userInitiated= */ true,
+                /* powerBrightnessFactor= */ 1.0f, /* wasShortTermModelActive= */ false,
+                /* isDefaultBrightnessConfig= */ false, displayId, luxValues, luxTimestamps,
+                sliderPosition, lastSliderPosition, sliderPositionCap);
+        mInjector.waitForHandler();
+    }
+
+    private void notifyBrightnessChanged(BrightnessTracker tracker, float brightness,
             boolean userInitiated, float powerBrightnessFactor, boolean isUserSetBrightness,
             boolean isDefaultBrightnessConfig, String displayId) {
         tracker.notifyBrightnessChanged(brightness, userInitiated, powerBrightnessFactor,
@@ -1287,6 +1392,13 @@ public class BrightnessTrackerTest {
         public void unregisterDisplayListener(Context context,
                 DisplayManager.DisplayListener listener) {
             mDisplayListener = null;
+        }
+
+        String mCappingAccessPackage = null;
+
+        @Override
+        public String getCappingAccessPackage(Context context) {
+            return mCappingAccessPackage;
         }
     }
 }

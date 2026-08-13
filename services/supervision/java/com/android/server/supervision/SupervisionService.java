@@ -967,9 +967,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
             List<UserInfo> users =
                     mUserManagerInternal.getUsers(UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
             synchronized (getLockObject()) {
-                if (Flags.enableSupervisionManagerPolicyApis()) {
-                    mSupervisionSettings.dump(pw);
-                }
+                mSupervisionSettings.dump(pw);
                 for (var user : users) {
                     getUserDataLocked(user.id).dump(pw);
                     pw.println();

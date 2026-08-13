@@ -107,6 +107,7 @@ import android.permission.PermissionManager;
 import android.provider.DeviceConfig;
 import android.provider.Settings.Global;
 import android.telephony.TelephonyManager;
+import android.telephony.TelephonyManager.CarrierPrivilegesCallback;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -271,9 +272,29 @@ public class AppStandbyController
 
     private final boolean mHasFeatureTelephonySubscription;
 
-    /** List of carrier-privileged apps that should be excluded from standby */
-    @GuardedBy("mCarrierPrivilegedLock")
-    private List<String> mCarrierPrivilegedApps;
+    /**
+     * Set of carrier-privileged apps.
+     * Note: Access to and mutation of this set should treat it as immutable once published.
+     * Writes/re-assignment must be restricted to the Handler thread (mHandler).
+     */
+    @NonNull
+    private volatile Set<String> mCarrierPrivilegedApps = Collections.emptySet();
+
+    /**
+     * Map of carrier-privileged apps per slot.
+     * Note: Writes/clone operations are restricted to the Handler thread (mHandler) to prevent
+     * concurrent write issues, while the field is volatile to ensure memory visibility when read
+     * from binder threads (e.g. dumpState()).
+     */
+    @NonNull
+    private volatile SparseArray<Set<String>> mCarrierPrivilegedAppsPerSlot = new SparseArray<>();
+
+    /**
+     * List of registered {@link CarrierPrivilegesCallback} instances, one per active SIM slot.
+     * Note: Access to and mutation of this list must be restricted to the Handler thread
+     * (mHandler).
+     */
+    private final List<CarrierPrivilegesCallback> mCarrierPrivilegesCallbacks = new ArrayList<>();
 
     @GuardedBy("mActiveAdminApps")
     private final SparseArray<Set<String>> mActiveAdminApps = new SparseArray<>();
@@ -626,6 +647,26 @@ public class AppStandbyController
 
         mContext.registerReceiverAsUser(new PackageReceiver(), UserHandle.ALL, packageFilter,
                 null, mHandler);
+
+        if (mHasFeatureTelephonySubscription) {
+            if (android.app.usage.Flags.useCarrierPrivilegesCallbackForAppStandby()) {
+                // Listen for multi-SIM configuration changes (e.g. switching between single-SIM and
+                // dual-SIM). When the active slot/modem count changes, we need to unregister and
+                // re-register our CarrierPrivilegesCallback instances to monitor the updated set of
+                // slots.
+                IntentFilter simConfigFilter = new IntentFilter(
+                        TelephonyManager.ACTION_MULTI_SIM_CONFIG_CHANGED);
+                mContext.registerReceiver(new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (TelephonyManager.ACTION_MULTI_SIM_CONFIG_CHANGED
+                                .equals(intent.getAction())) {
+                            reRegisterCarrierPrivilegesCallbacks();
+                        }
+                    }
+                }, simConfigFilter, null, mHandler);
+            }
+        }
     }
 
     @VisibleForTesting
@@ -662,6 +703,15 @@ public class AppStandbyController
         mInjector.onBootPhase(phase);
         if (phase == PHASE_SYSTEM_SERVICES_READY) {
             Slog.d(TAG, "Setting app idle enabled state");
+
+            if (mHasFeatureTelephonySubscription) {
+                if (android.app.usage.Flags.useCarrierPrivilegesCallbackForAppStandby()) {
+                    // Initialize callback registration during the system services ready phase
+                    // (when Telephony is available) and run on the handler thread to avoid
+                    // blocking the main boot thread.
+                    mHandler.post(() -> reRegisterCarrierPrivilegesCallbacks());
+                }
+            }
 
             if (mAppIdleEnabled) {
                 LocalServices.getService(UsageStatsManagerInternal.class).registerListener(this);
@@ -1760,13 +1810,18 @@ public class AppStandbyController
             }
             final int packageUid = mInjector.getPackageManagerInternal()
                     .getPackageUid(packageName, packageFlags, userId);
+            if (packageUid < 0) {
+                final String errorMessage = "Cannot set standby bucket for non existent package ("
+                        + packageName + ")";
+                if (Flags.ignoreNonExistentPackageInSetStandby()) {
+                    Slog.w(TAG, errorMessage);
+                    continue;
+                }
+                throw new IllegalArgumentException(errorMessage);
+            }
             // Caller cannot set their own standby state
             if (packageUid == callingUid) {
                 throw new IllegalArgumentException("Cannot set your own standby bucket");
-            }
-            if (packageUid < 0) {
-                throw new IllegalArgumentException(
-                        "Cannot set standby bucket for non existent package (" + packageName + ")");
             }
             setAppStandbyBucket(packageName, userId, bucket, reason, elapsedRealtime, shellCaller);
         }
@@ -2049,26 +2104,50 @@ public class AppStandbyController
         return mCachedDeviceProvisioningPackage.equals(packageName);
     }
 
+    /**
+     * Returns whether the specified package has carrier privileges on any active SIM slot.
+     *
+     * <p>Under the callback-driven model, this queries a pre-consolidated, memory-cached set
+     * updated by {@link TelephonyManager.CarrierPrivilegesCallback} instances. Under the legacy
+     * fallback model, it performs a synchronized fetch and caches the result.
+     *
+     * @param packageName the name of the package to check
+     * @return {@code true} if the package is carrier-privileged; {@code false} otherwise
+     */
     private boolean isCarrierApp(String packageName) {
-        synchronized (mCarrierPrivilegedLock) {
-            if (!mHaveCarrierPrivilegedApps) {
-                fetchCarrierPrivilegedAppsCPL();
-            }
-            if (mCarrierPrivilegedApps != null) {
+        if (android.app.usage.Flags.useCarrierPrivilegesCallbackForAppStandby()) {
+            return mCarrierPrivilegedApps.contains(packageName);
+        } else {
+            synchronized (mCarrierPrivilegedLock) {
+                if (!mHaveCarrierPrivilegedApps) {
+                    fetchCarrierPrivilegedAppsCPL();
+                }
                 return mCarrierPrivilegedApps.contains(packageName);
             }
-            return false;
         }
     }
 
+    /**
+     * Clears the cached list of carrier-privileged applications.
+     *
+     * Note: Under the callback-driven model, this call returns early because updates are pushed
+     * directly by TelephonyManager's callback during package and carrier configuration changes,
+     * avoiding redundant clearing and refetching of the application lists.
+     */
     @Override
     public void clearCarrierPrivilegedApps() {
         if (DEBUG) {
             Slog.i(TAG, "Clearing carrier privileged apps list");
         }
+        if (android.app.usage.Flags.useCarrierPrivilegesCallbackForAppStandby()) {
+            // Under callback model, cache updates are pushed directly by Telephony
+            // during package and carrier config changes. Do not unregister/re-register here
+            // to avoid redundant IPC and update churn.
+            return;
+        }
         synchronized (mCarrierPrivilegedLock) {
             mHaveCarrierPrivilegedApps = false;
-            mCarrierPrivilegedApps = null; // Need to be refetched.
+            mCarrierPrivilegedApps = Collections.emptySet(); // Need to be refetched.
         }
     }
 
@@ -2076,11 +2155,219 @@ public class AppStandbyController
     private void fetchCarrierPrivilegedAppsCPL() {
         TelephonyManager telephonyManager =
                 mContext.getSystemService(TelephonyManager.class);
-        mCarrierPrivilegedApps =
-                telephonyManager.getCarrierPrivilegedPackagesForAllActiveSubscriptions();
+        List<String> apps = telephonyManager != null
+                ? telephonyManager.getCarrierPrivilegedPackagesForAllActiveSubscriptions()
+                : null;
+        mCarrierPrivilegedApps = apps != null
+                ? Collections.unmodifiableSet(new ArraySet<>(apps)) : Collections.emptySet();
         mHaveCarrierPrivilegedApps = true;
         if (DEBUG) {
             Slog.d(TAG, "apps with carrier privilege " + mCarrierPrivilegedApps);
+        }
+    }
+
+    /**
+     * Re-registers carrier privileges callbacks for each active SIM slot.
+     *
+     * This method unregisters all currently active callbacks, prunes the slot-to-package map
+     * to only retain active logical modem slots, and registers new callback instances for each
+     * slot. If the slot map is empty (such as during boot), it eagerly performs a synchronous
+     * baseline fetch of carrier-privileged packages to serve as the initial cache.
+     *
+     * Note: This method and any operations mutating the underlying callback lists or the slot map
+     * must only be invoked on the Handler thread (mHandler) to avoid concurrent modification
+     * issues.
+     */
+    private void reRegisterCarrierPrivilegesCallbacks() {
+        // Enforce execution on the handler thread to guarantee thread safety during state
+        // mutations.
+        if (!mHandler.getLooper().isCurrentThread()) {
+            Slog.e(TAG, "reRegisterCarrierPrivilegesCallbacks must be run on the handler thread");
+            return;
+        }
+        // Exit early if the device doesn't support telephony subscription features.
+        if (!mHasFeatureTelephonySubscription) {
+            return;
+        }
+        TelephonyManager telephonyManager = mContext.getSystemService(TelephonyManager.class);
+        if (telephonyManager == null) {
+            return;
+        }
+        // Unregister all previously active callbacks to clean up resources before
+        // re-registering.
+        for (CarrierPrivilegesCallback callback : mCarrierPrivilegesCallbacks) {
+            try {
+                telephonyManager.unregisterCarrierPrivilegesCallback(callback);
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to unregister carrier privileges callback", e);
+            }
+        }
+        mCarrierPrivilegesCallbacks.clear();
+
+        // Prune the slot map to only retain keys that are currently active slot indices.
+        // This avoids transiently clearing active slots and causing brief loss of exemption state.
+        final int phoneCount = telephonyManager.getActiveModemCount();
+        SparseArray<Set<String>> newAppsPerSlot = new SparseArray<>();
+        for (int i = 0; i < phoneCount; i++) {
+            Set<String> apps = mCarrierPrivilegedAppsPerSlot.get(i);
+            if (apps != null) {
+                newAppsPerSlot.put(i, apps);
+            }
+        }
+        // If no slot data is cached yet (e.g. on clean boot), eagerly populate a synchronous
+        // baseline of carrier-privileged packages from TelephonyManager.
+        if (newAppsPerSlot.size() == 0 && phoneCount > 0) {
+            // Eagerly fetch the baseline set of carrier-privileged apps synchronously on boot to
+            // serve as the initial cache until the callbacks individually update the slots.
+            List<String> baselineApps = null;
+            try {
+                baselineApps =
+                        telephonyManager.getCarrierPrivilegedPackagesForAllActiveSubscriptions();
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to fetch baseline carrier privileged packages", e);
+            }
+            mCarrierPrivilegedApps = baselineApps != null
+                    ? Collections.unmodifiableSet(new ArraySet<>(baselineApps))
+                    : Collections.emptySet();
+        }
+        // Register a new AppStandbyCarrierPrivilegesCallback instance for each active SIM slot.
+        for (int i = 0; i < phoneCount; i++) {
+            try {
+                AppStandbyCarrierPrivilegesCallback callback =
+                        new AppStandbyCarrierPrivilegesCallback(i);
+                telephonyManager.registerCarrierPrivilegesCallback(i,
+                        mHandler::post, callback);
+                mCarrierPrivilegesCallbacks.add(callback);
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to register carrier privileges callback for slot " + i, e);
+                if (newAppsPerSlot.get(i) == null) {
+                    newAppsPerSlot.put(i, Collections.emptySet());
+                }
+            }
+        }
+
+        // Publish the map only after all registrations (and potential fallback mutations
+        // in the catch blocks) are complete. This avoids exposing a partially initialized
+        // or concurrently mutated SparseArray to concurrent readers (e.g. in dumpState).
+        mCarrierPrivilegedAppsPerSlot = newAppsPerSlot;
+        recombineCarrierPrivilegedApps();
+    }
+
+    /**
+     * Callback helper registered with {@link TelephonyManager} to receive real-time
+     * carrier privilege updates for a specific logical SIM slot.
+     */
+    private final class AppStandbyCarrierPrivilegesCallback implements
+            TelephonyManager.CarrierPrivilegesCallback {
+        private final int mSlotIndex;
+
+        AppStandbyCarrierPrivilegesCallback(int slotIndex) {
+            mSlotIndex = slotIndex;
+        }
+
+        @Override
+        public void onCarrierPrivilegesChanged(@NonNull Set<String> privilegedPackageNames,
+                @NonNull Set<Integer> privilegedUids) {
+            if (!mCarrierPrivilegesCallbacks.contains(this)) {
+                // This callback has been unregistered/superseded, ignore it.
+                return;
+            }
+            final Set<String> safePackageNames = privilegedPackageNames != null
+                    ? privilegedPackageNames : Collections.emptySet();
+            SparseArray<Set<String>> newAppsPerSlot = mCarrierPrivilegedAppsPerSlot.clone();
+            newAppsPerSlot.put(mSlotIndex, new ArraySet<>(safePackageNames));
+            mCarrierPrivilegedAppsPerSlot = newAppsPerSlot;
+            recombineCarrierPrivilegedApps();
+        }
+    }
+
+    /**
+     * Recombines the sets of carrier-privileged packages from each active SIM slot into a single
+     * unified cache {@link #mCarrierPrivilegedApps}.
+     *
+     * To prevent transiently removing exemptions during startup or configuration changes, this
+     * method will only proceed with updating the combined set once all active slots have reported
+     * at least once. It also calculates the diff of packages that gained or lost carrier privileges
+     * and triggers a standby state re-evaluation for those packages.
+     */
+    private void recombineCarrierPrivilegedApps() {
+        final int phoneCount;
+        // Determine the number of active logical modems/SIM slots on the device.
+        if (mHasFeatureTelephonySubscription) {
+            TelephonyManager telephonyManager = mContext.getSystemService(TelephonyManager.class);
+            phoneCount = telephonyManager != null ? telephonyManager.getActiveModemCount() : 0;
+        } else {
+            phoneCount = 0;
+        }
+        // Only recombine from slot map if all active slots have reported at least once.
+        // This prevents transiently stripping carrier apps of their standby exemptions
+        // during boot or SIM slot configuration changes.
+        final SparseArray<Set<String>> appsPerSlot = mCarrierPrivilegedAppsPerSlot;
+        if (appsPerSlot.size() < phoneCount) {
+            return;
+        }
+
+        Set<String> oldApps = mCarrierPrivilegedApps;
+        ArraySet<String> newApps = new ArraySet<>();
+        // Combine all packages across all reported slots into a single set.
+        for (int i = 0; i < appsPerSlot.size(); i++) {
+            Set<String> apps = appsPerSlot.valueAt(i);
+            if (apps != null) {
+                newApps.addAll(apps);
+            }
+        }
+
+        // Identify packages that newly gained carrier privileges.
+        ArraySet<String> gained = new ArraySet<>(newApps);
+        gained.removeAll(oldApps);
+
+        // Identify packages that lost carrier privileges.
+        ArraySet<String> lost = new ArraySet<>(oldApps);
+        lost.removeAll(newApps);
+
+        mCarrierPrivilegedApps = Collections.unmodifiableSet(newApps);
+        if (DEBUG) {
+            Slog.d(TAG, "apps with carrier privilege " + mCarrierPrivilegedApps);
+        }
+
+        // If there's any change in privileged packages, trigger a standby re-evaluation.
+        if (!gained.isEmpty() || !lost.isEmpty()) {
+            handleCarrierPrivilegeChanges(gained, lost);
+        }
+    }
+
+    /**
+     * Handles changes to the set of carrier-privileged packages by re-evaluating their standby
+     * state for all active/running users.
+     *
+     * @param gained the set of packages that gained carrier privileges
+     * @param lost   the set of packages that lost carrier privileges
+     */
+    private void handleCarrierPrivilegeChanges(Set<String> gained, Set<String> lost) {
+        final int[] runningUserIds;
+        try {
+            // Retrieve the list of all currently active/running user profiles
+            runningUserIds = mInjector.getRunningUserIds();
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+
+        // For each active user, re-evaluate standby states for all affected packages.
+        // This is done by sending MSG_CHECK_PACKAGE_IDLE_STATE messages to the handler,
+        // which triggers checkAndUpdateStandbyState asynchronously on the handler thread.
+        for (int userId : runningUserIds) {
+            // Re-evaluate packages that have newly gained carrier privileges.
+            // These would typically be exempted or updated to a higher standby bucket.
+            for (String pkgName : gained) {
+                mHandler.obtainMessage(MSG_CHECK_PACKAGE_IDLE_STATE, userId, Process.INVALID_UID,
+                        pkgName).sendToTarget();
+            }
+            // Re-evaluate packages that have lost carrier privileges.
+            // These will be returned to normal standby constraints based on user usage.
+            for (String pkgName : lost) {
+                mHandler.obtainMessage(MSG_CHECK_PACKAGE_IDLE_STATE, userId, Process.INVALID_UID,
+                        pkgName).sendToTarget();
+            }
         }
     }
 
@@ -2462,9 +2749,16 @@ public class AppStandbyController
 
     @Override
     public void dumpState(String[] args, PrintWriter pw) {
-        synchronized (mCarrierPrivilegedLock) {
-            pw.println("Carrier privileged apps (have=" + mHaveCarrierPrivilegedApps
-                    + "): " + mCarrierPrivilegedApps);
+        if (android.app.usage.Flags.useCarrierPrivilegesCallbackForAppStandby()) {
+            // Volatile references point to effectively immutable instances after publication,
+            // so reading/dumping them is thread-safe without locks.
+            pw.println("Carrier privileged apps: " + mCarrierPrivilegedApps);
+            pw.println("Carrier privileged apps per slot: " + mCarrierPrivilegedAppsPerSlot);
+        } else {
+            synchronized (mCarrierPrivilegedLock) {
+                pw.println("Carrier privileged apps (have=" + mHaveCarrierPrivilegedApps
+                        + "): " + mCarrierPrivilegedApps);
+            }
         }
 
         pw.println();

@@ -19,6 +19,7 @@ package com.android.server.security.trusttoken;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeFalse;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -26,19 +27,28 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
+import android.os.Build;
 import android.os.CancellationSignal;
+import android.security.keystore.KeyGenParameterSpec;
 import android.security.trusttoken.TrustTokenUnavailableException;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Answers;
 
 import java.security.Key;
 import java.security.KeyFactory;
+import java.security.KeyPairGenerator;
+import java.security.ProviderException;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.AlgorithmParameterSpec;
@@ -61,6 +71,7 @@ import co.nstant.in.cbor.model.UnsignedInteger;
 
 @RunWith(AndroidJUnit4.class)
 public final class TrustTokenMasterKeyTest {
+
     // COSE IANA IDs needed for Ed25519 CoseKey
     private static final DataItem KEY_PARAMETER_KEY_TYPE = new UnsignedInteger(1);
     private static final DataItem KEY_TYPE_OKP = new UnsignedInteger(1);
@@ -68,18 +79,73 @@ public final class TrustTokenMasterKeyTest {
     private static final DataItem KEY_PARAMETER_X = new NegativeInteger(-2);
     private static final DataItem CURVE_OKP_ED25519 = new UnsignedInteger(6);
 
+    private Context mContext;
+
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this).spyStatic(Cipher.class).build();
+            new ExtendedMockitoRule.Builder(this)
+                    .spyStatic(Cipher.class)
+                    .mockStatic(TrustTokenMasterKey.KeyPairGeneratorFactory.class)
+                    .build();
+
+    @Before
+    public void setUp() throws Exception {
+        mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        when(TrustTokenMasterKey.KeyPairGeneratorFactory.getInstance(any(), any()))
+                .thenAnswer(Answers.CALLS_REAL_METHODS);
+    }
 
     @Test
     public void generateMasterKey_success() throws Exception {
-        TrustTokenMasterKey.generateMasterKey("trust_token-");
+        TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
+    }
+
+    @Test
+    public void generateMasterKey_fallbackToStrongBox() throws Exception {
+        assumeFalse(Build.IS_USER);
+
+        ExtendedMockito.doAnswer(
+                        (invocation) -> {
+                            KeyPairGenerator generator =
+                                    (KeyPairGenerator) invocation.callRealMethod();
+                            var spyKeyPairGenerator =
+                                    mock(KeyPairGenerator.class, delegatesTo(generator));
+                            boolean[] isStrongBox = new boolean[1];
+                            doAnswer(
+                                            (initInvocation) -> {
+                                                AlgorithmParameterSpec spec =
+                                                        initInvocation.getArgument(0);
+                                                if (spec instanceof KeyGenParameterSpec) {
+                                                    isStrongBox[0] =
+                                                            ((KeyGenParameterSpec) spec)
+                                                                    .isStrongBoxBacked();
+                                                }
+                                                generator.initialize(spec);
+                                                return null;
+                                            })
+                                    .when(spyKeyPairGenerator)
+                                    .initialize((AlgorithmParameterSpec) any());
+                            doAnswer(
+                                            (generateInvocation) -> {
+                                                if (!isStrongBox[0]) {
+                                                    throw new ProviderException(
+                                                            "Injected non-StrongBox failure");
+                                                }
+                                                return generator.generateKeyPair();
+                                            })
+                                    .when(spyKeyPairGenerator)
+                                    .generateKeyPair();
+                            return spyKeyPairGenerator;
+                        })
+                .when(() -> TrustTokenMasterKey.KeyPairGeneratorFactory.getInstance(any(), any()));
+
+        // The master key should be successfully generated using StrongBox.
+        TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
     }
 
     @Test
     public void generatePerTokenKey_keyShouldBeEncrypted() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
         TrustTokenKey tokenKey =
                 masterKey.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         // One should not be able to use the private key directly.
@@ -93,8 +159,8 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void generatePerTokenKeys_masterKeyInvalidated() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
-        TrustTokenMasterKey.removeFromKeyStore("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
+        TrustTokenMasterKey.removeFromKeyStore(mContext, "trust_token-");
 
         var e =
                 assertThrows(
@@ -105,7 +171,7 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void generatePerTokenKeys_masterKeyInvalidatedAfterCipherInit() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
         var cipherInit = new CountDownLatch(1);
         var cipherInitContinue = new CountDownLatch(1);
         when(Cipher.getInstance("AES/GCM/NoPadding"))
@@ -136,7 +202,7 @@ public final class TrustTokenMasterKeyTest {
                                 cipherInit.await();
                             } catch (InterruptedException e) {
                             }
-                            TrustTokenMasterKey.removeFromKeyStore("trust_token-");
+                            TrustTokenMasterKey.removeFromKeyStore(mContext, "trust_token-");
                             cipherInitContinue.countDown();
                         });
         deletion.start();
@@ -148,7 +214,7 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void sign_success() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
         TrustTokenKey tokenKey =
                 masterKey.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         PublicKey key = decodeCoseKey(tokenKey.getPublicKey());
@@ -162,7 +228,7 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void sign_unmatched_key() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
         var keys = masterKey.generatePerTokenKeys(2, new CancellationSignal()).first;
         var tokenKey =
                 new TrustTokenKey(
@@ -175,8 +241,8 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void sign_different_master_key() throws Exception {
-        var masterKey1 = TrustTokenMasterKey.generateMasterKey("trust_token1-");
-        var masterKey2 = TrustTokenMasterKey.generateMasterKey("trust_token2-");
+        var masterKey1 = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token1-");
+        var masterKey2 = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token2-");
         TrustTokenKey tokenKey =
                 masterKey1.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         byte[] message = "trust_token".getBytes();
@@ -185,11 +251,11 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void sign_masterKeyInvalidated() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
         TrustTokenKey tokenKey =
                 masterKey.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         byte[] message = "trust_token".getBytes();
-        TrustTokenMasterKey.removeFromKeyStore("trust_token-");
+        TrustTokenMasterKey.removeFromKeyStore(mContext, "trust_token-");
 
         var e =
                 assertThrows(
@@ -200,7 +266,7 @@ public final class TrustTokenMasterKeyTest {
 
     @Test
     public void attest_success() throws Exception {
-        var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var masterKey = TrustTokenMasterKey.generateMasterKey(mContext, "trust_token-");
         TrustTokenBatchAttestation attestation =
                 masterKey.generatePerTokenKeys(1, new CancellationSignal()).second;
         assertThat(attestation.getBatchHash().length).isGreaterThan(0);

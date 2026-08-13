@@ -2188,8 +2188,7 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Η εφαρμογή <xliff:g id="APP_NAME_0">%1$s</xliff:g> δεν είναι διαθέσιμη αυτήν τη στιγμή. Η διαχείριση πραγματοποιείται από την εφαρμογή <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Μάθετε περισσότερα"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Κατάργηση παύσης εφαρμογής"</string>
-    <!-- no translation found for app_lock_feature_label (5968670905558721666) -->
-    <skip />
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Κλείδωμα εφαρμογών"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Προσθήκη κλειδώματος οθόνης"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Το κλείδωμα οθόνης μπορεί να είναι PIN, μοτίβο ή κωδικός πρόσβασης. Θα το χρησιμοποιείτε για να ξεκλειδώνετε τη συσκευή σας και να αποκτάτε πρόσβαση σε κλειδωμένες εφαρμογές."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Αρχικά, προσθέστε ένα κλείδωμα οθόνης"</string>
@@ -2198,14 +2197,10 @@
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Το κλείδωμα εφαρμογής καταργήθηκε"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Θα προστεθεί κλείδωμα εφαρμογής στην εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Το κλείδωμα εφαρμογής θα καταργηθεί από την εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for locked_app_biometric_prompt_desc_one_app (8866403918321403469) -->
-    <skip />
-    <!-- no translation found for locked_app_biometric_prompt_desc_two_apps (7882184246013717905) -->
-    <skip />
-    <!-- no translation found for locked_app_biometric_prompt_desc_three_apps (3590677738674355237) -->
-    <skip />
-    <!-- no translation found for locked_app_biometric_prompt_desc_four_or_more_apps (4843581760325558789) -->
-    <skip />
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Αυτή η εφαρμογή προστατεύεται με κλείδωμα εφαρμογής"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"Οι εφαρμογές <xliff:g id="APP1">%1$s</xliff:g> και <xliff:g id="APP2">%2$s</xliff:g> προστατεύονται με κλείδωμα εφαρμογής"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"Οι εφαρμογές <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> και <xliff:g id="APP3">%3$s</xliff:g> προστατεύονται με κλείδωμα εφαρμογής"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{Οι εφαρμογές {app1}, {app2}, {app3} και # ακόμη προστατεύονται με κλείδωμα εφαρμογής}other{Οι εφαρμογές {app1}, {app2}, {app3} και # ακόμη προστατεύονται με κλείδωμα εφαρμογής}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Για να αποκτήσετε πρόσβαση στην εφαρμογή σε αυτή την οθόνη, επαληθεύστε πρώτα την ταυτότητά σας στην άλλη συσκευή"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Προσθήκη κλειδώματος εφαρμογής στην εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g>;"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Για λόγους ασφάλειας, μόνο εσείς μπορείτε να αποκτήσετε πρόσβαση σε αυτή την εφαρμογή με το PIN σας"</string>
@@ -2766,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Η εφαρμογή τέθηκε σε παύση"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Συμπλήρωσες το χρονικό όριο για την εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g> σήμερα σε αυτή τη συσκευή. Αυτό το όριο ορίστηκε από τον γονέα σου και θα ξεκινήσει ξανά αύριο."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Προβολή ορίων χρήσης της εφαρμογής"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Η εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g> θα τεθεί σύντομα σε παύση"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> λ. ακόμη"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Μετάδοση σε άλλους"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Μετάδοση σε άλλους"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Η συσκευή διαμοιρασμού με USB δεν θα λειτουργεί"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Η συνδεδεμένη συσκευή χρησιμοποιεί ένα μη υποστηριζόμενο πρότυπο διαμοιρασμού με USB. Εναλλακτικά, εξετάστε το ενδεχόμενο να χρησιμοποιήσετε Wi-Fi."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"συρόμενο διαχωριστικό"</string>

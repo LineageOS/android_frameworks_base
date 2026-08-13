@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 package {
     // See: http://go/android-license-faq
     // A large-scale-change added 'default_applicable_licenses' to import
@@ -117,9 +116,9 @@ cc_test {
     },
     require_root: true,
 
-    include_dirs: [
-        "frameworks/base/libs/incident/include",
-        "frameworks/base/libs/incident/include_priv",
+    local_include_dirs: [
+        "include",
+        "include_priv",
     ],
 
     srcs: [

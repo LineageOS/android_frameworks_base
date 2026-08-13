@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR;
 
 import android.annotation.NonNull;
@@ -25,6 +26,10 @@ import android.hardware.input.InputManager;
 import android.hardware.input.KeyGestureEvent;
 import android.os.IBinder;
 import android.view.WindowManager;
+
+import com.android.server.AccessibilityManagerInternal;
+import com.android.server.LocalServices;
+import com.android.server.wm.EmbeddedWindowController.EmbeddedWindow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,11 +127,13 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             final WindowState[] navBarPanel = new WindowState[1];
             final WindowState[] notificationShade = new WindowState[1];
             final WindowState[] statusBarSubPanel = new WindowState[1];
+            final InputTarget[] pipTarget = new InputTarget[1];
+            final Task[] pinnedTask = new Task[1];
             final WindowState[] topApp = new WindowState[1];
             final boolean[] lastFocusedAppFound = {false};
-
             dc.forAllWindows(w -> {
-                if (!w.isVisible() || !w.canReceiveKeys()) {
+                boolean isPinned = w.getWindowingMode() == WINDOWING_MODE_PINNED;
+                if (!w.isVisible() || (!w.canReceiveKeys() && !isPinned)) {
                     return;
                 }
                 if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NAVIGATION_BAR
@@ -144,11 +151,22 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 } else if ((w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
                         && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW)
                         || w.mAttrs.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
-                    if (topApp[0] == null) {
-                        topApp[0] = w;
-                    }
-                    if (w == mLastFocusedAppWindow) {
-                        lastFocusedAppFound[0] = true;
+                    if (isPinned) {
+                        if (pipTarget[0] == null) {
+                            List<EmbeddedWindow> attachedWindows = mWmService
+                                    .mEmbeddedWindowController.getAttachedWindows(w.getTask());
+                            if (!attachedWindows.isEmpty()) {
+                                pipTarget[0] = attachedWindows.get(0);
+                                pinnedTask[0] = w.getTask();
+                            }
+                        }
+                    } else {
+                        if (topApp[0] == null) {
+                            topApp[0] = w;
+                        }
+                        if (w == mLastFocusedAppWindow) {
+                            lastFocusedAppFound[0] = true;
+                        }
                     }
                 } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL
                         && navBarPanel[0] == null) {
@@ -165,6 +183,9 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             EmbeddedWindowController.EmbeddedWindow captionBar = null;
 
             if (navBarPanel[0] != null) targets.add(navBarPanel[0]);
+            if (pipTarget[0] != null) {
+                targets.add(pipTarget[0]);
+            }
             // TODO(b/502239156): Move this to StatusBarWindowControllerImpl and
             // TaskBarActivityContext. Add/Remove the flag_not_focusable on status bar/task bar
             // by checking the state of keyguard.
@@ -213,9 +234,8 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 return;
             }
 
-            final InputTarget currentFocus = mCurrentFocusedInputTarget;
+            InputTarget currentFocus = mCurrentFocusedInputTarget;
             int currentIndex = -1;
-
             for (int i = 0; i < targets.size(); i++) {
                 if (targets.get(i) == currentFocus) {
                     currentIndex = i;
@@ -239,7 +259,28 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             if (captionBar != null && currentFocus == captionBar) {
                 currentFocus.grantFocus(false);
             }
-            nextTarget.grantFocus(true);
+
+            if (nextTarget == pipTarget[0]) {
+                // If the next focus target is the pinned window, the real focus input
+                // target should be the associated embedded pip menu, perform system
+                // action to show the pip menu to grant focus on the pip menu.
+                final AccessibilityManagerInternal ami = LocalServices.getService(
+                        AccessibilityManagerInternal.class);
+                boolean success = false;
+                if (ami != null) {
+                    success = ami.performSystemAction(WindowManager.SYSTEM_ACTION_PIP);
+                }
+                if (!success) {
+                    // If system action failed, fallback to the next target.
+                    final int fallbackIndex = (nextIndex + 1) % targets.size();
+                    final InputTarget fallbackTarget = targets.get(fallbackIndex);
+                    if (fallbackTarget != null) {
+                        fallbackTarget.grantFocus(true);
+                    }
+                }
+            } else {
+                nextTarget.grantFocus(true);
+            }
         }
     }
 }

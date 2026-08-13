@@ -23,6 +23,7 @@ import static org.mockito.Mockito.verify;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Context;
+import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
@@ -36,6 +37,8 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
 
@@ -148,5 +151,112 @@ public class LegacyContextUnderstanderServiceTest {
             capturedInsights.add(HintConversionUtils.toService(appInsight));
         }
         assertThat(capturedInsights).containsExactly(generatedInsight);
+    }
+
+    @Test
+    public void testHandleEvent() throws RemoteException {
+        final UUID componentId = UUID.randomUUID();
+        final String[] capturedPackageName = new String[1];
+        final InsightEvent[] capturedEvent = new InsightEvent[1];
+
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        return List.of();
+                    }
+
+                    @Override
+                    public void onHandleEvent(
+                            @NonNull String packageName, @NonNull InsightEvent event) {
+                        capturedPackageName[0] = packageName;
+                        capturedEvent[0] = event;
+                    }
+                };
+        service.setExecutor(mFakeExecutor);
+
+        final IRefinerLegacy refiner = (IRefinerLegacy) service.onBind(null);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        android.app.personalcontext.insight.NoResultInsight appInsight =
+                new android.app.personalcontext.insight.NoResultInsight.Builder().build();
+        android.app.personalcontext.insight.interaction.InsightEvent appEvent =
+                new android.app.personalcontext.insight.interaction.InsightEvent(
+                        android.app.personalcontext.insight.interaction.InsightEvent.EVENT_SHOW,
+                        appInsight,
+                        1000L);
+
+        refiner.handleEvent(new ParcelUuid(componentId), "packageName", appEvent, opCallback);
+
+        mFakeExecutor.runAll();
+        verify(opCallback).signalCompletion();
+
+        assertThat(capturedPackageName[0]).isEqualTo("packageName");
+        assertThat(capturedEvent[0]).isNotNull();
+        assertThat(capturedEvent[0].getEventType()).isEqualTo(InsightEvent.EVENT_SHOW);
+        assertThat(capturedEvent[0].getTimestamp()).isEqualTo(1000L);
+    }
+
+    @Test
+    public void testHandleFeedback() throws RemoteException {
+        final UUID componentId = UUID.randomUUID();
+        final PublishedContextInsight[] capturedInsight = new PublishedContextInsight[1];
+        final Bundle[] capturedFeedback = new Bundle[1];
+
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        return List.of();
+                    }
+
+                    @Override
+                    public void onHandleUserFeedback(
+                            @NonNull PublishedContextInsight insight, @NonNull Bundle feedback) {
+                        capturedInsight[0] = insight;
+                        capturedFeedback[0] = feedback;
+                    }
+                };
+        service.setExecutor(mFakeExecutor);
+
+        final IRefinerLegacy refiner = (IRefinerLegacy) service.onBind(null);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        android.app.personalcontext.insight.NoResultInsight appInsight =
+                new android.app.personalcontext.insight.NoResultInsight.Builder().build();
+        android.app.personalcontext.insight.PublishedContextInsight appPublishedInsight =
+                new android.app.personalcontext.insight.PublishedContextInsight(
+                        appInsight, UUID.randomUUID());
+        android.app.personalcontext.insight.PublishedContextInsightWrapper appWrapper =
+                new android.app.personalcontext.insight.PublishedContextInsightWrapper(
+                        appPublishedInsight);
+
+        Bundle feedback = new Bundle();
+        feedback.putString("key", "value");
+
+        refiner.handleFeedback(new ParcelUuid(componentId), appWrapper, feedback, opCallback);
+
+        mFakeExecutor.runAll();
+        verify(opCallback).signalCompletion();
+
+        assertThat(capturedInsight[0]).isNotNull();
+        assertThat(capturedInsight[0].getInsight().getInsightId())
+                .isEqualTo(appInsight.getInsightId());
+        assertThat(capturedFeedback[0]).isNotNull();
+        assertThat(capturedFeedback[0].getString("key")).isEqualTo("value");
     }
 }

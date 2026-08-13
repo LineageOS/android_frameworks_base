@@ -145,10 +145,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
     @EnableFlags(com.android.window.flags.Flags.FLAG_INIT_TRANSFORM_OF_DEFAULT_START_TX)
     @Test
     public void testAnimationBackgroundCreatedForTaskTransition() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN).build();
         final TransitionInfo.Change closeTask =
-                new ChangeBuilder(createTaskInfo(2), TRANSIT_TO_BACK).build();
+                ChangeBuilder.forTask(createTaskInfo(2), TRANSIT_TO_BACK).build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -176,7 +176,7 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         // This test verifies that a background color layer is not created when there is only
         // a single change in the transition, even if it's an opaque task. This prevents the
         // background from incorrectly occluding other UI elements.
-        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(1),
+        final TransitionInfo.Change closeTask = ChangeBuilder.forTask(createTaskInfo(1),
                 TRANSIT_TO_BACK).build();
 
         final IBinder token = new Binder();
@@ -198,11 +198,12 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void testNoAnimationBackgroundForTranslucentTasks() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
-                .setFlags(FLAG_TRANSLUCENT)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN)
+                        .setFlags(FLAG_TRANSLUCENT)
+                        .build();
         final TransitionInfo.Change closeTask =
-                new ChangeBuilder(createTaskInfo(2), TRANSIT_TO_BACK)
+                ChangeBuilder.forTask(createTaskInfo(2), TRANSIT_TO_BACK)
                         .setFlags(FLAG_TRANSLUCENT)
                         .build();
 
@@ -225,12 +226,14 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void testNoAnimationBackgroundForWallpapers() {
-        final TransitionInfo.Change openWallpaper = new ChangeBuilder(TRANSIT_OPEN)
-                .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
-                .build();
-        final TransitionInfo.Change closeWallpaper = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
-                .build();
+        final TransitionInfo.Change openWallpaper =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
+                        .build();
+        final TransitionInfo.Change closeWallpaper =
+                ChangeBuilder.withMode(TRANSIT_TO_BACK)
+                        .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -278,7 +281,7 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_freeformOpenChange_doesntReparentTask() {
-        final TransitionInfo.Change openChange = new ChangeBuilder(createTaskInfo(
+        final TransitionInfo.Change openChange = ChangeBuilder.forTask(createTaskInfo(
                 /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FULLSCREEN), TRANSIT_OPEN)
                 .build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -296,10 +299,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_freeformMinimizeChange_underFullscreenChange_doesntReparentTask() {
-        final TransitionInfo.Change openChange = new ChangeBuilder(createTaskInfo(
+        final TransitionInfo.Change openChange = ChangeBuilder.forTask(createTaskInfo(
                 /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FULLSCREEN),
                 TRANSIT_OPEN).build();
-        final TransitionInfo.Change toBackChange = new ChangeBuilder(createTaskInfo(
+        final TransitionInfo.Change toBackChange = ChangeBuilder.forTask(createTaskInfo(
                 /* taskId= */ 2, /* windowingMode= */ WINDOWING_MODE_FREEFORM), TRANSIT_TO_BACK)
                 .build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -318,8 +321,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_neverFindsErrors_animationMode() {
-        final TransitionInfo.Change open = new ChangeBuilder(TRANSIT_OPEN).build();
-        final TransitionInfo.Change close = new ChangeBuilder(TRANSIT_TO_BACK).build();
+        final TransitionInfo.Change open = ChangeBuilder.withMode(TRANSIT_OPEN).build();
+        final TransitionInfo.Change close = ChangeBuilder.withMode(TRANSIT_TO_BACK).build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(open)
                 .addChange(close)
@@ -340,8 +343,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_neverFindsErrors_dataCollectionMode() {
-        final TransitionInfo.Change open = new ChangeBuilder(TRANSIT_OPEN).build();
-        final TransitionInfo.Change close = new ChangeBuilder(TRANSIT_TO_BACK).build();
+        final TransitionInfo.Change open = ChangeBuilder.withMode(TRANSIT_OPEN).build();
+        final TransitionInfo.Change close = ChangeBuilder.withMode(TRANSIT_TO_BACK).build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(open)
                 .addChange(close)
@@ -362,10 +365,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_freeform_minimizeAnimation_reparentsTask() {
-        final TransitionInfo.Change openChange = new ChangeBuilder(createTaskInfo(
+        final TransitionInfo.Change openChange = ChangeBuilder.forTask(createTaskInfo(
                 /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FREEFORM), TRANSIT_OPEN)
                 .build();
-        final TransitionInfo.Change toBackChange = new ChangeBuilder(createTaskInfo(
+        final TransitionInfo.Change toBackChange = ChangeBuilder.forTask(createTaskInfo(
                 /* taskId= */ 2, /* windowingMode= */ WINDOWING_MODE_FREEFORM), TRANSIT_TO_BACK)
                 .build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -386,8 +389,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
     @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_ENABLE_MERGE_ANIMATIONS)
     public void testMergeAnimation_allowedFlag_mergesAnimation() {
         final RunningTaskInfo taskInfo = createTaskInfo(1);
-        final TransitionInfo.Change openTask = new ChangeBuilder(taskInfo, TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(taskInfo, TRANSIT_OPEN).build();
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openTask)
@@ -400,9 +403,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         mTransitionHandler.startAnimation(token, info, startT, finishT, finishCallback);
 
         final IBinder mergeToken = new Binder();
-        final TransitionInfo mergeInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo mergeInfo =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forTask(taskInfo, TRANSIT_OPEN).build())
+                        .build();
         final Transitions.TransitionFinishCallback mergeFinishCallback =
                 mock(Transitions.TransitionFinishCallback.class);
 
@@ -416,8 +420,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
     @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_ENABLE_MERGE_ANIMATIONS)
     public void testMergeAnimation_disallowedFlag_doesNotMerge() {
         final RunningTaskInfo taskInfo = createTaskInfo(1);
-        final TransitionInfo.Change openTask = new ChangeBuilder(taskInfo, TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(taskInfo, TRANSIT_OPEN).build();
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openTask)
@@ -431,10 +435,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
         // Should NOT merge for specific transition flags eg. TRANSIT_FLAG_KEYGUARD_APPEARING
         final IBinder mergeToken = new Binder();
-        final TransitionInfo mergeInfo = new TransitionInfoBuilder(TRANSIT_OPEN,
-                TRANSIT_FLAG_KEYGUARD_APPEARING)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo mergeInfo =
+                new TransitionInfoBuilder(TRANSIT_OPEN, TRANSIT_FLAG_KEYGUARD_APPEARING)
+                        .addChange(ChangeBuilder.forTask(taskInfo, TRANSIT_OPEN).build())
+                        .build();
         final Transitions.TransitionFinishCallback mergeFinishCallback =
                 mock(Transitions.TransitionFinishCallback.class);
 
@@ -450,7 +454,7 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         final int startDisplayId = 0;
         final int endDisplayId = 1;
 
-        final TransitionInfo.Change change = new ChangeBuilder(
+        final TransitionInfo.Change change = ChangeBuilder.forTask(
                 createTaskInfo(1, WINDOWING_MODE_FULLSCREEN), TRANSIT_CHANGE).build();
         change.setDisplayId(startDisplayId, endDisplayId);
         final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
@@ -488,7 +492,7 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         final int startDisplayId = 0;
         final int endDisplayId = 1;
 
-        final TransitionInfo.Change change = new ChangeBuilder(
+        final TransitionInfo.Change change = ChangeBuilder.forTask(
                 createTaskInfo(1, WINDOWING_MODE_FULLSCREEN), TRANSIT_CHANGE).build();
         change.setDisplayId(startDisplayId, endDisplayId);
         change.setParent(null);
@@ -524,13 +528,13 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         final int endDisplayId = 1;
 
         final RunningTaskInfo parentTaskInfo = createTaskInfo(1, WINDOWING_MODE_FREEFORM);
-        final TransitionInfo.Change parentChange = new ChangeBuilder(parentTaskInfo, TRANSIT_CHANGE)
-                .build();
+        final TransitionInfo.Change parentChange =
+                ChangeBuilder.forTask(parentTaskInfo, TRANSIT_CHANGE).build();
 
         final RunningTaskInfo childTaskInfo = createTaskInfo(2, WINDOWING_MODE_FREEFORM);
         childTaskInfo.positionInParent = new Point(100, 100);
-        final TransitionInfo.Change childChange = new ChangeBuilder(childTaskInfo, TRANSIT_CHANGE)
-                .build();
+        final TransitionInfo.Change childChange =
+                ChangeBuilder.forTask(childTaskInfo, TRANSIT_CHANGE).build();
         childChange.setDisplayId(startDisplayId, endDisplayId);
         childChange.setParent(parentChange.getContainer());
         final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
@@ -564,8 +568,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         final RunningTaskInfo childTaskInfo2 = createTaskInfo(3, WINDOWING_MODE_FREEFORM);
         final Point positionInParent = new Point(200, 200);
         childTaskInfo2.positionInParent = positionInParent;
-        final TransitionInfo.Change childChange2 = new ChangeBuilder(childTaskInfo2, TRANSIT_CHANGE)
-                .build();
+        final TransitionInfo.Change childChange2 =
+                ChangeBuilder.forTask(childTaskInfo2, TRANSIT_CHANGE).build();
         childChange2.setDisplayId(sameDisplayId, sameDisplayId);
         childChange2.setParent(parentChange.getContainer());
 
@@ -591,9 +595,9 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         when(mInteractionJankMonitor.begin(any(), any(), any(), anyInt())).thenReturn(true);
 
         final IBinder token = new Binder();
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1),
+        final TransitionInfo.Change openTask = ChangeBuilder.forTask(createTaskInfo(1),
                 TRANSIT_OPEN).build();
-        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(2),
+        final TransitionInfo.Change closeTask = ChangeBuilder.forTask(createTaskInfo(2),
                 TRANSIT_CLOSE).build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openTask)
@@ -620,9 +624,9 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         when(mInteractionJankMonitor.begin(any(), any(), any(), anyInt())).thenReturn(true);
 
         final IBinder token = new Binder();
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1),
+        final TransitionInfo.Change openTask = ChangeBuilder.forTask(createTaskInfo(1),
                 TRANSIT_OPEN).build();
-        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(2),
+        final TransitionInfo.Change closeTask = ChangeBuilder.forTask(createTaskInfo(2),
                 TRANSIT_CLOSE).build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openTask)

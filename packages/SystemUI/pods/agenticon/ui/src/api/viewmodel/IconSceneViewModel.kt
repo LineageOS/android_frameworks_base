@@ -50,8 +50,4 @@ interface IconSceneViewModel {
 
     /** Launches the click action for the icon, which should show the agent UI. */
     fun launchAgentClickAction(bounds: Rect? = null)
-
-    interface Factory {
-        fun create(): IconSceneViewModel
-    }
 }

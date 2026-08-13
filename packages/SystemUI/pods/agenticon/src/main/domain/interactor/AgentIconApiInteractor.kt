@@ -129,13 +129,18 @@ constructor(
         callback: IAgentTaskCallback,
         result: SetAgentTaskResultModel,
     ) {
-        when (result) {
-            is SetAgentTaskResultModel.Error -> {
-                callback.onError(result.error)
+        try {
+            when (result) {
+                is SetAgentTaskResultModel.Error -> {
+                    callback.onError(result.error)
+                }
+
+                is SetAgentTaskResultModel.Outcome -> {
+                    callback.onResult(result.toExternalModel())
+                }
             }
-            is SetAgentTaskResultModel.Outcome -> {
-                callback.onResult(result.toExternalModel())
-            }
+        } catch (e: RemoteException) {
+            logger.d("Could not invoke AgentTaskCallback", e)
         }
     }
 

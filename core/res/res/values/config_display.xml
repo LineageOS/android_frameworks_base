@@ -55,4 +55,7 @@
          so that GL drivers initialize state and allocate graphics buffers without jank. -->
     <integer name="config_colorFadeDejankFrames">3</integer>
 
+    <!-- TODO(b/542488220): Remove this temporary hack once proper API is available. -->
+    <string name="config_brightnessCappingAccessPackage" translatable="false"/>
+
 </resources>

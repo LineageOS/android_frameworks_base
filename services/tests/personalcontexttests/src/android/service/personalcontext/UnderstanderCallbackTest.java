@@ -20,10 +20,12 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -42,7 +44,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.Executor;
 
@@ -97,12 +98,13 @@ public class UnderstanderCallbackTest {
     }
 
     @Test
-    public void testGetEnabledUnderstanders() {
+    public void testGetEnabledUnderstanders() throws Exception {
         final ComponentName comp = new ComponentName("test.pkg", "TestService");
-        putStringSecureSettingAndWait(SETTING_KEY, comp.flattenToString() + "#1");
+        when(mMockService.getEnabledUnderstanders(any())).thenReturn(List.of(comp));
 
         List<ComponentName> enabled = mManager.getEnabledUnderstanders();
         assertThat(enabled).containsExactly(comp);
+        verify(mMockService).getEnabledUnderstanders(any());
     }
 
     @Test
@@ -118,9 +120,6 @@ public class UnderstanderCallbackTest {
         putStringSecureSettingAndWait(SETTING_KEY, comp.flattenToString() + "#1");
 
         verify(mMockListener, times(1)).onEnabledUnderstandersChanged();
-
-        List<ComponentName> enabled = mManager.getEnabledUnderstanders();
-        assertThat(enabled).containsExactly(comp);
     }
 
     @Test
@@ -133,51 +132,6 @@ public class UnderstanderCallbackTest {
 
         // Verify that callback was NOT called (was unregistered before the change)
         verify(mMockListener, never()).onEnabledUnderstandersChanged();
-    }
-
-    @Test
-    public void testGetEnabledUnderstanders_cachingBehavior() throws Exception {
-        final ComponentName comp = new ComponentName("test.pkg", "TestService");
-        putStringSecureSettingAndWait(SETTING_KEY, comp.flattenToString() + "#1");
-
-        Field cacheField = PersonalContextManager.class
-                .getDeclaredField("mCachedEnabledUnderstanders");
-        cacheField.setAccessible(true);
-
-        // Before registering callback: no observer, cache should remain null even after pull
-        assertThat(cacheField.get(mManager)).isNull();
-        List<ComponentName> enabled1 = mManager.getEnabledUnderstanders();
-        assertThat(enabled1).containsExactly(comp);
-        assertThat(cacheField.get(mManager)).isNull();
-
-        // Register callback: observer is registered, cache should populate on next pull
-        mManager.registerUnderstanderCallback(mExecutor, mCallback);
-        assertThat(cacheField.get(mManager)).isNull();
-
-        List<ComponentName> enabled2 = mManager.getEnabledUnderstanders();
-        assertThat(enabled2).containsExactly(comp);
-        List<ComponentName> cachedValue = (List<ComponentName>) cacheField.get(mManager);
-        assertThat(cachedValue).containsExactly(comp);
-
-        // Subsequent call returns the exact same list instance (cached)
-        List<ComponentName> enabled3 = mManager.getEnabledUnderstanders();
-        assertThat(enabled3).isSameInstanceAs(cachedValue);
-
-        // Setting changes: cache is cleared
-        final ComponentName comp2 = new ComponentName("test2.pkg", "TestService2");
-        putStringSecureSettingAndWait(SETTING_KEY, comp2.flattenToString() + "#1");
-        verify(mMockListener, times(1)).onEnabledUnderstandersChanged();
-
-        assertThat(cacheField.get(mManager)).isNull();
-
-        // Pulling again populates cache with new value
-        List<ComponentName> enabled4 = mManager.getEnabledUnderstanders();
-        assertThat(enabled4).containsExactly(comp2);
-        assertThat((List<ComponentName>) cacheField.get(mManager)).containsExactly(comp2);
-
-        // Unregistering callback: observer is removed, cache is cleared
-        mManager.unregisterUnderstanderCallback(mCallback);
-        assertThat(cacheField.get(mManager)).isNull();
     }
 
     private void putStringSecureSettingAndWait(String key, String value) {

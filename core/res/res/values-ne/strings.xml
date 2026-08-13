@@ -2218,7 +2218,7 @@
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"एप लक अन गरिएका खण्डमा"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"नोटिफिकेसन कन्टेन्ट लुकाइने छ"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"विजेट र सर्टकटहरू हटाइने छन्"</string>
-    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"तपाईंले %1$s एक्सेस गर्ने अनुमति दिनुभएका AI एजेन्ट तथा सेवाहरू अझै पनि यसको डेटा एक्सेस गर्न सक्ने छन्"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"तपाईंले %1$s एक्सेस गर्ने अनुमति दिनुभएका AI एजेन्ट तथा सेवाहरूले अझै पनि यसको डेटा एक्सेस गर्न सक्ने छन्"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"एप लक अन गर्नुहोस्"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"तपाईंका फोटोहरू अझै पनि अन्य एपहरूमा देखिन सक्छन्"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"तपाईंका फोटोहरूको एक्सेस भएका एपहरू"</string>
@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"एप पज गरिएको छ"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"तपाईंले आज यो डिभाइसमा <xliff:g id="APP_NAME">%1$s</xliff:g> चलाउन मिल्ने समयको सीमा पूरा गर्नुभएको छ। यो सीमा तपाईंका अभिभावकले तय गर्नुभएको हो र यो सीमा भोलि फेरि सुरु हुने छ।"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"एप चलाउने सीमाहरू हेर्नुहोस्"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> चाँडै पज हुने छ"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"अझै <xliff:g id="TIME_LEFT">%1$d</xliff:g> मिनेट बाँकी"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिभाइसहरू कास्ट गर्नुहोस्"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"अन्य डिभाइसहरू कास्ट गर्नुहोस्"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB टेदरिङ डिभाइसले काम गर्ने छैन"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"कनेक्ट गरिएको डिभाइसमा प्रयोग गरिएको USB टेदरिङ मापदण्ड प्रयोग गर्न मिल्दैन। यसको साटो Wi-Fi प्रयोग गरी हेर्नुहोस्।"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ड्र्याग गर्न मिल्ने डिभाइडर"</string>

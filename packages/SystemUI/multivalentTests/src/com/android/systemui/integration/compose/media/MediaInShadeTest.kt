@@ -59,10 +59,13 @@ import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Before
@@ -107,9 +110,15 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
         composeTestRule.setContent {
             ObserveReadsRoot {
                 PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(shadeScene) {
-                            TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                    WithSceneContainerPreloadedResources(
+                        viewModel = sceneContainerPreloadedResourcesViewModel,
+                        sharedNotificationContainerBinderNotifier =
+                            sharedNotificationContainerBinderNotifier,
+                    ) {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                            }
                         }
                     }
                 }

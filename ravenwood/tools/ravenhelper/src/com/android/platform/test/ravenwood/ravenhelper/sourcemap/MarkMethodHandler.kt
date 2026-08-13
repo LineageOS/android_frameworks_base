@@ -16,6 +16,7 @@
 package com.android.platform.test.ravenwood.ravenhelper.sourcemap
 
 import com.android.hoststubgen.GeneralUserErrorException
+import com.android.hoststubgen.HostStubGenErrors
 import com.android.hoststubgen.log
 import com.android.platform.test.ravenwood.ravenhelper.SubcommandHandler
 import com.android.platform.test.ravenwood.ravenhelper.policytoannot.SourceOperation
@@ -34,7 +35,7 @@ import java.io.FileReader
  * See the javadoc of [MarkMethodProcessor] for more details.
  */
 class MarkMethodHandler : SubcommandHandler {
-    override fun handle(args: List<String>) {
+    override fun handle(args: List<String>, errors: HostStubGenErrors) {
         val options = MapOptions().apply { parseArgs(args) }
 
         log.i("Options: $options")

@@ -536,8 +536,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
 
         @Override
-        public void performSystemAction(int actionId) {
-            mService.getSystemActionPerformer().performSystemAction(actionId);
+        public boolean performSystemAction(int actionId) {
+            return mService.getSystemActionPerformer().performSystemAction(actionId);
         }
 
         @Override

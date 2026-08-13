@@ -30,6 +30,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
@@ -42,7 +43,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPT
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
@@ -193,6 +193,7 @@ import static android.app.admin.DevicePolicyManager.STATUS_NOT_SYSTEM_USER;
 import static android.app.admin.DevicePolicyManager.STATUS_OK;
 import static android.app.admin.DevicePolicyManager.STATUS_OTHER_PROVISIONING_ERROR;
 import static android.app.admin.DevicePolicyManager.STATUS_PROVISIONING_NOT_ALLOWED_FOR_NON_DEVELOPER_USERS;
+import static android.app.admin.DevicePolicyManager.STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED;
 import static android.app.admin.DevicePolicyManager.STATUS_SYSTEM_USER;
 import static android.app.admin.DevicePolicyManager.STATUS_USER_HAS_PROFILE;
 import static android.app.admin.DevicePolicyManager.STATUS_USER_HAS_PROFILE_OWNER;
@@ -9679,6 +9680,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     + " as device owner for user " + userId);
             return false;
         }
+        if (!areSingleUserDeviceManagementModesSupportedUnchecked()) {
+            Slogf.w(
+                    LOG_TAG,
+                    "Cannot set "
+                            + ComponentName.flattenToShortString(admin)
+                            + " as device owner for user "
+                            + userId
+                            + " because the device does not declare "
+                            + "config_enableSingleUserDeviceManagementModes");
+            return false;
+        }
         Preconditions.checkArgument(admin != null);
 
         final CallerIdentity caller = getCallerIdentity();
@@ -16199,17 +16211,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
                 List<UserInfo> aliveUsers = mInjector.binderWithCleanCallingIdentity(
                         () -> mUserManager.getAliveUsers());
-                aliveUsers.stream()
+                List<UserInfo> supportedUsers = aliveUsers.stream()
                         .filter(this::userSupportsAuditLogging)
-                        .forEach(user -> {
-                            boolean userSecurityLoggingEnabled = isResolvedPolicy(
-                                    Reporting.USER_SECURITY_LOGGING, user.id,
-                                    Reporting.SECURITY_LOGGING_ENABLED);
-                            setSecurityLoggingParams(
-                                    user.id,
-                                    /* legacyLogEnabled= */ userSecurityLoggingEnabled,
-                                    /* auditLogEnabled= */ enabled);
-                        });
+                        .collect(Collectors.toList());
+                if (!supportedUsers.isEmpty()) {
+                    supportedUsers.forEach(user -> {
+                        boolean userSecurityLoggingEnabled = isResolvedPolicy(
+                                Reporting.USER_SECURITY_LOGGING, user.id,
+                                Reporting.SECURITY_LOGGING_ENABLED);
+                        setSecurityLoggingParams(
+                                user.id,
+                                /* legacyLogEnabled= */ userSecurityLoggingEnabled,
+                                /* auditLogEnabled= */ enabled);
+                    });
+                } else {
+                    boolean deviceSecurityLoggingEnabled = isResolvedPolicy(
+                            Reporting.DEVICE_SECURITY_LOGGING, UserHandle.USER_SYSTEM,
+                            Reporting.SECURITY_LOGGING_ENABLED);
+                    setSecurityLoggingParams(
+                            UserHandle.USER_SYSTEM,
+                            /* legacyLogEnabled= */ deviceSecurityLoggingEnabled,
+                            /* auditLogEnabled= */ enabled);
+                }
             } else {
                 Boolean securityLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                         PolicyDefinition.SECURITY_LOGGING, UserHandle.USER_ALL);
@@ -17475,6 +17498,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
+    public boolean isOrganizationOwnedManagedProfileProvisioningSupported() {
+        if (!Flags.singleUserDeviceManagementModesConfigEnabled()) {
+            throw new UnsupportedOperationException("API is not enabled");
+        }
+
+        Preconditions.checkCallAuthorization(
+                hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
+
+        return areSingleUserDeviceManagementModesSupportedUnchecked();
+    }
+
+    @Override
     public int checkProvisioningPrecondition(String action, String packageName) {
         Objects.requireNonNull(packageName, "packageName is null");
         final CallerIdentity caller = getCallerIdentity();
@@ -17782,6 +17817,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             @Nullable ComponentName componentName,
             @UserIdInt int callingUserId
     ) {
+        if (!areSingleUserDeviceManagementModesSupportedUnchecked()) {
+            return STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED;
+        }
+
         synchronized (getLockObject()) {
             int deviceOwnerUserId = -1;
             deviceOwnerUserId = mInjector.userManagerIsHeadlessSystemUserMode()
@@ -17973,6 +18012,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final boolean multiUserManagementEnabled = mContext.getResources()
                 .getBoolean(com.android.internal.R.bool.config_enableMultiuserManagement);
         return multiUserManagementEnabled;
+    }
+
+    private boolean areSingleUserDeviceManagementModesSupportedUnchecked() {
+        if (!Flags.singleUserDeviceManagementModesConfigEnabled()) {
+            return true;
+        }
+
+        final boolean singleUserManagementDisabled =
+                mContext.getResources()
+                        .getBoolean(
+                                com.android.internal.R.bool
+                                        .config_disableSingleUserDeviceManagementModes);
+        return !singleUserManagementDisabled;
     }
 
     @Override
@@ -18648,13 +18700,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     /**
-     * Returns true if the caller has the authority to manage device-wide security logging.
+     * Returns true if the caller has the authority to manage device-wide security logging under
+     * the policy streamlining framework (when
+     * {@link Flags#policyStreamliningSecurityLoggingEnabled()} is enabled).
      */
     private boolean hasDeviceWideSecurityLoggingCapabilities(CallerIdentity caller) {
-        return isCallerDevicePolicyManagementRoleHolder(caller)
-                || isCallerDeviceControllerRoleHolder(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller);
+        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING, caller);
     }
 
     private boolean isSecurityLoggingEnabledInternal(

@@ -189,6 +189,24 @@ struct AccumulatorValue {
     uint32_t buckets[8];
 };
 
+TEST_F(BpfMapReaderTest, PullsNoKeyMap) {
+    constexpr uint32_t key_size = 4;
+    constexpr uint32_t val_size = 128; // 32 buckets
+    constexpr uint32_t max_entries = 1; // 1-entry map -> inferred NO_KEY
+    createMap(key_size, val_size, max_entries);
+
+    uint32_t key = 1;
+    constexpr uint32_t num_buckets = val_size / sizeof(uint32_t);
+    uint32_t expected_buckets[num_buckets] = {};
+    expected_buckets[0] = 42;
+    expected_buckets[5] = 99;
+    insertRawEntry(&key, expected_buckets);
+
+    Parcel parcel;
+    EXPECT_EQ(pullMapAndGetTotalEntries(&parcel, num_buckets), 1);
+    verifyParcelBuckets(&parcel, num_buckets, expected_buckets);
+}
+
 TEST_F(BpfMapReaderTest, PullsStructValueMap) {
     createMap(4, sizeof(AccumulatorValue), 16);
     uint32_t key = 88;
@@ -316,6 +334,9 @@ TEST_P(BpfMapReaderLiveKernelTest, PullsAndVerifiesLiveHistogramBuckets) {
 
     for (int i = 0; i < total_entries; i++) {
         switch (key_type) {
+            case static_cast<int32_t>(BpfMapKeyType::NO_KEY):
+                // No key stored in parcel.
+                break;
             case static_cast<int32_t>(BpfMapKeyType::STRING):
                 EXPECT_FALSE(String8(parcel.readString16()).empty());
                 break;
@@ -338,7 +359,11 @@ TEST_P(BpfMapReaderLiveKernelTest, PullsAndVerifiesLiveHistogramBuckets) {
 
 INSTANTIATE_TEST_SUITE_P(
         LiveKernelMaps, BpfMapReaderLiveKernelTest,
-        ::testing::Values("/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map"));
+        ::testing::Values("/sys/fs/bpf/kernelstats/map_cmaAllocation_cma_alloc_latency_map",
+                          "/sys/fs/bpf/kernelstats/map_compaction_compaction_latency_map",
+                          "/sys/fs/bpf/kernelstats/map_directReclaim_direct_reclaim_latency_map",
+                          "/sys/fs/bpf/kernelstats/map_dmabufStats_dmabuf_size_map",
+                          "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map"));
 
 } // namespace
 } // namespace android

@@ -1667,19 +1667,43 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
      * @param displayId The id of the logical display that was added.
      */
     public void onDisplayRemoved(int displayId) {
-        final long identity = Binder.clearCallingIdentity();
-        if (wmTracingEnabled()) {
-            logTraceWM(
-                    "addWindowToken", mOverlayWindowTokens.get(displayId) + ";true;" + displayId);
-        }
-        try {
-            mWindowManagerService.removeWindowToken(mOverlayWindowTokens.get(displayId), true,
-                    displayId);
+        if (android.view.accessibility.Flags.fixBadTokenExceptionOnTeardown()) {
+            final IBinder overlayWindowToken;
             synchronized (mLock) {
+                overlayWindowToken = mOverlayWindowTokens.get(displayId);
                 mOverlayWindowTokens.remove(displayId);
             }
-        } finally {
-            Binder.restoreCallingIdentity(identity);
+
+            if (overlayWindowToken == null) {
+                return;
+            }
+
+            mMainHandler.post(() -> {
+                final long identity = Binder.clearCallingIdentity();
+                try {
+                    if (wmTracingEnabled()) {
+                        logTraceWM("removeWindowToken", overlayWindowToken + ";true;" + displayId);
+                    }
+                    mWindowManagerService.removeWindowToken(overlayWindowToken, true, displayId);
+                } finally {
+                    Binder.restoreCallingIdentity(identity);
+                }
+            });
+        } else {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                if (wmTracingEnabled()) {
+                    logTraceWM("addWindowToken",
+                            mOverlayWindowTokens.get(displayId) + ";true;" + displayId);
+                }
+                mWindowManagerService.removeWindowToken(mOverlayWindowTokens.get(displayId), true,
+                        displayId);
+                synchronized (mLock) {
+                    mOverlayWindowTokens.remove(displayId);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
         }
     }
 

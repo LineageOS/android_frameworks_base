@@ -23,7 +23,6 @@ import android.os.IBinder
 import android.util.ArrayMap
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
-import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import com.android.internal.protolog.ProtoLog
@@ -79,23 +78,13 @@ class TaskStackTransitionObserver(
      * DesktopModeFlags.ENABLE_TASK_STACK_OBSERVER_IN_SHELL is set.
      */
     private fun onDesktopOnlyFlagTransitionReady(info: TransitionInfo) {
-        var notifiedMovedToFront = false
         for (change in info.changes) {
             if (change.flags and TransitionInfo.FLAG_IS_WALLPAPER != 0) {
                 continue
             }
 
             val taskInfo = change.taskInfo
-            if (taskInfo == null || taskInfo.taskId == -1 || taskInfo.realActivity == null) {
-                continue
-            }
-
-            if (change.mode == TRANSIT_TO_BACK) {
-                notifyOnTaskMovedToBack(taskInfo)
-                continue
-            }
-
-            if (notifiedMovedToFront) {
+            if (taskInfo == null || taskInfo.taskId == -1) {
                 continue
             }
 
@@ -107,7 +96,7 @@ class TaskStackTransitionObserver(
                         change.flags and TransitionInfo.FLAG_MOVED_TO_TOP != 0)
             ) {
                 notifyOnTaskMovedToFront(taskInfo)
-                notifiedMovedToFront = true
+                break
             } else if (change.mode == TRANSIT_CHANGE) {
                 notifyOnTaskChanged(taskInfo)
             }
@@ -262,15 +251,6 @@ class TaskStackTransitionObserver(
         }
     }
 
-    private fun notifyOnTaskMovedToBack(taskInfo: RunningTaskInfo) {
-        if (enableShellTopTaskTracking()) {
-            return
-        }
-        taskStackTransitionObserverListeners.forEach { (listener, executor) ->
-            executor.execute { listener.onTaskMovedToBackThroughTransition(taskInfo) }
-        }
-    }
-
     private fun notifyOnTaskChanged(taskInfo: RunningTaskInfo) {
         if (enableShellTopTaskTracking()) {
             return
@@ -320,9 +300,6 @@ class TaskStackTransitionObserver(
     interface TaskStackTransitionObserverListener {
         /** Called when a task is moved to front. */
         fun onTaskMovedToFrontThroughTransition(taskInfo: RunningTaskInfo) {}
-
-        /** Called when a task is moved to back. */
-        fun onTaskMovedToBackThroughTransition(taskInfo: RunningTaskInfo) {}
 
         /** Called when the set of visible tasks have changed. */
         fun onVisibleTasksChanged(visibleTasks: List<RunningTaskInfo>) {}

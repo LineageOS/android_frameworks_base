@@ -44,11 +44,10 @@ import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
-import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -76,15 +75,13 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         fakeShortWhisperSceneInteractor.attributionCallback = null
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = kosmos.agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -114,15 +111,13 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         fakeShortWhisperSceneInteractor.attributionCallback = null
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = kosmos.agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -155,15 +150,13 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         fakeShortWhisperSceneInteractor.attributionCallback = attributionCallback
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = kosmos.agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -197,15 +190,13 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         fakeShortWhisperSceneInteractor.attributionCallback = attributionCallback
 
         composeTestRule.setContent {
-            val viewModel =
-                rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
-                        viewModel = viewModel,
+                        viewModel = kosmos.agentIconViewModel,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -231,6 +222,54 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             performTouchInput { longClick() }
             assertThat(attributionCallback.called).isTrue()
         }
+    }
+
+    @Test
+    fun calculateMaxTrailingIcons_1leading_hasText() {
+        // leading(20dp) + gap(8dp) + text(min=0dp) + gap(8dp) + 2 trailing(42dp) = 78dp
+        val count =
+            calculateMaxTrailingIcons(availableWidth = 78.dp, leadingIconCount = 1, hasText = true)
+        assertThat(count).isEqualTo(2)
+    }
+
+    @Test
+    fun calculateMaxTrailingIcons_2leading_hasText() {
+        // 2 leading(42dp) + gap(8dp) + text(min=0dp) + gap(8dp) + trailing(20dp) = 78dp
+        val count =
+            calculateMaxTrailingIcons(availableWidth = 78.dp, leadingIconCount = 2, hasText = true)
+        assertThat(count).isEqualTo(1)
+    }
+
+    @Test
+    fun calculateMaxTrailingIcons_1leading_noText() {
+        // leading(20dp) + gap(8dp) + 3 trailing(20+2+20+2+20dp) = 92dp
+        val count =
+            calculateMaxTrailingIcons(availableWidth = 92.dp, leadingIconCount = 1, hasText = false)
+        assertThat(count).isEqualTo(3)
+    }
+
+    @Test
+    fun calculateMaxTrailingIcons_2leading_noText() {
+        // 2 leading(42dp) + gap(8dp) + trailing(20dp) = 70dp
+        val count =
+            calculateMaxTrailingIcons(availableWidth = 70.dp, leadingIconCount = 2, hasText = false)
+        assertThat(count).isEqualTo(1)
+    }
+
+    @Test
+    fun calculateMaxTrailingIcons_noLeading_hasText() {
+        // text(min=0dp) + gap(8dp) + 3 trailing(64dp) = 72dp
+        val count =
+            calculateMaxTrailingIcons(availableWidth = 72.dp, leadingIconCount = 0, hasText = true)
+        assertThat(count).isEqualTo(3)
+    }
+
+    @Test
+    fun calculateMaxTrailingIcons_noLeading_noText() {
+        // trailing 2 icons = 42dp
+        val count =
+            calculateMaxTrailingIcons(availableWidth = 42.dp, leadingIconCount = 0, hasText = false)
+        assertThat(count).isEqualTo(2)
     }
 
     private class TestableCallback : () -> Unit {

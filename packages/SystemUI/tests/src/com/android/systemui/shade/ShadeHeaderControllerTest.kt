@@ -83,7 +83,9 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
@@ -248,6 +250,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
         whenever(mShadeCarrierGroupController.isSingleCarrier).thenReturn(true)
 
         makeShadeVisible()
+        shadeHeaderController.largeScreenActive = false
 
         verify(statusIcons).removeIgnoredSlots(carrierIconSlots)
     }
@@ -259,7 +262,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
         makeShadeVisible()
         shadeHeaderController.qsExpandedFraction = 1.0f
 
-        verify(statusIcons, times(2)).addIgnoredSlots(carrierIconSlots)
+        verify(statusIcons, atLeastOnce()).addIgnoredSlots(carrierIconSlots)
     }
 
     @Test
@@ -269,7 +272,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
         makeShadeVisible()
         shadeHeaderController.qsExpandedFraction = 0.0f
 
-        verify(statusIcons, times(2)).addIgnoredSlots(carrierIconSlots)
+        verify(statusIcons, atLeastOnce()).addIgnoredSlots(carrierIconSlots)
     }
 
     @Test
@@ -946,6 +949,16 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
         shadeHeaderController.launchClockActivity()
 
         verify(activityStarter).postStartActivityDismissingKeyguard(pendingIntent)
+    }
+
+    @Test
+    fun updateIgnoredSlots_largeScreenActive_singleCarrierTrue_ignoresCarrierIconSlots() {
+        whenever(mShadeCarrierGroupController.isSingleCarrier).thenReturn(true)
+
+        makeShadeVisible()
+
+        verify(statusIcons, atLeastOnce()).addIgnoredSlots(carrierIconSlots)
+        verify(statusIcons, never()).removeIgnoredSlots(carrierIconSlots)
     }
 
     private fun View.executeLayoutChange(

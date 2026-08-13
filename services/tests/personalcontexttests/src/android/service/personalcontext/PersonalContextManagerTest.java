@@ -18,12 +18,18 @@ package android.service.personalcontext;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.DisplayInsight;
@@ -132,5 +138,33 @@ public class PersonalContextManagerTest {
         assertThat(receivedBundle.getParcelable(
                 PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT, ContextInsightWrapper.class))
                 .isNull();
+    }
+
+    @Test
+    public void testGetEnabledUnderstanders() throws Exception {
+        final Context context = mock(Context.class);
+        final IPersonalContextManager service = mock(IPersonalContextManager.class);
+        final PersonalContextManager manager = new PersonalContextManager(context, service);
+        final ComponentName comp = new ComponentName("test.pkg", "TestUnderstander");
+        when(service.getEnabledUnderstanders(any())).thenReturn(List.of(comp));
+
+        final List<ComponentName> result = manager.getEnabledUnderstanders();
+
+        assertThat(result).containsExactly(comp);
+        verify(service).getEnabledUnderstanders(any());
+    }
+
+    @Test
+    public void testGetEnabledUnderstanders_onRemoteException_rethrowsFromSystemServer()
+            throws Exception {
+        final Context context = mock(Context.class);
+        final IPersonalContextManager service = mock(IPersonalContextManager.class);
+        final PersonalContextManager manager = new PersonalContextManager(context, service);
+
+        when(service.getEnabledUnderstanders(any()))
+                .thenThrow(new RemoteException("Simulated Binder IPC Failure"));
+
+        assertThrows(RuntimeException.class, () -> manager.getEnabledUnderstanders());
+        verify(service).getEnabledUnderstanders(any());
     }
 }

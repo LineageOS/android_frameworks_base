@@ -16,7 +16,7 @@
 
 package com.android.systemui.screencapture.record.camera.data.repository
 
-import android.graphics.Path
+import android.graphics.Region
 import android.util.Size
 import android.view.Surface
 import androidx.annotation.ColorInt
@@ -30,14 +30,14 @@ interface ScreenRecordCameraRepository {
     val errors: Flow<Int>
     val state: StateFlow<CameraState>
     val isConnected: StateFlow<Boolean>
-    val cameraSubjectBounds: StateFlow<Path?>
+    val cameraSubjectBounds: StateFlow<Region?>
     val isBackgroundColorAvailable: StateFlow<Boolean>
 
-    suspend fun connect()
+    fun connect()
 
-    suspend fun disconnect()
+    fun disconnect()
 
-    suspend fun startStream(surface: Surface, size: Size, @Surface.Rotation displayRotation: Int)
+    suspend fun startStream(surface: Surface, size: Size)
 
     suspend fun stopStream()
 
@@ -47,7 +47,7 @@ interface ScreenRecordCameraRepository {
 
     suspend fun isBackgroundColorSupported(): Boolean
 
-    suspend fun getStreamConfiguration(
+    suspend fun prepareStream(
         displayUniqueId: String?,
         @Surface.Rotation displayRotation: Int,
     ): StreamConfiguration?

@@ -111,7 +111,6 @@ private data class ResponsiveSpec(
     val showLabels: Boolean,
 )
 
-@Composable
 private fun calculateResponsiveSpec(windowWidth: Dp): ResponsiveSpec {
     return when {
         windowWidth <= BREAKPOINT_520 -> {

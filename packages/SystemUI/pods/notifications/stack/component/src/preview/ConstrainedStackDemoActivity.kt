@@ -37,7 +37,7 @@ class ConstrainedStackDemoActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            PlatformTheme() {
+            PlatformTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
                     containerColor = MaterialTheme.colorScheme.background,

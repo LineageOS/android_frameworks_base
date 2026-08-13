@@ -17,6 +17,7 @@
 package android.hardware.display;
 
 import android.Manifest;
+import android.annotation.ColorInt;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -504,6 +505,26 @@ public final class ColorDisplayManager {
     public static int getMaximumReduceBrightColorsStrength(Context context) {
         return context.getResources()
                 .getInteger(R.integer.config_reduceBrightColorsStrengthMax);
+    }
+
+    /**
+     * Returns the default intensity level in percentage (0-100) for the color filter when
+     * activated.
+     */
+    @Hide
+    public static int getDefaultColorFilterIntensity(Context context) {
+        return context.getResources()
+                .getInteger(R.integer.config_colorFilterDefaultIntensity);
+    }
+
+    /**
+     * Returns the default color (RGB) for the color filter when activated.
+     */
+    @Hide
+    @ColorInt
+    public static int getDefaultColorFilterColor(Context context) {
+        return context.getResources()
+                .getInteger(R.integer.config_colorFilterDefaultColor);
     }
 
     /**

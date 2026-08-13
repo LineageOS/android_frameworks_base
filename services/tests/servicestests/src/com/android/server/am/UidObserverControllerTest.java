@@ -31,8 +31,10 @@ import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 
 import static junit.framework.Assert.assertEquals;
+import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertNotNull;
 import static junit.framework.Assert.assertNull;
+import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -212,6 +214,30 @@ public class UidObserverControllerTest {
         mUidObserverController.dispatchUidsChanged();
         verifyNoMoreInteractions(observer1);
         verifyNoMoreInteractions(observer2);
+    }
+
+    /**
+     * Verifies that {@link UidObserverController#hasUidObservers(int)} accurately reports
+     * whether an observer is currently registered for a specific calling UID.
+     */
+    @Test
+    public void testHasUidObservers() {
+        // Initially, no observers registered for TEST_UID2
+        assertFalse(mUidObserverController.hasUidObservers(TEST_UID2));
+
+        final IUidObserver observer = mock(IUidObserver.Stub.class);
+        // Register an observer originating from TEST_UID2
+        registerObserver(observer,
+                ActivityManager.UID_OBSERVER_PROCSTATE,
+                PROCESS_STATE_IMPORTANT_FOREGROUND, TEST_PKG2, TEST_UID2);
+
+        // Verify that hasUidObservers returns true for TEST_UID2 and false for a different UID
+        assertTrue(mUidObserverController.hasUidObservers(TEST_UID2));
+        assertFalse(mUidObserverController.hasUidObservers(TEST_UID3));
+
+        // Unregister the observer and verify hasUidObservers returns false
+        unregisterObserver(observer);
+        assertFalse(mUidObserverController.hasUidObservers(TEST_UID2));
     }
 
     private void registerObserver(IUidObserver observer, int which, int cutpoint,

@@ -23,7 +23,6 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
-import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.ui.data.repository.configurationRepository
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
@@ -46,6 +45,7 @@ import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -78,93 +78,89 @@ class QSColumnsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_DUAL_SHADE)
-    fun mediaLocationNull_singleOrSplit_alwaysSingleShadeColumns() =
-        kosmos.runTest {
-            val underTest = qsColumnsViewModelFactory.create(null, null)
-            underTest.activateIn(testScope)
-            disableDualShade()
+    @DisableFlags(Flags.FLAG_DUAL_SHADE)
+    fun mediaLocationNull_singleOrSplit_alwaysSingleShadeColumns() = kosmos.runTest {
+        val underTest = qsColumnsViewModelFactory.create(null, null)
+        underTest.activateIn(testScope)
+        disableDualShade()
 
-            setConfigurationForMediaInRow(mediaInRow = false)
+        setConfigurationForMediaInRow(mediaInRow = false)
 
-            makeMediaVisible(LOCATION_QQS, visible = true)
-            makeMediaVisible(LOCATION_QS, visible = true)
+        makeMediaVisible(LOCATION_QQS, visible = true)
+        makeMediaVisible(LOCATION_QS, visible = true)
 
-            assertThat(underTest.columns).isEqualTo(SINGLE_SPLIT_SHADE_COLUMNS)
+        assertThat(underTest.columns).isEqualTo(SINGLE_SPLIT_SHADE_COLUMNS)
 
-            setConfigurationForMediaInRow(mediaInRow = true)
+        setConfigurationForMediaInRow(mediaInRow = true)
 
-            assertThat(underTest.columns).isEqualTo(SINGLE_SPLIT_SHADE_COLUMNS)
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
-    fun mediaLocationNull_dualShade_alwaysDualShadeColumns() =
-        kosmos.runTest {
-            val underTest = qsColumnsViewModelFactory.create(null, null)
-            underTest.activateIn(testScope)
-            enableDualShade()
-
-            setConfigurationForMediaInRow(mediaInRow = false)
-
-            makeMediaVisible(LOCATION_QQS, visible = true)
-            makeMediaVisible(LOCATION_QS, visible = true)
-
-            assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
-
-            setConfigurationForMediaInRow(mediaInRow = true)
-
-            assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
-        }
+        assertThat(underTest.columns).isEqualTo(SINGLE_SPLIT_SHADE_COLUMNS)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
-    fun mediaLocationQS_dualShade_alwaysDualShadeColumns() =
-        kosmos.runTest {
-            val underTest =
-                qsColumnsViewModelFactory.create(
-                    LOCATION_QS,
-                    QuickSettingsContainerViewModel.mediaUiBehavior,
-                )
-            underTest.activateIn(testScope)
-            enableDualShade()
+    fun mediaLocationNull_dualShade_alwaysDualShadeColumns() = kosmos.runTest {
+        val underTest = qsColumnsViewModelFactory.create(null, null)
+        underTest.activateIn(testScope)
+        enableDualShade()
 
-            setConfigurationForMediaInRow(mediaInRow = false)
+        setConfigurationForMediaInRow(mediaInRow = false, useDualShade = true)
 
-            makeMediaVisible(LOCATION_QS, visible = true)
+        makeMediaVisible(LOCATION_QQS, visible = true)
+        makeMediaVisible(LOCATION_QS, visible = true)
 
-            assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
+        assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
 
-            setConfigurationForMediaInRow(mediaInRow = true)
+        setConfigurationForMediaInRow(mediaInRow = true, useDualShade = true)
 
-            assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
-        }
+        assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
-    fun mediaLocationQQS_dualShade_alwaysDualShadeColumns() =
-        kosmos.runTest {
-            val underTest =
-                qsColumnsViewModelFactory.create(
-                    LOCATION_QQS,
-                    QuickQuickSettingsViewModel.mediaUiBehavior,
-                )
-            underTest.activateIn(testScope)
-            enableDualShade()
+    fun mediaLocationQS_dualShade_alwaysDualShadeColumns() = kosmos.runTest {
+        val underTest =
+            qsColumnsViewModelFactory.create(
+                LOCATION_QS,
+                QuickSettingsContainerViewModel.mediaUiBehavior,
+            )
+        underTest.activateIn(testScope)
+        enableDualShade()
 
-            setConfigurationForMediaInRow(mediaInRow = false)
+        setConfigurationForMediaInRow(mediaInRow = false, useDualShade = true)
 
-            makeMediaVisible(LOCATION_QQS, visible = true)
+        makeMediaVisible(LOCATION_QS, visible = true)
 
-            assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
+        assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
 
-            setConfigurationForMediaInRow(mediaInRow = true)
+        setConfigurationForMediaInRow(mediaInRow = true, useDualShade = true)
 
-            assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
-        }
+        assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
+    }
 
     @Test
-    @DisableFlags(FLAG_DUAL_SHADE)
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    fun mediaLocationQQS_dualShade_alwaysDualShadeColumns() = kosmos.runTest {
+        val underTest =
+            qsColumnsViewModelFactory.create(
+                LOCATION_QQS,
+                QuickQuickSettingsViewModel.mediaUiBehavior,
+            )
+        underTest.activateIn(testScope)
+        enableDualShade()
+
+        setConfigurationForMediaInRow(mediaInRow = false, useDualShade = true)
+
+        makeMediaVisible(LOCATION_QQS, visible = true)
+
+        assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
+
+        setConfigurationForMediaInRow(mediaInRow = true, useDualShade = true)
+
+        assertThat(underTest.columns).isEqualTo(DUAL_SHADE_COLUMNS)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DUAL_SHADE)
     fun mediaLocationQS_singleOrSplit_halfColumnsOnCorrectConfigurationAndVisible() =
         kosmos.runTest {
             val underTest =
@@ -189,7 +185,7 @@ class QSColumnsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_DUAL_SHADE)
+    @DisableFlags(Flags.FLAG_DUAL_SHADE)
     fun mediaLocationQQS_singleOrSplit_halfColumnsOnCorrectConfigurationAndVisible() =
         kosmos.runTest {
             val underTest =
@@ -214,108 +210,105 @@ class QSColumnsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun largeSpan_normalTiles_ignoreColumns() =
-        kosmos.runTest {
-            val underTest =
-                qsColumnsViewModelFactory.create(
-                    LOCATION_QQS,
-                    QuickQuickSettingsViewModel.mediaUiBehavior,
-                )
-            underTest.activateIn(testScope)
+    fun largeSpan_normalTiles_ignoreColumns() = kosmos.runTest {
+        val underTest =
+            qsColumnsViewModelFactory.create(
+                LOCATION_QQS,
+                QuickQuickSettingsViewModel.mediaUiBehavior,
+            )
+        underTest.activateIn(testScope)
 
-            // Set extra large tiles to false
-            val configuration = Configuration().apply { this.fontScale = 1f }
-            context.orCreateTestableResources.overrideConfiguration(configuration)
-            fakeConfigurationRepository.onConfigurationChange()
+        // Set extra large tiles to false
+        val configuration = Configuration().apply { this.fontScale = 1f }
+        context.orCreateTestableResources.overrideConfiguration(configuration)
+        fakeConfigurationRepository.onConfigurationChange()
 
-            // Not using extra large tiles means that we stay to the default width of 2, regardless
-            // of columns
-            assertThat(underTest.largeSpan).isEqualTo(2)
+        // Not using extra large tiles means that we stay to the default width of 2, regardless
+        // of columns
+        assertThat(underTest.largeSpan).isEqualTo(2)
 
-            setColumns(10)
-            assertThat(underTest.largeSpan).isEqualTo(2)
-        }
-
-    @Test
-    fun largeSpan_extraLargeTiles_tracksColumns() =
-        kosmos.runTest {
-            val underTest =
-                qsColumnsViewModelFactory.create(
-                    LOCATION_QQS,
-                    QuickQuickSettingsViewModel.mediaUiBehavior,
-                )
-            underTest.activateIn(testScope)
-
-            // Set extra large tiles to true
-            val configuration = Configuration().apply { this.fontScale = 2f }
-            context.orCreateTestableResources.overrideConfiguration(configuration)
-            fakeConfigurationRepository.onConfigurationChange()
-
-            // Using extra large tiles with a max width of 4 means that we change the width to the
-            // same as the columns if equal or under 4, otherwise we divide it in half
-            assertThat(underTest.largeSpan).isEqualTo(4)
-
-            setColumns(2)
-            assertThat(underTest.largeSpan).isEqualTo(2)
-
-            setColumns(6)
-            assertThat(underTest.largeSpan).isEqualTo(3)
-
-            setColumns(8)
-            assertThat(underTest.largeSpan).isEqualTo(4)
-        }
+        setColumns(10)
+        assertThat(underTest.largeSpan).isEqualTo(2)
+    }
 
     @Test
-    fun largeSpan_extraLargeTiles_tracksMaxWidth() =
-        kosmos.runTest {
-            val underTest =
-                qsColumnsViewModelFactory.create(
-                    LOCATION_QQS,
-                    QuickQuickSettingsViewModel.mediaUiBehavior,
-                )
-            underTest.activateIn(testScope)
+    fun largeSpan_extraLargeTiles_tracksColumns() = kosmos.runTest {
+        enableSingleShade()
+        val underTest =
+            qsColumnsViewModelFactory.create(
+                LOCATION_QQS,
+                QuickQuickSettingsViewModel.mediaUiBehavior,
+            )
+        underTest.activateIn(testScope)
 
-            // Set extra large tiles to true
-            val configuration = Configuration().apply { this.fontScale = 2f }
-            context.orCreateTestableResources.overrideConfiguration(configuration)
-            fakeConfigurationRepository.onConfigurationChange()
+        // Set extra large tiles to true
+        val configuration = Configuration().apply { this.fontScale = 2f }
+        context.orCreateTestableResources.overrideConfiguration(configuration)
+        fakeConfigurationRepository.onConfigurationChange()
 
-            // Using extra large tiles with 4 columns means that we change the width to be 4, unless
-            // we're using a max width lower than 4 in which case divide it in half
-            assertThat(underTest.largeSpan).isEqualTo(4)
+        // Using extra large tiles with a max width of 4 means that we change the width to the
+        // same as the columns if equal or under 4, otherwise we divide it in half
+        assertThat(underTest.largeSpan).isEqualTo(4)
 
-            setMaxWidth(3)
-            assertThat(underTest.largeSpan).isEqualTo(2)
+        setColumns(2)
+        assertThat(underTest.largeSpan).isEqualTo(2)
 
-            setMaxWidth(6)
-            assertThat(underTest.largeSpan).isEqualTo(4)
+        setColumns(6)
+        assertThat(underTest.largeSpan).isEqualTo(3)
 
-            setMaxWidth(8)
-            assertThat(underTest.largeSpan).isEqualTo(4)
-        }
+        setColumns(8)
+        assertThat(underTest.largeSpan).isEqualTo(4)
+    }
 
     @Test
-    fun largeSpan_tracksExtraLargeTiles() =
-        kosmos.runTest {
-            val underTest =
-                qsColumnsViewModelFactory.create(
-                    LOCATION_QQS,
-                    QuickQuickSettingsViewModel.mediaUiBehavior,
-                )
-            underTest.activateIn(testScope)
+    fun largeSpan_extraLargeTiles_tracksMaxWidth() = kosmos.runTest {
+        val underTest =
+            qsColumnsViewModelFactory.create(
+                LOCATION_QQS,
+                QuickQuickSettingsViewModel.mediaUiBehavior,
+            )
+        underTest.activateIn(testScope)
 
-            // Set extra large tiles to false
-            val configuration = Configuration().apply { this.fontScale = 1f }
-            context.orCreateTestableResources.overrideConfiguration(configuration)
-            fakeConfigurationRepository.onConfigurationChange()
+        // Set extra large tiles to true
+        val configuration = Configuration().apply { this.fontScale = 2f }
+        context.orCreateTestableResources.overrideConfiguration(configuration)
+        fakeConfigurationRepository.onConfigurationChange()
 
-            assertThat(underTest.largeSpan).isEqualTo(2)
+        // Using extra large tiles with 4 columns means that we change the width to be 4, unless
+        // we're using a max width lower than 4 in which case divide it in half
+        assertThat(underTest.largeSpan).isEqualTo(4)
 
-            // Set extra large tiles to true
-            configuration.fontScale = 2f
-            fakeConfigurationRepository.onConfigurationChange()
-            assertThat(underTest.largeSpan).isEqualTo(4)
-        }
+        setMaxWidth(3)
+        assertThat(underTest.largeSpan).isEqualTo(2)
+
+        setMaxWidth(6)
+        assertThat(underTest.largeSpan).isEqualTo(4)
+
+        setMaxWidth(8)
+        assertThat(underTest.largeSpan).isEqualTo(4)
+    }
+
+    @Test
+    fun largeSpan_tracksExtraLargeTiles() = kosmos.runTest {
+        val underTest =
+            qsColumnsViewModelFactory.create(
+                LOCATION_QQS,
+                QuickQuickSettingsViewModel.mediaUiBehavior,
+            )
+        underTest.activateIn(testScope)
+
+        // Set extra large tiles to false
+        val configuration = Configuration().apply { this.fontScale = 1f }
+        context.orCreateTestableResources.overrideConfiguration(configuration)
+        fakeConfigurationRepository.onConfigurationChange()
+
+        assertThat(underTest.largeSpan).isEqualTo(2)
+
+        // Set extra large tiles to true
+        configuration.fontScale = 2f
+        fakeConfigurationRepository.onConfigurationChange()
+        assertThat(underTest.largeSpan).isEqualTo(4)
+    }
 
     private fun setColumns(columns: Int) =
         setValueInConfig(columns, R.integer.quick_settings_infinite_grid_num_columns)

@@ -19,21 +19,26 @@ package com.android.internal.accessibility.dialog;
 import static android.accessibilityservice.AccessibilityServiceInfo.DEFAULT;
 import static android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
 
+import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_FILTER_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.HARDWARE;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.SOFTWARE;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.List;
 
 
 @RunWith(AndroidJUnit4.class)
@@ -60,6 +65,17 @@ public class AccessibilityTargetHelperTest {
     public void isValidServiceTarget_modernService_isTrue() {
         assertThat(AccessibilityTargetHelper.isValidServiceTarget(generateServiceInfo(
                 /* flags = */ 0, Build.VERSION_CODES.Q + 1), DEFAULT)).isTrue();
+    }
+
+    @Test
+    public void getInstalledTargets_containsColorFilterTarget() {
+        final Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        final List<AccessibilityTarget> targets =
+                AccessibilityTargetHelper.getInstalledTargets(context, HARDWARE);
+        final List<String> targetIds = targets.stream()
+                .map(AccessibilityTarget::getId)
+                .toList();
+        assertThat(targetIds).contains(COLOR_FILTER_COMPONENT_NAME.flattenToString());
     }
 
     private AccessibilityServiceInfo generateServiceInfo(int flags, int targetSdk) {

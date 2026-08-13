@@ -991,7 +991,7 @@ package android.app.supervision {
   }
 
   public class SupervisionManager {
-    method @FlaggedApi("android.app.supervision.flags.enable_supervision_manager_policy_apis") @RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION) public void setShouldAllowBypassingSupervisionRoleQualification(boolean);
+    method @RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION) public void setShouldAllowBypassingSupervisionRoleQualification(boolean);
     method public void setSupervisionEnabled(boolean);
   }
 

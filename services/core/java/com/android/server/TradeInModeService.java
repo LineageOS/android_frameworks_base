@@ -16,8 +16,6 @@
 
 package com.android.server;
 
-import static com.android.tradeinmode.flags.Flags.enableTradeInMode;
-
 import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.accounts.OnAccountsUpdateListener;
@@ -95,10 +93,6 @@ public final class TradeInModeService extends SystemService {
 
     @Override
     public void onStart() {
-        if (!enableTradeInMode()) {
-            return;
-        }
-
         mTradeInMode = new TradeInMode();
         publishBinderService("tradeinmode", mTradeInMode);
     }

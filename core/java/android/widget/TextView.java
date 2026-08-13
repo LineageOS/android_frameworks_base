@@ -32,6 +32,7 @@ import static android.view.accessibility.Flags.a11yTextChangeTypesApi;
 import static android.view.inputmethod.CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION;
 import static android.view.inputmethod.EditorInfo.STYLUS_HANDWRITING_ENABLED_ANDROIDX_EXTRAS_KEY;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
+import static android.view.flags.Flags.noMoreResync;
 import static android.widget.flags.Flags.enableContextMenuLookUp;
 
 import static com.android.text.flags.Flags.FLAG_FIX_LINE_HEIGHT_FOR_LOCALE;
@@ -16590,17 +16591,21 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             mChoreographer = Choreographer.getInstance();
         }
 
-        private Choreographer.FrameCallback mTickCallback = new Choreographer.FrameCallback() {
+        private Choreographer.VsyncCallback mTickCallback = new Choreographer.VsyncCallback() {
             @Override
-            public void doFrame(long frameTimeNanos) {
+            public void onVsync(Choreographer.FrameData frameData) {
+                long frameTimeNanos = noMoreResync() ? frameData.getAnimationTimeNanos()
+                                                     : frameData.getFrameTimeNanos();
                 tick(frameTimeNanos);
             }
         };
 
-        private Choreographer.FrameCallback mStartCallback = new Choreographer.FrameCallback() {
+        private Choreographer.VsyncCallback mStartCallback = new Choreographer.VsyncCallback() {
             @Override
-            public void doFrame(long frameTimeNanos) {
+            public void onVsync(Choreographer.FrameData frameData) {
                 mStatus = MARQUEE_RUNNING;
+                long frameTimeNanos = noMoreResync() ? frameData.getAnimationTimeNanos()
+                                                     : frameData.getFrameTimeNanos();
                 mLastAnimationMs = frameTimeNanos / TimeUtils.NANOS_PER_MS;
                 tick(frameTimeNanos);
             }
@@ -16623,7 +16628,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 return;
             }
 
-            mChoreographer.removeFrameCallback(mTickCallback);
+            mChoreographer.removeVsyncCallback(mTickCallback);
 
             final TextView textView = mView.get();
             if (textView != null && textView.isAggregatedVisible()
@@ -16637,7 +16642,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     mScroll = mMaxScroll;
                     mChoreographer.postFrameCallbackDelayed(mRestartCallback, MARQUEE_DELAY);
                 } else {
-                    mChoreographer.postFrameCallback(mTickCallback);
+                    mChoreographer.postVsyncCallback(mTickCallback);
                 }
                 textView.invalidate();
             }
@@ -16645,9 +16650,9 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
         void stop() {
             mStatus = MARQUEE_STOPPED;
-            mChoreographer.removeFrameCallback(mStartCallback);
+            mChoreographer.removeVsyncCallback(mStartCallback);
             mChoreographer.removeFrameCallback(mRestartCallback);
-            mChoreographer.removeFrameCallback(mTickCallback);
+            mChoreographer.removeVsyncCallback(mTickCallback);
             resetScroll();
         }
 
@@ -16678,7 +16683,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 mMaxFadeScroll = mGhostStart + lineWidth + lineWidth;
 
                 textView.invalidate();
-                mChoreographer.postFrameCallback(mStartCallback);
+                mChoreographer.postVsyncCallback(mStartCallback);
             }
         }
 

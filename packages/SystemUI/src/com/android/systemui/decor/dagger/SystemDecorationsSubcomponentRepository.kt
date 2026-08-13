@@ -17,9 +17,9 @@
 package com.android.systemui.decor.dagger
 
 import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.data.repository.PerDisplayRepoDumpHelper
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +58,7 @@ constructor(
     systemDecorationsSubcomponentInstanceLifecycleManager:
         SystemDecorationsSubcomponentInstanceLifecycleManager,
     private val perDisplayRepoDumpHelper: PerDisplayRepoDumpHelper,
-) : SystemDecorationsSubcomponentRepository, SystemUIDisplaySubcomponent.LifecycleListener {
+) : SystemDecorationsSubcomponentRepository, DisplayLifecycleListener {
 
     private val debugName = "SystemDecorationsSubcomponentRepository(displayId=$displayId)"
 

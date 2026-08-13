@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.handoff;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.companion.AssociationInfo;
 import android.companion.datatransfer.continuity.IHandoffRequestCallback;
 import android.companion.datatransfer.continuity.IRemoteTaskListener;
@@ -33,6 +34,8 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackSubscriptionUpdateMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskSubscriptionManager;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
@@ -50,6 +53,7 @@ public class HandoffController extends FeatureController {
     private final LocalTaskStore mLocalTaskStore;
     private final InboundHandoffRequestHandlerFactory mInboundHandoffRequestHandlerFactory;
     private final OutboundHandoffRequestHandler mOutboundHandoffRequestHandler;
+    private final TaskSubscriptionManager mTaskSubscriptionManager;
     private final TaskBroadcaster mTaskBroadcaster;
 
     @GuardedBy("mInboundHandoffRequestHandlers")
@@ -64,7 +68,8 @@ public class HandoffController extends FeatureController {
             @NonNull InboundHandoffRequestHandlerFactory inboundHandoffRequestHandlerFactory,
             @NonNull OutboundHandoffRequestHandler outboundHandoffRequestHandler,
             @NonNull RemoteTaskListenerHolder remoteTaskListenerHolder,
-            @NonNull TaskBroadcaster taskBroadcaster) {
+            @NonNull TaskBroadcaster taskBroadcaster,
+            @NonNull TaskSubscriptionManager taskSubscriptionManager) {
         super(userId, Objects.requireNonNull(taskContinuityMessenger));
         mContext = Objects.requireNonNull(context);
         mLocalTaskStore = Objects.requireNonNull(localTaskStore);
@@ -73,6 +78,7 @@ public class HandoffController extends FeatureController {
         mOutboundHandoffRequestHandler = Objects.requireNonNull(outboundHandoffRequestHandler);
         mRemoteTaskListenerHolder = Objects.requireNonNull(remoteTaskListenerHolder);
         mTaskBroadcaster = Objects.requireNonNull(taskBroadcaster);
+        mTaskSubscriptionManager = Objects.requireNonNull(taskSubscriptionManager);
     }
 
     public void registerTaskListener(@NonNull IRemoteTaskListener listener) {
@@ -110,6 +116,9 @@ public class HandoffController extends FeatureController {
     public void onEnabled() {
         Slog.v(getTag(), "HandoffController enabled");
         mTaskBroadcaster.onDeviceConnected();
+
+        Slog.v(getTag(), "Updating all task subscriptions.");
+        mTaskSubscriptionManager.sendSubscriptionToAll();
     }
 
     @Override
@@ -119,6 +128,10 @@ public class HandoffController extends FeatureController {
 
         Slog.v(getTag(), "Unregistering listeners from ActivityTaskManager");
         mTaskBroadcaster.unregister();
+
+        Slog.v(getTag(), "Disabling all task subscriptions.");
+        mTaskSubscriptionManager.disableSubscriptionToAll();
+
         Slog.v(getTag(), "Clearing all tasks from RemoteTaskStore");
         mRemoteTaskListenerHolder.notifyAllRemoteTasksChanged(null);
     }
@@ -182,6 +195,8 @@ public class HandoffController extends FeatureController {
             availableAssociationIds.add(associationInfo.getId());
         }
         mRemoteTaskListenerHolder.updateAvailableDevices(availableAssociationIds);
+        mTaskBroadcaster.pruneSubscribers(availableAssociationIds);
+        mTaskSubscriptionManager.onAssociationsChanged(availableAssociationIds);
     }
 
     @Override
@@ -222,5 +237,12 @@ public class HandoffController extends FeatureController {
                 "Handoff request result message received from association " + associationId);
         mOutboundHandoffRequestHandler.onHandoffRequestResultMessageReceived(
                 associationId, Objects.requireNonNull(handoffRequestResultMessage));
+    }
+
+    @Override
+    protected void onTaskStackSubscriptionUpdateMessageReceived(
+            int associationId, @NonNull TaskStackSubscriptionUpdateMessage message) {
+        Objects.requireNonNull(message);
+        mTaskBroadcaster.updateSubscriber(associationId, message.subscriptionType());
     }
 }

@@ -859,7 +859,6 @@ public final class Settings {
      * <p>
      * Output: Nothing.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_VPN_APP_EXCLUSION_SETTINGS =
             "android.settings.VPN_APP_EXCLUSION_SETTINGS";
@@ -14584,6 +14583,41 @@ public final class Settings {
         @Hide
         @Readable
         public static final String UNLOCK_SOUND = "unlock_sound";
+
+        /**
+         * URI for the standard keypress sound file.
+         */
+        @Hide
+        @Readable
+        public static final String KEYPRESS_STANDARD_SOUND = "keypress_standard_sound";
+
+        /**
+         * URI for the spacebar keypress sound file.
+         */
+        @Hide
+        @Readable
+        public static final String KEYPRESS_SPACEBAR_SOUND = "keypress_spacebar_sound";
+
+        /**
+         * URI for the return keypress sound file.
+         */
+        @Hide
+        @Readable
+        public static final String KEYPRESS_RETURN_SOUND = "keypress_return_sound";
+
+        /**
+         * URI for the delete keypress sound file.
+         */
+        @Hide
+        @Readable
+        public static final String KEYPRESS_DELETE_SOUND = "keypress_delete_sound";
+
+        /**
+         * URI for the tap low emphasis sound file.
+         */
+        @Hide
+        @Readable
+        public static final String TAP_LOW_EMPHASIS_SOUND = "tap_low_emphasis_sound";
 
         /**
          * URI for the "device is trusted" sound, which is played when the device enters the trusted

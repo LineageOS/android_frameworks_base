@@ -29,6 +29,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_M
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_KEYGUARD;
@@ -38,7 +39,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
@@ -3025,26 +3025,42 @@ public class DevicePolicyManager {
     @FlaggedApi(FLAG_SECURE_ADB_ROLE_BYPASSING)
     public static final int STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS = 24;
 
+    @Hide public static final int STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED = 25;
+
     /**
      * Result codes for {@link #checkProvisioningPrecondition} indicating all the provisioning pre
      * conditions.
      */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = { "STATUS_" }, value = {
-            STATUS_UNKNOWN_ERROR, STATUS_OK, STATUS_HAS_DEVICE_OWNER, STATUS_USER_HAS_PROFILE_OWNER,
-            STATUS_USER_NOT_RUNNING, STATUS_USER_SETUP_COMPLETED, STATUS_NOT_SYSTEM_USER,
-            STATUS_HAS_PAIRED, STATUS_MANAGED_USERS_NOT_SUPPORTED, STATUS_SYSTEM_USER,
-            STATUS_CANNOT_ADD_MANAGED_PROFILE, STATUS_DEVICE_ADMIN_NOT_SUPPORTED,
-            STATUS_SPLIT_SYSTEM_USER_DEVICE_SYSTEM_USER,
-            STATUS_PROVISIONING_NOT_ALLOWED_FOR_NON_DEVELOPER_USERS,
-            STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED, STATUS_HEADLESS_ONLY_SYSTEM_USER,
-            STATUS_HEADLESS_SINGLE_USER_MODE_ONLY_SUPPORTED_ON_FIRST_FULL_USER,
-            STATUS_INCOMPATIBLE_OS_BUILD, STATUS_OTHER_PROVISIONING_ERROR,
-            STATUS_NOT_FULL_USER, STATUS_USER_HAS_PROFILE,
-            STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS,
-            STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED
-    })
+    @IntDef(
+            prefix = {"STATUS_"},
+            value = {
+                STATUS_UNKNOWN_ERROR,
+                STATUS_OK,
+                STATUS_HAS_DEVICE_OWNER,
+                STATUS_USER_HAS_PROFILE_OWNER,
+                STATUS_USER_NOT_RUNNING,
+                STATUS_USER_SETUP_COMPLETED,
+                STATUS_NOT_SYSTEM_USER,
+                STATUS_HAS_PAIRED,
+                STATUS_MANAGED_USERS_NOT_SUPPORTED,
+                STATUS_SYSTEM_USER,
+                STATUS_CANNOT_ADD_MANAGED_PROFILE,
+                STATUS_DEVICE_ADMIN_NOT_SUPPORTED,
+                STATUS_SPLIT_SYSTEM_USER_DEVICE_SYSTEM_USER,
+                STATUS_PROVISIONING_NOT_ALLOWED_FOR_NON_DEVELOPER_USERS,
+                STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED,
+                STATUS_HEADLESS_ONLY_SYSTEM_USER,
+                STATUS_HEADLESS_SINGLE_USER_MODE_ONLY_SUPPORTED_ON_FIRST_FULL_USER,
+                STATUS_INCOMPATIBLE_OS_BUILD,
+                STATUS_OTHER_PROVISIONING_ERROR,
+                STATUS_NOT_FULL_USER,
+                STATUS_USER_HAS_PROFILE,
+                STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS,
+                STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED,
+                STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED
+            })
     public @interface ProvisioningPrecondition {}
 
     /**
@@ -15326,6 +15342,18 @@ public class DevicePolicyManager {
             @NonNull String action, @NonNull String packageName) {
         try {
             return mService.checkProvisioningPrecondition(action, packageName);
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /** Returns whether single user device management modes are enabled on this device. */
+    @SystemApi
+    @RequiresPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS)
+    @FlaggedApi(Flags.FLAG_SINGLE_USER_DEVICE_MANAGEMENT_MODES_CONFIG_ENABLED)
+    public boolean isOrganizationOwnedManagedProfileProvisioningSupported() {
+        try {
+            return mService.isOrganizationOwnedManagedProfileProvisioningSupported();
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }

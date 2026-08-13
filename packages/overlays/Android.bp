@@ -44,7 +44,6 @@ phony {
 filegroup {
     name: "layoutlib-overlays-sources",
     srcs: [
-        "AvoidAppsInCutoutOverlay/res/**/*",
         "DesktopCommon/res/**/*",
         "DisplayCutoutEmulationCornerOverlay/res/**/*",
         "DisplayCutoutEmulationDoubleOverlay/res/**/*",

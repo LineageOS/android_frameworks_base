@@ -187,6 +187,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_DISPLAY = "android.permission.MANAGE_DEVICE_POLICY_DISPLAY";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_ethernet_state") public static final String MANAGE_DEVICE_POLICY_ETHERNET = "android.permission.MANAGE_DEVICE_POLICY_ETHERNET";
     field public static final String MANAGE_DEVICE_POLICY_FACTORY_RESET = "android.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") public static final String MANAGE_DEVICE_POLICY_FIRST_USE_HINTS = "android.permission.MANAGE_DEVICE_POLICY_FIRST_USE_HINTS";
     field public static final String MANAGE_DEVICE_POLICY_FUN = "android.permission.MANAGE_DEVICE_POLICY_FUN";
     field public static final String MANAGE_DEVICE_POLICY_INPUT_METHODS = "android.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS";
     field public static final String MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES = "android.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES";
@@ -9449,7 +9450,9 @@ package android.app.admin {
     field public static final int TAG_OS_SHUTDOWN = 210010; // 0x3345a
     field public static final int TAG_OS_STARTUP = 210009; // 0x33459
     field public static final int TAG_PACKAGE_INSTALLED = 210041; // 0x33479
+    field @FlaggedApi("android.app.admin.flags.package_failure_security_logging_enabled") public static final int TAG_PACKAGE_INSTALL_FAILED = 210050; // 0x33482
     field public static final int TAG_PACKAGE_UNINSTALLED = 210043; // 0x3347b
+    field @FlaggedApi("android.app.admin.flags.package_failure_security_logging_enabled") public static final int TAG_PACKAGE_UNINSTALL_FAILED = 210051; // 0x33483
     field public static final int TAG_PACKAGE_UPDATED = 210042; // 0x3347a
     field public static final int TAG_PASSWORD_CHANGED = 210036; // 0x33474
     field public static final int TAG_PASSWORD_COMPLEXITY_REQUIRED = 210035; // 0x33473
@@ -9624,7 +9627,33 @@ package android.app.admin.dataleakprevention {
     field public static final int VERDICT_REDACTED = 3; // 0x3
   }
 
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class PortableStorageMatcher implements android.os.Parcelable android.app.admin.dataleakprevention.StorageMatcher {
+    ctor public PortableStorageMatcher();
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.PortableStorageMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class SharedStorageMatcher implements android.os.Parcelable android.app.admin.dataleakprevention.StorageMatcher {
+    ctor public SharedStorageMatcher(@NonNull int[]);
+    method public int describeContents();
+    method @NonNull public int[] getUserAffiliatedStates();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.SharedStorageMatcher> CREATOR;
+  }
+
   @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface SourceMatcher {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class StorageDestinationMatcher implements android.app.admin.dataleakprevention.DestinationMatcher android.os.Parcelable {
+    ctor public StorageDestinationMatcher(@NonNull android.app.admin.dataleakprevention.StorageMatcher);
+    method public int describeContents();
+    method @NonNull public android.app.admin.dataleakprevention.StorageMatcher getStorageMatcher();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.StorageDestinationMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface StorageMatcher {
   }
 
   @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferAction implements android.os.Parcelable {
@@ -41933,7 +41962,7 @@ package android.provider {
     field public static final String ACTION_VOICE_CONTROL_BATTERY_SAVER_MODE = "android.settings.VOICE_CONTROL_BATTERY_SAVER_MODE";
     field public static final String ACTION_VOICE_CONTROL_DO_NOT_DISTURB_MODE = "android.settings.VOICE_CONTROL_DO_NOT_DISTURB_MODE";
     field public static final String ACTION_VOICE_INPUT_SETTINGS = "android.settings.VOICE_INPUT_SETTINGS";
-    field @FlaggedApi("android.provider.expose_vpn_app_exclusion_settings") public static final String ACTION_VPN_APP_EXCLUSION_SETTINGS = "android.settings.VPN_APP_EXCLUSION_SETTINGS";
+    field public static final String ACTION_VPN_APP_EXCLUSION_SETTINGS = "android.settings.VPN_APP_EXCLUSION_SETTINGS";
     field public static final String ACTION_VPN_SETTINGS = "android.settings.VPN_SETTINGS";
     field public static final String ACTION_VR_LISTENER_SETTINGS = "android.settings.VR_LISTENER_SETTINGS";
     field public static final String ACTION_WEBVIEW_SETTINGS = "android.settings.WEBVIEW_SETTINGS";
@@ -48573,7 +48602,7 @@ package android.telephony {
     method public int getSsRsrp();
     method public int getSsRsrq();
     method public int getSsSinr();
-    method @IntRange(from=0, to=1282) public int getTimingAdvanceMicros();
+    method @IntRange(from=0, to=3846) public int getTimingAdvanceMicros();
     method public int hashCode();
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.telephony.CellSignalStrengthNr> CREATOR;

@@ -332,6 +332,60 @@ public final class ExpressionEvaluatorTest {
     }
 
     @Test
+    public void testEvaluate_expressionOperandEvaluatesToNull_propagatesNull() {
+        // Inner expression evaluates to null because KEY_X1 is missing
+        Expression innerExpr = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.IDENTITY).build())
+                .build();
+
+        // Outer expression uses the inner expression as an operand
+        Expression outerExpr = new Expression.Builder(Operand.expression(innerExpr))
+                .addUnaryOperation(new Operator.Builder(Operator.IDENTITY).build())
+                .build();
+
+        SparseArray<Feature> features = new SparseArray<>(); // Empty, KEY_X1 is missing
+        Feature result = ExpressionEvaluator.evaluate(outerExpr, features);
+
+        // The null result from the inner expression should propagate to the outer expression
+        assertNull(result);
+    }
+
+    @Test
+    public void testEvaluate_expressionOperandEvaluatesToNull_presentAbsentCount() {
+        // Inner expression evaluates to null because KEY_X1 is missing
+        Expression innerExpr = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.IDENTITY).build())
+                .build();
+
+        // PRESENT(innerExpr) -> false
+        Expression exprPresent = new Expression.Builder(Operand.expression(innerExpr))
+                .addUnaryOperation(new Operator.Builder(Operator.PRESENT).build())
+                .build();
+        // ABSENT(innerExpr) -> true
+        Expression exprAbsent = new Expression.Builder(Operand.expression(innerExpr))
+                .addUnaryOperation(new Operator.Builder(Operator.ABSENT).build())
+                .build();
+        // COUNT(innerExpr) -> 0L
+        Expression exprCount = new Expression.Builder(Operand.expression(innerExpr))
+                .addUnaryOperation(new Operator.Builder(Operator.COUNT).build())
+                .build();
+
+        SparseArray<Feature> features = new SparseArray<>(); // Empty
+
+        Feature resPresent = ExpressionEvaluator.evaluate(exprPresent, features);
+        assertNotNull(resPresent);
+        assertEquals(List.of(false), resPresent.getBooleanValues());
+
+        Feature resAbsent = ExpressionEvaluator.evaluate(exprAbsent, features);
+        assertNotNull(resAbsent);
+        assertEquals(List.of(true), resAbsent.getBooleanValues());
+
+        Feature resCount = ExpressionEvaluator.evaluate(exprCount, features);
+        assertNotNull(resCount);
+        assertEquals(List.of(0L), resCount.getLongValues());
+    }
+
+    @Test
     public void testAllOperatorsHaveCategory() throws Exception {
         for (Field field : Operator.class.getDeclaredFields()) {
             int modifiers = field.getModifiers();

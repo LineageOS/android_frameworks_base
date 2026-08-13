@@ -34,20 +34,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.stream.Collectors;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -57,6 +60,14 @@ public class UsageStatsDatabaseTest {
     private static final String KEY_USAGE_STATS = "usage_stats";
     private static final int MAX_TESTED_VERSION = 5;
     private static final int OLDER_VERSION_MAX_EVENT_TYPE = 29;
+
+    private static final String TEST_APP1_PKG = "com.test.app1";
+    private static final String TEST_APP1_CLASS = "com.test.app1.MainActivity";
+    private static final long TEST_APP1_TIMESTAMP = 123456789L;
+
+    private static final String TEST_APP2_PKG = "com.test.app2";
+    private static final String TEST_APP2_CLASS = "com.test.app2.SecondActivity";
+    private static final long TEST_APP2_TIMESTAMP = 987654321L;
 
     private Context mContext;
     private File mTestDir;
@@ -862,5 +873,46 @@ public class UsageStatsDatabaseTest {
         File newFile2Tmp = new File(dailyDir, "4000.tmp");
         assertThat(newFile1Tmp.exists()).isFalse();
         assertThat(newFile2Tmp.exists()).isFalse();
+    }
+
+    @Test
+    public void testWriteReadPendingEvents_correctness() throws Exception {
+        LinkedList<Event> events = new LinkedList<>();
+        Event event1 = createTestEvent(TEST_APP1_PKG, TEST_APP1_CLASS,
+                TEST_APP1_TIMESTAMP, Event.ACTIVITY_RESUMED);
+        events.add(event1);
+
+        Event event2 = createTestEvent(TEST_APP2_PKG, TEST_APP2_CLASS,
+                TEST_APP2_TIMESTAMP, Event.ACTIVITY_PAUSED);
+        events.add(event2);
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        UsageStatsProtoV2.writePendingEvents(baos, events);
+
+        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        LinkedList<Event> deserializedEvents = new LinkedList<>();
+        UsageStatsProtoV2.readPendingEvents(bais, deserializedEvents);
+
+        assertThat(deserializedEvents.size()).isEqualTo(2);
+        compareUsageEvent(event1, deserializedEvents.get(0), 0, MAX_TESTED_VERSION);
+        compareUsageEvent(event2, deserializedEvents.get(1), 1, MAX_TESTED_VERSION);
+    }
+
+    /**
+     * Helper method to construct a new {@link Event} for testing with matching properties.
+     *
+     * @param pkg the package name.
+     * @param clazz the class name.
+     * @param timestamp the timestamp of the event.
+     * @param eventType the type of the event.
+     * @return the constructed {@link Event} instance.
+     */
+    private Event createTestEvent(String pkg, String clazz, long timestamp, int eventType) {
+        Event event = new Event();
+        event.mPackage = pkg;
+        event.mClass = clazz;
+        event.mTimeStamp = timestamp;
+        event.mEventType = eventType;
+        return event;
     }
 }

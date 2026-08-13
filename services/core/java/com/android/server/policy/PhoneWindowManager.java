@@ -1869,8 +1869,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             dreamManagerInternal.stopDream(false /*immediate*/,
                     DreamManager.DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS);
 
-            final boolean launchHomeAfterDreamStopForWear =
-                    mHasFeatureWatch && com.android.server.policy.Flags.wearKeyGestureHandling();
+            final boolean launchHomeAfterDreamStopForWear = mHasFeatureWatch;
             if (mHasFeatureLeanback || launchHomeAfterDreamStopForWear) {
                 if (localLOGV) Log.v(TAG, "TV and Wear will launch home after stopping dream");
             } else {
@@ -2852,8 +2851,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // planed. So, we temporarily allow Wear device to override it. Such exempt will be
         // removed as soon as Wear's keycode remapping is done.
         // TODO(b/422274999): remove this temporary override exemption when remapping is done.
-        final boolean useMigratedKeyGestureHandlingForWear =
-                mHasFeatureWatch && com.android.server.policy.Flags.wearKeyGestureHandling();
+        final boolean useMigratedKeyGestureHandlingForWear = mHasFeatureWatch;
         if (!useMigratedKeyGestureHandlingForWear) {
             mSingleKeyGestureDetector.addRule(new PowerKeyRule());
             if (hasStemPrimaryBehavior()) {

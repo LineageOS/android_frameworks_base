@@ -96,9 +96,7 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
         underTest.onUiBoundsChanged(uiBounds = uiBounds, safeGestureBounds = safeGestureBounds)
         underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
         screenRecordingServiceInteractor.startRecording(screenRecordingParameters())
-        fakeScreenRecordCameraRepository.setCameraSubjectBounds(
-            Region(20, 20, 100, 100).boundaryPath
-        )
+        fakeScreenRecordCameraRepository.setCameraSubjectBounds(Region(20, 20, 100, 100))
 
         underTest.transform()
 

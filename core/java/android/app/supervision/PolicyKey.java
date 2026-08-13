@@ -15,10 +15,8 @@
  */
 package android.app.supervision;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.app.supervision.flags.Flags;
 
 import androidx.annotation.Nullable;
 
@@ -26,7 +24,6 @@ import java.util.Objects;
 
 /** Represents the key of a supervision policy. */
 @Hide
-@FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
 public final class PolicyKey {
     private final String mType;
     private final @Nullable String mPackageName; // optional

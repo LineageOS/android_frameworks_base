@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
 import android.app.TaskStackListener;
 import android.content.Context;
@@ -27,11 +28,13 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.SubscriptionType;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Responsible for broadcasting recent tasks on the current device to the user's
@@ -41,6 +44,10 @@ import java.util.Objects;
 public class TaskBroadcaster {
 
     private static final String TAG = TaskBroadcaster.class.getSimpleName();
+
+    // Subscriptions from associated devices to this device.
+    private final ConcurrentHashMap<Integer, SubscriptionType> mSubscribers =
+            new ConcurrentHashMap<>();
 
     private final TaskContinuityMessenger mTaskContinuityMessenger;
     private final LocalTaskStore mLocalTaskStore;
@@ -143,5 +150,66 @@ public class TaskBroadcaster {
                 new TaskContinuityMessage.Builder()
                         .setData(taskStackBroadcastMessageBuilder.build())
                         .build());
+    }
+
+    /** Sets the subscription type received from an associated device. */
+    public void setSubscriber(int associationId, @NonNull SubscriptionType subscriptionType) {
+        Objects.requireNonNull(subscriptionType);
+        if (subscriptionType == SubscriptionType.NONE) {
+            SubscriptionType removed = mSubscribers.remove(associationId);
+            if (removed != null) {
+                Slog.i(
+                        TAG,
+                        "Removed subscriber "
+                                + associationId
+                                + " (had subscription type "
+                                + removed
+                                + ")");
+                return;
+            }
+        }
+        mSubscribers.put(associationId, Objects.requireNonNull(subscriptionType));
+        // TODO: brandosocarras - only broadcast tasks to this associated device.
+        broadcastTaskStack();
+    }
+
+    /** Gets the subscription type of subscriber with @param associationId. */
+    @NonNull
+    public SubscriptionType getSubscriptionType(int associationId) {
+        if (!mSubscribers.containsKey(associationId)) {
+            Slog.w(
+                    TAG,
+                    "getSubscriptionType: Association ID "
+                            + associationId
+                            + " not found in mSubscribers");
+            return SubscriptionType.NONE;
+        }
+        return mSubscribers.get(associationId);
+    }
+
+    /** Prunes inactive associations. */
+    public void pruneSubscribers(@NonNull List<Integer> activeAssociationIds) {
+        Objects.requireNonNull(activeAssociationIds);
+        synchronized (mSubscribers) {
+            for (int id : mSubscribers.keySet()) {
+                if (!activeAssociationIds.contains(id)) {
+                    setSubscriber(id, SubscriptionType.NONE);
+                }
+            }
+        }
+    }
+
+    public void updateSubscriber(int associationId, @NonNull SubscriptionType subscriptionType) {
+        Objects.requireNonNull(subscriptionType);
+        Slog.i(
+                TAG,
+                "Received subscription update from association "
+                        + associationId
+                        + ": "
+                        + subscriptionType);
+        SubscriptionType oldType = getSubscriptionType(associationId);
+        if (oldType != subscriptionType) {
+            setSubscriber(associationId, subscriptionType);
+        }
     }
 }

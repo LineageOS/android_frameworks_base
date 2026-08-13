@@ -125,8 +125,8 @@ public class MagnificationPanelController implements ComponentCallbacks {
         return mMagnificationPanel.isPanelShowing();
     }
 
-    void setMagnificationScale(float scale) {
-        mMagnificationPanel.setMagnificationScale(scale);
+    void updateScaleSlider(float scale) {
+        mMagnificationPanel.updateScaleSlider(scale);
     }
 
     @Override
@@ -159,15 +159,14 @@ public class MagnificationPanelController implements ComponentCallbacks {
          *     3 : MagnificationSize.LARGE,
          *     4 : MagnificationSize.FULLSCREEN
          */
-        void onSetMagnifierSize(int displayId, @MagnificationSize int index);
+        void onSetWindowMagnificationSize(int displayId, @MagnificationSize int index);
 
         /**
-         * Called when change magnification size on free mode.
+         * Called when start editing window magnification size.
          *
          * @param displayId The logical display id.
-         * @param enable Free mode enable value.
          */
-        void onEditMagnifierSizeMode(int displayId, boolean enable);
+        void onEditWindowMagnificationSize(int displayId);
 
         /**
          * Called when set magnification scale.
@@ -176,7 +175,7 @@ public class MagnificationPanelController implements ComponentCallbacks {
          * @param scale Magnification scale value.
          * @param updatePersistence whether the new scale should be persisted.
          */
-        void onMagnifierScale(int displayId, float scale, boolean updatePersistence);
+        void onMagnificationScale(int displayId, float scale, boolean updatePersistence);
 
         /**
          * Called when magnification mode changed.
@@ -210,18 +209,18 @@ public class MagnificationPanelController implements ComponentCallbacks {
                 }
 
                 @Override
-                public void onSetMagnifierSize(@MagnificationSize int index) {
-                    mPanelControllerCallback.onSetMagnifierSize(mDisplayId, index);
+                public void onSetWindowMagnificationSize(@MagnificationSize int index) {
+                    mPanelControllerCallback.onSetWindowMagnificationSize(mDisplayId, index);
                 }
 
                 @Override
-                public void onEditMagnifierSizeMode(boolean enable) {
-                    mPanelControllerCallback.onEditMagnifierSizeMode(mDisplayId, enable);
+                public void onEditWindowMagnificationSize() {
+                    mPanelControllerCallback.onEditWindowMagnificationSize(mDisplayId);
                 }
 
                 @Override
-                public void onMagnifierScale(float scale, boolean updatePersistence) {
-                    mPanelControllerCallback.onMagnifierScale(mDisplayId,
+                public void onMagnificationScale(float scale, boolean updatePersistence) {
+                    mPanelControllerCallback.onMagnificationScale(mDisplayId,
                             A11Y_ACTION_SCALE_RANGE.clamp(scale), updatePersistence);
                 }
             };

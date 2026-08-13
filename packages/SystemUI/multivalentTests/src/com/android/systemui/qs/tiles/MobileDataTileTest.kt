@@ -30,6 +30,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.logging.QSLogger
+import com.android.systemui.qs.tiles.base.shared.logging.QSTileLogger
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigTestBuilder
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
@@ -76,6 +77,7 @@ class MobileDataTileTest : SysuiTestCase() {
     @Mock private lateinit var tileMapper: MobileDataTileMapper
     @Mock private lateinit var userActionInteractor: MobileDataTileUserActionInteractor
     @Mock private lateinit var internetDetailsViewModelFactory: InternetDetailsViewModel.Factory
+    @Mock private lateinit var qsTileLogger: QSTileLogger
 
     private val userRepository = kosmos.fakeUserRepository
     private lateinit var testableLooper: TestableLooper
@@ -131,6 +133,7 @@ class MobileDataTileTest : SysuiTestCase() {
                 tileMapper,
                 userActionInteractor,
                 internetDetailsViewModelFactory,
+                qsTileLogger,
             )
 
         underTest.initialize()

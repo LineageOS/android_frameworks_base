@@ -65,6 +65,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assert.assertArrayEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -131,6 +132,7 @@ import android.net.VpnManager;
 import android.net.VpnProfileState;
 import android.net.VpnService;
 import android.net.VpnTransportInfo;
+import android.net.eap.EapSessionConfig;
 import android.net.ipsec.ike.ChildSessionCallback;
 import android.net.ipsec.ike.ChildSessionConfiguration;
 import android.net.ipsec.ike.IkeFqdnIdentification;
@@ -145,6 +147,7 @@ import android.net.ipsec.ike.exceptions.IkeNetworkLostException;
 import android.net.ipsec.ike.exceptions.IkeNonProtocolException;
 import android.net.ipsec.ike.exceptions.IkeProtocolException;
 import android.net.ipsec.ike.exceptions.IkeTimeoutException;
+import android.net.platform.flags.Flags;
 import android.net.vcn.VcnTransportInfo;
 import android.net.vcn.util.PersistableBundleUtils;
 import android.net.wifi.WifiInfo;
@@ -158,6 +161,8 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.security.Credentials;
@@ -203,6 +208,7 @@ import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -293,6 +299,9 @@ public class VpnTest extends VpnTestBase {
     private static final int TEST_KEEPALIVE_TIMER = 800;
     private static final int TEST_SUB_ID = 1234;
     private static final String TEST_MCCMNC = "12345";
+    private static final String TEST_EAP_IDENTITY = "test_eap_identity";
+    private static final String TEST_USERNAME = "username";
+    private static final String TEST_PASSWORD = "password";
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS) private Context mContext;
     @Mock private UserManager mUserManager;
@@ -1995,8 +2004,9 @@ public class VpnTest extends VpnTestBase {
                 new String[] {TEST_VPN_PKG}, new VpnProfileState(VpnProfileState.STATE_CONNECTING,
                         sessionKey, false /* alwaysOn */, false /* lockdown */));
         if (errorType == VpnManager.ERROR_CLASS_NOT_RECOVERABLE) {
-            verify(mConnectivityManager).setVpnDefaultForUids(eq(sessionKey),
-                    eq(Collections.EMPTY_LIST));
+            // Use timeout to prevent flaky failure on asynchronous executor teardown
+            verify(mConnectivityManager, timeout(TEST_TIMEOUT_MS)).setVpnDefaultForUids(
+                    eq(sessionKey), eq(Collections.EMPTY_LIST));
             verify(mConnectivityManager, timeout(TEST_TIMEOUT_MS))
                     .unregisterNetworkCallback(eq(cb));
         } else if (errorType == VpnManager.ERROR_CLASS_RECOVERABLE
@@ -3708,5 +3718,57 @@ public class VpnTest extends VpnTestBase {
             }).when(mPackageManager).getPackageUidAsUser(anyString(), anyInt());
         } catch (Exception e) {
         }
+    }
+
+    private void assertEapIdentityForIkev2Vpn(String profileEapIdentity,
+            byte[] expectedEapIdentityBytes) throws Exception {
+        setMockedUsers(PRIMARY_USER);
+        final Vpn vpn = createVpn(PRIMARY_USER.id);
+        final Ikev2VpnProfile ikeProfile = new Ikev2VpnProfile.Builder(
+                TEST_VPN_SERVER, TEST_VPN_IDENTITY)
+                .setAuthUsernamePassword(TEST_USERNAME, TEST_PASSWORD, null /* caCert */)
+                .setEapIdentity(profileEapIdentity)
+                .build();
+        final VpnProfile profile = ikeProfile.toVpnProfile();
+
+        startLegacyVpn(vpn, profile);
+        triggerOnAvailableAndGetCallback();
+
+        final ArgumentCaptor<IkeSessionParams> ikeParamsCaptor =
+                ArgumentCaptor.forClass(IkeSessionParams.class);
+        verify(mIkev2SessionCreator, timeout(TEST_TIMEOUT_MS)).createIkeSession(
+                any(), ikeParamsCaptor.capture(), any(), any(), any(), any());
+
+        final IkeSessionParams params = ikeParamsCaptor.getValue();
+        final IkeSessionParams.IkeAuthConfig localAuth = params.getLocalAuthConfig();
+        final EapSessionConfig eapConfig = ((IkeSessionParams.IkeAuthEapConfig) localAuth)
+                .getEapConfig();
+        assertNotNull(eapConfig);
+        assertArrayEquals(expectedEapIdentityBytes, eapConfig.getEapIdentity());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testStartIkev2VpnWithEapIdentity_FlagEnabled() throws Exception {
+        assertEapIdentityForIkev2Vpn(TEST_EAP_IDENTITY,
+                TEST_EAP_IDENTITY.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testStartIkev2VpnWithEapIdentity_FlagDisabled() throws Exception {
+        assertEapIdentityForIkev2Vpn(TEST_EAP_IDENTITY, new byte[0]);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testStartIkev2VpnWithEapIdentity_EmptyIdentity() throws Exception {
+        assertEapIdentityForIkev2Vpn("", new byte[0]);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testStartIkev2VpnWithNullEapIdentity() throws Exception {
+        assertEapIdentityForIkev2Vpn(null, new byte[0]);
     }
 }

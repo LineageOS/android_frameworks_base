@@ -3944,6 +3944,8 @@
   <java-symbol type="integer" name="config_reduceBrightColorsStrengthDefault" />
   <java-symbol type="integer" name="config_reduceBrightColorsStrengthMin" />
   <java-symbol type="integer" name="config_reduceBrightColorsStrengthMax" />
+  <java-symbol type="integer" name="config_colorFilterDefaultIntensity" />
+  <java-symbol type="integer" name="config_colorFilterDefaultColor" />
   <java-symbol type="array" name="config_availableColorModes" />
   <java-symbol type="array" name="config_mappedColorModes" />
   <java-symbol type="string" name="config_vendorColorModesRestoreHint" />
@@ -4076,6 +4078,7 @@
   <java-symbol type="string" name="accessibility_shortcut_disabling_service" />
   <java-symbol type="string" name="color_inversion_feature_name" />
   <java-symbol type="string" name="color_correction_feature_name" />
+  <java-symbol type="string" name="color_filter_feature_name" />
   <java-symbol type="string" name="autoclick_feature_name"/>
   <java-symbol type="string" name="bounce_keys_feature_name"/>
   <java-symbol type="string" name="mouse_keys_feature_name"/>
@@ -4142,6 +4145,7 @@
 
   <java-symbol type="drawable" name="ic_accessibility_color_inversion" />
   <java-symbol type="drawable" name="ic_accessibility_color_correction" />
+  <java-symbol type="drawable" name="ic_accessibility_color_filter" />
   <java-symbol type="drawable" name="ic_accessibility_generic" />
   <java-symbol type="drawable" name="ic_accessibility_hearing_aid" />
   <java-symbol type="drawable" name="ic_accessibility_hearing_aid_disconnected" />
@@ -4497,6 +4501,7 @@
   <java-symbol type="bool" name="config_displayBlanksAfterDoze" />
   <java-symbol type="bool" name="config_displayBrightnessBucketsInDoze" />
   <java-symbol type="bool" name="config_displayColorFadeDisabled" />
+  <java-symbol type="string" name="config_brightnessCappingAccessPackage" />
   <java-symbol type="integer" name="config_colorFadeDejankFrames" />
   <java-symbol type="integer" name="config_storageManagerDaystoRetainDefault" />
   <java-symbol type="string" name="config_headlineFontFamily" />
@@ -6855,7 +6860,7 @@
   <!-- Registered App Store (RAS) transition dialog symbols -->
   <java-symbol type="layout" name="ras_lost_dialog" />
   <java-symbol type="string" name="ras_lost_dialog_message" />
-  <java-symbol type="string" name="ras_lost_detail_risk" />
+  <java-symbol type="string" name="ras_lost_detail_permission" />
   <java-symbol type="id" name="ras_dialog_message" />
   <java-symbol type="id" name="ras_dialog_settings_message" />
   <java-symbol type="id" name="ras_dialog_button" />

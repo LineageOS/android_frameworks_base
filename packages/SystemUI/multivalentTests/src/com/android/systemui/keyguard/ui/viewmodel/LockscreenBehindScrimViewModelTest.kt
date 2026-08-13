@@ -18,11 +18,13 @@ package com.android.systemui.keyguard.ui.viewmodel
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.animation.scene.ObservableTransitionState.Idle
+import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.keyguard.data.repository.aodDimRepository
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.setSceneTransition
@@ -30,7 +32,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableSingleShade
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.flowOf
@@ -40,8 +42,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos()
-    private val underTest = kosmos.lockscreenBehindScrimViewModelFactory.create()
+    private val kosmos = testKosmosNew()
+    private val Kosmos.underTest by Kosmos.Fixture {
+        lockscreenBehindScrimViewModelFactory.create()
+    }
 
     @Test
     fun isVisible_whenIdleOnLockscreen_true() = kosmos.runTest {
@@ -112,16 +116,14 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
 
     @Test
     fun isVisible_whenIdleOnBouncer_false() = kosmos.runTest {
-        setSceneTransition(
-            ObservableTransitionState.Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer))
-        )
+        setSceneTransition(Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer)))
         assertThat(underTest.isVisible).isFalse()
     }
 
     @Test
     fun isVisible_whenTransitioningToBouncer_true() = kosmos.runTest {
         setSceneTransition(
-            ObservableTransitionState.Transition.showOverlay(
+            Transition.showOverlay(
                 overlay = Overlays.Bouncer,
                 fromScene = Scenes.Lockscreen,
                 currentOverlays = flowOf(emptySet()),
@@ -136,7 +138,7 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
     @Test
     fun isVisible_whenTransitioningFromBouncer_true() = kosmos.runTest {
         setSceneTransition(
-            ObservableTransitionState.Transition.hideOverlay(
+            Transition.hideOverlay(
                 overlay = Overlays.Bouncer,
                 toScene = Scenes.Lockscreen,
                 currentOverlays = flowOf(setOf(Overlays.Bouncer)),
@@ -150,16 +152,16 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
 
     @Test
     fun alpha_withZeroAodDim_returnsResourceAlpha() = kosmos.runTest {
-        context.orCreateTestableResources.addOverride(R.dimen.lockscreen_behind_scrim_alpha, 0.24f)
-        kosmos.aodDimRepository.wallpaperDimAmount = 0f
+        overrideResource(R.dimen.lockscreen_behind_scrim_alpha, 0.24f)
+        aodDimRepository.wallpaperDimAmount = 0f
 
         assertThat(underTest.alpha).isWithin(0.01f).of(0.24f)
     }
 
     @Test
     fun alpha_withNonZeroAodDim_returnsCompositedAlpha() = kosmos.runTest {
-        context.orCreateTestableResources.addOverride(R.dimen.lockscreen_behind_scrim_alpha, 0.24f)
-        kosmos.aodDimRepository.wallpaperDimAmount = 0.5f
+        overrideResource(R.dimen.lockscreen_behind_scrim_alpha, 0.24f)
+        aodDimRepository.wallpaperDimAmount = 0.5f
 
         // Composited alpha = 0.5 + 0.24 * (1 - 0.5) = 0.62
         assertThat(underTest.alpha).isWithin(0.01f).of(0.62f)

@@ -65,6 +65,7 @@ import org.mockito.MockitoAnnotations
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
+
     private val kosmos =
         testKosmos().useUnconfinedTestDispatcher().apply {
             fakeFeatureFlagsClassic.apply { set(Flags.FULL_SCREEN_USER_SWITCHER, true) }
@@ -83,7 +84,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     fun dialogShowing_shouldHandleTouchesFalse() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
 
-        deviceEntryIconViewModelVisible(true, kosmos.testScope)
+        deviceEntryIconViewModelVisible(true, testScope)
         fakeDeviceEntryIconViewModelTransition.setDeviceEntryParentViewAlpha(1f)
 
         verify(mockSystemUIDialogManager).registerListener(sysuiDialogListenerCaptor.capture())
@@ -110,7 +111,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     fun deviceEntryFullyShowing_noDialog_shouldHandleTouchesTrue() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
 
-        deviceEntryIconViewModelVisible(true, kosmos.testScope)
+        deviceEntryIconViewModelVisible(true, testScope)
         fakeDeviceEntryIconViewModelTransition.setDeviceEntryParentViewAlpha(1f)
 
         verify(mockSystemUIDialogManager).registerListener(sysuiDialogListenerCaptor.capture())
@@ -123,7 +124,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     fun alternateBouncerVisible_deviceEntryAlphaIsSmall_shouldHandleTouchesTrue() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
 
-        deviceEntryIconViewModelVisible(false, kosmos.testScope)
+        deviceEntryIconViewModelVisible(false, testScope)
         fakeDeviceEntryIconViewModelTransition.setDeviceEntryParentViewAlpha(0f)
 
         fakeKeyguardBouncerRepository.setAlternateVisible(true)
@@ -135,7 +136,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     fun transitioningToDozing_shouldHandleTouchesTrue() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
         fakeSecureSettingsRepository.setBoolean(SCREEN_OFF_UNLOCK_UDFPS_ENABLED, true)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(from = Scenes.Gone, to = Scenes.Lockscreen, progress = flowOf(0.5f))
         )
         runCurrent()
@@ -152,7 +153,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     fun transitioningToDozing_screenOffUdfpsDisabled_shouldHandleTouchesFalse() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
         fakeSecureSettingsRepository.setBoolean(SCREEN_OFF_UNLOCK_UDFPS_ENABLED, false)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(from = Scenes.Gone, to = Scenes.Lockscreen, progress = flowOf(0.5f))
         )
         runCurrent()
@@ -172,7 +173,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
 
-            deviceEntryIconViewModelVisible(false, kosmos.testScope)
+            deviceEntryIconViewModelVisible(false, testScope)
             fakeDeviceEntryIconViewModelTransition.setDeviceEntryParentViewAlpha(0f)
 
             fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
@@ -200,7 +201,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @EnableSceneContainer
     fun idleOnLockscreen_shouldHandleTouchesTrue() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        sceneInteractor.changeScene(Scenes.Lockscreen, "DeviceEntryUdfpsTouchOverlayViewModelTest")
+        sceneInteractor.changeScene(Scenes.Lockscreen, TAG)
         sceneInteractor.setTransitionState(
             flowOf(ObservableTransitionState.Idle(Scenes.Lockscreen))
         )
@@ -211,8 +212,8 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @EnableSceneContainer
     fun idleOnLockscreen_withBouncerOverlay_shouldHandleTouchesFalse() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        sceneInteractor.changeScene(Scenes.Lockscreen, "DeviceEntryUdfpsTouchOverlayViewModelTest")
-        sceneInteractor.showOverlay(Overlays.Bouncer, "DeviceEntryUdfpsTouchOverlayViewModelTest")
+        sceneInteractor.changeScene(Scenes.Lockscreen, TAG)
+        sceneInteractor.showOverlay(Overlays.Bouncer, TAG)
         sceneInteractor.setTransitionState(
             flowOf(ObservableTransitionState.Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer)))
         )
@@ -225,7 +226,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
         enableSingleShade()
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
 
-        sceneInteractor.changeScene(Scenes.Shade, "DeviceEntryUdfpsTouchOverlayViewModelTest")
+        sceneInteractor.changeScene(Scenes.Shade, TAG)
         sceneInteractor.setTransitionState(flowOf(ObservableTransitionState.Idle(Scenes.Shade)))
         assertThat(shouldHandleTouches).isFalse()
     }
@@ -234,7 +235,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @EnableSceneContainer
     fun transitionToLockscreen_progressHigh_shouldHandleTouchesTrue() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(
                 Scenes.QuickSettings,
                 Scenes.Lockscreen,
@@ -248,7 +249,7 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @EnableSceneContainer
     fun transitionToLockscreen_progressLow_shouldHandleTouchesFalse() = kosmos.runTest {
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(
                 Scenes.QuickSettings,
                 Scenes.Lockscreen,
@@ -261,8 +262,9 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     fun transitionFromLockscreen_progressLow_shouldHandleTouchesTrue() = kosmos.runTest {
+        enableSingleShade()
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(
                 Scenes.Lockscreen,
                 Scenes.Shade,
@@ -275,8 +277,9 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     fun transitionFromQuickSettingsToShade_shouldHandleTouchesFalse() = kosmos.runTest {
+        enableSingleShade()
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(
                 Scenes.QuickSettings,
                 Scenes.Shade,
@@ -289,8 +292,9 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     fun transitionFromLockscreen_progressHigh_shouldHandleTouchesFalse() = kosmos.runTest {
+        enableSingleShade()
         val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-        kosmos.setSceneTransition(
+        setSceneTransition(
             Transition(
                 Scenes.Lockscreen,
                 Scenes.Shade,
@@ -300,34 +304,30 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
         assertThat(shouldHandleTouches).isFalse()
     }
 
-    suspend fun deviceEntryIconViewModelVisible(visible: Boolean, testScope: TestScope) {
+    suspend fun Kosmos.deviceEntryIconViewModelVisible(visible: Boolean, testScope: TestScope) {
         if (SceneContainerFlag.isEnabled) {
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+            enableSingleShade()
+            fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
             if (visible) {
-                kosmos.sceneInteractor.changeScene(
-                    Scenes.Lockscreen,
-                    "DeviceEntryUdfpsTouchOverlayViewModelTest",
-                )
-                kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+                sceneInteractor.changeScene(Scenes.Lockscreen, TAG)
+                fakeKeyguardTransitionRepository.sendTransitionSteps(
                     from = KeyguardState.UNDEFINED,
                     to = KeyguardState.LOCKSCREEN,
                     testScope = testScope,
                 )
             } else {
-                kosmos.sceneInteractor.changeScene(
-                    Scenes.Lockscreen,
-                    "DeviceEntryUdfpsTouchOverlayViewModelTest",
-                )
-                kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+                sceneInteractor.changeScene(Scenes.Lockscreen, TAG)
+                fakeKeyguardTransitionRepository.sendTransitionSteps(
                     from = KeyguardState.LOCKSCREEN,
                     to = KeyguardState.UNDEFINED,
                     testScope = testScope,
                 )
-                kosmos.sceneInteractor.changeScene(
-                    Scenes.Shade,
-                    "DeviceEntryUdfpsTouchOverlayViewModelTest",
-                )
+                sceneInteractor.changeScene(Scenes.Shade, TAG)
             }
         }
+    }
+
+    companion object {
+        private val TAG = DeviceEntryUdfpsTouchOverlayViewModelTest::class.java.simpleName
     }
 }

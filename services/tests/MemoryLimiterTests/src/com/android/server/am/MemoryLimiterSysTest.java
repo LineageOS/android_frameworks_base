@@ -85,8 +85,11 @@ public class MemoryLimiterSysTest {
 
         TestApp helper = TestApp.createApp();
 
-        // Wait for the system server to act on the new process.
-        TestUtils.shellCommand("am memory-limiter sync");
+        // Wait for the system server to act on the new process.  If ceilings are configured, the
+        // cgroup limits will change from "max" to something else and the test will continue.  If
+        // ceilings are not configured then the limits will stay at "max" and the test will
+        // continue after the default delay (5s).
+        waitUntil(() -> helper.currentMemHigh() != sProcessMemoryMax);
 
         // Now test the manual shell command.  This goes through system_server so it cannot be done
         // locally.  Set the limit to 975MB, which is unlikely to be confused with a value from the

@@ -16,13 +16,16 @@
 
 package com.android.wm.shell.compatui.letterbox.state
 
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.common.TaskStackListenerImpl
 import com.android.wm.shell.compatui.letterbox.asMode
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.util.testTaskAppearedListener
@@ -48,21 +51,24 @@ import org.mockito.kotlin.verify
 class LetterboxTaskListenerAdapterTest : ShellTestCase() {
 
     @Test
-    fun `When the flag is ENABLED the appear and vanish listeners are registered`() {
-        runTestScenario { r ->
-            r.invokeShellInit()
-            r.checkTaskAppearedListenerIsRegistered(expected = true)
-            r.checkTaskVanishedListenerIsRegistered(expected = true)
-        }
-    }
-
-    @Test
-    fun `When task hierarchy flag is ENABLED the update listener is registered`() {
+    fun `Listeners are registered when ShellInit is invoked`() {
         runTestScenario { r ->
             r.invokeShellInit()
             r.checkTaskAppearedListenerIsRegistered(expected = true)
             r.checkTaskVanishedListenerIsRegistered(expected = true)
             r.checkTaskInfoChangedListenerIsRegistered(expected = true)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CLEANUP_LETTERBOX_REPOSITORY_ON_TASK_REMOVAL)
+    fun `When the flag is ENABLED the task stack listener is registered`() {
+        runTestScenario { r ->
+            r.invokeShellInit()
+            r.checkTaskAppearedListenerIsRegistered(expected = true)
+            r.checkTaskVanishedListenerIsRegistered(expected = true)
+            r.checkTaskInfoChangedListenerIsRegistered(expected = true)
+            r.checkTaskStackListenerIsRegistered(expected = true)
         }
     }
 
@@ -165,6 +171,25 @@ class LetterboxTaskListenerAdapterTest : ShellTestCase() {
         }
     }
 
+    @Test
+    fun `When a Task is removed globally the TaskInfo data are deleted`() {
+        runTestScenario { r ->
+            val leashTest = SurfaceControl()
+            val tokenTest = mock<WindowContainerToken>()
+            testTaskAppearedListener(r.getLetterboxTaskListenerAdapterFactory()) {
+                runningTaskInfo { ti ->
+                    ti.taskId = 10
+                    ti.token = tokenTest
+                    ti.appCompatTaskInfo.setIsLeafTask(true)
+                }
+                leash { leashTest }
+                validateOnTaskAppeared { r.validateItem(10) { item -> assertNotNull(item) } }
+            }
+            r.letterboxTaskListenerAdapter.onTaskRemoved(10)
+            r.validateItem(10) { item -> assertNull(item) }
+        }
+    }
+
     /** Runs a test scenario providing a Robot. */
     fun runTestScenario(consumer: Consumer<LetterboxTaskListenerAdapterRobotTest>) {
         val robot = LetterboxTaskListenerAdapterRobotTest()
@@ -176,18 +201,21 @@ class LetterboxTaskListenerAdapterTest : ShellTestCase() {
         private val executor: ShellExecutor
         private val shellInit: ShellInit
         private val shellTaskOrganizer: ShellTaskOrganizer
-        private val letterboxTaskListenerAdapter: LetterboxTaskListenerAdapter
+        private val taskStackListener: TaskStackListenerImpl
+        val letterboxTaskListenerAdapter: LetterboxTaskListenerAdapter
         private val letterboxTaskInfoRepository: LetterboxTaskInfoRepository
 
         init {
             executor = mock<ShellExecutor>()
             shellInit = ShellInit(executor)
             shellTaskOrganizer = mock<ShellTaskOrganizer>()
+            taskStackListener = mock<TaskStackListenerImpl>()
             letterboxTaskInfoRepository = LetterboxTaskInfoRepository()
             letterboxTaskListenerAdapter =
                 LetterboxTaskListenerAdapter(
                     shellInit,
                     shellTaskOrganizer,
+                    taskStackListener,
                     letterboxTaskInfoRepository,
                 )
         }
@@ -208,6 +236,10 @@ class LetterboxTaskListenerAdapterTest : ShellTestCase() {
 
         fun checkTaskInfoChangedListenerIsRegistered(expected: Boolean) {
             verify(shellTaskOrganizer, expected.asMode()).addTaskInfoChangedListener(any())
+        }
+
+        fun checkTaskStackListenerIsRegistered(expected: Boolean) {
+            verify(taskStackListener, expected.asMode()).addListener(any())
         }
 
         fun validateItem(taskId: Int, consumer: (LetterboxTaskInfoState?) -> Unit) {

@@ -33,12 +33,13 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.app.time.ITimeZoneDetectorListener;
 import android.app.time.LocationTimeZoneAlgorithmStatus;
 import android.app.time.TelephonyTimeZoneAlgorithmStatus;
@@ -57,7 +58,6 @@ import android.os.Build.VERSION_CODES;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.provider.Settings;
-import android.test.mock.MockContentResolver;
 
 import androidx.test.filters.SdkSuppress;
 import androidx.test.runner.AndroidJUnit4;
@@ -491,6 +491,28 @@ public class TimeZoneDetectorServiceTest {
     }
 
     @Test
+    public void testIsHomeTimeZoneOptOut_emptyString() {
+        doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
+        Settings.Global.putString(mMockContentResolver, Settings.Global.HOME_TIME_ZONE_ID, "");
+        assertEquals(true, TimeZoneDetectorService.isHomeTimeZoneOptOut(mMockContext));
+    }
+
+    @Test
+    public void testIsHomeTimeZoneOptOut_null() {
+        doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
+        Settings.Global.putString(mMockContentResolver, Settings.Global.HOME_TIME_ZONE_ID, null);
+        assertEquals(false, TimeZoneDetectorService.isHomeTimeZoneOptOut(mMockContext));
+    }
+
+    @Test
+    public void testIsHomeTimeZoneOptOut_valid() {
+        doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
+        Settings.Global.putString(
+                mMockContentResolver, Settings.Global.HOME_TIME_ZONE_ID, "Europe/London");
+        assertEquals(false, TimeZoneDetectorService.isHomeTimeZoneOptOut(mMockContext));
+    }
+
+    @Test
     public void testGetTimeZoneState() {
         doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
         TimeZoneState fakeState = new TimeZoneState("Europe/Narnia", true);
@@ -629,6 +651,19 @@ public class TimeZoneDetectorServiceTest {
         verify(mMockContext).checkCallingOrSelfPermission(eq(android.Manifest.permission.DUMP));
         verify(mFakeTimeZoneDetectorStrategySpy).dump(any(), any());
         verify(dumpable).dump(any(), any());
+    }
+
+    @Test
+    public void testScheduleHomeTimeZoneDetectionJob() {
+        JobScheduler mockJobScheduler = mock(JobScheduler.class);
+        when(mMockContext.getSystemServiceName(JobScheduler.class))
+                .thenReturn(Context.JOB_SCHEDULER_SERVICE);
+        when(mMockContext.getSystemService(Context.JOB_SCHEDULER_SERVICE))
+                .thenReturn(mockJobScheduler);
+
+        mTimeZoneDetectorService.scheduleHomeTimeZoneDetectionJob();
+
+        verify(mockJobScheduler).schedule(any(JobInfo.class));
     }
 
     private static TimeZoneConfiguration createTimeZoneConfiguration(boolean autoDetectionEnabled) {

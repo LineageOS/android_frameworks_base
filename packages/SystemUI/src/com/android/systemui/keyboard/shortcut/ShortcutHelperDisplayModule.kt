@@ -16,9 +16,9 @@
 
 package com.android.systemui.keyboard.shortcut
 
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
 import com.android.systemui.keyboard.shortcut.ui.ShortcutHelperDialogStarter
 import com.android.systemui.keyboard.shortcut.ui.viewmodel.ShortcutHelperViewModel
 import dagger.Binds
@@ -38,5 +38,7 @@ interface ShortcutHelperDisplayModule {
     @PerDisplaySingleton
     @DisplayAware
     @IntoSet
-    fun provideShortcutHelperDialogStarter(impl: ShortcutHelperDialogStarter): LifecycleListener
+    fun provideShortcutHelperDialogStarter(
+        impl: ShortcutHelperDialogStarter
+    ): DisplayLifecycleListener
 }

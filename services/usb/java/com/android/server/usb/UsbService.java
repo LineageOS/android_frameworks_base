@@ -1434,25 +1434,24 @@ public class UsbService extends IUsbManager.Stub {
                 mUsbDisableRequesters.get(portId);
 
             if (enable) {
-                if(isInternalRequest) {
-                    disableRequests.mInternalReasons.remove(requester);
+                if (isInternalRequest) {
+                    disableRequests.removeInternalReason(requester);
                 } else {
-                    disableRequests.mExternalUids.remove(requester);
+                    disableRequests.removeExternalUid(requester);
                 }
                 // re-enable USB port (return true) if there are no other
                 // disable requesters
                 if (!disableRequests.isEmpty()) {
                     Slog.w(TAG, "shouldUpdateUsbSignaling: blocked enable request for " + portId
-                            + ", remaining internal reasons=" + disableRequests.mInternalReasons
-                            + ", remaining external UIDs=" + disableRequests.mExternalUids);
+                            + ", " + disableRequests.toString());
                     return false;
                 }
                 return true;
             } else {
-                if(isInternalRequest) {
-                    disableRequests.mInternalReasons.add(requester);
+                if (isInternalRequest) {
+                    disableRequests.addInternalReason(requester);
                 } else {
-                    disableRequests.mExternalUids.add(requester);
+                    disableRequests.addExternalUid(requester);
                 }
             }
         }
@@ -2161,7 +2160,7 @@ public class UsbService extends IUsbManager.Stub {
                     UsbDataSignalDisableRequesters disableRequesters =
                         mUsbDisableRequesters.get(portId);
                     if (disableRequesters != null) {
-                        disableRequesters.mExternalUids.remove(uid);
+                        disableRequesters.removeExternalUid(uid);
                         if (disableRequesters.isEmpty()) {
                             enableUsbData(portId, true, PACKAGE_MONITOR_OPERATION_ID,
                                     new IUsbOperationInternal.Default());

@@ -17,6 +17,7 @@
 package com.android.server.appwidget;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -84,9 +85,11 @@ import android.util.SparseArray;
 import android.util.Xml;
 import android.view.Display;
 import android.widget.RemoteViews;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
+
 import com.android.frameworks.servicestests.R;
 import com.android.internal.appwidget.IAppWidgetHost;
 import com.android.internal.content.PackageMonitor;
@@ -99,6 +102,21 @@ import com.android.server.appwidget.AppWidgetServiceImpl.Host;
 import com.android.server.appwidget.AppWidgetServiceImpl.Provider;
 import com.android.server.appwidget.AppWidgetServiceImpl.Widget;
 import com.android.server.uri.UriGrantsManagerInternal;
+
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TestRule;
+import org.junit.runner.RunWith;
+import org.mockito.AdditionalAnswers;
+import org.mockito.ArgumentCaptor;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -115,18 +133,6 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestRule;
-import org.junit.runner.RunWith;
-import org.mockito.AdditionalAnswers;
-import org.mockito.ArgumentCaptor;
-import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserException;
 
 /**
  * Tests for {@link AppWidgetManager} and {@link AppWidgetServiceImpl}.
@@ -1007,6 +1013,112 @@ public class AppWidgetServiceImplTest {
         verify(mockUgm, times(1)).checkUriPermission(any(), anyInt(), anyInt(), eq(true));
     }
 
+    @EnableFlags(Flags.FLAG_SERIALIZE_ALL_WIDGET_OPTIONS)
+    @Test
+    public void testSerializeAllAppWidgetOptions() throws Exception {
+        Widget widget = new Widget();
+        widget.host = new Host();
+        Bundle options = new Bundle();
+        options.putString("custom_key", "custom_value");
+        options.putInt("another_custom_key", 12345);
+        widget.options = options;
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        TypedXmlSerializer serializer = Xml.resolveSerializer(out);
+        serializer.startDocument(null, true);
+        AppWidgetServiceImpl.serializeAppWidget(
+                serializer, widget, /* saveRestoreCompleted= */ true);
+        serializer.endDocument();
+
+        ByteArrayInputStream in = new ByteArrayInputStream(out.toByteArray());
+        TypedXmlPullParser parser = Xml.resolvePullParser(in);
+        assertThat(parser.next()).isEqualTo(XmlPullParser.START_TAG);
+        assertThat(parser.getName()).isEqualTo("g");
+
+        Bundle bundle = AppWidgetServiceImpl.parseWidgetIdOptions(parser);
+        assertThat(bundle.getString("custom_key")).isEqualTo("custom_value");
+        assertThat(bundle.getInt("another_custom_key")).isEqualTo(12345);
+    }
+
+    @Test
+    public void testUpdateAppWidgetOptions_tooLarge_ignored() {
+        int widgetId = setupHostAndWidget();
+
+        Bundle largeOptions = new Bundle();
+        byte[] largeArray = new byte[RemoteViews.MAX_SINGLE_PARCEL_SIZE + 100];
+        largeOptions.putByteArray("large_data", largeArray);
+
+        mManager.updateAppWidgetOptions(widgetId, largeOptions);
+
+        Bundle updatedOptions = mManager.getAppWidgetOptions(widgetId);
+        assertThat(updatedOptions.containsKey("large_data")).isFalse();
+    }
+
+    @EnableFlags(Flags.FLAG_SERIALIZE_ALL_WIDGET_OPTIONS)
+    @Test
+    public void testUpdateAppWidgetOptions_fromHost_sendsBroadcast() throws Exception {
+        ComponentName otherProvider = null;
+        for (AppWidgetProviderInfo provider : mManager.getInstalledProviders()) {
+            if (!provider.provider.getPackageName().equals(mPkgName)) {
+                otherProvider = provider.provider;
+                break;
+            }
+        }
+        assumeNotNull(otherProvider);
+
+        mService.startListening(mMockHost, mPkgName, HOST_ID, new int[0]);
+        int widgetId = bindNewWidget(otherProvider);
+
+        Bundle options = new Bundle();
+        options.putString("test_key", "test_value");
+
+        mTestContext.mSentBroadcasts.clear();
+        mManager.updateAppWidgetOptions(widgetId, options);
+        flushMainThread();
+
+        // Should NOT notify host via callback, because update is not from provider
+        verify(mMockHost, times(0)).appWidgetOptionsChanged(anyInt(), any(Bundle.class));
+
+        // Should send options changed broadcast to provider
+        boolean broadcastSent = false;
+        for (Intent intent : mTestContext.mSentBroadcasts) {
+            if (AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED.equals(intent.getAction())
+                    && otherProvider.equals(intent.getComponent())) {
+                broadcastSent = true;
+                break;
+            }
+        }
+        assertTrue("Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED not sent to provider",
+                broadcastSent);
+    }
+
+    @EnableFlags(Flags.FLAG_SERIALIZE_ALL_WIDGET_OPTIONS)
+    @Test
+    public void testUpdateAppWidgetOptions_fromProvider_notifiesHost_noBroadcast()
+            throws Exception {
+        int widgetId = setupHostAndWidget();
+
+        Bundle options = new Bundle();
+        options.putString("test_key", "test_value");
+
+        mTestContext.mSentBroadcasts.clear();
+        mManager.updateAppWidgetOptions(widgetId, options);
+        flushMainThread();
+
+        // Should notify host via callback
+        verify(mMockHost, times(1)).appWidgetOptionsChanged(eq(widgetId), any(Bundle.class));
+
+        // Should NOT send options changed broadcast
+        boolean broadcastSent = false;
+        for (Intent intent : mTestContext.mSentBroadcasts) {
+            if (AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED.equals(intent.getAction())) {
+                broadcastSent = true;
+                break;
+            }
+        }
+        assertFalse("Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED should not be sent", broadcastSent);
+    }
+
     private UriGrantsManagerInternal setupMockUriGrantsManager(boolean canAccess) {
         UriGrantsManagerInternal mockUgm = mock(UriGrantsManagerInternal.class);
         LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
@@ -1102,7 +1214,10 @@ public class AppWidgetServiceImplTest {
     }
 
     private int bindNewWidget() {
-        ComponentName provider = new ComponentName(mTestContext, TestAppWidgetProvider.class);
+        return bindNewWidget(new ComponentName(mTestContext, TestAppWidgetProvider.class));
+    }
+
+    private int bindNewWidget(ComponentName provider) {
         int widgetId = mService.allocateAppWidgetId(mPkgName, HOST_ID);
         assertTrue(mManager.bindAppWidgetIdIfAllowed(widgetId, provider));
         assertEquals(provider, mManager.getAppWidgetInfo(widgetId).provider);
@@ -1273,10 +1388,12 @@ public class AppWidgetServiceImplTest {
             // ignore.
         }
 
+        final List<Intent> mSentBroadcasts = new ArrayList<>();
+
         @Override
         public void sendBroadcastAsUser(
                 Intent intent, UserHandle user, String receiverPermission, Bundle options) {
-            // Ignore
+            mSentBroadcasts.add(intent);
         }
     }
 }

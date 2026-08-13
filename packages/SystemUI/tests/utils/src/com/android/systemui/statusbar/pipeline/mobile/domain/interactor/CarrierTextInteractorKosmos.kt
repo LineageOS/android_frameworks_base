@@ -43,7 +43,6 @@ import com.android.systemui.util.kotlin.JavaAdapter
 import com.android.systemui.util.kotlin.javaAdapter
 import java.util.concurrent.Executor
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 
 val Kosmos.carrierTextInteractor by Fixture {
     CarrierTextInteractorImpl(
@@ -119,5 +118,6 @@ private class FakeCarrierTextManagerBuilder(
 
 class FakeCarrierTextInteractorImpl : CarrierTextInteractor {
     override val initialValue: CharSequence? = "No service"
-    override val carrierText: StateFlow<CharSequence?> = MutableStateFlow(initialValue)
+    override val carrierText: MutableStateFlow<CharSequence?> = MutableStateFlow(initialValue)
+    override val isInSatelliteMode: MutableStateFlow<Boolean> = MutableStateFlow(false)
 }

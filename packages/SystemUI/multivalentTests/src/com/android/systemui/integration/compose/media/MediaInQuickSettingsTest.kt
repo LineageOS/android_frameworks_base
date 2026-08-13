@@ -72,9 +72,17 @@ class MediaInQuickSettingsTest : IntegrationTestBase() {
         // Set the quick settings content.
         composeTestRule.setContent {
             PlatformTheme {
-                WithStatusIconContext(tintedIconManagerFactory) {
-                    with(quickSettingsScene) {
-                        TestContentScope(currentScene = Scenes.QuickSettings) { Content(Modifier) }
+                WithSceneContainerPreloadedResources(
+                    viewModel = sceneContainerPreloadedResourcesViewModel,
+                    sharedNotificationContainerBinderNotifier =
+                        sharedNotificationContainerBinderNotifier,
+                ) {
+                    WithStatusIconContext(tintedIconManagerFactory) {
+                        with(quickSettingsScene) {
+                            TestContentScope(currentScene = Scenes.QuickSettings) {
+                                Content(Modifier)
+                            }
+                        }
                     }
                 }
             }

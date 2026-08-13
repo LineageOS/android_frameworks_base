@@ -70,6 +70,7 @@
 #include "android_hardware_input_InputWindowHandle.h"
 #include "android_os_Parcel.h"
 #include "android_util_Binder.h"
+#include "android_view_BlurRegion.h"
 #include "core_jni_helpers.h"
 #include "jni_common.h"
 
@@ -1018,6 +1019,41 @@ static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj
                                               .top = static_cast<int>(top),
                                               .right = static_cast<int>(right),
                                               .bottom = static_cast<int>(bottom)});
+    }
+
+    transaction->setBlurRegions(ctrl, blurRegionVector);
+}
+
+static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                 jlong nativeObject, jlongArray nativePointersArray, jint length,
+                                 jint offsetX, jint offsetY, jfloat scaleX, jfloat scaleY) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
+
+    std::vector<BlurRegion> blurRegionVector;
+    if (nativePointersArray && length > 0) {
+        ScopedLongArrayRO ptrs(env, nativePointersArray);
+        for (jint i = 0; i < length; i++) {
+            auto* wrapper = reinterpret_cast<const android::BlurRegionWrapper*>(ptrs[i]);
+            BlurRegion transformedRegion;
+            transformedRegion.blurRadius =
+                    static_cast<uint32_t>(wrapper->blurRadius * (scaleX + scaleY) / 2.0f);
+            transformedRegion.alpha = wrapper->alpha;
+            transformedRegion.left = static_cast<int>(wrapper->left * scaleX + offsetX);
+            transformedRegion.top = static_cast<int>(wrapper->top * scaleY + offsetY);
+            transformedRegion.right = static_cast<int>(wrapper->right * scaleX + offsetX);
+            transformedRegion.bottom = static_cast<int>(wrapper->bottom * scaleY + offsetY);
+            transformedRegion.cornerRadiusTLX = wrapper->cornerRadiusTLX * scaleX;
+            transformedRegion.cornerRadiusTLY = wrapper->cornerRadiusTLY * scaleY;
+            transformedRegion.cornerRadiusTRX = wrapper->cornerRadiusTRX * scaleX;
+            transformedRegion.cornerRadiusTRY = wrapper->cornerRadiusTRY * scaleY;
+            transformedRegion.cornerRadiusBLX = wrapper->cornerRadiusBLX * scaleX;
+            transformedRegion.cornerRadiusBLY = wrapper->cornerRadiusBLY * scaleY;
+            transformedRegion.cornerRadiusBRX = wrapper->cornerRadiusBRX * scaleX;
+            transformedRegion.cornerRadiusBRY = wrapper->cornerRadiusBRY * scaleY;
+
+            blurRegionVector.push_back(std::move(transformedRegion));
+        }
     }
 
     transaction->setBlurRegions(ctrl, blurRegionVector);
@@ -3008,7 +3044,11 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
     {"nativeSetLayerStack", "(JJI)V",
             (void*)nativeSetLayerStack },
     {"nativeSetBlurRegions", "(JJ[[FI)V",
-            (void*)nativeSetBlurRegions },
+            (void*)(void (*)(JNIEnv*, jclass, jlong, jlong, jobjectArray,
+                             jint))nativeSetBlurRegions },
+    {"nativeSetBlurRegions", "(JJ[JIIIFF)V",
+            (void*)(void (*)(JNIEnv*, jclass, jlong, jlong, jlongArray, jint,
+                             jint, jint, jfloat, jfloat))nativeSetBlurRegions },
     {"nativeSetStretchEffect", "(JJFFFFFFFFFF)V",
             (void*) nativeSetStretchEffect },
     {"nativeSetEdgeExtensionEffect", "(JJZZZZ)V",

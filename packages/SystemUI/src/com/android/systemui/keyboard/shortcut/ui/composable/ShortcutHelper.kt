@@ -64,7 +64,7 @@ private fun ActiveShortcutHelper(
     useSinglePane: @Composable () -> Boolean,
     onSearchQueryChanged: (String) -> Unit,
     onCustomizationModeToggled: (Boolean) -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     onKeyboardSettingsClicked: () -> Unit,
     onShortcutCustomizationRequested: (ShortcutCustomizationRequestInfo) -> Unit = {},
     isDialog: Boolean,

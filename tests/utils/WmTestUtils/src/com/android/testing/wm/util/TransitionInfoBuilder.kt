@@ -49,34 +49,36 @@ class TransitionInfoBuilder @JvmOverloads constructor(
     fun addChange(
         @WindowManager.TransitionType mode: Int,
         @TransitionInfo.ChangeFlags flags: Int = TransitionInfo.FLAG_NONE,
-    ) = addChange(ChangeBuilder(mode).setDisplayId(displayId).setFlags(flags).build())
+    ) = addChange(ChangeBuilder.withMode(mode).setDisplayId(displayId).setFlags(flags).build())
 
     /** Adds a change to the [TransitionInfo] for task transition with [flags]. */
     fun addChange(
         @WindowManager.TransitionType mode: Int,
         @TransitionInfo.ChangeFlags flags: Int,
         taskInfo: ActivityManager.RunningTaskInfo,
-    ) = addChange(ChangeBuilder(taskInfo, mode).setDisplayId(displayId).setFlags(flags).build())
+    ) = addChange(
+        ChangeBuilder.forTask(taskInfo, mode).setDisplayId(displayId).setFlags(flags).build()
+    )
 
     /** Adds a change to the [TransitionInfo] for task transition with [flags]. */
     fun addChange(
         @WindowManager.TransitionType mode: Int,
         taskInfo: ActivityManager.RunningTaskInfo,
-    ) = addChange(ChangeBuilder(taskInfo, mode).setDisplayId(displayId).build())
+    ) = addChange(ChangeBuilder.forTask(taskInfo, mode).setDisplayId(displayId).build())
 
     /** Adds a change to the [TransitionInfo] for activity transition. */
     fun addChange(
         @WindowManager.TransitionType mode: Int,
         activityTransitionInfo: ActivityTransitionInfo,
     ) = addChange(
-        ChangeBuilder(mode).setDisplayId(displayId)
+        ChangeBuilder.withMode(mode).setDisplayId(displayId)
             .setActivityTransitionInfo(activityTransitionInfo).build()
     )
 
     /** Adds a change to the [TransitionInfo] for activity transition without task id. */
     fun addChange(@WindowManager.TransitionType mode: Int, activityComponent: ComponentName) =
         addChange(
-            ChangeBuilder(mode).setDisplayId(displayId)
+            ChangeBuilder.withMode(mode).setDisplayId(displayId)
                 .setActivityTransitionInfo(
                     ActivityTransitionInfo(activityComponent, INVALID_TASK_ID)
                 ).build()
@@ -85,7 +87,7 @@ class TransitionInfoBuilder @JvmOverloads constructor(
     /** Add a change to the [TransitionInfo] for task fragment. */
     fun addChange(@WindowManager.TransitionType mode: Int, taskFragmentToken: IBinder) =
         addChange(
-            ChangeBuilder(mode).setDisplayId(displayId)
+            ChangeBuilder.withMode(mode).setDisplayId(displayId)
                 .setTaskFragmentToken(taskFragmentToken).build()
         )
 

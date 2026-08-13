@@ -61,10 +61,10 @@ public class LocalAnimationPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlan() {
-        final TransitionInfo.Change change1 = new ChangeBuilder(createTaskInfo(1), TRANSIT_CHANGE)
-                .build();
-        final TransitionInfo.Change change2 = new ChangeBuilder(createTaskInfo(2), TRANSIT_CHANGE)
-                .build();
+        final TransitionInfo.Change change1 =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_CHANGE).build();
+        final TransitionInfo.Change change2 =
+                ChangeBuilder.forTask(createTaskInfo(2), TRANSIT_CHANGE).build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(change1)
                 .addChange(change2)

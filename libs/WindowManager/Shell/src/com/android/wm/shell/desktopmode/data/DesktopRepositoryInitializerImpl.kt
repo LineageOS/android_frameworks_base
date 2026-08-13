@@ -129,7 +129,7 @@ class DesktopRepositoryInitializerImpl(
         }
     }
 
-    private suspend fun restoreRememberedBoundsRatio(
+    private fun restoreRememberedBoundsRatio(
         desktopRepositoryState: DesktopRepositoryState,
         repository: DesktopRepository,
     ) {
@@ -336,7 +336,7 @@ class DesktopRepositoryInitializerImpl(
         }
     }
 
-    private suspend fun getPreservedDesksToRestore(state: DesktopRepositoryState): Set<Desktop> {
+    private fun getPreservedDesksToRestore(state: DesktopRepositoryState): Set<Desktop> {
         // Also get all preserved desks. If we end up not finding their displays, we'll
         // preserve them again. This allows us to restore a display during boot.
         val desktopSet = mutableSetOf<Desktop>()

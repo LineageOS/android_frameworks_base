@@ -151,6 +151,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAvailableDevicesChanged: " + availableDevices);
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             final List<IAudioModeSession.Route> oldRoutes = mCurrentRoutes;
             mCurrentRoutes = getFilteredSessionRoutes(availableDevices);
             mAvailableDevices = availableDevices;
@@ -204,6 +207,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
                             + availableDevices);
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             mSetCommDevice = stableDevice;
             mAvailableDevices = availableDevices;
             mCurrentRoutes = getFilteredSessionRoutes(availableDevices);
@@ -240,7 +246,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                                                 ? ROUTING_RESULT_SUCCESSFUL
                                                 : ROUTING_RESULT_FAILED));
                 if (!success) {
-                    IAudioModeSession.Route fallback = getFallbackRoute();
+                    IAudioModeSession.Route fallback = getFallbackRoute(pRoute);
                     if (fallback != null && !fallback.equals(pRoute)) {
                         preemptClientRoute(fallback);
                     }
@@ -266,6 +272,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAudioServerDied");
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             if (mPendingRequestId != 0) {
                 final int pRequestId = mPendingRequestId;
                 final IAudioModeSession.Route pRoute = mPendingRoute;
@@ -282,6 +291,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             Slog.d(TAG, "onAudioServerConnected");
         }
         synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
             if (mRequestedRoute != null && getDeviceForRoute(mRequestedRoute) == null) {
                 mRequestedRoute = null;
             }
@@ -592,23 +604,40 @@ public class AudioModeSession extends IAudioModeSession.Stub
                 if (DEBUG) {
                     Slog.d(TAG, "preemptRoute: preempting route " + route + " to fallback");
                 }
-                preemptClientRoute(getFallbackRoute());
+                preemptClientRoute(getFallbackRoute(route));
             }
         }
     }
 
     @GuardedBy("mLock")
-    private IAudioModeSession.Route getFallbackRoute() {
-        AudioDeviceInfo speaker = null;
-        for (AudioDeviceInfo device : mAvailableDevices) {
-            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) {
-                return deviceToRoute(device);
-            }
-            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-                speaker = device;
+    private IAudioModeSession.Route getFallbackRoute(
+            @Nullable IAudioModeSession.Route failedRoute) {
+        IAudioModeSession.Route earpiece = null;
+        IAudioModeSession.Route speaker = null;
+        for (IAudioModeSession.Route route : mCurrentRoutes) {
+            if (route.output != null) {
+                if (route.output.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) {
+                    earpiece = route;
+                } else if (route.output.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                    speaker = route;
+                }
             }
         }
-        return deviceToRoute(speaker);
+
+        IAudioModeSession.Route primary = mIsDisplayActiveUseCase ? speaker : earpiece;
+        IAudioModeSession.Route secondary = mIsDisplayActiveUseCase ? earpiece : speaker;
+        if (primary == null) {
+            primary = secondary;
+            secondary = null;
+        }
+
+        if (Objects.equals(failedRoute, secondary)) {
+            return null;
+        }
+        if (Objects.equals(failedRoute, primary)) {
+            return secondary;
+        }
+        return primary;
     }
 
     public void preemptClientRoute(@Nullable IAudioModeSession.Route route) {
@@ -771,13 +800,8 @@ public class AudioModeSession extends IAudioModeSession.Stub
 
     private static IAudioModeSession.Route deviceToRoute(AudioDeviceInfo info) {
         if (info == null) return null;
-        var route = new IAudioModeSession.Route();
-        DeviceIdentity output = new DeviceIdentity();
-        output.role = ROLE_OUTPUT;
-        output.type = info.getType();
-        output.address = info.getAddress();
-        route.output = output;
-        return route;
+        var output = new DeviceIdentity(ROLE_OUTPUT, info.getType(), info.getAddress());
+        return new IAudioModeSession.Route(output, null);
     }
 
     private static int getDevicePriority(AudioDeviceInfo device, boolean isDisplayActiveUseCase) {

@@ -16,7 +16,7 @@
 
 package com.android.systemui.decor.dagger
 
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
+import com.android.systemui.display.DisplayLifecycleListener
 import dagger.Subcomponent
 import kotlinx.coroutines.CoroutineScope
 
@@ -41,7 +41,7 @@ interface SystemDecorationsSubcomponent {
     @get:SystemDecorationsDisplayAware val coroutineScope: CoroutineScope
 
     /** Lifecycle listeners that are notified when this [Subcomponent] is created and destroyed. */
-    @get:SystemDecorationsDisplayAware val lifecycleListeners: Set<LifecycleListener>
+    @get:SystemDecorationsDisplayAware val lifecycleListeners: Set<DisplayLifecycleListener>
 
     @Subcomponent.Factory
     interface Factory {

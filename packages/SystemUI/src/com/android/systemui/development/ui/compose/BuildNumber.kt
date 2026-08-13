@@ -63,7 +63,7 @@ fun ContentScope.BuildNumber(
 @Composable
 fun ContentScope.BuildNumber(
     viewModel: BuildNumberViewModel,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val buildNumber = viewModel.buildNumber

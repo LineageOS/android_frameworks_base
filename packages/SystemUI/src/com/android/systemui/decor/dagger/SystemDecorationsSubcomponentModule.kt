@@ -18,8 +18,8 @@ package com.android.systemui.decor.dagger
 
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayId
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.Multibinds
@@ -36,7 +36,9 @@ import kotlinx.coroutines.CoroutineScope
 @Module
 interface SystemDecorationsSubcomponentModule {
 
-    @Multibinds @SystemDecorationsDisplayAware fun lifecycleListeners(): Set<LifecycleListener>
+    @Multibinds
+    @SystemDecorationsDisplayAware
+    fun lifecycleListeners(): Set<DisplayLifecycleListener>
 
     companion object {
 

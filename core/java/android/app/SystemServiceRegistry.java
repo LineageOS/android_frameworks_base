@@ -74,6 +74,8 @@ import android.app.timedetector.TimeDetectorImpl;
 import android.app.timezonedetector.TimeZoneDetector;
 import android.app.timezonedetector.TimeZoneDetectorImpl;
 import android.app.trust.TrustManager;
+import android.app.trust.crossdevice.CrossDeviceTrustManager;
+import android.app.trust.crossdevice.ICrossDeviceTrustManager;
 import android.app.usage.IStorageStatsManager;
 import android.app.usage.IUsageStatsManager;
 import android.app.usage.StorageStatsManager;
@@ -1375,6 +1377,24 @@ public final class SystemServiceRegistry {
                     return null;
                 }
             }});
+
+        if (android.security.Flags.enableCrossDeviceUnlock()) {
+            registerService(Context.CROSS_DEVICE_TRUST_SERVICE, CrossDeviceTrustManager.class,
+                    new CachedServiceFetcher<CrossDeviceTrustManager>() {
+                @Override
+                public CrossDeviceTrustManager createService(ContextImpl ctx)
+                        throws ServiceNotFoundException {
+                    IBinder b = ServiceManager.getService(Context.CROSS_DEVICE_TRUST_SERVICE);
+                    ICrossDeviceTrustManager cdtManager =
+                            ICrossDeviceTrustManager.Stub.asInterface(b);
+                    if (cdtManager != null) {
+                        return new CrossDeviceTrustManager(ctx, cdtManager);
+                    } else {
+                        // not supported
+                        return null;
+                    }
+                }});
+        }
 
         registerService(Context.MEDIA_PROJECTION_SERVICE, MediaProjectionManager.class,
                 new CachedServiceFetcher<MediaProjectionManager>() {

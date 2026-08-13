@@ -46,6 +46,7 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightCollection;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.NoResultInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
@@ -478,26 +479,14 @@ public abstract class ContextUnderstanderService extends Service {
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
-                                    opCallback,
-                                    serviceInstance -> {
-                                        android.os.Parcel parcel = android.os.Parcel.obtain();
-                                        android.service.personalcontext.insight.interaction
-                                                        .InsightEvent
-                                                serviceEvent;
-                                        try {
-                                            event.writeToParcel(parcel, 0);
-                                            parcel.setDataPosition(0);
-                                            serviceEvent =
-                                                    android.service.personalcontext.insight
-                                                            .interaction.InsightEvent.CREATOR
-                                                            .createFromParcel(parcel);
-                                        } finally {
-                                            parcel.recycle();
-                                        }
-                                        serviceInstance.onHandleEvent(packageName, serviceEvent);
-                                    })
-                            .setComponentId(componentId)
-                            .build());
+                                     opCallback,
+                                     serviceInstance -> {
+                                         InsightEvent serviceEvent =
+                                                 InsightConversionUtils.toService(event);
+                                         serviceInstance.onHandleEvent(packageName, serviceEvent);
+                                     })
+                             .setComponentId(componentId)
+                             .build());
         }
 
         @Override
@@ -508,28 +497,16 @@ public abstract class ContextUnderstanderService extends Service {
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
-                                    opCallback,
-                                    serviceInstance -> {
-                                        android.os.Parcel parcel = android.os.Parcel.obtain();
-                                        android.service.personalcontext.insight
-                                                        .PublishedContextInsight
-                                                serviceInsight;
-                                        try {
-                                            insight.writeToParcel(parcel, 0);
-                                            parcel.setDataPosition(0);
-                                            serviceInsight =
-                                                    android.service.personalcontext.insight
-                                                            .PublishedContextInsightWrapper.CREATOR
-                                                            .createFromParcel(parcel)
-                                                            .getPublishedContextInsight();
-                                        } finally {
-                                            parcel.recycle();
-                                        }
-                                        serviceInstance.onHandleUserFeedback(
-                                                serviceInsight, feedback);
-                                    })
-                            .setComponentId(componentId)
-                            .build());
+                                     opCallback,
+                                     serviceInstance -> {
+                                         PublishedContextInsight serviceInsight =
+                                                 InsightConversionUtils.toService(insight)
+                                                         .getPublishedContextInsight();
+                                         serviceInstance.onHandleUserFeedback(
+                                                 serviceInsight, feedback);
+                                     })
+                             .setComponentId(componentId)
+                             .build());
         }
     }
 }

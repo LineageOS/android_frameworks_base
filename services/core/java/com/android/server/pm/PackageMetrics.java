@@ -28,12 +28,12 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.admin.PackageDetails;
+import android.app.admin.PackageDetailsCodec;
 import android.app.admin.SecurityLog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.content.pm.DataLoaderType;
-import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.SigningDetails;
@@ -238,6 +238,36 @@ public final class PackageMetrics {
     }
 
     public void onInstallFailed() {
+        if (android.app.admin.flags.Flags.packageFailureSecurityLoggingEnabled()) {
+            String packageName = null;
+            long versionCode = 0;
+            // Fallback strategy depending on when/where the installation failed:
+            // 1. Late-stage failure: Retrieve from the scanned PackageSetting in InstallRequest.
+            // 2. Mid-stage failure: Retrieve from the parsed APK metadata in ParsedPackage.
+            // 3. Early-stage failure: Retrieve from the requested session label and
+            //    lightweight PackageLite parser.
+            final PackageSetting ps = mInstallRequest.getScannedPackageSetting();
+            if (ps != null) {
+                packageName = ps.getPackageName();
+                versionCode = ps.getVersionCode();
+            } else if (mInstallRequest.getParsedPackage() != null) {
+                packageName = mInstallRequest.getParsedPackage().getPackageName();
+                versionCode = mInstallRequest.getParsedPackage().getLongVersionCode();
+            } else {
+                packageName = mInstallRequest.getName();
+                if (mInstallRequest.getPackageLite() != null) {
+                    versionCode = mInstallRequest.getPackageLite().getVersionCode();
+                }
+            }
+            final String finalPackageName = packageName;
+            final long finalVersionCode = versionCode;
+            final int finalUserId = mInstallRequest.getUserId();
+            // Dispatch security log reporting to background thread to avoid blocking caller
+            // and holding PackageManager locks (e.g. mPm.mLock or mPm.mInstallLock).
+            BackgroundThread.getHandler().post(() ->
+                    reportInstallationFailureToSecurityLog(
+                            finalPackageName, finalVersionCode, finalUserId));
+        }
         reportInstallationStats(false /* success */);
     }
 
@@ -445,6 +475,22 @@ public final class PackageMetrics {
         reportUninstallationToSecurityLog(packageName, versionCode, userId);
     }
 
+    /**
+     * Reports package uninstallation failure event.
+     *
+     * <p>The security log write operation is dispatched to a background thread to prevent
+     * blocking caller threads and avoid executing write operations and IPC calls while
+     * holding {@code PackageManagerService.mLock}.
+     */
+    public static void onUninstallFailed(String packageName, long versionCode, int userId) {
+        if (android.app.admin.flags.Flags.packageFailureSecurityLoggingEnabled()) {
+            // Dispatch to background thread since uninstallation failure checks are called while
+            // holding PackageManagerService.mLock.
+            BackgroundThread.getHandler().post(() ->
+                    reportUninstallationFailureToSecurityLog(packageName, versionCode, userId));
+        }
+    }
+
     public static void onVerificationFailed(VerifyingSession verifyingSession) {
         boolean isPqcSigned = false;
         if (android.security.Flags.apkPqcHybridSigning()) {
@@ -489,6 +535,8 @@ public final class PackageMetrics {
     }
 
     private void reportInstallationToSecurityLog(int userId) {
+        // TODO(b/535140688): We will audit the security log enabling check under MUM
+        //  environment, given it will be a per-user check.
         if (!SecurityLog.isLoggingEnabled()) {
             return;
         }
@@ -516,11 +564,73 @@ public final class PackageMetrics {
 
     private static void reportUninstallationToSecurityLog(String packageName, long versionCode,
             int userId) {
+        // TODO(b/535140688): We will audit the security log enabling check under MUM
+        //  environment, given it will be a per-user check.
         if (!SecurityLog.isLoggingEnabled()) {
             return;
         }
         SecurityLog.writeEvent(SecurityLog.TAG_PACKAGE_UNINSTALLED, packageName, versionCode,
                 userId);
+    }
+
+    /**
+     * Reports an app uninstallation failure to the security log.
+     *
+     * <p>Note: This method performs metadata generation, serialization, and native logging,
+     * so it is dispatched to a background thread to avoid holding locks such as
+     * {@code PackageManagerService.mLock}.
+     */
+    private static void reportUninstallationFailureToSecurityLog(
+            String packageName, long versionCode, int userId) {
+        if (!android.app.admin.flags.Flags.packageFailureSecurityLoggingEnabled()) {
+            return;
+        }
+        // TODO(b/535140688): We will audit the security log enabling check under MUM
+        //  environment, given it will be a per-user check.
+        if (!SecurityLog.isLoggingEnabled()) {
+            return;
+        }
+        if (packageName != null) {
+            // TODO(b/528219045): Fill in more fields in followup CL.
+            final PackageDetails event =
+                    new PackageDetails.Builder(packageName)
+                            .setVersionCode(versionCode)
+                            .build();
+            SecurityLog.writeEvent(
+                    SecurityLog.TAG_PACKAGE_UNINSTALL_FAILED,
+                    userId,
+                    PackageDetailsCodec.encode(event));
+        }
+    }
+
+    /**
+     * Reports an app installation failure to the security log.
+     *
+     * <p>Note: This method performs metadata generation, serialization, and native logging,
+     * so it is dispatched to a background thread to avoid holding locks such as
+     * {@code PackageManagerService.mLock} or {@code PackageManagerService.mInstallLock}.
+     */
+    private void reportInstallationFailureToSecurityLog(
+            String packageName, long versionCode, int userId) {
+        if (!android.app.admin.flags.Flags.packageFailureSecurityLoggingEnabled()) {
+            return;
+        }
+        // TODO(b/535140688): We will audit the security log enabling check under MUM
+        //  environment, given it will be a per-user check.
+        if (!SecurityLog.isLoggingEnabled()) {
+            return;
+        }
+        if (packageName != null) {
+            // TODO(b/528219045): Fill in more fields in followup CL.
+            final PackageDetails event =
+                    new PackageDetails.Builder(packageName)
+                            .setVersionCode(versionCode)
+                            .build();
+            SecurityLog.writeEvent(
+                    SecurityLog.TAG_PACKAGE_INSTALL_FAILED,
+                    userId,
+                    PackageDetailsCodec.encode(event));
+        }
     }
 
     public static class ComponentStateMetrics {

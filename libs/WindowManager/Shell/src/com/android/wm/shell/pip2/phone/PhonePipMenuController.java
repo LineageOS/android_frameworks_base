@@ -20,9 +20,14 @@ import static android.view.WindowManager.SHELL_ROOT_LAYER_PIP;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.PendingIntent;
 import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Rect;
+import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.os.Debug;
 import android.os.Handler;
@@ -33,6 +38,8 @@ import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
@@ -158,6 +165,20 @@ public class PhonePipMenuController implements PipMenuController,
 
     private boolean mIsImeVisible;
 
+    private static final String INTENT_ACTION_SHOW_PIP_MENU =
+            "com.android.wm.shell.pip.SHOW_PIP_MENU";
+
+    private final BroadcastReceiver mSystemActionReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (INTENT_ACTION_SHOW_PIP_MENU.equals(intent.getAction())) {
+                mMainExecutor.execute(() -> showMenu(MENU_STATE_FULL,
+                        mPipBoundsState.getBounds(), false /* allowMenuTimeout */,
+                        false /* willResizeMenu */));
+            }
+        }
+    };
+
     private ActionListener mMediaActionListener = new ActionListener() {
         @Override
         public void onMediaActionsChanged(List<RemoteAction> mediaActions) {
@@ -257,6 +278,7 @@ public class PhonePipMenuController implements PipMenuController,
     public void attach(SurfaceControl leash) {
         mLeash = leash;
         attachPipMenuView();
+        registerShowPipMenuAction();
     }
 
     /**
@@ -267,6 +289,7 @@ public class PhonePipMenuController implements PipMenuController,
         hideMenu();
         detachPipMenuView();
         mLeash = null;
+        unregisterShowPipMenuAction();
     }
 
     void attachPipMenuView() {
@@ -314,7 +337,9 @@ public class PhonePipMenuController implements PipMenuController,
 
         mSystemWindows.addView(mPipMenuView,
                 getPipMenuLayoutParams(uiContext, MENU_WINDOW_TITLE, 0 /* width */, 0 /* height */),
-                mPipDisplayLayoutState.getDisplayId(), SHELL_ROOT_LAYER_PIP);
+                mPipDisplayLayoutState.getDisplayId(), SHELL_ROOT_LAYER_PIP,
+                android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()
+                        ? mPipTransitionState.getPipTaskToken() : null);
         setShellRootAccessibilityWindow();
 
         if (android.app.Flags.enablePipOverlayActions()) {
@@ -783,5 +808,52 @@ public class PhonePipMenuController implements PipMenuController,
         pw.println(innerPrefix + "mMenuState=" + mMenuState);
         pw.println(innerPrefix + "mPipMenuView=" + mPipMenuView);
         pw.println(innerPrefix + "mListeners=" + mListeners.size());
+    }
+
+    private void registerShowPipMenuAction() {
+        if (!android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            return;
+        }
+        mContext.registerReceiver(mSystemActionReceiver,
+                new IntentFilter(INTENT_ACTION_SHOW_PIP_MENU),
+                Context.RECEIVER_NOT_EXPORTED);
+
+        final Intent intent = new Intent(INTENT_ACTION_SHOW_PIP_MENU)
+                .setPackage(mContext.getPackageName());
+        final PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                mContext, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        final CharSequence label = mContext.getString(R.string.pip_menu_accessibility_title);
+        final RemoteAction showPipMenuAction = new RemoteAction(
+                Icon.createWithResource(mContext,
+                        com.android.internal.R.drawable.ic_info),
+                label,
+                label,
+                pendingIntent
+        );
+
+        final AccessibilityManager a11yManager = mContext.getSystemService(
+                AccessibilityManager.class);
+        if (a11yManager != null) {
+            a11yManager.registerSystemAction(showPipMenuAction, WindowManager.SYSTEM_ACTION_PIP);
+        }
+    }
+
+    private void unregisterShowPipMenuAction() {
+        if (!android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            return;
+        }
+        try {
+            mContext.unregisterReceiver(mSystemActionReceiver);
+        } catch (IllegalArgumentException e) {
+            // Receiver not registered, ignore
+        }
+
+        final AccessibilityManager a11yManager = mContext.getSystemService(
+                AccessibilityManager.class);
+        if (a11yManager != null) {
+            a11yManager.unregisterSystemAction(WindowManager.SYSTEM_ACTION_PIP);
+        }
     }
 }

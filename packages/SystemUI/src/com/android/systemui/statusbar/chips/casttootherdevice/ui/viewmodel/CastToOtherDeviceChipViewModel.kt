@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.chips.casttootherdevice.domain.interactor.
 import com.android.systemui.statusbar.chips.casttootherdevice.domain.model.MediaRouterCastModel
 import com.android.systemui.statusbar.chips.casttootherdevice.ui.view.EndCastScreenToOtherDeviceDialogDelegate
 import com.android.systemui.statusbar.chips.casttootherdevice.ui.view.EndGenericCastToOtherDeviceDialogDelegate
+import com.android.systemui.statusbar.chips.domain.model.PrivacySensitiveChipModel
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractor
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.ProjectionChipModel
 import com.android.systemui.statusbar.chips.mediaprojection.ui.view.EndMediaProjectionDialogHelper
@@ -93,7 +94,10 @@ constructor(
                                     ProjectionChipModel.ContentType.Screen ->
                                         createCastScreenToOtherDeviceChip(projectionModel)
                                     ProjectionChipModel.ContentType.Audio ->
-                                        createIconOnlyCastChip(deviceName = null)
+                                        createIconOnlyCastChip(
+                                            model = projectionModel,
+                                            deviceName = null,
+                                        )
                                 }
                             }
                             ProjectionChipModel.Receiver.ShareToApp ->
@@ -137,7 +141,10 @@ constructor(
                         // This does mean that the audio-only casting chip will *never* show a
                         // timer, because audio-only casting never activates the MediaProjection
                         // APIs and those are the only cast APIs that show a timer.
-                        createIconOnlyCastChip(routerModel.deviceName)
+                        createIconOnlyCastChip(
+                            model = routerModel,
+                            deviceName = routerModel.deviceName,
+                        )
                     }
                 }
             }
@@ -204,7 +211,7 @@ constructor(
         return OngoingActivityChipModel.Active(
             key = KEY,
             notificationKey = null, // Not tied to a notification
-            isImportantForPrivacy = true,
+            isImportantForPrivacy = state.isPrivacySensitive,
             icon =
                 OngoingActivityChipModel.ChipIcon.SingleColorIcon(
                     Icon.Resource(
@@ -251,11 +258,14 @@ constructor(
         )
     }
 
-    private fun createIconOnlyCastChip(deviceName: String?): OngoingActivityChipModel.Active {
+    private fun createIconOnlyCastChip(
+        model: PrivacySensitiveChipModel,
+        deviceName: String?,
+    ): OngoingActivityChipModel.Active {
         return OngoingActivityChipModel.Active(
             key = KEY,
             notificationKey = null, // Not tied to a notification
-            isImportantForPrivacy = true,
+            isImportantForPrivacy = model.isPrivacySensitive,
             icon =
                 OngoingActivityChipModel.ChipIcon.SingleColorIcon(
                     Icon.Resource(

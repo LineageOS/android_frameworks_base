@@ -4,9 +4,6 @@
       "name": "CtsMediaRouterTestCases"
     },
     {
-      "name": "CtsMediaSessionTestCases"
-    },
-    {
       "name": "mediaroutertest"
     },
     {
@@ -41,6 +38,11 @@
         "[^/]*(LoudnessCodec)[^/]*\\.java"
       ],
       "name": "LoudnessCodecApiTest_Presubmit"
+    }
+  ],
+  "imports": [
+    {
+      "path": "cts/tests/tests/media/session"
     }
   ]
 }

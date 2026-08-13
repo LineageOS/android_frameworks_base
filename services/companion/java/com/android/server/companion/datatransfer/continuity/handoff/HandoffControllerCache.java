@@ -26,6 +26,7 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskSubscriptionManager;
 
 import java.util.Objects;
 
@@ -57,6 +58,7 @@ public class HandoffControllerCache extends MultiUserResourceCache<HandoffContro
                 new OutboundHandoffRequestHandler(
                         messenger, remoteTaskListenerHolder, handoffActivityStarter),
                 remoteTaskListenerHolder,
-                new TaskBroadcaster(mContext, messenger, localTaskStore));
+                new TaskBroadcaster(mContext, messenger, localTaskStore),
+                new TaskSubscriptionManager(messenger));
     }
 }

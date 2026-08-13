@@ -214,6 +214,39 @@ run_hoststubgen_for_failure "All classes disallowed (wildcard)" \
 !* # Disallow all classes
 " "$DELETE_PARTIAL_ANNOTATION_CLASSESS"
 
+# Test multiple allowlist violations reported without sharding (--num-shards 1)
+test_multiple_allowlist_violations() {
+    echo "# Test: Multiple allowlist violation failures (unsharded)"
+
+    EXTRA_ARGS="--num-shards 1" run_hoststubgen \
+        "Multiple allowlist violation failures (unsharded)" \
+        "
+!* # Disallow all classes
+" \
+        "$DELETE_PARTIAL_ANNOTATION_CLASSESS"
+
+    if (( $HOSTSTUBGEN_RC == 0 )) ; then
+        echo "HostStubGen expected to fail, but it didn't fail."
+        return 1
+    fi
+
+    grep -Fq "TinyFrameworkAnnotations is not allowed to have Ravenwood annotations" $HOSTSTUBGEN_OUT || {
+        echo "Missing expected error for TinyFrameworkAnnotations"
+        return 1
+    }
+
+    grep -Fq "TinyFrameworkClassWideAnnotations is not allowed to have Ravenwood annotations" $HOSTSTUBGEN_OUT || {
+        echo "Missing expected error for TinyFrameworkClassWideAnnotations"
+        return 1
+    }
+
+    grep -Fq "errors found. See log for details" $HOSTSTUBGEN_OUT || {
+        echo "Missing expected summary error count message"
+        return 1
+    }
+}
+test_multiple_allowlist_violations
+
 run_hoststubgen_for_failure "Some classes not allowed (1)" \
     "not allowed to have Ravenwood annotations" \
     "

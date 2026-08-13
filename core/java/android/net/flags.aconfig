@@ -114,3 +114,14 @@ flag {
   description: "Flag for moving the socket connect hooks in Netd to eBPF"
   bug: "513034606"
 }
+
+flag {
+  name: "enable_vpn_eap_identity"
+  namespace: "android_core_networking"
+  description: "Flag for supporting EAP identity configuration in Settings VPN"
+  bug: "527110581"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+

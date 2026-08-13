@@ -478,7 +478,7 @@ private class PinInputRow(val shapeAnimations: ShapeAnimations) {
     private val entries = mutableStateListOf<PinInputEntry>()
 
     @Composable
-    fun Content(modifier: Modifier) {
+    fun Content(modifier: Modifier = Modifier) {
 
         // Wrap PIN entry in a Box so it is visible to accessibility (even if empty).
         Box(

@@ -43,14 +43,16 @@ internal object Fakes {
             "Cinnamon Bun",
         )
 
+    /** Build a fake item for the [i]th iteration in the list. */
+    fun fakeItem(i: Int): DemoItem {
+        val releaseName = ANDROID_RELEASES[i % ANDROID_RELEASES.size]
+        return DemoItem(
+            initial = releaseName.first(),
+            title = releaseName,
+            key = "${i / ANDROID_RELEASES.size}-[$releaseName]",
+        )
+    }
+
     /** Build [n] number of fake items. */
-    fun fakeItems(n: Int): List<DemoItem> =
-        (0 until n).map { i ->
-            val releaseName = ANDROID_RELEASES[i % ANDROID_RELEASES.size]
-            DemoItem(
-                initial = releaseName.first(),
-                title = releaseName,
-                key = "${i / ANDROID_RELEASES.size}-[$releaseName]",
-            )
-        }
+    fun fakeItems(n: Int): List<DemoItem> = List(n, ::fakeItem)
 }

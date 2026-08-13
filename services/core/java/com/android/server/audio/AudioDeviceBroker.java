@@ -3224,13 +3224,11 @@ public class AudioDeviceBroker {
     }
 
     private IAudioModeSession.Route makeRoute(int deviceType, @Nullable String address) {
-        IAudioModeSession.Route route = new IAudioModeSession.Route();
-        DeviceIdentity output = new DeviceIdentity();
-        output.role = AudioDeviceAttributes.ROLE_OUTPUT;
-        output.type = deviceType;
-        output.address = address != null ? address : "";
-        route.output = output;
-        return route;
+        DeviceIdentity output = new DeviceIdentity(
+                AudioDeviceAttributes.ROLE_OUTPUT,
+                deviceType,
+                address != null ? address : "");
+        return new IAudioModeSession.Route(output, null);
     }
 
     void postOnConnectedDevicesChanged() {
@@ -3251,11 +3249,7 @@ public class AudioDeviceBroker {
         int internalDeviceType = mBtHelper.getTypeFromProfile(
                 profile, true /* isLeOutput */, device);
         int type = AudioDeviceInfo.convertInternalDeviceToDeviceType(internalDeviceType);
-        DeviceIdentity output = new DeviceIdentity();
-        output.role = AudioDeviceAttributes.ROLE_OUTPUT;
-        output.type = type;
-        output.address = device.getAddress();
-        return output;
+        return new DeviceIdentity(AudioDeviceAttributes.ROLE_OUTPUT, type, device.getAddress());
     }
 
     private void checkBtInBandRingtonePolicyAsync(

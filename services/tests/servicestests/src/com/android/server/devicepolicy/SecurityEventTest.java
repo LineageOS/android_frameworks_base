@@ -25,6 +25,8 @@ import static android.app.admin.SecurityLog.TAG_KEY_IMPORT;
 import static android.app.admin.SecurityLog.TAG_KEY_INTEGRITY_VIOLATION;
 import static android.app.admin.SecurityLog.TAG_MEDIA_MOUNT;
 import static android.app.admin.SecurityLog.TAG_MEDIA_UNMOUNT;
+import static android.app.admin.SecurityLog.TAG_PACKAGE_INSTALL_FAILED;
+import static android.app.admin.SecurityLog.TAG_PACKAGE_UNINSTALL_FAILED;
 import static android.app.admin.SecurityLog.TAG_USER_LOGIN_ATTEMPT;
 import static android.app.admin.SecurityLog.TAG_USER_LOGOUT;
 
@@ -32,6 +34,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 
+import android.app.admin.PackageDetails;
+import android.app.admin.PackageDetailsCodec;
 import android.app.admin.SecurityLog;
 import android.app.admin.SecurityLog.SecurityEvent;
 import android.app.admin.dataleakprevention.reporting.AppDestination;
@@ -200,6 +204,35 @@ public class SecurityEventTest extends DpmTestBase {
                 .inOrder();
         assertThat(event.redact(10)).isNotNull();
         assertThat(event.redact(11)).isNull();
+
+        // TAG_PACKAGE_INSTALL_FAILED will be fully redacted if user does not match
+        PackageDetails failedEvent =
+                new PackageDetails.Builder("com.test").setVersionCode(1L).build();
+        String encodedFailedEvent = PackageDetailsCodec.encode(failedEvent);
+        event =
+                createEvent(
+                        () -> {
+                            EventLog.writeEvent(
+                                    TAG_PACKAGE_INSTALL_FAILED,
+                                    new Object[] {10, encodedFailedEvent});
+                        },
+                        TAG_PACKAGE_INSTALL_FAILED);
+        assertThat(event.getData()).isInstanceOf(Object[].class);
+        assertThat(event.redact(10)).isNotNull();
+        assertThat(event.redact(11)).isNull();
+
+        // TAG_PACKAGE_UNINSTALL_FAILED will be fully redacted if user does not match
+        event =
+                createEvent(
+                        () -> {
+                            EventLog.writeEvent(
+                                    TAG_PACKAGE_UNINSTALL_FAILED,
+                                    new Object[] {10, encodedFailedEvent});
+                        },
+                        TAG_PACKAGE_UNINSTALL_FAILED);
+        assertThat(event.getData()).isInstanceOf(Object[].class);
+        assertThat(event.redact(10)).isNotNull();
+        assertThat(event.redact(11)).isNull();
     }
 
     @Test
@@ -333,6 +366,56 @@ public class SecurityEventTest extends DpmTestBase {
         assertThrows(IllegalArgumentException.class, () -> {
             SecurityLog.writeDataLeakPreventionEvent(giantEvent);
         });
+    }
+
+    @Test
+    public void testSecurityEventPackageInstallFailed() throws Exception {
+        PackageDetails details =
+                new PackageDetails.Builder("com.test.install.fail")
+                        .setVersionCode(100L)
+                        .build();
+        String payload = PackageDetailsCodec.encode(details);
+
+        SecurityEvent event =
+                createEvent(
+                        () -> {
+                            EventLog.writeEvent(
+                                    SecurityLog.TAG_PACKAGE_INSTALL_FAILED,
+                                    new Object[] {10, payload});
+                        },
+                        SecurityLog.TAG_PACKAGE_INSTALL_FAILED);
+
+        Object data = event.getData();
+        assertThat(data).isInstanceOf(Object[].class);
+        Object[] array = (Object[]) data;
+        assertThat(array.length).isEqualTo(2);
+        assertThat(array[0]).isEqualTo(UserHandle.of(10));
+        assertThat(array[1]).isEqualTo(details);
+    }
+
+    @Test
+    public void testSecurityEventPackageUninstallFailed() throws Exception {
+        PackageDetails details =
+                new PackageDetails.Builder("com.test.uninstall.fail")
+                        .setVersionCode(200L)
+                        .build();
+        String payload = PackageDetailsCodec.encode(details);
+
+        SecurityEvent event =
+                createEvent(
+                        () -> {
+                            EventLog.writeEvent(
+                                    SecurityLog.TAG_PACKAGE_UNINSTALL_FAILED,
+                                    new Object[] {12, payload});
+                        },
+                        SecurityLog.TAG_PACKAGE_UNINSTALL_FAILED);
+
+        Object data = event.getData();
+        assertThat(data).isInstanceOf(Object[].class);
+        Object[] array = (Object[]) data;
+        assertThat(array.length).isEqualTo(2);
+        assertThat(array[0]).isEqualTo(UserHandle.of(12));
+        assertThat(array[1]).isEqualTo(details);
     }
 
     /**

@@ -386,7 +386,6 @@ private data class ResizeHandleUiState(
     val canShrink: Boolean,
 )
 
-@Composable
 private fun Modifier.accessibilityResizeClickable(label: String, onClick: () -> Unit): Modifier {
     return this.pointerInput(Unit) { observeTaps(shouldConsume = true) { onClick() } }
         .semantics {

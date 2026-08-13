@@ -181,6 +181,13 @@ public interface WindowManager extends ViewManager {
     @Hide
     int DOCKED_BOTTOM = 4;
 
+    /**
+     * System action ID to show the Picture-in-Picture menu.
+     * @hide
+     */
+    @Hide
+    int SYSTEM_ACTION_PIP = 1001;
+
     @Hide
     String INPUT_CONSUMER_PIP = "pip_input_consumer";
 

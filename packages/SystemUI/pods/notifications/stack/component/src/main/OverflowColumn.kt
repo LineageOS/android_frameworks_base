@@ -84,6 +84,36 @@ interface OverflowColumnScope {
 }
 
 /**
+ * Adds a list of items to the column.
+ *
+ * @param items the list of items to display
+ * @param key a factory of stable and unique keys representing the item.
+ * @param content the content displayed by a single item
+ */
+inline fun <T> OverflowColumnScope.items(
+    items: List<T>,
+    crossinline key: (item: T) -> Any,
+    crossinline content: @Composable (item: T) -> Unit,
+) {
+    items(
+        count = items.size,
+        key = { index ->
+            // Safe to access index-based: evaluated synchronously during the initial layout loop.
+            key(items[index])
+        },
+        content = { index ->
+            // TODO(b/545920216): Investigate LazyLayout's state-tearing strategy to avoid getOrNull
+            // Use getOrNull to safely handle SnapshotStateList shrinking before the
+            // layout phase has a chance to discard this subcomposed slot.
+            val item = items.getOrNull(index)
+            if (item != null) {
+                content(item)
+            }
+        },
+    )
+}
+
+/**
  * A non-scrollable vertical layout that displays as many items as can fit, stacked vertically in
  * declaration order. If the container cannot fit all items, the layout reserves space at the bottom
  * to render the caller-provided [OverflowColumnScope.overflow].

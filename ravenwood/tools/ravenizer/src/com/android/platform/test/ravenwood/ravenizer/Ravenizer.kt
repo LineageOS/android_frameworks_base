@@ -18,6 +18,7 @@ package com.android.platform.test.ravenwood.ravenizer
 import com.android.hoststubgen.GeneralUserErrorException
 import com.android.hoststubgen.HostStubGenClassProcessor
 import com.android.hoststubgen.HostStubGenClassProcessorOptions
+import com.android.hoststubgen.HostStubGenErrors
 import com.android.hoststubgen.HostStubGenStats
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.zipEntryNameToClassName
@@ -63,7 +64,8 @@ data class RavenizerStats(
 class RavenizerProcessor(
     options: HostStubGenClassProcessorOptions,
     allClasses: ClassNodes,
-) : HostStubGenClassProcessor(options, allClasses) {
+    errors: HostStubGenErrors,
+) : HostStubGenClassProcessor(options, allClasses, errors) {
     override fun buildVisitor(base: ClassVisitor, className: String): ClassVisitor {
         var cv = super.buildVisitor(base, className)
 
@@ -77,7 +79,7 @@ class RavenizerProcessor(
 /**
  * Main class.
  */
-class Ravenizer {
+class Ravenizer(val errors: HostStubGenErrors) {
     fun run(options: RavenizerOptions) {
         val stats = RavenizerStats()
 
@@ -99,7 +101,7 @@ class Ravenizer {
     ) {
         stats.totalProcessTime = log.vTime("$executableName processing ${inJars.sourceFiles}") {
             inJars.forEachThread { entries ->
-                val processor = RavenizerProcessor(options, allClasses)
+                val processor = RavenizerProcessor(options, allClasses, errors)
                 entries.process { entry ->
                     stats.totalEntries.incrementAndGet()
                     if (entry.name.endsWith(".dex")) {

@@ -98,6 +98,18 @@ class ResizeTaskPositionerTest : ShellTestCase() {
 
         whenever(mockTaskResizer.onResizeEnd(any(), any(), any()))
             .thenReturn(mockWindowContainerTransaction)
+        whenever(mockWindowDecoration.createJankConfigBuilder(any(), any(), any()))
+            .doAnswer { invocation ->
+                val cujType = invocation.getArgument<Int>(0)
+                val timeoutMs = invocation.getArgument<Long>(1)
+                val handler = invocation.getArgument<Handler>(2)
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cujType,
+                    mContext,
+                    mockWindowDecoration.taskSurface ?: mock<SurfaceControl>(),
+                    handler,
+                ).setTimeout(timeoutMs)
+            }
         whenever(mockTransitions.startTransition(any(), any(), any()))
             .thenReturn(mockTransitionBinder)
 
@@ -655,6 +667,41 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         verify(mockTransitions, never())
             .startTransition(eq(android.view.WindowManager.TRANSIT_CHANGE), any(), any())
         verify(mockTaskMover).onMoveUpdate(any(), eq(1), eq(250f), eq(250f))
+    }
+
+    @Test
+    fun testOnDragCancelled_resize_cleansUpResizer() = runOnUiThread {
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_RIGHT,
+            0,
+            150f,
+            150f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        taskPositioner.onDragCancelled()
+
+        verify(mockTaskResizer).onResizeCancelled(any())
+        verify(mockTaskMover, never()).onMoveCancelled(any())
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
+    }
+
+    @Test
+    fun testOnDragCancelled_move_cleansUpMover() = runOnUiThread {
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_UNDEFINED,
+            0,
+            150f,
+            150f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        taskPositioner.onDragCancelled()
+
+        verify(mockTaskResizer, never()).onResizeCancelled(any())
+        verify(mockTaskMover).onMoveCancelled(any())
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
     }
 
     companion object {

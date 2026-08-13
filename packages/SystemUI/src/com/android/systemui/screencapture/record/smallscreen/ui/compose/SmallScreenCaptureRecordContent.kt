@@ -308,7 +308,7 @@ constructor(
         paletteBounds: Region,
         settingsBounds: Region,
         shouldFillBounds: Boolean,
-        modifier: Modifier,
+        modifier: Modifier = Modifier,
     ) {
         val motionScheme = MaterialTheme.motionScheme
         val shouldUseWideLayout =
@@ -698,7 +698,6 @@ private fun Modifier.dim(isVisible: Boolean, onClick: () -> Unit, region: Region
         .fillBoundsInWindowIf(region = region, condition = isVisible)
 }
 
-@Composable
 private fun Modifier.fillBoundsInWindowIf(region: Region, condition: Boolean): Modifier =
     thenIf(condition) {
         Modifier.onGloballyPositioned { layoutCoordinates ->

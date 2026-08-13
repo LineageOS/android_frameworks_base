@@ -23,7 +23,10 @@ import android.graphics.Rect
 import android.graphics.Region
 import android.graphics.RegionIterator
 import android.os.Binder
+import android.os.Handler
 import android.os.Trace
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import android.view.Display
 import android.view.MotionEvent
 import android.view.SurfaceControl
@@ -45,7 +48,6 @@ import com.android.wm.shell.windowdecor.TaskFocusStateConsumer
 import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
 import com.android.wm.shell.windowdecor.WindowDecorationInsets
 import com.android.wm.shell.windowdecor.common.CaptionRegionHelper
-import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import com.android.wm.shell.windowdecor.extension.identityHashCode
@@ -64,7 +66,6 @@ import kotlinx.coroutines.launch
 abstract class CaptionController<T>(
     protected var taskInfo: RunningTaskInfo,
     private val windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
-    protected val taskResourceLoader: WindowDecorTaskResourceLoader,
     protected val taskOrganizer: ShellTaskOrganizer,
     @field:ShellBackgroundThread protected val bgScope: CoroutineScope,
     mainScope: CoroutineScope,
@@ -87,6 +88,20 @@ abstract class CaptionController<T>(
     private lateinit var decorWindowContext: Context
     private var windowDecorationInsets: WindowDecorationInsets? = null
     protected lateinit var display: Display
+
+    /**
+     * Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking.
+     */
+    fun createJankConfigBuilder(
+        @Cuj.CujType cujType: Int,
+        timeoutMs: Long,
+        handler: Handler,
+    ): InteractionJankMonitor.Configuration.Builder? {
+        val view = windowDecorationViewHolder?.rootView ?: return null
+        return InteractionJankMonitor.Configuration.Builder
+            .withView(cujType, view)
+            .setTimeout(timeoutMs)
+    }
 
     @Deprecated("Use shouldShowCaption or CaptionLayoutResult.isCaptionVisible instead")
     protected var isCaptionVisible = false
@@ -344,9 +359,6 @@ abstract class CaptionController<T>(
                     )
                     .apply {
                         title = "Caption of Task=$taskId"
-                        taskResourceLoader.getNameAndHeaderIcon(taskInfo) { name, _ ->
-                            title = "Caption of $name"
-                        }
                         setTrustedOverlay()
                         inputFeatures = params.inputFeatures
                     }

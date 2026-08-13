@@ -23,6 +23,7 @@ import android.os.Bundle;
 import android.os.Debug;
 import android.os.Handler;
 import android.os.Message;
+import android.util.LocalLog;
 import android.view.SurfaceControl;
 import android.window.WindowContainerToken;
 
@@ -41,6 +42,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Contains the state relevant to carry out or probe the status of PiP transitions.
@@ -71,6 +73,7 @@ import java.util.List;
  */
 public class PipTransitionState {
     private static final String TAG = PipTransitionState.class.getSimpleName();
+    private static final int MAX_RECORDED_STATES = 50;
 
     public static final int UNDEFINED = 0;
 
@@ -196,6 +199,8 @@ public class PipTransitionState {
 
     private final List<PipTransitionStateChangedListener> mCallbacks = new ArrayList<>();
 
+    private final LocalLog mHistory = new LocalLog(MAX_RECORDED_STATES);
+
     public PipTransitionState(@ShellMainThread Handler handler,
             @Nullable PipDesktopState pipDesktopState) {
         mMainHandler = handler;
@@ -242,6 +247,7 @@ public class PipTransitionState {
             final int prevState = mState;
             mState = state;
             dispatchPipTransitionStateChanged(prevState, mState, extra);
+            recordStateChange(prevState, mState, extra);
         }
 
         maybeRunOnIdlePipTransitionStateCallback();
@@ -540,6 +546,36 @@ public class PipTransitionState {
                         mInFixedRotation);
     }
 
+    private void recordStateChange(@TransitionState final int oldState,
+            @TransitionState final int newState, @Nullable final Bundle extra) {
+        TaskInfo taskInfo = null;
+        if (extra != null && extra.containsKey(PipTransition.PIP_TASK_INFO)) {
+            taskInfo = extra.getParcelable(PipTransition.PIP_TASK_INFO, TaskInfo.class);
+        }
+        if (taskInfo == null) {
+            taskInfo = mPipTaskInfo != null ? mPipTaskInfo : mPipCandidateTaskInfo;
+        }
+        final String transitionStr = stateToString(oldState) + "->" + stateToString(newState);
+        final String taskInfoStr = formatTaskInfo(taskInfo);
+        mHistory.log(transitionStr + ", " + taskInfoStr);
+    }
+
+    private static String formatTaskInfo(@Nullable TaskInfo taskInfo) {
+        if (taskInfo == null) {
+            return "null";
+        }
+        final String pkgName = taskInfo.topActivity != null
+                ? taskInfo.topActivity.getPackageName()
+                : (taskInfo.baseActivity != null
+                        ? taskInfo.baseActivity.getPackageName()
+                        : (taskInfo.baseIntent != null && taskInfo.baseIntent.getComponent() != null
+                                ? taskInfo.baseIntent.getComponent().getPackageName()
+                                : null));
+        return String.format(Locale.US,
+                "TaskInfo(taskId=%d, isVisible=%b, %s)",
+                taskInfo.taskId, taskInfo.isVisible, pkgName);
+    }
+
     /** Dumps internal state. */
     public void dump(PrintWriter pw, String prefix) {
         final String innerPrefix = prefix + "  ";
@@ -548,5 +584,7 @@ public class PipTransitionState {
         pw.println(innerPrefix + "mInFixedRotation=" + mInFixedRotation);
         pw.println(innerPrefix + "mIsDisplayChangeScheduled="
                 + mIsDisplayChangeScheduled);
+        pw.println(innerPrefix + "mHistory:");
+        mHistory.dump(innerPrefix + "  ", pw);
     }
 }

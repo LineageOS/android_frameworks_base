@@ -42,6 +42,7 @@ public class LockSettingsStorageTestable extends LockSettingsStorage {
 
     private InjectedException mInjectedException;
     private long mLastWrittenProtectorId = SyntheticPasswordManager.NULL_PROTECTOR_ID;
+    private int mInjectedWriteRebootEscrowErrorUserId = -1;
 
     public LockSettingsStorageTestable(Context context, File storageDir) {
         super(context);
@@ -146,6 +147,23 @@ public class LockSettingsStorageTestable extends LockSettingsStorage {
             throw injected.exception();
         }
         super.writeSyntheticPasswordState(userId, protectorId, name, data);
+    }
+
+    public void injectWriteRebootEscrowError(int userId) {
+        mInjectedWriteRebootEscrowErrorUserId = userId;
+    }
+
+    public boolean isInjectedWriteRebootEscrowErrorPending() {
+        return mInjectedWriteRebootEscrowErrorUserId != -1;
+    }
+
+    @Override
+    public void writeRebootEscrow(int userId, byte[] rebootEscrow) throws IOException {
+        if (userId == mInjectedWriteRebootEscrowErrorUserId) {
+            mInjectedWriteRebootEscrowErrorUserId = -1;
+            throw new IOException("Injected writeRebootEscrow error");
+        }
+        super.writeRebootEscrow(userId, rebootEscrow);
     }
 
     public long getLastWrittenProtectorId() {

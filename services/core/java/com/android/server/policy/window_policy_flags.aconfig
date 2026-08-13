@@ -19,13 +19,6 @@ flag {
 }
 
 flag {
-    name: "wear_key_gesture_handling"
-    namespace: "wear_frameworks"
-    description: "Migrate Wear key gestures handling logic to Wear code base."
-    bug: "368159846"
-}
-
-flag {
     name: "brightness_keys_target_default_display"
     namespace: "systemui"
     description: "Force brightness keys to always target the default display if the target display is not internal"

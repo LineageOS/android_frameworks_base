@@ -285,3 +285,13 @@ flag {
   description: "Enables Vulkan by default and falls back to GL or multi-device Vulkan depending on queue count."
   bug: "373637160"
 }
+
+flag {
+  name: "cleanup_unused_contexts"
+  namespace: "core_graphics"
+  description: "Release unused GL/Vulkan contexts when idle, including for hardware bitmap uploads and preloaded contexts."
+  bug: "495619960"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

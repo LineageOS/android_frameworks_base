@@ -1578,7 +1578,7 @@
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"Tryk for at vælge sprog og layout"</string>
     <string name="fast_scroll_alphabet" msgid="8854435958703888376">" ABCDEFGHIJKLMNOPQRSTUVWXYZ"</string>
     <string name="fast_scroll_numeric_alphabet" msgid="2529539945421557329">" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"</string>
-    <string name="alert_windows_notification_channel_group_name" msgid="6063891141815714246">"Vis oven på andre apps"</string>
+    <string name="alert_windows_notification_channel_group_name" msgid="6063891141815714246">"Vis over andre apps"</string>
     <string name="alert_windows_notification_channel_name" msgid="3437528564303192620">"<xliff:g id="NAME">%s</xliff:g> vises over andre apps"</string>
     <string name="alert_windows_notification_title" msgid="6331662751095228536">"<xliff:g id="NAME">%s</xliff:g> vises over andre apps"</string>
     <string name="alert_windows_notification_message" msgid="6538171456970725333">"Hvis du ikke ønsker, at <xliff:g id="NAME">%s</xliff:g> skal benytte denne funktion, kan du åbne indstillingerne og deaktivere den."</string>
@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appen er sat på pause"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Du har nået tidsgrænsen for <xliff:g id="APP_NAME">%1$s</xliff:g> i dag på denne enhed. Denne grænse er indstillet af din forælder og nulstilles i morgen."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Se appgrænser"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sættes snart på pause"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> min. tilbage"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Cast til andre"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Cast til andre"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Enheden til netdeling via USB fungerer ikke"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Den tilsluttede enhed bruger en standard for netdeling via USB, som ikke understøttes. Overvej at bruge Wi-Fi i stedet."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"skillelinje, der kan trækkes"</string>

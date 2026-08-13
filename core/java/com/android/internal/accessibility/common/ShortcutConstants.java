@@ -18,6 +18,8 @@ package com.android.internal.accessibility.common;
 
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_TILE_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_FILTER_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_FILTER_TILE_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_TILE_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME;
@@ -203,6 +205,7 @@ public final class ShortcutConstants {
      */
     public static final Map<ComponentName, ComponentName> A11Y_FEATURE_TO_FRAMEWORK_TILE = Map.of(
             COLOR_INVERSION_COMPONENT_NAME, COLOR_INVERSION_TILE_COMPONENT_NAME,
+            COLOR_FILTER_COMPONENT_NAME, COLOR_FILTER_TILE_COMPONENT_NAME,
             DALTONIZER_COMPONENT_NAME, DALTONIZER_TILE_COMPONENT_NAME,
             ONE_HANDED_COMPONENT_NAME, ONE_HANDED_TILE_COMPONENT_NAME,
             REDUCE_BRIGHT_COLORS_COMPONENT_NAME, REDUCE_BRIGHT_COLORS_TILE_SERVICE_COMPONENT_NAME,
@@ -212,6 +215,7 @@ public final class ShortcutConstants {
     );
 
     public static final String TILE_SPEC_COLOR_INVERSION = "inversion";
+    public static final String TILE_SPEC_COLOR_FILTER = "color_filter";
     public static final String TILE_SPEC_COLOR_CORRECTION = "color_correction";
     public static final String TILE_SPEC_ONE_HANDED = "onehanded";
     public static final String TILE_SPEC_REDUCE_BRIGHTNESS = "reduce_brightness";

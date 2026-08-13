@@ -1454,6 +1454,18 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         mResizeVeil.hideVeil();
     }
 
+    /**
+     * Cancels any active drag/resize session and cleans up veil and pointer icon states.
+     */
+    public void cancelDrag() {
+        if (mDragResizeListener != null) {
+            mDragResizeListener.cancelDrag();
+        }
+        if (mGestureInterceptor instanceof DesktopModeTouchEventListener touchListener) {
+            touchListener.cancelDrag();
+        }
+    }
+
     private void disposeResizeVeil() {
         if (mResizeVeil == null) return;
         mResizeVeil.dispose();
@@ -2029,6 +2041,12 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
 
     int getCaptionX() {
         return mResult.mCaptionX;
+    }
+
+    @Override
+    @Nullable
+    View getRootView() {
+        return mResult != null ? mResult.mRootView : null;
     }
 
     private static BiFunction<Context, Display, Integer> getCaptionHeightCalculator(

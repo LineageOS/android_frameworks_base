@@ -211,4 +211,9 @@
     <item msgid="1066087104657394367">"Искључено"</item>
     <item msgid="176718350035680369">"Укључено"</item>
   </string-array>
+  <string-array name="tile_states_wireless_connected_displays">
+    <item msgid="4170106548524445911">"Недоступно"</item>
+    <item msgid="2531047695718710881">"Искључено"</item>
+    <item msgid="1806920602179573721">"Укључено"</item>
+  </string-array>
 </resources>

@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.pm.PackageManagerInternal;
 import android.provider.Settings;
 import android.text.Annotation;
+import android.text.Html;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
@@ -44,6 +45,9 @@ import com.android.server.LocalServices;
  */
 class RegisteredAppStoreLostStatusDialog extends AppWarnings.BaseDialog {
     private static final String TAG = "RegisteredAppStoreLostStatusDialog";
+    // TODO(b/540383358): Update to properly p-link when it's available
+    private static final String HELP_URL = "https://support.google.com/android";
+
 
     RegisteredAppStoreLostStatusDialog(final AppWarnings manager, Context context,
             String packageName, int userId) {
@@ -71,14 +75,16 @@ class RegisteredAppStoreLostStatusDialog extends AppWarnings.BaseDialog {
         // Main Message with "Learn more" link
         TextView messageView = view.findViewById(R.id.ras_dialog_message);
         if (messageView != null) {
-            messageView.setText(mUiContext.getText(R.string.ras_lost_dialog_message));
+            messageView.setText(Html.fromHtml(
+                    mUiContext.getString(R.string.ras_lost_dialog_message, HELP_URL),
+                    Html.FROM_HTML_MODE_COMPACT));
             messageView.setMovementMethod(LinkMovementMethod.getInstance());
         }
 
-        // Risk / Settings detail with "settings" link
+        // Permission / Settings detail with "settings" link
         TextView settingsView = view.findViewById(R.id.ras_dialog_settings_message);
         if (settingsView != null) {
-            CharSequence rawSettingsText = mUiContext.getText(R.string.ras_lost_detail_risk);
+            CharSequence rawSettingsText = mUiContext.getText(R.string.ras_lost_detail_permission);
             SpannableString settingsSpannable = new SpannableString(rawSettingsText);
             Annotation[] annotations = settingsSpannable.getSpans(0, settingsSpannable.length(),
                     Annotation.class);

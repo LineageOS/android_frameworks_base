@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
@@ -59,7 +58,7 @@ internal fun WhisperIcons(
         Row(
             modifier = modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(AgentIconDimensions.IconSpacing),
         ) {
             iconList.forEach {
                 key(it) {
@@ -162,7 +161,6 @@ internal fun rememberWhisperIconPainter(
 
     val staticDrawable = drawable?.let { StaticDrawableWrapper(it) }
     return rememberDrawablePainter(staticDrawable)
-
 }
 
 /**

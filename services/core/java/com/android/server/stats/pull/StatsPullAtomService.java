@@ -900,6 +900,10 @@ public class StatsPullAtomService extends SystemService {
                     case FrameworkStatsLog.SLAB_INFO:
                         return pullSlabInfoStats(atomTag, data);
                     case FrameworkStatsLog.KSWAPD_LATENCY:
+                    case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY:
+                    case FrameworkStatsLog.DMABUF_REQUEST_SIZES:
+                    case FrameworkStatsLog.CMA_ALLOCATION_LATENCY:
+                    case FrameworkStatsLog.COMPACTION_DURATION:
                         return pullKernelTelemetry(atomTag, data);
                     default:
                         throw new UnsupportedOperationException("Unknown tagId=" + atomTag);
@@ -2120,6 +2124,10 @@ public class StatsPullAtomService extends SystemService {
 
     private void registerKernelTelemetry() {
         int[] atoms = new int[] {
+                FrameworkStatsLog.CMA_ALLOCATION_LATENCY,
+                FrameworkStatsLog.COMPACTION_DURATION,
+                FrameworkStatsLog.DIRECT_RECLAIM_LATENCY,
+                FrameworkStatsLog.DMABUF_REQUEST_SIZES,
                 FrameworkStatsLog.KSWAPD_LATENCY,
         };
         for (int tagId : atoms) {
@@ -2130,6 +2138,14 @@ public class StatsPullAtomService extends SystemService {
 
     private String resolveKernelTelemetryMapPath(int atomTag) {
         return switch (atomTag) {
+            case FrameworkStatsLog.CMA_ALLOCATION_LATENCY ->
+                "/sys/fs/bpf/kernelstats/map_cmaAllocation_cma_alloc_latency_map";
+            case FrameworkStatsLog.COMPACTION_DURATION ->
+                "/sys/fs/bpf/kernelstats/map_compaction_compaction_latency_map";
+            case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY ->
+                "/sys/fs/bpf/kernelstats/map_directReclaim_direct_reclaim_latency_map";
+            case FrameworkStatsLog.DMABUF_REQUEST_SIZES ->
+                "/sys/fs/bpf/kernelstats/map_dmabufStats_dmabuf_size_map";
             case FrameworkStatsLog.KSWAPD_LATENCY ->
                 "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map";
             default -> null;
@@ -2188,6 +2204,16 @@ public class StatsPullAtomService extends SystemService {
                             buckets[b] = parcel.readInt();
                         }
                         pulledData.add(FrameworkStatsLog.buildStatsEvent(atomTag, key, buckets));
+                    }
+                    case BpfMapReader.KEY_TYPE_NO_KEY -> {
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        pulledData.add(StatsEvent.newBuilder()
+                                        .setAtomId(atomTag)
+                                        .writeIntArray(buckets)
+                                        .build());
                     }
                     default -> {
                         Slog.e(TAG, "Cannot pull kernel accumulator from: " + mapPath);

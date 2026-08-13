@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.row.shared
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.VectorDrawable
@@ -128,6 +129,32 @@ class MonochromeIconUtilTest : SysuiTestCase() {
         val vector = mContext.getDrawable(R.drawable.ic_access_time)
         val result = MonochromeIconUtil.extractMonochromeDrawable(vector)
         assertThat(result).isSameInstanceAs(vector)
+    }
+
+    @Test
+    fun extractMonochromeDrawable_nestedWrapperMonochrome_returnsWrapper() {
+        val bitmapDrawable = createMonochromeBitmapDrawable()
+        val wrapper1 = InsetDrawable(bitmapDrawable, 0)
+        val wrapper2 = InsetDrawable(wrapper1, 0)
+        val wrapper3 = InsetDrawable(wrapper2, 0)
+        val result = MonochromeIconUtil.extractMonochromeDrawable(wrapper3)
+        assertThat(result).isSameInstanceAs(wrapper3)
+    }
+
+    @Test
+    fun extractMonochromeDrawable_deeplyNestedWrapperExceedsMaxDepth_returnsNull() {
+        val bitmapDrawable = createMonochromeBitmapDrawable()
+        var current: Drawable = bitmapDrawable
+        repeat(10) { current = InsetDrawable(current, 0) }
+        val result = MonochromeIconUtil.extractMonochromeDrawable(current)
+        assertThat(result).isNull()
+    }
+
+    @Test
+    fun extractMonochromeDrawable_nestedWrappedNull_returnsNull() {
+        val wrapper = InsetDrawable(InsetDrawable(null, 0), 0)
+        val result = MonochromeIconUtil.extractMonochromeDrawable(wrapper)
+        assertThat(result).isNull()
     }
 
     private fun createMonochromeBitmapDrawable(): BitmapDrawable {

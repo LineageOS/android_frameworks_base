@@ -85,6 +85,8 @@ public class AccessibilityShortcutController {
             new ComponentName("com.android.server.accessibility", "ColorInversion");
     public static final ComponentName DALTONIZER_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "Daltonizer");
+    public static final ComponentName COLOR_FILTER_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "ColorFilter");
     // TODO(b/147990389): Use MAGNIFICATION_COMPONENT_NAME to replace.
     public static final String MAGNIFICATION_CONTROLLER_NAME =
             "com.android.server.accessibility.MagnificationController";
@@ -119,6 +121,8 @@ public class AccessibilityShortcutController {
 
     public static final ComponentName COLOR_INVERSION_TILE_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "ColorInversionTile");
+    public static final ComponentName COLOR_FILTER_TILE_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "ColorFilterTile");
     public static final ComponentName DALTONIZER_TILE_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "ColorCorrectionTile");
     public static final ComponentName ONE_HANDED_TILE_COMPONENT_NAME =
@@ -206,6 +210,11 @@ public class AccessibilityShortcutController {
                             Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED,
                             "1" /* Value to enable */, "0" /* Value to disable */,
                             R.string.color_correction_feature_name));
+            featuresMap.put(COLOR_FILTER_COMPONENT_NAME,
+                    new ToggleableFrameworkFeatureInfo(
+                            Settings.Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED,
+                            "1" /* Value to enable */, "0" /* Value to disable */,
+                            R.string.color_filter_feature_name));
             featuresMap.put(AUTOCLICK_COMPONENT_NAME,
                     new ToggleableFrameworkFeatureInfo(
                             Settings.Secure.ACCESSIBILITY_AUTOCLICK_ENABLED,
