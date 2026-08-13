@@ -6364,9 +6364,14 @@ public class TelephonyManager {
      * (see {@link #hasCarrierPrivileges()}).
      *
      * @param subId the subscription to check call state for.
+     * @deprecated Use {@link TelephonyManager#createForSubscriptionId(int)} and
+     * {@link #getCallStateForSubscription()} instead.
      */
     @Hide
-    @UnsupportedAppUsage
+    @UnsupportedAppUsage(
+            maxTargetSdk = Build.VERSION_CODES.R,
+            publicAlternatives = "Use {@link #createForSubscriptionId(int)} and "
+                    + "{@link #getCallStateForSubscription()} instead.")
     @RequiresPermission(value = android.Manifest.permission.READ_PHONE_STATE, conditional = true)
     public @CallState int getCallState(int subId) {
         ITelephony telephony = getITelephony();
@@ -8763,9 +8768,15 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION} or doesn't support given
      *          authType.
+     *
+     * @deprecated Use {@link TelephonyManager#createForSubscriptionId(int)} and
+     * {@link #getIccAuthentication(int, int, java.lang.String)} instead.
      */
     @Hide
-    @UnsupportedAppUsage
+    @UnsupportedAppUsage(
+            maxTargetSdk = Build.VERSION_CODES.R,
+            publicAlternatives = "Use {@link #createForSubscriptionId(int)} and "
+                    + "{@link #getIccAuthentication(int, int, java.lang.String)} instead.")
     public String getIccAuthentication(int subId, int appType, @AuthType int authType,
             String data) {
         try {
