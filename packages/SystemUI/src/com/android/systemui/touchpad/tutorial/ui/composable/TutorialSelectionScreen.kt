@@ -170,7 +170,7 @@ private fun TwoByTwoTutorialButtons(
             else -> {} // No-Op.
         }
     }
-    Column {
+    Column(modifier = modifier) {
         Row(Modifier.weight(1f)) {
             TutorialButton(
                 text = stringResource(R.string.touchpad_tutorial_home_gesture_button),
@@ -178,7 +178,7 @@ private fun TwoByTwoTutorialButtons(
                 iconColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = onHomeTutorialClicked,
                 backgroundColor = MaterialTheme.colorScheme.primary,
-                modifier = modifier.focusRequester(homeFocusRequester).focusable().fillMaxSize(),
+                modifier = Modifier.focusRequester(homeFocusRequester).focusable().fillMaxSize(),
             )
             Spacer(modifier = Modifier.size(16.dp))
             TutorialButton(
@@ -187,7 +187,7 @@ private fun TwoByTwoTutorialButtons(
                 iconColor = MaterialTheme.colorScheme.onTertiary,
                 onClick = onBackTutorialClicked,
                 backgroundColor = MaterialTheme.colorScheme.tertiary,
-                modifier = modifier.focusRequester(backFocusRequester).focusable().fillMaxSize(),
+                modifier = Modifier.focusRequester(backFocusRequester).focusable().fillMaxSize(),
             )
         }
         Spacer(modifier = Modifier.size(16.dp))
@@ -199,7 +199,7 @@ private fun TwoByTwoTutorialButtons(
                 onClick = onRecentAppsTutorialClicked,
                 backgroundColor = MaterialTheme.colorScheme.secondary,
                 modifier =
-                    modifier.focusRequester(recentAppsFocusRequester).focusable().fillMaxSize(),
+                    Modifier.focusRequester(recentAppsFocusRequester).focusable().fillMaxSize(),
             )
             if (onSwitchAppsTutorialClicked != null) {
                 Spacer(modifier = Modifier.size(16.dp))
@@ -210,14 +210,14 @@ private fun TwoByTwoTutorialButtons(
                     onClick = onSwitchAppsTutorialClicked,
                     backgroundColor = MaterialTheme.colorScheme.onPrimary,
                     modifier =
-                        modifier.focusRequester(switchAppsFocusRequester).focusable().fillMaxSize(),
+                        Modifier.focusRequester(switchAppsFocusRequester).focusable().fillMaxSize(),
                 )
             } else {
                 // Put a blank placeholder box when switch apps tutorial button is hidden.
                 Spacer(modifier = Modifier.size(16.dp))
                 Box(
                     modifier =
-                        modifier
+                        Modifier
                             .background(
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 shape = RoundedCornerShape(16.dp),

@@ -60,7 +60,7 @@ fun RecordDetailsColorPicker(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = modifier.horizontalScroll(rememberScrollState()).height(56.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).height(56.dp),
         ) {
             LoadingIcon(
                 icon =

@@ -623,15 +623,11 @@ private fun Card(
         }
     }
 
-    val boxModifier =
-        remember(modifier, activeRipples) {
-            modifier.thenIf(Flags.mediaComposeSurfaceEffects()) {
-                Modifier.onGloballyPositioned { cardCoordinates = it }
-                    .then(Modifier.multiRippleEffect(activeRipples))
-            }
+    Box(
+        modifier.thenIf(Flags.mediaComposeSurfaceEffects()) {
+            Modifier.onGloballyPositioned { cardCoordinates = it }.multiRippleEffect(activeRipples)
         }
-
-    Box(boxModifier) {
+    ) {
         if (carouselStyle != MediaPresentationStyle.Compact) {
             CardBackground(
                 image = viewModel.background,
