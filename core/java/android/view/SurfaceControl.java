@@ -83,6 +83,10 @@ import android.util.SparseIntArray;
 import android.util.proto.ProtoOutputStream;
 import android.view.Surface.OutOfResourcesException;
 import android.window.ScreenCapture;
+import android.window.ScreenCaptureInternal;
+import android.window.ScreenCaptureInternal.DisplayCaptureArgs;
+import android.window.ScreenCaptureInternal.LayerCaptureArgs;
+import android.window.ScreenCaptureInternal.ScreenCaptureListener;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.Preconditions;
@@ -3822,6 +3826,26 @@ public final class SurfaceControl implements Parcelable {
                         "show", this, sc, null);
             }
             nativeSetFlags(mNativeObject, sc.mNativeObject, 0, SURFACE_HIDDEN);
+            return this;
+        }
+
+        /**
+         * Take a screenshot of the specified display.
+         */
+        @Hide
+        public Transaction takeScreenshot(@NonNull DisplayCaptureArgs captureArgs,
+                @NonNull ScreenCaptureListener captureListener) {
+            ScreenCaptureInternal.takeScreenshot(this, captureArgs, captureListener);
+            return this;
+        }
+
+        /**
+         * Take a screenshot of the specified layer.
+         */
+        @Hide
+        public Transaction takeScreenshot(@NonNull LayerCaptureArgs captureArgs,
+                @NonNull ScreenCaptureListener captureListener) {
+            ScreenCaptureInternal.takeScreenshot(this, captureArgs, captureListener);
             return this;
         }
 

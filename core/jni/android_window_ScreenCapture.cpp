@@ -302,6 +302,42 @@ static jint nativeCaptureLayers(JNIEnv* env, jclass clazz, jobject layerCaptureA
     return ScreenshotClient::captureLayers(layerCaptureArgs, captureListener, sync);
 }
 
+static void nativeTakeScreenshotDisplay(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                        jobject displayCaptureArgsObject,
+                                        jlong screenCaptureListenerObject) {
+    const DisplayCaptureArgs captureArgs =
+            displayCaptureArgsFromObject(env, displayCaptureArgsObject);
+    if (captureArgs.displayToken == nullptr) {
+        jniThrowNullPointerException(env, "Display token is null");
+        return;
+    }
+    auto captureListener = SpFromRawPtr<IScreenCaptureListener>(screenCaptureListenerObject);
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    transaction->takeScreenshot(captureArgs, captureListener);
+}
+
+static void nativeTakeScreenshotLayer(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                      jobject layerCaptureArgsObject,
+                                      jlong screenCaptureListenerObject) {
+    LayerCaptureArgs layerCaptureArgs;
+    getCaptureArgs(env, layerCaptureArgsObject, layerCaptureArgs.captureArgs);
+
+    SurfaceControl* layer = reinterpret_cast<SurfaceControl*>(
+            env->GetLongField(layerCaptureArgsObject, gLayerCaptureArgsClassInfo.layer));
+    if (layer == nullptr) {
+        jniThrowNullPointerException(env, "Layer is null");
+        return;
+    }
+
+    layerCaptureArgs.layerHandle = layer->getHandle();
+    layerCaptureArgs.childrenOnly =
+            env->GetBooleanField(layerCaptureArgsObject, gLayerCaptureArgsClassInfo.childrenOnly);
+
+    auto captureListener = SpFromRawPtr<IScreenCaptureListener>(screenCaptureListenerObject);
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    transaction->takeScreenshot(layerCaptureArgs, captureListener);
+}
+
 static jlong nativeCreateScreenCaptureListener(JNIEnv* env, jclass clazz, jobject consumerObj) {
     sp<gui::IScreenCaptureListener> listener =
             sp<ScreenCaptureListenerWrapper>::make(env, consumerObj);
@@ -361,6 +397,12 @@ static const JNINativeMethod sScreenCaptureMethods[] = {
             (void*)nativeCaptureDisplay },
     {"nativeCaptureLayers",  "(Landroid/window/ScreenCaptureInternal$LayerCaptureArgs;JZ)I",
             (void*)nativeCaptureLayers },
+    {"nativeTakeScreenshotDisplay", 
+      "(JLandroid/window/ScreenCaptureInternal$DisplayCaptureArgs;J)V",
+            (void*)nativeTakeScreenshotDisplay },
+    {"nativeTakeScreenshotLayer", 
+     "(JLandroid/window/ScreenCaptureInternal$LayerCaptureArgs;J)V",
+            (void*)nativeTakeScreenshotLayer },
     {"nativeCreateScreenCaptureListener", "(Ljava/util/function/ObjIntConsumer;)J",
             (void*)nativeCreateScreenCaptureListener },
     {"nativeWriteListenerToParcel", "(JLandroid/os/Parcel;)V", (void*)nativeWriteListenerToParcel },
