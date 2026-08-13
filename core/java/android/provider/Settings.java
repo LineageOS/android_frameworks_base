@@ -2060,6 +2060,21 @@ public final class Settings {
     public static final String ACTION_NFC_SETTINGS = "android.settings.NFC_SETTINGS";
 
     /**
+     * Activity Action: Show settings to allow configuration of status bar.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you
+     * safeguard against this.
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @Hide
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_STATUS_BAR_SETTINGS =
+            "android.settings.STATUS_BAR_SETTINGS";
+
+    /**
      * Activity Action: Show NFC Sharing settings.
      * <p>
      * This shows UI that allows NDEF Push (Android Beam) to be turned on or
