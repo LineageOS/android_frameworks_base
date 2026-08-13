@@ -316,14 +316,11 @@ public class WindowlessWindowManager implements IWindowSession {
             }
         }
 
-        result.returnCode = WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+        result.returnCode = WindowManagerGlobal.ADD_OKAY;
+        result.appVisible = true;
+        result.inTouchMode = isInTouchModeInternal(displayId);
 
         sendLayoutParamsToParent();
-
-        if (isInTouchModeInternal(displayId)) {
-            // Include whether the window is in touch mode.
-            result.returnCode |= WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE;
-        }
 
         return result;
     }

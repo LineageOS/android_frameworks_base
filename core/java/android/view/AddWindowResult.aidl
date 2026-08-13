@@ -26,19 +26,18 @@ import android.view.InputChannel;
 parcelable AddWindowResult {
     WindowRelayoutResult relayoutResult;
     InputChannel inputChannel;
+    boolean inTouchMode;
+    boolean appVisible;
     /**
      * The code encoding whether this call succeeded.
      *
-     * A positive value or zero indicates success.
-     * When successful, this value is also ORd with additional return properties indicating
-     * whether the window is in touch mode, app is visible, etc.
-     * See constants in frameworks/base/core/java/android/view/WindowManagerGlobal.java
-     * for reference.
-     *
+     * Zero ({@link WindowManagerGlobal#ADD_OKAY}) indicates success.
      * A negative value indicates failure. When the return code is negative, the other fields
-     * in this struct may be null.
+     * in this struct may be null or uninitialized.
      * A caller receiving this struct must first check the returnCode for success / failure
      * before accessing the other fields.
+     * See error constants in frameworks/base/core/java/android/view/WindowManagerGlobal.java
+     * for reference.
      */
     int returnCode;
 }

@@ -380,7 +380,8 @@ public class RavenwoodSystemServer {
 
         private static void fillAddWindowResult(WindowManager.LayoutParams attrs,
                 AddWindowResult addWindowResult) {
-            addWindowResult.returnCode = WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+            addWindowResult.returnCode = WindowManagerGlobal.ADD_OKAY;
+            addWindowResult.appVisible = true;
             addWindowResult.relayoutResult = new WindowRelayoutResult();
             var driver = android.app.RavenwoodAppDriver.getInstance();
             fillWindowRelayoutResult(addWindowResult.relayoutResult,
