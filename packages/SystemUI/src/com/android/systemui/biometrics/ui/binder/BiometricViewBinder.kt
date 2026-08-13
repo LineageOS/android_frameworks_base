@@ -96,7 +96,10 @@ object BiometricViewBinder {
         val accessibilityManager = view.context.getSystemService(AccessibilityManager::class.java)!!
 
         val textColorError =
-            view.resources.getColor(R.color.biometric_dialog_error, view.context.theme)
+            view.resources.getColor(
+                com.android.internal.R.color.materialColorError,
+                view.context.theme,
+            )
 
         val attributes =
             view.context.obtainStyledAttributes(
