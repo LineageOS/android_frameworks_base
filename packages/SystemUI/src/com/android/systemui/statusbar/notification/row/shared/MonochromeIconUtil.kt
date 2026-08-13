@@ -21,6 +21,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
 import android.graphics.drawable.LayerDrawable
+import android.util.Log
 
 /**
  * Utility class to analyze drawables and extract monochrome shapes suitable for AOD tinting.
@@ -33,6 +34,8 @@ import android.graphics.drawable.LayerDrawable
 object MonochromeIconUtil {
 
     private const val COMPACT_BITMAP_SIZE = 64
+    private const val MAX_UNWRAP_DEPTH = 5
+    private const val TAG = "MonochromeIconUtil"
 
     /**
      * Extracts a monochrome drawable that can be safely tinted white for AOD.
@@ -68,10 +71,14 @@ object MonochromeIconUtil {
     /** Recursively strips away decorative wrappers to find the core drawable. */
     private fun unwrapDrawable(drawable: Drawable?): Drawable? {
         var current = drawable
-        while (current != null) {
+        var unwrapCounter = 0
+        while (current != null && unwrapCounter < MAX_UNWRAP_DEPTH) {
+            unwrapCounter++
             current =
                 when (current) {
-                    is DrawableWrapper -> current.drawable
+                    is DrawableWrapper -> {
+                        current.drawable
+                    }
                     is LayerDrawable -> {
                         if (current.numberOfLayers == 1) {
                             current.getDrawable(0)
@@ -82,6 +89,13 @@ object MonochromeIconUtil {
 
                     else -> return current
                 }
+        }
+        if (current != null) {
+            Log.w(
+                TAG,
+                "Exceeded max unwrap depth ($MAX_UNWRAP_DEPTH) " +
+                    "at inner wrapper: $current for root drawable: $drawable",
+            )
         }
         return null
     }
