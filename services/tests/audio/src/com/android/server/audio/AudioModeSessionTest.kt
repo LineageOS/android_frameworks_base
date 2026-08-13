@@ -563,7 +563,7 @@ class AudioModeSessionTest {
         // Request: Wired Headset (Not available)
         val route = createRoute(mWiredHeadset)
         val requestId = session.setRequestedRoute(route)
-        assertThat(requestId).isNotEqualTo(0)
+        assertThat(requestId).isEqualTo(-1)
 
         // Should not apply communication device since it's unavailable
         verify(mDeviceBroker, never())
@@ -585,10 +585,125 @@ class AudioModeSessionTest {
         verify(mCallback)
             .onRoutingResult(eq(defaultReqId), eq(createRoute(mScoHeadset)), eq(ROUTING_RESULT_FAILED))
 
-        // Verify it triggers fallback routing to Earpiece
+        // Verify it triggers fallback routing to Earpiece (display active is false)
         val fallbackReqId = verifySetCommDevice(mEarpiece)
         verify(mCallback)
             .onExternalRequestedRouteChanged(eq(createRoute(mEarpiece)), eq(fallbackReqId))
+    }
+
+    @Test
+    fun defaultRouting_ScoFailure_displayActive_fallsBackToSpeaker() {
+        val request = createDefaultRequest().apply { isDisplayActiveUseCase = true }
+        val session = createSessionWithDevices(
+            listOf(mSpeaker, mEarpiece, mScoHeadset),
+            request = request,
+            autoFulfill = false
+        )
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Simulate BT SCO routing failure
+        session.onRequestFulfilled(defaultReqId, false, null)
+
+        verify(mCallback)
+            .onRoutingResult(eq(defaultReqId), eq(createRoute(mScoHeadset)), eq(ROUTING_RESULT_FAILED))
+
+        // Verify fallback routing to Speaker for display active
+        val fallbackReqId = verifySetCommDevice(mSpeaker)
+        verify(mCallback)
+            .onExternalRequestedRouteChanged(eq(createRoute(mSpeaker)), eq(fallbackReqId))
+    }
+
+    @Test
+    fun defaultRouting_ScoFailure_displayActive_speakerFails_fallsBackToEarpiece() {
+        val request = createDefaultRequest().apply { isDisplayActiveUseCase = true }
+        val session = createSessionWithDevices(
+            listOf(mSpeaker, mEarpiece, mScoHeadset),
+            request = request,
+            autoFulfill = false
+        )
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, false, null)
+
+        val speakerReqId = verifySetCommDevice(mSpeaker)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Speaker ALSO fails
+        session.onRequestFulfilled(speakerReqId, false, null)
+
+        verify(mCallback)
+            .onRoutingResult(eq(speakerReqId), eq(createRoute(mSpeaker)), eq(ROUTING_RESULT_FAILED))
+
+        // Verify fallback routing to Earpiece as secondary choice
+        val earpieceReqId = verifySetCommDevice(mEarpiece)
+        verify(mCallback)
+            .onExternalRequestedRouteChanged(eq(createRoute(mEarpiece)), eq(earpieceReqId))
+    }
+
+    @Test
+    fun defaultRouting_ScoFailure_displayActive_speakerAndEarpieceFail_halts() {
+        val request = createDefaultRequest().apply { isDisplayActiveUseCase = true }
+        val session = createSessionWithDevices(
+            listOf(mSpeaker, mEarpiece, mScoHeadset),
+            request = request,
+            autoFulfill = false
+        )
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, false, null)
+
+        val speakerReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(speakerReqId, false, null)
+
+        val earpieceReqId = verifySetCommDevice(mEarpiece)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Earpiece ALSO fails (both Speaker and Earpiece failed)
+        session.onRequestFulfilled(earpieceReqId, false, null)
+
+        verify(mCallback)
+            .onRoutingResult(eq(earpieceReqId), eq(createRoute(mEarpiece)), eq(ROUTING_RESULT_FAILED))
+
+        // Verify NO further preemption occurs and system halts
+        verify(mDeviceBroker, never()).setCommunicationDeviceForSession(any())
+        verify(mCallback, never()).onExternalRequestedRouteChanged(any(), anyInt())
+    }
+
+    @Test
+    fun preemptRoute_speaker_displayActive_fallsBackToEarpiece() {
+        val request = createDefaultRequest().apply { isDisplayActiveUseCase = true }
+        val session = createSessionWithDevices(
+            listOf(mSpeaker, mEarpiece),
+            request = request,
+            autoFulfill = true
+        )
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Preempt Speaker route when display is active
+        session.preemptRoute(createRoute(mSpeaker))
+
+        // Verify it falls back to Earpiece
+        val fallbackReqId = verifySetCommDevice(mEarpiece)
+        verify(mCallback)
+            .onExternalRequestedRouteChanged(eq(createRoute(mEarpiece)), eq(fallbackReqId))
+    }
+
+    @Test
+    fun preemptRoute_earpiece_displayInactive_fallsBackToSpeaker() {
+        val request = createDefaultRequest().apply { isDisplayActiveUseCase = false }
+        val session = createSessionWithDevices(
+            listOf(mSpeaker, mEarpiece),
+            request = request,
+            autoFulfill = true
+        )
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Preempt Earpiece route when display is inactive
+        session.preemptRoute(createRoute(mEarpiece))
+
+        // Verify it falls back to Speaker
+        val fallbackReqId = verifySetCommDevice(mSpeaker)
+        verify(mCallback)
+            .onExternalRequestedRouteChanged(eq(createRoute(mSpeaker)), eq(fallbackReqId))
     }
 
     @Test
