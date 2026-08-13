@@ -189,7 +189,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         mRepository = new TaskViewRepository();
-        mBubbleHelper = spy(new BubbleHelperImpl(mBubbleRootTask, mBubbleData, mBubblePositioner));
+        mBubbleHelper = spy(new BubbleHelperImpl(mBubbleRootTask, mBubbleData));
         final ShellExecutor syncExecutor = new TestSyncExecutor();
 
         BubbleUserResolver bubbleUserResolver = userId -> new BubbleUserInfo(userId, UserType.MAIN);

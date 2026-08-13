@@ -37,7 +37,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.policy.TransitionAnimation
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
-import com.android.wm.shell.bubbles.BubbleHelper
+import com.android.wm.shell.bubbles.BubbleController
 import java.util.Optional
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -70,7 +70,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
     @Mock private lateinit var appCompatTaskInfo: AppCompatTaskInfo
     @Mock private lateinit var transaction: Transaction
     @Mock private lateinit var handler: Handler
-    @Mock private lateinit var bubbleHelper: BubbleHelper
+    @Mock private lateinit var bubbleController: BubbleController
 
     private lateinit var customCrossActivityBackAnimation: CustomCrossActivityBackAnimation
     private lateinit var customAnimationLoader: CustomAnimationLoader
@@ -87,7 +87,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
                 transaction,
                 customAnimationLoader,
                 handler,
-                Optional.of(bubbleHelper),
+                Optional.of(bubbleController),
             )
 
         whenever(transitionAnimation.loadAppTransitionAnimation(eq(PACKAGE_NAME), eq(OPEN_RES_ID)))

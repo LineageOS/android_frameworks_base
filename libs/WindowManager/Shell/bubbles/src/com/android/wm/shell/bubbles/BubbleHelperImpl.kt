@@ -29,11 +29,8 @@ import javax.inject.Inject
 /** Helper class to query Bubble info from other components. */
 class BubbleHelperImpl
 @Inject
-constructor(
-    private val bubbleRootTask: BubbleRootTask,
-    private val bubbleData: BubbleData,
-    private val bubblePositioner: BubblePositioner,
-) : BubbleHelper {
+constructor(private val bubbleRootTask: BubbleRootTask, private val bubbleData: BubbleData) :
+    BubbleHelper {
     override fun getAppBubbleRootTaskToken(): WindowContainerToken? =
         bubbleRootTask.windowContainerToken
 
@@ -96,15 +93,4 @@ constructor(
         getEnterBubbleTask(info) != null && getClosingBubbleTask(info) != null
 
     override fun hasBubbles() = bubbleData.hasBubbles()
-
-    override fun hasStableBubbleForTask(taskId: Int): Boolean {
-        val bubble = bubbleData.getBubbleInStackWithTaskId(taskId)
-        return bubble != null && bubble.currentTransition == null
-    }
-
-    override fun getBubbleCornerRadius(taskId: Int): Float {
-        val bubble = bubbleData.getBubbleInStackWithTaskId(taskId)
-        if (bubble != null) return bubblePositioner.cornerRadius
-        return -1f
-    }
 }

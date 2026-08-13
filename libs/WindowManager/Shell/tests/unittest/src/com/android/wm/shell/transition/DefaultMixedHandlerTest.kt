@@ -45,7 +45,6 @@ import com.android.wm.shell.activityembedding.ActivityEmbeddingController
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.bubbles.BubbleData
 import com.android.wm.shell.bubbles.BubbleHelperImpl
-import com.android.wm.shell.bubbles.BubblePositioner
 import com.android.wm.shell.bubbles.BubbleRootTask
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.desktopmode.DesktopTasksController
@@ -98,8 +97,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     private val displayDisconnectHandler = mock<DisplayDisconnectTransitionHandler>()
     private val bubbleController = mock<BubbleController>()
     private val bubbleRootTask = mock<BubbleRootTask>()
-    private val bubbleHelper =
-        spy(BubbleHelperImpl(bubbleRootTask, mock<BubbleData>(), mock<BubblePositioner>()))
+    private val bubbleHelper = spy(BubbleHelperImpl(bubbleRootTask, mock<BubbleData>()))
     private val bubbleFeatureConfig = mock<BubbleFeatureConfig>()
     private val pinnedLayerHandler = mock<PinnedLayerHandler>()
     private val normalAppLayerHandler = mock<NormalAppLayerHandler>()

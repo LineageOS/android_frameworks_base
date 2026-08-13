@@ -25,7 +25,7 @@ import android.window.DesktopExperienceFlags
 import android.window.DesktopExperienceFlags.ENABLE_PROJECTED_DISPLAY_DESKTOP_MODE
 import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.window.flags.Flags
-import com.android.wm.shell.bubbles.BubbleHelper
+import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity.Companion.isWallpaperTask
@@ -41,7 +41,7 @@ class CaptionVisibilityHelper(
     private val displayController: DisplayController,
     private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
     private val desktopState: DesktopState,
-    private val bubbleHelper: Optional<BubbleHelper>,
+    private val bubbleController: Optional<BubbleController>,
     private val lockTaskChangeListener: LockTaskChangeListener,
 ) {
     var splitScreenController: SplitScreenController? = null
@@ -131,9 +131,10 @@ class CaptionVisibilityHelper(
         // to the bottom to hide its task view. So, we need to explicitly check here to prevent
         // showing app handles for bubbles.
         fun ActivityManager.RunningTaskInfo.isBubble(): Boolean =
-            bubbleHelper
-                .map { helper ->
-                    helper.hasStableBubbleForTask(taskId) || helper.isAppBubbleTask(this)
+            bubbleController
+                .map { controller ->
+                    controller.hasStableBubbleForTask(taskId) ||
+                        controller.bubbleHelper.isAppBubbleTask(this)
                 }
                 .orElse(false)
 
