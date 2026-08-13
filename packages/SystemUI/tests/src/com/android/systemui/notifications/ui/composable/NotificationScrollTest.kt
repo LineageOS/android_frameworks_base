@@ -95,8 +95,8 @@ class NotificationScrollTest : SysuiTestCase() {
                             stackScrollView = mockScrollView,
                             viewModel = viewModel,
                             jankMonitor = kosmos.interactionJankMonitor,
-                            stackTopPadding = 0.dp,
-                            stackBottomPadding = { 0.dp },
+                            stackTopPadding = { 0 },
+                            stackBottomPadding = { 0 },
                             contentScrollState = scrollState,
                             scrollableContent = {
                                 Spacer(Modifier.size(width = 100.dp, height = 2000.dp))

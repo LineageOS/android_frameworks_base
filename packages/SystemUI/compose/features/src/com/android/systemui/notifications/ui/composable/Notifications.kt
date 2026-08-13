@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,6 +67,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOf
@@ -207,8 +207,8 @@ fun ContentScope.ScrollingNotificationPanel(
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     jankMonitor: InteractionJankMonitor,
-    stackTopPadding: Dp,
-    stackBottomPadding: () -> Dp,
+    stackTopPadding: Density.() -> Int,
+    stackBottomPadding: Density.() -> Int,
     modifier: Modifier = Modifier,
     shouldFillMaxHeight: Boolean = false,
     shouldDrawScrimBackground: Boolean = true,
@@ -283,15 +283,14 @@ fun ContentScope.ScrollingNotificationPanel(
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 fun ContentScope.NestedScrollingNotificationPanel(
     tag: String,
     shadeSession: SaveableSession,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     jankMonitor: InteractionJankMonitor,
-    stackTopPadding: Dp,
-    stackBottomPadding: () -> Dp,
+    stackTopPadding: Density.() -> Int,
+    stackBottomPadding: Density.() -> Int,
     contentScrollState: ScrollState,
     scrollingContentOverscrollEffect: OffsetOverscrollEffect?,
     shortContentOverscrollEffect: OffsetOverscrollEffect,
@@ -540,10 +539,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 if (shouldContentFillMaxSize) Modifier.fillMaxSize()
                                 else Modifier.fillMaxWidth()
                             )
-                            .padding(
-                                top = { stackTopPadding.roundToPx() },
-                                bottom = { stackBottomPadding().roundToPx() },
-                            )
+                            .padding(top = stackTopPadding, bottom = stackBottomPadding)
                             .onPlaced {
                                 val rawBounds = it.rawYSpaceInWindow()
                                 debugLog(viewModel) {

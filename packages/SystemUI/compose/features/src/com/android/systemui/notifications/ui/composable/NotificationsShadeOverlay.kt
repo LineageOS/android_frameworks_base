@@ -246,10 +246,12 @@ constructor(
                     stackScrollView = stackScrollView,
                     viewModel = placeholderViewModel,
                     jankMonitor = jankMonitor,
-                    stackTopPadding =
-                        shadeDimensions?.contentPaddingTop ?: notificationStackPadding,
+                    stackTopPadding = {
+                        (shadeDimensions?.contentPaddingTop ?: notificationStackPadding).roundToPx()
+                    },
                     stackBottomPadding = {
-                        shadeDimensions?.contentPaddingBottom ?: notificationStackPadding
+                        (shadeDimensions?.contentPaddingBottom ?: notificationStackPadding)
+                            .roundToPx()
                     },
                     shouldDrawScrimBackground = false,
                     modifier = Modifier.fillMaxWidth(),
