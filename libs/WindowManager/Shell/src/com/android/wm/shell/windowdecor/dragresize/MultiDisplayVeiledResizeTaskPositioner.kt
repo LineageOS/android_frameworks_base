@@ -715,8 +715,6 @@ class MultiDisplayVeiledResizeTaskPositioner(
     }
 
     override fun onTopologyChanged(topology: DisplayTopology?) {
-        // TODO: b/383069173 - Cancel window drag when topology changes happen during drag.
-
         displayIds.clear()
         if (topology == null) return
         displayIds.addAll(topology.allNodesIdMap().keys)

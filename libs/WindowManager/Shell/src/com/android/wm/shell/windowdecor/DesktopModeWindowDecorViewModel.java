@@ -54,6 +54,7 @@ import android.content.res.Configuration;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.Region;
+import android.hardware.display.DisplayTopology;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -297,6 +298,13 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final WindowDecorViewHostSupplier<WindowDecorViewHost> mWindowDecorViewHostSupplier;
 
     private final DisplayChangeController.OnDisplayChangingListener mOnDisplayChangingListener;
+    private final DisplayController.OnDisplaysChangedListener mOnDisplaysChangedListener =
+            new DisplayController.OnDisplaysChangedListener() {
+                @Override
+                public void onTopologyChanged(DisplayTopology topology) {
+                    forAllWindowDecorations(WindowDecorationWrapper::cancelDrag);
+                }
+            };
     private final WindowDecorationActions mWindowDecorationActions;
     private final TaskPositionerFactory mTaskPositionerFactory;
     private final FocusTransitionObserver mFocusTransitionObserver;
@@ -658,6 +666,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             );
         }
         mDisplayController.addDisplayChangingController(mOnDisplayChangingListener);
+        mDisplayController.addDisplayWindowListener(mOnDisplaysChangedListener);
         if (mShellDesktopState.canEnterDesktopModeOrShowAppHandle()
                 && Flags.enableDesktopWindowingAppHandleEducation()) {
             mAppHandleEducationController.setAppHandleEducationTooltipCallbacks(
