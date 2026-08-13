@@ -16211,17 +16211,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
                 List<UserInfo> aliveUsers = mInjector.binderWithCleanCallingIdentity(
                         () -> mUserManager.getAliveUsers());
-                aliveUsers.stream()
+                List<UserInfo> supportedUsers = aliveUsers.stream()
                         .filter(this::userSupportsAuditLogging)
-                        .forEach(user -> {
-                            boolean userSecurityLoggingEnabled = isResolvedPolicy(
-                                    Reporting.USER_SECURITY_LOGGING, user.id,
-                                    Reporting.SECURITY_LOGGING_ENABLED);
-                            setSecurityLoggingParams(
-                                    user.id,
-                                    /* legacyLogEnabled= */ userSecurityLoggingEnabled,
-                                    /* auditLogEnabled= */ enabled);
-                        });
+                        .collect(Collectors.toList());
+                if (!supportedUsers.isEmpty()) {
+                    supportedUsers.forEach(user -> {
+                        boolean userSecurityLoggingEnabled = isResolvedPolicy(
+                                Reporting.USER_SECURITY_LOGGING, user.id,
+                                Reporting.SECURITY_LOGGING_ENABLED);
+                        setSecurityLoggingParams(
+                                user.id,
+                                /* legacyLogEnabled= */ userSecurityLoggingEnabled,
+                                /* auditLogEnabled= */ enabled);
+                    });
+                } else {
+                    boolean deviceSecurityLoggingEnabled = isResolvedPolicy(
+                            Reporting.DEVICE_SECURITY_LOGGING, UserHandle.USER_SYSTEM,
+                            Reporting.SECURITY_LOGGING_ENABLED);
+                    setSecurityLoggingParams(
+                            UserHandle.USER_SYSTEM,
+                            /* legacyLogEnabled= */ deviceSecurityLoggingEnabled,
+                            /* auditLogEnabled= */ enabled);
+                }
             } else {
                 Boolean securityLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                         PolicyDefinition.SECURITY_LOGGING, UserHandle.USER_ALL);
