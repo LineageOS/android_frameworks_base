@@ -1865,6 +1865,9 @@
          but also so that we don't erroneously keep the short-term model if the device is dozing
          but the display is fully on. -->
     <integer name="config_autoBrightnessShortTermModelTimeout">300000</integer>
+    <!-- Maximum number of points stored in the auto-brightness short-term model queue.
+         This is only used when the multi-point short-term model is enabled. -->
+    <integer name="config_autoBrightnessShortTermModelQueueMaxPoints">1</integer>
 
     <!-- Timeout (in milliseconds) after which we start the animation "Android
          is starting" -->
