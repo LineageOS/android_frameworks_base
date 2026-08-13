@@ -2190,7 +2190,7 @@
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"앱 일시중지 해제"</string>
     <string name="app_lock_feature_label" msgid="5968670905558721666">"앱 잠금"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"화면 잠금 추가"</string>
-    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"화면 잠금은 PIN, 패턴 또는 비밀번호일 수 있습니다. 화면 잠금을 사용하여 기기 잠금을 해제하고 잠긴 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"화면 잠금은 PIN, 패턴 또는 비밀번호 중에서 선택할 수 있습니다. 화면 잠금을 사용하여 기기 잠금을 해제하고 잠긴 앱에 액세스하세요."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"먼저 화면 잠금을 추가하세요"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> 잠김"</string>
     <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱을 잠글 수 없음"</string>
@@ -2215,7 +2215,7 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"보안을 위해 사용자 본인만 지문 잠금 해제, 얼굴 인식 잠금 해제 또는 PIN으로 이 앱에 액세스할 수 있습니다."</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"보안을 위해 사용자 본인만 지문 잠금 해제, 얼굴 인식 잠금 해제 또는 패턴으로 이 앱에 액세스할 수 있습니다."</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"보안을 위해 사용자 본인만 지문 잠금 해제, 얼굴 인식 잠금 해제 또는 비밀번호로 이 앱에 액세스할 수 있습니다."</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"앱 잠금 사용"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"앱 잠금을 사용하면"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"알림 내용은 표시되지 않습니다"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"위젯 및 바로가기가 삭제됩니다"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s에 액세스하도록 허용한 AI 에이전트 및 서비스는 계속해서 데이터에 액세스할 수 있습니다."</string>
@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"앱이 일시중지됨"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"오늘 이 기기에서 <xliff:g id="APP_NAME">%1$s</xliff:g>의 시간 제한에 도달했습니다. 이 한도는 부모님이 설정한 것으로, 내일 다시 시작됩니다."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"앱 시간 제한 보기"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g>이(가) 곧 일시중지됨"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g>분 남음"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"다른 기기에 전송"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"다른 기기에 전송"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB 테더링 기기가 작동하지 않음"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"연결된 기기가 지원되지 않는 USB 테더링 표준을 사용합니다. 대신 Wi-Fi를 사용하는 것이 좋습니다."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"드래그 가능한 구분선"</string>

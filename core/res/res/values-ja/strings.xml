@@ -2761,11 +2761,11 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"アプリを一時停止しました"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"このデバイスでの今日の <xliff:g id="APP_NAME">%1$s</xliff:g> の利用時間の上限に達しました。この上限は保護者の方が設定したもので、明日再びリセットされます。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"アプリの制限を表示"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
     <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> はまもなく一時的に利用できなくなります"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"残り <xliff:g id="TIME_LEFT">%1$d</xliff:g> 分"</string>
-    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"他にキャスト"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"他にキャスト"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB テザリング デバイスは使用できません"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"接続されているデバイスは、サポートされていない USB テザリング規格を使用しています。代わりに Wi-Fi をご利用ください。"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ドラッグ可能な分割線"</string>
