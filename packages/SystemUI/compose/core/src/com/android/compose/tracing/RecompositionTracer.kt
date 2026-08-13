@@ -213,9 +213,6 @@ private fun RecomposeScope.flowId(instance: Any?): Long =
 private fun RecomposeScope.flowId(hash: Int): Long =
     (identityHashCode(this).toLong() shl 32) or hash.toLong()
 
-private fun Exception.renderStackTrace(): String =
-    stackTrace.joinToString("\n") { it.toString().replaceAfter("androidx", "...") }
-
 private val traceStackRegex: Regex? by lazy {
     val regexStr = SystemProperties.get("persist.debug.sysui.recomposition_tracing_stack_regex", "")
     if (regexStr.isNotEmpty()) Regex(regexStr) else null
