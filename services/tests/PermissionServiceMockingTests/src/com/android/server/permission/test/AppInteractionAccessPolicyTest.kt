@@ -18,11 +18,14 @@
 
 package com.android.server.permission.test
 
+import android.app.AppInteractionManager.ACCESS_FLAG_COMPAT_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
+import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_UPGRADE_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.os.UserHandle
@@ -943,6 +946,68 @@ class AppInteractionAccessPolicyTest {
         assertWithMessage("Flags should be retained. trim is skipped when androidPackage is null.")
             .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
+    }
+
+    @Test
+    fun testIsAccessGranted_evaluatesOtherMask() {
+        assertWithMessage("OTHER_GRANTED should evaluate to true")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_OTHER_GRANTED))
+            .isTrue()
+
+        assertWithMessage("OTHER_REVOKED should evaluate to false")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_OTHER_REVOKED))
+            .isFalse()
+    }
+
+    @Test
+    fun testIsAccessGranted_evaluatesUserMask() {
+        assertWithMessage("USER_GRANTED should evaluate to true")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_USER_GRANTED))
+            .isTrue()
+
+        assertWithMessage("USER_REVOKED should evaluate to false")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_USER_REVOKED))
+            .isFalse()
+    }
+
+    @Test
+    fun testIsAccessGranted_evaluatesFallbacks() {
+        assertWithMessage("COMPAT_GRANTED should evaluate to true")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_COMPAT_GRANTED))
+            .isTrue()
+
+        assertWithMessage("PREGRANTED should evaluate to true")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_PREGRANTED))
+            .isTrue()
+
+        assertWithMessage("UPGRADE_GRANTED should evaluate to true")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_UPGRADE_GRANTED))
+            .isTrue()
+
+        assertWithMessage("No flags should evaluate to false")
+            .that(AppInteractionAccessPolicy.isAccessGranted(0))
+            .isFalse()
+    }
+
+    @Test
+    fun testIsAccessGranted_enforcesPrecedenceHierarchy() {
+        assertWithMessage("USER_REVOKED must override COMPAT_GRANTED")
+            .that(
+                AppInteractionAccessPolicy.isAccessGranted(
+                    ACCESS_FLAG_COMPAT_GRANTED or ACCESS_FLAG_USER_REVOKED
+                )
+            )
+            .isFalse()
+
+        assertWithMessage("OTHER_REVOKED must override both USER_GRANTED and COMPAT_GRANTED")
+            .that(
+                AppInteractionAccessPolicy.isAccessGranted(
+                    ACCESS_FLAG_COMPAT_GRANTED or
+                        ACCESS_FLAG_USER_GRANTED or
+                        ACCESS_FLAG_OTHER_REVOKED
+                )
+            )
+            .isFalse()
     }
 
     companion object {
