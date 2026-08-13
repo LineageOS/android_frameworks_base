@@ -23,12 +23,14 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 
 val Kosmos.keyguardStateCallbackStartable by Fixture {
     KeyguardStateCallbackStartable(
         applicationScope = applicationCoroutineScope,
         backgroundDispatcher = testDispatcher,
+        sceneInteractor = sceneInteractor,
         selectedUserInteractor = selectedUserInteractor,
         deviceEntryInteractor = deviceEntryInteractor,
         simBouncerInteractor = simBouncerInteractor,
