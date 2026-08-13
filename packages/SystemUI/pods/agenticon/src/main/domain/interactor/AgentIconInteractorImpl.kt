@@ -438,12 +438,15 @@ constructor(
                     wasEventShown = false,
                 )
         val remaining = AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION - elapsed
-        logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
-            long1 = remaining.inWholeMilliseconds
-        }
-        return if (remaining > Duration.ZERO) {
+        return if (remaining > AgentIconInteractor.CONTEXTUAL_MIN_WHISPER_DURATION) {
+            logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
+                long1 = remaining.inWholeMilliseconds
+            }
             processTaskEventAndState(event = event, state = null, durationOverride = remaining)
         } else {
+            logger.i({ "Contextual event not showing with remaining time $long1 ms" }) {
+                long1 = remaining.inWholeMilliseconds
+            }
             SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
         }
     }
