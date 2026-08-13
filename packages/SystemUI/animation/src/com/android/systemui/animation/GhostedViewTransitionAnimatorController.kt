@@ -417,10 +417,10 @@ constructor(
 
     private class WrappedDrawable(val wrapped: Drawable?) : Drawable() {
         private var currentAlpha = 0xFF
-        private var previousBounds = Rect()
+        private val previousBounds = Rect()
 
-        private var cornerRadii = FloatArray(8) { -1f }
-        private var previousCornerRadii = FloatArray(8)
+        private val cornerRadii = FloatArray(8) { -1f }
+        private val previousCornerRadii = FloatArray(8)
 
         override fun draw(canvas: Canvas) {
             // With empty bounds, nothing is drawn. In this case, avoid updating the wrapped
