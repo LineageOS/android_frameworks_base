@@ -25,6 +25,12 @@ import com.android.internal.annotations.VisibleForTesting;
  * Log backup / restore related events using {@link BackupRestoreEventLogger}.
  */
 public class CustomizationEventLogger {
+
+    // Telemetry Data Types
+    private static final String DATA_TYPE_CLOCK_DESCRIPTION = "clock_description";
+    private static final String DATA_TYPE_CLOCK_ASSET = "clock_asset";
+    private static final String DATA_TYPE_GENERAL_CLOCK = "clock_general";
+
     private final BackupRestoreEventLogger mLogger;
 
     CustomizationEventLogger(BackupManager backupManager, CustomizationBackupAgent agent) {
@@ -41,10 +47,61 @@ public class CustomizationEventLogger {
     }
 
     void onBackupException(Exception exception) {
-        // TODO: Map exception to specific BackupRestoreError tags and log via mLogger
+        String errorMsg = getErrorMessage(exception);
+        mLogger.logItemsBackupFailed(DATA_TYPE_GENERAL_CLOCK, 1, errorMsg);
     }
 
     void onRestoreException(Exception exception) {
-        // TODO: Map exception to specific BackupRestoreError tags and log via mLogger
+        String errorMsg = getErrorMessage(exception);
+        mLogger.logItemsRestoreFailed(DATA_TYPE_GENERAL_CLOCK, 1, errorMsg);
+    }
+
+    void onNoClockToBackup() {
+        // Logging 0 items backed up indicates a successful run where nothing needed backing up
+        mLogger.logItemsBackedUp(DATA_TYPE_GENERAL_CLOCK, 0);
+    }
+
+    void onClockDescriptionMissing() {
+        mLogger.logItemsBackupFailed(
+                DATA_TYPE_CLOCK_DESCRIPTION, 1, "Clock description file missing");
+    }
+
+    void onClockAssetsMapNull() {
+        mLogger.logItemsBackupFailed(
+                DATA_TYPE_CLOCK_ASSET, 1, "Assets map is null but asset names exist");
+    }
+
+    void onClockAssetMissing(String assetName) {
+        mLogger.logItemsBackupFailed(
+                DATA_TYPE_CLOCK_ASSET, 1, "Missing asset: " + assetName);
+    }
+
+    void onClockDescriptionBackupSuccess() {
+        mLogger.logItemsBackedUp(DATA_TYPE_CLOCK_DESCRIPTION, 1);
+    }
+
+    void onClockAssetsBackupSuccess() {
+        mLogger.logItemsBackedUp(DATA_TYPE_CLOCK_ASSET, 1);
+    }
+
+    void onRestoreSuccess() {
+        // Logging successful restore for both description and asset block
+        mLogger.logItemsRestored(DATA_TYPE_CLOCK_DESCRIPTION, 1);
+        mLogger.logItemsRestored(DATA_TYPE_CLOCK_ASSET, 1);
+    }
+
+    /**
+     * Helper method to safely extract a meaningful error string from an Exception
+     * without exceeding potential max string length limits in telemetry events.
+     */
+    private String getErrorMessage(Exception e) {
+        if (e == null) {
+            return "Unknown error";
+        }
+        String message = e.getMessage();
+        if (message == null || message.trim().isEmpty()) {
+            return e.getClass().getSimpleName();
+        }
+        return e.getClass().getSimpleName() + ": " + message;
     }
 }
