@@ -35,13 +35,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +59,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.ui.compose.EllipsizingRow
 import com.android.systemui.common.ui.compose.FillDirection
 import com.android.systemui.notifications.stack.component.OverflowColumn
+import com.android.systemui.notifications.stack.component.items
 
 /**
  * Interactive Demo Content for the Constrained Notification Stack that is displayed on Lockscreen.
@@ -66,22 +69,20 @@ import com.android.systemui.notifications.stack.component.OverflowColumn
  */
 @Composable
 fun ConstrainedStackDemo(modifier: Modifier = Modifier) {
-    val config = remember { ConstrainedStackConfig() }
-    val demoItems = remember(config.count) { Fakes.fakeItems(n = config.count) }
+    val state = remember { DemoState() }
     Column(modifier = modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ConfigPanel(config)
+        ConfigPanel(state)
         Column(Modifier.fillMaxSize().testTag("demo-stage")) {
             ExpandableSibling(Modifier.testTag("upper-spacer"))
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 ConstrainedNotificationStack(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .thenIf(config.fillMaxHeight) { Modifier.fillMaxHeight() }
-                            .thenIf(config.layoutAlignBottom) {
+                            .thenIf(state.fillMaxHeight) { Modifier.fillMaxHeight() }
+                            .thenIf(state.layoutAlignBottom) {
                                 Modifier.align(alignment = Alignment.BottomStart)
                             },
-                    config = config,
-                    demoItems = demoItems,
+                    state = state,
                 )
             }
             ExpandableSibling(Modifier.testTag("lower-spacer"))
@@ -93,53 +94,53 @@ data class DemoItem(val key: String, val initial: Char, val title: String)
 
 /** Cockpit for adjusting the levers on this layout and its parents. */
 @Composable
-private fun ConfigPanel(config: ConstrainedStackConfig, modifier: Modifier = Modifier) {
+private fun ConfigPanel(state: DemoState, modifier: Modifier = Modifier) {
     Column(modifier.testTag("demo-cockpit")) {
-        fun setCount(target: Int) {
-            config.count = target.coerceIn(ItemsRange)
-        }
-
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 modifier = Modifier.testTag("text-count").padding(4.dp).widthIn(min = 72.dp),
-                text = "Items: ${config.count}",
+                text = "Items: ${state.demoItems.size}",
                 style = MaterialTheme.typography.labelLarge,
             )
-            StepperButton("−", Modifier.testTag("button-count-dec")) { setCount(config.count - 1) }
+            StepperButton("−", Modifier.testTag("button-count-dec")) {
+                state.setCount(state.demoItems.size - 1)
+            }
             Slider(
                 modifier = Modifier.weight(1f).padding(4.dp),
-                value = config.count.toFloat(),
+                value = state.demoItems.size.toFloat(),
                 valueRange = ItemsRange.first.toFloat()..ItemsRange.last.toFloat(),
-                onValueChange = { config.count = it.toInt() },
+                onValueChange = { state.setCount(it.toInt()) },
             )
-            StepperButton("+", Modifier.testTag("button-count-inc")) { setCount(config.count + 1) }
+            StepperButton("+", Modifier.testTag("button-count-inc")) {
+                state.setCount(state.demoItems.size + 1)
+            }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(space = 4.dp, alignment = Alignment.Start)
         ) {
             FilterChip(
                 modifier = Modifier.testTag("chip-layout-align-bottom"),
-                selected = config.layoutAlignBottom,
-                onClick = { config.layoutAlignBottom = !config.layoutAlignBottom },
-                label = { Text(if (config.layoutAlignBottom) "Layout:Bottom" else "Layout:Top") },
+                selected = state.layoutAlignBottom,
+                onClick = { state.layoutAlignBottom = !state.layoutAlignBottom },
+                label = { Text(if (state.layoutAlignBottom) "Layout:Bottom" else "Layout:Top") },
             )
             FilterChip(
                 modifier = Modifier.testTag("chip-align-end"),
-                selected = config.alignEnd,
-                onClick = { config.alignEnd = !config.alignEnd },
-                label = { Text(if (config.alignEnd) "End" else "Start") },
+                selected = state.alignEnd,
+                onClick = { state.alignEnd = !state.alignEnd },
+                label = { Text(if (state.alignEnd) "End" else "Start") },
             )
             FilterChip(
                 modifier = Modifier.testTag("chip-align-bottom"),
-                selected = config.alignBottom,
-                onClick = { config.alignBottom = !config.alignBottom },
-                label = { Text(if (config.alignBottom) "Bottom" else "Top") },
+                selected = state.alignBottom,
+                onClick = { state.alignBottom = !state.alignBottom },
+                label = { Text(if (state.alignBottom) "Bottom" else "Top") },
             )
             FilterChip(
                 modifier = Modifier.testTag("chip-fill-max-height"),
-                selected = config.fillMaxHeight,
-                onClick = { config.fillMaxHeight = !config.fillMaxHeight },
-                label = { Text(if (config.fillMaxHeight) "FillMaxHeight" else "WrapHeight") },
+                selected = state.fillMaxHeight,
+                onClick = { state.fillMaxHeight = !state.fillMaxHeight },
+                label = { Text(if (state.fillMaxHeight) "FillMaxHeight" else "WrapHeight") },
             )
         }
     }
@@ -147,11 +148,8 @@ private fun ConfigPanel(config: ConstrainedStackConfig, modifier: Modifier = Mod
 
 /** Layout under test. */
 @Composable
-private fun ConstrainedNotificationStack(
-    config: ConstrainedStackConfig,
-    demoItems: List<DemoItem>,
-    modifier: Modifier = Modifier,
-) {
+private fun ConstrainedNotificationStack(state: DemoState, modifier: Modifier = Modifier) {
+    val demoItems = state.demoItems
     OverflowColumn(
         modifier =
             modifier
@@ -164,25 +162,25 @@ private fun ConstrainedNotificationStack(
         verticalArrangement =
             Arrangement.spacedBy(
                 space = 4.dp,
-                alignment = if (config.alignBottom) Alignment.Bottom else Alignment.Top,
+                alignment = if (state.alignBottom) Alignment.Bottom else Alignment.Top,
             ),
-        horizontalAlignment = if (config.alignEnd) Alignment.End else Alignment.Start,
+        horizontalAlignment = if (state.alignEnd) Alignment.End else Alignment.Start,
     ) {
         items(
-            count = demoItems.size,
-            key = { i -> demoItems[i].key },
-            content = { i ->
-                val item = demoItems[i]
+            items = state.demoItems,
+            key = { item -> item.key },
+            content = { item ->
                 DemoCard(
                     modifier = Modifier.testTag("item-${item.key}"),
                     title = item.title,
                     letter = item.initial,
+                    onRemove = { state.remove(item.key) },
                 )
             },
         )
         overflow(height = 40.dp) { foldIndex ->
             val shelvedItems = demoItems.slice(foldIndex until demoItems.size)
-            Shelf(shelvedItems, alignToEnd = config.alignEnd)
+            Shelf(shelvedItems, alignToEnd = state.alignEnd)
         }
     }
 }
@@ -211,25 +209,43 @@ private fun Shelf(items: List<DemoItem>, alignToEnd: Boolean) {
 }
 
 @Composable
-private fun DemoCard(title: String, letter: Char, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(12.dp)
+private fun DemoCard(
+    title: String,
+    letter: Char,
+    modifier: Modifier = Modifier,
+    onRemove: () -> Unit = {},
+) {
+    Row(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LetterAvatar(modifier = Modifier.size(40.dp), letter = letter)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                modifier = Modifier.weight(1f),
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        LetterAvatar(modifier = Modifier.size(40.dp), letter = letter)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            modifier = Modifier.weight(1f),
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(8.dp))
+        RemoveButton(modifier = Modifier.testTag("button-remove-item"), onClick = onRemove)
+    }
+}
+
+@Composable
+private fun RemoveButton(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    IconButton(onClick = onClick, modifier = modifier.size(28.dp)) {
+        Icon(
+            imageVector = CloseIcon,
+            contentDescription = "Remove item",
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 
@@ -287,10 +303,30 @@ private fun ExpandableSibling(modifier: Modifier = Modifier) {
 private val ItemsRange = 0..30
 
 /** @see ConfigPanel */
-private class ConstrainedStackConfig {
-    var count by mutableIntStateOf(2)
+private class DemoState {
+
+    val demoItems = mutableStateListOf<DemoItem>()
+    private var serial = 0
     var fillMaxHeight by mutableStateOf(false)
     var layoutAlignBottom by mutableStateOf(false)
     var alignBottom by mutableStateOf(false)
     var alignEnd by mutableStateOf(false)
+
+    init {
+        setCount(2)
+    }
+
+    /** Sets the desired [target] count and mutates the [demoItems] accordingly: */
+    fun setCount(target: Int) {
+        val clamped = target.coerceIn(ItemsRange)
+        // Decreasing the count removes the last item.
+        while (demoItems.size > clamped) demoItems.removeLast()
+        // Raising the count appends items with fresh serials; a removed item is never resurrected.
+        while (demoItems.size < clamped) demoItems.add(Fakes.fakeItem(serial++))
+    }
+
+    /** Removes all elements matching the given [key]. */
+    fun remove(key: String) {
+        demoItems.removeAll { it.key == key }
+    }
 }
