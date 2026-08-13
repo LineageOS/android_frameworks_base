@@ -152,7 +152,7 @@ abstract class MagnetizedObject<T : Any>(
     private val vibrationAttributes: VibrationAttributes =
         VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
 
-    private var touchDown = PointF()
+    private val touchDown = PointF()
     private var touchSlop = 0
     private var movedBeyondSlop = false
 
