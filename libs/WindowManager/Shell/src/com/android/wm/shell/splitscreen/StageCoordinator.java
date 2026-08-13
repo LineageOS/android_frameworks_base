@@ -2805,7 +2805,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     }
 
     boolean isAppHandleImmersive() {
-        return mStatusBarHider.getShouldUseAppHandleImmersive();
+        return mDisplayId == DEFAULT_DISPLAY && mStatusBarHider.getShouldUseAppHandleImmersive();
     }
     /**
      * Populates `wct` with operations that match the split windows to the current layout.
