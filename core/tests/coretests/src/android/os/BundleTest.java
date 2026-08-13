@@ -536,6 +536,24 @@ public class BundleTest {
         return new Bundle(p, end - start);
     }
 
+    /**
+     * Regression test for b/529181774.
+     * Ensures that shallow copy of Bundle preserves changes to mFlags made in super constructor.
+     */
+    @Test
+    public void testCopyConstructor_preservesFlagsModifiedInSuper() {
+        Parcel p = Parcel.obtain();
+        Bundle b = new Bundle(p, 0);
+        assertTrue(b.isEmptyParcel());
+        // Set FLAG_PARCELLED_BY_NATIVE to true in source bundle manually
+        b.mFlags |= BaseBundle.FLAG_PARCELLED_BY_NATIVE;
+
+        Bundle copy = new Bundle(b);
+
+        // The copy should have FLAG_PARCELLED_BY_NATIVE cleared because b was empty parcel,
+        // and super(b) called setParcelledByNative(false), which should not be overwritten.
+        assertEquals(0, copy.mFlags & BaseBundle.FLAG_PARCELLED_BY_NATIVE);
+    }
 
     private static class CustomParcelable implements Parcelable {
         public final int integer;
