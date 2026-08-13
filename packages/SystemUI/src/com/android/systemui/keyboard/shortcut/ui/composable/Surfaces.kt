@@ -52,6 +52,7 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -298,11 +299,13 @@ private fun Color.getDimmedColorIfDisabled(enabled: Boolean): Color =
     if (enabled) this else copy(alpha = 0.38f)
 
 @Composable
+@ReadOnlyComposable
 private fun surfaceColorAtElevation(color: Color, elevation: Dp): Color {
     return MaterialTheme.colorScheme.applyTonalElevation(color, elevation)
 }
 
 @Composable
+@ReadOnlyComposable
 internal fun ColorScheme.applyTonalElevation(backgroundColor: Color, elevation: Dp): Color {
     val tonalElevationEnabled = LocalTonalElevationEnabled.current
     return if (backgroundColor == surface && tonalElevationEnabled) {

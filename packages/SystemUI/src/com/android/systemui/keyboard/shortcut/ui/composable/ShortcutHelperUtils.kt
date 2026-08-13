@@ -18,6 +18,7 @@ package com.android.systemui.keyboard.shortcut.ui.composable
 
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import com.android.compose.windowsizeclass.LocalWindowSizeClass
  * portrait
  */
 @Composable
+@ReadOnlyComposable
 fun hasCompactWindowSize() =
     !LocalWindowSizeClass.current.isAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
@@ -36,6 +38,7 @@ fun hasCompactWindowSize() =
     )
 
 @Composable
+@ReadOnlyComposable
 fun getWidth(): Dp {
     return if (hasCompactWindowSize()) {
         ShortcutHelperBottomSheet.DefaultWidth
@@ -48,6 +51,7 @@ fun getWidth(): Dp {
 }
 
 @Composable
+@ReadOnlyComposable
 fun hasExpandedWindowHeight() =
     LocalConfiguration.current.screenHeightDp >=
         ShortcutHelperBottomSheet.LargeScreenHeightThresholdDp.value.toInt()

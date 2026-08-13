@@ -18,6 +18,7 @@ package com.android.systemui.bouncer.ui.composable
 
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.layout.ContainerLayout
 import com.android.compose.layout.calculateContainerLayout
@@ -31,6 +32,7 @@ import com.android.systemui.Flags
  * replaced by [BouncerOverlayLayout.STANDARD_BOUNCER].
  */
 @Composable
+@ReadOnlyComposable
 fun calculateLayout(isOneHandedModeSupported: Boolean): BouncerOverlayLayout {
     return calculateLayoutInternal(LocalWindowSizeClass.current, isOneHandedModeSupported)
 }
