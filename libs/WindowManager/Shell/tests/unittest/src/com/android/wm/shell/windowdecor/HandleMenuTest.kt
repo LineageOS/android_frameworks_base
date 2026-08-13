@@ -37,6 +37,7 @@ import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.WindowInsets.Type.systemBars
 import android.view.WindowManager
+import android.widget.ImageButton
 import android.window.DesktopExperienceFlags
 import androidx.core.graphics.toPointF
 import androidx.test.filters.SmallTest
@@ -57,6 +58,7 @@ import com.android.wm.shell.windowdecor.WindowDecoration2.SurfaceControlViewHost
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalViewHostViewContainer
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
+import com.android.wm.shell.windowdecor.common.OPACITY_38
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -299,6 +301,20 @@ class HandleMenuTest : ShellTestCase() {
         val splitButton =
             handleMenuView.windowingPillView.findViewById<View>(R.id.split_screen_button)
         assertThat(splitButton.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun testDisabledIconOpacity_is38Percent() = runTest {
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN, displayId = DEFAULT_DISPLAY)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val fullscreenBtn =
+            handleMenuView.windowingPillView.findViewById<ImageButton>(R.id.fullscreen_button)
+
+        assertThat(fullscreenBtn.isEnabled).isFalse()
+        assertThat(fullscreenBtn.imageAlpha).isEqualTo(OPACITY_38)
     }
 
     @Test

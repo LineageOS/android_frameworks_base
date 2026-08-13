@@ -43,6 +43,8 @@ import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
+import com.android.wm.shell.windowdecor.common.OPACITY_100
+import com.android.wm.shell.windowdecor.common.OPACITY_38
 import com.android.wm.shell.windowdecor.common.createFocusableBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isPinned
@@ -289,16 +291,27 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         fullscreenBtn.isSelected = taskInfo.isFullscreen && !isInSplitScreen
         fullscreenBtn.isEnabled = !taskInfo.isFullscreen || isInSplitScreen
         fullscreenBtn.imageTintList = style.buttonColor
+        fullscreenBtn.imageAlpha =
+            if (fullscreenBtn.isEnabled) style.enabledOpacity else style.disabledOpacity
+
         splitscreenBtn.isSelected = isInSplitScreen
         splitscreenBtn.isEnabled = !isInSplitScreen
         splitscreenBtn.imageTintList = style.buttonColor
+        splitscreenBtn.imageAlpha =
+            if (splitscreenBtn.isEnabled) style.enabledOpacity else style.disabledOpacity
+
         bubbleBtn.isSelected = taskInfo.isPinned
         bubbleBtn.isEnabled = !taskInfo.isPinned
         bubbleBtn.imageTintList = style.buttonColor
+        bubbleBtn.imageAlpha =
+            if (bubbleBtn.isEnabled) style.enabledOpacity else style.disabledOpacity
+
         desktopBtn.isGone = !shouldShowDesktopModeButton
         desktopBtn.isSelected = taskInfo.isFreeform
         desktopBtn.isEnabled = !taskInfo.isFreeform
         desktopBtn.imageTintList = style.buttonColor
+        desktopBtn.imageAlpha =
+            if (desktopBtn.isEnabled) style.enabledOpacity else style.disabledOpacity
 
         fullscreenBtn.background =
             createFocusableBackgroundDrawable(
@@ -371,6 +384,8 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         @ColorInt val textColor: Int,
         @ColorInt val hoverAndFocusColor: Int,
         val buttonColor: ColorStateList,
+        val enabledOpacity: Int = OPACITY_100,
+        val disabledOpacity: Int = OPACITY_38,
     )
 
     private fun calculateMenuStyle(taskInfo: RunningTaskInfo): MenuStyle {
@@ -390,10 +405,12 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
                     intArrayOf(
                         colorScheme.onSurface.toArgb(),
                         colorScheme.onSurface.toArgb(),
-                        colorScheme.primary.toArgb(),
+                        colorScheme.onSurface.toArgb(),
                         colorScheme.onSurface.toArgb(),
                     ),
                 ),
+            enabledOpacity = OPACITY_100,
+            disabledOpacity = OPACITY_38,
         )
     }
 }

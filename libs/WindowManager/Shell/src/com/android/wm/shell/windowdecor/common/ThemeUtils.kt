@@ -55,6 +55,7 @@ const val OPACITY_100 = 255
 const val OPACITY_11 = 28
 const val OPACITY_12 = 31
 const val OPACITY_15 = 38
+const val OPACITY_38 = 97
 const val OPACITY_40 = 102
 const val OPACITY_55 = 140
 const val OPACITY_60 = 153
