@@ -42,5 +42,4 @@ message ApplicationStartInfoProto {
     optional bool was_force_stopped = 12;
     optional int64 monotonic_creation_time_ms = 13;
     optional int32 start_component = 14;
-    optional int64 start_seq = 15;
 }

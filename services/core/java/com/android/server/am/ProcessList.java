@@ -3090,7 +3090,6 @@ public final class ProcessList extends ProcessListInternal
             app.setUsingWrapper(usingWrapper);
             app.setPendingStart(false);
         }
-        mAppStartInfoTracker.onProcessStarted(app, pid);
         checkSlow(app.getStartTime(), "startProcess: starting to update pids map");
         ProcessRecord oldApp;
         synchronized (mService.mPidsSelfLocked) {
