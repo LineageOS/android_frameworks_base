@@ -46,8 +46,6 @@ import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.wm.DisplayContent.ForceScalingMode;
 
 import java.io.PrintWriter;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -284,6 +282,7 @@ class DisplayWindowSettings {
                 dc.getDisplayPolicy().notifyDisplayRemoveSystemDecorations();
             }
         }
+        mService.mRoot.updateDisplayImePolicyCache();
     }
 
      void setShouldShowSystemDecorsInternalLocked(@NonNull DisplayContent dc,
@@ -394,8 +393,11 @@ class DisplayWindowSettings {
         displayInfo.uniqueId = displayUniqueId;
         displayInfo.type = displayType;
         mSettingsProvider.clearDisplaySettings(displayInfo);
+        mService.mRoot.updateDisplayImePolicyCache();
     }
 
+    // IMPORTANT: When introducing new dependencies in this method, make sure that changes to those
+    // result in RootWindowContainer.updateDisplayImePolicyCache() being called.
     @DisplayImePolicy
     int getImePolicyLocked(@NonNull DisplayContent dc) {
         if (dc.getDisplayId() == Display.DEFAULT_DISPLAY) {
@@ -426,6 +428,7 @@ class DisplayWindowSettings {
                 mSettingsProvider.getOverrideSettings(displayInfo);
         overrideSettings.mImePolicy = imePolicy;
         mSettingsProvider.updateOverrideSettings(displayInfo, overrideSettings);
+        mService.mRoot.updateDisplayImePolicyCache();
     }
 
     void applySettingsToDisplayLocked(@NonNull DisplayContent dc) {

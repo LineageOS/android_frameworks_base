@@ -23,6 +23,7 @@ import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DEFAULT;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DISABLED;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_ENABLED;
 import static android.view.WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
+import static android.view.WindowManager.DISPLAY_IME_POLICY_HIDE;
 import static android.view.WindowManager.DISPLAY_IME_POLICY_LOCAL;
 import static android.view.WindowManager.REMOVE_CONTENT_MODE_DESTROY;
 import static android.view.WindowManager.REMOVE_CONTENT_MODE_MOVE_TO_PRIMARY;
@@ -501,7 +502,6 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         final DisplayContent dc = createMockSimulatedDisplay(settingsEntry);
         final WindowManagerInternal wmInternal = LocalServices.getService(
                 WindowManagerInternal.class);
-        mWm.mRoot.updateDisplayImePolicyCache();
 
         // Both DisplayWindowSettings and WindowManagerInternal#getDisplayImePolicy return
         // DISPLAY_IME_POLICY_FALLBACK_DISPLAY because createMockSimulatedDisplay sets an explicit
@@ -524,7 +524,6 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
                 .setSystemDecorations(true)
                 .build();
         mWm.mDisplayWindowSettings.setDisplayImePolicy(dc, DISPLAY_IME_POLICY_FALLBACK_DISPLAY);
-        mWm.mRoot.updateDisplayImePolicyCache();
 
         // Both DisplayWindowSettings and WindowManagerInternal#getDisplayImePolicy return
         // DISPLAY_IME_POLICY_FALLBACK_DISPLAY because an explicit fallback override takes
@@ -549,7 +548,6 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo)
                 .setSystemDecorations(true)
                 .build();
-        mWm.mRoot.updateDisplayImePolicyCache();
 
         // A desktop-mode eligible display defaults to local IME policy when no explicit
         // policy override is set.
@@ -574,7 +572,6 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo)
                 .setSystemDecorations(false)
                 .build();
-        mWm.mRoot.updateDisplayImePolicyCache();
 
         assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
                 mWm.mDisplayWindowSettings.getImePolicyLocked(dc));
@@ -583,6 +580,63 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
                 WindowManagerInternal.class);
         assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
                 wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    public void testImePolicy_toggleSystemDecorationsSupport_updatesCachedPolicy() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = Display.DEFAULT_DISPLAY + 14;
+        displayInfo.flags = (Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH | Display.FLAG_TRUSTED);
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo)
+                .setSystemDecorations(false)
+                .build();
+        final WindowManagerInternal wmInternal = LocalServices.getService(
+                WindowManagerInternal.class);
+
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+
+        // DisplayContent#isSystemDecorationsSupported is mocked in TestDisplayContent, so
+        // we need to mock it here.
+        doReturn(true).when(dc).isSystemDecorationsSupported();
+        mWm.mDisplayWindowSettings.setShouldShowSystemDecorsLocked(dc, /* shouldShow= */ true);
+        assertEquals(DISPLAY_IME_POLICY_LOCAL,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+
+        doReturn(false).when(dc).isSystemDecorationsSupported();
+        mWm.mDisplayWindowSettings.setShouldShowSystemDecorsLocked(dc, /* shouldShow= */ false);
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+    }
+
+    @Test
+    public void testDisplayRemoval_clearsImePolicyCache() {
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = Display.DEFAULT_DISPLAY + 15;
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm, displayInfo).build();
+
+        assertTrue(mWm.mDisplayImePolicyCache.containsKey(dc.getDisplayId()));
+
+        mRootWindowContainer.removeDisplayContent(dc);
+
+        assertFalse(mWm.mDisplayImePolicyCache.containsKey(dc.getDisplayId()));
+    }
+
+    @Test
+    public void testClearDisplaySettings_revertsImePolicyToDefault() {
+        mDisplayWindowSettings.setDisplayImePolicy(mSecondaryDisplay, DISPLAY_IME_POLICY_HIDE);
+        assertEquals(DISPLAY_IME_POLICY_HIDE,
+                mDisplayWindowSettings.getImePolicyLocked(mSecondaryDisplay));
+
+        // Clear settings should revert back to fallback (default).
+        mDisplayWindowSettings.clearDisplaySettings(
+                mSecondaryDisplay.getDisplayInfo().uniqueId,
+                mSecondaryDisplay.getDisplayInfo().type);
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                mDisplayWindowSettings.getImePolicyLocked(mSecondaryDisplay));
     }
 
     @Test
@@ -777,6 +831,10 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         @Override
         public void clearDisplaySettings(@NonNull DisplayInfo info) {
             mOverrideSettingsCache.remove(info);
+            if (info.uniqueId != null) {
+                mOverrideSettingsCache.entrySet().removeIf(
+                        entry -> info.uniqueId.equals(entry.getKey().uniqueId));
+            }
         }
     }
 }

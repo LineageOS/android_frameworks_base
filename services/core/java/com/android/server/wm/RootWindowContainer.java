@@ -2827,7 +2827,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
             // Drop any cached DisplayInfos associated with this display id - the values are now
             // out of date given this display added event.
-            mWmService.mPossibleDisplayInfoMapper.removePossibleDisplayInfos(displayId);
+            clearDisplayInfoCaches(displayId);
         }
     }
 
@@ -2909,8 +2909,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             return;
         }
         displayContent.remove();
-        mWmService.mPossibleDisplayInfoMapper
-                .removePossibleDisplayInfos(displayContent.mDisplayId);
+        clearDisplayInfoCaches(displayContent.mDisplayId);
         mTaskSupervisor.getBackgroundActivityLaunchController()
                 .onDisplayRemoved(displayContent.mDisplayId);
     }
@@ -2954,6 +2953,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         updateDisplayImePolicyCache();
     }
 
+    /**
+     * Updates the internal cache of display IME policies and fallback displays.
+     * This must be called when:
+     * - displays are added/removed/reconfigured
+     * - system decorations support changes
+     * - relevant display window settings changes
+     */
     void updateDisplayImePolicyCache() {
         ArrayMap<Integer, Integer> displayImePolicyMap = new ArrayMap<>();
         ArrayMap<Integer, Integer> displayImeFallbackDisplayMap = new ArrayMap<>();
