@@ -13799,8 +13799,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                             pw.println("  Note: Process is frozen; "
                                     + "showing cached local memory measurements only.");
                         }
+                        final boolean dumpDalvik = !isFrozen && opts.dumpDalvik;
+                        final boolean dumpSummaryOnly = isFrozen || opts.dumpSummaryOnly;
                         ActivityThread.dumpMemInfoTable(pw, mi, opts.isCheckinRequest,
-                                opts.dumpFullDetails, opts.dumpDalvik, opts.dumpSummaryOnly,
+                                opts.dumpFullDetails, dumpDalvik, dumpSummaryOnly,
                                 pid, r.processName,
                                 /* nativeMax= */ 0, /* nativeAllocated= */ 0, /* nativeFree= */ 0,
                                 /* dalvikMax= */ 0, /* dalvikAllocated= */ 0, /* dalvikFree= */ 0);
@@ -14469,8 +14471,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                     final long mToken = proto.start(MemInfoDumpProto.AppData.PROCESS_MEMORY);
                     proto.write(MemInfoDumpProto.ProcessMemory.PID, pid);
                     proto.write(MemInfoDumpProto.ProcessMemory.PROCESS_NAME, r.processName);
-                    ActivityThread.dumpMemInfoTable(proto, mi, opts.dumpDalvik,
-                            opts.dumpSummaryOnly,
+                    final boolean dumpDalvik = !isFrozen && opts.dumpDalvik;
+                    final boolean dumpSummaryOnly = isFrozen || opts.dumpSummaryOnly;
+                    ActivityThread.dumpMemInfoTable(proto, mi, dumpDalvik, dumpSummaryOnly,
                             /* nativeMax= */ 0, /* nativeAllocated= */ 0, /* nativeFree= */ 0,
                             /* dalvikMax= */ 0, /* dalvikAllocated= */ 0, /* dalvikFree= */ 0);
                     proto.end(mToken);
