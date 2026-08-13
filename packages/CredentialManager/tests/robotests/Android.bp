@@ -56,3 +56,20 @@ android_robolectric_test {
     java_resource_dirs: ["config"],
     instrumentation_for: "CredentialManagerRobo",
 }
+
+// Robolectric unit tests for the handheld CredentialManager logic (non-screenshot).
+android_robolectric_test {
+    name: "CredentialManagerRepoTests",
+    srcs: [
+        "src/**/*.kt",
+    ],
+    static_libs: [
+        "androidx.test.core",
+        "androidx.test.ext.junit",
+    ],
+    libs: [
+        "truth",
+    ],
+    java_resource_dirs: ["config"],
+    instrumentation_for: "CredentialManagerRobo",
+}

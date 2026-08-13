@@ -32,7 +32,6 @@ import android.os.IBinder
 import android.os.Bundle
 import android.os.ResultReceiver
 import android.util.Log
-import android.view.autofill.AutofillManager
 import com.android.credentialmanager.createflow.DisabledProviderInfo
 import com.android.credentialmanager.createflow.EnabledProviderInfo
 import com.android.credentialmanager.createflow.RequestDisplayInfo
@@ -54,11 +53,12 @@ class CredentialManagerRepo(
     private val context: Context,
     intent: Intent,
     isNewActivity: Boolean,
+    private val providerListParser: ProviderListParser = ProviderListParser.Default,
 ) {
     val requestInfo: RequestInfo?
     var isReqForAllOptions: Boolean = false
-    private val providerEnabledList: List<ProviderData>
-    private val providerDisabledList: List<DisabledProviderData>?
+    private var providerEnabledList: List<ProviderData> = emptyList()
+    private var providerDisabledList: List<DisabledProviderData>? = null
     val resultReceiver: ResultReceiver?
 
     var initialUiState: UiState
@@ -76,32 +76,6 @@ class CredentialManagerRepo(
             else -> null
         }
 
-        providerEnabledList = when (requestInfo?.type) {
-            RequestInfo.TYPE_CREATE ->
-                intent.extras?.getParcelableArrayList(
-                    ProviderData.EXTRA_ENABLED_PROVIDER_DATA_LIST,
-                    CreateCredentialProviderData::class.java
-                ) ?: emptyList()
-            RequestInfo.TYPE_GET ->
-                getEnabledProviderDataList(
-                    intent
-                ) ?: getEnabledProviderDataListFromAuthExtras(
-                    intent
-                ) ?: emptyList()
-            else -> {
-                Log.d(
-                    LOG_TAG,
-                    "Unrecognized request type: ${requestInfo?.type}")
-                emptyList()
-            }
-        }
-
-        providerDisabledList =
-            intent.extras?.getParcelableArrayList(
-                ProviderData.EXTRA_DISABLED_PROVIDER_DATA_LIST,
-                DisabledProviderData::class.java
-            )
-
         resultReceiver = intent.getParcelableExtra(
             Constants.EXTRA_RESULT_RECEIVER,
             ResultReceiver::class.java
@@ -113,8 +87,16 @@ class CredentialManagerRepo(
             CancelUiRequestState(getAppLabel(context.getPackageManager(), it.packageName))
         }
 
-        try {
-            initialUiState = when (requestInfo?.type) {
+        // The provider lists are read inside this try because deserializing them can
+        // throw. They are backed by a ParceledListSlice that lazily fetches its chunks
+        // over a Binder; on a stale / re-fired intent that read throws
+        // IllegalArgumentException("Attempt to transfer null list ...") (b/514933329).
+        // Any failure is caught below and degrades to a graceful cancel.
+        initialUiState = try {
+            providerEnabledList = providerListParser.readEnabled(intent, requestInfo)
+            providerDisabledList = providerListParser.readDisabled(intent)
+
+            when (requestInfo?.type) {
                 RequestInfo.TYPE_CREATE -> {
                     val providerEnableListUiState = getCreateProviderEnableListInitialUiState()
                     val providerDisableListUiState = getCreateProviderDisableListInitialUiState()
@@ -186,7 +168,7 @@ class CredentialManagerRepo(
             }
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Failed to initialize Repo UiState", e)
-            initialUiState = UiState(
+            UiState(
                 createCredentialUiState = null,
                 getCredentialUiState = null,
                 cancelRequestState = cancelUiRequestState,
@@ -254,24 +236,6 @@ class CredentialManagerRepo(
                 isReqForAllOptions,
                 providerEnabledList,
                 requestDisplayInfo ?: return null
-        )
-    }
-
-    private fun getEnabledProviderDataList(intent: Intent): List<GetCredentialProviderData>? {
-        return intent.extras?.getParcelableArrayList(
-            ProviderData.EXTRA_ENABLED_PROVIDER_DATA_LIST,
-            GetCredentialProviderData::class.java
-        )
-    }
-
-    private fun getEnabledProviderDataListFromAuthExtras(
-        intent: Intent
-    ): List<GetCredentialProviderData>? {
-        return intent.getBundleExtra(
-            AutofillManager.EXTRA_AUTH_STATE
-        ) ?.getParcelableArrayList(
-            ProviderData.EXTRA_ENABLED_PROVIDER_DATA_LIST,
-            GetCredentialProviderData::class.java
         )
     }
 
