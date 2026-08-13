@@ -524,6 +524,41 @@ public class PipBoundsAlgorithmTest extends ShellTestCase {
     }
 
     @Test
+    public void transformBoundsToAspectRatio_freeFloatingPipEnabled_offscreen_boundsSnapped() {
+        // When free-floating PiP is enabled and bounds are off-screen, the bounds should be snapped
+        // within the movement bounds.
+        when(mPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(true);
+        final Rect insetBounds = mPipDisplayLayoutState.getInsetBounds();
+        // A rect positioned off-screen at the bottom and right
+        final Rect bounds = new Rect(900, 1400, 1100, 1600);
+        final float aspectRatio = 1.0f;
+
+        mPipBoundsAlgorithm.transformBoundsToAspectRatio(bounds, aspectRatio,
+                true /* useCurrentMinEdgeSize */, true /* useCurrentSize */);
+
+        assertEquals("Bounds are snapped to right edge of movement bounds",
+                insetBounds.right, bounds.right);
+        assertEquals("Bounds are snapped to bottom edge of movement bounds",
+                insetBounds.bottom, bounds.bottom);
+    }
+
+    @Test
+    public void transformBoundsToAspectRatio_freeFloatingPip_aspectRatioChanged_boundsSnapped() {
+        // When free-floating PiP is enabled and bounds go offscreen after applying a new aspect
+        // ratio, they should still be snapped within the movement bounds.
+        when(mPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(true);
+        final Rect insetBounds = mPipDisplayLayoutState.getInsetBounds();
+
+        final Rect bounds = mPipBoundsAlgorithm.getDefaultBounds();
+        // Apply a vertical aspect ratio to expand height beyond inset bounds
+        mPipBoundsAlgorithm.transformBoundsToAspectRatio(bounds, MIN_ASPECT_RATIO,
+                false /* useCurrentMinEdgeSize */, false /* useCurrentSize */);
+
+        assertEquals("Bounds are snapped to bottom edge of movement bounds",
+                insetBounds.bottom, bounds.bottom);
+    }
+
+    @Test
     public void transformBoundsToAspectRatio_nullDesktopState_boundsAreSnapped() {
         // This test ensures that a null PipDesktopState does not cause a crash and that
         // the bounds are snapped as if free-floating were disabled.
