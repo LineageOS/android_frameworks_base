@@ -17,7 +17,6 @@
 package com.android.server.am;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -74,7 +73,7 @@ public class ProcessStateDataSourceTest {
         // Mocking required for constructor of ProcessRecord
         mAms = mock(ActivityManagerService.class);
         final MemoryLimiter.Limiter limiter = mock(MemoryLimiter.Limiter.class);
-        doReturn(limiter).when(mAms).newMemoryLimiter(anyInt(), any(), any());
+        doReturn(limiter).when(mAms).newMemoryLimiter(any());
 
         ActivityManagerProcLock procLock = new ActivityManagerProcLock();
         setFieldValue(ActivityManagerService.class, mAms, "mProcLock", procLock);

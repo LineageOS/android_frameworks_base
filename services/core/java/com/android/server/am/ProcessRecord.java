@@ -408,8 +408,9 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     final ProcessCachedOptimizerRecord mOptRecord;
 
     /**
-     * The MemoryLimiter associated with this process.  The limiter may be null.
+     * The MemoryLimiter associated with this process.
      */
+    @NonNull
     final MemoryLimiter.Limiter mMemoryLimiter;
 
     /**
@@ -659,11 +660,13 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mErrorState = new ProcessErrorStateRecord(this);
         mWindowProcessController = new WindowProcessController(
                 mService.mActivityTaskManager, info, processName, uid, userId, this, this);
-        mMemoryLimiter =
-                mService.newMemoryLimiter(
-                        getCgroupUid(),
-                        info.packageName,
-                        new ManifestMemoryBudgets(info, processInfo));
+
+        mMemoryLimiter = mService.newMemoryLimiter(
+                new MemoryLimiter.LimiterArgs(
+                    getCgroupUid(),
+                    getPackageName(),
+                    getProcessName(),
+                    new ManifestMemoryBudgets(getApplicationInfo(), processInfo)));
 
         mOptRecord = new ProcessCachedOptimizerRecord(this);
         final long now = SystemClock.uptimeMillis();

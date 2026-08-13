@@ -422,7 +422,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -461,9 +461,9 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
                 TestApp extra = TestApp.createService();
-                extra.attach(controller);
+                extra.attach(service);
 
                 // Update state and verify limits on extra process
                 extra.stateUpdated(PROCESS_STATE_FG);
@@ -509,7 +509,7 @@ public class MemoryLimiterTest {
                 TestApp helper = TestApp.createApp();
                 helper.setManifest(manifest);
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Initialize by setting the first process state.
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -556,7 +556,7 @@ public class MemoryLimiterTest {
                 TestApp helper = TestApp.createApp();
                 helper.setManifest(manifest);
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -603,7 +603,7 @@ public class MemoryLimiterTest {
                 TestApp helper = TestApp.createApp();
                 helper.setManifest(manifest);
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Initialize by setting the first process state.
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -651,7 +651,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 final int pid = helper.getPid();
                 final int uid = helper.getUid();
@@ -728,7 +728,7 @@ public class MemoryLimiterTest {
                 TestApp helper = TestApp.createApp();
                 helper.setManifest(manifest);
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -769,7 +769,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -824,7 +824,7 @@ public class MemoryLimiterTest {
 
             TestApp helper = TestApp.createApp();
             TestGroup group = helper.mGroup;
-            helper.attach(controller);
+            helper.attach(service);
 
             // Start in FG
             helper.stateUpdated(PROCESS_STATE_FG);
@@ -863,10 +863,10 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
                 TestGroup group = helper.mGroup;
                 TestApp extra = TestApp.createService();
-                extra.attach(controller);
+                extra.attach(service);
 
                 // Update state and verify limits on extra process
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -920,7 +920,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Trigger a state update and wait for MemoryLimiter to acknowledge the change.
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -966,7 +966,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Trigger a state update and wait for MemoryLimiter to acknowledge the change.
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -1010,7 +1010,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Set the limit, grow the app, and wait for the over-limit event.
                 helper.resize(MEM_OVER_HIGH);
@@ -1049,7 +1049,7 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
                 // Update the process state and verify that memory.high is correct.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectMemHigh(MEM_FG);
@@ -1078,7 +1078,7 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
 
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
@@ -1126,7 +1126,7 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
 
                 final int pid = helper.getPid();
                 final int uid = helper.getUid();
@@ -1161,7 +1161,7 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -1183,7 +1183,7 @@ public class MemoryLimiterTest {
 
                 TestApp helper = TestApp.createApp();
                 // Attach the helper and apply dynamic limits.
-                helper.attach(controller);
+                helper.attach(service);
                 final long newLimit = 75 * MB;
                 controller.setManualLimit(helper.getPid(), helper.getUid(), newLimit);
                 // Set the process state: this must occur once for the Limiter to assign values to
@@ -1222,7 +1222,7 @@ public class MemoryLimiterTest {
                 assertThat(controller.stat("limiters")).isEqualTo(0);
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
 
                 // This call causes the native layer to start monitoring the process.  The process
                 // is not monitored until the first time a limit is configured.
@@ -1492,10 +1492,8 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                MemoryLimiter.Limiter limiter = controller.newLimiter(
-                        helper.getUid(), TestApp.HELPER,
-                        new ManifestMemoryBudgets(new android.content.pm.ApplicationInfo(), null));
-                helper.mLimiter = limiter;
+                helper.attach(service);
+                MemoryLimiter.Limiter limiter = helper.mLimiter;
 
                 // 1. State update happens first (when PID is not set in limiter yet)
                 limiter.onProcStateUpdated(PROCESS_STATE_FG);
@@ -1542,7 +1540,7 @@ public class MemoryLimiterTest {
                 service.onSystemReady();
 
                 TestApp helper = TestApp.createApp();
-                helper.attach(controller);
+                helper.attach(service);
 
                 // 1. FG state
                 helper.stateUpdated(PROCESS_STATE_FG);
