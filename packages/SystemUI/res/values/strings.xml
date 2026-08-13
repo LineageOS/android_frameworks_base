@@ -743,6 +743,8 @@
     <string name="biometric_dialog_confirm_payment">Confirm to pay</string>
     <!-- Message shown when a biometric is authenticated for login purpose, asking the user to confirm authentication [CHAR LIMIT=30] -->
     <string name="biometric_dialog_confirm_login">Confirm to sign in</string>
+    <!-- Content description for the button to resume delayed authentication [CHAR LIMIT=30] -->
+    <string name="biometric_dialog_delayed_auth_button">Continue authentication</string>
     <!-- Button name on BiometricPrompt shown when a biometric is detected but not authenticated. Tapping the button resumes authentication [CHAR LIMIT=30] -->
     <string name="biometric_dialog_try_again">Try again</string>
     <!-- Content description for empty spaces that are not taken by the biometric dialog. Clicking on these areas will cancel authentication and dismiss the biometric dialog [CHAR LIMIT=NONE] -->
