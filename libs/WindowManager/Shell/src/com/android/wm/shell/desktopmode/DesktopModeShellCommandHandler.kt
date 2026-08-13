@@ -267,13 +267,12 @@ class DesktopModeShellCommandHandler(
             pw.println("Error: displayId should be provided as an argument")
             return false
         }
-        val displayId =
-            try {
-                args[1].toInt()
-            } catch (e: NumberFormatException) {
-                pw.println("Error: display id should be an integer")
-                return false
-            }
+        try {
+            args[1].toInt()
+        } catch (e: NumberFormatException) {
+            pw.println("Error: display id should be an integer")
+            return false
+        }
         pw.println("Not implemented.")
         return false
     }

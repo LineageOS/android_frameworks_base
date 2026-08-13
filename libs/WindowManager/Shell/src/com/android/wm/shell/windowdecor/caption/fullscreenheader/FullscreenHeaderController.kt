@@ -744,7 +744,7 @@ class FullscreenHeaderController(
     ) =
         traceSection("FullscreenHeaderController#updateViewHolder") {
             val displayId = taskInfo.displayId
-            val displayLayout = displayController.getDisplayLayout(displayId) ?: return@traceSection
+            displayController.getDisplayLayout(displayId) ?: return@traceSection
             val enableMaximizeLongClick =
                 !Flags.enableFullscreenImmersiveSupport() ||
                     shouldEnableLayoutMenu(animatingTaskResizeOrReposition)

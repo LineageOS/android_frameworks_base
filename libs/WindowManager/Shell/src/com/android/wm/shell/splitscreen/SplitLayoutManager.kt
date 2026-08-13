@@ -247,9 +247,6 @@ class SplitLayoutManager(
             RecursionLayoutResult()
         }
 
-        val showVertical = recursionResult.verticalDividers.isNotEmpty()
-        val showHorizontal = recursionResult.horizontalDividers.isNotEmpty()
-
         val verticalBounds = recursionResult.verticalDividers.firstOrNull() ?: Rect()
         val horizontalBounds = recursionResult.horizontalDividers.firstOrNull() ?: Rect()
 
