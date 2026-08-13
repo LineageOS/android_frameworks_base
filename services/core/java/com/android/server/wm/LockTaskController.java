@@ -68,6 +68,7 @@ import com.android.internal.telephony.CellBroadcastUtils;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService;
+import com.android.server.pm.UserManagerInternal;
 import com.android.server.statusbar.StatusBarManagerInternal;
 
 import java.io.PrintWriter;
@@ -160,6 +161,8 @@ public class LockTaskController {
     LockPatternUtils mLockPatternUtils;
     @VisibleForTesting
     TelecomManager mTelecomManager;
+    @VisibleForTesting
+    UserManagerInternal mUserManagerInternal;
 
     /**
      * The chain of tasks in LockTask mode, in the order of when they first entered LockTask mode.
@@ -970,12 +973,23 @@ public class LockTaskController {
             flags2 = statusBarFlags.second;
         }
 
+        // For managed profiles, the status bar is managed by the parent user.
+        final int parentUserId = getProfileParentId(userId);
         try {
-            statusBar.disableForUser(flags1, mToken, mContext.getPackageName(), userId);
-            statusBar.disable2ForUser(flags2, mToken, mContext.getPackageName(), userId);
+            statusBar.disableForUser(flags1, mToken, mContext.getPackageName(), parentUserId);
+            statusBar.disable2ForUser(flags2, mToken, mContext.getPackageName(), parentUserId);
         } catch (RemoteException e) {
             Slog.e(TAG, "Failed to set status bar flags", e);
         }
+    }
+
+    private int getProfileParentId(int userId) {
+        if (mUserManagerInternal == null) {
+            mUserManagerInternal = mSupervisor.mService.getUserManagerInternal();
+        }
+        return mUserManagerInternal != null
+                ? mUserManagerInternal.getProfileParentId(userId)
+                : userId;
     }
 
     /**
