@@ -859,7 +859,6 @@ public final class Settings {
      * <p>
      * Output: Nothing.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_VPN_APP_EXCLUSION_SETTINGS =
             "android.settings.VPN_APP_EXCLUSION_SETTINGS";
