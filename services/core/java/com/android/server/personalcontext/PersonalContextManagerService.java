@@ -67,8 +67,11 @@ import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
+import android.service.personalcontext.hint.ContentCaptureConversationEvent;
+import android.service.personalcontext.hint.ContentCaptureConversationHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.ConversationData;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.NotificationEvent;
 import android.service.personalcontext.hint.NotificationHint;
@@ -781,7 +784,30 @@ public class PersonalContextManagerService extends SystemService {
             allSurfaces.add(userState.catchAllRenderer().getSurface());
             allSurfaces.add(userState.catchAllRenderer().getLegacySurface());
             if (userState.screenWhisperRenderer() != null) {
-                allSurfaces.add(userState.screenWhisperRenderer().mintWhisperSurface());
+                // If this is a conversation update event containing an input box autofill ID and
+                // activity ID (e.g. from the legacy ContentCapture triggering pipeline), mint
+                // a remote autofill surface for the input-anchored remote autofill UI instead
+                // of the general screen whisper surface.
+                boolean addedRemoteAutofillSurface = false;
+                for (ContextHint hint : hints) {
+                    if (hint instanceof ContentCaptureConversationHint convHint
+                            && convHint.getConversationEvent()
+                                    instanceof ContentCaptureConversationEvent
+                                            .ConversationUpdateEvent updateEvent) {
+                        ConversationData data = updateEvent.getConversationData();
+                        if (data.getInputBoxAutofillId() != null && data.getActivityId() != null) {
+                            allSurfaces.add(
+                                    userState.screenWhisperRenderer()
+                                            .mintAutofillSurface(
+                                                    data.getInputBoxAutofillId(),
+                                                    data.getActivityId()));
+                            addedRemoteAutofillSurface = true;
+                        }
+                    }
+                }
+                if (!addedRemoteAutofillSurface) {
+                    allSurfaces.add(userState.screenWhisperRenderer().mintWhisperSurface());
+                }
             }
         }
 
