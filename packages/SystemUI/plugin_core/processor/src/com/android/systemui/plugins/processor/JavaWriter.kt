@@ -24,7 +24,7 @@ class JavaFileWriter(val writer: TabbedWriter) : TabbedWriter by writer {
     }
 
     fun imports(vararg importGroups: List<String>) {
-        var written = mutableSetOf<String>()
+        val written = mutableSetOf<String>()
         for (importGroup in importGroups) {
             if (importGroup.size > 0) {
                 for (importTarget in importGroup) {

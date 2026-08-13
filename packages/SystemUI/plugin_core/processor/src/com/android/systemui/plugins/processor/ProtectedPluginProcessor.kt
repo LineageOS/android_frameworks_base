@@ -329,7 +329,7 @@ class ProtectedPluginProcessor : AbstractProcessor() {
 
                     // Multiple matches, not supported
                     braceBlock("if (candidateCount >= 2)") {
-                        var error = "Plugin implements more than one protected interface"
+                        val error = "Plugin implements more than one protected interface"
                         line("throw new UnsupportedOperationException(\"$error\");")
                     }
 
