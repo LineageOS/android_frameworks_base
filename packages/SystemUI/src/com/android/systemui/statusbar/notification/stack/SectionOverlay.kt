@@ -19,10 +19,11 @@ package com.android.systemui.statusbar.notification.stack
 import android.content.Context
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import com.android.systemui.Dumpable
 import com.android.systemui.notifications.stack.shared.PriorityBucket
 
 /** Interface for controlling a section overlay. */
-interface SectionOverlay {
+interface SectionOverlay : Dumpable {
     /** The bucket corresponding to the section this overlay is for. */
     @PriorityBucket val bucket: Int
 
