@@ -154,10 +154,30 @@ flag {
 }
 
 flag {
+    name: "fallback_to_route_address_for_sys_mr2_provider_route_selection"
+    namespace: "media_better_together"
+    description: "Falls back to the route address for system MediaRouter2 provider route selection when the selected audio device info type doesn't match any of the available routes."
+    bug: "540559012"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "hide_bt_address_from_apps_without_bt_permission"
     namespace: "media_better_together"
     description: "Hides the BT address of media routes to apps without BT permission."
     bug: "410871506"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "make_device_selection_behaviour_respect_route_listing_preference"
+    namespace: "media_better_together"
+    description: "Makes sure selection behaviour strictly respects RouteListingPreference item"
+    bug: "479229905"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

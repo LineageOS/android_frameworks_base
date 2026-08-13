@@ -674,17 +674,41 @@ import java.util.concurrent.CopyOnWriteArrayList;
         }
 
         if (newSelectedRouteInfoHoldersInBroadcast.isEmpty() && newSelectedRouteHolder == null) {
-            Slog.e(
-                    TAG,
-                    "Could not map this selected device attribute type to an available route: "
-                            + selectedDeviceAttributesType
-                            + ". Available types: "
-                            + Arrays.toString(
-                                    Arrays.stream(audioDeviceInfos)
-                                            .map(AudioDeviceInfo::getType)
-                                            .toArray()));
-            // We know mRouteIdToAvailableDeviceRoutes is not empty.
-            newSelectedRouteHolder = mRouteIdToAvailableDeviceRoutes.values().iterator().next();
+            var availableRouteHolders = mRouteIdToAvailableDeviceRoutes.values();
+            MediaRoute2InfoHolder holderForDeviceWithMatchingAddress = null;
+            if (Flags.fallbackToRouteAddressForSysMr2ProviderRouteSelection()) {
+                for (MediaRoute2InfoHolder holder : availableRouteHolders) {
+                    if (Objects.equals(
+                            holder.mMediaRoute2Info.getAddress(), selectedDeviceAttributesAddr)) {
+                        holderForDeviceWithMatchingAddress = holder;
+                        break;
+                    }
+                }
+            }
+            if (holderForDeviceWithMatchingAddress != null) {
+                newSelectedRouteHolder = holderForDeviceWithMatchingAddress;
+                Slog.w(
+                        TAG,
+                        "Couldn't map selected route by device attribute type. Used audio device"
+                                + " info with matching address of type "
+                                + newSelectedRouteHolder.mAudioDeviceInfoType
+                                + " instead.");
+            } else {
+                // We know mRouteIdToAvailableDeviceRoutes is not empty.
+                newSelectedRouteHolder = availableRouteHolders.iterator().next();
+                var availableTypes = new int[audioDeviceInfos.length];
+                for (int i = 0; i < availableTypes.length; i++) {
+                    availableTypes[i] = audioDeviceInfos[i].getType();
+                }
+                Slog.e(
+                        TAG,
+                        "Could not map this selected device attribute type to an available route: "
+                                + selectedDeviceAttributesType
+                                + " Picked"
+                                + newSelectedRouteHolder.mAudioDeviceInfoType
+                                + "instead. Available types: "
+                                + Arrays.toString(availableTypes));
+            }
         }
 
         if (!newSelectedRouteInfoHoldersInBroadcast.isEmpty()) {
