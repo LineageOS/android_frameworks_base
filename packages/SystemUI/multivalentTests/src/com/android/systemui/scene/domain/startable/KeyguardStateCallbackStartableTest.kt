@@ -39,12 +39,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.anyInt
-import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.atLeastOnce
-import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -57,95 +51,82 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
     private val underTest = kosmos.keyguardStateCallbackStartable
 
     @Test
-    fun addCallback_hydratesAllWithCurrentState() =
-        testScope.runTest {
-            val testState = setUpTest()
-            val callback = mockCallback()
+    fun addCallback_hydratesAllWithCurrentState() = testScope.runTest {
+        val testState = setUpTest()
+        val callback = FakeKeyguardStateCallback()
 
-            underTest.addCallback(callback)
-            runCurrent()
+        underTest.addCallback(callback)
+        runCurrent()
 
-            with(testState) {
-                val captor = argumentCaptor<Boolean>()
-                verify(callback, atLeastOnce()).onShowingStateChanged(captor.capture(), eq(userId))
-                assertThat(captor.lastValue).isEqualTo(isKeyguardShowing)
-                verify(callback, atLeastOnce()).onInputRestrictedStateChanged(captor.capture())
-                assertThat(captor.lastValue).isEqualTo(isInputRestricted)
-                verify(callback, atLeastOnce()).onSimSecureStateChanged(captor.capture())
-                assertThat(captor.lastValue).isEqualTo(isSimSecure)
-                verify(callback, atLeastOnce()).onTrustedChanged(captor.capture())
-                assertThat(captor.lastValue).isEqualTo(isTrusted)
-            }
+        with(testState) {
+            assertThat(callback.state)
+                .isEqualTo(
+                    FakeKeyguardStateCallback.State(
+                        isShowing = isKeyguardShowing,
+                        userId = userId,
+                        isInputRestricted = isInputRestricted,
+                        isSimSecure = isSimSecure,
+                        isTrusted = isTrusted,
+                    )
+                )
         }
+    }
 
     @Test
-    fun hydrateKeyguardShowingState() =
-        testScope.runTest {
-            setUpTest(isKeyguardShowing = true)
-            val callback = mockCallback()
-            underTest.addCallback(callback)
-            runCurrent()
-            verify(callback, atLeastOnce()).onShowingStateChanged(eq(true), anyInt())
+    fun hydrateKeyguardShowingState() = testScope.runTest {
+        setUpTest(isKeyguardShowing = true)
+        val callback = FakeKeyguardStateCallback()
+        underTest.addCallback(callback)
+        runCurrent()
+        assertThat(callback.state.isShowing).isTrue()
 
-            unlockDevice()
-            runCurrent()
+        unlockDevice()
+        runCurrent()
 
-            verify(callback).onShowingStateChanged(eq(false), anyInt())
-        }
-
-    @Test
-    fun hydrateInputRestrictedState() =
-        testScope.runTest {
-            setUpTest(isKeyguardShowing = true)
-            val callback = mockCallback()
-            underTest.addCallback(callback)
-            runCurrent()
-            val captor = argumentCaptor<Boolean>()
-            verify(callback, atLeastOnce()).onInputRestrictedStateChanged(captor.capture())
-            assertThat(captor.lastValue).isTrue()
-
-            unlockDevice()
-            runCurrent()
-
-            verify(callback, atLeastOnce()).onInputRestrictedStateChanged(captor.capture())
-            assertThat(captor.lastValue).isFalse()
-        }
+        assertThat(callback.state.isShowing).isFalse()
+    }
 
     @Test
-    fun hydrateSimSecureState() =
-        testScope.runTest {
-            setUpTest(isSimSecure = false)
-            val callback = mockCallback()
-            underTest.addCallback(callback)
-            runCurrent()
-            val captor = argumentCaptor<Boolean>()
-            verify(callback, atLeastOnce()).onSimSecureStateChanged(captor.capture())
-            assertThat(captor.lastValue).isFalse()
+    fun hydrateInputRestrictedState() = testScope.runTest {
+        setUpTest(isKeyguardShowing = true)
+        val callback = FakeKeyguardStateCallback()
+        underTest.addCallback(callback)
+        runCurrent()
+        assertThat(callback.state.isInputRestricted).isTrue()
 
-            kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
-            runCurrent()
+        unlockDevice()
+        runCurrent()
 
-            verify(callback, atLeastOnce()).onSimSecureStateChanged(captor.capture())
-            assertThat(captor.lastValue).isTrue()
-        }
+        assertThat(callback.state.isInputRestricted).isFalse()
+    }
 
     @Test
-    fun notifyWhenTrustChanged() =
-        testScope.runTest {
-            setUpTest(isTrusted = false)
-            val callback = mockCallback()
-            underTest.addCallback(callback)
-            runCurrent()
-            val captor = argumentCaptor<Boolean>()
-            verify(callback, atLeastOnce()).onTrustedChanged(captor.capture())
-            assertThat(captor.lastValue).isFalse()
+    fun hydrateSimSecureState() = testScope.runTest {
+        setUpTest(isSimSecure = false)
+        val callback = FakeKeyguardStateCallback()
+        underTest.addCallback(callback)
+        runCurrent()
+        assertThat(callback.state.isSimSecure).isFalse()
 
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            runCurrent()
+        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
+        runCurrent()
 
-            verify(callback, atLeastOnce()).onTrustedChanged(captor.capture())
-            assertThat(captor.lastValue).isTrue()
-        }
+        assertThat(callback.state.isSimSecure).isTrue()
+    }
+
+    @Test
+    fun notifyWhenTrustChanged() = testScope.runTest {
+        setUpTest(isTrusted = false)
+        val callback = FakeKeyguardStateCallback()
+        underTest.addCallback(callback)
+        runCurrent()
+        assertThat(callback.state.isTrusted).isFalse()
+
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+        runCurrent()
+
+        assertThat(callback.state.isTrusted).isTrue()
+    }
 
     private suspend fun TestScope.setUpTest(
         isKeyguardShowing: Boolean = true,
@@ -201,8 +182,33 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
         kosmos.setSceneTransition(Idle(Scenes.Gone))
     }
 
-    private fun mockCallback(): IKeyguardStateCallback {
-        return mock()
+    private class FakeKeyguardStateCallback : IKeyguardStateCallback.Stub() {
+        data class State(
+            val isShowing: Boolean = false,
+            val userId: Int = -1,
+            val isInputRestricted: Boolean = false,
+            val isSimSecure: Boolean = false,
+            val isTrusted: Boolean = false,
+        )
+
+        var state = State()
+            private set
+
+        override fun onShowingStateChanged(isShowing: Boolean, userId: Int) {
+            state = state.copy(isShowing = isShowing, userId = userId)
+        }
+
+        override fun onInputRestrictedStateChanged(isInputRestricted: Boolean) {
+            state = state.copy(isInputRestricted = isInputRestricted)
+        }
+
+        override fun onSimSecureStateChanged(isSimSecure: Boolean) {
+            state = state.copy(isSimSecure = isSimSecure)
+        }
+
+        override fun onTrustedChanged(isTrusted: Boolean) {
+            state = state.copy(isTrusted = isTrusted)
+        }
     }
 
     private data class TestState(
