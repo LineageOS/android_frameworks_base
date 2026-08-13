@@ -117,10 +117,13 @@ private const val FALLBACK_TO_EMPTY_PARAMETERS = true
  */
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
 class LocalCatalystV2Provider(
-    private val application: Application,
+    private val context: Context,
     private val readPermissionChecker: ApiPermissionChecker<Any>,
     private val setPreferencesPermissionChecker: ApiPermissionChecker<SetPreferencesRequest>,
 ) : CatalystV2Provider {
+
+    private val application: Context
+        get() = context
 
     private val TAG = "LocalCatalystV2Provider"
 
@@ -655,19 +658,20 @@ class LocalCatalystV2Provider(
     }
 
     private fun checkPermission(request: Any, callingPid: Int, callingUid: Int) {
-        if (!readPermissionChecker.hasPermission(application, callingPid, callingUid, request)) {
+        val app = (context.applicationContext as? Application) ?: (context as? Application)
+        if (
+            app == null ||
+                !readPermissionChecker.hasPermission(app, callingPid, callingUid, request)
+        ) {
             throw SecurityException("Permission denied")
         }
     }
 
     private fun checkPermission(request: SetPreferencesRequest, callingPid: Int, callingUid: Int) {
+        val app = (context.applicationContext as? Application) ?: (context as? Application)
         if (
-            !setPreferencesPermissionChecker.hasPermission(
-                application,
-                callingPid,
-                callingUid,
-                request,
-            )
+            app == null ||
+                !setPreferencesPermissionChecker.hasPermission(app, callingPid, callingUid, request)
         ) {
             throw SecurityException("Permission denied")
         }
@@ -2102,15 +2106,15 @@ fun ValuePrecondition<*>.getKey(context: Context): String {
 }
 
 private suspend fun getScreenInstance(
-    application: Application,
+    context: Context,
     screenKey: ScreenKey,
     validatedParams: ValidatedKeyParameters,
     apiContext: ApiContext,
 ): PreferenceScreenMetadata? {
-    return if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
-        PreferenceScreenRegistry.createWithKeyParameters(application, screenKey, validatedParams)
+    return if (PreferenceScreenRegistry.isParameterized(context, screenKey)) {
+        PreferenceScreenRegistry.createWithKeyParameters(context, screenKey, validatedParams)
     } else {
-        PreferenceScreenRegistry.createScreenInstanceForMetadata(application, screenKey, apiContext)
+        PreferenceScreenRegistry.createScreenInstanceForMetadata(context, screenKey, apiContext)
     }
 }
 
