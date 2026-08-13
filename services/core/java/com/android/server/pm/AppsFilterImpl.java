@@ -70,7 +70,7 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.FgThread;
 import com.android.server.compat.CompatChange;
 import com.android.server.om.OverlayReferenceMapper;
-import com.android.server.pm.AppsFilterUtils.ParallelComputeComponentVisibility;
+import com.android.server.pm.AppsFilterUtils.ComputeComponentVisibility;
 import com.android.server.pm.parsing.pkg.AndroidPackageUtils;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
@@ -860,6 +860,8 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
                 packagesCache.put(settings.keyAt(i), pkg);
             }
 
+            recomputeComponentVisibility(settings);
+
             updateEntireShouldFilterCacheInner(snapshot, settings, usersRef[0], USER_ALL);
             logCacheRebuilt(reason, SystemClock.currentTimeMicro() - currentTimeUs,
                     users.length, settings.size());
@@ -1083,8 +1085,8 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
                     forceQueryable = new ArraySet<Integer>(mForceQueryable.untrackedStorage());
                 }
             }
-            final ParallelComputeComponentVisibility computer =
-                    new ParallelComputeComponentVisibility(existingSettings, forceQueryable,
+            final ComputeComponentVisibility computer =
+                    new ComputeComponentVisibility(existingSettings, forceQueryable,
                             protectedBroadcasts);
             SparseSetArray<Integer> queriesViaComponent = computer.execute();
             synchronized (mQueriesViaComponentLock) {
@@ -1111,8 +1113,8 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
         synchronized (mForceQueryableLock) {
             forceQueryable = new ArraySet<Integer>(mForceQueryable.untrackedStorage());
         }
-        final ParallelComputeComponentVisibility computer =
-                new ParallelComputeComponentVisibility(existingSettings, forceQueryable,
+        final ComputeComponentVisibility computer =
+                new ComputeComponentVisibility(existingSettings, forceQueryable,
                         protectedBroadcasts);
         SparseSetArray<Integer> queriesViaComponent = computer.execute();
         synchronized (mQueriesViaComponentLock) {

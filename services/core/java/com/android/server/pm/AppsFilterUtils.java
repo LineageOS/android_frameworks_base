@@ -16,8 +16,6 @@
 
 package com.android.server.pm;
 
-import static android.os.Process.THREAD_PRIORITY_DEFAULT;
-
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -25,7 +23,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.Pair;
 import android.util.SparseSetArray;
 
 import com.android.internal.pm.pkg.component.ParsedComponent;
@@ -33,19 +30,13 @@ import com.android.internal.pm.pkg.component.ParsedIntentInfo;
 import com.android.internal.pm.pkg.component.ParsedMainComponent;
 import com.android.internal.pm.pkg.component.ParsedProvider;
 import com.android.internal.util.ArrayUtils;
-import com.android.internal.util.ConcurrentUtils;
 import com.android.server.pm.pkg.AndroidPackage;
-import com.android.server.pm.pkg.PackageState;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.utils.WatchedArraySet;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
 
 final class AppsFilterUtils {
     public static boolean requestsQueryAllPackages(@NonNull AndroidPackage pkg) {
@@ -192,16 +183,15 @@ final class AppsFilterUtils {
     }
 
     /**
-     * A helper class for parallel computing of component visibility of all packages on the device.
+     * A helper class for computing component visibility of all packages on the device.
      */
-    public static final class ParallelComputeComponentVisibility {
-        private static final int MAX_THREADS = 4;
+    public static final class ComputeComponentVisibility {
 
         private final ArrayMap<String, ? extends PackageStateInternal> mExistingSettings;
         private final ArraySet<Integer> mForceQueryable;
         private final WatchedArraySet<String> mProtectedBroadcasts;
 
-        ParallelComputeComponentVisibility(
+        ComputeComponentVisibility(
                 @NonNull ArrayMap<String, ? extends PackageStateInternal> existingSettings,
                 @NonNull ArraySet<Integer> forceQueryable,
                 @NonNull WatchedArraySet<String> protectedBroadcasts) {
@@ -211,44 +201,25 @@ final class AppsFilterUtils {
         }
 
         /**
-         * Computes component visibility of all packages in parallel from a thread pool.
+         * Computes component visibility of all packages.
          */
         @NonNull
         SparseSetArray<Integer> execute() {
             final SparseSetArray<Integer> queriesViaComponent = new SparseSetArray<>();
-            final ExecutorService pool = ConcurrentUtils.newFixedThreadPool(
-                    MAX_THREADS, ParallelComputeComponentVisibility.class.getSimpleName(),
-                    THREAD_PRIORITY_DEFAULT);
-            try {
-                final List<Pair<PackageState, Future<ArraySet<Integer>>>> futures =
-                        new ArrayList<>();
-                for (int i = mExistingSettings.size() - 1; i >= 0; i--) {
-                    final PackageStateInternal setting = mExistingSettings.valueAt(i);
-                    final AndroidPackage pkg = setting.getPkg();
-                    if (pkg == null || requestsQueryAllPackages(pkg)) {
-                        continue;
-                    }
-                    if (pkg.getQueriesIntents().isEmpty()
-                            && pkg.getQueriesProviders().isEmpty()) {
-                        continue;
-                    }
-                    futures.add(new Pair(setting,
-                            pool.submit(() -> getVisibleListOfQueryViaComponents(setting))));
+            for (int i = mExistingSettings.size() - 1; i >= 0; i--) {
+                final PackageStateInternal setting = mExistingSettings.valueAt(i);
+                final AndroidPackage pkg = setting.getPkg();
+                if (pkg == null || requestsQueryAllPackages(pkg)) {
+                    continue;
                 }
-                for (int i = 0; i < futures.size(); i++) {
-                    final int appId = futures.get(i).first.getAppId();
-                    final Future<ArraySet<Integer>> future = futures.get(i).second;
-                    try {
-                        final ArraySet<Integer> visibleList = future.get();
-                        if (visibleList.size() != 0) {
-                            queriesViaComponent.addAll(appId, visibleList);
-                        }
-                    } catch (InterruptedException | ExecutionException e) {
-                        throw new IllegalStateException(e);
-                    }
+                if (pkg.getQueriesIntents().isEmpty()
+                        && pkg.getQueriesProviders().isEmpty()) {
+                    continue;
                 }
-            } finally {
-                pool.shutdownNow();
+                final ArraySet<Integer> visibleList = getVisibleListOfQueryViaComponents(setting);
+                if (!visibleList.isEmpty()) {
+                    queriesViaComponent.addAll(setting.getAppId(), visibleList);
+                }
             }
             return queriesViaComponent;
         }
