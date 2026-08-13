@@ -1051,6 +1051,63 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    fun chips_compactContentFixedText_emptyString_isIconOnly() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chips)
+
+        val promotedContentBuilder =
+            PromotedNotificationContentBuilder("notif").applyToShared {
+                this.compactContent =
+                    Notification.ResolvedBasicCompactContent(
+                        COMPACT_ICON,
+                        Notification.Metric.FixedText(""),
+                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                    )
+            }
+
+        setNotifs(
+            listOf(
+                activeNotificationModel(
+                    key = "notif",
+                    statusBarChipIcon = null,
+                    promotedContent = promotedContentBuilder.build(),
+                )
+            )
+        )
+
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0].content)
+            .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
+    }
+
+    @Test
+    fun chips_compactContentFixedText_nonEmptyString_hasText() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chips)
+
+        val promotedContentBuilder =
+            PromotedNotificationContentBuilder("notif").applyToShared {
+                this.compactContent =
+                    Notification.ResolvedBasicCompactContent(
+                        COMPACT_ICON,
+                        Notification.Metric.FixedText("Text"),
+                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                    )
+            }
+
+        setNotifs(
+            listOf(
+                activeNotificationModel(
+                    key = "notif",
+                    statusBarChipIcon = null,
+                    promotedContent = promotedContentBuilder.build(),
+                )
+            )
+        )
+
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0].content).isEqualTo(OngoingActivityChipModel.Content.Text("Text"))
+    }
+
+    @Test
     fun chips_compactContentAdaptiveTimer_realtimeClock_isCountdown() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
         val currentSystemTime = 40.minutes.inWholeMilliseconds
