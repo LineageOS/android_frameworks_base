@@ -76,10 +76,11 @@
     {
       "name": "CtsMemoryBudgetManagerTestCases",
       "file_patterns": [
-        "(/|^)MemoryBudgetManager\\.java",
-        "(/|^)MemoryBudget\\.java",
+        "(/|^)MemoryBudget*\\.java",
         "(/|^)MemoryLimiter\\.java",
-        "(/|^)ManifestMemoryBudgets\\.java"
+        "(/|^)ManifestMemoryBudgets\\.java",
+        "(/|^)*MemoryBudgetManager\\.cpp",
+        "(/|^)IMemoryBudgetService\\.aidl"
       ]
     },
     {
