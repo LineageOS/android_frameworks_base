@@ -124,7 +124,7 @@ open class PreferenceFragment :
             getPreferenceScreenCreator(context) ?: return createPreferenceScreenFromResource()
         val preferenceBindingFactory = screenCreator.preferenceBindingFactory
         val preferenceHierarchy = newPreferenceHierarchy(context, coroutineScope)
-        var storages = mutableMapOf<KeyValueStore, PreferenceDataStore>()
+        val storages = mutableMapOf<KeyValueStore, PreferenceDataStore>()
         val preferenceScreen =
             if (screenCreator.hasCompleteHierarchy()) {
                 Log.i(TAG, "Load screen " + screenCreator.bindingKey + " from hierarchy")
