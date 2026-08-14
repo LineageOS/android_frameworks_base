@@ -40,6 +40,7 @@ android_library {
         "androidx.compose.ui_ui-unit",
         "androidx.core_core",
         "animationlib",
+        "com_android_scenetransitionlayout_flags_lib",
     ],
     static_libs: [
         "PlatformAnimationLib",
