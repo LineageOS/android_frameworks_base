@@ -82,16 +82,16 @@ public class VolumeControlProfile implements LocalBluetoothProfile {
                 device.refresh();
             }
 
-            mProfileManager.callServiceConnectedListeners();
             mIsProfileReady = true;
+            mProfileManager.callServiceConnectedListeners();
         }
 
         public void onServiceDisconnected(int profile) {
             if (DEBUG) {
                 Log.d(TAG, "Bluetooth service disconnected");
             }
-            mProfileManager.callServiceDisconnectedListeners();
             mIsProfileReady = false;
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 

@@ -73,13 +73,13 @@ public final class MapClientProfile implements LocalBluetoothProfile {
                 device.refresh();
             }
 
-            mProfileManager.callServiceConnectedListeners();
             mIsProfileReady = true;
+            mProfileManager.callServiceConnectedListeners();
         }
 
         public void onServiceDisconnected(int profile) {
-            mProfileManager.callServiceDisconnectedListeners();
             mIsProfileReady = false;
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 

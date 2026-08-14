@@ -80,17 +80,17 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
                 device.refresh();
             }
 
+            mIsProfileReady = true;
             mDeviceManager.updateCsipDevices();
             mProfileManager.callServiceConnectedListeners();
-            mIsProfileReady = true;
         }
 
         public void onServiceDisconnected(int profile) {
             if (VDBG) {
                 Log.d(TAG, "Bluetooth service disconnected");
             }
-            mProfileManager.callServiceDisconnectedListeners();
             mIsProfileReady = false;
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 

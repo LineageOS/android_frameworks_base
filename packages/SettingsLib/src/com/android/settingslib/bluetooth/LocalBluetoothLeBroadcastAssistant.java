@@ -148,12 +148,12 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
                     if (DEBUG) {
                         Log.d(TAG, "Bluetooth service disconnected");
                     }
-                    mProfileManager.callServiceDisconnectedListeners();
                     if (mIsProfileReady) {
                         mIsProfileReady = false;
                         unregisterServiceCallBack(mAssistantCallback);
                         mCachedCallbackExecutorMap.clear();
                     }
+                    mProfileManager.callServiceDisconnectedListeners();
                 }
             };
 
