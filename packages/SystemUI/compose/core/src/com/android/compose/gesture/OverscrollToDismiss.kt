@@ -126,7 +126,7 @@ private class OverscrollToDismissNode(
 
     private lateinit var motionBuilderContext: ComposeMotionBuilderContext
 
-    private var delegateNode =
+    private val delegateNode =
         delegate(NestedDraggableRootNode(this, orientation, null, enabled, true))
 
     fun update(orientation: Orientation, enabled: Boolean, onDismissed: () -> Unit) {
