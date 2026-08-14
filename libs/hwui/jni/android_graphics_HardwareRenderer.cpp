@@ -574,7 +574,7 @@ static void android_view_ThreadedRenderer_overrideProperty(JNIEnv* env, jobject 
     const char* valueCharArray = env->GetStringUTFChars(value, NULL);
     RenderProxy::overrideProperty(nameCharArray, valueCharArray);
     env->ReleaseStringUTFChars(name, nameCharArray);
-    env->ReleaseStringUTFChars(name, valueCharArray);
+    env->ReleaseStringUTFChars(value, valueCharArray);
 }
 
 static void android_view_ThreadedRenderer_fence(JNIEnv* env, jobject clazz,
