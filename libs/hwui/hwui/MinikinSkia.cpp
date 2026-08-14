@@ -25,82 +25,25 @@
 #include <SkStream.h>
 #include <SkTypeface.h>
 #include <log/log.h>
+
 #include <minikin/Font.h>
 #include <minikin/MinikinExtent.h>
 #include <minikin/MinikinPaint.h>
 #include <minikin/MinikinRect.h>
 #include <utils/TypefaceUtils.h>
 
-#include <algorithm>
-
 namespace android {
-
-MinikinFontSkia::MinikinFontSkia(sk_sp<SkData> data, int sourceId, std::string_view filePath,
-                                 int ttcIndex, const minikin::VariationSettings& axes)
-        : mData(std::move(data))
-        , mSourceId(sourceId)
-        , mTtcIndex(ttcIndex)
-        , mAxes(axes)
-        , mFilePath(filePath) {}
 
 MinikinFontSkia::MinikinFontSkia(sk_sp<SkTypeface> typeface, int sourceId, const void* fontData,
                                  size_t fontSize, std::string_view filePath, int ttcIndex,
                                  const minikin::VariationSettings& axes)
-        : mData(SkData::MakeWithoutCopy(fontData, fontSize))
-        , mTypeface(std::move(typeface))
+        : mTypeface(std::move(typeface))
         , mSourceId(sourceId)
+        , mFontData(fontData)
+        , mFontSize(fontSize)
         , mTtcIndex(ttcIndex)
         , mAxes(axes)
         , mFilePath(filePath) {}
-
-MinikinFontSkia::MinikinFontSkia(int sourceId, std::string_view filePath, int ttcIndex,
-                                 const minikin::VariationSettings& axes, DataLoader loader)
-        : mSourceId(sourceId)
-        , mTtcIndex(ttcIndex)
-        , mAxes(axes)
-        , mFilePath(filePath)
-        , mDataLoader(std::move(loader)) {}
-
-MinikinFontSkia::MinikinFontSkia(int sourceId, std::string_view filePath, int ttcIndex,
-                                 const minikin::VariationSettings& axes, sk_sp<SkTypeface> typeface,
-                                 sk_sp<SkData> data)
-        : mData(std::move(data))
-        , mTypeface(std::move(typeface))
-        , mSourceId(sourceId)
-        , mTtcIndex(ttcIndex)
-        , mAxes(axes)
-        , mFilePath(filePath) {}
-
-void MinikinFontSkia::ensureData() const {
-    std::call_once(mDataOnceFlag, [this]() {
-        if (mData) return;  // The font data is provided in the constructor.
-        LOG_ALWAYS_FATAL_IF(!mDataLoader, "None of mData or DataLoader are provided");
-        mData = mDataLoader();
-        mDataLoader = nullptr;
-        LOG_ALWAYS_FATAL_IF(!mData, "DataLoader did not provide data buffer");
-    });
-}
-
-void MinikinFontSkia::ensureTypeface() const {
-    std::call_once(mTypefaceOnceFlag, [this]() {
-        if (mTypeface) return;  // The SkTypeface is provided in the constructor.
-        ensureData();
-        LOG_ALWAYS_FATAL_IF(!mData, "Font data is not provided or failed to map it");
-        sk_sp<SkData> data = mData;
-        std::unique_ptr<SkStreamAsset> fontData(new SkMemoryStream(std::move(data)));
-        SkFontArguments args;
-        args.setCollectionIndex(mTtcIndex);
-        std::vector<SkFontArguments::VariationPosition::Coordinate> skVariation;
-        skVariation.resize(mAxes.size());
-        for (size_t i = 0; i < mAxes.size(); i++) {
-            skVariation[i].axis = mAxes[i].axisTag;
-            skVariation[i].value = SkFloatToScalar(mAxes[i].value);
-        }
-        args.setVariationDesignPosition({skVariation.data(), static_cast<int>(skVariation.size())});
-        mTypeface = makeSkTypeface(std::move(fontData), args);
-        LOG_ALWAYS_FATAL_IF(!mTypeface, "Failed to create SkTypeface.");
-    });
-}
 
 static void MinikinFontSkia_SetSkiaFont(const minikin::MinikinFont* font, SkFont* skFont,
                                         const minikin::MinikinPaint& paint,
@@ -121,7 +64,7 @@ float MinikinFontSkia::GetHorizontalAdvance(uint32_t glyph_id, const minikin::Mi
     MinikinFontSkia_SetSkiaFont(this, &skFont, paint, fakery);
     skFont.getWidths({&glyph16, 1}, {&skWidth, 1});
 #ifdef VERBOSE
-    ALOGD("width for typeface %d glyph %d = %f", GetSkTypeface()->uniqueID(), glyph_id, skWidth);
+    ALOGD("width for typeface %d glyph %d = %f", mTypeface->uniqueID(), glyph_id, skWidth);
 #endif
     return skWidth;
 }
@@ -161,28 +104,19 @@ void MinikinFontSkia::GetFontExtent(minikin::MinikinExtent* extent,
 }
 
 SkTypeface* MinikinFontSkia::GetSkTypeface() const {
-    ensureTypeface();
     return mTypeface.get();
 }
 
 sk_sp<SkTypeface> MinikinFontSkia::RefSkTypeface() const {
-    ensureTypeface();
     return mTypeface;
 }
 
-sk_sp<SkData> MinikinFontSkia::RefSkData() const {
-    ensureData();
-    return mData;
-}
-
 const void* MinikinFontSkia::GetFontData() const {
-    ensureData();
-    return mData ? mData->data() : nullptr;
+    return mFontData;
 }
 
 size_t MinikinFontSkia::GetFontSize() const {
-    ensureData();
-    return mData ? mData->size() : 0u;
+    return mFontSize;
 }
 
 int MinikinFontSkia::GetFontIndex() const {
@@ -195,38 +129,19 @@ const minikin::VariationSettings& MinikinFontSkia::GetAxes() const {
 
 std::shared_ptr<minikin::MinikinFont> MinikinFontSkia::createFontWithVariation(
         const minikin::VariationSettings& variations) const {
-    ensureData();
+    SkFontArguments args;
 
-    // Merge variations with mAxes exploiting sorted order.
-    std::vector<minikin::FontVariation> mergedAxes;
-    mergedAxes.reserve(mAxes.size() + variations.size());
-
-    size_t i = 0;
-    size_t j = 0;
-    while (i < mAxes.size() || j < variations.size()) {
-        if (i < mAxes.size() && j < variations.size()) {
-            if (mAxes[i].axisTag < variations[j].axisTag) {
-                mergedAxes.push_back(mAxes[i]);
-                i++;
-            } else if (variations[j].axisTag < mAxes[i].axisTag) {
-                mergedAxes.push_back(variations[j]);
-                j++;
-            } else {  // equal tags: override wins
-                mergedAxes.push_back(variations[j]);
-                i++;
-                j++;
-            }
-        } else if (i < mAxes.size()) {
-            mergedAxes.push_back(mAxes[i]);
-            i++;
-        } else {
-            mergedAxes.push_back(variations[j]);
-            j++;
-        }
+    std::vector<SkFontArguments::VariationPosition::Coordinate> skVariation;
+    skVariation.resize(variations.size());
+    for (size_t i = 0; i < variations.size(); i++) {
+        skVariation[i].axis = variations[i].axisTag;
+        skVariation[i].value = SkFloatToScalar(variations[i].value);
     }
+    args.setVariationDesignPosition({skVariation.data(), static_cast<int>(skVariation.size())});
+    sk_sp<SkTypeface> face = mTypeface->makeClone(args);
 
-    return std::make_shared<MinikinFontSkia>(mSourceId, mFilePath, mTtcIndex, mergedAxes,
-                                             [data = mData]() { return data; });
+    return std::make_shared<MinikinFontSkia>(std::move(face), mSourceId, mFontData, mFontSize,
+                                             mFilePath, mTtcIndex, variations);
 }
 
 // hinting<<16 | edging<<8 | bools:5bits
