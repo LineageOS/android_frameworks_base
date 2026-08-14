@@ -20,6 +20,7 @@ import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.SystemProperties
+import android.provider.Settings.Global
 import android.provider.Settings.Secure
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
@@ -69,6 +70,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
         MockitoAnnotations.initMocks(this)
         testableContext = TestableContext(mContext)
         Secure.putInt(testableContext.contentResolver, Secure.USER_SETUP_COMPLETE, 1)
+        Secure.putInt(testableContext.contentResolver, Secure.LAUNCHER_TASKBAR_EDUCATION_SHOWING, 0)
         testableResources =
             testableContext.orCreateTestableResources.apply {
                 addOverride(
@@ -247,7 +249,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
 
     @Test
     fun shouldShowAppHandleEducation_forceHideSettingEnabled_returnsFalse() = runTest {
-        Secure.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
+        Global.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
 
         val result = educationFilter.shouldShowAppHandleEducation()
 
@@ -256,7 +258,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
 
     @Test
     fun shouldShowDesktopModeEducation_forceHideSettingEnabled_returnsFalse() = runTest {
-        Secure.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
+        Global.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
