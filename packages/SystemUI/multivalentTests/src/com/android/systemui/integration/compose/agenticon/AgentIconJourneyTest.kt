@@ -16,7 +16,6 @@
 
 package com.android.systemui.integration.compose.agenticon
 
-import android.graphics.drawable.Icon
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.foundation.layout.padding
@@ -28,54 +27,34 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.agenticon.data.repository.setAgentIconSupported
-import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
-import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
-import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
-import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
-import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.integration.SystemUiIntegrationTest
-import com.android.systemui.integration.compose.IntegrationTestBase
-import com.android.systemui.kosmos.backgroundScope
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.scene.shared.model.Scenes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.LooperMode
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+@EnableFlags(StatusBarAgentIcon.FLAG_NAME)
 @TestableLooper.RunWithLooper
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @SystemUiIntegrationTest
 @OptIn(ExperimentalCoroutinesApi::class)
-class AgentIconJourneyTest : IntegrationTestBase() {
+class AgentIconJourneyTest : AgentIconTestBase() {
     @Test
     fun updateAgentIcon() = kosmos.runTest {
-        setAgentIconSupported(true)
-        agentIconUiDispatcher = Dispatchers.Main
-        composeTestRule.runOnUiThread { enableAgentIconSetting() }
-        runCurrent()
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
-        }
-        runCurrentAndIdle()
-
-        composeTestRule.setContent {
+        setupAgentIconContent(initialScene = Scenes.Gone) {
             agentIconComposer.Content(
                 viewModel = agentIconViewModel,
                 iconColor = Color.Black,
@@ -95,32 +74,20 @@ class AgentIconJourneyTest : IntegrationTestBase() {
             .assertIsDisplayed()
 
         // Prepare task update with event (whisper) and new state icon.
-        val newIcon =
-            UntrustedIconModel(
-                Icon.createWithResource(FAKE_PACKAGE_NAME, android.R.drawable.ic_menu_delete),
-                NEW_STATE_ICON_DESCRIPTION,
-                FAKE_PACKAGE_NAME,
-            )
-        val newTaskState =
-            AgentTaskStateModel(icon = newIcon, clickAction = null, shouldLoopAnimation = false)
         val newTaskEvent =
             AgentTaskEventModel(
                 mainContent =
                     EventMainContentModel(
                         text = WHISPER_TEXT,
-                        leadingIcons = listOf(newIcon),
+                        leadingIcons = listOf(customStateIcon),
                         trailingIcons = emptyList(),
                     ),
                 background = null,
                 clickAction = null,
                 contentDescription = WHISPER_DESCRIPTION,
             )
-        val update = AgentTaskUpdateModel(state = newTaskState, event = newTaskEvent)
 
-        composeTestRule.runOnUiThread {
-            backgroundScope.launch { agentIconInteractor.setAgentTask(update) }
-        }
-        composeTestRule.waitForIdle()
+        setAgentTask(event = newTaskEvent, async = true)
 
         // Verify whisper is shown.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
@@ -134,14 +101,9 @@ class AgentIconJourneyTest : IntegrationTestBase() {
         runCurrentAndIdle()
 
         // Verify new state icon is shown and whisper is gone.
-        composeTestRule.onNodeWithContentDescription(NEW_STATE_ICON_DESCRIPTION).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .assertIsDisplayed()
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
-    }
-
-    companion object {
-        private const val FAKE_PACKAGE_NAME = "android"
-        private const val NEW_STATE_ICON_DESCRIPTION = "New State Icon"
-        private const val WHISPER_TEXT = "Whisper Text"
-        private const val WHISPER_DESCRIPTION = "Whisper Description"
     }
 }
