@@ -55,7 +55,6 @@ import com.android.settingslib.metadata.EXTRA_BINDING_SCREEN_ARGS
 import com.android.settingslib.metadata.IntRangeValuePreference
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PersistentPreference
-import com.android.settingslib.metadata.PreferenceSetWarningProvider
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
@@ -67,6 +66,7 @@ import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import com.android.settingslib.metadata.PreferenceScreenMetadataParameterizedFactory
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.PreferenceScreenRegistry.createScreenInstanceForMetadata
+import com.android.settingslib.metadata.PreferenceSetWarningProvider
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SensitivityLevel.Companion.DEEP_LINK_ONLY
 import com.android.settingslib.metadata.SensitivityLevel.Companion.DO_NOT_EXPOSE
@@ -75,15 +75,15 @@ import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.ValueDescriptor
 import com.android.settingslib.metadata.getTrampolinedLaunchIntent
 import com.android.settingslib.metadata.isExposable
-import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.extractSafety
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
 import com.android.settingslib.metadata.preferencesapi.types.IntInRange
@@ -803,12 +803,11 @@ private constructor(
     }
 }
 
-private fun PreconditionStability.toProto(): PreconditionStabilityProto =
+private fun Stability.toProto(): PreconditionStabilityProto =
     when (this) {
-        PreconditionStability.STABLE_UNTIL_APK_UPDATE ->
-            PreconditionStabilityProto.STABLE_UNTIL_APK_UPDATE
+        Stability.STABLE_UNTIL_APK_UPDATE -> PreconditionStabilityProto.STABLE_UNTIL_APK_UPDATE
 
-        PreconditionStability.UNSTABLE -> PreconditionStabilityProto.UNSTABLE
+        Stability.UNSTABLE -> PreconditionStabilityProto.UNSTABLE
     }
 
 private fun PreferenceProto.Builder.addPreconditionStatus(
@@ -1028,8 +1027,7 @@ fun PreferenceMetadata.toProto(
                     else
                         Custom(
                             it,
-                            metadata.getEnabledStability()
-                                ?: PreconditionStability.STABLE_UNTIL_APK_UPDATE,
+                            metadata.getEnabledStability() ?: Stability.STABLE_UNTIL_APK_UPDATE,
                         )
                 },
             )
@@ -1044,10 +1042,7 @@ fun PreferenceMetadata.toProto(
                 if (preconditions is Disallowed) {
                     value = preferenceValueProto {
                         error = preferenceErrorProto {
-                            if (
-                                preconditions.stability ==
-                                PreconditionStability.STABLE_UNTIL_APK_UPDATE
-                            ) {
+                            if (preconditions.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                                 error =
                                     "read precondition not met: ${preconditions.getReason(context)} (stable)"
                             } else {
@@ -1076,8 +1071,7 @@ fun PreferenceMetadata.toProto(
                 if (hasAvailable() && !available) {
                     if (metadata is PreferenceAvailabilityProvider) {
                         if (
-                            metadata.getAvailabilityStability() ==
-                            PreconditionStability.STABLE_UNTIL_APK_UPDATE
+                            metadata.getAvailabilityStability() == Stability.STABLE_UNTIL_APK_UPDATE
                         ) {
                             "read precondition not met: ${metadata.availabilityDescription} (stable)"
                         } else {

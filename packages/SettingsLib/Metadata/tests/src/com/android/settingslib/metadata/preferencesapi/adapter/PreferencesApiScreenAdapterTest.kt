@@ -34,10 +34,10 @@ import com.android.settingslib.metadata.UI_ONLY_PREFERENCE
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
@@ -214,7 +214,8 @@ class PreferencesApiScreenAdapterTest {
 
         override val availabilityDescription = "Fake availability description"
         override fun isAvailable(context: Context) = isAvailableVal
-        override fun getAvailabilityStability() = PreconditionStability.UNSTABLE
+
+        override fun getAvailabilityStability() = Stability.UNSTABLE
 
         override fun getPreferenceHierarchy(
             context: Context,

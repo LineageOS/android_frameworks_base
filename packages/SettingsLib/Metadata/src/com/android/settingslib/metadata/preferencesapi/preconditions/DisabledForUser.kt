@@ -17,17 +17,14 @@
 package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import androidx.annotation.StringRes
+import com.android.settingslib.metadata.preferencesapi.Stability
 
 /**
  * The preference is unavailable because it doesn't apply to the current user (e.g. guest,
  * profile, etc). The reason should give details.
  */
 class DisabledForUser : Disallowed {
-    constructor(
-        @StringRes reason: Int
-    ) : super(reason, stability = PreconditionStability.UNSTABLE)
+    constructor(@StringRes reason: Int) : super(reason, stability = Stability.UNSTABLE)
 
-    constructor(
-        reason: String
-    ) : super(reason, stability = PreconditionStability.UNSTABLE)
+    constructor(reason: String) : super(reason, stability = Stability.UNSTABLE)
 }

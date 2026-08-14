@@ -25,12 +25,11 @@ import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.NoOpKeyedObservable
 import com.android.settingslib.datastore.Permissions
-import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.IntRangeValuePreference
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.PreferenceCategory
 import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
@@ -44,6 +43,7 @@ import com.android.settingslib.metadata.UI_ONLY_PREFERENCE
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
@@ -51,9 +51,7 @@ import com.android.settingslib.metadata.preferencesapi.types.DirectFiniteOptions
 import kotlinx.coroutines.CoroutineScope
 import org.mockito.kotlin.whenever
 
-/**
- * Utility class for testing preference graphs.
- */
+/** Utility class for testing preference graphs. */
 object GraphTestUtils {
 
     /**
@@ -208,84 +206,83 @@ object GraphTestUtils {
      */
     fun <T : Any> createMagicScreen(
         persistentPreferenceConfig: PersistentPreferenceConfig,
-        preferences: List<PreferenceMetadata>
-    ): PreferenceScreenMetadata = object : PreferenceScreenMetadata, PersistentPreference<T>,
-        PreferenceAvailabilityProvider, PreferenceRestrictionProvider {
+        preferences: List<PreferenceMetadata>,
+    ): PreferenceScreenMetadata =
+        object :
+            PreferenceScreenMetadata,
+            PersistentPreference<T>,
+            PreferenceAvailabilityProvider,
+            PreferenceRestrictionProvider {
 
-        override fun fragmentClass(): Class<out Fragment>? = null
-        override fun getPreferenceHierarchy(
-            context: Context,
-            coroutineScope: CoroutineScope
-        ): PreferenceHierarchy = preferenceHierarchy(context) {
-            for (preference in preferences) {
-                if (preference is PreferenceScreenMetadata)
-                    +(preference.key)
-                else +preference
-            }
+            override fun fragmentClass(): Class<out Fragment>? = null
+
+            override fun getPreferenceHierarchy(
+                context: Context,
+                coroutineScope: CoroutineScope,
+            ): PreferenceHierarchy =
+                preferenceHierarchy(context) {
+                    for (preference in preferences) {
+                        if (preference is PreferenceScreenMetadata) +(preference.key)
+                        else +preference
+                    }
+                }
+
+            override val key: String
+                get() = persistentPreferenceConfig.preferenceConfig.key
+
+            override val purpose: Int
+                get() = persistentPreferenceConfig.preferenceConfig.purpose
+
+            @Suppress("UNCHECKED_CAST")
+            override val valueType: Class<T>
+                get() = persistentPreferenceConfig.valueType as Class<T>
+
+            override val summary: Int
+                get() = persistentPreferenceConfig.preferenceConfig.summary
+
+            override fun storage(context: Context) = persistentPreferenceConfig.storage
+
+            override val sensitivityLevel =
+                persistentPreferenceConfig.preferenceConfig.sensitivityLevel
+
+            override fun getReadPermit(
+                context: Context,
+                callingPid: Int,
+                callingUid: Int,
+            ): @ReadWritePermit Int = persistentPreferenceConfig.readPermit
+
+            override fun getReadPermissions(context: Context): Permissions? =
+                persistentPreferenceConfig.readPermission?.let { Permissions.allOf(it) }
+
+            override fun getWritePermit(
+                context: Context,
+                callingPid: Int,
+                callingUid: Int,
+            ): @ReadWritePermit Int? = persistentPreferenceConfig.writePermit
+
+            override val supportsWrite = true
+
+            override fun getWritePermissions(context: Context) =
+                persistentPreferenceConfig.writePermission?.let { Permissions.allOf(it) }
+
+            override val availabilityDescription: String = "availability description"
+
+            override fun isAvailable(context: Context): Boolean =
+                persistentPreferenceConfig.preferenceConfig.isAvailable
+
+            override fun getAvailabilityStability() = Stability.UNSTABLE
+
+            override fun isRestricted(context: Context): Boolean =
+                persistentPreferenceConfig.preferenceConfig.isRestricted
+
+            override fun isEnabled(context: Context): Boolean =
+                persistentPreferenceConfig.preferenceConfig.isEnabled
+
+            override fun tags(context: Context): Array<String> =
+                if (persistentPreferenceConfig.preferenceConfig.isUiOnly)
+                    arrayOf(UI_ONLY_PREFERENCE)
+                else arrayOf()
         }
-
-        override val key: String
-            get() = persistentPreferenceConfig.preferenceConfig.key
-
-        override val purpose: Int
-            get() = persistentPreferenceConfig.preferenceConfig.purpose
-
-        @Suppress("UNCHECKED_CAST")
-        override val valueType: Class<T>
-            get() = persistentPreferenceConfig.valueType as Class<T>
-
-        override val summary: Int
-            get() = persistentPreferenceConfig.preferenceConfig.summary
-
-        override fun storage(context: Context) = persistentPreferenceConfig.storage
-
-        override val sensitivityLevel = persistentPreferenceConfig.preferenceConfig.sensitivityLevel
-
-        override fun getReadPermit(
-            context: Context,
-            callingPid: Int,
-            callingUid: Int
-        ): @ReadWritePermit Int =
-            persistentPreferenceConfig.readPermit
-
-        override fun getReadPermissions(context: Context): Permissions? =
-            persistentPreferenceConfig.readPermission?.let {
-                Permissions.allOf(it)
-            }
-
-        override fun getWritePermit(
-            context: Context,
-            callingPid: Int,
-            callingUid: Int
-        ): @ReadWritePermit Int? =
-            persistentPreferenceConfig.writePermit
-
-        override val supportsWrite = true
-
-        override fun getWritePermissions(context: Context) =
-            persistentPreferenceConfig.writePermission?.let {
-                Permissions.allOf(it)
-            }
-
-        override val availabilityDescription: String = "availability description"
-
-        override fun isAvailable(context: Context): Boolean =
-            persistentPreferenceConfig.preferenceConfig.isAvailable
-
-        override fun getAvailabilityStability() = PreconditionStability.UNSTABLE
-
-        override fun isRestricted(context: Context): Boolean =
-            persistentPreferenceConfig.preferenceConfig.isRestricted
-
-        override fun isEnabled(context: Context): Boolean =
-            persistentPreferenceConfig.preferenceConfig.isEnabled
-
-        override fun tags(context: Context): Array<String> =
-            if (persistentPreferenceConfig.preferenceConfig.isUiOnly)
-                arrayOf(UI_ONLY_PREFERENCE)
-            else arrayOf()
-    }
-
 
     private fun PreferenceHierarchy.addCategories(
         categories: List<PreferenceCategoryConfig>,
@@ -309,44 +306,37 @@ object GraphTestUtils {
      * @param preferenceConfig The configuration for a plain preference
      * @return A simple [PreferenceMetadata] implementation.
      */
-    fun createSimplePreference(
-        preferenceConfig: PreferenceConfig,
-    ): PreferenceMetadata = object : PreferenceMetadata,
-        PreferenceAvailabilityProvider,
-        PreferenceRestrictionProvider {
+    fun createSimplePreference(preferenceConfig: PreferenceConfig): PreferenceMetadata =
+        object : PreferenceMetadata, PreferenceAvailabilityProvider, PreferenceRestrictionProvider {
 
-        override val delegateKey: String?
-            get() = preferenceConfig.delegateKey
+            override val delegateKey: String?
+                get() = preferenceConfig.delegateKey
 
-        override val key: String
-            get() = preferenceConfig.key
+            override val key: String
+                get() = preferenceConfig.key
 
-        override val purpose: Int
-            get() = preferenceConfig.purpose
+            override val purpose: Int
+                get() = preferenceConfig.purpose
 
-        override val summary: Int
-            get() = preferenceConfig.summary
+            override val summary: Int
+                get() = preferenceConfig.summary
 
-        override val sensitivityLevel: Int
-            get() = preferenceConfig.sensitivityLevel
+            override val sensitivityLevel: Int
+                get() = preferenceConfig.sensitivityLevel
 
-        override fun isEnabled(context: Context): Boolean =
-            preferenceConfig.isEnabled
+            override fun isEnabled(context: Context): Boolean = preferenceConfig.isEnabled
 
-        override val availabilityDescription: String = "availability description"
-        override fun getAvailabilityStability() = PreconditionStability.UNSTABLE
+            override val availabilityDescription: String = "availability description"
 
-        override fun isAvailable(context: Context): Boolean =
-            preferenceConfig.isAvailable
+            override fun getAvailabilityStability() = Stability.UNSTABLE
 
-        override fun isRestricted(context: Context): Boolean =
-            preferenceConfig.isRestricted
+            override fun isAvailable(context: Context): Boolean = preferenceConfig.isAvailable
 
-        override fun tags(context: Context): Array<String> =
-            if (preferenceConfig.isUiOnly)
-                arrayOf(UI_ONLY_PREFERENCE)
-            else arrayOf()
-    }
+            override fun isRestricted(context: Context): Boolean = preferenceConfig.isRestricted
+
+            override fun tags(context: Context): Array<String> =
+                if (preferenceConfig.isUiOnly) arrayOf(UI_ONLY_PREFERENCE) else arrayOf()
+        }
 
     /**
      * Creates a [PersistentPreference] with the given configurations.
@@ -357,73 +347,69 @@ object GraphTestUtils {
      */
     fun <T : Any> createPersistentPreference(
         persistentPreferenceConfig: PersistentPreferenceConfig
-    ): PreferenceMetadata = object : PersistentPreference<T>,
-        PreferenceAvailabilityProvider,
-        PreferenceRestrictionProvider {
+    ): PreferenceMetadata =
+        object :
+            PersistentPreference<T>, PreferenceAvailabilityProvider, PreferenceRestrictionProvider {
 
-        override val delegateKey: String?
-            get() = persistentPreferenceConfig.preferenceConfig.delegateKey
+            override val delegateKey: String?
+                get() = persistentPreferenceConfig.preferenceConfig.delegateKey
 
-        @Suppress("UNCHECKED_CAST")
-        override val valueType: Class<T>
-            get() = persistentPreferenceConfig.valueType as Class<T>
+            @Suppress("UNCHECKED_CAST")
+            override val valueType: Class<T>
+                get() = persistentPreferenceConfig.valueType as Class<T>
 
-        override val key: String
-            get() = persistentPreferenceConfig.preferenceConfig.key
+            override val key: String
+                get() = persistentPreferenceConfig.preferenceConfig.key
 
-        override val purpose: Int
-            get() = persistentPreferenceConfig.preferenceConfig.purpose
+            override val purpose: Int
+                get() = persistentPreferenceConfig.preferenceConfig.purpose
 
-        override val summary: Int
-            get() = persistentPreferenceConfig.preferenceConfig.summary
+            override val summary: Int
+                get() = persistentPreferenceConfig.preferenceConfig.summary
 
-        override fun storage(context: Context) = persistentPreferenceConfig.storage
+            override fun storage(context: Context) = persistentPreferenceConfig.storage
 
-        override val sensitivityLevel = persistentPreferenceConfig.preferenceConfig.sensitivityLevel
+            override val sensitivityLevel =
+                persistentPreferenceConfig.preferenceConfig.sensitivityLevel
 
-        override fun getReadPermit(
-            context: Context,
-            callingPid: Int,
-            callingUid: Int
-        ): @ReadWritePermit Int =
-            persistentPreferenceConfig.readPermit
+            override fun getReadPermit(
+                context: Context,
+                callingPid: Int,
+                callingUid: Int,
+            ): @ReadWritePermit Int = persistentPreferenceConfig.readPermit
 
-        override fun getReadPermissions(context: Context): Permissions? =
-            persistentPreferenceConfig.readPermission?.let {
-                Permissions.allOf(it)
-            }
+            override fun getReadPermissions(context: Context): Permissions? =
+                persistentPreferenceConfig.readPermission?.let { Permissions.allOf(it) }
 
-        override fun getWritePermit(
-            context: Context,
-            callingPid: Int,
-            callingUid: Int
-        ): @ReadWritePermit Int? =
-            persistentPreferenceConfig.writePermit
+            override fun getWritePermit(
+                context: Context,
+                callingPid: Int,
+                callingUid: Int,
+            ): @ReadWritePermit Int? = persistentPreferenceConfig.writePermit
 
-        override val supportsWrite = true
+            override val supportsWrite = true
 
-        override fun getWritePermissions(context: Context) =
-            persistentPreferenceConfig.writePermission?.let {
-                Permissions.allOf(it)
-            }
+            override fun getWritePermissions(context: Context) =
+                persistentPreferenceConfig.writePermission?.let { Permissions.allOf(it) }
 
-        override val availabilityDescription: String = "availability description"
-        override fun getAvailabilityStability() = PreconditionStability.UNSTABLE
+            override val availabilityDescription: String = "availability description"
 
-        override fun isAvailable(context: Context): Boolean =
-            persistentPreferenceConfig.preferenceConfig.isAvailable
+            override fun getAvailabilityStability() = Stability.UNSTABLE
 
-        override fun isRestricted(context: Context): Boolean =
-            persistentPreferenceConfig.preferenceConfig.isRestricted
+            override fun isAvailable(context: Context): Boolean =
+                persistentPreferenceConfig.preferenceConfig.isAvailable
 
-        override fun isEnabled(context: Context): Boolean =
-            persistentPreferenceConfig.preferenceConfig.isEnabled
+            override fun isRestricted(context: Context): Boolean =
+                persistentPreferenceConfig.preferenceConfig.isRestricted
 
-        override fun tags(context: Context): Array<String> =
-            if (persistentPreferenceConfig.preferenceConfig.isUiOnly)
-                arrayOf(UI_ONLY_PREFERENCE)
-            else arrayOf()
-    }
+            override fun isEnabled(context: Context): Boolean =
+                persistentPreferenceConfig.preferenceConfig.isEnabled
+
+            override fun tags(context: Context): Array<String> =
+                if (persistentPreferenceConfig.preferenceConfig.isUiOnly)
+                    arrayOf(UI_ONLY_PREFERENCE)
+                else arrayOf()
+        }
 
     /**
      * Creates an [IntRangeValuePreference].

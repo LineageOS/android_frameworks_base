@@ -44,7 +44,6 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.EnterpriseRestriction
 import com.android.settingslib.metadata.preferencesapi.preconditions.HardwareUnsupported
 import com.android.settingslib.metadata.preferencesapi.preconditions.InvalidPreference
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferencesapi.types.CustomEnum
@@ -470,7 +469,7 @@ class PreferencesApiScreenTest {
                                     CUSTOM ->
                                         Custom(
                                             R.string.preconditions_custom_message,
-                                            stability = PreconditionStability.UNSTABLE,
+                                            stability = Stability.UNSTABLE,
                                         )
                                     ENTERPRISE_RESTRICTION ->
                                         EnterpriseRestriction(
@@ -600,7 +599,7 @@ class PreferencesApiScreenTest {
                                     CUSTOM ->
                                         Custom(
                                             customPreconditionsMessage,
-                                            stability = PreconditionStability.UNSTABLE,
+                                            stability = Stability.UNSTABLE,
                                         )
                                     ENTERPRISE_RESTRICTION ->
                                         EnterpriseRestriction(
@@ -723,7 +722,7 @@ class PreferencesApiScreenTest {
                                 } else {
                                     Custom(
                                         R.string.value_preconditions_disallow_custom_reason,
-                                        stability = PreconditionStability.UNSTABLE,
+                                        stability = Stability.UNSTABLE,
                                     )
                                 }
                             }
@@ -1608,7 +1607,7 @@ class PreferencesApiScreenTest {
                                     precondition(R.string.warning_preconditions_description1) {
                                         Custom(
                                             R.string.preconditions_custom_message,
-                                            stability = PreconditionStability.UNSTABLE,
+                                            stability = Stability.UNSTABLE,
                                         )
                                     }
                                 }
@@ -1649,7 +1648,7 @@ class PreferencesApiScreenTest {
                                 precondition(R.string.warning_preconditions_description1) {
                                     Custom(
                                         R.string.preconditions_custom_message,
-                                        stability = PreconditionStability.UNSTABLE,
+                                        stability = Stability.UNSTABLE,
                                     )
                                 }
                                 valuePrecondition(R.string.warning_preconditions_description1) {
@@ -1701,7 +1700,7 @@ class PreferencesApiScreenTest {
                                     precondition(R.string.warning_preconditions_description1) {
                                         Custom(
                                             R.string.preconditions_custom_message,
-                                            stability = PreconditionStability.UNSTABLE,
+                                            stability = Stability.UNSTABLE,
                                         )
                                     }
                                     warn(R.string.warning_message1)
@@ -1798,7 +1797,7 @@ class PreferencesApiScreenTest {
                                     precondition(R.string.warning_preconditions_description1) {
                                         Custom(
                                             R.string.preconditions_custom_message,
-                                            stability = PreconditionStability.UNSTABLE,
+                                            stability = Stability.UNSTABLE,
                                         )
                                     }
                                     warn(R.string.warning_message1)
@@ -1963,7 +1962,7 @@ class PreferencesApiScreenTest {
                                     precondition(R.string.warning_preconditions_description1) {
                                         Custom(
                                             R.string.preconditions_custom_message,
-                                            stability = PreconditionStability.UNSTABLE,
+                                            stability = Stability.UNSTABLE,
                                         )
                                     }
                                     warn(R.string.warning_message1)
@@ -2074,7 +2073,7 @@ class PreferencesApiScreenTest {
                     precondition(R.string.preconditions_description1) {
                         Custom(
                             R.string.preconditions_custom_message,
-                            stability = PreconditionStability.UNSTABLE,
+                            stability = Stability.UNSTABLE,
                         )
                     }
                 }
