@@ -21,7 +21,6 @@ import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.R
 
 import com.android.settingslib.metadata.preferencesapi.safe
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /** A boolean value. */
 object AnyBoolean : DirectFiniteOptionsType<Boolean> {

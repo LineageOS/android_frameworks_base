@@ -17,11 +17,8 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
-import androidx.annotation.StringRes
-import com.android.settingslib.metadata.R
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /** A date value of the form YYYY-MM-DD. */
 object Date: ApiType<LocalDate, String> {
