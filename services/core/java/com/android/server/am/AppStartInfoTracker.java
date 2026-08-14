@@ -1238,10 +1238,8 @@ public final class AppStartInfoTracker {
                     break;
                 }
                 ApplicationStartInfo info = mInfos.get(i);
-                if (filterPid <= 0 || info.getPid() == filterPid) {
-                    results.add(info);
-                    added++;
-                }
+                results.add(info);
+                added++;
             }
         }
 

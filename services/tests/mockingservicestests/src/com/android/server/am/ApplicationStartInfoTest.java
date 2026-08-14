@@ -1385,24 +1385,11 @@ public class ApplicationStartInfoTest {
 
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
 
-        // Verify app1 record
+        // Verify returning both records
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
-        assertEquals(1, list.size());
-        verifyApplicationStartInfo(list.get(0),
-                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
-                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
-                ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN,
-                ApplicationStartInfo.START_TYPE_COLD,
-                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
-                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
-        assertEquals(15000L, list.get(0).getStartupTimestamps().get(
-                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
+        assertEquals(2, list.size());
 
-        list.clear();
-
-        // Verify app2 record
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_2, 0, list);
-        assertEquals(1, list.size());
+        // app2 is most recent, so it is at index 0
         verifyApplicationStartInfo(list.get(0),
                 APP_1_PID_2, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
                 ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
@@ -1411,6 +1398,17 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,
                 ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
         assertEquals(25000L, list.get(0).getStartupTimestamps().get(
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
+
+        // app1 is older, so it is at index 1
+        verifyApplicationStartInfo(list.get(1),
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
+                ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN,
+                ApplicationStartInfo.START_TYPE_COLD,
+                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
+                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
+        assertEquals(15000L, list.get(1).getStartupTimestamps().get(
                 ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
     }
 
