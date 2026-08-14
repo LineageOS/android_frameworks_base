@@ -80,6 +80,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
@@ -231,6 +232,51 @@ class AppHandleControllerTests : ShellTestCase() {
         // should start immediately and create the handle menu without waiting for the
         // main test scheduler to advance.
         mockHandleMenuFactory.verifyHandleMenuCreated(appToWebData = { it == null })
+    }
+
+    @Test
+    fun createHandleMenu_multiInstanceSupported_desktopSupported_showsNewWindowButton() {
+        whenever(mockMultiInstanceHelper.supportsMultiInstanceSplit(anyOrNull(), anyInt()))
+            .thenReturn(true)
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = true
+
+        appHandleController.createHandleMenu(minimumInstancesFound = true)
+        testScope.advanceUntilIdle()
+
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            shouldShowNewWindowButton = true,
+            shouldShowManageWindowsButton = true,
+        )
+    }
+
+    @Test
+    fun createHandleMenu_multiInstanceSupported_desktopNotSupported_hidesNewWindowButton() {
+        whenever(mockMultiInstanceHelper.supportsMultiInstanceSplit(anyOrNull(), anyInt()))
+            .thenReturn(true)
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = false
+
+        appHandleController.createHandleMenu(minimumInstancesFound = true)
+        testScope.advanceUntilIdle()
+
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            shouldShowNewWindowButton = false,
+            shouldShowManageWindowsButton = false,
+        )
+    }
+
+    @Test
+    fun createHandleMenu_multiInstanceNotSupported_desktopSupported_hidesNewWindowButton() {
+        whenever(mockMultiInstanceHelper.supportsMultiInstanceSplit(anyOrNull(), anyInt()))
+            .thenReturn(false)
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = true
+
+        appHandleController.createHandleMenu(minimumInstancesFound = true)
+        testScope.advanceUntilIdle()
+
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            shouldShowNewWindowButton = false,
+            shouldShowManageWindowsButton = false,
+        )
     }
 
     @Test
