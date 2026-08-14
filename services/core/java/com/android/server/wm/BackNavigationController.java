@@ -1734,10 +1734,7 @@ class BackNavigationController {
                         represent.allowEnterPip);
             }
 
-            void createStartingSurface(@Nullable TaskSnapshot snapshot) {
-                if (snapshot == null) {
-                    return;
-                }
+            void createStartingSurface(@NonNull TaskSnapshot snapshot) {
                 if (mAdaptors[0].mSwitchType == DIALOG_CLOSE) {
                     return;
                 }
@@ -1993,7 +1990,6 @@ class BackNavigationController {
             WindowContainer mCloseTarget;
             WindowContainer[] mOpenTargets;
             boolean mIsLaunchBehind;
-            TaskSnapshot mSnapshot;
 
             ScheduleAnimationBuilder(BackAnimationAdapter adapter,
                     NavigationMonitor monitor) {
@@ -2058,29 +2054,6 @@ class BackNavigationController {
                 return prepareOpen;
             }
 
-            /**
-             * Apply preview strategy on the opening target
-             *
-             * @param openAnimationAdaptor The animator who can create starting surface.
-             * @param visibleOpenActivities  The visible activities in opening targets.
-             */
-            private void applyPreviewStrategy(
-                    @NonNull BackWindowAnimationAdaptorWrapper openAnimationAdaptor,
-                    @NonNull ActivityRecord[] visibleOpenActivities) {
-                if (isSupportWindowlessSurface() && mShowWindowlessSurface && !mIsLaunchBehind) {
-                    boolean activitiesAreDrawn = false;
-                    for (int i = visibleOpenActivities.length - 1; i >= 0; --i) {
-                        // If the activity hasn't stopped, it's window should remain drawn.
-                        activitiesAreDrawn |= visibleOpenActivities[i].firstWindowDrawn;
-                    }
-                    // Don't create starting surface if previous activities haven't stopped or
-                    // the snapshot does not exist.
-                    if (mSnapshot != null || !activitiesAreDrawn) {
-                        openAnimationAdaptor.createStartingSurface(mSnapshot);
-                    }
-                }
-            }
-
             @Nullable Runnable build() {
                 if (mOpenTargets == null || mCloseTarget == null || mOpenTargets.length == 0) {
                     return null;
@@ -2093,16 +2066,30 @@ class BackNavigationController {
                     return null;
                 }
 
-                if (!shouldLaunchBehind && mShowWindowlessSurface) {
-                    mSnapshot = getSnapshot(mOpenTargets[0], openingActivities);
-                }
-
                 if (!composeAnimations(this, openingActivities)) {
                     return null;
                 }
                 mCloseTarget.mTransitionController.mSnapshotController
                         .mActivitySnapshotController.clearOnBackPressedActivities();
-                applyPreviewStrategy(mOpenAnimAdaptor, openingActivities);
+                if (!shouldLaunchBehind && mShowWindowlessSurface) {
+                    final TaskSnapshot snapshot = getSnapshot(mOpenTargets[0], openingActivities);
+                    if (snapshot != null) {
+                        try {
+                            boolean activitiesAreDrawn = false;
+                            for (int i = openingActivities.length - 1; i >= 0; --i) {
+                                // If the activity hasn't stopped, it's window should remain drawn.
+                                activitiesAreDrawn |= openingActivities[i].firstWindowDrawn;
+                            }
+                            // Don't create starting surface if previous activities haven't stopped
+                            // or the snapshot does not exist.
+                            if (!activitiesAreDrawn) {
+                                mOpenAnimAdaptor.createStartingSurface(snapshot);
+                            }
+                        } finally {
+                            snapshot.removeReference(TaskSnapshot.REFERENCE_ADD_STARTING);
+                        }
+                    }
+                }
 
                 final IBackAnimationFinishedCallback callback = makeAnimationFinishedCallback();
                 final RemoteAnimationTarget[] targets = getAnimationTargets();
@@ -2357,10 +2344,19 @@ class BackNavigationController {
             if (ar != null) {
                 snapshot = ar.mWmService.mSnapshotController.mActivitySnapshotController
                         .getSnapshot(visibleOpenActivities);
+                if (snapshot != null) {
+                    snapshot.addReference(TaskSnapshot.REFERENCE_ADD_STARTING);
+                }
             }
         }
-
-        return isSnapshotCompatible(snapshot, visibleOpenActivities) ? snapshot : null;
+        if (snapshot != null) {
+            if (isSnapshotCompatible(snapshot, visibleOpenActivities)) {
+                return snapshot;
+            } else {
+                snapshot.removeReference(TaskSnapshot.REFERENCE_ADD_STARTING);
+            }
+        }
+        return null;
     }
 
     static boolean isSnapshotCompatible(@Nullable TaskSnapshot snapshot,

@@ -548,10 +548,12 @@ public class StartingSurfaceController {
         TaskSnapshot snapshot;
         if (com.android.window.flags.Flags.preferHighResSnapshotStartingWindow()) {
             snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
-                    .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_HIGH);
+                    .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_HIGH,
+                            TaskSnapshot.REFERENCE_ADD_STARTING);
             if (snapshot == null) {
                 snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
-                        .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_LOW);
+                        .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_LOW,
+                                TaskSnapshot.REFERENCE_ADD_STARTING);
             }
         } else {
             snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
