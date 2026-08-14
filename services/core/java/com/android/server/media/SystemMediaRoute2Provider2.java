@@ -968,7 +968,6 @@ import java.util.stream.Stream;
             // processes.
             var newRouteBuilder =
                     new MediaRoute2Info.Builder(id, sourceRoute)
-                            .setType(routingType)
                             .setRoutingType(routingType)
                             .setSystemRoute(true)
                             .setExtras(null)
