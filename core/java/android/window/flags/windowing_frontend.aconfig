@@ -789,8 +789,8 @@ flag {
 }
 
 flag {
-    name: "enable_latency_critical_for_wallpaper"
-    namespace: "windowing_frontend"
+    name: "enable_latency_critical_for_wallpaper_v2"
+    namespace: "watch_software_performance"
     description: "Notify the wallpaper when a latency critical period begins or ends."
     bug: "340848237"
     metadata {
