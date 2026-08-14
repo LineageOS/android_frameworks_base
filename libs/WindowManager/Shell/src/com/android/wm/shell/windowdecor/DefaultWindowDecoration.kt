@@ -200,7 +200,7 @@ constructor(
     private val isOpenByDefaultFirstRunPromptActive
         get() = openByDefaultFirstRunPrompt != null
 
-    private var windowManagerWrapper: WindowManagerWrapper? = null
+    private val windowManagerWrapper: WindowManagerWrapper? = null
 
     private val positionInParent
         get() = taskInfo.positionInParent

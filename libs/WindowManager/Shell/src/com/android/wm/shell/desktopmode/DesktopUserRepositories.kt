@@ -50,7 +50,7 @@ class DesktopUserRepositories(
     desktopConfig: DesktopConfig,
 ) : UserChangeListener {
     private var userId: Int
-    private var userIdToProfileIdsMap: MutableMap<Int, List<Int>> = mutableMapOf()
+    private val userIdToProfileIdsMap: MutableMap<Int, List<Int>> = mutableMapOf()
 
     // TODO(b/357060209): Add caching for this logic to improve efficiency.
     val current: DesktopRepository
