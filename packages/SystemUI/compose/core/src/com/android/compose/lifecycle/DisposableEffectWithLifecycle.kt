@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 
 // This deprecated-error function shadows the varargs overload so that the varargs version
 // is not used without key parameters.
+@Suppress("UnusedParameter")
 @Deprecated(DisposableEffectNoParamError, level = DeprecationLevel.ERROR)
 fun DisposableEffectWithLifecycle(block: suspend CoroutineScope.() -> Unit) {
     error(DisposableEffectNoParamError)
