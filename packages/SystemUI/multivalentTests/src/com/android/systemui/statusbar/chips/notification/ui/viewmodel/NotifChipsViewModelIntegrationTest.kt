@@ -331,7 +331,10 @@ class NotifChipsViewModelIntegrationTest(flags: FlagsParameterization) : SysuiTe
     @Test
     fun notificationWithMetricStyleTimeDifferenceTimer_isTimerChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
-        val targetInstant = Instant.ofEpochMilli(notificationWhen)
+        val targetInstant =
+            Instant.ofEpochMilli(
+                fakeSystemClock.currentTimeMillis() + 10.minutes.inWholeMilliseconds
+            )
 
         setNotifs(
             buildNotificationEntryWithChip {
@@ -382,6 +385,66 @@ class NotifChipsViewModelIntegrationTest(flags: FlagsParameterization) : SysuiTe
     }
 
     @Test
+    fun notificationWithMetricStyleTimeDifferenceStopwatchElapsedRealtime_isElapsedRealtimeStopwatch() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+            val startElapsedRealtime =
+                fakeSystemClock.elapsedRealtime() - 5.minutes.inWholeMilliseconds
+
+            setNotifs(
+                buildNotificationEntryWithChip {
+                    withMetricStyle(
+                        TimeDifference.forStopwatch(
+                            startElapsedRealtime,
+                            TimeDifference.FORMAT_CHRONOMETER,
+                        ),
+                        "Stopwatch",
+                    )
+                }
+            )
+
+            val chip = assertSoleChip(latest)
+            assertChipIconIs<StatusBarNotificationIcon>(chip)
+            assertChipContentIs<ChipContent.Timer>(chip) { timer ->
+                assertThat(timer.format).isEqualTo(ChipContent.Timer.Format.CHRONOMETER)
+                assertIsInstance<Chronometer.Running>(timer.value) { running ->
+                    assertThat(running.isCountdown).isFalse()
+                    assertThat(running.eventTime)
+                        .isEqualTo(EventTime.ElapsedRealtime(startElapsedRealtime))
+                }
+            }
+        }
+
+    @Test
+    fun notificationWithMetricStyleTimeDifferenceStopwatchAdaptiveFormat_isAdaptiveFormat() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+            val startInstant =
+                Instant.ofEpochMilli(
+                    fakeSystemClock.currentTimeMillis() - 5.minutes.inWholeMilliseconds
+                )
+
+            setNotifs(
+                buildNotificationEntryWithChip {
+                    withMetricStyle(
+                        TimeDifference.forStopwatch(startInstant, TimeDifference.FORMAT_ADAPTIVE),
+                        "Stopwatch",
+                    )
+                }
+            )
+
+            val chip = assertSoleChip(latest)
+            assertChipIconIs<StatusBarNotificationIcon>(chip)
+            assertChipContentIs<ChipContent.Timer>(chip) { timer ->
+                assertThat(timer.format).isEqualTo(ChipContent.Timer.Format.ADAPTIVE)
+                assertIsInstance<Chronometer.Running>(timer.value) { running ->
+                    assertThat(running.isCountdown).isFalse()
+                    assertThat(running.eventTime).isEqualTo(EventTime.ClockTime(startInstant))
+                }
+            }
+        }
+
+    @Test
     fun notificationWithMetricStyleTimeDifferencePausedTimer_isPausedTimerChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
         val pausedDuration = Duration.ofMinutes(10)
@@ -404,6 +467,66 @@ class NotifChipsViewModelIntegrationTest(flags: FlagsParameterization) : SysuiTe
             }
         }
     }
+
+    @Test
+    fun notificationWithMetricStyleTimeDifferenceTimerElapsedRealtime_isElapsedRealtimeTimer() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+            val targetElapsedRealtime =
+                fakeSystemClock.elapsedRealtime() + 5.minutes.inWholeMilliseconds
+
+            setNotifs(
+                buildNotificationEntryWithChip {
+                    withMetricStyle(
+                        TimeDifference.forTimer(
+                            targetElapsedRealtime,
+                            TimeDifference.FORMAT_ADAPTIVE,
+                        ),
+                        "Timer",
+                    )
+                }
+            )
+
+            val chip = assertSoleChip(latest)
+            assertChipIconIs<StatusBarNotificationIcon>(chip)
+            assertChipContentIs<ChipContent.Timer>(chip) { timer ->
+                assertThat(timer.format).isEqualTo(ChipContent.Timer.Format.ADAPTIVE)
+                assertIsInstance<Chronometer.Running>(timer.value) { running ->
+                    assertThat(running.isCountdown).isTrue()
+                    assertThat(running.eventTime)
+                        .isEqualTo(EventTime.ElapsedRealtime(targetElapsedRealtime))
+                }
+            }
+        }
+
+    @Test
+    fun notificationWithMetricStyleTimeDifferenceTimerChronometerFormat_isChronometerFormat() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+            val targetInstant =
+                Instant.ofEpochMilli(
+                    fakeSystemClock.currentTimeMillis() + 15.minutes.inWholeMilliseconds
+                )
+
+            setNotifs(
+                buildNotificationEntryWithChip {
+                    withMetricStyle(
+                        TimeDifference.forTimer(targetInstant, TimeDifference.FORMAT_CHRONOMETER),
+                        "Timer",
+                    )
+                }
+            )
+
+            val chip = assertSoleChip(latest)
+            assertChipIconIs<StatusBarNotificationIcon>(chip)
+            assertChipContentIs<ChipContent.Timer>(chip) { timer ->
+                assertThat(timer.format).isEqualTo(ChipContent.Timer.Format.CHRONOMETER)
+                assertIsInstance<Chronometer.Running>(timer.value) { running ->
+                    assertThat(running.isCountdown).isTrue()
+                    assertThat(running.eventTime).isEqualTo(EventTime.ClockTime(targetInstant))
+                }
+            }
+        }
 
     @Test
     fun notificationWithMetricStyleMultipleMetrics_usesFirstMetric() = kosmos.runTest {
