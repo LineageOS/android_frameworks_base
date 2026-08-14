@@ -25,21 +25,25 @@ import static org.mockito.Mockito.when;
 import org.mockito.Mockito;
 
 import android.app.KeyguardManager;
+import android.app.role.RoleManager;
+import android.companion.DeviceId;
 import android.content.Context;
 import android.content.pm.PackageInfo;
-import android.companion.DeviceId;
 import android.content.pm.PackageManager;
-import android.content.pm.SigningInfo;
 import android.content.pm.Signature;
-import android.os.UserHandle;
-import android.util.ArraySet;
 import android.content.pm.SigningDetails;
-import android.app.role.RoleManager;
+import android.content.pm.SigningInfo;
 import android.os.Parcel;
+import android.os.UserHandle;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.util.ArraySet;
+import android.util.proto.ProtoOutputStream;
+
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.CallingPackageProto;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -55,6 +59,7 @@ import org.mockito.junit.MockitoRule;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -108,6 +113,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(info.isDeviceLocked()).isFalse();
         assertThat(info.isDeviceWatch()).isTrue();
         assertThat(info.isDevicePc()).isFalse();
+        assertThat(info.getUserId()).isEqualTo(TEST_USER_ID);
         assertThat(info.getTimestamp().toEpochMilli())
             .isEqualTo(Instant.now(mClock).toEpochMilli());
     }
@@ -138,6 +144,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
             mParser.deserialize(payload);
         assertThat(info).isNotNull();
         assertThat(info.getCallingPackageAliases()).containsExactly("alias1", "alias2");
+        assertThat(info.getUserId()).isEqualTo(TEST_USER_ID);
     }
 
     @Test
@@ -154,6 +161,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 .setDeviceXrPeripheral(false)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
+                .setUserId(TEST_USER_ID)
                 .build();
 
         final DeviceId deviceId = new DeviceId.Builder()
@@ -167,6 +175,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(publicMsg.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(publicMsg.isCallingPackageInForeground()).isTrue();
         assertThat(publicMsg.getSourceDeviceId()).isEqualTo(deviceId);
+        assertThat(publicMsg.getCallingPackage().getUser()).isEqualTo(TEST_USER);
     }
 
     @Test
@@ -183,12 +192,14 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                         mClock);
 
         final UUID uuid = UUID.randomUUID();
-        final byte[] payload = parserWithRoles.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        final byte[] payload = parserWithRoles.serializeDeviceState(
+                uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = parserWithRoles.deserialize(payload);
         assertThat(info).isNotNull();
         assertThat(info.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
+        assertThat(info.getUserId()).isEqualTo(TEST_USER_ID);
     }
 
     @Test
@@ -206,6 +217,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 .setDeviceXrPeripheral(false)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
+                .setUserId(TEST_USER_ID)
                 .build();
 
         final DeviceId deviceId = new DeviceId.Builder()
@@ -215,6 +227,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(publicMsg).isNotNull();
         assertThat(publicMsg.getCallingPackage().getRoles())
                 .containsExactly(RoleManager.ROLE_ASSISTANT);
+        assertThat(publicMsg.getCallingPackage().getUser()).isEqualTo(TEST_USER);
     }
 
     @Test
@@ -223,6 +236,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE,
                         SigningDetails.UNKNOWN,
+                        TEST_USER,
                         Set.of(RoleManager.ROLE_ASSISTANT));
 
         final Parcel parcel = Parcel.obtain();
@@ -235,6 +249,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
 
         assertThat(unparceled).isEqualTo(original);
         assertThat(unparceled.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
+        assertThat(unparceled.getUser()).isEqualTo(TEST_USER);
     }
 
     @Test
@@ -248,9 +263,17 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE,
                         SigningDetails.UNKNOWN,
+                        TEST_USER,
                         roles);
 
         assertThat(callingPackage.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
+    }
+
+    @Test
+    public void testCallingPackage_defaultConstructor_defaultsToUserNull() {
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(TEST_PACKAGE);
+        assertThat(callingPackage.getUser()).isEqualTo(UserHandle.of(UserHandle.USER_NULL));
     }
 
     @Test
@@ -332,5 +355,121 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(info.getPastSignatures()).containsExactly(sigOld, sigNew);
         assertThat(info.getSignatureSchemeVersion()).isEqualTo(
                 SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3);
+    }
+
+    @Test
+    public void testCrossDeviceAuthenticatedMessage_parceling() {
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE,
+                        SigningDetails.UNKNOWN,
+                        TEST_USER,
+                        Set.of(RoleManager.ROLE_ASSISTANT));
+        final DeviceId deviceId = new DeviceId.Builder()
+                .setCustomId("test_device")
+                .build();
+        final CrossDeviceAuthenticatedMessage original =
+                new CrossDeviceAuthenticatedMessage.Builder(deviceId)
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .setTimestamp(Instant.now(mClock).truncatedTo(ChronoUnit.MILLIS))
+                        .setCallingPackage(callingPackage)
+                        .setCallingPackageInForeground(true)
+                        .build();
+
+        final Parcel parcel = Parcel.obtain();
+        original.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final CrossDeviceAuthenticatedMessage unparceled =
+                CrossDeviceAuthenticatedMessage.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertThat(unparceled).isEqualTo(original);
+        assertThat(unparceled.getSourceDeviceId()).isEqualTo(deviceId);
+        assertThat(unparceled.isDeviceSecure()).isTrue();
+        assertThat(unparceled.isDeviceLocked()).isFalse();
+        assertThat(unparceled.getCallingPackage()).isEqualTo(callingPackage);
+        assertThat(unparceled.getCallingPackage().getUser()).isEqualTo(TEST_USER);
+        assertThat(unparceled.isCallingPackageInForeground()).isTrue();
+        assertThat(unparceled.getTimestamp()).isEqualTo(original.getTimestamp());
+    }
+
+    @Test
+    public void testCrossDeviceAuthenticationSourceDeviceInfo_parceling() {
+        final UUID uuid = UUID.randomUUID();
+        final CrossDeviceAuthenticationSourceDeviceInfo original =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
+                        .setPackageName(TEST_PACKAGE)
+                        .setCurrentSignatures(List.of(new Signature(new byte[]{1})))
+                        .setPastSignatures(List.of(new Signature(new byte[]{2})))
+                        .setSignatureSchemeVersion(
+                                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
+                        .setCallingPackageAliases(List.of("alias1"))
+                        .setRoles(List.of(RoleManager.ROLE_ASSISTANT))
+                        .setCallingPackageInForeground(true)
+                        .setTimestamp(Instant.now(mClock))
+                        .setDevicePc(false)
+                        .setDeviceWatch(true)
+                        .setDeviceAutomotive(false)
+                        .setDeviceXrPeripheral(false)
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .setUserId(TEST_USER_ID)
+                        .build();
+
+        final Parcel parcel = Parcel.obtain();
+        original.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo unparceled =
+                CrossDeviceAuthenticationSourceDeviceInfo.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertThat(unparceled.getUuid()).isEqualTo(uuid);
+        assertThat(unparceled.getPackageName()).isEqualTo(TEST_PACKAGE);
+        assertThat(unparceled.getCurrentSignatures()).containsExactly(new Signature(new byte[]{1}));
+        assertThat(unparceled.getPastSignatures()).containsExactly(new Signature(new byte[]{2}));
+        assertThat(unparceled.getSignatureSchemeVersion())
+                .isEqualTo(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3);
+        assertThat(unparceled.getCallingPackageAliases()).containsExactly("alias1");
+        assertThat(unparceled.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
+        assertThat(unparceled.isCallingPackageInForeground()).isTrue();
+        assertThat(unparceled.getTimestamp())
+                .isEqualTo(original.getTimestamp().truncatedTo(ChronoUnit.MILLIS));
+        assertThat(unparceled.isDevicePc()).isFalse();
+        assertThat(unparceled.isDeviceWatch()).isTrue();
+        assertThat(unparceled.isDeviceAutomotive()).isFalse();
+        assertThat(unparceled.isDeviceXrPeripheral()).isFalse();
+        assertThat(unparceled.isDeviceSecure()).isTrue();
+        assertThat(unparceled.isDeviceLocked()).isFalse();
+        assertThat(unparceled.getUserId()).isEqualTo(TEST_USER_ID);
+    }
+
+    @Test
+    public void testBuilder_defaultUserId_isUserNull() {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
+                        .setPackageName(TEST_PACKAGE)
+                        .setTimestamp(Instant.now(mClock))
+                        .build();
+        assertThat(info.getUserId()).isEqualTo(UserHandle.USER_NULL);
+    }
+
+    @Test
+    public void testDeserialize_missingUserId_defaultsToUserNull() throws Exception {
+        final ProtoOutputStream proto = new ProtoOutputStream();
+        final UUID uuid = UUID.randomUUID();
+        proto.write(CrossDeviceAuthenticatedMessageProto.UUID,
+                CrossDeviceAuthenticationSourceDeviceInfo.getBytesFromUuid(uuid));
+        final long callingPackageToken =
+                proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
+        proto.write(CallingPackageProto.PACKAGE_NAME, TEST_PACKAGE);
+        proto.end(callingPackageToken);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                mParser.deserialize(proto.getBytes());
+        assertThat(info).isNotNull();
+        assertThat(info.getUserId()).isEqualTo(UserHandle.USER_NULL);
     }
 }

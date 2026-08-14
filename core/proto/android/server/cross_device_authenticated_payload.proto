@@ -53,6 +53,8 @@ message CrossDeviceAuthenticatedMessageProto {
     repeated string package_name_aliases = 6;
     // The Android roles held by the calling package.
     repeated string roles = 7;
+    // The id of the calling user on the remote device.
+    optional int32 user_id = 8;
   }
 
   // The source device's fixed characteristics, like form factor.
