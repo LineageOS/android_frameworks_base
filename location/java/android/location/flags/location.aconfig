@@ -285,3 +285,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enforce_location_proxy_service_permissions"
+    namespace: "location"
+    description: "Enforce INSTALL_LOCATION_PROVIDER permission for location proxy providers"
+    bug: "527035879"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
