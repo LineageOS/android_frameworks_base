@@ -231,7 +231,11 @@ abstract class AbstractRawTypeFinder {
         }
 
         if (psiType is PsiClassType) {
-            val clazz = requireNotNull(psiType.resolve())
+            val clazz =
+                requireNotNull(psiType.resolve()) {
+                    "Failed to resolve type: ${psiType.presentableText}. " +
+                        "Maybe missing a dependency (input files or classpath)?"
+                }
             require(clazz !is PsiTypeParameter) {
                 "Generic types are not supported: ${psiType.presentableText}"
             }
