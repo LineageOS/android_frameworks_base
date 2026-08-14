@@ -517,6 +517,8 @@ android.app.IActivityClientController
 android.app.IActivityController$Stub$Proxy
 android.app.IActivityController$Stub
 android.app.IActivityController
+android.app.IActivityLaunchStrictModeCallback$Stub
+android.app.IActivityLaunchStrictModeCallback
 android.app.IActivityManager$Stub$Proxy
 android.app.IActivityManager$Stub
 android.app.IActivityManager
@@ -548,8 +550,6 @@ android.app.IApplicationThread
 android.app.IAssistDataReceiver$Stub$Proxy
 android.app.IAssistDataReceiver$Stub
 android.app.IAssistDataReceiver
-android.app.IBackgroundActivityLaunchCallback$Stub
-android.app.IBackgroundActivityLaunchCallback
 android.app.IBackupAgent$Stub$Proxy
 android.app.IBackupAgent$Stub
 android.app.IBackupAgent
@@ -6597,11 +6597,11 @@ android.os.StrictMode$6
 android.os.StrictMode$7
 android.os.StrictMode$8
 android.os.StrictMode$9
+android.os.StrictMode$ActivityLaunchStrictModeCallback
 android.os.StrictMode$AndroidBlockGuardPolicy$$ExternalSyntheticLambda0
 android.os.StrictMode$AndroidBlockGuardPolicy$$ExternalSyntheticLambda1
 android.os.StrictMode$AndroidBlockGuardPolicy
 android.os.StrictMode$AndroidCloseGuardReporter
-android.os.StrictMode$BackgroundActivityLaunchCallback
 android.os.StrictMode$InstanceTracker
 android.os.StrictMode$OnThreadViolationListener
 android.os.StrictMode$OnVmViolationListener
