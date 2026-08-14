@@ -3955,8 +3955,8 @@ public class DisplayManagerServiceTest {
                 displayId, testSensorName, testSensorType);
 
         assertNotNull(result);
-        assertEquals(result.min, sensorData.minRefreshRate, FLOAT_TOLERANCE);
-        assertEquals(result.max, sensorData.maxRefreshRate, FLOAT_TOLERANCE);
+        assertEquals(result.min, sensorData.minRefreshRate(), FLOAT_TOLERANCE);
+        assertEquals(result.max, sensorData.maxRefreshRate(), FLOAT_TOLERANCE);
     }
 
     @Test

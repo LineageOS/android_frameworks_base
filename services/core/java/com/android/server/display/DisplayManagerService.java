@@ -7562,8 +7562,8 @@ public final class DisplayManagerService extends SystemService {
                 final DisplayDeviceConfig config = device.getDisplayDeviceConfig();
                 SensorData sensorData = config.getProximitySensor();
                 if (sensorData != null && sensorData.matches(sensorName, sensorType)) {
-                    return new RefreshRateRange(sensorData.minRefreshRate,
-                            sensorData.maxRefreshRate);
+                    return new RefreshRateRange(sensorData.minRefreshRate(),
+                            sensorData.maxRefreshRate());
                 }
             }
             return null;
@@ -7699,7 +7699,7 @@ public final class DisplayManagerService extends SystemService {
                     return null;
                 }
                 SensorData data = device.getDisplayDeviceConfig().getAmbientLightSensor();
-                return new AmbientLightSensorData(data.name, data.type);
+                return new AmbientLightSensorData(data.name(), data.type());
             }
         }
 

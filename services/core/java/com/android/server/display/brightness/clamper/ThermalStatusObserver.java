@@ -16,11 +16,9 @@
 
 package com.android.server.display.brightness.clamper;
 
-import android.annotation.NonNull;
-import android.annotation.Nullable;
+import android.os.Handler;
 import android.os.IThermalEventListener;
 import android.os.IThermalService;
-import android.os.Handler;
 import android.os.RemoteException;
 import android.os.Temperature;
 import android.util.Slog;
@@ -62,9 +60,9 @@ class ThermalStatusObserver extends IThermalEventListener.Stub {
             return;
         }
 
-        String curType = mObserverTempSensor.type;
+        String curType = mObserverTempSensor.type();
         mObserverTempSensor = tempSensor;
-        if (Objects.equals(curType, tempSensor != null ? tempSensor.type : null)) {
+        if (Objects.equals(curType, tempSensor != null ? tempSensor.type() : null)) {
             Slog.d(TAG, "Thermal status observer already started");
             return;
         }
@@ -96,10 +94,10 @@ class ThermalStatusObserver extends IThermalEventListener.Stub {
             return;
         }
         Slog.d(TAG, "New thermal throttling status = " + temp.getStatus());
-        if (mObserverTempSensor != null && mObserverTempSensor.name != null
-                && !mObserverTempSensor.name.equals(temp.getName())) {
+        if (mObserverTempSensor != null && mObserverTempSensor.name() != null
+                && !mObserverTempSensor.name().equals(temp.getName())) {
             Slog.i(TAG, "Skipping thermal throttling notification as monitored sensor: "
-                        + mObserverTempSensor.name
+                        + mObserverTempSensor.name()
                         + " != notified sensor: "
                         + temp.getName());
             return;
