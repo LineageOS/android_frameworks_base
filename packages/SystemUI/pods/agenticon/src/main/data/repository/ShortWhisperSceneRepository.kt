@@ -19,11 +19,12 @@ package com.android.systemui.agenticon.data.repository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.shared.model.EventModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.WhisperEventModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -56,12 +57,12 @@ class ShortWhisperSceneRepository @Inject constructor() {
     var isShowingTaskWhisper by mutableStateOf<Boolean?>(null)
         private set
 
-    fun setToEvent(event: EventModel<*>, timeout: Duration) {
+    fun setToEvent(event: WhisperEventModel, timeout: Duration) {
         mainContent = event.mainContent
         background = event.background
         clickAction = event.clickAction
         contentDescription = event.contentDescription
-        attributionCallback = event.attributionCallback
+        attributionCallback = (event as? AgentContextualEventModel)?.attributionCallback
         currentTimeout = timeout
         isShowingTaskWhisper = event is AgentTaskEventModel
     }

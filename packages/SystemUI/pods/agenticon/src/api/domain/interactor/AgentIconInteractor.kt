@@ -23,8 +23,6 @@ import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Interactor for the agent icon state in the status bar, which shows the status of agentic
@@ -82,14 +80,4 @@ interface AgentIconInteractor {
      * setting is disabled).
      */
     fun goBackToDefaultState(reason: String = "")
-
-    companion object {
-        val TASK_WHISPER_DURATION: Duration = 5.seconds
-        val CONTEXTUAL_WHISPER_DURATION: Duration = 30.seconds
-        val CONTEXTUAL_MIN_WHISPER_DURATION: Duration = TASK_WHISPER_DURATION
-
-        private val WHISPER_TIMEOUT_DURATION: Duration = 5.seconds
-
-        fun Duration.withWhisperTimeout() = this + WHISPER_TIMEOUT_DURATION
-    }
 }

@@ -23,7 +23,6 @@ import android.graphics.drawable.Icon
 import android.os.IBinder
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
-import android.service.personalcontext.insight.ContextInsightWrapper
 import android.service.personalcontext.insight.DisplayInsight
 import android.service.personalcontext.insight.NoResultInsight
 import android.service.personalcontext.insight.ScreenWhisperInsight
