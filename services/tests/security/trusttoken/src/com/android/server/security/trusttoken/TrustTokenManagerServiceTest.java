@@ -335,6 +335,7 @@ public final class TrustTokenManagerServiceTest {
                 assertThrows(
                         TrustTokenUnavailableException.class,
                         () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+
         assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED);
     }
 
@@ -362,6 +363,8 @@ public final class TrustTokenManagerServiceTest {
         assertThat(result.getResultCode()).isEqualTo(SUCCESS);
         assertThat(result.getAttestationLevel())
                 .isEqualTo(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG);
+        assertThat(result.getCallingPackageName()).isEqualTo("System");
+        assertTrue(result.isCallingPackageSystem());
         VerifyTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome()).isEqualTo(VerifyTrustTokenCalled.Outcome.OUTCOME_SUCCESS);
