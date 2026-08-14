@@ -23,6 +23,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -34,6 +35,7 @@ import android.os.UserHandle;
 import android.provider.Settings;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
+import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
 
@@ -259,9 +261,19 @@ public class DreamBackend {
             applicationInfo = resolveInfo.serviceInfo.applicationInfo;
         }
         if (resolveInfo.serviceInfo.descriptionRes != 0) {
-            return pm.getText(packageName,
-                    resolveInfo.serviceInfo.descriptionRes,
-                    applicationInfo);
+            try {
+                CharSequence description = pm.getText(packageName,
+                        resolveInfo.serviceInfo.descriptionRes,
+                        applicationInfo);
+                if (description != null) {
+                    return TextUtils.trimToSize(description,
+                            ComponentInfo.MAX_SAFE_DESCRIPTION_LENGTH);
+                }
+            } catch (OutOfMemoryError e) {
+                Log.w(TAG, "Failed to get description for " + packageName + ": " + e.getMessage());
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to get description for " + packageName, e);
+            }
         }
         return null;
     }
