@@ -20,6 +20,7 @@ import android.graphics.Region
 import androidx.compose.ui.geometry.Rect
 import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEventLogger
+import com.android.systemui.animation.Expandable
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
@@ -29,7 +30,13 @@ class AlertingMediaEntryImpl(val sessionId: InstanceId) : AlertingAdapter {
 
     private var bounds: Rect? = null
 
-    override val key: String = "${this::class.simpleName}($sessionId)"
+    /** The persistent [Expandable] container used for shared container transition animations. */
+    val expandable: Expandable = Expandable.empty()
+
+    /** Whether the user dismissed this HUN via gesture (swipe left/right or swipe up). */
+    var wasSwipedAway: Boolean = false
+
+    override val key: String = sessionId.toString()
 
     override val logKey: String
         get() = key

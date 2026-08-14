@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.chips.media.domain.interactor
 
+import com.android.systemui.animation.sharedContainerTransitionAnimator
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kosmos.Kosmos
@@ -30,6 +31,7 @@ val Kosmos.mediaChipInteractor: HeadlineMediaChipsInteractor by ActivatedKairosF
         snapshotFlowBuilder = snapshotFlowBuilder,
         dumpManager = dumpManager,
         mediaInteractor = mediaInteractor,
+        sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
         mainDispatcher = testDispatcher,
     )
 }
