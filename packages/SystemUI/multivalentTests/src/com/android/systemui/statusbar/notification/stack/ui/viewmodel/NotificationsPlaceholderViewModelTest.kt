@@ -308,11 +308,15 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
         var bounds: YSpace? = null
         val disposable = kosmos.notificationScrollViewModel.shadeMediaBounds.observe { bounds = it }
 
+        assertThat(shadeViewModel.getShadeMediaBounds()).isEqualTo(YSpace.Zero)
+
         shadeViewModel.setShadeMediaBounds(YSpace(10f, 20f))
         assertThat(bounds).isEqualTo(YSpace(10f, 20f))
+        assertThat(shadeViewModel.getShadeMediaBounds()).isEqualTo(YSpace(10f, 20f))
 
         shadeViewModel.resetShadeMediaBounds()
         assertThat(bounds).isEqualTo(YSpace.Zero)
+        assertThat(shadeViewModel.getShadeMediaBounds()).isEqualTo(YSpace.Zero)
 
         disposable.dispose()
     }

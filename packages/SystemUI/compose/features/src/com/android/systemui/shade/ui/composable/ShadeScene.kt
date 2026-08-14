@@ -582,10 +582,15 @@ private fun ContentScope.SingleShade(
                                         }
                                         .thenIf(Flags.umoHeadsUp()) {
                                             Modifier.onPlaced { coordinates ->
-                                                    notificationsPlaceholderViewModel
-                                                        .setShadeMediaBounds(
-                                                            coordinates.rawYSpaceInWindow()
-                                                        )
+                                                    if (
+                                                        notificationsPlaceholderViewModel
+                                                            .headsUpMediaAlertViewModel != null
+                                                    ) {
+                                                        notificationsPlaceholderViewModel
+                                                            .setShadeMediaBounds(
+                                                                coordinates.rawYSpaceInWindow()
+                                                            )
+                                                    }
                                                 }
                                                 .onUnplaced {
                                                     notificationsPlaceholderViewModel
@@ -594,12 +599,20 @@ private fun ContentScope.SingleShade(
                                         }
 
                                 if (Flags.umoHeadsUp()) {
+                                    val isMediaHunActive by
+                                        remember(notificationsPlaceholderViewModel) {
+                                            derivedStateOf {
+                                                notificationsPlaceholderViewModel
+                                                    .headsUpMediaAlertViewModel != null
+                                            }
+                                        }
                                     // Separate width animation from vertical swipe progress.
                                     val carouselExpansionTarget by
-                                        remember(layoutState.transitionState) {
+                                        remember(layoutState) {
                                             derivedStateOf {
                                                 viewModel.carouselExpansionTarget(
-                                                    layoutState.transitionState
+                                                    transitionState = layoutState.transitionState,
+                                                    isMediaHunActive = isMediaHunActive,
                                                 )
                                             }
                                         }
@@ -622,7 +635,9 @@ private fun ContentScope.SingleShade(
                                         modifier = mediaModifier,
                                         location = Media.Location.SHADE,
                                         expansion = expansion,
-                                        carouselExpansion = { carouselExpansionAmount },
+                                        carouselExpansion = {
+                                            if (isMediaHunActive) carouselExpansionAmount else 1f
+                                        },
                                         canShowMediaSettings = { false },
                                     )
                                 } else { // Flags.umoHeadsUp() is false
