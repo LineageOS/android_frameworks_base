@@ -1224,8 +1224,9 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     /**
      * Drop callback when splitscreen is entered.
      */
-    public void onDroppedToSplit(@SplitPosition int position, InstanceId dragSessionId) {
-        mStageCoordinator.onDroppedToSplit(position, dragSessionId);
+    public void onDroppedToSplit(@SplitPosition int position, InstanceId dragSessionId,
+            boolean isFromNotification) {
+        mStageCoordinator.onDroppedToSplit(position, dragSessionId, isFromNotification);
     }
 
     void switchSplitPosition(String reason) {
