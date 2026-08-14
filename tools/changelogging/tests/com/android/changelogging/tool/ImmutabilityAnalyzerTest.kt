@@ -578,9 +578,12 @@ class ImmutabilityAnalyzerTest {
 
         val graph = runAnalysis(listOf(type), listOf(nonInstrumentableType))
 
+        val classNonInstrumentableImmutable =
+            requireNotNull(graph.getType("com.example.ImmutableClass"))
         val clazz = requireNotNull(graph.getType("com.example.MyClass"))
         val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
 
+        assertThat(classNonInstrumentableImmutable.isImmutable).isTrue()
         assertThat(clazz.isImmutable).isTrue()
         assertThat(field.isImmutable).isTrue()
     }
@@ -605,11 +608,57 @@ class ImmutabilityAnalyzerTest {
 
         val graph = runAnalysis(listOf(type), listOf(nonInstrumentableType))
 
+        val classNonInstrumentableMutable =
+            requireNotNull(graph.getType("com.example.MutableClass"))
         val clazz = requireNotNull(graph.getType("com.example.MyClass"))
         val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
 
+        assertThat(classNonInstrumentableMutable.isImmutable).isFalse()
         assertThat(clazz.isImmutable).isFalse()
         assertThat(field.isImmutable).isFalse()
+    }
+
+    @Test
+    fun externalTypesAreAlwaysConsideredMutable() {
+        val types =
+            listOf(
+                RawType(
+                    "com.example.InternalClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ExternalClass",
+                                fieldName = "mField",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType("com.example.ExternalClass", isExternal = true),
+            )
+
+        val graph = runAnalysis(types)
+
+        val internalClass = requireNotNull(graph.getType("com.example.InternalClass"))
+        val field = requireNotNull(graph.getField("com.example.InternalClass", "mField"))
+        val externalClass = requireNotNull(graph.getType("com.example.ExternalClass"))
+
+        assertThat(externalClass.isImmutable).isFalse()
+        assertThat(internalClass.isImmutable).isFalse()
+        assertThat(field.isImmutable).isFalse()
+    }
+
+    @Test
+    fun immutabilityOfNonInstrumentableTypesInConfig() {
+        val graph = runAnalysis(emptyList(), Config.NON_INSTRUMENTABLE_TYPES)
+
+        val insets = requireNotNull(graph.getType("android.graphics.Insets"))
+        val rect = requireNotNull(graph.getType("android.graphics.Rect"))
+        val point = requireNotNull(graph.getType("android.graphics.Point"))
+
+        assertThat(insets.isImmutable).isTrue()
+        assertThat(rect.isImmutable).isFalse()
+        assertThat(point.isImmutable).isFalse()
     }
 
     private fun runAnalysis(

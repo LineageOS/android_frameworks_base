@@ -30,6 +30,7 @@ filegroup {
         "android_first_frame_duration_per_cuj_metric.textproto",
         "wattson_rail_power_per_cuj.textproto",
         "wattson_sysui_power_cuj.textproto",
+        "android_cui_metric.textproto",
     ],
 }
 
@@ -76,6 +77,11 @@ prebuilt_etc {
 prebuilt_etc {
     name: "wattson_sysui_power_cuj.textproto",
     src: "wattson_sysui_power_cuj.textproto",
+}
+
+prebuilt_etc {
+    name: "android_cui_metric.textproto",
+    src: "android_cui_metric.textproto",
 }
 
 python_library_host {

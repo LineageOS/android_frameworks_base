@@ -22,14 +22,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kairos.runKairosTest
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
+import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
@@ -149,6 +152,39 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             assertThat(expectedOrder).hasSize(2)
 
             assertThat(underTest.orderedChipIds.sample()).isEqualTo(expectedOrder)
+        }
+    }
+
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME, StatusBarHeadline.FLAG_NAME)
+    fun showMediaAlertWithExpandable_updatesVisibleHunsLifecycle() {
+        kosmos.runKairosTest {
+            setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+
+            val chips = underTest.chipsById.sample()
+            val mediaChipInteractor = chips[fakeActiveMediaData.instanceId]!!
+
+            // Trigger showMediaAlert with Expandable
+            mediaChipInteractor.sample().showMediaAlert(Expandable.empty())
+            kosmos.testScope.testScheduler.runCurrent()
+
+            val rowRepo =
+                headsUpNotificationRepository.orderedHeadsUpRows.value.first()
+                    as FakeHeadsUpRowRepository
+            val hunKey = rowRepo.key
+
+            rowRepo.pinnedStatus.value = PinnedStatus.PinnedBySystem
+            kosmos.testScope.testScheduler.runCurrent()
+
+            // Verify visibleHuns set contains key while alert is pinned/showing
+            assertThat(headsUpNotificationRepository.visibleHuns.value).contains(hunKey)
+
+            // Simulate unpinned
+            rowRepo.pinnedStatus.value = PinnedStatus.NotPinned
+            kosmos.testScope.testScheduler.runCurrent()
+
+            // Verify visibleHuns set clears key in finally block
+            assertThat(headsUpNotificationRepository.visibleHuns.value).doesNotContain(hunKey)
         }
     }
 }

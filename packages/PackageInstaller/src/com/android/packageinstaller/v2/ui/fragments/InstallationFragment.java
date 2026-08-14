@@ -29,17 +29,24 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.ResolveInfo;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Annotation;
 import android.text.Html;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.UnderlineSpan;
 import android.util.Log;
+import android.view.ContextThemeWrapper;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
@@ -84,6 +91,7 @@ public class InstallationFragment extends DialogFragment {
     private View mAppSnippetWithDevName = null;
     private ImageView mAppIconWithDevName = null;
     private TextView mAppLabelTextViewWithDevName = null;
+    private TextView mAppDevNameTextViewWithDevName = null;
     private TextView mCustomMessageTextView = null;
     private View mCustomViewPanel = null;
     private ProgressBar mProgressBar = null;
@@ -99,8 +107,6 @@ public class InstallationFragment extends DialogFragment {
 
     private boolean mIsRegisteredAppStoreUI = false;
 
-    private TextView mRegisteredAppStoreDeveloperName = null;
-    private TextView mRegisteredAppStoreLink = null;
     private TextView mInstallTitle = null;
     private Button mPositiveButtonOnRegisteredAppStoreUI = null;
     private Button mNegativeButtonOnRegisteredAppStoreUI = null;
@@ -108,6 +114,7 @@ public class InstallationFragment extends DialogFragment {
     private TextView mRegisteredAppStoreReviewsText = null;
 
     private TextView mLearnMoreLink = null;
+    private TextView mSeeStoreTermsLink = null;
     private View mStoreInformationLayout = null;
     private View mDivider1 = null;
     private View mDivider2 = null;
@@ -149,13 +156,14 @@ public class InstallationFragment extends DialogFragment {
             mIsRegisteredAppStoreUI = ((InstallFailed) installStage)
                     .isInstallingRegisteredAppStore();
         }
-        Log.i(LOG_TAG, "onCreateDialog isInstallingRegisteredAppStore: "
-                + mIsRegisteredAppStoreUI);
-
+        Context layoutContext = mIsRegisteredAppStoreUI
+                ? new ContextThemeWrapper(
+                        requireContext(), R.style.Theme_PackageInstaller_BottomSheetDialog)
+                : requireContext();
         // There is no root view here. Ok to pass null view root
         @SuppressWarnings("InflateParams")
-        View dialogView = getLayoutInflater().inflate(
-                UiUtil.getInstallationLayoutResId(requireContext(), mIsRegisteredAppStoreUI),
+        View dialogView = LayoutInflater.from(layoutContext).inflate(
+                UiUtil.getInstallationLayoutResId(layoutContext, mIsRegisteredAppStoreUI),
                 null);
         mAppSnippet = dialogView.findViewById(R.id.app_snippet);
         if (mAppSnippet != null) {
@@ -167,6 +175,7 @@ public class InstallationFragment extends DialogFragment {
         if (mAppSnippetWithDevName != null) {
             mAppIconWithDevName = mAppSnippetWithDevName.findViewById(R.id.app_icon);
             mAppLabelTextViewWithDevName = mAppSnippetWithDevName.findViewById(R.id.app_label);
+            mAppDevNameTextViewWithDevName = mAppSnippetWithDevName.findViewById(R.id.dev_name);
         }
         mTitleTemplate =
                 dialogView.findViewById(UiUtil.getAlertDialogTitleTemplateId(requireContext()));
@@ -184,9 +193,6 @@ public class InstallationFragment extends DialogFragment {
         mMoreDetailsExpandedTextView = dialogView.requireViewById(R.id.more_details_expanded_text);
         // The following elements will be present only if mIsRegisteredAppStoreUI is true
         if (mIsRegisteredAppStoreUI) {
-            mRegisteredAppStoreDeveloperName = dialogView.requireViewById(
-                    R.id.registered_app_store_developer_name);
-            mRegisteredAppStoreLink = dialogView.requireViewById(R.id.registered_app_store_link);
             mInstallTitle = dialogView.requireViewById(R.id.install_title);
             mPositiveButtonOnRegisteredAppStoreUI = dialogView.requireViewById(
                     R.id.button_positive);
@@ -197,6 +203,7 @@ public class InstallationFragment extends DialogFragment {
             mRegisteredAppStoreReviewsText = dialogView.requireViewById(
                     R.id.registered_app_store_reviews_text);
             mLearnMoreLink = dialogView.requireViewById(R.id.learn_more_link);
+            mSeeStoreTermsLink = dialogView.findViewById(R.id.see_store_terms_link);
             mStoreInformationLayout = dialogView.requireViewById(R.id.store_information_layout);
             mDivider1 = dialogView.requireViewById(R.id.divider_1);
             mDivider2 = dialogView.requireViewById(R.id.divider_2);
@@ -523,8 +530,6 @@ public class InstallationFragment extends DialogFragment {
             if (mDivider2 != null) {
                 mDivider2.setVisibility(View.GONE);
             }
-            mRegisteredAppStoreDeveloperName.setVisibility(View.GONE);
-            mRegisteredAppStoreLink.setVisibility(View.GONE);
 
             // Hide bottom sheet buttons
             if (mPositiveButtonOnRegisteredAppStoreUI != null) {
@@ -963,6 +968,19 @@ public class InstallationFragment extends DialogFragment {
         mAppIconWithDevName.setImageDrawable(installStage.getAppIcon());
         mAppLabelTextViewWithDevName.setText(installStage.getAppLabel());
 
+        String devName = installStage.getDeveloperName();
+        if (devName != null) {
+            devName = devName.replace("\\", "").trim();
+        }
+        if (mAppDevNameTextViewWithDevName != null) {
+            if (devName != null && !devName.isEmpty()) {
+                mAppDevNameTextViewWithDevName.setText(devName);
+                mAppDevNameTextViewWithDevName.setVisibility(View.VISIBLE);
+            } else {
+                mAppDevNameTextViewWithDevName.setVisibility(View.GONE);
+            }
+        }
+
         mInstallTitle.setText(R.string.title_registered_app_store_confirmation);
 
         // Show new registered app store UI elements
@@ -974,33 +992,56 @@ public class InstallationFragment extends DialogFragment {
         if (mDivider2 != null) {
             mDivider2.setVisibility(View.VISIBLE);
         }
-        if (mRegisteredAppStoreDeveloperName != null) {
-            mRegisteredAppStoreDeveloperName.setVisibility(View.VISIBLE);
-        }
-        if (mRegisteredAppStoreLink != null) {
-            mRegisteredAppStoreLink.setVisibility(View.VISIBLE);
-        }
 
         // Set text for reviews managed item
-        String reviewsText = getString(
-                R.string.registered_app_store_reviews_managed, installStage.getDeveloperName());
-        mRegisteredAppStoreReviewsText.setText(reviewsText);
+        if (devName != null && !devName.isEmpty()) {
+            mRegisteredAppStoreReviewsText.setText(
+                    getString(R.string.registered_app_store_reviews_managed, devName));
+        } else {
+            mRegisteredAppStoreReviewsText.setText(
+                    R.string.registered_app_store_reviews_managed_no_dev_name);
+        }
 
-        // Set click listeners
-        mLearnMoreLink.setPaintFlags(mLearnMoreLink.getPaintFlags()
-                | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        // Format links with primary accent color
+        int primaryColor = requireContext().getColor(R.color.primaryColor);
+
+        CharSequence aboutText = requireContext().getText(
+                R.string.registered_app_store_about_registered_stores);
+        SpannableStringBuilder learnMoreSpannable = new SpannableStringBuilder(aboutText);
+        Annotation[] annotations = learnMoreSpannable.getSpans(0, learnMoreSpannable.length(),
+                Annotation.class);
+        for (Annotation annotation : annotations) {
+            if ("link".equals(annotation.getValue())) {
+                int start = learnMoreSpannable.getSpanStart(annotation);
+                int end = learnMoreSpannable.getSpanEnd(annotation);
+                learnMoreSpannable.setSpan(new UnderlineSpan(), start, end,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                learnMoreSpannable.setSpan(new ForegroundColorSpan(primaryColor), start, end,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        mLearnMoreLink.setText(learnMoreSpannable);
         mLearnMoreLink.setOnClickListener(v -> {
             // TODO(b/452944332): Implement learn more action
             Log.i(LOG_TAG, "Learn more clicked");
         });
 
-        mStoreInformationLayout.setOnClickListener(v -> {
+        if (mSeeStoreTermsLink != null) {
             if (installStage.getLink() != null) {
-                Intent intent = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse(installStage.getLink().toString()));
-                startActivity(intent);
+                mSeeStoreTermsLink.setVisibility(View.VISIBLE);
+                mSeeStoreTermsLink.setText(R.string.see_store_terms_policies_support);
+                mSeeStoreTermsLink.setTextColor(primaryColor);
+                mSeeStoreTermsLink.setPaintFlags(
+                        mSeeStoreTermsLink.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                mSeeStoreTermsLink.setOnClickListener(v -> {
+                    Intent intent = new Intent(Intent.ACTION_VIEW,
+                            Uri.parse(installStage.getLink().toString()));
+                    startActivity(intent);
+                });
+            } else {
+                mSeeStoreTermsLink.setVisibility(View.GONE);
             }
-        });
+        }
 
         mPositiveButtonOnRegisteredAppStoreUI.setText(R.string.button_install);
         UiUtil.applyFilledButtonStyle(requireContext(), mPositiveButtonOnRegisteredAppStoreUI);
@@ -1033,17 +1074,23 @@ public class InstallationFragment extends DialogFragment {
         mAppIcon.setImageDrawable(installStage.getAppIcon());
         mAppLabelTextView.setText(installStage.getAppLabel());
 
+        if (mRegisteredAppStoreFeaturesList != null) {
+            mRegisteredAppStoreFeaturesList.setVisibility(View.GONE);
+        }
+        if (mStoreInformationLayout != null) {
+            mStoreInformationLayout.setVisibility(View.GONE);
+        }
+        if (mDivider1 != null) {
+            mDivider1.setVisibility(View.GONE);
+        }
+        if (mDivider2 != null) {
+            mDivider2.setVisibility(View.GONE);
+        }
+
         // Set the title
         final int titleResId = installStage.isAppUpdating()
                 ? R.string.title_store_updated : R.string.title_store_installed;
         mInstallTitle.setText(titleResId);
-
-        if (mRegisteredAppStoreDeveloperName != null) {
-            mRegisteredAppStoreDeveloperName.setVisibility(View.GONE);
-        }
-        if (mRegisteredAppStoreLink != null) {
-            mRegisteredAppStoreLink.setVisibility(View.GONE);
-        }
 
         // If there is an activity entry, show the positive button
         final Intent resultIntent = installStage.getResultIntent();
@@ -1103,12 +1150,6 @@ public class InstallationFragment extends DialogFragment {
         }
         if (mDivider2 != null) {
             mDivider2.setVisibility(View.GONE);
-        }
-        if (mRegisteredAppStoreDeveloperName != null) {
-            mRegisteredAppStoreDeveloperName.setVisibility(View.GONE);
-        }
-        if (mRegisteredAppStoreLink != null) {
-            mRegisteredAppStoreLink.setVisibility(View.GONE);
         }
 
         mCustomMessageTextView.setVisibility(View.VISIBLE);

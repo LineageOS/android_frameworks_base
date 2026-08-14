@@ -2160,12 +2160,8 @@ public class WindowManagerService extends IWindowManager.Stub
         winAnimator.mEnterAnimationPending = true;
         winAnimator.mEnteringAnimation = true;
 
-        if (displayContent.isInTouchMode()) {
-            result.returnCode |= WindowManagerGlobal.ADD_FLAG_IN_TOUCH_MODE;
-        }
-        if (win.mActivityRecord == null || win.mActivityRecord.isClientVisible()) {
-            result.returnCode |= WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
-        }
+        result.inTouchMode = displayContent.isInTouchMode();
+        result.appVisible = win.mActivityRecord == null || win.mActivityRecord.isClientVisible();
 
         displayContent.getInputMonitor().setUpdateInputWindowsNeededLw();
 
@@ -7134,8 +7130,11 @@ public class WindowManagerService extends IWindowManager.Stub
     }
 
     @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR)
     public void updateStaticPrivacyIndicatorBounds(int displayId,
             Rect[] staticBounds) {
+        updateStaticPrivacyIndicatorBounds_enforcePermission();
+
         synchronized (mGlobalLock) {
             final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
             if (displayContent != null) {

@@ -137,6 +137,8 @@ public final class AssociationInfo implements Parcelable {
     private final Set<String> mExtraPermissions;
 
     private final boolean mRemoteAiAgentSupported;
+    @Nullable
+    private final String mPackageCertificateDigest;
 
     @NonNull
     private final int[] mTrustTypes;
@@ -186,6 +188,7 @@ public final class AssociationInfo implements Parcelable {
         mTimeMetadataSentMs = builder.mTimeMetadataSentMs;
         mExtraPermissions = builder.mExtraPermissions;
         mRemoteAiAgentSupported = builder.mRemoteAiAgentSupported;
+        mPackageCertificateDigest = builder.mPackageCertificateDigest;
         mTrustTypes = builder.mTrustTypes != null ? builder.mTrustTypes : new int[0];
         mRequestedTrustTypes = builder.mRequestedTrustTypes != null
                 ? builder.mRequestedTrustTypes : new int[0];
@@ -369,6 +372,12 @@ public final class AssociationInfo implements Parcelable {
     @NonNull
     public int[] getRequestedTrustTypes() {
         return mRequestedTrustTypes;
+    }
+
+    @Hide
+    @Nullable
+    public String getPackageCertificateDigest() {
+        return mPackageCertificateDigest;
     }
 
     /**
@@ -583,6 +592,7 @@ public final class AssociationInfo implements Parcelable {
                 + ", mTimeMetadataSentMs=" + new Date(mTimeMetadataSentMs)
                 + ", mExtraPermissions=" + mExtraPermissions
                 + ", mRemoteAiAgentSupported=" + mRemoteAiAgentSupported
+                + ", mPackageCertificateDigest=" + mPackageCertificateDigest
                 + ", mTrustTypes=" + Arrays.toString(mTrustTypes)
                 + ", mRequestedTrustTypes=" + Arrays.toString(mRequestedTrustTypes)
                 + ", mAttestationLevel=" + mAttestationLevel
@@ -618,6 +628,7 @@ public final class AssociationInfo implements Parcelable {
                 && BaseBundle.kindofEquals(mMetadata, that.mMetadata)
                 && mTimeMetadataSentMs == that.mTimeMetadataSentMs
                 && Objects.equals(mExtraPermissions, that.mExtraPermissions)
+                && Objects.equals(mPackageCertificateDigest, that.mPackageCertificateDigest)
                 && Arrays.equals(mTrustTypes, that.mTrustTypes)
                 && Arrays.equals(mRequestedTrustTypes, that.mRequestedTrustTypes)
                 && mAttestationLevel == that.mAttestationLevel;
@@ -647,7 +658,8 @@ public final class AssociationInfo implements Parcelable {
                 mTransportFlags, mDeviceIcon, mDeviceId, mAssociationToken,
                 mPackagesToNotify, mMetadata,
                 mExtraPermissions, mRemoteAiAgentSupported, Arrays.hashCode(mTrustTypes),
-                Arrays.hashCode(mRequestedTrustTypes), mAttestationLevel);
+                Arrays.hashCode(mRequestedTrustTypes), mAttestationLevel,
+                mPackageCertificateDigest);
     }
 
     @Override
@@ -698,6 +710,7 @@ public final class AssociationInfo implements Parcelable {
         dest.writeIntArray(mTrustTypes);
         dest.writeIntArray(mRequestedTrustTypes);
         dest.writeInt(mAttestationLevel);
+        dest.writeString8(mPackageCertificateDigest);
     }
 
     private AssociationInfo(@NonNull Parcel in) {
@@ -740,6 +753,7 @@ public final class AssociationInfo implements Parcelable {
         int[] requestedTrustTypes = in.createIntArray();
         mRequestedTrustTypes = requestedTrustTypes != null ? requestedTrustTypes : new int[0];
         mAttestationLevel = in.readInt();
+        mPackageCertificateDigest = in.readString8();
     }
 
     @NonNull
@@ -790,6 +804,7 @@ public final class AssociationInfo implements Parcelable {
         private int[] mRequestedTrustTypes = new int[0];
         @AttestationLevel
         private int mAttestationLevel;
+        private String mPackageCertificateDigest;
 
         @TestApi
         public Builder(int id, int userId, @NonNull String packageName) {
@@ -836,6 +851,7 @@ public final class AssociationInfo implements Parcelable {
             mTrustTypes = info.mTrustTypes;
             mRequestedTrustTypes = info.mRequestedTrustTypes;
             mAttestationLevel = info.mAttestationLevel;
+            mPackageCertificateDigest = info.mPackageCertificateDigest;
         }
 
         @TestApi
@@ -1048,6 +1064,13 @@ public final class AssociationInfo implements Parcelable {
         @Hide
         public Builder setAttestationLevel(@AttestationLevel int attestationLevel) {
             mAttestationLevel = attestationLevel;
+            return this;
+        }
+
+        @Hide
+        @NonNull
+        public Builder setPackageCertificateDigest(@Nullable String packageCertificateDigest) {
+            mPackageCertificateDigest = packageCertificateDigest;
             return this;
         }
 

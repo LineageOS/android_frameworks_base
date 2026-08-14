@@ -30,25 +30,39 @@ import android.window.WindowAnimationState
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.launcher3.icons.BubbleIconFactory
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.bubbles.BubbleData
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager
 import com.android.wm.shell.bubbles.BubbleExpandedViewTransitionAnimator
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.bubbles.BubbleStackView
 import com.android.wm.shell.bubbles.BubbleTaskViewFactory
+import com.android.wm.shell.bubbles.BubbleViewInfoTask
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
+import com.android.wm.shell.taskview.TaskViewRepository
+import com.android.wm.shell.taskview.TaskViewTransitions
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
 import com.android.wm.shell.transition.ITransitionAnimation
 import com.android.wm.shell.transition.ITransitionPlanner
+import java.util.concurrent.Executor
 import kotlin.jvm.JvmOverloads
 
 class BubbleTaskSwitchPlanner
 @JvmOverloads
 constructor(
-    private val bubbleTransitions: BubbleTransitions,
+    private val context: Context,
+    bubbleController: BubbleController,
+    private val bubbleData: BubbleData,
+    private val bubbleHelper: BubbleHelper,
+    private val bubbleViewInfoTaskFactory: BubbleViewInfoTask.Factory,
+    private val taskOrganizer: ShellTaskOrganizer,
+    private val repository: TaskViewRepository,
+    private val taskViewTransitions: TaskViewTransitions,
+    private val mainExecutor: Executor,
     request: TransitionRequestInfo,
     private val transition: IBinder,
     private val transactionProvider: () -> SurfaceControl.Transaction = {
@@ -56,8 +70,6 @@ constructor(
     },
 ) : ITransitionPlanner, BubbleTransitions.BubbleTransition {
 
-    private val bubbleController: BubbleController = bubbleTransitions.mBubbleController
-    private val context: Context = bubbleTransitions.mContext
     private val expandedViewManager: BubbleExpandedViewManager =
         bubbleController.expandedViewManager
     private val factory: BubbleTaskViewFactory = bubbleController.bubbleTaskViewFactory
@@ -65,7 +77,6 @@ constructor(
     private val layerView: BubbleBarLayerView? = bubbleController.layerView
     private val iconFactory: BubbleIconFactory = bubbleController.bubbleIconFactory
     private val inflateSync: Boolean = bubbleController.isInflateSynchronously
-    private val bubbleData: BubbleData = bubbleTransitions.mBubbleData
     private val openingTaskInfo: ActivityManager.RunningTaskInfo =
         requireNotNull(request.triggerTask) { "openingTaskInfo must not be null" }
 
@@ -98,9 +109,8 @@ constructor(
             return
         }
 
-        val enterBubbleTask =
-            bubbleTransitions.mBubbleHelper.getEnterBubbleTask(plannableInfo) ?: return
-        val closingBubbleTask = bubbleTransitions.mBubbleHelper.getClosingBubbleTask(plannableInfo)
+        val enterBubbleTask = bubbleHelper.getEnterBubbleTask(plannableInfo) ?: return
+        val closingBubbleTask = bubbleHelper.getClosingBubbleTask(plannableInfo)
 
         val isJumpcut =
             closingBubbleTask != null &&
@@ -156,7 +166,7 @@ constructor(
             layerView,
             iconFactory,
             false,
-            bubbleTransitions.mBubbleViewInfoTaskFactory,
+            bubbleViewInfoTaskFactory,
         )
 
         // Keep closing bubble visible in startTransaction
@@ -176,12 +186,12 @@ constructor(
     override fun getDebugName() = "BubbleTaskSwitchPlanner"
 
     override fun surfaceCreated() {
-        bubbleTransitions.mMainExecutor.execute {
+        mainExecutor.execute {
             BubbleLog.d("BubbleTaskSwitchPlanner.surfaceCreated()")
             surfaceCreated = true
             taskSwitchAnimation?.surfaceCreated = surfaceCreated
             val tvc = openingBubble.taskView?.controller ?: return@execute
-            bubbleTransitions.mRepository.byTaskView(tvc)?.let { state -> state.mVisible = true }
+            repository.byTaskView(tvc)?.let { state -> state.mVisible = true }
         }
     }
 
@@ -205,15 +215,15 @@ constructor(
         }
         closingBubble?.currentTransition = null
         taskSwitchAnimation?.finishAnimation()
-        bubbleTransitions.mTaskViewTransitions.onExternalDone(transition)
+        taskViewTransitions.onExternalDone(transition)
     }
 
     private fun onInflated(b: Bubble) {
         require(b == openingBubble) { "inflate callback doesn't match bubble" }
         val tv = b.taskView ?: return
         tv.setSurfaceLifecycle(SurfaceView.SURFACE_LIFECYCLE_FOLLOWS_ATTACHMENT)
-        bubbleTransitions.mRepository.byTaskView(tv.controller)?.mVisible = true
-        bubbleTransitions.mTaskViewTransitions.apply {
+        repository.byTaskView(tv.controller)?.mVisible = true
+        taskViewTransitions.apply {
             removePendingTransitions(tv.controller)
             enqueueExternal(tv.controller) { transition }
         }
@@ -360,7 +370,7 @@ constructor(
                     setPosition(leash, 0f, 0f)
                     reparent(leash, openingTaskViewLeash)
                     show(leash)
-                    bubbleTransitions.mTaskViewTransitions.prepareOpenAnimation(
+                    taskViewTransitions.prepareOpenAnimation(
                         tv,
                         true,
                         this,
@@ -372,7 +382,7 @@ constructor(
                     )
                     apply()
                 }
-                bubbleTransitions.mTaskOrganizer.addListenerForTaskId(tv, taskInfo.taskId)
+                taskOrganizer.addListenerForTaskId(tv, taskInfo.taskId)
             } else {
                 BubbleLog.w(
                     "BubbleTaskSwitchAnimation.playAnimation: missing context: " +
@@ -397,7 +407,7 @@ constructor(
             finishCb?.let { callback ->
                 BubbleLog.d("BubbleTaskSwitchAnimation.finishAnimation()")
                 if (!finishWct.isEmpty) {
-                    bubbleTransitions.mTaskOrganizer.applyTransaction(finishWct)
+                    taskOrganizer.applyTransaction(finishWct)
                 }
                 callback.onFinished(finishT)
                 finishCb = null

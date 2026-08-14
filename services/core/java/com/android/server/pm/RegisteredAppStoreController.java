@@ -542,6 +542,16 @@ public class RegisteredAppStoreController {
     }
 
     /**
+     * Checks if the allowlisted registered app store is restricted for the given user.
+     */
+    public boolean isRestricted(@NonNull String packageName, int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+        return mAllowlistConnector.isRestricted(packageName, userId);
+    }
+
+    /**
      * Returns the list of allowlisted registered app store records for the given user.
      */
     @NonNull

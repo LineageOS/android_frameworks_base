@@ -25,8 +25,8 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
-import com.android.systemui.agenticon.shared.model.MAXIMUM_ICON_ANIMATION
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
@@ -150,7 +150,7 @@ constructor(
         val deferred = CompletableDeferred<Unit>()
         currentStateIconDeferred = deferred
         try {
-            withTimeoutOrNull(MAXIMUM_ICON_ANIMATION) { deferred.await() }
+            withTimeoutOrNull(AgentIconConfig.Icon.maxAnimationDuration) { deferred.await() }
         } finally {
             currentStateIconDeferred = null
         }

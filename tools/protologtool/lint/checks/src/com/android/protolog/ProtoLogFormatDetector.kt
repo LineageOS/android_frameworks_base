@@ -25,7 +25,6 @@ import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
-import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiType
 import java.util.EnumSet
 import kotlin.math.min
@@ -103,21 +102,6 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
             protoLogCall.formatString,
             protoLogCall.formatStringArg,
             protoLogCall.args,
-        )
-    }
-
-    private fun isProtoLogCall(
-        context: JavaContext,
-        node: UCallExpression,
-        method: PsiMethod,
-    ): Boolean {
-        if (node.methodName !in listOf("v", "d", "i", "w", "e", "wtf")) {
-            return false
-        }
-        return context.evaluator.isMemberInSubClassOf(
-            method,
-            "com.android.internal.protolog.ProtoLog",
-            false,
         )
     }
 
@@ -306,14 +290,6 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
             }
         }
         return specifiers
-    }
-
-    private fun isGenericObject(type: PsiType): Boolean {
-        return type.equalsToText("java.lang.Object") || type.equalsToText("kotlin.Any")
-    }
-
-    private fun isString(type: PsiType): Boolean {
-        return type.equalsToText("java.lang.String") || type.equalsToText("kotlin.String")
     }
 
     private fun isBoolean(type: PsiType): Boolean =

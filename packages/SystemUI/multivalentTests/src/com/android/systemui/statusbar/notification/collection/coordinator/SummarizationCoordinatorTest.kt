@@ -81,60 +81,55 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
     @Test
     @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
     @DisableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onBeforeRenderList_messagingStyleWithSummarization() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+    fun onBeforeRenderList_messagingStyleWithSummarization() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
 
-            notifCollectionListener.onEntryAdded(entry)
+        notifCollectionListener.onEntryAdded(entry)
 
-            val processedSummary =
-                entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)
-            assertThat(processedSummary.toString()).isEqualTo("   $summarization")
+        val processedSummary =
+            entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)
+        assertThat(processedSummary.toString()).isEqualTo("   $summarization")
 
-            val checkSpans = SpannableStringBuilder(processedSummary)
-            assertThat(
-                    checkSpans.getSpans(
-                        /* queryStart = */ 0,
-                        /* queryEnd = */ 2,
-                        /* kind = */ ImageSpan::class.java,
-                    )
-                )
-                .isNotNull()
+        val checkSpans = SpannableStringBuilder(processedSummary)
+        val span =
+            checkSpans.getSpans(
+                /* queryStart = */ 0,
+                /* queryEnd = */ 2,
+                /* kind = */ ImageSpan::class.java,
+            )
+        assertThat(span).isNotNull()
+        assertThat((span.first() as ImageSpan).contentDescription)
+            .isEqualTo("Summarized notification:")
 
-            // When animation flag is off, we should not populate repository
-            assertThat(summarizationAnimationRepository.drawables[entry.key]).isNull()
-        }
+        // When animation flag is off, we should not populate repository
+        assertThat(summarizationAnimationRepository.drawables[entry.key]).isNull()
+    }
 
     @Test
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onBeforeRenderList_messagingStyleWithSummarizationAnimatable() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+    fun onBeforeRenderList_messagingStyleWithSummarizationAnimatable() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
 
-            notifCollectionListener.onEntryAdded(entry)
+        notifCollectionListener.onEntryAdded(entry)
 
-            val processedSummary =
-                entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)
-            assertThat(processedSummary.toString()).isEqualTo("   $summarization")
+        val processedSummary =
+            entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)
+        assertThat(processedSummary.toString()).isEqualTo("   $summarization")
 
-            val checkSpans = SpannableStringBuilder(processedSummary)
-            val drawable =
-                checkSpans
-                    .getSpans(
-                        /* queryStart= */ 0,
-                        /* queryEnd= */ 2,
-                        /* kind= */ ImageSpan::class.java,
-                    )
-                    .get(0)
-                    .drawable
-            // The drawable that the span is decorated with is the same object
-            // as the drawable stored in the repository.
-            assertEquals(drawable, summarizationAnimationRepository.drawables[entry.key])
-        }
+        val checkSpans = SpannableStringBuilder(processedSummary)
+        val drawable =
+            checkSpans
+                .getSpans(/* queryStart= */ 0, /* queryEnd= */ 2, /* kind= */ ImageSpan::class.java)
+                .get(0)
+                .drawable
+        // The drawable that the span is decorated with is the same object
+        // as the drawable stored in the repository.
+        assertEquals(drawable, summarizationAnimationRepository.drawables[entry.key])
+    }
 
     @Test
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
@@ -179,56 +174,51 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
-    fun onBeforeRenderList_messagingStyleUpdateSummarizationToNull() =
-        kosmos.runTest {
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization("hello").build())
-            notifCollectionListener.onEntryAdded(entry)
-            assertThat(entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT))
-                .isNotNull()
+    fun onBeforeRenderList_messagingStyleUpdateSummarizationToNull() = kosmos.runTest {
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization("hello").build())
+        notifCollectionListener.onEntryAdded(entry)
+        assertThat(entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT))
+            .isNotNull()
 
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(null).build())
-            notifCollectionListener.onEntryUpdated(entry)
-            assertThat(entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT))
-                .isNull()
-        }
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(null).build())
+        notifCollectionListener.onEntryUpdated(entry)
+        assertThat(entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)).isNull()
+    }
 
     @Test
     @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
-    fun onBeforeRenderList_noStyle_appProvidedSummarization() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry =
-                kosmos.buildNotificationEntry {
-                    modifyNotification(context).setSummarizedContent(summarization)
-                }
-
-            notifCollectionListener.onEntryAdded(entry)
-
-            val processedSummary =
-                entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)
-            assertThat(processedSummary.toString()).isEqualTo("   $summarization")
-            val checkSpans = SpannableStringBuilder(processedSummary)
-            assertThat(
-                    checkSpans.getSpans(
-                        /* queryStart = */ 0,
-                        /* queryEnd = */ 2,
-                        /* kind = */ ImageSpan::class.java,
-                    )
-                )
-                .isNotNull()
+    fun onBeforeRenderList_noStyle_appProvidedSummarization() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.buildNotificationEntry {
+            modifyNotification(context).setSummarizedContent(summarization)
         }
+
+        notifCollectionListener.onEntryAdded(entry)
+
+        val processedSummary =
+            entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)
+        assertThat(processedSummary.toString()).isEqualTo("   $summarization")
+        val checkSpans = SpannableStringBuilder(processedSummary)
+        val span =
+            checkSpans.getSpans(
+                /* queryStart = */ 0,
+                /* queryEnd = */ 2,
+                /* kind = */ ImageSpan::class.java,
+            )
+        assertThat(span).isNotNull()
+        assertThat((span.first() as ImageSpan).contentDescription)
+            .isEqualTo("Summarized notification:")
+    }
 
     @Test
     @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
-    fun onBeforeRenderList_messagingStyleWithoutSummarization() =
-        kosmos.runTest {
-            val entry = kosmos.makeEntryOfPeopleType()
-            notifCollectionListener.onEntryAdded(entry)
+    fun onBeforeRenderList_messagingStyleWithoutSummarization() = kosmos.runTest {
+        val entry = kosmos.makeEntryOfPeopleType()
+        notifCollectionListener.onEntryAdded(entry)
 
-            assertThat(entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT))
-                .isNull()
-        }
+        assertThat(entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)).isNull()
+    }
 
     @Test
     @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
@@ -264,92 +254,85 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onBeforeRenderList_cleanupSummarizationAnimatable() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+    fun onBeforeRenderList_cleanupSummarizationAnimatable() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
 
-            notifCollectionListener.onEntryAdded(entry)
-            assertNotNull(summarizationAnimationRepository.drawables[entry.key])
-            notifCollectionListener.onEntryCleanUp(entry)
-            assertNull(summarizationAnimationRepository.drawables[entry.key])
-        }
-
-    @Test
-    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onUiModeChanged_regeneratesDrawable() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
-            notifCollectionListener.onEntryAdded(entry)
-            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(originalDrawable)
-            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
-            (kosmos.underTest as ConfigurationController.ConfigurationListener).onUiModeChanged()
-            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(newDrawable)
-            assertThat(newDrawable).isNotEqualTo(originalDrawable)
-        }
+        notifCollectionListener.onEntryAdded(entry)
+        assertNotNull(summarizationAnimationRepository.drawables[entry.key])
+        notifCollectionListener.onEntryCleanUp(entry)
+        assertNull(summarizationAnimationRepository.drawables[entry.key])
+    }
 
     @Test
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onThemeChanged_regeneratesDrawable() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
-            notifCollectionListener.onEntryAdded(entry)
-            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(originalDrawable)
-            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
-            (kosmos.underTest as ConfigurationController.ConfigurationListener).onThemeChanged()
-            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(newDrawable)
-            assertThat(newDrawable).isNotEqualTo(originalDrawable)
-        }
+    fun onUiModeChanged_regeneratesDrawable() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+        notifCollectionListener.onEntryAdded(entry)
+        val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(originalDrawable)
+        whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+        (kosmos.underTest as ConfigurationController.ConfigurationListener).onUiModeChanged()
+        val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(newDrawable)
+        assertThat(newDrawable).isNotEqualTo(originalDrawable)
+    }
 
     @Test
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onDensityOrFontScaleChanged_regeneratesDrawable() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
-            notifCollectionListener.onEntryAdded(entry)
-            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(originalDrawable)
-            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
-            (kosmos.underTest as ConfigurationController.ConfigurationListener)
-                .onDensityOrFontScaleChanged()
-            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(newDrawable)
-            assertThat(newDrawable).isNotEqualTo(originalDrawable)
-        }
+    fun onThemeChanged_regeneratesDrawable() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+        notifCollectionListener.onEntryAdded(entry)
+        val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(originalDrawable)
+        whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+        (kosmos.underTest as ConfigurationController.ConfigurationListener).onThemeChanged()
+        val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(newDrawable)
+        assertThat(newDrawable).isNotEqualTo(originalDrawable)
+    }
 
     @Test
     @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
-    fun onUiModeChanged_alreadyPlayed_preservesState() =
-        kosmos.runTest {
-            val summarization = "hello"
-            val entry = kosmos.makeEntryOfPeopleType()
-            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
-            notifCollectionListener.onEntryAdded(entry)
-            summarizationAnimationRepository.animationHistory[entry.key] =
-                com.android.systemui.statusbar.notification.data.repository.AnimationState
-                    .HAS_ANIMATED
-            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(originalDrawable)
-            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
-            (kosmos.underTest as ConfigurationController.ConfigurationListener).onUiModeChanged()
-            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
-            assertNotNull(newDrawable)
-            assertThat(newDrawable).isNotEqualTo(originalDrawable)
-            assertEquals(
-                com.android.systemui.statusbar.notification.data.repository.AnimationState
-                    .HAS_ANIMATED,
-                summarizationAnimationRepository.animationHistory[entry.key],
-            )
-        }
+    fun onDensityOrFontScaleChanged_regeneratesDrawable() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+        notifCollectionListener.onEntryAdded(entry)
+        val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(originalDrawable)
+        whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+        (kosmos.underTest as ConfigurationController.ConfigurationListener)
+            .onDensityOrFontScaleChanged()
+        val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(newDrawable)
+        assertThat(newDrawable).isNotEqualTo(originalDrawable)
+    }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    fun onUiModeChanged_alreadyPlayed_preservesState() = kosmos.runTest {
+        val summarization = "hello"
+        val entry = kosmos.makeEntryOfPeopleType()
+        entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+        notifCollectionListener.onEntryAdded(entry)
+        summarizationAnimationRepository.animationHistory[entry.key] =
+            com.android.systemui.statusbar.notification.data.repository.AnimationState.HAS_ANIMATED
+        val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(originalDrawable)
+        whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+        (kosmos.underTest as ConfigurationController.ConfigurationListener).onUiModeChanged()
+        val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+        assertNotNull(newDrawable)
+        assertThat(newDrawable).isNotEqualTo(originalDrawable)
+        assertEquals(
+            com.android.systemui.statusbar.notification.data.repository.AnimationState.HAS_ANIMATED,
+            summarizationAnimationRepository.animationHistory[entry.key],
+        )
+    }
 }

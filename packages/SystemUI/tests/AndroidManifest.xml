@@ -133,6 +133,11 @@
                   android:finishOnCloseSystemDialogs="true"
                   android:excludeFromRecents="true" />
 
+        <activity android:name="com.android.systemui.usb.UsbAuthorizationActivityTest$UsbAuthorizationActivityTestable"
+                  android:exported="false"
+                  android:theme="@style/Theme.Usb.DialogActivity"
+                  android:excludeFromRecents="true" />
+
         <activity android:name="com.android.systemui.user.CreateUserActivityTest$CreateUserActivityTestable"
             android:exported="false"
             android:theme="@style/Theme.SystemUI.Dialog.Alert"

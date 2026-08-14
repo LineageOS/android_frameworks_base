@@ -60,188 +60,207 @@ class ClockRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(ClockModernization.FLAG_NAME)
-    fun showSeconds_tunerKeyChanges_flowEmits() =
-        kosmos.runTest {
-            val showSeconds by collectLastValue(underTest.showSeconds)
-            val secureSettings = kosmos.secureSettingsRepository
-            assertThat(showSeconds).isFalse()
+    fun showSeconds_tunerKeyChanges_flowEmits() = kosmos.runTest {
+        val showSeconds by collectLastValue(underTest.showSeconds)
+        val secureSettings = secureSettingsRepository
+        assertThat(showSeconds).isFalse()
 
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
+        secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
-            assertThat(showSeconds).isTrue()
+        assertThat(showSeconds).isTrue()
 
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
+        secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
 
-            assertThat(showSeconds).isFalse()
-        }
+        assertThat(showSeconds).isFalse()
+    }
 
     @Test
-    fun currentTime_showSecondsFalse_notChangeEverySecond() =
-        kosmos.runTest {
-            val currentTime by collectLastValue(underTest.currentTime)
-            val showSeconds by collectLastValue(underTest.showSeconds)
-            val initialTime = currentTime!!
+    fun currentTime_showSecondsFalse_notChangeEverySecond() = kosmos.runTest {
+        val currentTime by collectLastValue(underTest.currentTime)
+        val showSeconds by collectLastValue(underTest.showSeconds)
+        val initialTime = currentTime!!
 
-            assertThat(showSeconds).isFalse()
+        assertThat(showSeconds).isFalse()
 
-            fakeSystemClock.advanceTime(1000)
-            advanceTimeBy(1000)
+        fakeSystemClock.advanceTime(1000)
+        advanceTimeBy(1000)
 
-            assertThat(currentTime).isEqualTo(initialTime)
-        }
+        assertThat(currentTime).isEqualTo(initialTime)
+    }
 
     @Test
     @EnableFlags(ClockModernization.FLAG_NAME)
-    fun currentTime_showSecondsTrue_changesEverySecond() =
-        kosmos.runTest {
-            val currentTime by collectLastValue(underTest.currentTime)
-            val showSeconds by collectLastValue(underTest.showSeconds)
-            val secureSettings = kosmos.secureSettingsRepository
-            val initialTime = currentTime!!
+    fun currentTime_showSecondsTrue_changesEverySecond() = kosmos.runTest {
+        val currentTime by collectLastValue(underTest.currentTime)
+        val showSeconds by collectLastValue(underTest.showSeconds)
+        val secureSettings = secureSettingsRepository
+        val initialTime = currentTime!!
 
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
+        secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
-            assertThat(showSeconds).isTrue()
+        assertThat(showSeconds).isTrue()
 
-            fakeSystemClock.advanceTime(1000)
-            advanceTimeBy(1000)
+        fakeSystemClock.advanceTime(1000)
+        advanceTimeBy(1000)
 
-            assertThat(currentTime).isNotEqualTo(initialTime)
+        assertThat(currentTime).isNotEqualTo(initialTime)
 
-            val timeAfterTick = currentTime!!
-            fakeSystemClock.advanceTime(1000)
-            advanceTimeBy(1000)
+        val timeAfterTick = currentTime!!
+        fakeSystemClock.advanceTime(1000)
+        advanceTimeBy(1000)
 
-            assertThat(currentTime).isNotEqualTo(timeAfterTick)
-        }
-
-    @Test
-    @EnableFlags(ClockModernization.FLAG_NAME)
-    fun currentTime_showSecondsTrueToFalse_notChangesEverySecond() =
-        kosmos.runTest {
-            val currentTime by collectLastValue(underTest.currentTime)
-            val showSeconds by collectLastValue(underTest.showSeconds)
-            val secureSettings = kosmos.secureSettingsRepository
-            val initialTime = currentTime!!
-
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
-
-            assertThat(showSeconds).isTrue()
-
-            fakeSystemClock.advanceTime(1000)
-            advanceTimeBy(1000)
-
-            assertThat(currentTime).isNotEqualTo(initialTime)
-
-            val timeAfterTick = currentTime!!
-
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
-
-            assertThat(showSeconds).isFalse()
-
-            advanceTimeBy(1000)
-            fakeSystemClock.advanceTime(1000)
-
-            assertThat(currentTime).isEqualTo(timeAfterTick)
-        }
+        assertThat(currentTime).isNotEqualTo(timeAfterTick)
+    }
 
     @Test
     @EnableFlags(ClockModernization.FLAG_NAME)
-    fun currentTime_showSecondsFalseToTrue_changesEverySecond() =
-        kosmos.runTest {
-            val currentTime by collectLastValue(underTest.currentTime)
-            val showSeconds by collectLastValue(underTest.showSeconds)
-            val secureSettings = kosmos.secureSettingsRepository
-            val initialTime = currentTime!!
+    fun currentTime_showSecondsTrueToFalse_notChangesEverySecond() = kosmos.runTest {
+        val currentTime by collectLastValue(underTest.currentTime)
+        val showSeconds by collectLastValue(underTest.showSeconds)
+        val secureSettings = secureSettingsRepository
+        val initialTime = currentTime!!
 
-            assertThat(showSeconds).isFalse()
+        secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
-            fakeSystemClock.advanceTime(1000)
-            advanceTimeBy(1000)
+        assertThat(showSeconds).isTrue()
 
-            assertThat(currentTime).isEqualTo(initialTime)
+        fakeSystemClock.advanceTime(1000)
+        advanceTimeBy(1000)
 
-            val timeAfterTick = currentTime!!
+        assertThat(currentTime).isNotEqualTo(initialTime)
 
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
+        val timeAfterTick = currentTime!!
 
-            assertThat(showSeconds).isTrue()
+        secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
 
-            advanceTimeBy(1000)
-            fakeSystemClock.advanceTime(1000)
+        assertThat(showSeconds).isFalse()
 
-            assertThat(currentTime).isNotEqualTo(timeAfterTick)
-        }
+        advanceTimeBy(1000)
+        fakeSystemClock.advanceTime(1000)
 
-    @Test
-    fun currentTime_useDemoTimeHhmm() =
-        kosmos.runTest {
-            val calendar = Calendar.getInstance()
-            val currentTime by collectLastValue(underTest.currentTime)
-            startDemoMode()
-
-            sendDemoCommand(args = mapOf("hhmm" to "1337"))
-
-            calendar.time = checkNotNull(currentTime)
-            assertThat(calendar.get(Calendar.HOUR)).isEqualTo(1)
-            assertThat(calendar.get(Calendar.MINUTE)).isEqualTo(37)
-
-            // Trigger another update.
-            sendDemoCommand(args = mapOf("hhmm" to "1903"))
-
-            calendar.time = checkNotNull(currentTime)
-            assertThat(calendar.get(Calendar.HOUR)).isEqualTo(7)
-            assertThat(calendar.get(Calendar.MINUTE)).isEqualTo(3)
-        }
+        assertThat(currentTime).isEqualTo(timeAfterTick)
+    }
 
     @Test
-    fun currentTime_useDemoTimeMillis() =
-        kosmos.runTest {
-            val calendar = Calendar.getInstance()
-            val currentTime by collectLastValue(underTest.currentTime)
-            startDemoMode()
+    @EnableFlags(ClockModernization.FLAG_NAME)
+    fun currentTime_showSecondsFalseToTrue_changesEverySecond() = kosmos.runTest {
+        val currentTime by collectLastValue(underTest.currentTime)
+        val showSeconds by collectLastValue(underTest.showSeconds)
+        val secureSettings = secureSettingsRepository
+        val initialTime = currentTime!!
 
-            sendDemoCommand(args = mapOf("millis" to "13214343"))
+        assertThat(showSeconds).isFalse()
 
-            calendar.time = checkNotNull(currentTime)
-            assertThat(calendar.timeInMillis).isEqualTo(13214343L)
+        fakeSystemClock.advanceTime(1000)
+        advanceTimeBy(1000)
 
-            // Trigger another update.
-            sendDemoCommand(args = mapOf("millis" to "3253462"))
+        assertThat(currentTime).isEqualTo(initialTime)
 
-            calendar.time = checkNotNull(currentTime)
-            assertThat(calendar.timeInMillis).isEqualTo(3253462L)
-        }
+        val timeAfterTick = currentTime!!
 
-    @Test
-    fun currentTime_switchBackToInitialWhenDemoModeFinishes() =
-        kosmos.runTest {
-            val calendar = Calendar.getInstance()
-            val currentTime by collectLastValue(underTest.currentTime)
-            val initialTime: Date = checkNotNull(currentTime)
-            startDemoMode()
+        secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
-            sendDemoCommand(args = mapOf("millis" to "13214343"))
+        assertThat(showSeconds).isTrue()
 
-            calendar.time = checkNotNull(currentTime)
-            assertThat(calendar.timeInMillis).isEqualTo(13214343L)
-            assertThat(currentTime).isNotEqualTo(initialTime)
+        advanceTimeBy(1000)
+        fakeSystemClock.advanceTime(1000)
 
-            finishDemoMode()
-
-            assertThat(currentTime).isEqualTo(initialTime)
-        }
+        assertThat(currentTime).isNotEqualTo(timeAfterTick)
+    }
 
     @Test
-    fun onTimeFormatChange_configurationChanges_emits() =
-        kosmos.runTest {
-            val onTimeFormatChange by collectValues(underTest.onTimeFormatChange)
-            val initialCount = onTimeFormatChange.size
+    fun currentTime_useDemoTimeHhmm() = kosmos.runTest {
+        val calendar = Calendar.getInstance()
+        val currentTime by collectLastValue(underTest.currentTime)
+        startDemoMode()
 
-            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
+        sendDemoCommand(args = mapOf("hhmm" to "1337"))
 
-            assertThat(onTimeFormatChange.size).isEqualTo(initialCount + 1)
-        }
+        calendar.time = checkNotNull(currentTime)
+        assertThat(calendar.get(Calendar.HOUR)).isEqualTo(1)
+        assertThat(calendar.get(Calendar.MINUTE)).isEqualTo(37)
+
+        // Trigger another update.
+        sendDemoCommand(args = mapOf("hhmm" to "1903"))
+
+        calendar.time = checkNotNull(currentTime)
+        assertThat(calendar.get(Calendar.HOUR)).isEqualTo(7)
+        assertThat(calendar.get(Calendar.MINUTE)).isEqualTo(3)
+    }
+
+    @Test
+    fun currentTime_useDemoTimeMillis() = kosmos.runTest {
+        val calendar = Calendar.getInstance()
+        val currentTime by collectLastValue(underTest.currentTime)
+        startDemoMode()
+
+        sendDemoCommand(args = mapOf("millis" to "13214343"))
+
+        calendar.time = checkNotNull(currentTime)
+        assertThat(calendar.timeInMillis).isEqualTo(13214343L)
+
+        // Trigger another update.
+        sendDemoCommand(args = mapOf("millis" to "3253462"))
+
+        calendar.time = checkNotNull(currentTime)
+        assertThat(calendar.timeInMillis).isEqualTo(3253462L)
+    }
+
+    @Test
+    fun currentTime_switchBackToInitialWhenDemoModeFinishes() = kosmos.runTest {
+        val calendar = Calendar.getInstance()
+        val currentTime by collectLastValue(underTest.currentTime)
+        val initialTime: Date = checkNotNull(currentTime)
+        startDemoMode()
+
+        sendDemoCommand(args = mapOf("millis" to "13214343"))
+
+        calendar.time = checkNotNull(currentTime)
+        assertThat(calendar.timeInMillis).isEqualTo(13214343L)
+        assertThat(currentTime).isNotEqualTo(initialTime)
+
+        finishDemoMode()
+
+        assertThat(currentTime).isEqualTo(initialTime)
+    }
+
+    @Test
+    fun onTimeFormatChange_configurationChanges_emits() = kosmos.runTest {
+        val onTimeFormatChange by collectValues(underTest.onTimeFormatChange)
+        val initialCount = onTimeFormatChange.size
+
+        fakeConfigurationRepository.onAnyConfigurationChange()
+
+        assertThat(onTimeFormatChange.size).isEqualTo(initialCount + 1)
+    }
+
+    @Test
+    fun onTimeFormatChange_timezoneChanges_emits() = kosmos.runTest {
+        val onTimeFormatChange by collectValues(underTest.onTimeFormatChange)
+        val initialCount = onTimeFormatChange.size
+
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_TIMEZONE_CHANGED),
+        )
+
+        assertThat(onTimeFormatChange.size).isEqualTo(initialCount + 1)
+    }
+
+    @Test
+    fun currentTime_timezoneChanges_emits() = kosmos.runTest {
+        val currentTime by collectLastValue(underTest.currentTime)
+        val initialTime = checkNotNull(currentTime)
+
+        fakeSystemClock.advanceTime(5000)
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_TIMEZONE_CHANGED),
+        )
+
+        assertThat(currentTime).isNotEqualTo(initialTime)
+        assertThat(currentTime).isEqualTo(Date(fakeSystemClock.currentTimeMillis()))
+    }
 
     private fun Kosmos.sendDemoCommand(
         args: Map<String, String> = emptyMap(),

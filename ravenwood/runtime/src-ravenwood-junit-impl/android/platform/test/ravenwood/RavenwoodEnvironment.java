@@ -360,16 +360,7 @@ public final class RavenwoodEnvironment {
 
     private static final int DEFAULT_SLOW_TEST_BUGREPORT_TIMEOUT_SECONDS = 20;
 
-    /**
-     * If a test takes more time than this timeout, we'll dump all the thread stacks at this
-     * timeout.
-     *
-     * Note, this timeout will _not_ stop the test, as there isn't really a clean way to do it.
-     * It'll merely print stacktraces.
-     *
-     * Returns 0 if the timeout should be disabled.
-     */
-    public int getSlowTestBugreportTimeoutSeconds() {
+    private final IntCache mSlowTestBugreportTimeoutSeconds = IntCache.with(() -> {
         if (RavenwoodImplUtils.isDebuggerAttached()) {
             // If the debugger is attached, never do it.
             return 0;
@@ -383,17 +374,24 @@ public final class RavenwoodEnvironment {
         }
         return getIntEnvVar("RAVENWOOD_SLOW_TIMEOUT_SECONDS",
                 DEFAULT_SLOW_TEST_BUGREPORT_TIMEOUT_SECONDS);
+    });
+
+    /**
+     * If a test takes more time than this timeout, we'll dump all the thread stacks at this
+     * timeout.
+     *
+     * Note, this timeout will _not_ stop the test, as there isn't really a clean way to do it.
+     * It'll merely print stacktraces.
+     *
+     * Returns 0 if the timeout should be disabled.
+     */
+    public int getSlowTestBugreportTimeoutSeconds() {
+        return mSlowTestBugreportTimeoutSeconds.get();
     }
 
     private static final int DEFAULT_DIE_TIMEOUT_SECONDS = 60 * 60 * 1; // 1 hour
 
-    /**
-     * If a test takes more time than this timeout, we'll dump all the thread stacks at this
-     * timeout _and crash the current process_.
-     *
-     * Returns 0 if the timeout should be disabled.
-     */
-    public int getDieTimeoutSeconds() {
+    private final IntCache mDieTimeoutSeconds = IntCache.with(() -> {
         if (RavenwoodImplUtils.isDebuggerAttached()) {
             // If the debugger is attached, never do it.
             return 0;
@@ -406,6 +404,16 @@ public final class RavenwoodEnvironment {
             }
         }
         return getIntEnvVar("RAVENWOOD_DIE_TIMEOUT_SECONDS", DEFAULT_DIE_TIMEOUT_SECONDS);
+    });
+
+    /**
+     * If a test takes more time than this timeout, we'll dump all the thread stacks at this
+     * timeout _and crash the current process_.
+     *
+     * Returns 0 if the timeout should be disabled.
+     */
+    public int getDieTimeoutSeconds() {
+        return mDieTimeoutSeconds.get();
     }
 
     private static final int DEFAULT_SLOW_TEST_FAILURE_TIMEOUT_SECONDS = 5 * 60;

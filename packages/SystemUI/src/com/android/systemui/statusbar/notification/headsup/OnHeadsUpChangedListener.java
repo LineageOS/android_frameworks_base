@@ -18,16 +18,18 @@ package com.android.systemui.statusbar.notification.headsup;
 
 import android.annotation.NonNull;
 
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
+
 /**
  * A listener to heads up changes
  */
 public interface OnHeadsUpChangedListener {
     /**
-     * The state whether there exist pinned heads-up alerts or not changed.
+     * The heads up pinned status changed.
      *
-     * @param inPinnedMode whether there are any pinned heads-up alerts
+     * @param pinnedStatus the current heads up pinned status
      */
-    default void onHeadsUpPinnedModeChanged(boolean inPinnedMode) {}
+    default void onHeadsUpPinnedModeChanged(PinnedStatus pinnedStatus) {}
 
     /**
      * An alert was just pinned to the top.

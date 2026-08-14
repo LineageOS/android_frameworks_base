@@ -22,6 +22,7 @@ import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.agenticon.shared.metrics.agentIconEventLogger
+import com.android.systemui.classifier.falsingManager
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
@@ -29,7 +30,7 @@ import com.android.systemui.plugins.activityStarter
 import com.android.systemui.wallpaper.wallpaperColorsWrapper
 
 val Kosmos.agentIconViewModelHelper by Kosmos.Fixture {
-    AgentIconViewModelHelper(activityStarter = activityStarter)
+    AgentIconViewModelHelper(activityStarter = activityStarter, falsingManager = falsingManager)
 }
 val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
     IconSceneViewModelImpl(

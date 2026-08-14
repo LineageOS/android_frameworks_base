@@ -111,7 +111,7 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             notifyChange(transition, info, startT, finishT, change, taskInfoList);
         }
         mFreeformFallbackTransitionObserver.ifPresent(
-                observer -> observer.onTransitionReady(info));
+                observer -> observer.onTransitionReady(transition, info));
 
         if (taskInfoList.isEmpty()) {
             return;

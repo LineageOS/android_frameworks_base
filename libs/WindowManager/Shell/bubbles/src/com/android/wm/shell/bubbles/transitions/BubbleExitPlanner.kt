@@ -30,17 +30,27 @@ import android.window.WindowAnimationState
 import android.window.WindowContainerToken
 import com.android.wm.shell.Flags
 import com.android.wm.shell.bubbles.Bubble
+import com.android.wm.shell.bubbles.BubbleData
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.bubbles.util.BubbleUtils.getExitBubbleTransaction
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
+import com.android.wm.shell.taskview.TaskViewRepository
 import com.android.wm.shell.taskview.TaskViewTaskController
+import com.android.wm.shell.taskview.TaskViewTransitions
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
 import com.android.wm.shell.transition.ITransitionPlanner
+import com.android.wm.shell.transition.Transitions
 
 /** Sets start animation properties for a bubble converting to a fullscreen app. */
 class BubbleExitPlanner
 @JvmOverloads
 constructor(
+    private val transitions: Transitions,
+    private val repository: TaskViewRepository,
+    private val bubbleData: BubbleData,
+    private val taskViewTransitions: TaskViewTransitions,
+    bubbleHelper: BubbleHelper,
     private val bubbleTransitions: BubbleTransitions,
     private val bubble: Bubble,
     @WindowManager.TransitionType private val transitionType: Int,
@@ -58,18 +68,13 @@ constructor(
         bubble.setCurrentTransition(this)
         val tv = requireNotNull(bubble.taskView) { "Bubble must have a TaskView" }
         val taskInfo = requireNotNull(tv.taskInfo) { "TaskView must have a RunningTaskInfo" }
-        val wct =
-            getExitBubbleTransaction(
-                bubbleTransitions.mBubbleHelper,
-                taskInfo.token,
-                tv.captionInsetsOwner,
-            )
+        val wct = getExitBubbleTransaction(bubbleHelper, taskInfo.token, tv.captionInsetsOwner)
         wct.reorder(taskInfo.token, true)
 
-        bubbleTransitions.mTaskViewTransitions.enqueueExternal(tv.controller) {
-            bubbleTransitions.mTransitions
-                .startMixpatcherTransition(transitionType, wct, listOf(this))
-                .also { transition = it }
+        taskViewTransitions.enqueueExternal(tv.controller) {
+            transitions.startMixpatcherTransition(transitionType, wct, listOf(this)).also {
+                transition = it
+            }
         }
     }
 
@@ -113,7 +118,7 @@ constructor(
             logReasonAndCleanup("change does not have container")
             return
         }
-        bubbleTransitions.mRepository.remove(tvc)
+        repository.remove(tvc)
 
         if (bubbleIconDropLocation != null) {
             exitFromBubbleIcon(startTransaction, change, bubbleIconDropLocation, plan, container)
@@ -265,7 +270,7 @@ constructor(
 
     private fun notifyExit(tvc: TaskViewTaskController) {
         tvc.taskInfo?.let { tvc.notifyTaskRemovalStarted(it) }
-        bubbleTransitions.mBubbleData.setExpanded(false)
+        bubbleData.setExpanded(false)
     }
 
     override fun getDebugName(): String = "BubbleExitPlanner"
@@ -274,8 +279,8 @@ constructor(
         BubbleLog.d("BubbleExitPlanner.cleanup()")
         bubble.setCurrentTransition(null)
         transition?.let {
-            bubbleTransitions.mTaskViewTransitions.onExternalDone(it)
-            bubbleTransitions.mEnterTransitions.remove(it)
+            taskViewTransitions.onExternalDone(it)
+            bubbleTransitions.removeEnterTransition(it)
             transition = null
         }
     }

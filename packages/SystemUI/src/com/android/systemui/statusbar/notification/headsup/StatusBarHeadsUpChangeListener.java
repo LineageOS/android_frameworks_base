@@ -24,6 +24,7 @@ import androidx.annotation.Nullable;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Application;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.ShadeViewController;
@@ -128,12 +129,12 @@ public class StatusBarHeadsUpChangeListener implements OnHeadsUpChangedListener,
     }
 
     @Override
-    public void onHeadsUpPinnedModeChanged(boolean inPinnedMode) {
+    public void onHeadsUpPinnedModeChanged(PinnedStatus pinnedStatus) {
         StatusBarWindowController statusBarWindowController =
                 getStatusBarWindowControllerForCurrentDispplay();
         String source = "HeadsUpChangeListener#onHeadsUpPinnedModeChanged";
-        if (inPinnedMode) {
-            mNotificationShadeWindowController.setHeadsUpShowing(true);
+        if (pinnedStatus.isPinned()) {
+            mNotificationShadeWindowController.setHeadsUpPinnedStatus(pinnedStatus);
             // This behavior is not replicated in SceneContainer, but we want to remove the
             // force-showing of StatusBar during HUNs in the same release. See b/398673309
             if (!SceneContainerFlag.isEnabled() && statusBarWindowController != null) {
@@ -151,7 +152,7 @@ public class StatusBarHeadsUpChangeListener implements OnHeadsUpChangedListener,
                 // We are currently tracking or is open and the shade doesn't need to
                 //be kept
                 // open artificially.
-                mNotificationShadeWindowController.setHeadsUpShowing(false);
+                mNotificationShadeWindowController.setHeadsUpPinnedStatus(pinnedStatus);
                 if (bypassKeyguard) {
                     // This behavior is not replicated in SceneContainer, but we want to remove the
                     // force-showing of StatusBar during HUNs in the same release. See b/398673309
@@ -166,7 +167,7 @@ public class StatusBarHeadsUpChangeListener implements OnHeadsUpChangedListener,
                 setHeadsAnimatingAway(true);
                 mNsslController.runAfterAnimationFinished(() -> {
                     if (!mHeadsUpManager.hasPinnedHeadsUp()) {
-                        mNotificationShadeWindowController.setHeadsUpShowing(false);
+                        mNotificationShadeWindowController.setHeadsUpPinnedStatus(pinnedStatus);
                         setHeadsAnimatingAway(false);
                     }
                     mNotificationRemoteInputManager.onPanelCollapsed();

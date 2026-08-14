@@ -70,6 +70,7 @@ import com.android.systemui.display.domain.interactor.DisplayStateInteractor;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
@@ -849,9 +850,9 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final OnHeadsUpChangedListener mOnHeadsUpChangedListener =
             new OnHeadsUpChangedListener() {
                 @Override
-                public void onHeadsUpPinnedModeChanged(boolean inPinnedMode) {
+                public void onHeadsUpPinnedModeChanged(PinnedStatus pinnedStatus) {
                     SceneContainerFlag.assertInLegacyMode();
-                    mView.setInHeadsUpPinnedMode(inPinnedMode);
+                    mView.setInHeadsUpPinnedMode(pinnedStatus.isPinned());
                 }
 
                 @Override

@@ -75,8 +75,13 @@ public class OverlayManagerPerfTest {
 
     @BeforeClass
     public static void classSetUp() throws Exception {
+        // Need shell permission to be able to silently install/uninstall test packages.
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation().adoptShellPermissionIdentity();
         sContext = InstrumentationRegistry.getTargetContext();
         sOverlayManager = new OverlayManager(sContext);
+        sSmallOverlays.clear();
+        sLargeOverlays.clear();
 
         // Install all of the test overlays. Play Protect likes to block these for 10 sec each
         // so let's install them in parallel to speed up the wait.
@@ -104,11 +109,18 @@ public class OverlayManagerPerfTest {
 
     @AfterClass
     public static void classTearDown() throws Exception {
-        for (TestPackageInstaller.InstalledPackage overlay : sSmallOverlays) {
-            overlay.uninstall();
-        }
-        for (TestPackageInstaller.InstalledPackage overlay : sLargeOverlays) {
-            overlay.uninstall();
+        try {
+            for (TestPackageInstaller.InstalledPackage overlay : sSmallOverlays) {
+                overlay.uninstall();
+            }
+            for (TestPackageInstaller.InstalledPackage overlay : sLargeOverlays) {
+                overlay.uninstall();
+            }
+            sSmallOverlays.clear();
+            sLargeOverlays.clear();
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation().dropShellPermissionIdentity();
         }
     }
 
@@ -117,14 +129,15 @@ public class OverlayManagerPerfTest {
         // Disable all test overlays after each test.
         assertSetEnabled(false, sContext,
                 Stream.concat(sSmallOverlays.stream(), sLargeOverlays.stream()).map(
-                        p -> p.getPackageName()));
+                        p -> p.getPackageName()), false);
     }
 
     /**
      * Enables the overlay and waits for the APK path changes to be propagated to the context
      * AssetManager.
      */
-    private void assertSetEnabled(boolean enabled, Context context, Stream<String> packagesStream) {
+    private void assertSetEnabled(boolean enabled, Context context, Stream<String> packagesStream,
+            boolean measureTime) {
         final var overlayPackages = packagesStream.toList();
         overlayPackages.forEach(
                 name -> sOverlayManager.setEnabled(name, enabled, context.getUser()));
@@ -140,14 +153,18 @@ public class OverlayManagerPerfTest {
                 assetsUpdated = true;
                 break;
             }
-            SystemClock.sleep(50);
+            // Thread.yield() here would be even better for the case of time measurement, but it
+            // occasionally causes system server threads' CPU starvation and messes up the whole
+            // device. Sleep(1) is close enough given that the results are in dozens of ms range.
+            SystemClock.sleep(measureTime ? 1 : 50);
         } while (System.nanoTime() < endTime);
         assertTrue("Failed to set state to " + enabled + " for overlays " + overlayPackages,
                 assetsUpdated);
     }
 
-    private void assertSetEnabled(boolean enabled, Context context, String overlayPackage) {
-        assertSetEnabled(enabled, context, Stream.of(overlayPackage));
+    private void assertSetEnabled(boolean enabled, Context context, String overlayPackage,
+            boolean measureTime) {
+        assertSetEnabled(enabled, context, Stream.of(overlayPackage), measureTime);
     }
 
     @Test
@@ -155,11 +172,11 @@ public class OverlayManagerPerfTest {
         String packageName = sSmallOverlays.get(0).getPackageName();
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
-            assertSetEnabled(true, sContext, packageName);
+            assertSetEnabled(true, sContext, packageName, true);
 
             // Disable the overlay for the next iteration of the test
             state.pauseTiming();
-            assertSetEnabled(false, sContext, packageName);
+            assertSetEnabled(false, sContext, packageName, false);
             state.resumeTiming();
         }
     }
@@ -169,11 +186,11 @@ public class OverlayManagerPerfTest {
         String packageName = sSmallOverlays.get(0).getPackageName();
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
-            assertSetEnabled(true, sContext, packageName);
+            assertSetEnabled(true, sContext, packageName, true);
 
             // Disable the overlay and remove the idmap for the next iteration of the test
             state.pauseTiming();
-            assertSetEnabled(false, sContext, packageName);
+            assertSetEnabled(false, sContext, packageName, false);
             sOverlayManager.invalidateCachesForOverlay(packageName, sContext.getUser());
             state.resumeTiming();
         }
@@ -184,11 +201,11 @@ public class OverlayManagerPerfTest {
         String packageName = sLargeOverlays.get(0).getPackageName();
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
-            assertSetEnabled(true, sContext, packageName);
+            assertSetEnabled(true, sContext, packageName, true);
 
             // Disable the overlay and remove the idmap for the next iteration of the test
             state.pauseTiming();
-            assertSetEnabled(false, sContext, packageName);
+            assertSetEnabled(false, sContext, packageName, false);
             sOverlayManager.invalidateCachesForOverlay(packageName, sContext.getUser());
             state.resumeTiming();
         }
@@ -200,17 +217,17 @@ public class OverlayManagerPerfTest {
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
             state.pauseTiming();
-            assertSetEnabled(true, sContext, packageName);
+            assertSetEnabled(true, sContext, packageName, true);
             state.resumeTiming();
 
-            assertSetEnabled(false, sContext, packageName);
+            assertSetEnabled(false, sContext, packageName, false);
         }
     }
 
     @Test
     public void getStringOneSmallOverlay() throws Exception {
         String packageName = sSmallOverlays.get(0).getPackageName();
-        assertSetEnabled(true, sContext, packageName);
+        assertSetEnabled(true, sContext, packageName, false);
 
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
@@ -221,7 +238,7 @@ public class OverlayManagerPerfTest {
     @Test
     public void getStringOneLargeOverlay() throws Exception {
         String packageName = sLargeOverlays.get(0).getPackageName();
-        assertSetEnabled(true, sContext, packageName);
+        assertSetEnabled(true, sContext, packageName, false);
 
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
@@ -234,7 +251,8 @@ public class OverlayManagerPerfTest {
     @Test
     public void getStringTenOverlays() throws Exception {
         // Enable all small test overlays
-        assertSetEnabled(true, sContext, sSmallOverlays.stream().map(p -> p.getPackageName()));
+        assertSetEnabled(true, sContext, sSmallOverlays.stream().map(p -> p.getPackageName()),
+                false);
 
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {
@@ -245,7 +263,8 @@ public class OverlayManagerPerfTest {
     @Test
     public void getStringLargeTenOverlays() throws Exception {
         // Enable all large test overlays
-        assertSetEnabled(true, sContext, sLargeOverlays.stream().map(p -> p.getPackageName()));
+        assertSetEnabled(true, sContext, sLargeOverlays.stream().map(p -> p.getPackageName()),
+                false);
 
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
         while (state.keepRunning()) {

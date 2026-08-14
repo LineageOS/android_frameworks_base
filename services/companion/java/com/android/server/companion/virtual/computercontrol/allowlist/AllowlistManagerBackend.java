@@ -32,15 +32,18 @@ final class AllowlistManagerBackend implements AllowlistBackend {
     private final SignedPackageList mAutomatableAppDenylist;
 
     AllowlistManagerBackend(@NonNull AllowlistManager allowlistManager,
-            @NonNull Executor callbackExecutor) {
+            @NonNull Executor callbackExecutor, @NonNull Runnable onAllowlistChanged) {
         mSessionOwnerAllowlist = new AllowlistManagerRemoteList(allowlistManager,
-                AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR, callbackExecutor);
+                AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR, callbackExecutor,
+                onAllowlistChanged);
         mAutomatableAppAllowlist = new AllowlistManagerRemoteList(allowlistManager,
                 AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL, callbackExecutor,
-                true /* skipCertificateChecks */, true /* supportWildcards */);
+                true /* skipCertificateChecks */, true /* supportWildcards */,
+                onAllowlistChanged);
         mAutomatableAppDenylist = new AllowlistManagerRemoteList(allowlistManager,
                 AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
-                callbackExecutor, true /* skipCertificateChecks */, true /* supportWildcards */);
+                callbackExecutor, true /* skipCertificateChecks */, true /* supportWildcards */,
+                onAllowlistChanged);
     }
 
     @Override

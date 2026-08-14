@@ -1979,6 +1979,9 @@ public class StatusBarManager {
     /**
      * Returns whether the agent task status icon feature is supported by this device configuration.
      *
+     * Devices which provide the {@link PersonalContextManager} system service
+     * must return {@code true} and support the agent task and icon APIs.
+     *
      * @return {@code true} if the feature is supported, {@code false} otherwise.
      */
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)

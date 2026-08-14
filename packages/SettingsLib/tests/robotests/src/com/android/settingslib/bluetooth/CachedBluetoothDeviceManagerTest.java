@@ -15,6 +15,8 @@
  */
 package com.android.settingslib.bluetooth;
 
+import static com.android.settingslib.flags.Flags.FLAG_CACHE_PROFILE_CONNECTION_STATES;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -26,6 +28,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothCsipSetCoordinator;
 import android.bluetooth.BluetoothDevice;
@@ -33,9 +36,12 @@ import android.bluetooth.BluetoothUuid;
 import android.content.Context;
 import android.os.Parcel;
 import android.os.ParcelUuid;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -61,6 +67,8 @@ public class CachedBluetoothDeviceManagerTest {
     public MockitoRule mMockitoRule = MockitoJUnit.rule();
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final Context mContext = ApplicationProvider.getApplicationContext();
 
@@ -668,5 +676,91 @@ public class CachedBluetoothDeviceManagerTest {
         mCachedDeviceManager.notifyHearingDevicesConnectionStatusChangedIfNeeded(mCachedDevice1);
 
         verify(mHearingAidDeviceManager).notifyDevicesConnectionStatusChanged();
+    }
+
+    @Test
+    public void onBluetoothStateChanged_stateTurningOff_clearsProfileState() {
+        when(mDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mDevice2.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice2);
+
+        mCachedDeviceManager.onBluetoothStateChanged(BluetoothAdapter.STATE_TURNING_OFF);
+
+        verify(mCachedDevice1).clearProfileConnectionState();
+        verify(mCachedDevice2).clearProfileConnectionState();
+        verify(mCachedDevice2).release();
+        assertThat(mCachedDeviceManager.getCachedDevicesCopy()).containsExactly(mCachedDevice1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onBluetoothStateChanged_stateOff_flagEnabled_clearsProfileState() {
+        when(mDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mDevice2.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice2);
+
+        mCachedDeviceManager.onBluetoothStateChanged(BluetoothAdapter.STATE_OFF);
+
+        verify(mCachedDevice1).clearProfileConnectionState();
+        verify(mCachedDevice2).clearProfileConnectionState();
+        verify(mCachedDevice2).release();
+        assertThat(mCachedDeviceManager.getCachedDevicesCopy()).containsExactly(mCachedDevice1);
+    }
+
+    @Test
+    @DisableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onBluetoothStateChanged_stateOff_flagDisabled_doesNotClearProfileState() {
+        when(mDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mDevice2.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice2);
+
+        mCachedDeviceManager.onBluetoothStateChanged(BluetoothAdapter.STATE_OFF);
+
+        verify(mCachedDevice1, never()).clearProfileConnectionState();
+        verify(mCachedDevice2, never()).clearProfileConnectionState();
+        assertThat(mCachedDeviceManager.getCachedDevicesCopy())
+                .containsExactly(mCachedDevice1, mCachedDevice2);
+    }
+
+    @Test
+    public void onBluetoothStateChanged_stateOn_doesNothing() {
+        when(mDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+
+        mCachedDeviceManager.onBluetoothStateChanged(BluetoothAdapter.STATE_ON);
+
+        verify(mCachedDevice1, never()).clearProfileConnectionState();
+        assertThat(mCachedDeviceManager.getCachedDevicesCopy()).containsExactly(mCachedDevice1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onBluetoothStateChanged_clearsNonBondedMemberDevices() {
+        when(mDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mDevice2.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        mCachedDevice1.addMemberDevice(mCachedDevice2);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+
+        mCachedDeviceManager.onBluetoothStateChanged(BluetoothAdapter.STATE_OFF);
+
+        verify(mCachedDevice1).clearProfileConnectionState();
+        assertThat(mCachedDevice1.getMemberDevice()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onBluetoothStateChanged_clearsNonBondedSubDeviceWhenNoMembers() {
+        when(mDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mDevice2.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        mCachedDevice1.setSubDevice(mCachedDevice2);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+
+        mCachedDeviceManager.onBluetoothStateChanged(BluetoothAdapter.STATE_OFF);
+
+        verify(mCachedDevice1).clearProfileConnectionState();
+        assertThat(mCachedDevice1.getSubDevice()).isNull();
     }
 }

@@ -82,6 +82,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
     private val desktopConfig = mock<DesktopConfig>()
     private val freeformFallbackTransitionHandler = mock<FreeformFallbackTransitionHandler>()
     private val displayController = mock<DisplayController>()
+    private val desktopMixedTransitionHandler = mock<DesktopMixedTransitionHandler>()
 
     private lateinit var transitionObserver: FreeformFallbackTransitionObserver
 
@@ -126,6 +127,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
                 desktopConfig,
                 Optional.of(freeformFallbackTransitionHandler),
                 displayController,
+                Optional.of(desktopMixedTransitionHandler),
             )
     }
 
@@ -148,7 +150,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             // Set task as not pinned.
             whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer)
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
@@ -173,7 +175,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             // Set task as not pinned.
             whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desktopTasksController).getInitialBounds(any(), eq(mockTaskInfo), any())
             verify(transitions).startTransition(any(), any(), any())
@@ -194,7 +196,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             // Set task as pinned.
             whenever(pinnedLayerController.isPinned(any())).thenReturn(true)
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer, never())
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
@@ -216,7 +218,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             // Mark task as active so it is not an orphan
             whenever(desktopRepository.isActiveTask(any())).thenReturn(true)
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer, never())
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
@@ -235,7 +237,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             whenever(mockChange.mode).thenReturn(TRANSIT_OPEN)
             whenever(info.changes).thenReturn(listOf(mockChange))
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer, never())
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
@@ -254,7 +256,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             whenever(mockChange.mode).thenReturn(TRANSIT_CLOSE)
             whenever(info.changes).thenReturn(listOf(mockChange))
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer, never())
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
@@ -265,16 +267,19 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
     @Test
     fun onTransitionReady_hideAndRemoveTransition_doesNothingToToBack() {
         testScope.runTest {
+            val transition = mock<IBinder>()
+            whenever(desktopMixedTransitionHandler.hasHideAndRemoveTransition(transition))
+                .thenReturn(true)
             val info = mock<TransitionInfo>()
-            whenever(info.type).thenReturn(Transitions.TRANSIT_HIDE_AND_REMOVE)
             val mockChange = mock<TransitionInfo.Change>()
             val mockTaskInfo = createFreeformTask()
             whenever(mockChange.taskInfo).thenReturn(mockTaskInfo)
             whenever(mockChange.mode).thenReturn(TRANSIT_TO_BACK)
             whenever(info.changes).thenReturn(listOf(mockChange))
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(transition, info)
 
+            verify(desktopMixedTransitionHandler).hasHideAndRemoveTransition(transition)
             verify(desksOrganizer, never())
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
             verify(transitions, never()).startTransition(any(), any(), any())
@@ -299,7 +304,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             // Info changes are ordered top-to-bottom: [Task1 (Top), Task2 (Bottom)]
             whenever(info.changes).thenReturn(listOf(mockChange1, mockChange2))
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             // Verify they are processed in reverse order (bottom-to-top) to maintain Z-order.
             // Move Task2 to front first, then Task1 to front.
@@ -328,7 +333,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
             whenever(desktopRepository.isDeskActive(MOCK_DESK_ID)).thenReturn(false)
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer)
                 .moveTaskToDesk(
@@ -387,7 +392,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
             whenever(desktopRepository.isDeskActive(MOCK_DESK_ID)).thenReturn(false)
 
-            transitionObserver.onTransitionReady(info)
+            transitionObserver.onTransitionReady(mock(), info)
 
             verify(desksOrganizer)
                 .moveTaskToDesk(

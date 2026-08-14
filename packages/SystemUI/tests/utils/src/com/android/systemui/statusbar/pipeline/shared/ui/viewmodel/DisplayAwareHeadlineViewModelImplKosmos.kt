@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import android.content.testableContext
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.camera.domain.interactor.cameraProtectionInteractor
-import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.notificationBriefsInteractor
@@ -31,7 +30,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
         testableContext,
         testableContext.displayId,
         headlineItemsAdapter,
-        displayStateInteractor,
+        headlineFormatModel,
         connectedDisplaysStatusBarNotificationIconViewStoreFactory,
         mutableHeadlineViewModelImpl,
         notificationBriefsInteractor,

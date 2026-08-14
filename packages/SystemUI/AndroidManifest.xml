@@ -722,12 +722,11 @@
             android:excludeFromRecents="true">
         </activity>
 
-        <!-- started from UsbDeviceSettingsManager -->
+        <!-- started from UsbAuthManager -->
         <activity android:name=".usb.UsbAuthorizationActivity"
             android:exported="true"
             android:permission="android.permission.MANAGE_USB"
-            android:theme="@style/Theme.SystemUI.Dialog.Alert"
-            android:finishOnCloseSystemDialogs="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true">
         </activity>
 

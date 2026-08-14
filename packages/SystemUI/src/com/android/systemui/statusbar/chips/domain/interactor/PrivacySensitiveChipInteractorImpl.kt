@@ -17,7 +17,7 @@
 package com.android.systemui.statusbar.chips.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.statusbar.chips.casttootherdevice.domain.interactor.MediaRouterChipInteractor
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractor
 import com.android.systemui.statusbar.chips.screenrecord.domain.interactor.ScreenRecordChipInteractor
@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 class PrivacySensitiveChipInteractorImpl
 @Inject
 constructor(
-    @Application scope: CoroutineScope,
+    @Background scope: CoroutineScope,
     screenRecordChipInteractor: ScreenRecordChipInteractor,
     mediaRouterChipInteractor: MediaRouterChipInteractor,
     mediaProjectionChipInteractor: MediaProjectionChipInteractor,

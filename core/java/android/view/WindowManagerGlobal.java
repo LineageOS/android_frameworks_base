@@ -120,9 +120,6 @@ public final class WindowManagerGlobal {
      */
     public static final int RELAYOUT_INSETS_PENDING = 0x1;
 
-    public static final int ADD_FLAG_IN_TOUCH_MODE = 0x1;
-    public static final int ADD_FLAG_APP_VISIBLE = 0x2;
-
     public static final int ADD_OKAY = 0;
     public static final int ADD_BAD_APP_TOKEN = -1;
     public static final int ADD_BAD_SUBWINDOW_TOKEN = -2;

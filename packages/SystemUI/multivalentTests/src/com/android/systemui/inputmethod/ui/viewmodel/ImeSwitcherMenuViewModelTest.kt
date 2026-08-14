@@ -26,7 +26,10 @@ import com.android.systemui.inputmethod.data.repository.FakeImeSwitcherMenuRepos
 import com.android.systemui.inputmethod.data.repository.fake
 import com.android.systemui.inputmethod.data.repository.imeSwitcherMenuRepository
 import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -163,11 +166,44 @@ class ImeSwitcherMenuViewModelTest : SysuiTestCase() {
         assertThat(calls[0].first).isEqualTo(true)
     }
 
+    /** Verifies that subtype icons are loaded asynchronously. */
+    @Test
+    fun updateState_loadsIcons() = kosmos.runTest {
+        underTest.activateIn(testScope)
+
+        val items =
+            listOf(
+                createItem(
+                    imeId = "imeA",
+                    imeName = "ImeA",
+                    subtypeName = "English",
+                    subtypeIndex = 0,
+                    subtypeIconResId = com.android.systemui.res.R.drawable.ic_android,
+                    imePackageName = context.packageName,
+                ),
+                createItem(imeId = "imeB", imeName = "ImeB", subtypeIndex = 0),
+            )
+        val model = createModel(items)
+
+        underTest.updateState(model)
+
+        assertThat(underTest.menuItems[0].subtypeIcon).isNull()
+        assertThat(underTest.menuItems[1].subtypeIcon).isNull()
+
+        runCurrent()
+
+        assertThat(underTest.menuItems[0].subtypeIcon)
+            .isInstanceOf(com.android.systemui.common.shared.model.Icon.Loaded::class.java)
+        assertThat(underTest.menuItems[1].subtypeIcon).isNull()
+    }
+
     private fun createItem(
         imeId: String,
         imeName: String,
         subtypeName: String? = null,
         subtypeIndex: Int,
+        subtypeIconResId: Int = 0,
+        imePackageName: String? = null,
     ): IImeSwitcherMenu.Item {
         val item = IImeSwitcherMenu.Item()
         item.imeName = imeName
@@ -175,6 +211,8 @@ class ImeSwitcherMenuViewModelTest : SysuiTestCase() {
         item.layoutName = null
         item.imeId = imeId
         item.subtypeIndex = subtypeIndex
+        item.subtypeIconResId = subtypeIconResId
+        item.imePackageName = imePackageName
         return item
     }
 

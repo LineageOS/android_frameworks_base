@@ -27,6 +27,7 @@ import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
+import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -277,7 +278,7 @@ constructor(
 
 class HeadsUpRowInteractor(
     private val headsUpRepo: HeadsUpRepository,
-    private val rowRepo: HeadsUpRowRepository,
+    val rowRepo: HeadsUpRowRepository,
 ) {
     val pinnedStatus: StateFlow<PinnedStatus>
         get() = rowRepo.pinnedStatus
@@ -295,6 +296,34 @@ class HeadsUpMediaAlertInteractor(
     /** Unique id for this media session. */
     val sessionId: InstanceId
         get() = mediaAlert.sessionId
+
+    /** Unique key identifying the media alert entry. */
+    val key: String
+        get() = mediaAlert.key
+
+    /** Persistent [Expandable] container for shared container transition animations. */
+    val expandable: Expandable
+        get() = mediaAlert.expandable
+
+    /**
+     * Registers [expandable] in [HeadsUpRepository.hunExpandables] when the HUN card enters
+     * composition. This exposes the target HUN container to [HeadlineMediaChipsInteractor] so
+     * [SharedContainerTransitionAnimator] can locate the target view bounds for transition
+     * animations.
+     */
+    fun registerExpandable() {
+        StatusBarHeadline.expectInNewMode()
+        headsUpRepository.hunExpandables.update { current -> current + (key to expandable) }
+    }
+
+    /**
+     * Unregisters [expandable] from [HeadsUpRepository.hunExpandables] when the HUN card leaves
+     * composition to clean up repository references and prevent memory leaks.
+     */
+    fun unregisterExpandable() {
+        StatusBarHeadline.expectInNewMode()
+        headsUpRepository.hunExpandables.update { current -> current - key }
+    }
 
     /** Called when the user touches down on the media HUN. */
     fun onTouchDown() {
@@ -316,6 +345,8 @@ class HeadsUpMediaAlertInteractor(
     }
 
     fun onSwipeUp() {
+        if (!UmoHeadsUp.isEnabled) return
+        mediaAlert.wasSwipedAway = true
         headsUpRepository.removeNotification(
             key = mediaAlert.key,
             releaseImmediately = true,
@@ -324,6 +355,8 @@ class HeadsUpMediaAlertInteractor(
     }
 
     fun onSwipeDismiss() {
+        if (!UmoHeadsUp.isEnabled) return
+        mediaAlert.wasSwipedAway = true
         headsUpRepository.removeNotification(
             key = mediaAlert.key,
             releaseImmediately = true,

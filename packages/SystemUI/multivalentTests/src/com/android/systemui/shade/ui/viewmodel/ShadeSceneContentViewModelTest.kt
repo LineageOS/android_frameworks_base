@@ -286,17 +286,29 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun carouselExpansionTarget_goneScene_isZero() = kosmos.runTest {
+    fun carouselExpansionTarget_goneScene_withMediaHun_isZero() = kosmos.runTest {
         assertThat(
                 underTest.carouselExpansionTarget(
-                    transitionState = TransitionState.Idle(currentScene = Scenes.Gone)
+                    transitionState = TransitionState.Idle(currentScene = Scenes.Gone),
+                    isMediaHunActive = true,
                 )
             )
             .isEqualTo(0f)
     }
 
     @Test
-    fun carouselExpansionTarget_swipingFromGoneToShade_isZero() = kosmos.runTest {
+    fun carouselExpansionTarget_goneScene_withoutMediaHun_isOne() = kosmos.runTest {
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = TransitionState.Idle(currentScene = Scenes.Gone),
+                    isMediaHunActive = false,
+                )
+            )
+            .isEqualTo(1f)
+    }
+
+    @Test
+    fun carouselExpansionTarget_swipingFromGoneToShade_withMediaHun_isZero() = kosmos.runTest {
         val transition =
             object : TransitionState.Transition.ChangeScene(Scenes.Gone, Scenes.Shade) {
                 override val currentScene: SceneKey = Scenes.Gone
@@ -310,7 +322,37 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
                 override fun freezeAndAnimateToCurrentState() {}
             }
 
-        assertThat(underTest.carouselExpansionTarget(transitionState = transition)).isEqualTo(0f)
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = transition,
+                    isMediaHunActive = true,
+                )
+            )
+            .isEqualTo(0f)
+    }
+
+    @Test
+    fun carouselExpansionTarget_swipingFromGoneToShade_withoutMediaHun_isOne() = kosmos.runTest {
+        val transition =
+            object : TransitionState.Transition.ChangeScene(Scenes.Gone, Scenes.Shade) {
+                override val currentScene: SceneKey = Scenes.Gone
+                override val isUserInputOngoing: Boolean = true
+                override val progress: Float = 0.5f
+                override val progressVelocity: Float = 0f
+                override val isInitiatedByUserInput: Boolean = true
+
+                override suspend fun run() {}
+
+                override fun freezeAndAnimateToCurrentState() {}
+            }
+
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = transition,
+                    isMediaHunActive = false,
+                )
+            )
+            .isEqualTo(1f)
     }
 
     @Test
@@ -328,7 +370,13 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
                 override fun freezeAndAnimateToCurrentState() {}
             }
 
-        assertThat(underTest.carouselExpansionTarget(transitionState = transition)).isEqualTo(1f)
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = transition,
+                    isMediaHunActive = true,
+                )
+            )
+            .isEqualTo(1f)
     }
 
     @Test
@@ -336,7 +384,8 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
         enableSingleShade()
         assertThat(
                 underTest.carouselExpansionTarget(
-                    transitionState = TransitionState.Idle(currentScene = Scenes.Shade)
+                    transitionState = TransitionState.Idle(currentScene = Scenes.Shade),
+                    isMediaHunActive = true,
                 )
             )
             .isEqualTo(1f)
@@ -357,7 +406,13 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
                 override fun freezeAndAnimateToCurrentState() {}
             }
 
-        assertThat(underTest.carouselExpansionTarget(transitionState = transition)).isEqualTo(1f)
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = transition,
+                    isMediaHunActive = true,
+                )
+            )
+            .isEqualTo(1f)
     }
 
     private fun Kosmos.prepareConfiguration(): Int {

@@ -220,7 +220,7 @@ public class MagnificationTest extends SysuiTestCase {
         mMagnification.mWindowMagnificationCallback
                 .onWindowMagnificationBoundsChanged(TEST_DISPLAY, testBounds);
 
-        verify(mConnectionCallback).onWindowMagnifierBoundsChanged(TEST_DISPLAY, testBounds);
+        verify(mConnectionCallback).onWindowMagnificationBoundsChanged(TEST_DISPLAY, testBounds);
     }
 
     @Test

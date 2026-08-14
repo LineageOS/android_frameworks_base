@@ -294,3 +294,13 @@ flag {
     description: "Warning dialogs for unsupported IME apps"
     bug: "508414010"
 }
+
+flag {
+    name: "cache_profile_connection_states"
+    namespace: "bluetooth"
+    description: "Cache profile connection states in CachedBluetoothDevice to avoid IPC spam"
+    bug: "545656148"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

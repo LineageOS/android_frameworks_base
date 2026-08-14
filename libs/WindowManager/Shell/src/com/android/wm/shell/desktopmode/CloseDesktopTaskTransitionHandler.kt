@@ -44,7 +44,6 @@ import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParam
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
-import com.android.wm.shell.transition.Transitions.TRANSIT_HIDE_AND_REMOVE
 import javax.inject.Inject
 
 /** The [Transitions.TransitionHandler] that handles transitions for closing desktop mode tasks. */
@@ -76,8 +75,29 @@ constructor(
         startTransaction: Transaction,
         finishTransaction: Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
+    ) =
+        startAnimation(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            finishCallback,
+            isHideAndRemove = false,
+        )
+
+    /**
+     * Starts an animation for closing a task transition with additional information about whether
+     * this transition is a hide-and-remove (vs regular close).
+     */
+    fun startAnimation(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: Transaction,
+        finishTransaction: Transaction,
+        finishCallback: Transitions.TransitionFinishCallback,
+        isHideAndRemove: Boolean,
     ): Boolean {
-        if (info.type != WindowManager.TRANSIT_CLOSE && info.type != TRANSIT_HIDE_AND_REMOVE) {
+        if (info.type != WindowManager.TRANSIT_CLOSE) {
             return false
         }
         val animations = mutableListOf<Animator>()
@@ -93,7 +113,7 @@ constructor(
                 }
             }
         }
-        val closingChanges = getCloseChanges(info.type, info.changes)
+        val closingChanges = getCloseChanges(isHideAndRemove, info.changes)
         animations += closingChanges.mapNotNull {
             createCloseAnimationIfNeeded(it, finishTransaction, onAnimFinish)
         }
@@ -127,16 +147,18 @@ constructor(
         return true
     }
 
-    fun getCloseChanges(transitType: Int, changes: List<TransitionInfo.Change>) = changes.filter {
-        isCloseChange(transitType, it) && it.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
-    }
+    fun getCloseChanges(isHideAndRemove: Boolean, changes: List<TransitionInfo.Change>) =
+        changes.filter {
+            isCloseChange(isHideAndRemove, it) &&
+                it.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+        }
 
-    private fun isCloseChange(transitType: Int, change: TransitionInfo.Change): Boolean {
+    private fun isCloseChange(isHideAndRemove: Boolean, change: TransitionInfo.Change): Boolean {
         if (change.mode == WindowManager.TRANSIT_CLOSE) {
             return true
         }
         return Flags.desktopHideAndRemove() &&
-            transitType == TRANSIT_HIDE_AND_REMOVE &&
+            isHideAndRemove &&
             change.mode == WindowManager.TRANSIT_TO_BACK
     }
 

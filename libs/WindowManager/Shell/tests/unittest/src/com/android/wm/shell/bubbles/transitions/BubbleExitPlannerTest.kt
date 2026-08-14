@@ -147,7 +147,17 @@ class BubbleExitPlannerTest : ShellTestCase() {
             on { taskInfo } doReturn taskInfo
         }
         taskViewTaskController.stub { on { taskInfo } doReturn taskInfo }
-        return BubbleExitPlanner(bubbleTransitions, bubble, transitionType, location)
+        return BubbleExitPlanner(
+            transitions,
+            repository,
+            bubbleData,
+            taskViewTransitions,
+            bubbleHelper,
+            bubbleTransitions,
+            bubble,
+            transitionType,
+            location,
+        )
     }
 
     @Test

@@ -20,10 +20,14 @@ import android.app.admin.DevicePolicyManager
 import android.app.admin.devicePolicyManager
 import android.app.role.RoleManager
 import android.app.role.roleManager
+import android.app.supervision.PackageUsagePolicy
 import android.app.supervision.SupervisionManager
+import android.app.supervision.flags.Flags
 import android.content.ComponentName
 import android.content.pm.UserInfo
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -33,6 +37,7 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.supervision.supervisionManager
 import com.android.systemui.testKosmos
@@ -55,7 +60,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
-import org.mockito.kotlin.reset
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -81,121 +85,106 @@ class SupervisionRepositoryImplTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-        underTest =
-            SupervisionRepositoryImpl(
-                roleManager = roleManager,
-                supervisionManagerProvider = { supervisionManager },
-                userRepository = userRepository,
-                devicePolicyManager = devicePolicyManager,
-                context = context,
-                backgroundDispatcher = kosmos.testDispatcher,
-            )
+        // Configure test context to return mock SupervisionManager for our user
+        context.addMockSystemService(SupervisionManager::class.java, supervisionManager)
+        context.prepareCreateContextAsUser(UserHandle.of(USER_ID), context)
+
+        underTest = kosmos.supervisionRepository
     }
 
     @Test
-    fun isSupervisionEnabled_returnsFalse() =
-        testScope.runTest {
-            val currentSupervisionModel by collectLastValue(underTest.supervision)
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun isSupervisionEnabled_returnsFalse() = testScope.runTest {
+        val currentSupervisionModel by collectLastValue(underTest.supervision)
 
-            assertNotNull(currentSupervisionModel)
-            verify(supervisionManager)
-                .registerSupervisionListenerForUser(
-                    eq(USER_ID),
-                    supervisionListenerCaptor.capture(),
-                )
-            verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
+        assertNotNull(currentSupervisionModel)
+        verify(supervisionManager, times(1))
+            .registerSupervisionListenerForUser(eq(USER_ID), supervisionListenerCaptor.capture())
+        verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
 
-            supervisionListenerCaptor.lastValue.onSupervisionDisabled(USER_ID)
+        supervisionListenerCaptor.lastValue.onSupervisionDisabled(USER_ID)
 
-            assertFalse(currentSupervisionModel!!.isSupervisionEnabled)
-            verifyNoMoreInteractions(supervisionManager)
-        }
+        assertFalse(currentSupervisionModel!!.isSupervisionEnabled)
+        verifyNoMoreInteractions(supervisionManager)
+    }
 
     @Test
-    fun isSupervisionEnabled_returnsTrue() =
-        testScope.runTest {
-            val currentSupervisionModel by collectLastValue(underTest.supervision)
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun isSupervisionEnabled_returnsTrue() = testScope.runTest {
+        val currentSupervisionModel by collectLastValue(underTest.supervision)
 
-            assertNotNull(currentSupervisionModel)
-            verify(supervisionManager)
-                .registerSupervisionListenerForUser(
-                    eq(USER_ID),
-                    supervisionListenerCaptor.capture(),
-                )
-            verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
+        assertNotNull(currentSupervisionModel)
+        verify(supervisionManager, times(1))
+            .registerSupervisionListenerForUser(eq(USER_ID), supervisionListenerCaptor.capture())
+        verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
 
-            supervisionListenerCaptor.lastValue.onSupervisionEnabled(USER_ID)
+        supervisionListenerCaptor.lastValue.onSupervisionEnabled(USER_ID)
 
-            assertTrue(currentSupervisionModel!!.isSupervisionEnabled)
-            verifyNoMoreInteractions(supervisionManager)
-        }
+        assertTrue(currentSupervisionModel!!.isSupervisionEnabled)
+        verifyNoMoreInteractions(supervisionManager)
+    }
 
     @Test
-    fun getProperties_returnsNewParentalControlsResources() =
-        testScope.runTest {
-            val currentSupervisionModel by collectLastValue(underTest.supervision)
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun getProperties_returnsNewParentalControlsResources() = testScope.runTest {
+        val currentSupervisionModel by collectLastValue(underTest.supervision)
 
-            assertNotNull(currentSupervisionModel)
-            verify(supervisionManager)
-                .registerSupervisionListenerForUser(
-                    eq(USER_ID),
-                    supervisionListenerCaptor.capture(),
-                )
-            verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
+        assertNotNull(currentSupervisionModel)
+        verify(supervisionManager, times(1))
+            .registerSupervisionListenerForUser(eq(USER_ID), supervisionListenerCaptor.capture())
+        verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
 
-            supervisionListenerCaptor.lastValue.onSupervisionEnabled(USER_ID)
+        supervisionListenerCaptor.lastValue.onSupervisionEnabled(USER_ID)
 
-            val expectedLabel = context.getString(R.string.status_bar_supervision)
-            val expectedIcon = context.getDrawable(R.drawable.ic_pin_supervision)
-            val expectedDisclaimerText =
-                context.getString(R.string.monitoring_description_parental_controls)
-            val expectedFooterText =
-                context.getString(R.string.quick_settings_disclosure_parental_controls)
-            assertEquals(expectedLabel, currentSupervisionModel!!.label)
-            assertTrue(currentSupervisionModel!!.icon.toBitmap()!!.sameAs(expectedIcon.toBitmap()))
-            assertEquals(expectedDisclaimerText, currentSupervisionModel!!.disclaimerText)
-            assertEquals(expectedFooterText, currentSupervisionModel!!.footerText)
+        val expectedLabel = context.getString(R.string.status_bar_supervision)
+        val expectedIcon = context.getDrawable(R.drawable.ic_pin_supervision)
+        val expectedDisclaimerText =
+            context.getString(R.string.monitoring_description_parental_controls)
+        val expectedFooterText =
+            context.getString(R.string.quick_settings_disclosure_parental_controls)
+        assertEquals(expectedLabel, currentSupervisionModel!!.label)
+        assertTrue(currentSupervisionModel!!.icon.toBitmap()!!.sameAs(expectedIcon.toBitmap()))
+        assertEquals(expectedDisclaimerText, currentSupervisionModel!!.disclaimerText)
+        assertEquals(expectedFooterText, currentSupervisionModel!!.footerText)
 
-            verify(roleManager, never()).getRoleHoldersAsUser(any(), any())
-        }
+        verify(roleManager, never()).getRoleHoldersAsUser(any(), any())
+    }
 
     @Test
-    fun getProperties_supervisionIsDisabled_returnsNull() =
-        testScope.runTest {
-            val currentSupervisionModel by collectLastValue(underTest.supervision)
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun getProperties_supervisionIsDisabled_returnsNull() = testScope.runTest {
+        val currentSupervisionModel by collectLastValue(underTest.supervision)
 
-            assertNotNull(currentSupervisionModel)
-            verify(supervisionManager)
-                .registerSupervisionListenerForUser(
-                    eq(USER_ID),
-                    supervisionListenerCaptor.capture(),
+        assertNotNull(currentSupervisionModel)
+        verify(supervisionManager, times(1))
+            .registerSupervisionListenerForUser(eq(USER_ID), supervisionListenerCaptor.capture())
+        verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
+
+        whenever(
+                roleManager.getRoleHoldersAsUser(
+                    eq(RoleManager.ROLE_SYSTEM_SUPERVISION),
+                    eq(UserHandle.of(USER_ID)),
                 )
-            verify(supervisionManager).isSupervisionEnabledForUser(eq(USER_ID))
-
-            whenever(
-                    roleManager.getRoleHoldersAsUser(
-                        eq(RoleManager.ROLE_SYSTEM_SUPERVISION),
-                        eq(UserHandle.of(USER_ID)),
-                    )
+            )
+            .thenReturn(listOf(SYSTEM_SUPERVISION_APP_PACKAGE_NAME))
+        whenever(
+                roleManager.getRoleHoldersAsUser(
+                    eq(RoleManager.ROLE_SUPERVISION),
+                    eq(UserHandle.of(USER_ID)),
                 )
-                .thenReturn(listOf(SYSTEM_SUPERVISION_APP_PACKAGE_NAME))
-            whenever(
-                    roleManager.getRoleHoldersAsUser(
-                        eq(RoleManager.ROLE_SUPERVISION),
-                        eq(UserHandle.of(USER_ID)),
-                    )
-                )
-                .thenReturn(listOf(SUPERVISION_APP_PACKAGE_NAME))
+            )
+            .thenReturn(listOf(SUPERVISION_APP_PACKAGE_NAME))
 
-            supervisionListenerCaptor.lastValue.onSupervisionDisabled(USER_ID)
+        supervisionListenerCaptor.lastValue.onSupervisionDisabled(USER_ID)
 
-            assertNull(currentSupervisionModel!!.label)
-            assertNull(currentSupervisionModel!!.icon)
-            assertNull(currentSupervisionModel!!.disclaimerText)
-            assertNull(currentSupervisionModel!!.footerText)
-        }
+        assertNull(currentSupervisionModel!!.label)
+        assertNull(currentSupervisionModel!!.icon)
+        assertNull(currentSupervisionModel!!.disclaimerText)
+        assertNull(currentSupervisionModel!!.footerText)
+    }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
     fun getProperties_nullSupervisionManager_returnsNull() = testScope.runTest {
         underTest =
             SupervisionRepositoryImpl(
@@ -226,41 +215,95 @@ class SupervisionRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun unregisterSupervisionListenerOnUserSwitch() =
-        testScope.runTest {
-            val userCount = 2
-            val userInfos = createUserInfos(userCount)
-            val primaryUserInfo = userInfos[0]
-            val secondaryUserInfo = userInfos[1]
-            userRepository.setUserInfos(userInfos)
-            reset(supervisionManager)
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun unregisterSupervisionListenerOnUserSwitch() = testScope.runTest {
+        underTest.activateIn(testScope)
+        val userCount = 2
+        val userInfos = createUserInfos(userCount)
+        val primaryUserInfo = userInfos[0]
+        val secondaryUserInfo = userInfos[1]
+        userRepository.setUserInfos(userInfos)
 
-            val currentSupervisionModel by collectLastValue(underTest.supervision)
+        val currentSupervisionModel by collectLastValue(underTest.supervision)
 
-            verify(supervisionManager)
-                .registerSupervisionListenerForUser(
-                    eq(primaryUserInfo.id),
-                    supervisionListenerCaptor.capture(),
-                )
-            assertNotNull(currentSupervisionModel)
-            verify(supervisionManager).isSupervisionEnabledForUser(eq(primaryUserInfo.id))
+        verify(supervisionManager, times(2))
+            .registerSupervisionListenerForUser(
+                eq(primaryUserInfo.id),
+                supervisionListenerCaptor.capture(),
+            )
+        assertNotNull(currentSupervisionModel)
+        verify(supervisionManager).isSupervisionEnabledForUser(eq(primaryUserInfo.id))
+        verify(supervisionManager).policies
 
-            userRepository.setSelectedUserInfo(secondaryUserInfo)
-            verify(supervisionManager)
-                .unregisterSupervisionListener(supervisionListenerCaptor.lastValue)
-            verify(supervisionManager)
-                .registerSupervisionListenerForUser(
-                    eq(secondaryUserInfo.id),
-                    supervisionListenerCaptor.capture(),
-                )
-            assertNotNull(currentSupervisionModel)
-            verify(supervisionManager).isSupervisionEnabledForUser(eq(secondaryUserInfo.id))
-        }
+        val primaryInitListener = supervisionListenerCaptor.allValues[0]
+        val primaryFlowListener = supervisionListenerCaptor.allValues[1]
+        userRepository.setSelectedUserInfo(secondaryUserInfo)
+        verify(supervisionManager).unregisterSupervisionListener(primaryInitListener)
+        verify(supervisionManager).unregisterSupervisionListener(primaryFlowListener)
+
+        verify(supervisionManager, times(2))
+            .registerSupervisionListenerForUser(
+                eq(secondaryUserInfo.id),
+                supervisionListenerCaptor.capture(),
+            )
+        assertNotNull(currentSupervisionModel)
+        verify(supervisionManager).isSupervisionEnabledForUser(eq(secondaryUserInfo.id))
+        verify(supervisionManager, times(2)).policies
+    }
 
     private fun createUserInfos(count: Int): List<UserInfo> {
         return (0 until count).map { index ->
             createUserInfo(id = index, name = "user_$index", isPrimary = index == 0)
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun lockStateDetails_flagEnabled_updatesOnPolicyChange() = testScope.runTest {
+        underTest.activateIn(testScope)
+        assertEquals(0, underTest.lockStateDetails.allowedAppsCount)
+        assertEquals(0L, underTest.lockStateDetails.downtimeEndTimeMillis)
+
+        val allowedAppPolicy1 =
+            PackageUsagePolicy.Builder("pkg1", PackageUsagePolicy.TYPE_ALLOWED).build()
+        val allowedAppPolicy2 =
+            PackageUsagePolicy.Builder("pkg2", PackageUsagePolicy.TYPE_ALLOWED).build()
+        val blockedAppPolicy =
+            PackageUsagePolicy.Builder("pkg3", PackageUsagePolicy.TYPE_BLOCKED).build()
+        whenever(supervisionManager.policies)
+            .thenReturn(listOf(allowedAppPolicy1, allowedAppPolicy2, blockedAppPolicy))
+
+        verify(supervisionManager)
+            .registerSupervisionListenerForUser(eq(USER_ID), supervisionListenerCaptor.capture())
+
+        val listener = supervisionListenerCaptor.lastValue
+        listener.onPolicyChanged(allowedAppPolicy1)
+
+        assertEquals(2, underTest.lockStateDetails.allowedAppsCount)
+        assertEquals(0L, underTest.lockStateDetails.downtimeEndTimeMillis)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_SUPERVISION_MODES)
+    fun lockStateDetails_flagDisabled_doesNotUpdate() = testScope.runTest {
+        underTest =
+            SupervisionRepositoryImpl(
+                roleManager = roleManager,
+                supervisionManagerProvider = { supervisionManager },
+                userRepository = userRepository,
+                devicePolicyManager = devicePolicyManager,
+                context = context,
+                backgroundDispatcher = kosmos.testDispatcher,
+            )
+        underTest.activateIn(testScope)
+
+        val allowedAppPolicy =
+            PackageUsagePolicy.Builder("pkg1", PackageUsagePolicy.TYPE_ALLOWED).build()
+        whenever(supervisionManager.policies).thenReturn(listOf(allowedAppPolicy))
+
+        verify(supervisionManager, never()).registerSupervisionListenerForUser(eq(USER_ID), any())
+
+        assertEquals(0, underTest.lockStateDetails.allowedAppsCount)
     }
 
     private fun createUserInfo(id: Int, name: String, isPrimary: Boolean = false): UserInfo =

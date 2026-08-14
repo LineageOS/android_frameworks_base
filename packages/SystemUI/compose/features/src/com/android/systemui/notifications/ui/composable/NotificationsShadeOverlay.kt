@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -253,12 +252,7 @@ constructor(
                         shadeDimensions?.contentPaddingBottom ?: notificationStackPadding
                     },
                     shouldDrawScrimBackground = false,
-                    modifier =
-                        Modifier.fillMaxWidth().focusProperties {
-                            // The `ScrollingNotificationPanel` is a compose placeholder. Therefore,
-                            // focus on the view that actually shows notifications.
-                            onEnter = { stackScrollView.asView().requestFocus() }
-                        },
+                    modifier = Modifier.fillMaxWidth(),
                     scrollableContent = {
                         if (viewModel.showMedia) {
                             val mediaModifier =

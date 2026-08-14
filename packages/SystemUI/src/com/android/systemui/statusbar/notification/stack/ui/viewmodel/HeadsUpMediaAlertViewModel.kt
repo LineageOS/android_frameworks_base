@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import androidx.compose.ui.geometry.Rect
 import com.android.internal.logging.InstanceId
+import com.android.systemui.animation.Expandable
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpMediaAlertInteractor
 
@@ -25,6 +26,29 @@ class HeadsUpMediaAlertViewModel(
     val mediaViewModelFactory: MediaViewModel.Factory,
     private val interactor: HeadsUpMediaAlertInteractor,
 ) {
+    /** Unique key identifying the media heads-up alert. */
+    val key: String
+        get() = interactor.key
+
+    /** Persistent [Expandable] container for container transition animations. */
+    val expandable: Expandable
+        get() = interactor.expandable
+
+    /**
+     * Registers the [expandable] container with the repository when the card enters composition so
+     * it can be targeted by container transition animations.
+     */
+    fun registerExpandable() {
+        interactor.registerExpandable()
+    }
+
+    /**
+     * Unregisters the [expandable] container from the repository when the card leaves composition.
+     */
+    fun unregisterExpandable() {
+        interactor.unregisterExpandable()
+    }
+
     /** Unique id for this media session. */
     val sessionId: InstanceId
         get() = interactor.sessionId

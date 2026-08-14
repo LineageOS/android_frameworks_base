@@ -24,14 +24,13 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.supervision.supervisionManager
 import com.android.systemui.user.data.repository.userRepository
 
-var Kosmos.supervisionRepository by
-    Kosmos.Fixture {
-        SupervisionRepositoryImpl(
-            roleManager = roleManager,
-            supervisionManagerProvider = { supervisionManager },
-            userRepository = userRepository,
-            devicePolicyManager = devicePolicyManager,
-            context = applicationContext,
-            backgroundDispatcher = testDispatcher,
-        )
-    }
+var Kosmos.supervisionRepository by Kosmos.Fixture {
+    SupervisionRepositoryImpl(
+        roleManager = roleManager,
+        supervisionManagerProvider = { supervisionManager },
+        userRepository = userRepository,
+        devicePolicyManager = devicePolicyManager,
+        context = applicationContext,
+        backgroundDispatcher = testDispatcher,
+    )
+}

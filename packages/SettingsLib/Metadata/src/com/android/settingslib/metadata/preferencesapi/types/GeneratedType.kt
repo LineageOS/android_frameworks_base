@@ -21,10 +21,8 @@ import androidx.annotation.StringRes
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.preferencesapi.resolveString
-import com.android.settingslib.metadata.preferencesapi.safe
 import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /**
  * The context for a GeneratedType, providing access to the [Context] and any necessary

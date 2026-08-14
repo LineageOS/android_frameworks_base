@@ -40,6 +40,7 @@ val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by Kosmos.Fixture 
         activityManagerRepo = activityManagerRepository,
         homeStatusBarVisibilityInteractor = homeStatusBarVisibilityInteractor,
         ongoingActivityChipsViewModel = ongoingActivityChipsViewModel,
+        headlineFormat = headlineFormatModel,
         mediaChipsInteractor = mediaChipInteractor,
         headsUpNotificationInteractor = headsUpNotificationInteractor,
         kairosNetwork = kairos,

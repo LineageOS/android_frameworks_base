@@ -55,7 +55,7 @@ public class MultisensoryRepository {
                             token,
                             deviceVibrator.getInfo(),
                             deviceVibrator.getEnvelopeEffectInfo()));
-            String soundResource = MultisensorySoundData.TOKEN_SOUND_NAMES.get(token);
+            String soundResource = MultisensorySoundData.getSoundNameForToken(token);
             String soundUri;
             if (soundResource != null) {
                 soundUri = Settings.Global.getString(contentResolver, soundResource);

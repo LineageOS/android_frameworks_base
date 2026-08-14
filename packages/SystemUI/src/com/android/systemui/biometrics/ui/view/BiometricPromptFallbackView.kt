@@ -283,10 +283,10 @@ private fun OptionItem(
     text: String,
     index: Int,
     total: Int,
-    subtitle: Int? = null,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: Int? = null,
+    enabled: Boolean = true,
 ) {
     val shape =
         when {

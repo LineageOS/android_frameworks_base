@@ -54,6 +54,7 @@ import junit.framework.Assert.assertTrue
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -83,13 +84,15 @@ class PowerInteractorTest : SysuiTestCase() {
 
         underTest =
             PowerInteractor(
-                repository,
-                falsingCollector,
-                screenOffAnimationController,
-                statusBarStateController,
-                { cameraGestureHelper },
-                { deviceEntryInteractor },
-            )
+                    applicationScope = testScope.backgroundScope,
+                    repository,
+                    falsingCollector,
+                    screenOffAnimationController,
+                    statusBarStateController,
+                    { cameraGestureHelper },
+                    { deviceEntryInteractor },
+                )
+                .apply { start() }
 
         whenever(cameraGestureHelper.canCameraGestureBeLaunched(any())).thenReturn(true)
     }
@@ -476,5 +479,16 @@ class PowerInteractorTest : SysuiTestCase() {
 
         kosmos.dozeInteractor.setDozeScreenState(Display.STATE_ON_SUSPEND)
         assertThat(dozeScreenState).isEqualTo(DozeScreenStateModel.ON_SUSPEND)
+    }
+
+    @Test
+    fun stateUpdatedWithFlows() = testScope.runTest {
+        underTest.onStartedWakingUp(PowerManager.WAKE_REASON_POWER_BUTTON, false)
+        runCurrent()
+        assertTrue(underTest.isAwakeState)
+
+        underTest.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON)
+        runCurrent()
+        assertFalse(underTest.isAwakeState)
     }
 }

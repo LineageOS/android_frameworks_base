@@ -52,6 +52,10 @@ class TestDataStore {
             return file
         }
 
+        fun getFile(userId: Int, fileName: String, storageType: PersistedData.StorageType): File {
+            return getAtomicFileForUserId(userId, fileName, storageType).baseFile
+        }
+
         fun clear() {
             for (file in fileMap.values) {
                 file.delete()
@@ -82,6 +86,10 @@ class TestDataStore {
     ) {
         val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
         inputDataStore.saveData(userId, records, persistedData)
+    }
+
+    internal fun getDataStoreFile(userId: Int, persistedData: PersistedData<*>): File {
+        return fakeFileInjector.getFile(userId, persistedData.fileName, persistedData.storageType)
     }
 
     fun clear() {

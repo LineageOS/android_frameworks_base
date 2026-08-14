@@ -49,7 +49,7 @@ oneway interface IMagnificationConnection {
         in IRemoteMagnificationAnimationCallback callback);
 
     /**
-     * Sets the scale of the window magnifier on specified display.
+     * Sets the scale of the window magnification on specified display.
      *
      * @param displayId the logical display id.
      * @param scale magnification scale.
@@ -66,25 +66,25 @@ oneway interface IMagnificationConnection {
         in IRemoteMagnificationAnimationCallback callback);
 
     /**
-     * Moves the window magnifier on the specified display. It has no effect while animating.
+     * Moves the window magnification on the specified display. It has no effect while animating.
      *
      * @param displayId the logical display id.
-     * @param offsetX the amount in pixels to offset the window magnifier in the X direction, in
+     * @param offsetX the amount in pixels to offset the window magnification in the X direction, in
      *                current screen pixels.
-     * @param offsetY the amount in pixels to offset the window magnifier in the Y direction, in
+     * @param offsetY the amount in pixels to offset the window magnification in the Y direction, in
      *                current screen pixels.
      */
-    void moveWindowMagnifier(int displayId, float offsetX, float offsetY);
+    void moveWindowMagnification(int displayId, float offsetX, float offsetY);
 
     /**
-     * Moves the window magnifier on the given display.
+     * Moves the window magnification on the given display.
      *
      * @param displayId the logical display id.
      * @param positionX the x-axis position of the center of the magnified source bounds.
      * @param positionY the y-axis position of the center of the magnified source bounds.
      * @param callback the callback called when the animation is completed or interrupted.
      */
-    void moveWindowMagnifierToPosition(int displayId, float positionX, float positionY,
+    void moveWindowMagnificationToPosition(int displayId, float positionX, float positionY,
         in IRemoteMagnificationAnimationCallback callback);
 
     /**
@@ -103,11 +103,11 @@ oneway interface IMagnificationConnection {
     void removeMagnificationButton(int displayId);
 
     /**
-     * Requests System UI remove magnification settings panel on the specified display.
+     * Requests System UI to remove the magnification panel on the specified display.
      *
      * @param displayId the logical display id.
      */
-    void removeMagnificationSettingsPanel(int displayId);
+    void removeMagnificationPanel(int displayId);
 
     /**
      * Sets {@link IMagnificationConnectionCallback} to receive the request or the callback.
@@ -117,16 +117,17 @@ oneway interface IMagnificationConnection {
     void setConnectionCallback(in IMagnificationConnectionCallback callback);
 
     /**
-     * Notify System UI the magnification scale on the specified display for userId is changed.
+     * Notifies System UI that the magnification scale on the specified display for userId has
+     * changed.
      *
      * @param userId the user id.
      * @param displayId the logical display id.
      * @param scale magnification scale.
      */
-    void onUserMagnificationScaleChanged(int userId, int displayId, float scale);
+    void onMagnificationScaleChanged(int userId, int displayId, float scale);
 
     /**
-     * Notify the changes of fullscreen magnification activation on the specified display
+     * Notifies of changes to fullscreen magnification activation on the specified display.
      */
     void onFullscreenMagnificationActivationChanged(int displayId, boolean activated);
 }

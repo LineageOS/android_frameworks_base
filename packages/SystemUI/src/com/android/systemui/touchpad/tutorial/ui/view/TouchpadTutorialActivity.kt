@@ -27,9 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle.State.STARTED
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.PlatformTheme
+import com.android.launcher3.Flags.enableDesktopFourFingerQuickSwitch
+import com.android.systemui.desktop.DesktopFirstRepository
 import com.android.systemui.inputdevice.tutorial.InputDeviceTutorialLogger
 import com.android.systemui.inputdevice.tutorial.InputDeviceTutorialLogger.TutorialContext
 import com.android.systemui.inputdevice.tutorial.KeyboardTouchpadTutorialMetricsLogger
@@ -63,6 +66,7 @@ constructor(
     private val recentAppsGestureViewModel: RecentAppsGestureScreenViewModel,
     private val switchAppsGestureScreenViewModel: SwitchAppsGestureScreenViewModel,
     private val easterEggGestureViewModel: EasterEggGestureViewModel,
+    private val desktopFirstRepository: DesktopFirstRepository,
 ) : ComponentActivity() {
 
     private val tutorialViewModel by
@@ -76,6 +80,7 @@ constructor(
             PlatformTheme {
                 TouchpadTutorialScreen(
                     tutorialViewModel,
+                    desktopFirstRepository,
                     backGestureViewModel,
                     homeGestureViewModel,
                     recentAppsGestureViewModel,
@@ -110,6 +115,7 @@ constructor(
 @Composable
 fun TouchpadTutorialScreen(
     vm: TouchpadTutorialViewModel,
+    desktopFirstRepository: DesktopFirstRepository,
     backGestureViewModel: BackGestureScreenViewModel,
     homeGestureViewModel: HomeGestureScreenViewModel,
     recentAppsGestureViewModel: RecentAppsGestureScreenViewModel,
@@ -117,6 +123,9 @@ fun TouchpadTutorialScreen(
     easterEggGestureViewModel: EasterEggGestureViewModel,
     closeTutorial: () -> Unit,
 ) {
+    val isDesktopFirst =
+        desktopFirstRepository.isDisplayDesktopFirst(LocalContext.current.displayId)
+    val isSwitchAppsTutorialEnabled = !isDesktopFirst || enableDesktopFourFingerQuickSwitch()
     val activeScreen by vm.screen.collectAsStateWithLifecycle(STARTED)
     var lastSelectedScreen by remember { mutableStateOf(TUTORIAL_SELECTION) }
     when (activeScreen) {
@@ -134,12 +143,15 @@ fun TouchpadTutorialScreen(
                     lastSelectedScreen = RECENT_APPS_GESTURE
                     vm.goTo(RECENT_APPS_GESTURE)
                 },
-                onSwitchAppsTutorialClicked = {
-                    lastSelectedScreen = SWITCH_APPS_GESTURE
-                    vm.goTo(SWITCH_APPS_GESTURE)
-                },
+                onSwitchAppsTutorialClicked =
+                    if (isSwitchAppsTutorialEnabled) {
+                        {
+                            lastSelectedScreen = SWITCH_APPS_GESTURE
+                            vm.goTo(SWITCH_APPS_GESTURE)
+                        }
+                    } else null,
                 onDoneButtonClicked = closeTutorial,
-                lastSelectedScreen,
+                lastSelectedScreen = lastSelectedScreen,
             )
         BACK_GESTURE ->
             BackGestureTutorialScreen(

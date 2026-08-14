@@ -17,7 +17,14 @@
 package com.android.systemui.supervision.data.repository
 
 import android.graphics.drawable.Drawable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.systemui.supervision.data.model.SupervisionModel
+import com.android.systemui.supervision.shared.model.LockMode
+import com.android.systemui.supervision.shared.model.RestrictionMode
+import com.android.systemui.supervision.shared.model.SupervisionLockStateModel
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -35,9 +42,28 @@ class FakeSupervisionRepository : SupervisionRepository {
 
     override val supervision: Flow<SupervisionModel> = supervisionStateFlow
 
+    override var restrictionMode: RestrictionMode = RestrictionMode.NONE
+
+    override var lockMode: LockMode = LockMode.HARD_LOCK
+
+    override var lockStateDetails: SupervisionLockStateModel by
+        mutableStateOf(SupervisionLockStateModel(allowedAppsCount = 0, downtimeEndTimeMillis = 0L))
+
     fun updateState(newModel: SupervisionModel) {
         currentModel = newModel
         supervisionStateFlow.value = currentModel
+    }
+
+    var activateCallCount = 0
+    var deactivateCallCount = 0
+
+    override suspend fun activate(): Nothing {
+        activateCallCount++
+        try {
+            awaitCancellation()
+        } finally {
+            deactivateCallCount++
+        }
     }
 
     // Helper methods for Java

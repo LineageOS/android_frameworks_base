@@ -53,15 +53,24 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
         while (bfsQueue.isNotEmpty()) {
             val typeFqn = bfsQueue.removeFirst()
 
+            val clazz = psiFacade.findClass(typeFqn, searchScope)
             val rawType =
-                psiFacade.findClass(typeFqn, searchScope)?.let { parseClass(it) }
-                    ?: FALLBACK_TYPES[typeFqn]
-                    ?: continue
+                if (clazz != null) {
+                    parseClass(clazz, isExternal = true)
+                        // Create default type as a fallback in case the parsing fails because the
+                        // external tracked type has no @TrackedType and @TrackedField annotations.
+                        // For example, this happens when the external type has only private tracked
+                        // fields, which get stripped in header jars.
+                        ?: createDefaultType(clazz, emptyList(), isExternal = true)
+                } else {
+                    requireNotNull(FALLBACK_TYPES[typeFqn]) {
+                        "Cannot resolve external type '$typeFqn'. Ensure the type is available either in the input files or the classpath passed to the changelogging tool."
+                    }
+                }
 
             externalTypes[typeFqn] = rawType
 
             // Recursively enqueue unresolved types
-            rawType.fields.forEach { enqueueIfNeeded(it) }
             rawType.parentClassFqn?.let { enqueueIfNeeded(it) }
         }
 
@@ -69,11 +78,15 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
     }
 
     companion object {
+        // Empty stubs for external types not visible to the tool (types not available in the
+        // classpath defined in the build rules). It is ok to use empty stubs at this stage, as
+        // later during graph construction they are going to be replaced with the complete
+        // information from Config.NON_INSTRUMENTABLE_TYPES.
         private val FALLBACK_TYPES =
             listOf(
-                    RawType("android.graphics.Insets"),
-                    RawType("android.graphics.Rect"),
-                    RawType("android.graphics.Point"),
+                    RawType("android.graphics.Insets", isExternal = true),
+                    RawType("android.graphics.Rect", isExternal = true),
+                    RawType("android.graphics.Point", isExternal = true),
                 )
                 .associateBy { it.classFqn }
     }

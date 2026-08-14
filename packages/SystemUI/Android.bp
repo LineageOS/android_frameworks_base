@@ -26,6 +26,7 @@ license {
     visibility: [
         ":__subpackages__",
         "//development/samples/SceneTransitionLayoutDemo:__subpackages__",
+        "//packages/apps/SystemUIAuxiliary:__subpackages__",
     ],
     license_kinds: [
         "SPDX-license-identifier-Apache-2.0",
@@ -648,6 +649,7 @@ android_library {
         "com.android.tunable",
         "com.google.android.material_material",
         "com.google.android.material_material-nodeps",
+        "com_android_launcher3_flags_lib",
         "com_android_server_accessibility_flags_lib",
         "com_android_systemui_flags_lib",
         "com_android_wm_shell_flags_lib",

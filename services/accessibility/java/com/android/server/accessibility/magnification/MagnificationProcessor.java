@@ -40,18 +40,18 @@ import java.util.ArrayList;
  *
  * <p>
  * If the magnification config uses {@link DEFAULT_MODE}. This processor will control the current
- * activated magnifier on the display. If there is no magnifier activated, it controls
- * full-screen magnifier by default.
+ * activated magnification on the display. If there is no magnification activated, it controls
+ * full-screen magnification by default.
  * </p>
  *
  * <p>
  * If the magnification config uses {@link FULLSCREEN_MODE}. This processor will control
- * full-screen magnifier on the display.
+ * full-screen magnification on the display.
  * </p>
  *
  * <p>
  * If the magnification config uses {@link WINDOW_MODE}. This processor will control
- * the activated window magnifier on the display.
+ * the activated window magnification on the display.
  * </p>
  *
  * @see MagnificationController
@@ -168,7 +168,7 @@ public class MagnificationProcessor {
 
     /**
      * Returns {@code true} if transition magnification mode needed. And it is no need to transition
-     * mode when the controlling mode is unchanged or the controlling magnifier is not activated.
+     * mode when controlling mode is unchanged or controlling magnification is not activated.
      */
     private boolean transitionModeIfNeeded(int displayId, MagnificationConfig config,
             boolean animate, int id) {
@@ -198,9 +198,9 @@ public class MagnificationProcessor {
 
     /**
      * Returns the magnification center in X coordinate of full-screen magnification.
-     * If the service can control magnification but fullscreen magnifier is not registered, it will
-     * register the magnifier for this call then unregister the magnifier finally to make the
-     * magnification center correct.
+     * If the service can control magnification but fullscreen magnification is not registered, it
+     * will register magnification for this call then unregister it to make the magnification center
+     * correct.
      *
      * @param displayId The logical display id
      * @param canControlMagnification Whether the service can control magnification
@@ -220,9 +220,9 @@ public class MagnificationProcessor {
 
     /**
      * Returns the magnification center in Y coordinate of full-screen magnification.
-     * If the service can control magnification but fullscreen magnifier is not registered, it will
-     * register the magnifier for this call then unregister the magnifier finally to make the
-     * magnification center correct.
+     * If the service can control magnification but fullscreen magnification is not registered, it
+     * will register magnification for this call then unregister it to make the magnification center
+     * correct.
      *
      * @param displayId The logical display id
      * @param canControlMagnification Whether the service can control magnification
@@ -292,8 +292,8 @@ public class MagnificationProcessor {
     }
 
     /**
-     * Resets the controlling magnifier on the given display.
-     * For resetting window magnifier, it disables the magnifier by setting the scale to 1.
+     * Resets the controlling magnification on the given display.
+     * For resetting window magnification, it disables the magnification by setting the scale to 1.
      *
      * @param displayId The logical display id.
      * @param animate   {@code true} to animate the transition, {@code false}
@@ -326,7 +326,7 @@ public class MagnificationProcessor {
     }
 
     /**
-     * Resets all the magnifiers on all the displays.
+     * Resets all the magnifications on all the displays.
      * Called when the a11y service connection that has changed the current magnification spec is
      * unbound or the binder died.
      *
@@ -339,14 +339,14 @@ public class MagnificationProcessor {
 
     /**
      * {@link FullScreenMagnificationController#isActivated(int)}
-     * {@link MagnificationConnectionManager#isWindowMagnifierEnabled(int)}
+     * {@link MagnificationConnectionManager#isWindowMagnificationEnabled(int)}
      */
     public boolean isMagnifying(int displayId) {
         int mode = getControllingMode(displayId);
         if (mode == MAGNIFICATION_MODE_FULLSCREEN) {
             return mController.getFullScreenMagnificationController().isActivated(displayId);
         } else if (mode == MAGNIFICATION_MODE_WINDOW) {
-            return mController.getMagnificationConnectionManager().isWindowMagnifierEnabled(
+            return mController.getMagnificationConnectionManager().isWindowMagnificationEnabled(
                     displayId);
         }
         return false;
@@ -354,7 +354,7 @@ public class MagnificationProcessor {
 
     /**
      * Returns the current controlling magnification mode on the given display.
-     * If there is no magnifier activated, it fallbacks to the last activated mode.
+     * If there is no magnification activated, it fallbacks to the last activated mode.
      * And the last activated mode is {@link FULLSCREEN_MODE} by default.
      *
      * @param displayId The logical display id
@@ -410,7 +410,7 @@ public class MagnificationProcessor {
             final int displayId = displaysList.get(i).getDisplayId();
 
             final MagnificationConfig config = getMagnificationConfig(displayId);
-            pw.println("Magnifier on display#" + displayId);
+            pw.println("Magnification on display#" + displayId);
             pw.append("    " + config).println();
 
             final Region region = new Region();

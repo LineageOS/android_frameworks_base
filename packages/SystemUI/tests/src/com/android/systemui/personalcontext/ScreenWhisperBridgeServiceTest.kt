@@ -18,9 +18,13 @@ package com.android.systemui.personalcontext
 
 import android.app.Service
 import android.app.personalcontext.builtin.IScreenWhisperBridge
+import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback
 import android.app.personalcontext.insight.ContextInsightWrapper
 import android.app.personalcontext.insight.DisplayInsight
 import android.app.personalcontext.insight.InsightDisplayDetails
+import android.app.personalcontext.insight.PromptInsight
+import android.app.personalcontext.insight.ScreenWhisperAutofillInsight
+import android.app.personalcontext.insight.ScreenWhisperInsight
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
@@ -32,6 +36,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -53,6 +58,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
     private val agentIconInteractor: AgentIconInteractor = mock()
+    private val bridgeCallback: IScreenWhisperBridgeCallback = mock()
 
     private fun Service.attachTestBaseContext(context: Context) {
         val method =
@@ -78,7 +84,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val displayInsight = DisplayInsight.Builder(displayDetails).build()
         val wrapper = ContextInsightWrapper(displayInsight)
 
-        binder.showWhisper(wrapper)
+        binder.showWhisper(wrapper, bridgeCallback)
         kosmos.testScope.runCurrent()
 
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
@@ -87,6 +93,11 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent!!.text).isEqualTo(title)
         assertThat(event.mainContent!!.leadingIcons).hasSize(1)
         assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
+
+        // Verify click invokes bridgeCallback
+        assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
+        (event.clickAction as EventClickAction.Callback).callback.invoke()
+        verify(bridgeCallback).onWhisperClicked(wrapper)
     }
 
     @Test
@@ -97,7 +108,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val displayInsight = DisplayInsight.Builder(displayDetails).build()
         val wrapper = ContextInsightWrapper(displayInsight)
 
-        binder.showWhisper(wrapper)
+        binder.showWhisper(wrapper, bridgeCallback)
         kosmos.testScope.runCurrent()
 
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
@@ -126,6 +137,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent!!.text).isEqualTo(title)
         assertThat(event.mainContent!!.leadingIcons).hasSize(1)
         assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
+        assertThat(event.clickAction).isNull()
     }
 
     @Test
@@ -142,7 +154,45 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val displayInsight = DisplayInsight.Builder(displayDetails).build()
         val wrapper = ContextInsightWrapper(displayInsight)
 
-        binder.showWhisper(wrapper)
+        binder.showWhisper(wrapper, bridgeCallback)
         kosmos.testScope.runCurrent()
     }
+
+    @Test
+    fun showWhisper_withPromptInsight_publishesToAgentIconInteractor() = kosmos.runTest {
+        val binder = underTest.onBind(null) as IScreenWhisperBridge
+        val title = "Test Prompt Title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val promptInsight = PromptInsight.Builder(displayDetails).build()
+        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+        val wrapper = ContextInsightWrapper(whisperInsight)
+
+        binder.showWhisper(wrapper, bridgeCallback)
+        kosmos.testScope.runCurrent()
+
+        val eventCaptor = argumentCaptor<AgentContextualEventModel>()
+        verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
+        val event = eventCaptor.firstValue
+        assertThat(event.mainContent!!.text).isEqualTo(title)
+    }
+
+    @Test
+    fun showRemoteAutofill_withScreenWhisperAutofillPromptInsight_publishesToAgentIconInteractor() =
+        kosmos.runTest {
+            val binder = underTest.onBind(null) as IScreenWhisperBridge
+            val title = "Test Autofill Prompt Title"
+            val displayDetails = InsightDisplayDetails.Builder(title).build()
+            val promptInsight = PromptInsight.Builder(displayDetails).build()
+            val autofillInsight = ScreenWhisperAutofillInsight.Builder(promptInsight).build()
+            val wrapper = ContextInsightWrapper(autofillInsight)
+
+            binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42)
+            kosmos.testScope.runCurrent()
+
+            val eventCaptor = argumentCaptor<AgentContextualEventModel>()
+            verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
+            val event = eventCaptor.firstValue
+            assertThat(event.mainContent!!.text).isEqualTo(title)
+            assertThat(event.clickAction).isNull()
+        }
 }

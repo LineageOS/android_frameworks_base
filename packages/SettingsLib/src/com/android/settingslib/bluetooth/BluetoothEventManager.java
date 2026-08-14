@@ -584,6 +584,14 @@ public class BluetoothEventManager {
             }
             CachedBluetoothDevice activeDevice = mDeviceManager.findDevice(device);
             if (activeDevice == null) {
+                if (action.equals(BluetoothDevice.ACTION_ACL_DISCONNECTED)) {
+                    // No need to create a new CachedBluetoothDevice for disconnection event
+                    Log.w(
+                            TAG,
+                            "AclStateChangedHandler: device is not found, but state is"
+                                    + " DISCONNECTED");
+                    return;
+                }
                 activeDevice = mDeviceManager.addDevice(device);
                 Log.d(
                         TAG,

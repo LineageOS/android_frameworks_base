@@ -128,6 +128,10 @@ public final class ProcessStateDataSource
             os.write(AndroidProcessStateSnapshot.Record.OOM_SCORE, pr.getOomAdj());
             os.write(AndroidProcessStateSnapshot.Record.CAPABILITY_FLAGS,
                     pr.getCurCapability());
+            os.write(AndroidProcessStateSnapshot.Record.PROCESS_NAME, pr.processName);
+            os.write(AndroidProcessStateSnapshot.Record.START_SEQ_ID, pr.getStartSeq());
+            os.write(AndroidProcessStateSnapshot.Record.START_TIME_MS,
+                    pr.getStartElapsedTime());
             os.end(t);
         }
         return os;

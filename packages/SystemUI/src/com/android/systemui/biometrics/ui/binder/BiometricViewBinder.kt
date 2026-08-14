@@ -96,7 +96,10 @@ object BiometricViewBinder {
         val accessibilityManager = view.context.getSystemService(AccessibilityManager::class.java)!!
 
         val textColorError =
-            view.resources.getColor(R.color.biometric_dialog_error, view.context.theme)
+            view.resources.getColor(
+                com.android.internal.R.color.materialColorError,
+                view.context.theme,
+            )
 
         val attributes =
             view.context.obtainStyledAttributes(
@@ -357,15 +360,13 @@ object BiometricViewBinder {
                             if (isDelayed) {
                                 delayedAuthenticationButton.visibility = View.VISIBLE
                                 val arrowDrawable =
-                                    view.context.getDrawable(R.drawable.arrow_pointing_down)
+                                    view.context.getDrawable(R.drawable.arrow_downward)
                                 delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
+                                    null,
                                     arrowDrawable,
                                     null,
                                     null,
-                                    null,
                                 )
-                                delayedAuthenticationButton.gravity = android.view.Gravity.CENTER
-                                delayedAuthenticationButton.text = ""
                             } else {
                                 delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
                                     null,

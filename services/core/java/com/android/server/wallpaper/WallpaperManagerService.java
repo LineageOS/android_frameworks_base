@@ -134,6 +134,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.utils.Slogf;
 import com.android.server.utils.TimingsTraceAndSlog;
 import com.android.server.wallpaper.WallpaperData.BindSource;
+import com.android.server.wm.ActivityMetricsLaunchObserver;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 import com.android.tools.r8.keepanno.annotations.KeepItemKind;
@@ -1674,6 +1675,50 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         if (earlyWallpaperColorsCaching()) initializeFallbackWallpaper();
         initialize();
 
+        if (com.android.window.flags.Flags.enableLatencyCriticalForWallpaper()) {
+            LocalServices.getService(ActivityTaskManagerInternal.class)
+                    .getLaunchObserverRegistry().registerLaunchObserver(
+                            new ActivityMetricsLaunchObserver() {
+                                private int mActiveLaunches = 0;
+
+                                @Override
+                                public void onIntentStarted(Intent intent, long timestampNanos) {
+                                    if (mActiveLaunches == 0) {
+                                        android.os.Trace.asyncTraceForTrackBegin(
+                                                android.os.Trace.TRACE_TAG_WINDOW_MANAGER,
+                                                "LatencyCritical Track", "LatencyCritical", 0);
+                                        setLatencyCritical(true);
+                                    }
+                                    mActiveLaunches++;
+                                }
+
+                                @Override
+                                public void onIntentFailed(long id) {
+                                    decrementActiveLaunches();
+                                }
+
+                                @Override
+                                public void onActivityLaunchCancelled(long id) {
+                                    decrementActiveLaunches();
+                                }
+
+                                @Override
+                                public void onActivityLaunchFinished(long id, ComponentName name,
+                                        long timestampNanos, int launchMode) {
+                                    decrementActiveLaunches();
+                                }
+
+                                private void decrementActiveLaunches() {
+                                    if (--mActiveLaunches == 0) {
+                                        android.os.Trace.asyncTraceForTrackEnd(
+                                                android.os.Trace.TRACE_TAG_WINDOW_MANAGER,
+                                                "LatencyCritical Track", 0);
+                                        setLatencyCritical(false);
+                                    }
+                                }
+                            });
+        }
+
         WallpaperData wallpaper = mWallpaperMap.get(UserHandle.USER_SYSTEM);
         // If we think we're going to be using the system image wallpaper imagery, make
         // sure we have something to render
@@ -1741,6 +1786,31 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         } catch (RemoteException e) {
             e.rethrowAsRuntimeException();
         }
+    }
+
+    @VisibleForTesting
+    void setLatencyCritical(boolean critical) {
+        BackgroundThread.getHandler().post(() -> {
+            List<IWallpaperEngine> engines = new ArrayList<>();
+            synchronized (mLock) {
+                for (WallpaperData data : getActiveWallpapers()) {
+                    if (data.connection != null) {
+                        for (int i = 0; i < data.connection.mDisplayConnector.size(); i++) {
+                            IWallpaperEngine engine =
+                                    data.connection.mDisplayConnector.valueAt(i).mEngine;
+                            if (engine != null) engines.add(engine);
+                        }
+                    }
+                }
+            }
+            for (IWallpaperEngine engine : engines) {
+                try {
+                    engine.setLatencyCritical(critical);
+                } catch (RemoteException e) {
+                    Slog.w(TAG, "Failed to set latency critical", e);
+                }
+            }
+        });
     }
 
     /** Called by SystemBackupAgent */

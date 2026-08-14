@@ -405,7 +405,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
      * Sets drag info to be logged when splitscreen is next entered.
      */
     abstract void onDroppedToSplit(@SplitPosition int position,
-            InstanceId dragSessionId);
+            InstanceId dragSessionId, boolean isFromNotification);
 
     abstract void onFoldedStateChanged(boolean folded);
 

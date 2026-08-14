@@ -626,7 +626,9 @@ class MemoryLimiter implements AutoCloseable {
         void dump(PrintWriter pw);
 
         // Return a new Limiter for this controller.
-        Limiter newLimiter(int uid, @Nullable String pkg, @Nullable ManifestMemoryBudgets budgets);
+        @NonNull
+        Limiter newLimiter(int uid, @Nullable String pkg, @Nullable String name,
+                @Nullable ManifestMemoryBudgets budgets);
     }
 
     /**
@@ -691,7 +693,8 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public Limiter newLimiter(int uid, @Nullable String pkg,
+        @NonNull
+        public Limiter newLimiter(int uid, @Nullable String pkg, @Nullable String name,
                 @Nullable ManifestMemoryBudgets budgets) {
             return new LimiterDisabled();
         }
@@ -1044,7 +1047,7 @@ class MemoryLimiter implements AutoCloseable {
                     LimiterEnabled limiter = mLimiters.get(uid);
                     if (limiter == null) {
                         final String pkg = mInjector.getPackageNameForUid(uid);
-                        limiter = new LimiterEnabled(uid, pkg, true, manifest, orig);
+                        limiter = new LimiterEnabled(uid, pkg, null, true, manifest, orig);
                         mLimiters.put(uid, limiter);
                         mStarted.incrementAndGet();
                         mCurrent.incrementAndGet();
@@ -1441,20 +1444,22 @@ class MemoryLimiter implements AutoCloseable {
         private void onLimitExceeded(int pid, int uid, int type, long limit) {
             final LimiterEnabled limiter = mLimiterMap.get(uid, pid);
             String pkg = null;
+            String name = null;
             @TargetBucket int bucket = BUCKET_IGNORED;
             @Importance int importance = RunningAppProcessInfo.IMPORTANCE_GONE;
             if (limiter != null) {
                 synchronized (limiter) {
                     pkg = limiter.mPkg;
+                    name = limiter.mName;
                     bucket = limiter.getBucketLocked(limiter.mProcState);
                     importance = RunningAppProcessInfo.procStateToImportance(limiter.mProcState);
                 }
             }
 
             Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s limit=%s"
-                            + " bucket=%s importance=%d pkg=%s",
+                            + " bucket=%s importance=%d pkg=%s name=%s",
                             pid, uid, limitTypeToString(type), Limits.limStr(limit),
-                            bucketName(bucket), importance, pkg));
+                            bucketName(bucket), importance, pkg, name));
 
             // TODO (491137082) The limit is no longer a percentage of available memory and a new
             // definition must be found.  For the moment, the percentage is set to zero.
@@ -1607,6 +1612,11 @@ class MemoryLimiter implements AutoCloseable {
             @Nullable
             private final String mPkg;
 
+            // The process name as known at the time the process record was created.  This is null
+            // for UID limiters.
+            @Nullable
+            private final String mName;
+
             // The pid that this instance controls.  If this is a UID limiter, the pid is always
             // zero (not INVALID_PID).  However, Limiter code should not test for a zero pid.  It
             // should always test mIsUidLimiter.
@@ -1651,10 +1661,12 @@ class MemoryLimiter implements AutoCloseable {
             @GuardedBy("this")
             private @LimitSource int mSource = LIMIT_SOURCE_SYSTEM;
 
-            LimiterEnabled(int uid, @Nullable String pkg, boolean uidLimiter,
-                    @Nullable ManifestMemoryBudgets manifest, @Nullable LimiterEnabled orig) {
+            LimiterEnabled(int uid, @Nullable String pkg, @Nullable String name,
+                    boolean uidLimiter, @Nullable ManifestMemoryBudgets manifest,
+                    @Nullable LimiterEnabled orig) {
                 mUid = uid;
                 mPkg = pkg;
+                mName = name;
                 mIsUidLimiter = uidLimiter;
                 mPid = mIsUidLimiter ? 0 : INVALID_PID;
                 mBaseline = baselineLimits();
@@ -1671,9 +1683,9 @@ class MemoryLimiter implements AutoCloseable {
                 maybeStart();
             }
 
-            LimiterEnabled(int uid, @Nullable String pkg, boolean uidLimiter,
-                    @Nullable ManifestMemoryBudgets manifest) {
-                this(uid, pkg, uidLimiter, manifest, null);
+            LimiterEnabled(int uid, @Nullable String pkg, @Nullable String name,
+                    boolean uidLimiter, @Nullable ManifestMemoryBudgets manifest) {
+                this(uid, pkg, name, uidLimiter, manifest, null);
             }
 
             // Two limiters are the same if their pid and uid are the same.
@@ -2000,7 +2012,8 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public Limiter newLimiter(int uid, @Nullable String pkg,
+        @NonNull
+        public Limiter newLimiter(int uid, @Nullable String pkg, @Nullable String name,
                 @Nullable ManifestMemoryBudgets manifest) {
             if (!Flags.memoryLimiterSetsMemoryBudget()) {
                 // Clear the manifest information if the flag is disabled.  This is more efficient
@@ -2012,7 +2025,7 @@ class MemoryLimiter implements AutoCloseable {
             if (mInjector.limitUids()) {
                 mUidObserver.setManifest(uid, manifest);
             }
-            return new LimiterEnabled(uid, pkg, false, manifest);
+            return new LimiterEnabled(uid, pkg, name, false, manifest);
         }
     }
 
@@ -2189,11 +2202,27 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
-     * Return a new Process-helper object bound to this instance.
+     * Return a new Limiter for the controller.
      */
-    Limiter newLimiter(int uid, @Nullable String pkg,
+    @VisibleForTesting
+    @NonNull
+    Limiter newLimiter(int uid, @Nullable String pkg, @Nullable String name,
             @Nullable ManifestMemoryBudgets budgets) {
-        return mController.newLimiter(uid, pkg, budgets);
+        return mController.newLimiter(uid, pkg, name, budgets);
+    }
+
+    /**
+     * A record that collects the attributes needed by a Limiter.
+     */
+    record LimiterArgs(int uid, @Nullable String pkg, @Nullable String name,
+            @Nullable ManifestMemoryBudgets budgets) {}
+
+    /**
+     * Return a new Limiter, extracting information from a ProcessRecord.
+     */
+    @NonNull
+    Limiter newLimiter(@NonNull LimiterArgs args) {
+        return newLimiter(args.uid, args.pkg, args.name, args.budgets);
     }
 
     /**

@@ -28,8 +28,8 @@ import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayId
-import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.headline.ui.model.HeadlineFormat
+import com.android.systemui.headline.ui.viewmodel.HeadlineFormatModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent.IconItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineBriefItemKey
@@ -59,7 +59,7 @@ constructor(
     @DisplayAware private val context: Context,
     @field:DisplayId @DisplayAware private val thisDisplayId: Int,
     @DisplayAware private val adapter: HeadlineItemsAdapter,
-    @DisplayAware private val displayStateInteractor: DisplayStateInteractor,
+    @DisplayAware headlineFormatModel: HeadlineFormatModel,
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
     private val delegateViewModel: MutableHeadlineViewModel,
     private val briefsInteractor: NotificationBriefsInteractor,
@@ -69,9 +69,7 @@ constructor(
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
-        displayStateInteractor.isWideScreen
-            .map(::headlineFormat)
-            .hydratedStateOf("format", headlineFormat(displayStateInteractor.isWideScreen.value))
+        headlineFormatModel.formatFlow.hydratedStateOf("format", headlineFormatModel.formatValue)
 
     override val cameraProtectionBounds: android.graphics.Rect? by
         cameraProtectionInteractor.activeProtectionInfo
@@ -84,10 +82,6 @@ constructor(
         iconViewStoreFactory.create(thisDisplayId)
 
     private var briefExpandable: Pair<ActiveNotificationsStore.Key.Individual, Expandable>? = null
-
-    private fun headlineFormat(largeScreen: Boolean): HeadlineFormat {
-        return if (largeScreen) HeadlineFormat.EXPANDED else HeadlineFormat.CAROUSEL
-    }
 
     override fun iconView(key: String): ImageView? {
         return iconViewStore.iconView(key)

@@ -743,6 +743,8 @@
     <string name="biometric_dialog_confirm_payment">Confirm to pay</string>
     <!-- Message shown when a biometric is authenticated for login purpose, asking the user to confirm authentication [CHAR LIMIT=30] -->
     <string name="biometric_dialog_confirm_login">Confirm to sign in</string>
+    <!-- Content description for the button to resume delayed authentication [CHAR LIMIT=30] -->
+    <string name="biometric_dialog_delayed_auth_button">Continue authentication</string>
     <!-- Button name on BiometricPrompt shown when a biometric is detected but not authenticated. Tapping the button resumes authentication [CHAR LIMIT=30] -->
     <string name="biometric_dialog_try_again">Try again</string>
     <!-- Content description for empty spaces that are not taken by the biometric dialog. Clicking on these areas will cancel authentication and dismiss the biometric dialog [CHAR LIMIT=NONE] -->
@@ -2584,11 +2586,11 @@
     <!-- Notification Inline controls: device type for button to open bridged notification settings on associated device [CHAR_LIMIT=20] -->
     <string name="bridged_by_header_subtext">Synced by <xliff:g id="bridging_app" example="Syncer">%1$s</xliff:g></string>
 
-    <!-- Notification Inline controls: device type for button to open bridged notification settings on associated device [CHAR_LIMIT=20] -->
-    <string name="bridged_source_device">Phone</string>
+    <!-- Notification Inline controls: device type for button to open bridged notification settings [CHAR_LIMIT=20] -->
+    <string name="bridged_source_device">phone</string>
 
-    <!-- Notification inline controls: button to open bridged notification settings on associated device [CHAR_LIMIT=35] -->
-    <string name="inline_bridged_open_associated_device_settings"><xliff:g id="device_type" example="phone">%1$s</xliff:g> Settings</string>
+    <!-- Notification inline controls: button to open bridged notification settings [CHAR_LIMIT=35] -->
+    <string name="inline_bridged_open_device_settings">Settings</string>
 
     <!-- [CHAR LIMIT=100] Notification Importance title -->
     <string name="notification_silence_title">Silent</string>
@@ -2621,7 +2623,7 @@
     <string name="notification_channel_summary_automatic_alerted">&lt;b>Status:&lt;/b> Promoted to Default</string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: bridged importance level summary -->
-    <string name="notification_channel_summary_bridged">You can adjust settings on your <xliff:g id="device_name" example="Jane's Phone">%1$s</xliff:g></string>
+    <string name="notification_channel_summary_bridged">You can manage <xliff:g id="device_type" example="phone">%1$s</xliff:g> notifications in Settings</string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: automatic importance level summary (silenced) -->
     <string name="notification_channel_summary_automatic_silenced">&lt;b>Status:&lt;/b> Demoted to Silent</string>
@@ -2760,6 +2762,10 @@
         few {# minutes}
         other {# minutes}
     }</string>
+
+    <!-- Notification: Heads up: Label for the hide action shown in the accessibility actions menu. [CHAR LIMIT=NONE]-->
+    <string name="notification_heads_up_hide_action">Hide</string>
+
     <!-- Notification: Promoted Ongoing specific long click [CHAR LIMIT=NONE] -->
     <string name="notification_promoted_ongoing_long_click">open demotion menu</string>
 
@@ -4282,6 +4288,7 @@
     <string name="status_bar_chip_custom_a11y_action_expand_notification">expand notification</string>
     <!-- Custom accessibility action text to tell that user that tapping on the status bar chip will hide/collapse the notification associated with that chip. [CHAR LIMIT=NONE]-->
     <string name="status_bar_chip_custom_a11y_action_collapse_notification">collapse notification</string>
+    <string name="summarization_icon_content_description">Summarized notification:</string>
 
     <!-- Content description for start side overflow dot in Headline to navigate to previous chip [CHAR LIMIT=NONE] -->
     <string name="headline_previous_content_description">Previous chip</string>

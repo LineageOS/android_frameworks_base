@@ -17,13 +17,9 @@ package com.android.systemui.agenticon.shared.model
 
 import android.app.PendingIntent
 import android.text.TextUtils
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 
-/**
- * Represents an agent task update. See [android.agenticon.AgentTaskUpdate].
- *
- * If the [event] is a [AgentContextualEventModel], [state] must be `null`.
- */
+/** Represents an agent task update. See [android.agenticon.AgentTaskUpdate]. */
 data class AgentTaskUpdateModel(val state: AgentTaskStateModel?, val event: AgentTaskEventModel?)
 
 /** Represents an agent state. See [android.agenticon.AgentTaskState]. */
@@ -38,58 +34,53 @@ data class AgentTaskStateModel(
     val shouldInterruptPreviousAnimation: Boolean = false,
 )
 
-/** The maximum time we allow for an icon to animate. */
-val MAXIMUM_ICON_ANIMATION = 3.seconds
-
 /** Common interface for task events and contextual events. */
-sealed interface EventModel<T : EventModel<T>> {
+sealed interface WhisperEventModel {
+    /** The text and icons to display on the whisper. */
     val mainContent: EventMainContentModel?
+
+    /** A custom background for the event. Null if a default background should be used. */
     val background: UntrustedIconModel?
+
+    /** The action or PendingIntent to execute when the whisper is clicked. */
     val clickAction: EventClickAction?
+
+    /** The accessibility content description for the element. */
     val contentDescription: CharSequence?
+
+    /** Duration the whisper remains visible on screen before hiding. */
+    val duration: Duration
+
+    /** Maximum time until the whisper becomes stale and returns an error. */
+    val timeout: Duration
+}
+
+/** Represents an agent task event. */
+data class AgentTaskEventModel(
+    override val mainContent: EventMainContentModel? = null,
+    override val background: UntrustedIconModel? = null,
+    override val clickAction: EventClickAction? = null,
+    override val contentDescription: CharSequence? = null,
+) : WhisperEventModel {
+    override val duration: Duration = AgentIconConfig.Whisper.Task.defaultDuration
+    override val timeout: Duration = AgentIconConfig.Whisper.Task.timeout
+}
+
+/** Represents an agent contextual event. These are sent internally inside of SystemUI. */
+data class AgentContextualEventModel(
+    override val mainContent: EventMainContentModel? = null,
+    override val background: UntrustedIconModel? = null,
+    override val clickAction: EventClickAction? = null,
+    override val contentDescription: CharSequence? = null,
+
     /**
      * Callback invoked to display attribution information (for example, a dialog) on special
      * interaction (for example, long press). Prefer `null` over empty lambda for proper semantics.
      */
-    val attributionCallback: (() -> Unit)?
-
-    fun copyWithNewAction(clickAction: EventClickAction?): T
-}
-
-/**
- * Represents an agent task event. See [android.agenticon.AgentTaskEvent].
- *
- * @param background a custom background for the event. Null if a default background should be used.
- */
-data class AgentTaskEventModel(
-    override val mainContent: EventMainContentModel? = null,
-    override val background: UntrustedIconModel? = null,
-    override val clickAction: EventClickAction?,
-    override val contentDescription: CharSequence? = null,
-) : EventModel<AgentTaskEventModel> {
-
-    override val attributionCallback: (() -> Unit)? = null
-
-    override fun copyWithNewAction(clickAction: EventClickAction?): AgentTaskEventModel {
-        return copy(clickAction = clickAction)
-    }
-}
-
-/**
- * Represents an agent contextual event. These are sent internally inside of SystemUI.
- *
- * @see android.agenticon.AgentTaskEvent for details on the fields
- */
-data class AgentContextualEventModel(
-    override val mainContent: EventMainContentModel? = null,
-    override val background: UntrustedIconModel? = null,
-    override val clickAction: EventClickAction?,
-    override val contentDescription: CharSequence? = null,
-    override val attributionCallback: (() -> Unit)? = null,
-) : EventModel<AgentContextualEventModel> {
-    override fun copyWithNewAction(clickAction: EventClickAction?): AgentContextualEventModel {
-        return copy(clickAction = clickAction)
-    }
+    val attributionCallback: (() -> Unit)? = null,
+) : WhisperEventModel {
+    override val duration: Duration = AgentIconConfig.Whisper.Contextual.defaultDuration
+    override val timeout: Duration = AgentIconConfig.Whisper.Contextual.timeout
 }
 
 /** Represents main content for an agent event. */

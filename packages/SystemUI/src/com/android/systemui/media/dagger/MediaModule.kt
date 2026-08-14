@@ -15,6 +15,7 @@
  */
 package com.android.systemui.media.dagger
 
+import android.content.Context
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
@@ -27,6 +28,7 @@ import com.android.systemui.media.controls.ui.controller.MediaHostStatesManager
 import com.android.systemui.media.controls.ui.controller.MediaReorderController
 import com.android.systemui.media.controls.ui.view.MediaHost
 import com.android.systemui.media.controls.ui.view.MediaHost.MediaHostStateHolder
+import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.media.remedia.data.MediaDataModule
 import com.android.systemui.media.remedia.ui.MediaUiModule
 import com.android.systemui.media.taptotransfer.receiver.MediaTttReceiverLogBuffer
@@ -39,6 +41,13 @@ import javax.inject.Named
 @Module(includes = [MediaDomainModule::class, MediaDataModule::class, MediaUiModule::class])
 interface MediaModule {
     companion object {
+        /** Provides [MediaControllerFactory] */
+        @JvmStatic
+        @Provides
+        fun providesMediaControllerFactory(context: Context): MediaControllerFactory {
+            return MediaControllerFactory(context)
+        }
+
         /**  */
         @JvmStatic
         @Provides

@@ -16,10 +16,19 @@
 
 package com.android.systemui.supervision.data.repository
 
+import com.android.systemui.CoreStartable
+import com.android.systemui.supervision.domain.startable.SupervisionStartable
 import dagger.Binds
 import dagger.Module
+import dagger.multibindings.ClassKey
+import dagger.multibindings.IntoMap
 
 @Module
 interface SupervisionRepositoryModule {
     @Binds fun bindRepository(impl: SupervisionRepositoryImpl): SupervisionRepository
+
+    @Binds
+    @IntoMap
+    @ClassKey(SupervisionStartable::class)
+    fun bindSupervisionStartable(startable: SupervisionStartable): CoreStartable
 }

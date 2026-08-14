@@ -33,11 +33,10 @@ class ApiCounterTest {
     private val id =
         AppWidgetServiceImpl.ProviderId(
             /* uid= */ 123,
-            ComponentName("com.android.server.appwidget", "FakeProviderClass")
+            ComponentName("com.android.server.appwidget", "FakeProviderClass"),
         )
-    private val counter = ApiCounter(RESET_INTERVAL_MS, MAX_CALLS_PER_INTERVAL, MAX_PROVIDERS) {
-        currentTime
-    }
+    private val counter =
+        ApiCounter(RESET_INTERVAL_MS, MAX_CALLS_PER_INTERVAL, MAX_PROVIDERS) { currentTime }
 
     @Test
     fun tryApiCall() {
@@ -75,6 +74,5 @@ class ApiCounterTest {
         assertThat(counter.tryApiCall(providerId(MAX_PROVIDERS))).isTrue()
     }
 
-    private fun providerId(i: Int) =
-        AppWidgetServiceImpl.ProviderId(/* uid= */ i, id.componentName)
+    private fun providerId(i: Int) = AppWidgetServiceImpl.ProviderId(/* uid= */ i, id.componentName)
 }

@@ -20,7 +20,6 @@ import android.content.Context
 import android.os.Bundle
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
-import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
 import org.json.JSONObject
 import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
 

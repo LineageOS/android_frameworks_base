@@ -16,9 +16,17 @@
 
 package com.android.systemui.statusbar.notification.promoted.shared.model
 
+import android.annotation.ElapsedRealtimeLong
 import android.app.Notification
+import android.app.Notification.Metric.MetricValue
+import android.app.Notification.Metric.TimeDifference
+import android.app.Notification.SemanticStyle
+import android.app.resolvedCompactContent
+import android.app.resolvedCompactStopwatchContent
+import android.app.resolvedCompactTimerContent
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import java.time.Instant
 
 class PromotedNotificationContentBuilder(val key: String) {
     private val sharedBuilder = PromotedNotificationContentModel.Builder(key)
@@ -30,19 +38,100 @@ class PromotedNotificationContentBuilder(val key: String) {
         return this
     }
 
+    fun withCompactContent(
+        compactContent: Notification.ResolvedCompactContent
+    ): PromotedNotificationContentBuilder {
+        sharedBuilder.compactContent = compactContent
+        return this
+    }
+
+    fun withCompactContent(
+        metricValue: MetricValue? = null,
+        appIcon: Boolean = false,
+        @SemanticStyle semanticStyle: Int = Notification.SEMANTIC_STYLE_UNSPECIFIED,
+    ): PromotedNotificationContentBuilder =
+        withCompactContent(
+            resolvedCompactContent(
+                metricValue = metricValue,
+                appIcon = appIcon,
+                semanticStyle = semanticStyle,
+            )
+        )
+
+    fun withCompactContent(
+        text: String,
+        @SemanticStyle semanticStyle: Int = Notification.SEMANTIC_STYLE_UNSPECIFIED,
+        appIcon: Boolean = false,
+    ): PromotedNotificationContentBuilder =
+        withCompactContent(
+            resolvedCompactContent(text = text, semanticStyle = semanticStyle, appIcon = appIcon)
+        )
+
+    fun withCompactTimerContent(
+        endInstant: Instant,
+        @TimeDifference.Format format: Int = TimeDifference.FORMAT_CHRONOMETER,
+        @SemanticStyle semanticStyle: Int = Notification.SEMANTIC_STYLE_UNSPECIFIED,
+        appIcon: Boolean = false,
+    ): PromotedNotificationContentBuilder =
+        withCompactContent(
+            resolvedCompactTimerContent(
+                endInstant = endInstant,
+                format = format,
+                semanticStyle = semanticStyle,
+                appIcon = appIcon,
+            )
+        )
+
+    fun withCompactTimerContent(
+        @ElapsedRealtimeLong endElapsedRealtime: Long,
+        @TimeDifference.Format format: Int = TimeDifference.FORMAT_CHRONOMETER,
+        @SemanticStyle semanticStyle: Int = Notification.SEMANTIC_STYLE_UNSPECIFIED,
+        appIcon: Boolean = false,
+    ): PromotedNotificationContentBuilder =
+        withCompactContent(
+            resolvedCompactTimerContent(
+                endElapsedRealtime = endElapsedRealtime,
+                format = format,
+                semanticStyle = semanticStyle,
+                appIcon = appIcon,
+            )
+        )
+
+    fun withCompactStopwatchContent(
+        startInstant: Instant,
+        @TimeDifference.Format format: Int = TimeDifference.FORMAT_CHRONOMETER,
+        @SemanticStyle semanticStyle: Int = Notification.SEMANTIC_STYLE_UNSPECIFIED,
+        appIcon: Boolean = false,
+    ): PromotedNotificationContentBuilder =
+        withCompactContent(
+            resolvedCompactStopwatchContent(
+                startInstant = startInstant,
+                format = format,
+                semanticStyle = semanticStyle,
+                appIcon = appIcon,
+            )
+        )
+
+    fun withCompactStopwatchContent(
+        @ElapsedRealtimeLong startElapsedRealtime: Long,
+        @TimeDifference.Format format: Int = TimeDifference.FORMAT_CHRONOMETER,
+        @SemanticStyle semanticStyle: Int = Notification.SEMANTIC_STYLE_UNSPECIFIED,
+        appIcon: Boolean = false,
+    ): PromotedNotificationContentBuilder =
+        withCompactContent(
+            resolvedCompactStopwatchContent(
+                startElapsedRealtime = startElapsedRealtime,
+                format = format,
+                semanticStyle = semanticStyle,
+                appIcon = appIcon,
+            )
+        )
+
     fun build(): PromotedNotificationContentModels {
         if (sharedBuilder.compactContent == null) {
             // PromotedNotificationContentModel MUST have a CompactContent, but many tests aren't
             // interested in that path, so provide a default here if nothing was specified.
-            sharedBuilder.compactContent =
-                Notification.ResolvedBasicCompactContent(
-                    Notification.ResolvedCompactIcon(
-                        Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
-                        null,
-                    ),
-                    /* text= */ null,
-                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                )
+            withCompactContent()
         }
 
         val sharedModel = sharedBuilder.build()

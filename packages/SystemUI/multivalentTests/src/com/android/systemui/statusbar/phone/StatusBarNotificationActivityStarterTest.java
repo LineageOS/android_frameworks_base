@@ -237,6 +237,7 @@ public class StatusBarNotificationActivityStarterTest extends SysuiTestCase {
 
         mPowerRepository = new FakePowerRepository();
         PowerInteractor mPowerInteractor = PowerInteractorFactory.create(
+                mKosmos.getTestScope(),
                 mPowerRepository,
                 new FalsingCollectorFake(),
                 mScreenOffAnimationController,

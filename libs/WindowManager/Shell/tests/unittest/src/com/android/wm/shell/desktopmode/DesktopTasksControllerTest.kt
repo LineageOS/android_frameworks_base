@@ -2522,6 +2522,41 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun moveTaskToDefaultDeskAndActivate_workProfileTask_createsDeskForParentUser() =
+        testScope.runTest {
+            val task =
+                setUpFullscreenTask(displayId = SECOND_DISPLAY).apply {
+                    userId = DEFAULT_USER_WORK_PROFILE_ID
+                }
+            task.isVisible = true
+            whenever(desksOrganizer.createDeskImmediate(eq(SECOND_DISPLAY), eq(DEFAULT_USER_ID)))
+                .thenReturn(1)
+
+            controller.moveTaskToDefaultDeskAndActivate(
+                taskId = task.taskId,
+                transitionSource = UNKNOWN,
+            )
+            runCurrent()
+
+            verify(desksOrganizer).createDeskImmediate(eq(SECOND_DISPLAY), eq(DEFAULT_USER_ID))
+        }
+
+    @Test
+    fun getOrCreateDefaultDeskId_workProfileTask_createsDeskForParentUser() {
+        whenever(desksOrganizer.createDeskImmediate(eq(SECOND_DISPLAY), eq(DEFAULT_USER_ID)))
+            .thenReturn(1)
+
+        val deskId =
+            controller.getOrCreateDefaultDeskId(
+                SECOND_DISPLAY,
+                DEFAULT_USER_WORK_PROFILE_ID,
+            )
+
+        assertThat(deskId).isEqualTo(1)
+        verify(desksOrganizer).createDeskImmediate(eq(SECOND_DISPLAY), eq(DEFAULT_USER_ID))
+    }
+
+    @Test
     fun moveTaskToDesktop_desktopWallpaperEnabled_nonRunningTask_launchesInFreeform() =
         testScope.runTest {
             whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(null)

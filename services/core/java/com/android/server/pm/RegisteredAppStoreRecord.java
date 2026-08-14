@@ -33,11 +33,14 @@ public final class RegisteredAppStoreRecord {
     private final SignedPackage mSignedPackage;
     @NonNull
     private final PackageInstaller.RegisteredAppStoreInfo mRegisteredAppStoreInfo;
+    private final boolean mIsRestricted;
 
     public RegisteredAppStoreRecord(@NonNull SignedPackage signedPackage,
-            @NonNull PackageInstaller.RegisteredAppStoreInfo registeredAppStoreInfo) {
+            @NonNull PackageInstaller.RegisteredAppStoreInfo registeredAppStoreInfo,
+            boolean isRestricted) {
         mSignedPackage = Objects.requireNonNull(signedPackage);
         mRegisteredAppStoreInfo = Objects.requireNonNull(registeredAppStoreInfo);
+        mIsRestricted = isRestricted;
     }
 
     @NonNull
@@ -48,5 +51,9 @@ public final class RegisteredAppStoreRecord {
     @NonNull
     public PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo() {
         return mRegisteredAppStoreInfo;
+    }
+
+    public boolean isRestricted() {
+        return mIsRestricted;
     }
 }

@@ -35,20 +35,22 @@ import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.util.InheritanceUtil
 
 abstract class AbstractRawTypeFinder {
-    protected fun parseClass(clazz: PsiClass): RawType? {
+    protected fun parseClass(clazz: PsiClass, isExternal: Boolean): RawType? {
         val rawFields =
-            SyntaxTraverser.psiTraverser(clazz)
-                .expand { it == clazz || it is PsiField }
-                .filter(PsiField::class.java)
-                .filter { it.hasTrackedFieldAnnotation() }
-                .toList()
+            if (isExternal) emptyList()
+            else
+                SyntaxTraverser.psiTraverser(clazz)
+                    .expand { it == clazz || it is PsiField }
+                    .filter(PsiField::class.java)
+                    .filter { it.hasTrackedFieldAnnotation() }
+                    .toList()
 
         if (!clazz.hasTrackedTypeAnnotation() && rawFields.isEmpty()) {
             return null
         }
 
         val fields = rawFields.map { createField(it) }
-        return createType(clazz, fields)
+        return createType(clazz, fields, isExternal)
     }
 
     private fun createField(psiField: PsiField): RawType.Field {
@@ -90,9 +92,13 @@ abstract class AbstractRawTypeFinder {
         return field
     }
 
-    private fun createType(clazz: PsiClass, fields: List<RawType.Field>): RawType {
+    private fun createType(
+        clazz: PsiClass,
+        fields: List<RawType.Field>,
+        isExternal: Boolean,
+    ): RawType {
         if (!clazz.hasTrackedTypeAnnotation()) {
-            return createDefaultType(clazz, fields)
+            return createDefaultType(clazz, fields, isExternal)
         }
 
         val classFqn = requireNotNull(clazz.qualifiedName)
@@ -145,6 +151,7 @@ abstract class AbstractRawTypeFinder {
 
         return RawType(
             classFqn = classFqn,
+            isExternal = isExternal,
             parentClassFqn = parentClassFqn,
             entryPointProto = entryPointProto,
             isPolymorphic = isPolymorphic,
@@ -154,11 +161,16 @@ abstract class AbstractRawTypeFinder {
         )
     }
 
-    private fun createDefaultType(clazz: PsiClass, fields: List<RawType.Field>): RawType {
+    protected fun createDefaultType(
+        clazz: PsiClass,
+        fields: List<RawType.Field>,
+        isExternal: Boolean,
+    ): RawType {
         val classFqn = requireNotNull(clazz.qualifiedName)
         val parentClassFqn = clazz.getParentClass()?.qualifiedName
         return RawType(
             classFqn = classFqn,
+            isExternal = isExternal,
             parentClassFqn = parentClassFqn,
             entryPointProto = emptyList(),
             isPolymorphic = false,
@@ -231,7 +243,11 @@ abstract class AbstractRawTypeFinder {
         }
 
         if (psiType is PsiClassType) {
-            val clazz = requireNotNull(psiType.resolve())
+            val clazz =
+                requireNotNull(psiType.resolve()) {
+                    "Failed to resolve type: ${psiType.presentableText}. " +
+                        "Maybe missing a dependency (input files or classpath)?"
+                }
             require(clazz !is PsiTypeParameter) {
                 "Generic types are not supported: ${psiType.presentableText}"
             }

@@ -125,20 +125,20 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
     static final int FLAG_FEATURE_INJECT_MOTION_EVENTS = 0x00000010;
 
     /**
-     * Flag for enabling the feature to control the screen magnifier. If
+     * Flag for enabling the feature to control screen magnification. If
      * {@link #FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP} is set this flag is ignored
-     * as the screen magnifier feature performs a super set of the work
+     * as the screen magnification feature performs a super set of the work
      * performed by this feature.
      *
      * @see #setUserAndEnabledFeatures(int, int)
      */
-    static final int FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER = 0x00000020;
+    static final int FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION = 0x00000020;
 
     /**
-     * Flag for enabling the feature to trigger the screen magnifier
+     * Flag for enabling the feature to trigger screen magnification
      * from another on-device interaction.
      */
-    static final int FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER = 0x00000040;
+    static final int FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION = 0x00000040;
 
     /**
      * Flag for dispatching double tap and double tap and hold to the service.
@@ -183,7 +183,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                     | FLAG_FEATURE_AUTOCLICK
                     | FLAG_FEATURE_TOUCH_EXPLORATION
                     | FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP
-                    | FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER
+                    | FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION
                     | FLAG_SERVICE_HANDLES_DOUBLE_TAP
                     | FLAG_REQUEST_MULTI_FINGER_GESTURES
                     | FLAG_REQUEST_2_FINGER_PASSTHROUGH
@@ -956,9 +956,9 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
      *         {@code false} otherwise.
      */
     private boolean isAnyMagnificationEnabled(int enabledFeatures) {
-        return (enabledFeatures & FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER) != 0
+        return (enabledFeatures & FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION) != 0
                 || ((enabledFeatures & FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP) != 0)
-                || ((enabledFeatures & FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER) != 0);
+                || ((enabledFeatures & FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION) != 0);
     }
 
     private boolean isAnyFullScreenMagnificationEnabled() {
@@ -1159,7 +1159,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         final boolean detectControlGestures = (mEnabledFeatures
                 & FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP) != 0;
         final boolean triggerable = (mEnabledFeatures
-                & FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER) != 0;
+                & FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION) != 0;
         MagnificationGestureHandler magnificationGestureHandler;
         if (mAms.getMagnificationMode(displayId)
                 == Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW) {

@@ -58,7 +58,6 @@ import com.android.systemui.user.data.model.SelectedUserModel
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
-
 import com.google.common.truth.Truth.assertThat
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
@@ -99,104 +98,106 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun onShown() =
-        kosmos.runTest {
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            lockDeviceAndOpenPasswordBouncer()
+    fun onShown() = kosmos.runTest {
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        lockDeviceAndOpenPasswordBouncer()
 
-            assertThat(underTest.textFieldState.text.toString()).isEmpty()
-            assertThat(currentOverlays).contains(Overlays.Bouncer)
-            assertThat(underTest.authenticationMethod).isEqualTo(AuthenticationMethodModel.Password)
-            assertThat(underTest.isPasswordRevealed.value).isFalse()
-        }
+        assertThat(underTest.textFieldState.text.toString()).isEmpty()
+        assertThat(currentOverlays).contains(Overlays.Bouncer)
+        assertThat(underTest.authenticationMethod).isEqualTo(AuthenticationMethodModel.Password)
+        assertThat(underTest.isPasswordRevealed.value).isFalse()
+    }
 
     @Test
-    fun onPasswordInputChanged() =
-        kosmos.runTest {
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            lockDeviceAndOpenPasswordBouncer()
+    fun onPasswordInputChanged() = kosmos.runTest {
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        lockDeviceAndOpenPasswordBouncer()
 
-            verify(onIntentionalUserInputMock, never()).invoke()
+        verify(onIntentionalUserInputMock, never()).invoke()
+        runOnMainThreadAndWaitForIdleSync {
             underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
-
-            runCurrent()
-
-            assertThat(underTest.textFieldState.text.toString()).isEqualTo("password")
-            verify(onIntentionalUserInputMock, times(1)).invoke()
-            assertThat(currentOverlays).contains(Overlays.Bouncer)
         }
 
-    @Test
-    fun onAuthenticateKeyPressed_whenCorrect() =
-        kosmos.runTest {
-            val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
-            lockDeviceAndOpenPasswordBouncer()
+        assertThat(underTest.textFieldState.text.toString()).isEqualTo("password")
+        verify(onIntentionalUserInputMock, times(1)).invoke()
+        assertThat(currentOverlays).contains(Overlays.Bouncer)
+    }
 
+    @Test
+    fun onAuthenticateKeyPressed_whenCorrect() = kosmos.runTest {
+        val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
+        lockDeviceAndOpenPasswordBouncer()
+
+        runOnMainThreadAndWaitForIdleSync {
             underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
-            underTest.onAuthenticateKeyPressed()
-
-            assertThat(authResult?.isSuccessful).isTrue()
         }
+        underTest.onAuthenticateKeyPressed()
+
+        assertThat(authResult?.isSuccessful).isTrue()
+    }
 
     @Test
-    fun onAuthenticateKeyPressed_whenWrong() =
-        kosmos.runTest {
-            val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
-            lockDeviceAndOpenPasswordBouncer()
+    fun onAuthenticateKeyPressed_whenWrong() = kosmos.runTest {
+        val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
+        lockDeviceAndOpenPasswordBouncer()
 
+        runOnMainThreadAndWaitForIdleSync {
             underTest.textFieldState.setTextAndPlaceCursorAtEnd("wrong")
-            underTest.onAuthenticateKeyPressed()
-
-            assertThat(authResult?.isSuccessful).isFalse()
-            assertThat(underTest.textFieldState.text.toString()).isEmpty()
         }
+        underTest.onAuthenticateKeyPressed()
+
+        assertThat(authResult?.isSuccessful).isFalse()
+        assertThat(underTest.textFieldState.text.toString()).isEmpty()
+    }
 
     @Test
-    fun onAuthenticateKeyPressed_whenEmpty() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Password)
-            showBouncer()
+    fun onAuthenticateKeyPressed_whenEmpty() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Password)
+        showBouncer()
 
-            // No input entered.
+        // No input entered.
 
-            underTest.onAuthenticateKeyPressed()
+        underTest.onAuthenticateKeyPressed()
 
-            assertThat(underTest.textFieldState.text.toString()).isEmpty()
-        }
+        assertThat(underTest.textFieldState.text.toString()).isEmpty()
+    }
 
     @Test
-    fun onAuthenticateKeyPressed_correctAfterWrong() =
-        kosmos.runTest {
-            val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
-            lockDeviceAndOpenPasswordBouncer()
+    fun onAuthenticateKeyPressed_correctAfterWrong() = kosmos.runTest {
+        val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
+        lockDeviceAndOpenPasswordBouncer()
 
-            // Enter the wrong password:
+        // Enter the wrong password:
+        runOnMainThreadAndWaitForIdleSync {
             underTest.textFieldState.setTextAndPlaceCursorAtEnd("wrong")
-            underTest.onAuthenticateKeyPressed()
-            assertThat(authResult?.isSuccessful).isFalse()
-            assertThat(underTest.textFieldState.text.toString()).isEmpty()
+        }
+        underTest.onAuthenticateKeyPressed()
+        assertThat(authResult?.isSuccessful).isFalse()
+        assertThat(underTest.textFieldState.text.toString()).isEmpty()
 
-            // Enter the correct password:
+        // Enter the correct password:
+        runOnMainThreadAndWaitForIdleSync {
             underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
-
-            underTest.onAuthenticateKeyPressed()
-
-            assertThat(authResult?.isSuccessful).isTrue()
         }
 
-    @Test
-    fun onImeDismissed() =
-        kosmos.runTest {
-            val events by collectValues(bouncerInteractor.onImeHiddenByUser)
-            assertThat(events).isEmpty()
+        underTest.onAuthenticateKeyPressed()
 
-            underTest.onImeDismissed()
-            assertThat(events).hasSize(1)
-        }
+        assertThat(authResult?.isSuccessful).isTrue()
+    }
 
     @Test
-    fun isTextFieldFocusRequested_initiallyTrue() =
-        kosmos.runTest { assertThat(underTest.isTextFieldFocusRequested).isTrue() }
+    fun onImeDismissed() = kosmos.runTest {
+        val events by collectValues(bouncerInteractor.onImeHiddenByUser)
+        assertThat(events).isEmpty()
+
+        underTest.onImeDismissed()
+        assertThat(events).hasSize(1)
+    }
+
+    @Test
+    fun isTextFieldFocusRequested_initiallyTrue() = kosmos.runTest {
+        assertThat(underTest.isTextFieldFocusRequested).isTrue()
+    }
 
     @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
@@ -289,91 +290,84 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun isImeSwitcherButtonVisible() =
-        kosmos.runTest {
-            val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
-            selectUser(USER_INFOS.first())
+    fun isImeSwitcherButtonVisible() = kosmos.runTest {
+        val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
+        selectUser(USER_INFOS.first())
 
-            enableInputMethodsForUser(checkNotNull(selectedUserId))
+        enableInputMethodsForUser(checkNotNull(selectedUserId))
 
-            // Assert initial value, before the UI subscribes.
-            assertThat(underTest.isImeSwitcherButtonVisible.value).isFalse()
+        // Assert initial value, before the UI subscribes.
+        assertThat(underTest.isImeSwitcherButtonVisible.value).isFalse()
 
-            // Current implementation only emits if 300ms have passed and a subscriber exists.
-            advanceTimeBy(300.milliseconds)
+        // Current implementation only emits if 300ms have passed and a subscriber exists.
+        advanceTimeBy(300.milliseconds)
 
-            // Subscription starts; verify a fresh value is fetched.
-            val isImeSwitcherButtonVisible by collectLastValue(underTest.isImeSwitcherButtonVisible)
-            assertThat(isImeSwitcherButtonVisible).isTrue()
+        // Subscription starts; verify a fresh value is fetched.
+        val isImeSwitcherButtonVisible by collectLastValue(underTest.isImeSwitcherButtonVisible)
+        assertThat(isImeSwitcherButtonVisible).isTrue()
 
-            // Change the user, verify a fresh value is fetched.
-            selectUser(USER_INFOS.last())
+        // Change the user, verify a fresh value is fetched.
+        selectUser(USER_INFOS.last())
 
-            assertThat(
-                    inputMethodInteractor.hasMultipleEnabledImesOrSubtypes(
-                        checkNotNull(selectedUserId)
-                    )
-                )
-                .isFalse()
-            assertThat(isImeSwitcherButtonVisible).isFalse()
+        assertThat(
+                inputMethodInteractor.hasMultipleEnabledImesOrSubtypes(checkNotNull(selectedUserId))
+            )
+            .isFalse()
+        assertThat(isImeSwitcherButtonVisible).isFalse()
 
-            // Enable IMEs and add another subscriber; verify a fresh value is fetched.
-            enableInputMethodsForUser(checkNotNull(selectedUserId))
-            val collector2 by collectLastValue(underTest.isImeSwitcherButtonVisible)
-            assertThat(collector2).isTrue()
-        }
+        // Enable IMEs and add another subscriber; verify a fresh value is fetched.
+        enableInputMethodsForUser(checkNotNull(selectedUserId))
+        val collector2 by collectLastValue(underTest.isImeSwitcherButtonVisible)
+        assertThat(collector2).isTrue()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_SHOW_LANGUAGE_CODE_ON_BOUNCER)
-    fun imeSubtype() =
-        kosmos.runTest {
-            val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
-            selectUser(USER_INFOS.first())
+    fun imeSubtype() = kosmos.runTest {
+        val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
+        selectUser(USER_INFOS.first())
 
-            assertThat(underTest.imeSubtype).isNull()
+        assertThat(underTest.imeSubtype).isNull()
 
-            val subtype =
-                InputMethodModel.Subtype(subtypeId = 1, isAuxiliary = false, shortLabel = "US")
-            kosmos.fakeInputMethodRepository.selectedInputMethodSubtypes = listOf(subtype)
-            kosmos.fakeInputMethodRepository.setSelectedInputMethodSubtypeId(1)
+        val subtype =
+            InputMethodModel.Subtype(subtypeId = 1, isAuxiliary = false, shortLabel = "US")
+        kosmos.fakeInputMethodRepository.selectedInputMethodSubtypes = listOf(subtype)
+        kosmos.fakeInputMethodRepository.setSelectedInputMethodSubtypeId(1)
 
-            runCurrent()
+        runCurrent()
 
-            assertThat(underTest.imeSubtype).isEqualTo(subtype)
-        }
+        assertThat(underTest.imeSubtype).isEqualTo(subtype)
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_SHOW_LANGUAGE_CODE_ON_BOUNCER)
-    fun imeSubtype_flagDisabled() =
-        kosmos.runTest {
-            val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
-            selectUser(USER_INFOS.first())
+    fun imeSubtype_flagDisabled() = kosmos.runTest {
+        val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
+        selectUser(USER_INFOS.first())
 
-            assertThat(underTest.imeSubtype).isNull()
+        assertThat(underTest.imeSubtype).isNull()
 
-            val subtype =
-                InputMethodModel.Subtype(subtypeId = 1, isAuxiliary = false, shortLabel = "US")
-            kosmos.fakeInputMethodRepository.selectedInputMethodSubtypes = listOf(subtype)
-            kosmos.fakeInputMethodRepository.setSelectedInputMethodSubtypeId(1)
+        val subtype =
+            InputMethodModel.Subtype(subtypeId = 1, isAuxiliary = false, shortLabel = "US")
+        kosmos.fakeInputMethodRepository.selectedInputMethodSubtypes = listOf(subtype)
+        kosmos.fakeInputMethodRepository.setSelectedInputMethodSubtypeId(1)
 
-            runCurrent()
+        runCurrent()
 
-            assertThat(underTest.imeSubtype).isNull()
-        }
+        assertThat(underTest.imeSubtype).isNull()
+    }
 
     @Test
-    fun onImeSwitcherButtonClicked() =
-        kosmos.runTest {
-            val displayId = 7
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId)
-                .isNotEqualTo(displayId)
+    fun onImeSwitcherButtonClicked() = kosmos.runTest {
+        val displayId = 7
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId)
+            .isNotEqualTo(displayId)
 
-            underTest.onImeSwitcherButtonClicked(displayId)
-            runCurrent()
+        underTest.onImeSwitcherButtonClicked(displayId)
+        runCurrent()
 
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId)
-                .isEqualTo(displayId)
-        }
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isEqualTo(displayId)
+    }
 
     @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
@@ -397,7 +391,9 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isTextFieldFocusRequested).isFalse()
 
             // authenticate successfully.
-            underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
+            runOnMainThreadAndWaitForIdleSync {
+                underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
+            }
             underTest.onAuthenticateKeyPressed()
             runCurrent()
 
@@ -432,7 +428,9 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isTextFieldFocusRequested).isFalse()
 
             // authenticate successfully.
-            underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
+            runOnMainThreadAndWaitForIdleSync {
+                underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
+            }
             underTest.onAuthenticateKeyPressed()
             runCurrent()
 
@@ -447,154 +445,145 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun moreButtonsAndIndicators_isDisabled_whenFlagNotEnabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+    fun moreButtonsAndIndicators_isDisabled_whenFlagNotEnabled() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
 
-            assertThat(underTest.isMoreIndicatorsAndButtonsEnabled).isFalse()
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun moreButtonsAndIndicators_isDisabled_whenDisabledInConfig() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, false)
-
-            assertThat(underTest.isMoreIndicatorsAndButtonsEnabled).isFalse()
-        }
+        assertThat(underTest.isMoreIndicatorsAndButtonsEnabled).isFalse()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun moreButtonsAndIndicators_isEnabled_whenFlagAndConfigEnabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+    fun moreButtonsAndIndicators_isDisabled_whenDisabledInConfig() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, false)
 
-            assertThat(underTest.isMoreIndicatorsAndButtonsEnabled).isTrue()
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun onRevealPasswordButtonClicked_showsPassword_hidesAfterDelay() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
-
-            val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
-
-            underTest.onRevealPasswordButtonClicked()
-            runCurrent()
-
-            assertThat(isPasswordRevealed).isTrue()
-
-            advanceTimeBy(5.seconds - 1.milliseconds)
-
-            assertThat(isPasswordRevealed).isTrue()
-
-            advanceTimeBy(2.milliseconds)
-
-            assertThat(isPasswordRevealed).isFalse()
-        }
+        assertThat(underTest.isMoreIndicatorsAndButtonsEnabled).isFalse()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun onRevealPasswordButtonClicked_showsPassword_hides5sAfterTextInput() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+    fun moreButtonsAndIndicators_isEnabled_whenFlagAndConfigEnabled() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
 
-            val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
-
-            underTest.onRevealPasswordButtonClicked()
-
-            assertThat(isPasswordRevealed).isTrue()
-
-            advanceTimeBy(2.seconds)
-
-            runOnMainThreadAndWaitForIdleSync {
-                underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
-            }
-
-            advanceTimeBy(4.seconds)
-
-            // Still revealed after a total of 6 seconds after clicking the "reveal" button because
-            // text has been entered after 2s.
-            assertThat(isPasswordRevealed).isTrue()
-
-            advanceTimeBy(1.seconds - 1.milliseconds)
-
-            assertThat(isPasswordRevealed).isTrue()
-
-            advanceTimeBy(2.milliseconds)
-
-            assertThat(isPasswordRevealed).isFalse()
-        }
+        assertThat(underTest.isMoreIndicatorsAndButtonsEnabled).isTrue()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun onRevealPasswordButtonClicked_doesNotRevealPassword_whenNotEnabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, false)
+    fun onRevealPasswordButtonClicked_showsPassword_hidesAfterDelay() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
 
-            val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
+        val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
 
-            underTest.onRevealPasswordButtonClicked()
-            runCurrent()
+        underTest.onRevealPasswordButtonClicked()
+        runCurrent()
 
-            assertThat(isPasswordRevealed).isFalse()
-        }
+        assertThat(isPasswordRevealed).isTrue()
 
-    @Test
-    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun onInactivity_clearPassword_whenRevealable() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+        advanceTimeBy(5.seconds - 1.milliseconds)
 
-            runOnMainThreadAndWaitForIdleSync {
-                underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
-            }
+        assertThat(isPasswordRevealed).isTrue()
 
-            advanceTimeBy(2.seconds)
-            assertThat(underTest.textFieldState.text.toString()).isEqualTo("p")
+        advanceTimeBy(2.milliseconds)
 
-            runOnMainThreadAndWaitForIdleSync {
-                underTest.textFieldState.setTextAndPlaceCursorAtEnd("pa")
-            }
-
-            advanceTimeBy(30.seconds - 1.milliseconds)
-            assertThat(underTest.textFieldState.text.toString()).isEqualTo("pa")
-
-            advanceTimeBy(2.milliseconds)
-            assertThat(underTest.textFieldState.text.toString()).isEmpty()
-        }
+        assertThat(isPasswordRevealed).isFalse()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun onInactivity_dontClearPassword_whenNotRevealable() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, false)
+    fun onRevealPasswordButtonClicked_showsPassword_hides5sAfterTextInput() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
 
-            runOnMainThreadAndWaitForIdleSync {
-                underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
-            }
+        val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
 
-            advanceTimeBy(31.seconds)
-            assertThat(underTest.textFieldState.text.toString()).isEqualTo("p")
+        underTest.onRevealPasswordButtonClicked()
+
+        assertThat(isPasswordRevealed).isTrue()
+
+        advanceTimeBy(2.seconds)
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
         }
+
+        advanceTimeBy(4.seconds)
+
+        // Still revealed after a total of 6 seconds after clicking the "reveal" button because
+        // text has been entered after 2s.
+        assertThat(isPasswordRevealed).isTrue()
+
+        advanceTimeBy(1.seconds - 1.milliseconds)
+
+        assertThat(isPasswordRevealed).isTrue()
+
+        advanceTimeBy(2.milliseconds)
+
+        assertThat(isPasswordRevealed).isFalse()
+    }
 
     @Test
-    fun readyToTryAuthenticate() =
-        kosmos.runTest {
-            lockDeviceAndOpenPasswordBouncer()
-            assertThat(underTest.readyToTryAuthenticate).isFalse()
+    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
+    fun onRevealPasswordButtonClicked_doesNotRevealPassword_whenNotEnabled() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, false)
 
-            runOnMainThreadAndWaitForIdleSync {
-                underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
-            }
-            assertThat(underTest.readyToTryAuthenticate).isTrue()
+        val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
 
-            runOnMainThreadAndWaitForIdleSync {
-                underTest.textFieldState.setTextAndPlaceCursorAtEnd("")
-            }
-            assertThat(underTest.readyToTryAuthenticate).isFalse()
+        underTest.onRevealPasswordButtonClicked()
+        runCurrent()
+
+        assertThat(isPasswordRevealed).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
+    fun onInactivity_clearPassword_whenRevealable() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
         }
+
+        advanceTimeBy(2.seconds)
+        assertThat(underTest.textFieldState.text.toString()).isEqualTo("p")
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("pa")
+        }
+
+        advanceTimeBy(30.seconds - 1.milliseconds)
+        assertThat(underTest.textFieldState.text.toString()).isEqualTo("pa")
+
+        advanceTimeBy(2.milliseconds)
+        assertThat(underTest.textFieldState.text.toString()).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
+    fun onInactivity_dontClearPassword_whenNotRevealable() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, false)
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
+        }
+
+        advanceTimeBy(31.seconds)
+        assertThat(underTest.textFieldState.text.toString()).isEqualTo("p")
+    }
+
+    @Test
+    fun readyToTryAuthenticate() = kosmos.runTest {
+        lockDeviceAndOpenPasswordBouncer()
+        assertThat(underTest.readyToTryAuthenticate).isFalse()
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
+        }
+        assertThat(underTest.readyToTryAuthenticate).isTrue()
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("")
+        }
+        assertThat(underTest.readyToTryAuthenticate).isFalse()
+    }
 
     private fun Kosmos.showBouncer() {
         val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
@@ -672,34 +661,30 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun isPasswordRevealed_overridesToVisible() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
-            kosmos.fakeConfigurationRepository.onConfigurationChange(
-                android.content.res.Configuration()
-            )
-            underTest.onRevealPasswordButtonClicked()
-            runCurrent()
-            assertThat(underTest.textObfuscationMode).isEqualTo(TextObfuscationMode.Visible)
-        }
+    fun isPasswordRevealed_overridesToVisible() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+        kosmos.fakeConfigurationRepository.onConfigurationChange(
+            android.content.res.Configuration()
+        )
+        underTest.onRevealPasswordButtonClicked()
+        runCurrent()
+        assertThat(underTest.textObfuscationMode).isEqualTo(TextObfuscationMode.Visible)
+    }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER,
-    )
+    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    fun textObfuscationMode_isHidden_whenRequiredAndNotRevealed() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
-            kosmos.fakeConfigurationRepository.onConfigurationChange(
-                android.content.res.Configuration()
-            )
+    fun textObfuscationMode_isHidden_whenRequiredAndNotRevealed() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+        kosmos.fakeConfigurationRepository.onConfigurationChange(
+            android.content.res.Configuration()
+        )
 
-            fakeAuthenticationRepository.setIsShowPasswordsTouchEnabled(false)
-            runCurrent()
+        fakeAuthenticationRepository.setIsShowPasswordsTouchEnabled(false)
+        runCurrent()
 
-            assertThat(underTest.textObfuscationMode).isEqualTo(TextObfuscationMode.Hidden)
-        }
+        assertThat(underTest.textObfuscationMode).isEqualTo(TextObfuscationMode.Hidden)
+    }
 
     companion object {
         private const val ENTER_YOUR_PASSWORD = "Enter your password"

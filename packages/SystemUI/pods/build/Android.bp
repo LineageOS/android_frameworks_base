@@ -65,6 +65,7 @@ java_defaults {
     name: "sysui_api",
     defaults: ["sysui_pod_defaults"],
     srcs: [
+        "src/api/**/*.aidl",
         "src/api/**/*.kt",
         "src/api/**/*.java",
     ],
@@ -76,6 +77,9 @@ java_defaults {
         "//frameworks/base/packages/SystemUI/pods:__subpackages__",
         "//vendor:__subpackages__",
     ],
+    aidl: {
+        local_include_dirs: ["src/api"],
+    },
 }
 
 // Represents code in the "dagger" folder of a pod

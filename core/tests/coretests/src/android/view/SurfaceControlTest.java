@@ -19,10 +19,13 @@ package android.view;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.os.Binder;
+import android.os.IBinder;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.window.ScreenCaptureInternal;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -80,5 +83,36 @@ public class SurfaceControlTest {
         SurfaceControl cropBy = new SurfaceControl.Builder().setName("cropBy").build();
         SurfaceControl mirror = SurfaceControl.mirrorWithCrop(source, stopAt, cropBy);
         assertTrue(mirror.isValid());
+    }
+
+    @Test
+    public void testTransactionTakeScreenshot_display() {
+        // We are just exercising the API here. Validating the actual screenshot
+        // functionality is done in the native tests.
+        SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
+        IBinder displayToken = new Binder();
+        ScreenCaptureInternal.DisplayCaptureArgs captureArgs =
+                new ScreenCaptureInternal.DisplayCaptureArgs.Builder(displayToken).build();
+        ScreenCaptureInternal.ScreenCaptureListener captureListener =
+                new ScreenCaptureInternal.ScreenCaptureListener((buffer, status) -> {});
+
+        transaction.takeScreenshot(captureArgs, captureListener);
+        transaction.close();
+    }
+
+    @Test
+    public void testTransactionTakeScreenshot_layer() {
+        // We are just exercising the API here. Validating the actual screenshot
+        // functionality is done in the native tests.
+        SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
+        SurfaceControl layer = new SurfaceControl.Builder().setName("layer").build();
+        ScreenCaptureInternal.LayerCaptureArgs captureArgs =
+                new ScreenCaptureInternal.LayerCaptureArgs.Builder(layer).build();
+        ScreenCaptureInternal.ScreenCaptureListener captureListener =
+                new ScreenCaptureInternal.ScreenCaptureListener((buffer, status) -> {});
+
+        transaction.takeScreenshot(captureArgs, captureListener);
+        transaction.close();
+        layer.release();
     }
 }

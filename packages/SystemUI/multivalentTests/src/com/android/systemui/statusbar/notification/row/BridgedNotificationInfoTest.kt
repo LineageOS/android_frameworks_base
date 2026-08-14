@@ -219,7 +219,7 @@ class BridgedNotificationInfoTest : SysuiTestCase() {
     fun testSummaryText() {
         bindNotification()
         assertThat((underTest.findViewById(R.id.bridged_summary) as TextView).text)
-            .isEqualTo("You can adjust settings on your test_display_name")
+            .isEqualTo("You can manage phone notifications in Settings")
     }
 
     private fun bindNotification(

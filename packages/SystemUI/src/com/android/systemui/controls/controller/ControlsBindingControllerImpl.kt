@@ -374,5 +374,3 @@ constructor(
         }
     }
 }
-
-private data class Key(val component: ComponentName, val user: UserHandle)

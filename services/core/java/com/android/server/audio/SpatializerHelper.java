@@ -48,6 +48,7 @@ import android.media.audio.common.HeadTracking;
 import android.media.audio.common.Spatialization;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.Pair;
 import android.util.Slog;
@@ -869,6 +870,12 @@ public class SpatializerHelper {
 
     private boolean isAvailableForAdiDeviceState(AdiDeviceState deviceState) {
         if (deviceState == null) {
+            return false;
+        }
+
+        if (isBluetoothDevice(deviceState.getInternalDeviceType())
+                && !SystemProperties.getBoolean(
+                        "ro.audio.spatializer.bluetooth.supported", true)) {
             return false;
         }
 

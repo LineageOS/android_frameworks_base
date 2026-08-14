@@ -991,7 +991,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final AddWindowResult result = mWm.addWindow(
                 session, new TestIWindow(), params, View.VISIBLE, INVALID_DISPLAY,
                 UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
-        assertThat(result.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(result.returnCode).isEqualTo(WindowManagerGlobal.ADD_OKAY);
 
         assertTrue(parentWin.hasChild());
         assertTrue(parentWin.isAttached());
@@ -1018,7 +1018,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         final AddWindowResult result = mWm.addWindow(session, staleImeWindow, params, View.VISIBLE,
                 DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
-        assertThat(result.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(result.returnCode).isEqualTo(WindowManagerGlobal.ADD_OKAY);
 
         final WindowState win = mWm.windowForClient(session, staleImeWindow);
         // The display's IME window should not be set to the stale window
@@ -1040,7 +1040,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         final AddWindowResult result = mWm.addWindow(session, activeImeWindow, params, View.VISIBLE,
                 DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible());
-        assertThat(result.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(result.returnCode).isEqualTo(WindowManagerGlobal.ADD_OKAY);
 
         final WindowState win = mWm.windowForClient(session, activeImeWindow);
         // The display's IME window should be set to the valid window
@@ -2679,7 +2679,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 session, client, params, View.VISIBLE, DEFAULT_DISPLAY, TEST_USER_ID_1,
                 WindowInsets.Type.defaultVisible());
 
-        assertThat(addWindowRes.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(addWindowRes.returnCode).isEqualTo(WindowManagerGlobal.ADD_OKAY);
         final WindowState win = mWm.mWindowMap.get(client.asBinder());
         assertThat(win).isNotNull();
         final boolean hideRes = win.hide(true /* doAnimation */, true /* requestAnim */);
@@ -2848,6 +2848,31 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
+    public void testSetCanStealTopFocusForDisplay_validDisplay_updatesSetting() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+        final DisplayContent dc = createNewDisplay();
+
+        // By default, a new display can steal top focus
+        assertTrue(dc.canStealTopFocus());
+
+        // Update the setting
+        wmInternal.setCanStealTopFocusForDisplay(dc.getDisplayId(), false);
+
+        // Verify the observable state is updated
+        assertFalse(dc.canStealTopFocus());
+    }
+
+    @Test
+    public void testSetCanStealTopFocusForDisplay_invalidDisplay_doesNotCrash() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+
+        // Verify that providing an invalid display ID is handled gracefully without crashing
+        wmInternal.setCanStealTopFocusForDisplay(INVALID_DISPLAY, false);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_SYNC_BEFORE_ENABLING_SCREEN)
     public void testSyncBeforeEnablingScreen() throws Exception {
         final StorageManagerInternal smInternal = mock(StorageManagerInternal.class);
@@ -2926,7 +2951,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                         DEFAULT_DISPLAY,
                         0 /* requestUserId */,
                         WindowInsets.Type.defaultVisible());
-        assertThat(res1.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(res1.returnCode).isEqualTo(WindowManagerGlobal.ADD_OKAY);
 
         // Add second window with same token but different UID to bypass the canAddToastWindowForUid
         // check
@@ -2986,18 +3011,20 @@ public class WindowManagerServiceTests extends WindowTestsBase {
      * if INPUT_FEATURE_NO_INPUT_CHANNEL is not set.
      */
     @Test
-    public void testAddWindow_success_createsInputChannel() {
+    public void testAddWindow_success_createsInputChannelAndPopulatesResult() {
         final WindowManager.LayoutParams params =
                 new WindowManager.LayoutParams(TYPE_APPLICATION_OVERLAY);
         params.token = new Binder();
         final Session session = createTestSession(mAtm, 1234 /* pid */, Process.SYSTEM_UID);
+        mDisplayContent.setInTouchMode(true);
 
         final AddWindowResult addWindowResult = mWm.addWindow(session, new TestIWindow(), params,
                 View.VISIBLE, DEFAULT_DISPLAY, UserHandle.USER_SYSTEM,
                 WindowInsets.Type.defaultVisible());
-        assertThat(addWindowResult.returnCode).isAtLeast(WindowManagerGlobal.ADD_OKAY);
+        assertThat(addWindowResult.returnCode).isEqualTo(WindowManagerGlobal.ADD_OKAY);
+        assertThat(addWindowResult.inTouchMode).isTrue();
+        assertThat(addWindowResult.appVisible).isTrue();
 
-        // Verifies that an input channel was created and returned in result upon successful add
         assertNotNull(addWindowResult.inputChannel);
 
         // Clean up input channel to avoid native descriptor leaks

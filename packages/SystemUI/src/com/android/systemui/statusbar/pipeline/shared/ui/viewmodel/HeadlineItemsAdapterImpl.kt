@@ -25,7 +25,10 @@ import com.android.systemui.common.shared.model.copy
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.HeadlineLog
+import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineFormatModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
@@ -78,6 +81,7 @@ constructor(
     private val activityManagerRepo: ActivityManagerRepository,
     @DisplayAware homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     @DisplayAware ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
+    @DisplayAware headlineFormat: HeadlineFormatModel,
     mediaChipsInteractor: HeadlineMediaChipsInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     kairosNetwork: KairosNetwork,
@@ -90,11 +94,14 @@ constructor(
     private val logger = Logger(logBuffer, TAG)
 
     private val ongoingChips: Flow<List<HeadlineChipItemViewModel>> =
-        ongoingActivityChipsViewModel.chips.map { chips ->
+        combine(headlineFormat.formatFlow, ongoingActivityChipsViewModel.chips) { format, chips ->
             chips.active
-                .filterNot { it.isHidden }
+                .filterNot { it.shouldHide(format) }
                 .map { ongoingActivityChip(it, notifCollection, activityStarter) }
         }
+
+    private fun ActiveChipModel.shouldHide(format: HeadlineFormat): Boolean =
+        isHidden || (format == HeadlineFormat.EXPANDED && isShowingHeadsUp)
 
     private val mediaChips: Flow<List<HeadlineChipItemViewModel>> =
         buildSpec {
@@ -103,6 +110,9 @@ constructor(
                         .mapLatestBuildForKey { _, chip ->
                             object {
                                 val chipInteractor: State<MediaChipInteractor> = chip
+                                val isHeadsUpShowing: State<Boolean> = chip.flatMapLatestBuild {
+                                    stateOf(it.headsUpShowing)
+                                }
                                 val isAppVisibleInForeground: State<Boolean> =
                                     chip.flatMapLatestBuild {
                                         isAppVisibleInForeground(it)
@@ -112,7 +122,13 @@ constructor(
                         // Show only if not heads-up alerting, and app is not in foreground.
                         .mapIncrementalState { (_, chipData) ->
                             val mediaChip = mediaChip(chipData.chipInteractor)
-                            val showChip = not(chipData.isAppVisibleInForeground)
+                            val showChip =
+                                combine(
+                                    chipData.isHeadsUpShowing,
+                                    chipData.isAppVisibleInForeground,
+                                ) { showing, visible ->
+                                    !showing && !visible
+                                }
                             showChip.flatMap {
                                 if (it) mediaChip.mapCheapUnsafe { maybeOf(it) }
                                 else stateOf(maybeOf())
@@ -138,9 +154,14 @@ constructor(
             .dumpWhileCollecting("chips")
 
     override val hasVisibleHun: Flow<Boolean> =
-        combine(activeChips, headsUpNotificationInteractor.visibleHuns) { activeChips, visibleHuns
-            ->
-            activeChips.any { it.key.key in visibleHuns }
+        if (StatusBarHeadline.isEnabled) {
+            combine(activeChips, headsUpNotificationInteractor.visibleHuns) {
+                activeChips,
+                visibleHuns ->
+                activeChips.any { it.key.key in visibleHuns }
+            }
+        } else {
+            flowOf(false)
         }
 
     private fun BuildScope.isAppVisibleInForeground(chip: MediaChipInteractor): State<Boolean> =
@@ -185,7 +206,7 @@ private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChi
             clickBehavior =
                 ClickBehavior.ExpandAction { expandable ->
                     if (UmoHeadsUp.isEnabled) {
-                        interactor.showMediaAlert()
+                        interactor.showMediaAlert(expandable)
                     } else {
                         interactor.showApplication(expandable)
                     }

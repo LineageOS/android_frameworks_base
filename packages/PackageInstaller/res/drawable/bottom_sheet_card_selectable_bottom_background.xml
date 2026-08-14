@@ -22,18 +22,18 @@
             <corners
                 android:topLeftRadius="0dp"
                 android:topRightRadius="0dp"
-                android:bottomLeftRadius="16dp"
-                android:bottomRightRadius="16dp" />
+                android:bottomLeftRadius="28dp"
+                android:bottomRightRadius="28dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="?attr/colorSurface" />
+            <solid android:color="?attr/colorSurfaceBright" />
             <corners
                 android:topLeftRadius="0dp"
                 android:topRightRadius="0dp"
-                android:bottomLeftRadius="16dp"
-                android:bottomRightRadius="16dp" />
+                android:bottomLeftRadius="28dp"
+                android:bottomRightRadius="28dp" />
         </shape>
     </item>
 </ripple>

@@ -19,7 +19,6 @@ package com.android.systemui.usb
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Resources
@@ -31,13 +30,6 @@ import android.os.RemoteException
 import android.provider.Settings
 import android.util.ArrayMap
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.ListView
-import android.widget.TextView
-import com.android.internal.app.AlertController
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
@@ -68,16 +60,19 @@ constructor(
     private val pendingDevices = ArrayMap<String, UsbDevice>()
 
     // Name of the current host (or model name as back-up)
-    private val hostDeviceName: String
+    val hostDeviceName: String
+
+    val devices: List<UsbDevice>
+        get() = pendingDevices.values.toList()
+
+    val isUntrusted: Boolean
+        get() = untrusted
 
     // Not untrusted until we receive at least one untrusted intent
     private var untrusted = false
 
     // Listen to device detached broadcasts.
     private var detachReceiver: UsbDetachReceiver? = null
-
-    // Last message we posted to the alert (used for testing).
-    var lastMessageText: String? = null
 
     // Did we finish sending responses for all pending devices?
     private var responseSent = false
@@ -121,8 +116,7 @@ constructor(
     fun detachDeviceAndUpdate(device: UsbDevice) {
         val removed = pendingDevices.remove(device.deviceName)
 
-        // If we removed anything, update the alert (if any items are remaining) or finish the
-        // parent activity otherwise.
+        // If we removed anything, update the alert (if any items are remaining).
         if (removed != null) {
             Log.d(
                 TAG,
@@ -130,9 +124,13 @@ constructor(
             )
             if (pendingDevices.size > 0) {
                 updater.updateAlert()
-            } else {
-                parentActivity.finish()
             }
+        }
+
+        // It's possible for the very first intent to be a detach so finish the activity immediately
+        // if there are no pending devices.
+        if (pendingDevices.size == 0) {
+            parentActivity.finish()
         }
     }
 
@@ -148,36 +146,17 @@ constructor(
         return name
     }
 
-    // Set the height of the view containing the device list.
-    // It should display at most 3 devices before it starts scrolling.
-    fun setListViewHeight(listView: ListView) {
-        val density = resources.displayMetrics.density
-        val itemHeightPx = (48 * density).toInt()
-        val listPaddingPx = listView.paddingTop + listView.paddingBottom
-        val visibleItems =
-            if (pendingDevices.size > 3) {
-                3
-            } else {
-                pendingDevices.size
-            }
+    val title: String
+        get() {
+            return resources.getString(
+                if (pendingDevices.size > 1) R.string.usb_authorization_title_multi
+                else R.string.usb_authorization_title
+            )
+        }
 
-        val layoutParams = listView.layoutParams
-        layoutParams.height = (visibleItems * itemHeightPx) + listPaddingPx
-        listView.layoutParams = layoutParams
-    }
-
-    // Set the necessary alert params and build the custom content view to display the message and
-    // list of devices that connected.
-    fun setAlertParams(
-        params: AlertController.AlertParams,
-        onClick: DialogInterface.OnClickListener,
-    ) {
-        val inflater = LayoutInflater.from(parentActivity)
-        val view = inflater.inflate(R.layout.usb_auth_dialog_content, null)
-
-        // Set message based on |untrusted| and number of devices.
-        lastMessageText =
-            if (untrusted) {
+    val message: String
+        get() {
+            return if (untrusted) {
                 if (pendingDevices.size > 1) {
                     resources.getString(
                         R.string.usb_authorization_message_multi_untrusted,
@@ -196,46 +175,7 @@ constructor(
                     resources.getString(R.string.usb_authorization_message, hostDeviceName)
                 }
             }
-        val messageView = view.findViewById<TextView>(R.id.message)
-        messageView.text = lastMessageText
-
-        // Configure and assign the listview
-        val listView = view.findViewById<ListView>(R.id.device_list)
-        val adapter =
-            object :
-                ArrayAdapter<String>(
-                    parentActivity,
-                    android.R.layout.simple_list_item_1,
-                    pendingDevices.values.map { getProductNameString(it) }.toTypedArray(),
-                ) {
-                override fun getView(
-                    position: Int,
-                    convertView: View?,
-                    parent: ViewGroup,
-                ): View {
-                    val itemView = super.getView(position, convertView, parent)
-                    itemView.isClickable = false
-                    itemView.isLongClickable = false
-                    return itemView
-                }
-            }
-        listView.adapter = adapter
-        listView.choiceMode = ListView.CHOICE_MODE_NONE
-        setListViewHeight(listView)
-        params.mView = view
-
-        // Assign alert params
-        params.mIconId = com.android.internal.R.drawable.stat_sys_data_usb
-        params.mTitle =
-            resources.getString(
-                if (pendingDevices.size > 1) R.string.usb_authorization_title_multi
-                else R.string.usb_authorization_title
-            )
-        params.mPositiveButtonText = resources.getString(R.string.usb_authorization_allow)
-        params.mNegativeButtonText = resources.getString(R.string.usb_authorization_deny)
-        params.mPositiveButtonListener = onClick
-        params.mNegativeButtonListener = onClick
-    }
+        }
 
     // Add new device to pending list or throw an exception if the device is missing from the
     // intent.

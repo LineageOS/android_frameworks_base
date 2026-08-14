@@ -41,16 +41,22 @@ class TrackedGraph(
         var trackedParent: TrackedParent? = null
         lateinit var changeTracking: ChangeTracking
 
+        val isChangeTrackingInitialized: Boolean
+            get() = this::changeTracking.isInitialized
+
         val isImmutable: Boolean
             get() = changeTracking is ChangeTracking.Immutable
 
         fun setMutable() {
-            changeTracking =
-                if (isInstrumentable) {
-                    ChangeTracking.DirtyBitset
-                } else {
-                    (changeTracking as? ChangeTracking.DirtySet) ?: ChangeTracking.DirtySet()
+            if (!isInstrumentable) {
+                // The type should remain unchanged in this case, otherwise the hard-coded
+                // information about mutator methods will be lost.
+                require(changeTracking is ChangeTracking.DirtySet) {
+                    "Attempted to set an non-instrumentable (hard-coded) immutable type as mutable: $fqn"
                 }
+                return
+            }
+            changeTracking = ChangeTracking.DirtyBitset
         }
 
         override fun toString(): String = "TrackedGraph.Type(fqn=$fqn)"
@@ -126,12 +132,22 @@ class TrackedGraph(
                 .filter { rawType -> nonInstrumentableTypes.none { it.fqn == rawType.classFqn } }
                 .mapTo(this) { rawType ->
                     Type(
-                        fqn = rawType.classFqn,
-                        entryPointProto = rawType.entryPointProto,
-                        isPolymorphic = rawType.isPolymorphic,
-                        identityHashProto = rawType.identityHashProto,
-                        isInstrumentable = true,
-                    )
+                            fqn = rawType.classFqn,
+                            entryPointProto = rawType.entryPointProto,
+                            isPolymorphic = rawType.isPolymorphic,
+                            identityHashProto = rawType.identityHashProto,
+                            isInstrumentable = true,
+                        )
+                        .also {
+                            if (rawType.isExternal) {
+                                // All external types are initialized as mutable with dirty bitset
+                                // change tracking. External types in header jars are being stripped
+                                // from their private fields, hence trying to infer an external
+                                // type's immutability based on its fields would break. Let's
+                                // defensively assume that any external type is mutable instead.
+                                it.setMutable()
+                            }
+                        }
                 }
 
             nonInstrumentableTypes.mapTo(this) { nonInstrumentableType ->
@@ -186,9 +202,9 @@ class TrackedGraph(
                                     type = FieldType.Simple("int"),
                                     collectionType = CollectionType.NONE,
                                     proto = Proto.Path(listOf(hardCodedField.proto)),
+                                    isFinal = hardCodedField.isFinal,
                                     isNullable = false,
                                     transform = TransformType.NONE,
-                                    isFinal = false,
                                 )
                             add(hardCodedType.fqn to field)
                         }

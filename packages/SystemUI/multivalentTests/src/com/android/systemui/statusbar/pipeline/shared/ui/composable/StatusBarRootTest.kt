@@ -16,9 +16,17 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
+import android.app.StatusBarManager.DISABLE2_NONE
+import android.app.StatusBarManager.DISABLE_NONE
+import android.app.StatusBarManager.DISABLE_SYSTEM_INFO
+import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.ViewGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,21 +35,29 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.Dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.composable.AgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
+import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
+import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.events.domain.interactor.systemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedDisplaysStatusBarNotificationIconViewStoreFactory
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.notificationIconContainerStatusBarViewModel
 import com.android.systemui.statusbar.phone.ui.DarkIconManager
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.phone.ui.statusBarIconController
+import com.android.systemui.statusbar.pipeline.shared.domain.HomeStatusBarHelper.transitionKeyguardToGone
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.defaultDisplayHomeStatusBarViewModelFactory
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.displayAwareHeadlineViewModelImplFactory
@@ -50,7 +66,6 @@ import com.android.systemui.statusbar.ui.viewmodel.statusBarRegionSamplingViewMo
 import com.android.systemui.testKosmosNew
 import com.android.wm.shell.scrolltotop.fakeScrollToTop
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,20 +79,41 @@ import org.mockito.kotlin.whenever
 class StatusBarRootTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
-    @get:Rule
-    val composeTestRule =
-        createComposeRule(
-            effectContext = kosmos.testScope.coroutineContext[TestCoroutineScheduler]!!
-        )
+    @get:Rule val composeTestRule = createComposeRule()
 
     private val darkIconManagerFactory = mock<DarkIconManager.Factory>()
     private val tintedIconManagerFactory = mock<TintedIconManager.Factory>()
     private val homeStatusBarViewBinder = mock<HomeStatusBarViewBinder>()
 
+    private var agentIconComposed = false
+    private val agentIconComposer =
+        object : AgentIcon {
+            @Composable
+            override fun Content(
+                viewModel: AgentIconViewModel,
+                iconColor: Color,
+                insetStart: Dp,
+                onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
+                onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
+                modifier: Modifier,
+            ) {
+                agentIconComposed = true
+            }
+
+            @Composable
+            override fun StateIconOnlyContent(
+                viewModel: IconSceneViewModel,
+                iconColor: Color,
+                modifier: Modifier,
+            ) {}
+        }
+
     @Before
     fun setUp() {
+        context.setIgnoreUnregisterReceiverExceptions(true)
         whenever(darkIconManagerFactory.create(any(), any(), any())).thenReturn(mock())
         whenever(tintedIconManagerFactory.create(any(), any())).thenReturn(mock())
+        agentIconComposed = false
     }
 
     @Test
@@ -116,33 +152,60 @@ class StatusBarRootTest : SysuiTestCase() {
         assertThat(kosmos.fakeScrollToTop.lastScrollToTopDisplayId).isNull()
     }
 
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME, Flags.FLAG_SCENE_CONTAINER)
+    fun agentIcon_notVisible_notComposed() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_SYSTEM_INFO, DISABLE2_NONE)
+
+        setContent()
+
+        assertThat(agentIconComposed).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME, Flags.FLAG_SCENE_CONTAINER)
+    fun agentIcon_visible_composed() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        setContent()
+
+        assertThat(agentIconComposed).isTrue()
+    }
+
     private fun setContent() {
         composeTestRule.setContent {
-            StatusBarRoot(
-                parent = LocalView.current as ViewGroup,
-                shadeWindowRootView = kosmos.mockShadeRootView,
-                statusBarViewModelFactory = kosmos.defaultDisplayHomeStatusBarViewModelFactory,
-                largeScreenStatusBarViewModelFactory = kosmos.largeScreenStatusBarViewModelFactory,
-                statusBarViewBinder = homeStatusBarViewBinder,
-                notificationIconsBinder = mock(),
-                notificationIconsViewModel = kosmos.notificationIconContainerStatusBarViewModel,
-                iconViewStoreFactory =
-                    kosmos.connectedDisplaysStatusBarNotificationIconViewStoreFactory,
-                clockViewModelFactory = kosmos.clockViewModelFactory,
-                darkIconManagerFactory = darkIconManagerFactory,
-                tintedIconManagerFactory = tintedIconManagerFactory,
-                agentIconViewModel = kosmos.agentIconViewModel,
-                agentIconComposer = mock(),
-                headlineViewModelFactory = kosmos.displayAwareHeadlineViewModelImplFactory,
-                headlineComposer = mock(),
-                iconController = kosmos.statusBarIconController,
-                darkIconDispatcher = kosmos.fakeDarkIconDispatcher,
-                eventAnimationInteractor = kosmos.systemStatusEventAnimationInteractor,
-                statusBarRegionSamplingViewModelFactory =
-                    kosmos.statusBarRegionSamplingViewModelFactory,
-                onViewCreated = {},
-                modifier = Modifier.testTag(STATUS_BAR_ROOT_TAG),
-            )
+            CompositionLocalProvider(LocalContext provides context) {
+                StatusBarRoot(
+                    parent = LocalView.current as ViewGroup,
+                    shadeWindowRootView = kosmos.mockShadeRootView,
+                    statusBarViewModelFactory = kosmos.defaultDisplayHomeStatusBarViewModelFactory,
+                    largeScreenStatusBarViewModelFactory =
+                        kosmos.largeScreenStatusBarViewModelFactory,
+                    statusBarViewBinder = homeStatusBarViewBinder,
+                    notificationIconsBinder = mock(),
+                    notificationIconsViewModel = kosmos.notificationIconContainerStatusBarViewModel,
+                    iconViewStoreFactory =
+                        kosmos.connectedDisplaysStatusBarNotificationIconViewStoreFactory,
+                    clockViewModelFactory = kosmos.clockViewModelFactory,
+                    darkIconManagerFactory = darkIconManagerFactory,
+                    tintedIconManagerFactory = tintedIconManagerFactory,
+                    agentIconViewModel = kosmos.agentIconViewModel,
+                    agentIconComposer = agentIconComposer,
+                    headlineViewModelFactory = kosmos.displayAwareHeadlineViewModelImplFactory,
+                    headlineComposer = mock(),
+                    iconController = kosmos.statusBarIconController,
+                    darkIconDispatcher = kosmos.fakeDarkIconDispatcher,
+                    eventAnimationInteractor = kosmos.systemStatusEventAnimationInteractor,
+                    statusBarRegionSamplingViewModelFactory =
+                        kosmos.statusBarRegionSamplingViewModelFactory,
+                    onViewCreated = {},
+                    modifier = Modifier.testTag(STATUS_BAR_ROOT_TAG),
+                )
+            }
         }
     }
 

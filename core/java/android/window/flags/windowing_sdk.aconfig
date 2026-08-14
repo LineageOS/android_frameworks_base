@@ -310,3 +310,10 @@ flag {
     }
 }
 
+flag {
+    namespace: "windowing_sdk"
+    name: "enable_task_z_order_stratification"
+    description: "Gates the generic Task Z-ordering and stratification infrastructure."
+    bug: "446835662"
+}
+

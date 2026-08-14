@@ -665,8 +665,8 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
 
         /**
          * The cached scale for recovering after dragging ends.
-         * If the scale >= 1.0, the magnifier needs to recover to scale.
-         * Otherwise, the magnifier should be disabled.
+         * If the scale >= 1.0, magnification needs to recover to scale.
+         * Otherwise, magnification should be disabled.
          */
         @VisibleForTesting protected float mScaleToRecoverAfterDraggingEnd = Float.NaN;
 
@@ -702,9 +702,9 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                 case ACTION_UP:
                 case ACTION_CANCEL: {
                     // If mScaleToRecoverAfterDraggingEnd >= 1.0, the dragging state is triggered
-                    // by zoom in temporary, and the magnifier needs to recover to original scale
-                    // after exiting dragging state.
-                    // Otherwise, the magnifier should be disabled.
+                    // by temporary zoom-in, and magnification needs to recover to the original
+                    // scale after exiting dragging state.
+                    // Otherwise, magnification should be disabled.
                     if (mScaleToRecoverAfterDraggingEnd >= 1.0f) {
                         zoomToScale(mScaleToRecoverAfterDraggingEnd, event.getX(), event.getY());
                     } else {
@@ -747,8 +747,8 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             } else if (mFullScreenMagnificationController.isActivated(mDisplayId)) {
                 // For b/267210808, if always-on feature is not enabled, we keep the expected
                 // behavior. If users tap shortcut and then tap-and-hold to zoom in temporary,
-                // the magnifier should be disabled after release.
-                // If always-on feature is enabled, in the same scenario the magnifier would
+                // magnification should be disabled after release.
+                // If always-on feature is enabled, in the same scenario magnification would
                 // zoom to 1.0 and keep activated.
                 if (shortcutTriggered) {
                     shouldRecoverAfterDraggingEnd = isAlwaysOnMagnificationEnabled();
@@ -1223,8 +1223,8 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
 
             // We put mShortcutTriggered into conditions.
             // The reason is when the shortcut is triggered,
-            //   the magnifier is activated and keeps in scale 1.0,
-            //   and in this case, we still want to zoom on the magnifier.
+            //   magnification is activated and keeps in scale 1.0,
+            //   and in this case, we still want to zoom on magnification.
             if (!isActivated() || mShortcutTriggered) {
                 mPromptController.showNotificationIfNeeded();
                 zoomOn(up.getX(), up.getY());

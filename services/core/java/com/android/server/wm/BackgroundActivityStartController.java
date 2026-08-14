@@ -77,6 +77,7 @@ import android.provider.DeviceConfig;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.Slog;
+import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.view.WindowManager;
@@ -441,6 +442,11 @@ public class BackgroundActivityStartController {
                 getService().getPackageManagerInternalLocked()
                         .getDefaultHomeActivity(UserHandle.getUserId(uid));
         return activity != null && packageName.equals(activity.getPackageName());
+    }
+
+    private boolean isUserVisible(int userId) {
+        return getService().mWindowManager != null
+                && getService().mWindowManager.isUserVisible(userId);
     }
 
     class BalState {
@@ -1447,8 +1453,12 @@ public class BackgroundActivityStartController {
         // don't abort if the callingUid has SYSTEM_ALERT_WINDOW permission
         if (getService().hasSystemAlertWindowPermission(state.mCallingUid, state.mCallingPid,
                 state.mCallingPackage)) {
-            return new BalVerdict(BAL_ALLOW_SAW_PERMISSION,
-                    "SYSTEM_ALERT_WINDOW permission is granted").allowNewTask();
+            int callingUserId = UserHandle.getUserId(state.mCallingUid);
+            if (isUserVisible(callingUserId)) {
+                return new BalVerdict(BAL_ALLOW_SAW_PERMISSION,
+                        "SYSTEM_ALERT_WINDOW permission is granted and user is visible")
+                        .allowNewTask();
+            }
         }
         return BalVerdict.BLOCK;
     };
@@ -1580,8 +1590,12 @@ public class BackgroundActivityStartController {
         if (allowAlways
                 && getService().hasSystemAlertWindowPermission(state.mRealCallingUid,
                 state.mRealCallingPid, state.mRealCallingPackage)) {
-            return new BalVerdict(BAL_ALLOW_SAW_PERMISSION,
-                    "SYSTEM_ALERT_WINDOW permission is granted").allowNewTask();
+            int callingUserId = UserHandle.getUserId(state.mRealCallingUid);
+            if (isUserVisible(callingUserId)) {
+                return new BalVerdict(BAL_ALLOW_SAW_PERMISSION,
+                        "SYSTEM_ALERT_WINDOW permission is granted and user is visible")
+                        .allowNewTask();
+            }
         }
         return BalVerdict.BLOCK;
     };
@@ -1904,13 +1918,35 @@ public class BackgroundActivityStartController {
         return true;
     }
 
-    @VisibleForTesting void showToast(String toastText) {
-        if (ActivityManager.isRunningInTestHarness()) {
-            Slog.i(TAG, "Suppressing system toast in test harness: " + toastText);
-            return;
+    @VisibleForTesting
+    boolean showToast(String toastText) {
+        if (!Build.IS_DEBUGGABLE) {
+            return false;
+        }
+        if (ActivityManager.isRunningInTestHarness()
+                || ActivityManager.isRunningInUserTestHarness()
+                || mService.isControllerAMonkey()
+                || hasActiveInstrumentation()) {
+            Slog.d(TAG, "Suppressing system toast in test: " + toastText);
+            return false;
         }
         UiThread.getHandler().post(() -> Toast.makeText(getService().mContext,
                 toastText, Toast.LENGTH_LONG).show());
+        return true;
+    }
+
+    @VisibleForTesting
+    boolean hasActiveInstrumentation() {
+        synchronized (mService.mGlobalLock) {
+            final SparseArray<WindowProcessController> pidMap = mService.mProcessMap.getPidMap();
+            for (int i = pidMap.size() - 1; i >= 0; i--) {
+                final WindowProcessController proc = pidMap.valueAt(i);
+                if (proc != null && proc.isInstrumenting()) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /**
@@ -2671,7 +2707,7 @@ public class BackgroundActivityStartController {
     }
 
     static boolean shouldShowToast(int uid) {
-        return android.security.Flags.asmToastsEnabled();
+        return Build.IS_DEBUGGABLE && android.security.Flags.asmToastsEnabled();
     }
 
     static boolean shouldRestrictActivitySwitch(int uid) {

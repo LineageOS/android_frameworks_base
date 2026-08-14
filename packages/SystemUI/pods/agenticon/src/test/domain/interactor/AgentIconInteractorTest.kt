@@ -32,13 +32,13 @@ import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepositor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.shared.model.MAXIMUM_ICON_ANIMATION
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
@@ -483,7 +483,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isEqualTo("Contextual Event Text")
 
             // WHEN the contextual event times out
-            advanceTimeBy(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION)
+            advanceTimeBy(AgentIconConfig.Whisper.Contextual.defaultDuration)
             runCurrent()
 
             // THEN the DEFAULT icon state is shown (not custom task state)
@@ -535,7 +535,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
         assertThat(shortWhisperSceneRepository.attributionCallback).isNull()
 
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         assertThat(deferredResult.isCompleted).isTrue()
@@ -595,7 +595,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(deferredResult.isCompleted).isFalse()
 
         // WHEN the whisper has expired
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         // THEN the whisper hides and the state is shown
@@ -652,7 +652,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
         assertThat(deferredResult.isCompleted).isFalse()
 
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
         runCurrent()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
         assertThat(deferredResult.isCompleted).isFalse()
@@ -689,7 +689,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
             assertThat(firstDeferred.isCompleted).isFalse()
 
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
             runCurrent()
 
             // WHEN a new whisper appears before the old one disappears
@@ -727,7 +727,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(secondDeferred.isCompleted).isFalse()
 
             // WHEN the new whisper has shown for 5 seconds (2 seconds + 3 seconds)
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 2.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 2.seconds)
             runCurrent()
 
             // THEN we finally go back to the icon scene
@@ -764,7 +764,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
 
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
             runCurrent()
 
             // WHEN a new state is sent before the whisper finishes showing
@@ -833,7 +833,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
 
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
             runCurrent()
 
             // WHEN a new **default** state is sent before the whisper finishes showing
@@ -880,7 +880,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
 
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
             runCurrent()
 
             // WHEN a new **default** state is sent before the whisper finishes showing
@@ -950,8 +950,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text #2")
 
-            // WHEN 5 seconds has elapsed
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+            // WHEN default task whisper duration has elapsed
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
             runCurrent()
 
             // THEN we transition to the first icon (addIcon)
@@ -1023,7 +1023,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text #2")
 
             // WHEN second whisper finishes
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
             runCurrent()
 
             // THEN transitions to Icon showing the queued first state
@@ -1091,7 +1091,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text #2")
 
             // WHEN second whisper finishes
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
             runCurrent()
 
             // THEN transitions to Icon showing the first state in queue
@@ -1459,7 +1459,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
 
         // WHEN only the time for task whisper has elapsed
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         // THEN the whisper is not complete yet
@@ -1467,15 +1467,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // AND WHEN the remaining time for a contextual whisper has passed
         advanceTimeBy(
-            AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION -
-                AgentIconInteractor.TASK_WHISPER_DURATION
+            AgentIconConfig.Whisper.Contextual.defaultDuration -
+                AgentIconConfig.Whisper.Task.defaultDuration
         )
         runCurrent()
 
         // THEN the contextual whisper is completed
         assertThat(deferredResult.isCompleted).isTrue()
-        val result = deferredResult.await()
-        assertThat(result).isTrue()
+        assertThat(deferredResult.await()).isTrue()
     }
 
     @Test
@@ -1506,7 +1505,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual event Text")
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
 
-        advanceTimeBy(5.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         val interruptingEvent =
@@ -1579,7 +1578,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(shortWhisperSceneRepository.mainContent?.text)
                 .isEqualTo("Contextual interrupting event Text")
 
-            advanceTimeBy(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION - 5.milliseconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Contextual.defaultDuration - 5.milliseconds)
             runCurrent()
             assertThat(interruptingEventDeferredResult.isCompleted).isFalse()
 
@@ -1624,7 +1623,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(eventDeferredResult.isCompleted).isFalse()
 
         // Advance until task whisper is done
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
         runCurrent()
         assertThat(eventDeferredResult.isCompleted).isTrue()
         assertThat(contextualDeferredResult.isCompleted).isFalse()
@@ -1633,8 +1632,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // Contextual should be shown by the remainder time (discounting the time while it was held)
         val timeShown =
-            AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION -
-                (AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
+            AgentIconConfig.Whisper.Contextual.defaultDuration -
+                (AgentIconConfig.Whisper.Task.defaultDuration - 1.seconds)
         advanceTimeBy(timeShown)
         runCurrent()
         assertThat(contextualDeferredResult.isCompleted).isTrue()
@@ -1748,8 +1747,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 20s
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        // t = 24s
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
         // t = 25s Wait is over, immediately return false as it's not shown
         assertThat(contextualDeferredResult.isCompleted).isTrue()
@@ -1819,7 +1818,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
         }
         runCurrent()
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
         // t = 24s
         assertThat(contextualDeferredResult.isCompleted).isFalse()
@@ -1956,11 +1955,11 @@ class AgentIconInteractorTest : SysuiTestCase() {
         runCurrent()
 
         // Let Whisper A expire
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         // Let State A's animation safety timeout complete so State B is processed
-        advanceTimeBy(MAXIMUM_ICON_ANIMATION)
+        advanceTimeBy(AgentIconConfig.Icon.maxAnimationDuration)
         runCurrent()
 
         // Verify both updates are now resolved
@@ -2054,7 +2053,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultState.icon)
 
             // Advance time to let A's whisper expire
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
             runCurrent()
 
             // Verify B's state is showing now (A's state was skipped, B showed after whisper)
@@ -2115,7 +2114,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(deferredC.isCompleted).isFalse()
 
         // Let Whisper C expire
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         // The scene transitions to Icon, and shows State A first
@@ -2427,7 +2426,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.iconAnimatedAtLeastOnce).isFalse()
 
         // Advance time past 3s safety timeout to let the loop proceed
-        advanceTimeBy(MAXIMUM_ICON_ANIMATION)
+        advanceTimeBy(AgentIconConfig.Icon.maxAnimationDuration)
         runCurrent()
 
         // Send Update B
@@ -2627,7 +2626,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
 
         // WHEN the whisper times out (meaning it can't be shown anymore)
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION + 1.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds)
         runCurrent()
 
         // THEN it shows the task state icon
@@ -2666,7 +2665,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
 
         // Advance time to verify no whisper or icon reset occurs
-        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -2704,7 +2703,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
             assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
 
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION * 2)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.timeout)
             runCurrent()
 
             assertThat(deferredResult.isCompleted).isTrue()
@@ -2756,7 +2755,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
 
             // WHEN the task finishes
-            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION * 2)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.timeout)
             runCurrent()
 
             assertThat(deferredResult.isCompleted).isTrue()
@@ -2808,7 +2807,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Whisper text")
 
             // Wait until the whisper completes
-            advanceTimeBy(6.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds)
             runCurrent()
 
             // Returns to default icon and reports outcome
@@ -2852,7 +2851,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(deferredResult.isCompleted).isFalse()
 
             // WHEN contextual event finishes
-            advanceTimeBy(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION * 2)
+            advanceTimeBy(AgentIconConfig.Whisper.Contextual.defaultDuration * 2)
             runCurrent()
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)

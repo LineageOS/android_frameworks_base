@@ -52,6 +52,7 @@ import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.domain.interactor.remoteInputInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationContainerInteractor
 import com.android.systemui.statusbar.ui.systemBarUtilsState
+import com.android.systemui.supervision.ui.composable.supervisionScene
 import com.android.systemui.util.compose.state.snapshotFlowBuilder
 import com.android.systemui.wallpapers.domain.interactor.wallpaperInteractorFaked
 import com.android.systemui.wallpapers.ui.viewmodel.wallpaperViewModel
@@ -63,6 +64,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 var Kosmos.sceneKeys by Fixture {
     listOf(
         Scenes.Gone,
+        Scenes.Supervision,
         Scenes.Communal,
         Scenes.Dream,
         Scenes.Occluded,
@@ -76,6 +78,7 @@ var Kosmos.scenesByKey by Fixture {
     sceneKeys.associateWith<SceneKey, Scene> {
         when (it) {
             Scenes.Gone -> goneScene
+            Scenes.Supervision -> supervisionScene
             Scenes.Lockscreen -> lockscreenScene
             Scenes.QuickSettings -> quickSettingsScene
             Scenes.Shade -> shadeScene
@@ -90,6 +93,7 @@ var Kosmos.scenesByKey by Fixture {
 var Kosmos.sceneNavigationDistances by Fixture {
     mapOf(
         Scenes.Gone to 0,
+        Scenes.Supervision to 0,
         Scenes.Lockscreen to 0,
         Scenes.Communal to 1,
         Scenes.Dream to 2,

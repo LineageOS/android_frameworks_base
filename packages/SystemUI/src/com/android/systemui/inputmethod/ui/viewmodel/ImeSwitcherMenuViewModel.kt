@@ -27,6 +27,7 @@ import com.android.internal.inputmethod.IImeSwitcherMenu
 import com.android.systemui.Dumpable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.asIcon
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.dump.util.asIndenting
 import com.android.systemui.dump.util.printCollection
@@ -40,7 +41,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withContext
 
 /**
  * The ViewModel for the IME Switcher Menu. This is created per-user via [Factory], when requested
@@ -53,6 +61,7 @@ constructor(
     @Assisted private val userId: Int,
     private val interactor: ImeSwitcherMenuInteractor,
     private val dumpManager: DumpManager,
+    @param:Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : Activatable, Dumpable {
 
     /**
@@ -69,6 +78,12 @@ constructor(
 
     /** The unique name to register this view model for state dumping. */
     private val dumpName = "${TAG}_u$userId"
+
+    /** The queue of icon loading requests to be processed asynchronously. */
+    private val iconLoadQueue = Channel<List<IconLoadRequest>>(Channel.CONFLATED)
+
+    /** The request to load subtype icon asynchronously for a specific menu item. */
+    private data class IconLoadRequest(val index: Int, val item: IImeSwitcherMenu.Item)
 
     init {
         // Activate is called with a slight delay after the UI is shown. Query the initial model and
@@ -95,6 +110,11 @@ constructor(
             interactor.registerModelChangeListener(listener)
             onVisibilityChanged(true)
             dumpManager.registerNormalDumpable(name = dumpName, this@ImeSwitcherMenuViewModel)
+
+            withContext(backgroundDispatcher) {
+                iconLoadQueue.receiveAsFlow().collectLatest { requests -> loadIcons(requests) }
+            }
+
             awaitCancellation()
         } finally {
             interactor.unregisterModelChangeListener(listener)
@@ -122,7 +142,7 @@ constructor(
             return
         }
 
-        val newItems = getMenuItems(context, model.items)
+        val (newItems, iconLoadRequests) = getMenuItems(model.items)
         menuItems.clear()
         menuItems.addAll(newItems)
 
@@ -130,6 +150,27 @@ constructor(
             getSelectedIndex(newItems, model.selectedImeId, model.selectedSubtypeIndex)
 
         updateSettingsButtonAction(model.selectedImeSettingsIntent, model.isScreenLocked, userId)
+
+        iconLoadQueue.trySend(iconLoadRequests)
+    }
+
+    private suspend fun loadIcons(iconLoadRequests: List<IconLoadRequest>) {
+        for (req in iconLoadRequests) {
+            coroutineContext.ensureActive()
+
+            val item = req.item
+            val androidIcon =
+                android.graphics.drawable.Icon.createWithResource(
+                    item.imePackageName,
+                    item.subtypeIconResId,
+                )
+            val icon = androidIcon.loadDrawable(context)?.asIcon() ?: continue
+
+            val menuItem = menuItems.getOrNull(req.index) ?: continue
+            if (menuItem.imeId == item.imeId && menuItem.subtypeIndex == item.subtypeIndex) {
+                menuItems[req.index] = menuItem.copy(subtypeIcon = icon)
+            }
+        }
     }
 
     /**
@@ -224,23 +265,23 @@ constructor(
         private const val TAG = "ImeSwitcherMenuViewModel"
 
         /**
-         * Creates the list of menu items from the given list of IMEs and subtypes. This handles
-         * adding headers and dividers between groups of items from different IMEs as follows:
+         * Creates the list of menu items from the given list of IMEs and subtypes, along with any
+         * icon loading requests that need to be processed asynchronously. This handles adding
+         * headers and dividers between groups of items from different IMEs as follows:
          * * If there is only one group, no divider or header will be added.
          * * A divider is added before each group, except the first one.
          * * A header is added before each group (after the divider, if it exists) if the group has
          *   at least two items, or a single item with a subtype name.
          *
-         * @param context the context to use for loading icon resources.
          * @param items the list of IME and subtype items.
          */
         private fun getMenuItems(
-            context: Context,
-            items: List<IImeSwitcherMenu.Item>,
-        ): List<MenuItem> {
+            items: List<IImeSwitcherMenu.Item>
+        ): Pair<List<MenuItem>, List<IconLoadRequest>> {
             val menuItems = mutableListOf<MenuItem>()
+            val iconRequests = mutableListOf<IconLoadRequest>()
             if (items.isEmpty()) {
-                return menuItems
+                return Pair(menuItems, iconRequests)
             }
 
             // Initialize to the last IME id to avoid headers if there is only a single IME.
@@ -263,23 +304,16 @@ constructor(
                     prevImeId = item.imeId
                 }
 
-                val icon =
-                    if (item.subtypeIconResId != 0 && !item.imePackageName.isNullOrEmpty()) {
-                        android.graphics.drawable.Icon.createWithResource(
-                                item.imePackageName,
-                                item.subtypeIconResId,
-                            )
-                            .loadDrawable(context)
-                            ?.asIcon()
-                    } else {
-                        null
-                    }
+                if (item.subtypeIconResId != 0 && !item.imePackageName.isNullOrEmpty()) {
+                    iconRequests.add(IconLoadRequest(i, item))
+                }
+
                 menuItems.add(
                     MenuItem(
                         item.imeName,
                         item.subtypeName,
                         item.subtypeShortLabel,
-                        icon,
+                        /* subtypeIcon= */ null,
                         item.layoutName,
                         item.imeId,
                         item.subtypeIndex,
@@ -289,7 +323,7 @@ constructor(
                 )
             }
 
-            return menuItems
+            return Pair(menuItems, iconRequests)
         }
 
         /**

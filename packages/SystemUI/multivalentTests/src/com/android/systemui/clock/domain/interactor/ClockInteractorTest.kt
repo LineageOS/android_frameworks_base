@@ -256,6 +256,22 @@ class ClockInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    fun formattedDateTexts_updatesWhenTimezoneChanged() = kosmos.runTest {
+        fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
+
+        val formattedDateTexts by collectLastValue(underTest.formattedDateTexts)
+
+        assertThat(formattedDateTexts?.shorterDate).isEqualTo("May 8")
+        assertThat(formattedDateTexts?.longerDate).isEqualTo("Wed, May 8")
+
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of("Asia/Tokyo")))
+        sendIntentActionBroadcast(Intent.ACTION_TIMEZONE_CHANGED)
+
+        assertThat(formattedDateTexts?.shorterDate).isEqualTo("May 9")
+        assertThat(formattedDateTexts?.longerDate).isEqualTo("Thu, May 9")
+    }
+
+    @Test
     fun initialValues_areFormattedOnStartup() = kosmos.runTest {
         fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
         whenever(dateFormatUtil.is24HourFormat).thenReturn(true)

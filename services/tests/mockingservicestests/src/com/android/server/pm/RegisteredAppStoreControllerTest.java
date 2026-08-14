@@ -267,6 +267,16 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
+    public void testIsRestricted() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        mConnector.initialize(new int[]{0, 10});
+
+        assertThat(controller.isRestricted(ALLOWED_PACKAGE_NAME, 0)).isFalse();
+        assertThat(controller.isRestricted(DISALLOWED_PACKAGE_NAME, 0)).isFalse();
+    }
+
+    @Test
     public void testGetRegisteredAppStores() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
@@ -1196,6 +1206,132 @@ public class RegisteredAppStoreControllerTest {
         verify(callback).sendResult(bundleCaptor.capture());
         assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
                 .isTrue();
+    }
+
+    /**
+     * Verifies that getter methods return null, empty list, or NO_CHANGE status when the
+     * registeredAppStore flag is disabled.
+     */
+    @Test
+    public void testGetters_flagDisabled_returnsDefaultValues() {
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+
+        // Expect null info when flag is disabled
+        assertThat(controller.getRegisteredAppStoreInfo(ALLOWED_PACKAGE_NAME, 0)).isNull();
+
+        // Expect empty list when flag is disabled
+        assertThat(controller.getRegisteredAppStores(0)).isEmpty();
+
+        // Expect NO_CHANGE state when flag is disabled
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+    }
+
+    /**
+     * Verifies that maybeUpdateRegisteredAppStoreRole executes the callback immediately
+     * without calling RoleManager when the registeredAppStore flag is disabled.
+     */
+    @Test
+    public void testMaybeUpdateRegisteredAppStoreRole_flagDisabled_executesCallback() {
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+
+        controller.maybeUpdateRegisteredAppStoreRole(
+                request, Runnable::run, () -> callbackRun.set(true));
+
+        assertThat(callbackRun.get()).isTrue();
+        verify(mRoleManager, never()).addRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+    }
+
+    /**
+     * Verifies that maybeUpdateRegisteredAppStoreRole executes the callback immediately
+     * without granting roles when the package is candidate but not allowlisted for any new user.
+     */
+    @Test
+    public void testMaybeUpdateRegisteredAppStoreRole_notAllowlisted_executesCallback()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(DISALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mDisallowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+
+        doReturn(false).when(mConnector).isAllowlisted(
+                eq(DISALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        controller.maybeUpdateRegisteredAppStoreRole(
+                request, Runnable::run, () -> callbackRun.set(true));
+
+        assertThat(callbackRun.get()).isTrue();
+        verify(mRoleManager, never()).addRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+    }
+
+    /**
+     * Verifies that retryQueryAllowlist sends a result of false to the callback when the
+     * feature flag is disabled.
+     */
+    @Test
+    public void testRetryQueryAllowlist_flagDisabled_returnsFalse() {
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        RemoteCallback callback = mock(RemoteCallback.class);
+
+        controller.retryQueryAllowlist(0, callback);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT)).isFalse();
+    }
+
+    /**
+     * Verifies that when querying allowlist for USER_ALL, if any user's query fails,
+     * the aggregated callback sends a false result.
+     */
+    @Test
+    public void testRetryQueryAllowlist_userAll_oneUserFails_returnsFalse() {
+        RegisteredAppStoreAllowlistConnector connector =
+                mock(RegisteredAppStoreAllowlistConnector.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, connector, mSnapshotSupplier);
+
+        controller.initialize(new int[]{0, 10});
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), eq(60000L));
+        runnableCaptor.getValue().run();
+
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        verify(connector).addListener(listenerCaptor.capture(), any());
+        RegisteredAppStoreAllowlistConnector.Listener listener = listenerCaptor.getValue();
+
+        RemoteCallback callback = mock(RemoteCallback.class);
+        controller.retryQueryAllowlist(UserHandle.USER_ALL, callback);
+
+        // User 0 succeeds, User 10 fails
+        listener.onQueryComplete(0, true);
+        listener.onQueryComplete(10, false);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT)).isFalse();
     }
 
     private SigningDetails mockSigningDetails(SignedPackage pkg) {

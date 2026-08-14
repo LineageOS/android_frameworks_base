@@ -108,12 +108,13 @@ class AccessibilityInputFilterInputTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     private companion object {
-        const val ALL_A11Y_FEATURES = (AccessibilityInputFilter.FLAG_FEATURE_AUTOCLICK
-                or AccessibilityInputFilter.FLAG_FEATURE_TOUCH_EXPLORATION
-                or AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER
-                or AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER
-                or AccessibilityInputFilter.FLAG_FEATURE_INJECT_MOTION_EVENTS
-                or AccessibilityInputFilter.FLAG_FEATURE_FILTER_KEY_EVENTS)
+        const val ALL_A11Y_FEATURES =
+            (AccessibilityInputFilter.FLAG_FEATURE_AUTOCLICK or
+                AccessibilityInputFilter.FLAG_FEATURE_TOUCH_EXPLORATION or
+                AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION or
+                AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION or
+                AccessibilityInputFilter.FLAG_FEATURE_INJECT_MOTION_EVENTS or
+                AccessibilityInputFilter.FLAG_FEATURE_FILTER_KEY_EVENTS)
         const val STYLUS_SOURCE = SOURCE_STYLUS or SOURCE_TOUCHSCREEN
 
         // Safe margin to advance testableLooper to ensure TouchExplorer's delayed messages
@@ -721,7 +722,7 @@ class AccessibilityInputFilterInputTest {
     @Test
     @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
     fun testMotionEvents_midGestureReconfiguration_shouldPassOrphanedUpToSuper() {
-        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION)
 
         val downTime = SystemClock.uptimeMillis()
         sendTouchEvent(ACTION_DOWN, downTime, downTime)
@@ -739,7 +740,7 @@ class AccessibilityInputFilterInputTest {
     @Test
     @DisableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
     fun testMotionEvents_midGestureReconfiguration_flagDisabled_dropsEvents() {
-        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION)
 
         val downTime = SystemClock.uptimeMillis()
         sendTouchEvent(ACTION_DOWN, downTime, downTime)
@@ -757,7 +758,7 @@ class AccessibilityInputFilterInputTest {
     @Test
     @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
     fun testMotionEvents_reEstablishesDeviceTracking_onIntermediateEvent() {
-        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION)
         val downTime = SystemClock.uptimeMillis()
         enableFeatures(ALL_A11Y_FEATURES)
 
@@ -847,7 +848,7 @@ class AccessibilityInputFilterInputTest {
     @Test
     @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
     fun testHoverEventPreemption() {
-        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION)
 
         // 1. Start hover gesture with Stylus (device 2)
         val hoverTime = SystemClock.uptimeMillis()

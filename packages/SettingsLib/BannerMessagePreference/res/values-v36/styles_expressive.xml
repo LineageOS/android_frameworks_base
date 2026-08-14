@@ -57,6 +57,7 @@
     </style>
 
     <style name="Banner.Dismiss.SettingsLib.Expressive">
+        <item name="android:background">@android:color/transparent</item>
         <item name="android:src">@drawable/settingslib_expressive_icon_cross</item>
         <item name="android:layout_alignParentEnd">true</item>
         <item name="android:contentDescription">@string/accessibility_banner_message_dismiss</item>

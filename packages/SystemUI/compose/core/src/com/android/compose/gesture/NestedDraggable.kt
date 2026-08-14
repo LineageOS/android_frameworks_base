@@ -742,7 +742,7 @@ private class NestedDraggableNode(
 
                 val curDelta = totalPanDragDelta(drag, velocityTracker)
                 val latestMovementSign = curDelta.toFloat().sign
-                var sign =
+                val sign =
                     if (isGesturePickupEvent) {
                         // During a gesture pickup, the latest event might not have moved in the
                         // current orientation. If so, fallback to the total pan delta from pan

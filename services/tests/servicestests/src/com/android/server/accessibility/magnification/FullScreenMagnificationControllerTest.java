@@ -22,9 +22,10 @@ import static com.android.server.accessibility.magnification.FullScreenMagnifica
 import static com.android.server.accessibility.magnification.MockMagnificationConnection.TEST_DISPLAY;
 import static com.android.server.accessibility.magnification.MockMagnificationConnection.TEST_SOURCE_TEXT_CURSOR;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,8 +42,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-import static org.mockito.hamcrest.MockitoHamcrest.argThat;
-import static org.mockito.ArgumentMatchers.argThat;
 
 import android.accessibilityservice.MagnificationConfig;
 import android.animation.TimeAnimator;
@@ -87,21 +86,14 @@ import com.android.server.input.InputManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 import com.android.server.wm.WindowManagerInternal.MagnificationCallbacks;
 
-import com.google.common.truth.Truth;
-
-import org.hamcrest.CoreMatchers;
-import org.hamcrest.Description;
-import org.hamcrest.TypeSafeMatcher;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatcher;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
-import org.testng.Assert;
 
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -327,13 +319,13 @@ public class FullScreenMagnificationControllerTest {
 
     @Test
     public void testInitialState_followTypingEnabled() {
-        Truth.assertThat(mFullScreenMagnificationController.isMagnificationFollowTypingEnabled())
+        assertThat(mFullScreenMagnificationController.isMagnificationFollowTypingEnabled())
                 .isTrue();
     }
 
     @Test
     public void testInitialState_followKeyboardEnabled() {
-        Truth.assertThat(mFullScreenMagnificationController.isMagnificationFollowKeyboardEnabled())
+        assertThat(mFullScreenMagnificationController.isMagnificationFollowKeyboardEnabled())
                 .isTrue();
     }
 
@@ -402,9 +394,8 @@ public class FullScreenMagnificationControllerTest {
         mMessageCapturingHandler.sendAllMessages();
 
         final MagnificationSpec expectedSpec = getMagnificationSpec(scale, offsets);
-        verify(mMockWindowManager).setMagnificationSpec(
-                eq(displayId), argThat(closeTo(expectedSpec)));
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(expectedSpec));
+        verifySetMagnificationSpec(displayId, expectedSpec);
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), expectedSpec);
         assertEquals(center.x, mFullScreenMagnificationController.getCenterX(displayId), 0.0);
         assertEquals(center.y, mFullScreenMagnificationController.getCenterY(displayId), 0.0);
         verify(mMockValueAnimator, times(0)).start();
@@ -435,27 +426,27 @@ public class FullScreenMagnificationControllerTest {
 
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(endSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), endSpec);
         verify(mMockValueAnimator).start();
 
         // Initial value
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(0.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), eq(startSpec));
+        verifySetMagnificationSpec(displayId, startSpec);
 
         // Intermediate point
         Mockito.reset(mMockWindowManager);
         float fraction = 0.5f;
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(fraction);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(getInterpolatedMagSpec(startSpec, endSpec, fraction))));
+        verifySetMagnificationSpec(displayId,
+                getInterpolatedMagSpec(startSpec, endSpec, fraction));
 
         // Final value
         Mockito.reset(mMockWindowManager);
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(1.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(endSpec)));
+        verifySetMagnificationSpec(displayId, endSpec);
     }
 
     @Test
@@ -482,8 +473,7 @@ public class FullScreenMagnificationControllerTest {
         PointF expectedOffsets = computeOffsets(INITIAL_MAGNIFICATION_BOUNDS, newCenter, scale);
         MagnificationSpec expectedSpec = getMagnificationSpec(scale, expectedOffsets);
 
-        verify(mMockWindowManager).setMagnificationSpec(
-                eq(displayId), argThat(closeTo(expectedSpec)));
+        verifySetMagnificationSpec(displayId, expectedSpec);
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.0);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.0);
         verify(mMockValueAnimator, times(0)).start();
@@ -512,7 +502,7 @@ public class FullScreenMagnificationControllerTest {
 
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(endSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), endSpec);
         verify(mRequestObserver).onFullScreenMagnificationChanged(eq(displayId),
                 eq(INITIAL_MAGNIFICATION_REGION), mConfigCaptor.capture());
         assertConfigEquals(config, mConfigCaptor.getValue());
@@ -522,22 +512,22 @@ public class FullScreenMagnificationControllerTest {
         // Initial value
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(0.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), eq(startSpec));
+        verifySetMagnificationSpec(displayId, startSpec);
 
         // Intermediate point
         Mockito.reset(mMockWindowManager);
         float fraction = 0.33f;
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(fraction);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(getInterpolatedMagSpec(startSpec, endSpec, fraction))));
+        verifySetMagnificationSpec(displayId,
+                getInterpolatedMagSpec(startSpec, endSpec, fraction));
 
         // Final value
         Mockito.reset(mMockWindowManager);
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(1.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
         mStateListener.onAnimationEnd(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(endSpec)));
+        verifySetMagnificationSpec(displayId, endSpec);
         verify(mAnimationCallback).onResult(eq(true), any());
     }
 
@@ -588,7 +578,7 @@ public class FullScreenMagnificationControllerTest {
 
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(endSpec)));
+        verifySetMagnificationSpec(displayId, endSpec);
         Mockito.reset(mMockWindowManager);
 
         // Verify that we can't zoom below 1x
@@ -601,7 +591,7 @@ public class FullScreenMagnificationControllerTest {
                 mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(INITIAL_MAGNIFICATION_BOUNDS_CENTER.y,
                 mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(startSpec)));
+        verifySetMagnificationSpec(displayId, startSpec);
     }
 
     @Test
@@ -625,8 +615,7 @@ public class FullScreenMagnificationControllerTest {
         PointF newOffsets = computeOffsets(INITIAL_MAGNIFICATION_BOUNDS, newCenter, scale);
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(getMagnificationSpec(scale, newOffsets))));
+        verifySetMagnificationSpec(displayId, getMagnificationSpec(scale, newOffsets));
         Mockito.reset(mMockWindowManager);
 
         // Off the edge to the bottom and right
@@ -638,8 +627,7 @@ public class FullScreenMagnificationControllerTest {
         newOffsets = computeOffsets(INITIAL_MAGNIFICATION_BOUNDS, newCenter, scale);
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(getMagnificationSpec(scale, newOffsets))));
+        verifySetMagnificationSpec(displayId, getMagnificationSpec(scale, newOffsets));
     }
 
     @Test
@@ -681,7 +669,7 @@ public class FullScreenMagnificationControllerTest {
             callbacks.onImeRegionChanged(new Region(IME_BOUNDS));
             mMessageCapturingHandler.sendAllMessages();
 
-            Truth.assertThat(mFullScreenMagnificationController.imeRegionContains(
+            assertThat(mFullScreenMagnificationController.imeRegionContains(
                     displayId, point.x, point.y)).isTrue();
         }
     }
@@ -696,7 +684,7 @@ public class FullScreenMagnificationControllerTest {
             callbacks.onImeRegionChanged(new Region(IME_BOUNDS));
             mMessageCapturingHandler.sendAllMessages();
 
-            Truth.assertThat(mFullScreenMagnificationController.imeRegionContains(
+            assertThat(mFullScreenMagnificationController.imeRegionContains(
                     displayId, point.x, point.y)).isFalse();
         }
     }
@@ -713,7 +701,7 @@ public class FullScreenMagnificationControllerTest {
             // Zoom far into the center of the IME. This in effect makes the IME fill the entire
             // screen, so that a point on screen that was previously outside of unmagnified IME
             // bounds is now inside of magnified IME bounds.
-            Truth.assertThat(mFullScreenMagnificationController
+            assertThat(mFullScreenMagnificationController
                     .setScaleAndCenter(displayId, 8, IME_BOUNDS.centerX(), IME_BOUNDS.centerY(),
                             false, false, SERVICE_ID_1)).isTrue();
             mMessageCapturingHandler.sendAllMessages();
@@ -721,7 +709,7 @@ public class FullScreenMagnificationControllerTest {
             callbacks.onImeRegionChanged(new Region(IME_BOUNDS));
             mMessageCapturingHandler.sendAllMessages();
 
-            Truth.assertThat(mFullScreenMagnificationController.imeRegionContains(
+            assertThat(mFullScreenMagnificationController.imeRegionContains(
                     displayId, point.x, point.y)).isTrue();
         }
     }
@@ -754,8 +742,7 @@ public class FullScreenMagnificationControllerTest {
         mMessageCapturingHandler.sendAllMessages();
 
         MagnificationSpec expectedSpec = getMagnificationSpec(scale, newOffsets);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(expectedSpec)));
+        verifySetMagnificationSpec(displayId, expectedSpec);
         assertEquals(newCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.0);
         assertEquals(newCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.0);
         verify(mMockValueAnimator, times(0)).start();
@@ -774,9 +761,9 @@ public class FullScreenMagnificationControllerTest {
         Mockito.reset(mMockWindowManager);
         MagnificationSpec startSpec = getCurrentMagnificationSpec(displayId);
         mFullScreenMagnificationController.offsetMagnifiedRegion(displayId, 10, 10, SERVICE_ID_1);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         mFullScreenMagnificationController.offsetMagnifiedRegion(displayId, -10, -10, SERVICE_ID_1);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         verifyNoMoreInteractions(mMockWindowManager);
     }
 
@@ -801,7 +788,7 @@ public class FullScreenMagnificationControllerTest {
         MagnificationSpec ulSpec = getCurrentMagnificationSpec(displayId);
         mFullScreenMagnificationController.offsetMagnifiedRegion(displayId, -10, -10,
                 SERVICE_ID_1);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(ulSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), ulSpec);
         verifyNoMoreInteractions(mMockWindowManager);
 
         // Lower right edges
@@ -813,7 +800,7 @@ public class FullScreenMagnificationControllerTest {
         MagnificationSpec lrSpec = getCurrentMagnificationSpec(displayId);
         mFullScreenMagnificationController.offsetMagnifiedRegion(displayId, 10, 10,
                 SERVICE_ID_1);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(lrSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), lrSpec);
         verifyNoMoreInteractions(mMockWindowManager);
     }
 
@@ -844,8 +831,7 @@ public class FullScreenMagnificationControllerTest {
                 mMessageCapturingHandler.sendAllMessages();
 
                 MagnificationSpec expectedSpec = getMagnificationSpec(scale, newOffsets);
-                verify(mMockWindowManager)
-                        .setMagnificationSpec(eq(displayId), argThat(closeTo(expectedSpec)));
+                verifySetMagnificationSpec(displayId, expectedSpec);
                 assertEquals(center.x, mFullScreenMagnificationController.getCenterX(displayId),
                         0.0);
                 assertEquals(center.y, mFullScreenMagnificationController.getCenterY(displayId),
@@ -868,9 +854,9 @@ public class FullScreenMagnificationControllerTest {
         Mockito.reset(mMockWindowManager);
         MagnificationSpec startSpec = getCurrentMagnificationSpec(displayId);
         mFullScreenMagnificationController.setOffset(displayId, 100, 100, SERVICE_ID_1);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         mFullScreenMagnificationController.setOffset(displayId, 200, 200, SERVICE_ID_1);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         verifyNoMoreInteractions(mMockWindowManager);
     }
 
@@ -1092,10 +1078,11 @@ public class FullScreenMagnificationControllerTest {
         register(DISPLAY_1);
         ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
-        ArgumentMatcher<IntentFilter> screenOffFilterMatcher =
-                filter -> filter.hasAction(Intent.ACTION_SCREEN_OFF);
+        ArgumentCaptor<IntentFilter> intentFilterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
         verify(mMockContext).registerReceiver(
-            broadcastReceiverCaptor.capture(), argThat(screenOffFilterMatcher));
+                broadcastReceiverCaptor.capture(), intentFilterCaptor.capture());
+        assertThat(intentFilterCaptor.getValue().hasAction(Intent.ACTION_SCREEN_OFF)).isTrue();
         BroadcastReceiver br = broadcastReceiverCaptor.getValue();
         zoomIn2xToMiddle(DISPLAY_0);
         zoomIn2xToMiddle(DISPLAY_1);
@@ -1110,11 +1097,11 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
-    public void testUserContextChange_magnifierActivated_resetMagnification() {
+    public void testUserContextChanged_activated_resetsMagnification() {
         for (int i = 0; i < DISPLAY_COUNT; i++) {
-            contextChange_expectedValues(
+            userContextChanged_expectedValues(
                     /* displayId= */ i,
-                    /* isMagnifierActivated= */ true,
+                    /* isMagnificationActivated= */ true,
                     /* isAlwaysOnEnabled= */ false,
                     /* expectedActivated= */ false,
                     /* expectedMagnified= */ false);
@@ -1123,11 +1110,11 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
-    public void testUserContextChange_magnifierActivatedAndAlwaysOnEnabled_stayActivated() {
+    public void testUserContextChanged_activated_alwaysOnEnabled_staysActivated() {
         for (int i = 0; i < DISPLAY_COUNT; i++) {
-            contextChange_expectedValues(
+            userContextChanged_expectedValues(
                     /* displayId= */ i,
-                    /* isMagnifierActivated= */ true,
+                    /* isMagnificationActivated= */ true,
                     /* isAlwaysOnEnabled= */ true,
                     /* expectedActivated= */ true,
                     /* expectedMagnified= */ false);
@@ -1136,14 +1123,14 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
-    public void testUserContextChange_magnifierActivatedAndKeepMagnifiedEnabled_stayActivated() {
+    public void testUserContextChanged_activated_alwaysOnAndKeepMagnifiedEnabled_staysMagnified() {
         when(mMockResources.getBoolean(
                 R.bool.config_magnification_keep_zoom_level_when_context_changed))
                 .thenReturn(true);
         for (int i = 0; i < DISPLAY_COUNT; i++) {
-            contextChange_expectedValues(
+            userContextChanged_expectedValues(
                     /* displayId= */ i,
-                    /* isMagnifierActivated= */ true,
+                    /* isMagnificationActivated= */ true,
                     /* isAlwaysOnEnabled= */ true,
                     /* expectedActivated= */ true,
                     /* expectedMagnified= */ true);
@@ -1152,11 +1139,11 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
-    public void testUserContextChange_magnifierDeactivated_stayDeactivated() {
+    public void testUserContextChanged_deactivated_staysDeactivated() {
         for (int i = 0; i < DISPLAY_COUNT; i++) {
-            contextChange_expectedValues(
+            userContextChanged_expectedValues(
                     /* displayId= */ i,
-                    /* isMagnifierActivated= */ false,
+                    /* isMagnificationActivated= */ false,
                     /* isAlwaysOnEnabled= */ false,
                     /* expectedActivated= */ false,
                     /* expectedMagnified= */ false);
@@ -1165,11 +1152,11 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
-    public void testUserContextChange_magnifierDeactivatedAndAlwaysOnEnabled_stayDeactivated() {
+    public void testUserContextChanged_deactivated_alwaysOnEnabled_staysDeactivated() {
         for (int i = 0; i < DISPLAY_COUNT; i++) {
-            contextChange_expectedValues(
+            userContextChanged_expectedValues(
                     /* displayId= */ i,
-                    /* isMagnifierActivated= */ false,
+                    /* isMagnificationActivated= */ false,
                     /* isAlwaysOnEnabled= */ true,
                     /* expectedActivated= */ false,
                     /* expectedMagnified= */ false);
@@ -1177,13 +1164,13 @@ public class FullScreenMagnificationControllerTest {
         }
     }
 
-    private void contextChange_expectedValues(
-            int displayId, boolean isMagnifierActivated, boolean isAlwaysOnEnabled,
+    private void userContextChanged_expectedValues(
+            int displayId, boolean isMagnificationActivated, boolean isAlwaysOnEnabled,
             boolean expectedActivated, boolean expectedMagnified) {
         mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(isAlwaysOnEnabled);
         register(displayId);
         MagnificationCallbacks callbacks = getMagnificationCallbacks(displayId);
-        if (isMagnifierActivated) {
+        if (isMagnificationActivated) {
             zoomIn2xToMiddle(displayId);
             mMessageCapturingHandler.sendAllMessages();
         }
@@ -1239,7 +1226,7 @@ public class FullScreenMagnificationControllerTest {
         Mockito.reset(mMockWindowManager);
         callbacks.onMagnificationRegionChanged(OTHER_REGION_COMPAT);
         mMessageCapturingHandler.sendAllMessages();
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         verifyNoMoreInteractions(mMockWindowManager);
     }
 
@@ -1263,7 +1250,7 @@ public class FullScreenMagnificationControllerTest {
         Mockito.reset(mMockWindowManager);
         callbacks.onMagnificationRegionChanged(OTHER_REGION_COMPAT);
         mMessageCapturingHandler.sendAllMessages();
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         verifyNoMoreInteractions(mMockWindowManager);
 
         verify(mMockThumbnail)
@@ -1291,18 +1278,18 @@ public class FullScreenMagnificationControllerTest {
                 true, false, SERVICE_ID_1);
         mMessageCapturingHandler.sendAllMessages();
         MagnificationSpec startSpec = getCurrentMagnificationSpec(displayId);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(startSpec)));
+        verifySetMagnificationSpec(displayId, startSpec);
         Mockito.reset(mMockWindowManager);
 
         callbacks.onMagnificationRegionChanged(INITIAL_MAGNIFICATION_REGION);
         mMessageCapturingHandler.sendAllMessages();
 
         MagnificationSpec endSpec = getCurrentMagnificationSpec(displayId);
-        assertThat(endSpec, CoreMatchers.not(closeTo(startSpec)));
+        assertSpecNotEquals(endSpec, startSpec);
         PointF expectedOffsets = computeOffsets(INITIAL_MAGNIFICATION_BOUNDS,
                 INITIAL_BOUNDS_LOWER_RIGHT_2X_CENTER, scale);
-        assertThat(endSpec, closeTo(getMagnificationSpec(scale, expectedOffsets)));
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(endSpec)));
+        assertSpecEquals(endSpec, getMagnificationSpec(scale, expectedOffsets));
+        verifySetMagnificationSpec(displayId, endSpec);
 
         verify(mMockThumbnail, atLeastOnce()).setThumbnailBounds(
                 /* currentBounds= */ any(),
@@ -1339,11 +1326,11 @@ public class FullScreenMagnificationControllerTest {
         verify(mMockValueAnimator).cancel();
 
         MagnificationSpec endSpec = getCurrentMagnificationSpec(displayId);
-        assertThat(endSpec, CoreMatchers.not(closeTo(startSpec)));
+        assertSpecNotEquals(endSpec, startSpec);
         PointF expectedOffsets = computeOffsets(INITIAL_MAGNIFICATION_BOUNDS,
                 INITIAL_BOUNDS_LOWER_RIGHT_2X_CENTER, scale);
-        assertThat(endSpec, closeTo(getMagnificationSpec(scale, expectedOffsets)));
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), argThat(closeTo(endSpec)));
+        assertSpecEquals(endSpec, getMagnificationSpec(scale, expectedOffsets));
+        verifySetMagnificationSpec(displayId, endSpec);
 
         verify(mMockThumbnail, atLeastOnce()).setThumbnailBounds(
                 /* currentBounds= */ any(),
@@ -1372,7 +1359,7 @@ public class FullScreenMagnificationControllerTest {
         int centerY = (int) INITIAL_MAGNIFICATION_BOUNDS_CENTER.y;
         callbacks.onRectangleOnScreenRequested(centerX - 1, centerY - 1, centerX + 1, centerY - 1);
         mMessageCapturingHandler.sendAllMessages();
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         verifyNoMoreInteractions(mMockWindowManager);
     }
 
@@ -1390,7 +1377,7 @@ public class FullScreenMagnificationControllerTest {
                 TEST_SOURCE_TEXT_CURSOR);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), startSpec);
         verify(mMockWindowManager, never()).setMagnificationSpec(eq(DISPLAY_0), any());
     }
 
@@ -1411,9 +1398,8 @@ public class FullScreenMagnificationControllerTest {
                 TEST_SOURCE_TEXT_CURSOR);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), expectedEndSpec);
+        verifySetMagnificationSpec(DISPLAY_0, expectedEndSpec);
     }
 
     @Test
@@ -1439,9 +1425,8 @@ public class FullScreenMagnificationControllerTest {
                 source);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), expectedEndSpec);
+        verifySetMagnificationSpec(DISPLAY_0, expectedEndSpec);
     }
 
     @Test
@@ -1468,7 +1453,7 @@ public class FullScreenMagnificationControllerTest {
                 source);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), startSpec);
         verify(mMockWindowManager, never()).setMagnificationSpec(eq(DISPLAY_0), any());
     }
 
@@ -1496,9 +1481,8 @@ public class FullScreenMagnificationControllerTest {
                 source);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), expectedEndSpec);
+        verifySetMagnificationSpec(DISPLAY_0, expectedEndSpec);
     }
 
     @Test
@@ -1514,7 +1498,7 @@ public class FullScreenMagnificationControllerTest {
                 View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), startSpec);
         verify(mMockWindowManager, never()).setMagnificationSpec(eq(DISPLAY_0), any());
     }
 
@@ -1530,9 +1514,8 @@ public class FullScreenMagnificationControllerTest {
                 View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), expectedEndSpec);
+        verifySetMagnificationSpec(DISPLAY_0, expectedEndSpec);
     }
 
 
@@ -1549,7 +1532,7 @@ public class FullScreenMagnificationControllerTest {
                 View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), startSpec);
         verify(mMockWindowManager, never()).setMagnificationSpec(eq(DISPLAY_0), any());
     }
 
@@ -1566,9 +1549,8 @@ public class FullScreenMagnificationControllerTest {
                 View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), expectedEndSpec);
+        verifySetMagnificationSpec(DISPLAY_0, expectedEndSpec);
     }
 
 
@@ -1585,7 +1567,7 @@ public class FullScreenMagnificationControllerTest {
                 View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY);
         mMessageCapturingHandler.sendAllMessages();
 
-        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(DISPLAY_0), startSpec);
         verify(mMockWindowManager, never()).setMagnificationSpec(eq(DISPLAY_0), any());
     }
 
@@ -1606,9 +1588,8 @@ public class FullScreenMagnificationControllerTest {
         callbacks.onRectangleOnScreenRequested(0, 0, 1, 1);
         mMessageCapturingHandler.sendAllMessages();
         MagnificationSpec expectedEndSpec = getMagnificationSpec(2.0f, 0, 0);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), expectedEndSpec);
+        verifySetMagnificationSpec(displayId, expectedEndSpec);
     }
 
     @Test
@@ -1628,7 +1609,7 @@ public class FullScreenMagnificationControllerTest {
         Mockito.reset(mMockWindowManager);
         callbacks.onRectangleOnScreenRequested(0, 0, -50, -50);
         mMessageCapturingHandler.sendAllMessages();
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(startSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), startSpec);
         verifyNoMoreInteractions(mMockWindowManager);
     }
 
@@ -1654,9 +1635,8 @@ public class FullScreenMagnificationControllerTest {
                 wideRect.left, wideRect.top, wideRect.right, wideRect.bottom);
         mMessageCapturingHandler.sendAllMessages();
         MagnificationSpec expectedEndSpec = getMagnificationSpec(2.0f, 0, startSpec.offsetY);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), expectedEndSpec);
+        verifySetMagnificationSpec(displayId, expectedEndSpec);
         Mockito.reset(mMockWindowManager);
 
         // Repeat with RTL
@@ -1665,9 +1645,8 @@ public class FullScreenMagnificationControllerTest {
                 wideRect.left, wideRect.top, wideRect.right, wideRect.bottom);
         mMessageCapturingHandler.sendAllMessages();
         expectedEndSpec = getMagnificationSpec(2.0f, -100, startSpec.offsetY);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), expectedEndSpec);
+        verifySetMagnificationSpec(displayId, expectedEndSpec);
     }
 
     @Test
@@ -1690,9 +1669,8 @@ public class FullScreenMagnificationControllerTest {
                 tallRect.left, tallRect.top, tallRect.right, tallRect.bottom);
         mMessageCapturingHandler.sendAllMessages();
         MagnificationSpec expectedEndSpec = getMagnificationSpec(2.0f, startSpec.offsetX, 0);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(expectedEndSpec));
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(expectedEndSpec)));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), expectedEndSpec);
+        verifySetMagnificationSpec(displayId, expectedEndSpec);
     }
 
     @Test
@@ -1718,13 +1696,13 @@ public class FullScreenMagnificationControllerTest {
 
         assertEquals(firstCenter.x, mFullScreenMagnificationController.getCenterX(displayId), 0.5);
         assertEquals(firstCenter.y, mFullScreenMagnificationController.getCenterY(displayId), 0.5);
-        assertThat(getCurrentMagnificationSpec(displayId), closeTo(firstEndSpec));
+        assertSpecEquals(getCurrentMagnificationSpec(displayId), firstEndSpec);
         verify(mMockValueAnimator, times(1)).start();
 
         // Initial value
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(0.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), eq(startSpec));
+        verifySetMagnificationSpec(displayId, startSpec);
         verify(mRequestObserver).onFullScreenMagnificationChanged(eq(displayId),
                 eq(INITIAL_MAGNIFICATION_REGION), mConfigCaptor.capture());
         assertConfigEquals(config, mConfigCaptor.getValue());
@@ -1736,8 +1714,7 @@ public class FullScreenMagnificationControllerTest {
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
         MagnificationSpec intermediateSpec1 =
                 getInterpolatedMagSpec(startSpec, firstEndSpec, fraction);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(intermediateSpec1)));
+        verifySetMagnificationSpec(displayId, intermediateSpec1);
         Mockito.reset(mMockWindowManager);
 
         PointF newCenter = INITIAL_BOUNDS_UPPER_LEFT_2X_CENTER;
@@ -1757,24 +1734,22 @@ public class FullScreenMagnificationControllerTest {
         // New starting point should be where we left off
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(0.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(intermediateSpec1)));
+        verifySetMagnificationSpec(displayId, intermediateSpec1);
         Mockito.reset(mMockWindowManager);
 
         // Second intermediate point
         fraction = 0.5f;
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(fraction);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(getInterpolatedMagSpec(intermediateSpec1, newEndSpec, fraction))));
+        verifySetMagnificationSpec(displayId,
+                getInterpolatedMagSpec(intermediateSpec1, newEndSpec, fraction));
         Mockito.reset(mMockWindowManager);
 
         // Final value should be the new center
         Mockito.reset(mMockWindowManager);
         when(mMockValueAnimator.getAnimatedFraction()).thenReturn(1.0f);
         mTargetAnimationListener.onAnimationUpdate(mMockValueAnimator);
-        verify(mMockWindowManager).setMagnificationSpec(eq(displayId),
-                argThat(closeTo(newEndSpec)));
+        verifySetMagnificationSpec(displayId, newEndSpec);
     }
 
     @Test
@@ -1832,8 +1807,8 @@ public class FullScreenMagnificationControllerTest {
 
         // persistScale may post a task to a background thread. Let's wait for it completes.
         waitForBackgroundThread();
-        Assert.assertEquals(mFullScreenMagnificationController.getPersistedScale(TEST_DISPLAY),
-                persistedScale);
+        assertThat(mFullScreenMagnificationController.getPersistedScale(TEST_DISPLAY))
+                .isEqualTo(persistedScale);
     }
 
     @Test
@@ -1850,10 +1825,8 @@ public class FullScreenMagnificationControllerTest {
 
         // persistScale may post a task to a background thread. Let's wait for it completes.
         waitForBackgroundThread();
-        Assert.assertEquals(mFullScreenMagnificationController.getPersistedScale(DISPLAY_0),
-                3.0f);
-        Assert.assertEquals(mFullScreenMagnificationController.getPersistedScale(DISPLAY_1),
-                4.0f);
+        assertThat(mFullScreenMagnificationController.getPersistedScale(DISPLAY_0)).isEqualTo(3.0f);
+        assertThat(mFullScreenMagnificationController.getPersistedScale(DISPLAY_1)).isEqualTo(4.0f);
     }
 
     @Test
@@ -1870,8 +1843,8 @@ public class FullScreenMagnificationControllerTest {
 
         // persistScale may post a task to a background thread. Let's wait for it completes.
         waitForBackgroundThread();
-        Assert.assertEquals(mFullScreenMagnificationController.getPersistedScale(TEST_DISPLAY),
-                4.0f);
+        assertThat(mFullScreenMagnificationController.getPersistedScale(TEST_DISPLAY))
+                .isEqualTo(4.0f);
         verify(mMockInputManager).setAccessibilityPointerIconScaleFactor(TEST_DISPLAY, 4.0f);
     }
 
@@ -1967,7 +1940,7 @@ public class FullScreenMagnificationControllerTest {
         mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(false);
         mFullScreenMagnificationController.onUserContextChanged(DISPLAY_0);
 
-        // the magnifier should be deactivated.
+        // the magnification should be deactivated.
         verify(mRequestObserver).onFullScreenMagnificationActivationState(eq(DISPLAY_0), eq(false));
         assertFalse(mFullScreenMagnificationController.isZoomedOutFromService(DISPLAY_0));
 
@@ -1989,7 +1962,7 @@ public class FullScreenMagnificationControllerTest {
         mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(true);
         mFullScreenMagnificationController.onUserContextChanged(DISPLAY_0);
 
-        // the magnifier should be zoomed out and keep activated by service action.
+        // the magnification should be zoomed out and keep activated by service action.
         assertEquals(1.0f, mFullScreenMagnificationController.getScale(DISPLAY_0), 0);
         assertTrue(mFullScreenMagnificationController.isActivated(DISPLAY_0));
         assertTrue(mFullScreenMagnificationController.isZoomedOutFromService(DISPLAY_0));
@@ -2067,8 +2040,8 @@ public class FullScreenMagnificationControllerTest {
     private void checkActivatedAndMagnifying(boolean activated, boolean magnifying, int displayId) {
         final boolean isActivated = mFullScreenMagnificationController.isActivated(displayId);
         final boolean isMagnifying = mFullScreenMagnificationController.getScale(displayId) > 1.0f;
-        assertEquals(isActivated, activated);
-        assertEquals(isMagnifying, magnifying);
+        assertThat(isActivated).isEqualTo(activated);
+        assertThat(isMagnifying).isEqualTo(magnifying);
     }
 
     private MagnificationCallbacks getMagnificationCallbacks(int displayId) {
@@ -2125,38 +2098,23 @@ public class FullScreenMagnificationControllerTest {
                 mFullScreenMagnificationController.getOffsetY(displayId));
     }
 
-    private MagSpecMatcher closeTo(MagnificationSpec spec) {
-        return new MagSpecMatcher(spec, 0.01f, 0.5f);
+    private void assertSpecEquals(MagnificationSpec actual, MagnificationSpec expected) {
+        assertThat(actual.scale).isWithin(0.01f).of(expected.scale);
+        assertThat(actual.offsetX).isWithin(0.5f).of(expected.offsetX);
+        assertThat(actual.offsetY).isWithin(0.5f).of(expected.offsetY);
     }
 
-    private class MagSpecMatcher extends TypeSafeMatcher<MagnificationSpec> {
-        final MagnificationSpec mMagSpec;
-        final float mScaleTolerance;
-        final float mOffsetTolerance;
+    private void assertSpecNotEquals(MagnificationSpec actual, MagnificationSpec expected) {
+        final boolean matches = Math.abs(actual.scale - expected.scale) <= 0.01f
+                && Math.abs(actual.offsetX - expected.offsetX) <= 0.5f
+                && Math.abs(actual.offsetY - expected.offsetY) <= 0.5f;
+        assertThat(matches).isFalse();
+    }
 
-        MagSpecMatcher(MagnificationSpec spec, float scaleTolerance, float offsetTolerance) {
-            mMagSpec = spec;
-            mScaleTolerance = scaleTolerance;
-            mOffsetTolerance = offsetTolerance;
-        }
-
-        @Override
-        protected boolean matchesSafely(MagnificationSpec magnificationSpec) {
-            if (Math.abs(mMagSpec.scale - magnificationSpec.scale) > mScaleTolerance) {
-                return false;
-            }
-            if (Math.abs(mMagSpec.offsetX - magnificationSpec.offsetX) > mOffsetTolerance) {
-                return false;
-            }
-            if (Math.abs(mMagSpec.offsetY - magnificationSpec.offsetY) > mOffsetTolerance) {
-                return false;
-            }
-            return true;
-        }
-
-        @Override
-        public void describeTo(Description description) {
-            description.appendText("Match spec: " + mMagSpec);
-        }
+    private void verifySetMagnificationSpec(int displayId, MagnificationSpec expectedSpec) {
+        ArgumentCaptor<MagnificationSpec> configCaptor =
+                ArgumentCaptor.forClass(MagnificationSpec.class);
+        verify(mMockWindowManager).setMagnificationSpec(eq(displayId), configCaptor.capture());
+        assertSpecEquals(configCaptor.getValue(), expectedSpec);
     }
 }

@@ -892,13 +892,14 @@ class DesktopTasksController(
             userId,
         )
         val repository = userRepositories.getProfile(userId)
-        val deskId = createDeskRootImmediate(displayId, userId)
+        val parentUserId = repository.userId
+        val deskId = createDeskRootImmediate(displayId, parentUserId)
         if (deskId == null) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
                 "Failed to add desk in displayId=%d for userId=%d",
                 displayId,
-                userId,
+                parentUserId,
             )
             return null
         }
@@ -1985,7 +1986,7 @@ class DesktopTasksController(
             return@runBlocking null
         }
         val displayId = getDisplayIdForTaskOrDefault(task)
-        val userId = task.userId
+        val userId = userRepositories.getUserIdForProfile(task.userId)
         if (
             DesktopExperienceFlags.ENABLE_PROJECTED_DISPLAY_DESKTOP_MODE.isTrue &&
                 !desktopState.isDesktopModeSupportedOnDisplay(displayId) &&
@@ -7342,13 +7343,14 @@ class DesktopTasksController(
         if (existingDefaultDeskId != null) {
             return existingDefaultDeskId
         }
-        val immediateDeskId = createDeskImmediate(displayId, userId)
+        val parentUserId = repository.userId
+        val immediateDeskId = createDeskImmediate(displayId, parentUserId)
         if (immediateDeskId == null) {
             ProtoLog.e(
                 WM_SHELL_DESKTOP_MODE,
                 "Failed to create immediate desk in displayId=%d for userId=%d:\n%s",
                 displayId,
-                userId,
+                parentUserId,
                 Throwable().stackTraceToString(),
             )
         }
@@ -7357,8 +7359,9 @@ class DesktopTasksController(
 
     private suspend fun getOrCreateDefaultDeskIdSuspending(displayId: Int, userId: Int): Int {
         val repository = userRepositories.getProfile(userId)
+        val parentUserId = repository.userId
         return repository.getDefaultDeskId(displayId)
-            ?: createDeskSuspending(displayId, userId, enforceDeskLimit = false)
+            ?: createDeskSuspending(displayId, parentUserId, enforceDeskLimit = false)
     }
 
     /** Removes the given desk. */

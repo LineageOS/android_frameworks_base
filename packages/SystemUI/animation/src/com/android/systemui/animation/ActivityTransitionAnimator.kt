@@ -33,7 +33,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.RemoteException
-import android.util.ArrayMap
 import android.util.Log
 import android.view.IRemoteAnimationFinishedCallback
 import android.view.IRemoteAnimationRunner
@@ -441,7 +440,6 @@ constructor(
             }
 
             val runner = createEphemeralRunner(controller)
-            val runnerDelegate = runner.delegate
 
             // Pass the RemoteAnimationAdapter to the intent starter only if we are not hiding the
             // keyguard with the animation
@@ -1552,143 +1550,6 @@ constructor(
                 cancelled = false
                 timedOut = false
             }
-    }
-
-    /** [Runner] wrapper that supports animation takeovers. */
-    private inner class LegacyOriginTransition(private val runner: Runner) : IRemoteTransition {
-        private val delegate = RemoteAnimationRunnerCompat.wrap(runner)
-
-        override fun startAnimation(
-            token: IBinder?,
-            info: TransitionInfo?,
-            t: SurfaceControl.Transaction?,
-            finishCallback: IRemoteTransitionFinishedCallback?,
-        ) {
-            delegate.startAnimation(token, info, t, finishCallback)
-        }
-
-        override fun mergeAnimation(
-            transition: IBinder?,
-            info: TransitionInfo?,
-            t: SurfaceControl.Transaction?,
-            mergeTarget: IBinder?,
-            finishCallback: IRemoteTransitionFinishedCallback?,
-        ) {
-            delegate.mergeAnimation(transition, info, t, mergeTarget, finishCallback)
-        }
-
-        override fun onTransitionConsumed(transition: IBinder?, aborted: Boolean) {
-            delegate.onTransitionConsumed(transition, aborted)
-        }
-
-        override fun takeOverAnimation(
-            token: IBinder?,
-            info: TransitionInfo?,
-            t: SurfaceControl.Transaction?,
-            finishCallback: IRemoteTransitionFinishedCallback?,
-            states: Array<WindowAnimationState>,
-        ) {
-            if (info == null || t == null) {
-                Log.e(
-                    TAG,
-                    "Skipping the animation takeover because the required data is missing: " +
-                        "info=$info, transaction=$t",
-                )
-                return
-            }
-
-            // The following code converts the contents of the given TransitionInfo into
-            // RemoteAnimationTargets. This is necessary because we must currently support both the
-            // new (Shell, remote transitions) and old (remote animations) framework to maintain
-            // functionality for all users of the library.
-            val apps = ArrayList<RemoteAnimationTarget>()
-            val filteredStates = ArrayList<WindowAnimationState>()
-            val leashMap = ArrayMap<SurfaceControl, SurfaceControl>()
-            val leafTaskFilter = TransitionUtil.LeafTaskFilter(info)
-
-            // About layering: we divide up the "layer space" into 2 regions (each the size of the
-            // change count). This lets us categorize things into above and below while
-            // maintaining their relative ordering.
-            val belowLayers = info.changes.size
-            val aboveLayers = info.changes.size * 2
-            for (i in info.changes.indices) {
-                val change = info.changes[i]
-                if (change == null || change.taskInfo == null) {
-                    continue
-                }
-
-                val taskInfo = change.taskInfo
-
-                if (TransitionUtil.isWallpaper(change)) {
-                    val target =
-                        TransitionUtil.newTarget(
-                            change,
-                            belowLayers - i, // wallpapers go into the "below" layer space
-                            info,
-                            t,
-                            leashMap,
-                        )
-
-                    // Make all the wallpapers opaque.
-                    t.setAlpha(target.leash, 1f)
-                } else if (leafTaskFilter.test(change)) {
-                    // Start by putting everything into the "below" layer space.
-                    val target =
-                        TransitionUtil.newTarget(change, belowLayers - i, info, t, leashMap)
-                    apps.add(target)
-                    filteredStates.add(states[i])
-
-                    // Make all the apps opaque.
-                    t.setAlpha(target.leash, 1f)
-
-                    if (
-                        TransitionUtil.isClosingType(change.mode) &&
-                            taskInfo?.topActivityType != WindowConfiguration.ACTIVITY_TYPE_HOME
-                    ) {
-                        // Raise closing task to "above" layer so it isn't covered.
-                        t.setLayer(target.leash, aboveLayers - i)
-                    } else if (TransitionUtil.isOpeningType(change.mode)) {
-                        // Put into the "below" layer space.
-                        t.setLayer(target.leash, belowLayers - i)
-                    }
-                } else if (TransitionInfo.isIndependent(change, info)) {
-                    // Root tasks
-                    if (TransitionUtil.isClosingType(change.mode)) {
-                        // Raise closing task to "above" layer so it isn't covered.
-                        t.setLayer(change.leash, aboveLayers - i)
-                    } else if (TransitionUtil.isOpeningType(change.mode)) {
-                        // Put into the "below" layer space.
-                        t.setLayer(change.leash, belowLayers - i)
-                    }
-                } else if (TransitionUtil.isDividerBar(change)) {
-                    val target =
-                        TransitionUtil.newTarget(change, belowLayers - i, info, t, leashMap)
-                    apps.add(target)
-                    filteredStates.add(states[i])
-                }
-            }
-
-            val wrappedCallback: IRemoteAnimationFinishedCallback =
-                object : IRemoteAnimationFinishedCallback.Stub() {
-                    override fun onAnimationFinished() {
-                        leashMap.clear()
-                        val finishTransaction = SurfaceControl.Transaction()
-                        finishCallback?.onTransitionFinished(null, finishTransaction)
-                        finishTransaction.close()
-                    }
-                }
-
-            runner.takeOverAnimation(
-                apps.toTypedArray(),
-                filteredStates.toTypedArray(),
-                t,
-                wrappedCallback,
-            )
-        }
-
-        override fun asBinder(): IBinder {
-            return delegate.asBinder()
-        }
     }
 
     @VisibleForTesting

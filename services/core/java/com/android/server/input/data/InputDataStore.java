@@ -22,6 +22,7 @@ import android.os.Environment;
 import android.util.AtomicFile;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -38,14 +39,20 @@ import java.util.Map;
 
 /**
  * Manages persistent state recorded by the input manager service as a set of XML files.
- * Caller must acquire lock on the data store before accessing it.
+ * This class is thread-safe; it synchronizes its own internal state.
  */
 public final class InputDataStore {
     private static final String TAG = "InputDataStore";
 
     private static final String INPUT_MANAGER_DIRECTORY = "input";
 
+    /** Internal lock to prevent external classes from interfering with synchronization. */
+    private final Object mLock = new Object();
+
+    @GuardedBy("mLock")
     private final Map<Class<?>, PersistedData<?>> mPersistedDataMap = new HashMap<>();
+
+    @GuardedBy("mLock")
     private final FileInjector mFileInjector;
 
     public InputDataStore() {
@@ -67,11 +74,13 @@ public final class InputDataStore {
      * @return List of {@link PersistedData}.
      */
     public <T> List<T> loadData(int userId, Class<T> dataType) {
-        PersistedData<T> persistedData = getPersistedDataForType(dataType);
-        if (persistedData == null) {
-            return List.of();
+        synchronized (mLock) {
+            PersistedData<T> persistedData = getPersistedDataForType(dataType);
+            if (persistedData == null) {
+                return List.of();
+            }
+            return loadData(userId, persistedData);
         }
-        return loadData(userId, persistedData);
     }
 
     /**
@@ -83,29 +92,29 @@ public final class InputDataStore {
      */
     public <T> List<T> loadData(int userId, PersistedData<T> persistedData) {
         final String fileName = persistedData.getFileName();
-        List<T> dataList;
         final PersistedData.StorageType storageType = persistedData.getStorageType();
-        try (InputStream inputStream = mFileInjector.openRead(userId, fileName, storageType)) {
-            dataList = persistedData.readData(inputStream, false);
-        } catch (FileNotFoundException exception) {
-            // There are valid reasons for the file to be missing, such as shortcuts having not
-            // been registered by the user.
-            return List.of();
-        } catch (IOException exception) {
-            // In case we are unable to read from the file on disk or another IO operation error,
-            // fail gracefully.
-            Slog.e(TAG, "Failed to read from "
+        synchronized (mLock) {
+            try (InputStream inputStream = mFileInjector.openRead(userId, fileName, storageType)) {
+                return persistedData.readData(inputStream, false);
+            } catch (FileNotFoundException exception) {
+                // There are valid reasons for the file to be missing, such as shortcuts having not
+                // been registered by the user.
+                return List.of();
+            } catch (IOException exception) {
+                // In case we are unable to read from the file on disk or another IO operation
+                // error, fail gracefully.
+                Slog.e(TAG, "Failed to read from "
+                        + mFileInjector.getAtomicFileForUserId(userId, fileName, storageType),
+                    exception);
+                return List.of();
+            } catch (Exception exception) {
+                // In the case of any other exception, we want it to bubble up as this would be due
+                // to malformed trusted XML data.
+                throw new RuntimeException("Failed to read from "
                     + mFileInjector.getAtomicFileForUserId(userId, fileName, storageType),
                     exception);
-            return List.of();
-        } catch (Exception exception) {
-            // In the case of any other exception, we want it to bubble up as this would be due
-            // to malformed trusted XML data.
-            throw new RuntimeException("Failed to read from "
-                    + mFileInjector.getAtomicFileForUserId(userId, fileName, storageType),
-                    exception);
+            }
         }
-        return dataList;
     }
 
     /**
@@ -115,9 +124,11 @@ public final class InputDataStore {
      * @param dataList  The list of {@link PersistedData} for the given {@code userId}.
      */
     public <T> void saveData(int userId, @NonNull List<T> dataList, Class<T> dataType) {
-        PersistedData<T> persistedData = getPersistedDataForType(dataType);
-        if (persistedData != null) {
-            saveData(userId, dataList, persistedData);
+        synchronized (mLock) {
+            PersistedData<T> persistedData = getPersistedDataForType(dataType);
+            if (persistedData != null) {
+                saveData(userId, dataList, persistedData);
+            }
         }
     }
 
@@ -133,15 +144,17 @@ public final class InputDataStore {
         final String fileName = persistedData.getFileName();
         final PersistedData.StorageType storageType = persistedData.getStorageType();
         FileOutputStream outputStream = null;
-        try {
-            outputStream = mFileInjector.startWrite(userId, fileName, storageType);
-            persistedData.writeData(outputStream, false, dataList);
-            mFileInjector.finishWrite(userId, fileName, outputStream, true, storageType);
-        } catch (IOException e) {
-            Slog.e(TAG,
+        synchronized (mLock) {
+            try {
+                outputStream = mFileInjector.startWrite(userId, fileName, storageType);
+                persistedData.writeData(outputStream, false, dataList);
+                mFileInjector.finishWrite(userId, fileName, outputStream, true, storageType);
+            } catch (IOException e) {
+                Slog.e(TAG,
                     "Failed to write to file " + mFileInjector.getAtomicFileForUserId(
                             userId, persistedData.getFileName(), storageType), e);
-            mFileInjector.finishWrite(userId, fileName, outputStream, false, storageType);
+                mFileInjector.finishWrite(userId, fileName, outputStream, false, storageType);
+            }
         }
     }
 
@@ -156,11 +169,27 @@ public final class InputDataStore {
      */
     public <T> List<T> readData(InputStream stream, boolean utf8Encoded, Class<T> dataType)
             throws XmlPullParserException, IOException {
-        PersistedData<T> persistedData = getPersistedDataForType(dataType);
-        if (persistedData == null) {
-            return List.of();
+        synchronized (mLock) {
+            PersistedData<T> persistedData = getPersistedDataForType(dataType);
+            if (persistedData == null) {
+                return List.of();
+            }
+            return persistedData.readData(stream, utf8Encoded);
         }
-        return persistedData.readData(stream, utf8Encoded);
+    }
+
+    /**
+     * Deletes the local disk storage file associated with the provided {@link PersistedData}.
+     *
+     * @param userId The user id associated with the data to delete.
+     * @param persistedData The persistent data configuration specifying the file to delete.
+     */
+    public <T> void deleteData(int userId, PersistedData<T> persistedData) {
+        final String fileName = persistedData.getFileName();
+        final PersistedData.StorageType storageType = persistedData.getStorageType();
+        synchronized (mLock) {
+            mFileInjector.deleteFile(userId, fileName, storageType);
+        }
     }
 
     /**
@@ -174,11 +203,13 @@ public final class InputDataStore {
      */
     public <T> void writeData(OutputStream stream, boolean utf8Encoded, @NonNull List<T> dataList,
             Class<T> dataType) throws IOException {
-        PersistedData<T> persistedData = getPersistedDataForType(dataType);
-        if (persistedData == null) {
-            return;
+        synchronized (mLock) {
+            PersistedData<T> persistedData = getPersistedDataForType(dataType);
+            if (persistedData == null) {
+                return;
+            }
+            persistedData.writeData(stream, utf8Encoded, dataList);
         }
-        persistedData.writeData(stream, utf8Encoded, dataList);
     }
 
     @SuppressWarnings("unchecked")
@@ -208,6 +239,11 @@ public final class InputDataStore {
             } else {
                 file.failWrite(stream);
             }
+        }
+
+        void deleteFile(int userId, String fileName, PersistedData.StorageType storageType) {
+            AtomicFile atomicFile = getAtomicFileForUserId(userId, fileName, storageType);
+            atomicFile.delete();
         }
 
         AtomicFile getAtomicFileForUserId(int userId, String fileName,

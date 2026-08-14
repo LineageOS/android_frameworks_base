@@ -1359,9 +1359,9 @@ private fun ToolbarButtonText(text: String) {
  */
 @Composable
 private fun ToolbarButton(
-    isPrimary: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isPrimary: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme

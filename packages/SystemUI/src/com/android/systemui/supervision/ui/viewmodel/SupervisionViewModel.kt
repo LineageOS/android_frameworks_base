@@ -15,25 +15,45 @@
  */
 package com.android.systemui.supervision.ui.viewmodel
 
+import androidx.annotation.RawRes
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
-import com.android.systemui.plugins.ActivityStarter
-import com.android.systemui.scene.domain.interactor.SceneInteractor
-import dagger.Lazy
+import com.android.systemui.res.R
+import com.android.systemui.supervision.domain.interactor.SupervisionInteractor
+import com.android.systemui.supervision.shared.model.LockMode
+import com.android.systemui.supervision.shared.model.RestrictionMode
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
 class SupervisionViewModel
 @AssistedInject
 constructor(
-    private val sceneInteractor: SceneInteractor,
-    private val activityStarter: ActivityStarter,
-    private val deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
+    private val supervisionInteractor: SupervisionInteractor,
+    private val deviceEntryInteractor: DeviceEntryInteractor,
 ) : HydratedActivatable() {
+
+    val restrictedMode: RestrictionMode
+        get() = supervisionInteractor.restrictionMode
+
+    val lockMode: LockMode
+        get() = supervisionInteractor.lockMode
+
+    @get:RawRes
+    val lottieResId: Int?
+        get() =
+            when (restrictedMode) {
+                RestrictionMode.DAILY_LIMIT -> R.raw.supervision_downtime
+                RestrictionMode.SCHOOL_TIME -> R.raw.supervision_school_time
+                RestrictionMode.BREAK -> R.raw.supervision_break
+                RestrictionMode.WAKE -> R.raw.supervision_wake
+                else -> null
+            }
+
     fun onUnlockClicked() {
         // TODO: b/517612945 - Wire "unlock" button to launch
         // createConfirmSupervisionCredentialIntent
-        deviceEntryInteractor.get().attemptDeviceEntry(loggingReason = "dismissing supervision")
+        supervisionInteractor.restrictionMode = RestrictionMode.NONE
+        deviceEntryInteractor.attemptDeviceEntry(loggingReason = "dismissing supervision")
     }
 
     @AssistedFactory

@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.transition;
 
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
@@ -24,22 +25,29 @@ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MIXPATCHER;
 
+import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.view.SurfaceControl;
 import android.view.animation.Animation;
 import android.window.TransitionInfo;
+import android.window.WindowAnimationState;
 
 import com.android.internal.R;
 import com.android.internal.policy.TransitionAnimation;
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.animation.SizeChangeAnimation;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
+import com.android.wm.shell.shared.animation.Interpolators;
 
 /**
  * An isolated planner that specifically handles simple Task Open, Close, ToFront and ToBack
@@ -54,6 +62,8 @@ public class TaskPlanner implements ITransitionPlanner {
     private final TransitionAnimation mTransitionAnimation;
     private final CounterRotatorHelper mRotator;
     private final TransitionAnimationHelper.RoundedContentTracker mRoundedContentBounds;
+
+    private static final int SIZE_CHANGE_ANIMATION_DURATION = 400;
 
     public TaskPlanner(Context context, TransactionPool pool,
             DisplayController displayController, DisplayInsetsController displayInsetsController,
@@ -78,27 +88,54 @@ public class TaskPlanner implements ITransitionPlanner {
                 plannableInfo);
 
         TransitionWindowAnimation transitionWindowAnimation = null;
+
         for (int i = plannableInfo.getChanges().size() - 1; i >= 0; --i) {
             final TransitionInfo.Change change = plannableInfo.getChanges().get(i);
             if (!canPlanAnimationFor(change, plannableInfo)) {
                 continue;
             }
-            final int type = TransitionAnimationHelper.getTransitionTypeFromInfo(plannableInfo);
-            boolean isCovered = topFullscreenOccluderIdx >= 0 && i > topFullscreenOccluderIdx;
-            Animation a = loadSimpleTaskAnimation(type, change, isCovered);
+            WindowAnimation winAnim = null;
+            final boolean isAlreadyAnimating = plan.isDetached(change.getContainer());
+            if (change.getMode() == TRANSIT_CHANGE || isAlreadyAnimating) {
+                final WindowAnimationState startState =
+                        TransitionUtil.getStartAnimState(change, SystemClock.uptimeMillis());
 
-            ProtoLog.v(WM_SHELL_MIXPATCHER,
-                    "TaskPlanner| Loaded animation %s for change=%s type=%d covered=%b",
-                    a, change, type, isCovered);
+                final Rect endBounds = change.getEndAbsBounds();
+                final boolean boundsChanged = !startState.bounds.equals(new RectF(endBounds));
+                final boolean hasVelocity = startState.velocityPxPerMs.x != 0f
+                        || startState.velocityPxPerMs.y != 0f;
+                final boolean needsPropertyAnimation = startState.scale != 1f
+                        || startState.alpha != 1f
+                        || hasVelocity;
 
-            if (a == null) {
-                plan.setAnimation(change.getContainer(), new NoAnimation());
-                continue;
+                if (boundsChanged || needsPropertyAnimation || isAlreadyAnimating) {
+                    winAnim = buildSizeChangeAnimationFromChange(change, startState,
+                            startTransaction, boundsChanged);
+                } else {
+                    plan.setAnimation(change.getContainer(), new NoAnimation());
+                    continue;
+                }
+            } else {
+                int originalIndex = plannableInfo.getChanges().indexOf(change);
+                boolean isCovered =
+                        topFullscreenOccluderIdx >= 0 && originalIndex > topFullscreenOccluderIdx;
+                final int type = TransitionAnimationHelper.getTransitionTypeFromInfo(plannableInfo);
+                Animation a = loadSimpleTaskAnimation(type, change, isCovered);
+
+                ProtoLog.v(WM_SHELL_MIXPATCHER,
+                        "TaskPlanner| Loaded animation %s for change=%s type=%d covered=%b",
+                        a, change, type, isCovered);
+
+                if (a == null) {
+                    plan.setAnimation(change.getContainer(), new NoAnimation());
+                    continue;
+                }
+
+                winAnim = PlannerAnimationHelper.setupWindowAnimation(
+                        a, change, plannableInfo, mDisplayController, mRotator,
+                        mTransactionPool, mMainExecutor, mRoundedContentBounds);
             }
 
-            WindowAnimation winAnim = PlannerAnimationHelper.setupWindowAnimation(
-                    a, change, plannableInfo, mDisplayController, mRotator,
-                    mTransactionPool, mMainExecutor, mRoundedContentBounds);
             if (transitionWindowAnimation == null) {
                 transitionWindowAnimation = new TransitionWindowAnimation(mMainExecutor,
                         mAnimExecutor, mTransactionPool);
@@ -106,6 +143,25 @@ public class TaskPlanner implements ITransitionPlanner {
             transitionWindowAnimation.addWindowAnimation(winAnim);
             plan.setAnimation(change.getContainer(), transitionWindowAnimation);
         }
+    }
+
+    private WindowAnimation buildSizeChangeAnimationFromChange(TransitionInfo.Change change,
+            WindowAnimationState startState, SurfaceControl.Transaction startTransaction,
+            boolean boundsChanged) {
+        final SizeChangeAnimation sca = new SizeChangeAnimation(startState,
+                change.getEndAbsBounds());
+        final SurfaceControl snapshot = boundsChanged ? change.getSnapshot() : null;
+        sca.initialize(change.getLeash(), snapshot, startTransaction);
+        final ValueAnimator va = sca.buildAnimator(change.getLeash(),
+                snapshot,
+                (animation) -> { /* cleanups handled in sca.buildAnimator internally
+                 */
+                });
+        va.setDuration(SIZE_CHANGE_ANIMATION_DURATION);
+        va.setInterpolator(Interpolators.EMPHASIZED);
+        return WindowAnimation.Builder
+                .withAnimation(change, va, sca.getAnimation())
+                .build();
     }
 
     /**
@@ -181,14 +237,11 @@ public class TaskPlanner implements ITransitionPlanner {
 
     private boolean canPlanAnimationFor(TransitionInfo.Change change,
             TransitionInfo plannableInfo) {
-        // Filter out anything that isn't a simple Task Open/Close/ToFront/ToBack for now
-        if (!TransitionUtil.isOpenOrCloseMode(change.getMode())) return false;
         if (change.getTaskInfo() == null) return false;
         if (change.getAnimationOptions() != null) {
             return false; // Custom animations handled elsewhere
         }
         if (!TransitionInfo.isIndependent(change, plannableInfo)) return false;
-
         return true;
     }
 

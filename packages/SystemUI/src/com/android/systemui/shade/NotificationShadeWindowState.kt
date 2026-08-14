@@ -19,6 +19,7 @@ package com.android.systemui.shade
 import com.android.systemui.log.table.Diffable
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableRowLogger
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.StatusBarState
 
 /**
@@ -39,7 +40,7 @@ data class NotificationShadeWindowState(
     @JvmField val keyguardFadingAway: Boolean = false,
     @JvmField val keyguardGoingAway: Boolean = false,
     @JvmField val qsExpanded: Boolean = false,
-    @JvmField val headsUpNotificationShowing: Boolean = false,
+    @JvmField val headsUpPinnedStatus: PinnedStatus = PinnedStatus.NotPinned,
     @JvmField val lightRevealScrimOpaque: Boolean = false,
     @JvmField val pendingDisplayChange: Boolean = false,
     @JvmField val isSwitchingUsers: Boolean = false,
@@ -102,9 +103,9 @@ data class NotificationShadeWindowState(
         row.logIfDiff("keyguardGoingAway", keyguardGoingAway, prev?.keyguardGoingAway)
         row.logIfDiff("qsExpanded", qsExpanded, prev?.qsExpanded)
         row.logIfDiff(
-            "headsUpShowing",
-            headsUpNotificationShowing,
-            prev?.headsUpNotificationShowing,
+            "headsUpPinnedStatus",
+            headsUpPinnedStatus.name,
+            prev?.headsUpPinnedStatus?.name,
         )
         row.logIfDiff(
             "lightRevealScrimOpaque",
@@ -198,8 +199,8 @@ data class NotificationShadeWindowState(
 
     fun withQsExpanded(value: Boolean) = update(qsExpanded, value) { copy(qsExpanded = it) }
 
-    fun withHeadsUpNotificationShowing(value: Boolean) =
-        update(headsUpNotificationShowing, value) { copy(headsUpNotificationShowing = it) }
+    fun withHeadsUpPinnedStatus(value: PinnedStatus) =
+        update(headsUpPinnedStatus, value) { copy(headsUpPinnedStatus = it) }
 
     fun withLightRevealScrimOpaque(value: Boolean) =
         update(lightRevealScrimOpaque, value) { copy(lightRevealScrimOpaque = it) }
@@ -284,6 +285,12 @@ private inline fun TableRowLogger.logIfDiff(
 ) {
     if (prev == null || prev != curr) {
         logChange(column, stringifier(curr))
+    }
+}
+
+private fun TableRowLogger.logIfDiff(column: String, curr: String, prev: String?) {
+    if (prev == null || prev != curr) {
+        logChange(column, curr)
     }
 }
 

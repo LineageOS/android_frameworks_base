@@ -90,6 +90,7 @@ import android.permission.IPermissionManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.ExceptionUtils;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Pair;
 import android.util.Slog;
@@ -1338,19 +1339,20 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             if (!DumpUtils.checkDumpAndUsageStatsPermission(getContext(), TAG, fout)) {
                 return;
             }
+            IndentingPrintWriter ipw = new IndentingPrintWriter(fout, "  ");
             ArrayList<VirtualDeviceImpl> virtualDevicesSnapshot = getVirtualDevicesSnapshot();
-            fout.println("Number of active virtual devices: " + virtualDevicesSnapshot.size());
-            fout.println("Created virtual devices: ");
+            ipw.println("Number of active virtual devices: " + virtualDevicesSnapshot.size());
+            ipw.println("Created virtual devices: ");
             for (int i = 0; i < virtualDevicesSnapshot.size(); i++) {
-                virtualDevicesSnapshot.get(i).dump(fd, fout, args);
+                virtualDevicesSnapshot.get(i).dump(fd, ipw, args);
             }
 
-            fout.println();
-            fout.println("ComputerControlSessionProcessor: ");
-            mComputerControlSessionProcessor.dump(fd, fout, args);
+            ipw.println();
+            ipw.println("ComputerControlSessionProcessor: ");
+            mComputerControlSessionProcessor.dump(fd, ipw, args);
 
-            fout.println();
-            mVirtualDeviceLog.dump(fout);
+            ipw.println();
+            mVirtualDeviceLog.dump(ipw);
         }
     }
 

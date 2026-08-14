@@ -1,0 +1,63 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# This metric is used to evaluate the CUI (Critical User Interaction, formerly CUJ)
+# count and duration (min, max, mean) for completed CUIs.
+
+metric_template_spec: {
+  id_prefix: "android_cui"
+  dimensions: "cuj_name"
+  value_columns: "min_dur"
+  value_columns: "max_dur"
+  value_columns: "avg_dur"
+  value_columns: "count"
+  query: {
+    sql: {
+      column_names: "cuj_name"
+      column_names: "dur"
+      sql: "
+        INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;
+
+        SELECT cuj_name, dur
+        FROM android_jank_latency_cujs
+        WHERE state = 'completed'
+          AND dur > 0
+          AND cuj_name IS NOT NULL
+      "
+    }
+    group_by: {
+      column_names: "cuj_name"
+      aggregates: {
+        column_name: "dur"
+        op: MIN
+        result_column_name: "min_dur"
+      }
+      aggregates: {
+        column_name: "dur"
+        op: MAX
+        result_column_name: "max_dur"
+      }
+      aggregates: {
+        column_name: "dur"
+        op: MEAN
+        result_column_name: "avg_dur"
+      }
+      aggregates: {
+        column_name: "cuj_name"
+        op: COUNT
+        result_column_name: "count"
+      }
+    }
+  }
+}

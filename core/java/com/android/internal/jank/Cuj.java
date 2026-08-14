@@ -745,10 +745,42 @@ public class Cuj {
      * Tracks the Face Auth Low Light illumination screen animation.
      */
     public static final int CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION = 195;
+    /**
+     * Tracks the opening animation of the All Apps Education tip in Launcher.
+     *
+     * <p>The All Apps Edu tip teaches users to swipe up to access All Apps after attempting to
+     * over-swipe on the last workspace page.
+     *
+     * <p>Tracking starts when the All Apps Edu tip begins its entrance animation and finishes when
+     * the tip is fully visible and rendered.
+     *
+     * <p>To reproduce:
+     * <ol>
+     *     <li>Navigate to the last workspace page on the Launcher home screen.</li>
+     *     <li>Perform consecutive over-swipes (swipe left in LTR / swipe right in RTL) past the
+     *     last page to trigger the All Apps Edu tip popup.</li>
+     * </ol>
+     */
+    public static final int CUJ_LAUNCHER_ALL_APPS_EDU_OPEN = 196;
+
+    /**
+     * Tracks the closing animation of the All Apps Education tip in Launcher.
+     *
+     * <p>Tracking starts when the All Apps Edu tip begins its exit animation (e.g. by tapping
+     * outside the popup, selecting feedback, or performing the swipe up gesture) and finishes
+     * when the dismissal animation ends.
+     *
+     * <p>To reproduce:
+     * <ol>
+     *     <li>Trigger the All Apps Edu tip on the last workspace page by over-swiping.</li>
+     *     <li>Dismiss the tip by tapping outside the popup background or performing the gesture.</li>
+     * </ol>
+     */
+    public static final int CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE = 197;
 
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
 
-    @VisibleForTesting static final int LAST_CUJ = CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE;
 
     /** @hide */
     @IntDef({
@@ -936,6 +968,8 @@ public class Cuj {
         CUJ_STATUS_BAR_HEADLINE_SWIPE,
         CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION,
         CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION,
+        CUJ_LAUNCHER_ALL_APPS_EDU_OPEN,
+        CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1161,6 +1195,12 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION] =
             FrameworkStatsLog
             .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__FACE_AUTH_LOW_LIGHT_ANIMATION;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_ALL_APPS_EDU_OPEN] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_ALL_APPS_EDU_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_ALL_APPS_EDU_CLOSE;
     }
 
     private Cuj() {
@@ -1547,6 +1587,10 @@ public class Cuj {
                 return "STATUS_BAR_HEADLINE_SYSTEM_TRANSITION";
             case CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION:
                 return "FACE_AUTH_LOW_LIGHT_ANIMATION";
+            case CUJ_LAUNCHER_ALL_APPS_EDU_OPEN:
+                return "LAUNCHER_ALL_APPS_EDU_OPEN";
+            case CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE:
+                return "LAUNCHER_ALL_APPS_EDU_CLOSE";
         }
         return "UNKNOWN";
     }

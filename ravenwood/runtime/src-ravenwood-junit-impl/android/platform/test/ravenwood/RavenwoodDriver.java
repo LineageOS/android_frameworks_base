@@ -260,6 +260,7 @@ public class RavenwoodDriver {
         dumpCommandLineArgs();
         dumpEnvironment();
         dumpJavaProperties();
+        dumpRavenwoodConfig();
         dumpOtherInfo();
         timings.mark("Dumping Info (Env/Props)");
 
@@ -474,6 +475,36 @@ public class RavenwoodDriver {
 
     private static void dumpJavaProperties() {
         Log.i(TAG, "JVM properties:\n" + dumpMapToString(System.getProperties()).trim());
+    }
+
+    private static void dumpRavenwoodConfig() {
+        var env = RavenwoodEnvironment.getInstance();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Ravenwood config:\n");
+        sb.append("  getArtifactsDir=").append(env.getArtifactsDir()).append("\n");
+        sb.append("  getDieTimeoutSeconds=").append(env.getDieTimeoutSeconds()).append("\n");
+        sb.append("  getDumpTimeoutSeconds=").append(env.getDumpTimeoutSeconds()).append("\n");
+        sb.append("  getSlowTestBugreportTimeoutSeconds=")
+                .append(env.getSlowTestBugreportTimeoutSeconds()).append("\n");
+        sb.append("  getSlowTestFailureTimeoutSeconds=")
+                .append(env.getSlowTestFailureTimeoutSeconds()).append("\n");
+        sb.append("  getMaxAllowedWarnings=").append(env.getMaxAllowedWarnings()).append("\n");
+        sb.append("  getMaxBugreportsPerTest=")
+                .append(env.getMaxBugreportsPerTest()).append("\n");
+        sb.append("  getMaxTestAllowedWarnings=")
+                .append(env.getMaxTestAllowedWarnings()).append("\n");
+        sb.append("  isDumpingTestsOnly=").append(env.isDumpingTestsOnly()).append("\n");
+        sb.append("  isExcludingFlakyTests=").append(env.isExcludingFlakyTests()).append("\n");
+        sb.append("  isExcludingLargeTests=").append(env.isExcludingLargeTests()).append("\n");
+        sb.append("  isHidingDisabledTests=").append(env.isHidingDisabledTests()).append("\n");
+        sb.append("  isInAgent=").append(env.isInAgent()).append("\n");
+        sb.append("  isOnCiServer=").append(env.isOnCiServer()).append("\n");
+        sb.append("  isShardedRun=").append(env.isShardedRun()).append("\n");
+        sb.append("  shouldReportFailedDisabledTestAsSkip=")
+                .append(env.shouldReportFailedDisabledTestAsSkip()).append("\n");
+        sb.append("  shouldSkipExpectedFailureStack=")
+                .append(env.shouldSkipExpectedFailureStack()).append("\n");
+        Log.i(TAG, sb.toString().trim());
     }
 
     private static void dumpEnvironment() {

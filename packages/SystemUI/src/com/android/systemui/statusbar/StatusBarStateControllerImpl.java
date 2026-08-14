@@ -70,6 +70,8 @@ import java.util.Set;
 
 import javax.inject.Inject;
 
+import com.android.systemui.Flags;
+
 /** Tracks and reports on {@link StatusBarState}. */
 @SysUISingleton
 public class StatusBarStateControllerImpl
@@ -632,6 +634,7 @@ public class StatusBarStateControllerImpl
         final boolean onQuickSettings = currentScene.equals(Scenes.QuickSettings);
         final boolean onShade = currentScene.equals(Scenes.Shade);
         final boolean onUserSelection = currentScene.equals(Scenes.UserSelection);
+        final boolean onSupervision = currentScene.equals(Scenes.Supervision);
 
         final boolean overlaidBouncer = currentOverlays.contains(Overlays.Bouncer);
         final boolean overCommunal = SceneStackKt.contains(backStack, Scenes.Communal);
@@ -678,15 +681,15 @@ public class StatusBarStateControllerImpl
         // be fully and properly unlocked when the state changes to SHADE.
         //
         // Therefore, we consider the device to be in a keyguardish state (KEYGUARD or SHADE_LOCKED,
-        // but not SHADE) if *any* of these are still true:
-        // 1. deviceUnlockStatus.isUnlocked is false.
-        // 2. currentScene is a keyguardish scene (Lockscreen, Bouncer, or Communal).
-        // 3. backStack contains a keyguardish scene (Lockscreen or Communal).
-        // 4. the alternate bouncer is visible.
-        // 5. the transition from Lockscreen to Gone/Occluded/Dream is ongoing and not yet complete.
+        // but not SHADE) if the device is currently on, or transitioning through, any
+        // keyguard-related scenes or overlays.
 
         final boolean onKeyguardish =
-                onLockscreen || overlaidBouncer || onCommunal || isTransitioningFromLockscreen;
+                onLockscreen
+                        || overlaidBouncer
+                        || onCommunal
+                        || isTransitioningFromLockscreen
+                        || (Flags.supervisionLockscreenScene() && onSupervision);
 
         if ((onOccluded || overOccluded) && !isTransitioningFromLockscreen) {
             // Occlusion is special; even though the device is still technically on the lockscreen,

@@ -18,7 +18,6 @@ package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
 import com.android.settingslib.metadata.R
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /**
  * The Ssid of a network which is either currently connected, able to be connected to, or saved to

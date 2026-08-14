@@ -25,7 +25,6 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     tools:parentTag="com.android.systemui.privacy.OngoingPrivacyChip">
-    >
 
         <com.android.systemui.animation.view.LaunchableLinearLayout
             android:id="@+id/icons_container"

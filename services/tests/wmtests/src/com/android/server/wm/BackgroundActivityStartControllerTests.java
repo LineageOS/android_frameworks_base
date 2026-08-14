@@ -39,6 +39,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.res.Resources;
 import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -156,8 +157,9 @@ public class BackgroundActivityStartControllerTests {
         }
 
         @Override
-        protected void showToast(String toastText) {
+        boolean showToast(String toastText) {
             mShownToasts.add(toastText);
+            return true;
         }
 
         @Override
@@ -243,6 +245,9 @@ public class BackgroundActivityStartControllerTests {
                 anyInt(), anyString())).thenReturn(AppOpsManager.MODE_DEFAULT);
         Mockito.when(mCallerApp.areBackgroundActivityStartsAllowed(anyInt(), any())).thenReturn(
                 BalVerdict.BLOCK);
+        Mockito.when(mContext.getResources()).thenReturn(Mockito.mock(Resources.class));
+        Mockito.when(mContext.getPackageName()).thenReturn("android");
+        Mockito.when(mContext.getOpPackageName()).thenReturn("android");
     }
 
     static final void setViaReflection(Object o, String property, Object value) {
@@ -1008,5 +1013,31 @@ public class BackgroundActivityStartControllerTests {
         assertThat(verdict.isBasedOnRealCaller()).isTrue();
         assertThat(mBalAllowedLogs).containsExactly(
                 new BalAllowedLog("package.app3/someClass", BAL_ALLOW_COMPANION_APP));
+    }
+
+    @Test
+    public void testShowToast_suppressedWhenInstrumentationActive() {
+        WindowProcessController mockInstrumentingApp = Mockito.mock(WindowProcessController.class);
+        Mockito.when(mockInstrumentingApp.isInstrumenting()).thenReturn(true);
+        mProcessMap.put(REGULAR_PID_1, mockInstrumentingApp);
+
+        BackgroundActivityStartController realController =
+                new BackgroundActivityStartController(mService, mSupervisor);
+
+        assertThat(realController.hasActiveInstrumentation()).isTrue();
+        assertThat(realController.showToast("Test Toast")).isFalse();
+    }
+
+    @Test
+    public void testHasActiveInstrumentation_falseWhenNoProcessInstrumenting() {
+        WindowProcessController mockNonInstrumentingApp =
+                Mockito.mock(WindowProcessController.class);
+        Mockito.when(mockNonInstrumentingApp.isInstrumenting()).thenReturn(false);
+        mProcessMap.put(REGULAR_PID_1, mockNonInstrumentingApp);
+
+        BackgroundActivityStartController realController =
+                new BackgroundActivityStartController(mService, mSupervisor);
+
+        assertThat(realController.hasActiveInstrumentation()).isFalse();
     }
 }

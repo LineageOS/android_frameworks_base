@@ -84,7 +84,7 @@ public class MultisensoryRepositoryTest {
         int[] tokens = MultisensoryManager.getMultisensoryTokens();
         for (int tokenConstant : tokens) {
             boolean isSoundNameSpecified =
-                    MultisensorySoundData.TOKEN_SOUND_NAMES.get(tokenConstant) != null;
+                    MultisensorySoundData.getSoundNameForToken(tokenConstant) != null;
             boolean add =
                     (isSoundNameSpecified && shouldSoundNameExist)
                             || (!isSoundNameSpecified && !shouldSoundNameExist);

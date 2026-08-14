@@ -28,20 +28,26 @@ import android.window.TransitionInfo
 import android.window.WindowAnimationState
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.Bubble
+import com.android.wm.shell.bubbles.BubbleData
 import com.android.wm.shell.bubbles.BubbleExpandedViewTransitionAnimator
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.bubbles.BubblePositioner
 import com.android.wm.shell.bubbles.BubbleStackView
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView
 import com.android.wm.shell.bubbles.util.BubbleUtils.getEnterBubbleTransaction
 import com.android.wm.shell.common.HomeIntentProvider
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
+import com.android.wm.shell.taskview.TaskViewRepository
+import com.android.wm.shell.taskview.TaskViewTransitions
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
 import com.android.wm.shell.transition.ITransitionAnimation
 import com.android.wm.shell.transition.ITransitionPlanner
 import com.android.wm.shell.transition.Transitions
 import java.util.Collections
+import java.util.concurrent.Executor
 
 /** Planner for converting a regular task to a bubble. */
 class ConvertToBubblePlanner(
@@ -52,7 +58,13 @@ class ConvertToBubblePlanner(
     layerView: BubbleBarLayerView?,
     private val homeIntentProvider: HomeIntentProvider,
     private val dragData: BubbleTransitions.DragData?,
-    private val bubbleTransitions: BubbleTransitions,
+    private val transitions: Transitions,
+    private val taskOrganizer: ShellTaskOrganizer,
+    private val repository: TaskViewRepository,
+    private val bubbleData: BubbleData,
+    private val taskViewTransitions: TaskViewTransitions,
+    private val bubbleHelper: BubbleHelper,
+    private val mainExecutor: Executor,
 ) : BubbleTransitions.BubbleTransition, ITransitionPlanner {
 
     private val expandedViewAnimator: BubbleExpandedViewTransitionAnimator =
@@ -86,7 +98,7 @@ class ConvertToBubblePlanner(
                 taskInfo.parentTaskId != ActivityTaskManager.INVALID_TASK_ID)
         val wct =
             getEnterBubbleTransaction(
-                bubbleTransitions.mBubbleHelper,
+                bubbleHelper,
                 taskInfo.token,
                 launchBounds,
                 true /* isAppBubble */,
@@ -94,7 +106,7 @@ class ConvertToBubblePlanner(
             )
         homeIntentProvider.addLaunchHomePendingIntent(wct, taskInfo.displayId, taskInfo.userId)
 
-        val rootToken = bubbleTransitions.mBubbleHelper.getAppBubbleRootTaskToken()
+        val rootToken = bubbleHelper.getAppBubbleRootTaskToken()
         wct.setBounds(rootToken ?: taskInfo.token, launchBounds)
 
         val tv =
@@ -103,15 +115,15 @@ class ConvertToBubblePlanner(
                     w("%s.startTransition() No task view for inflated bubble", debugName)
                 }
         tv.setSurfaceLifecycle(SurfaceView.SURFACE_LIFECYCLE_FOLLOWS_ATTACHMENT)
-        val state = bubbleTransitions.mRepository.byTaskView(tv.controller)
+        val state = repository.byTaskView(tv.controller)
         if (state != null) {
             state.mVisible = true
         }
         transitionProgress.setInflated()
-        bubbleTransitions.mTaskViewTransitions.enqueueExternal(tv.controller) {
+        taskViewTransitions.enqueueExternal(tv.controller) {
             BubbleLog.d("%s.startTransitionInternal() Starting mixpatcher transition", debugName)
             transition =
-                bubbleTransitions.mTransitions.startMixpatcherTransition(
+                transitions.startMixpatcherTransition(
                     Transitions.TRANSIT_CONVERT_TO_BUBBLE,
                     wct,
                     listOf(this),
@@ -177,7 +189,7 @@ class ConvertToBubblePlanner(
         }
 
         // Now update state (and talk to launcher) in parallel with snapshot stuff
-        bubbleTransitions.mBubbleData.notificationEntryUpdated(
+        bubbleData.notificationEntryUpdated(
             bubble,
             true /* suppressFlyout */,
             false, /* showInShade */
@@ -201,7 +213,7 @@ class ConvertToBubblePlanner(
         startTransaction.setPosition(snap, left.toFloat(), top.toFloat())
         startTransaction.setLayer(snap, Int.MAX_VALUE)
 
-        bubbleTransitions.mTaskViewTransitions.onExternalDone(this.transition)
+        taskViewTransitions.onExternalDone(this.transition)
         this.transition = null
         transitionProgress.setTransitionReady()
 
@@ -216,7 +228,7 @@ class ConvertToBubblePlanner(
 
     override fun surfaceCreated() {
         transitionProgress.setSurfaceReady()
-        bubbleTransitions.mMainExecutor.execute {
+        mainExecutor.execute {
             BubbleLog.d(
                 "%s.surfaceCreated() taskLeash=%s, ready=%b",
                 debugName,
@@ -224,7 +236,7 @@ class ConvertToBubblePlanner(
                 transitionProgress.isReadyToAnimate,
             )
             val tvc = bubble.taskView?.controller ?: return@execute
-            val state = bubbleTransitions.mRepository.byTaskView(tvc) ?: return@execute
+            val state = repository.byTaskView(tvc) ?: return@execute
             state.mVisible = true
             if (transitionProgress.isReadyToAnimate) {
                 convertAnimation?.playAnimation(true)
@@ -238,7 +250,7 @@ class ConvertToBubblePlanner(
         animationFinishCb?.run()
         animationFinishCb = null
         transition?.let {
-            bubbleTransitions.mTaskViewTransitions.onExternalDone(it)
+            taskViewTransitions.onExternalDone(it)
             transition = null
         }
         convertAnimation = null
@@ -276,7 +288,7 @@ class ConvertToBubblePlanner(
                 BubbleLog.d("%s.finishedCallback() ", debugName)
                 finishWct?.let { wct ->
                     if (!wct.isEmpty) {
-                        bubbleTransitions.mTaskOrganizer.applyTransaction(wct)
+                        taskOrganizer.applyTransaction(wct)
                     }
                 } ?: run { BubbleLog.e("%s.finishedCallback() finishWct is null", debugName) }
                 onFinished.onFinished(finishTransaction)
@@ -321,7 +333,7 @@ class ConvertToBubblePlanner(
             val fT =
                 finishT ?: return logAndCleanup { w("%s.playAnimation() No finishT", debugName) }
 
-            bubbleTransitions.mTaskViewTransitions.prepareOpenAnimation(
+            taskViewTransitions.prepareOpenAnimation(
                 tv,
                 true /* new */,
                 startT,
@@ -333,7 +345,7 @@ class ConvertToBubblePlanner(
             )
             // Add the task view task listener manually since we aren't going through
             // TaskViewTransitions (which normally sets up the listener via a pending launch cookie)
-            bubbleTransitions.mTaskOrganizer.addListenerForTaskId(tv, taskInfo.taskId)
+            taskOrganizer.addListenerForTaskId(tv, taskInfo.taskId)
 
             if (finishWct?.isEmpty == true) {
                 finishWct = null

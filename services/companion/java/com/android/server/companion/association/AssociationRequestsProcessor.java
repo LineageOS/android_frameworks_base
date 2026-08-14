@@ -84,6 +84,8 @@ import com.android.server.companion.CompanionDeviceManagerService;
 import com.android.server.companion.transport.Transport;
 import com.android.server.companion.utils.PackageUtils;
 import com.android.server.companion.utils.PermissionsUtils;
+import com.android.server.pm.pkg.AndroidPackage;
+import android.content.pm.Signature;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -333,6 +335,12 @@ public class AssociationRequestsProcessor {
             transportFlags |= Transport.FLAG_EXTEND_PATCH_DIFF;
         }
 
+        final AndroidPackage pkg = mPackageManagerInternal.getPackage(packageName);
+        final Signature[] signatures = pkg != null ? pkg.getSigningDetails().getSignatures() : null;
+        final String certDigest = signatures != null
+                ? android.util.PackageUtils.computeSignaturesSha256Digest(signatures)
+                : null;
+
         final AssociationInfo association =
                 new AssociationInfo.Builder(id, userId, packageName)
                         .setDeviceMacAddress(macAddress)
@@ -354,6 +362,7 @@ public class AssociationRequestsProcessor {
                         .setMetadata(new PersistableBundle())
                         .setExtraPermissions(extraPermissions)
                         .setRemoteAiAgentSupported(isRemoteAiAgentSupported)
+                        .setPackageCertificateDigest(certDigest)
                         .build();
 
         if (skipRoleGrant) {

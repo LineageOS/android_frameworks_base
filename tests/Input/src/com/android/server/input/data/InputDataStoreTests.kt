@@ -41,6 +41,7 @@ import java.io.File
 import java.io.StringReader
 import java.nio.charset.StandardCharsets
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -599,5 +600,27 @@ class InputDataStoreTests {
         val mapping = loadedData[0].keyRemappingMap()
         val trigger = mapping.keys.first() as KeyCustomizationTrigger
         assertEquals(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1, trigger.keyCode)
+    }
+
+    @Test
+    fun deleteDataFile_peripheralCustomization_removesFileSuccessfully() {
+        val vendorId = 0x0123
+        val productId = 0x0678
+        val record = createPeripheralCustomizationRecord(vendorId, productId)
+        val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
+
+        val testDataStoreHelper = TestDataStore()
+        val inputDataStore = testDataStoreHelper.getDataStore()
+        val targetFile = testDataStoreHelper.getDataStoreFile(USER_ID, persistedData)
+
+        inputDataStore.saveData(USER_ID, listOf(record), persistedData)
+
+        assertEquals(1, inputDataStore.loadData(USER_ID, persistedData).size)
+        assertTrue(targetFile.exists())
+
+        inputDataStore.deleteData(USER_ID, persistedData)
+
+        assertTrue(inputDataStore.loadData(USER_ID, persistedData).isEmpty())
+        assertFalse(targetFile.exists())
     }
 }

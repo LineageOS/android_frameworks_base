@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.transition;
 
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 
@@ -26,15 +27,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.content.ComponentName;
+import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.testing.AndroidTestingRunner;
+import android.testing.TestableLooper;
 import android.view.SurfaceControl;
 import android.window.ActivityTransitionInfo;
 import android.window.TransitionInfo;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.policy.TransitionAnimation;
@@ -60,7 +63,8 @@ import org.junit.runner.RunWith;
  * atest WMShellUnitTests:TaskPlannerTest
  */
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@TestableLooper.RunWithLooper
+@RunWith(AndroidTestingRunner.class)
 public class TaskPlannerTest extends ShellTestCase {
 
     private final DisplayController mDisplayController = mock(DisplayController.class);
@@ -74,6 +78,9 @@ public class TaskPlannerTest extends ShellTestCase {
 
     @Before
     public void setUp() {
+        if (Looper.myLooper() == null) {
+            Looper.prepare();
+        }
         TransitionAnimation.initAttributeCache(mContext, new Handler(Looper.getMainLooper()));
         mPlanner = new TaskPlanner(mContext, mTransactionPool,
                 mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor);
@@ -145,5 +152,51 @@ public class TaskPlannerTest extends ShellTestCase {
 
         verify(plan, never()).setAnimation(eq(openActivity.getContainer()),
                 any(ITransitionAnimation.class));
+    }
+
+    @Test
+    public void testPlansTaskChange() {
+        final TransitionInfo.Change changeTask = ChangeBuilder.forTask(
+                        new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_CHANGE)
+                .build();
+
+        // Set different bounds so TaskPlanner doesn't skip the animation
+        changeTask.setStartAbsBounds(new Rect(0, 0, 100, 100));
+        changeTask.setEndAbsBounds(new Rect(0, 0, 200, 200));
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(changeTask)
+                .build();
+
+        AnimationPlan plan = mock(AnimationPlan.class);
+        SurfaceControl.Transaction startT = new StubTransaction();
+
+        mPlanner.plan(plan, info, token, info, startT);
+
+        verify(plan).setAnimation(eq(changeTask.getContainer()), any(ITransitionAnimation.class));
+    }
+
+    @Test
+    public void testPlansTaskChange_unchangedBounds_setsNoAnimation() {
+        final TransitionInfo.Change changeTask = ChangeBuilder.forTask(
+                        new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_CHANGE)
+                .build();
+
+        // Set identical start and end bounds so TaskPlanner assigns NoAnimation
+        changeTask.setStartAbsBounds(new Rect(0, 0, 100, 100));
+        changeTask.setEndAbsBounds(new Rect(0, 0, 100, 100));
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(changeTask)
+                .build();
+
+        AnimationPlan plan = mock(AnimationPlan.class);
+        SurfaceControl.Transaction startT = new StubTransaction();
+
+        mPlanner.plan(plan, info, token, info, startT);
+
+        verify(plan).setAnimation(eq(changeTask.getContainer()), any(NoAnimation.class));
     }
 }

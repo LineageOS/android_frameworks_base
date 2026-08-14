@@ -67,7 +67,7 @@ flag {
     name: "load_config_resources_from_user_context"
     namespace: "multiuser"
     description: "When enabled, uses a Context for the given user (instead of the system context) on DatabaseHelper."
-    bug: "508337870"
+    bug: "522303280"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

@@ -2986,7 +2986,7 @@ public class AccessibilityManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_MANAGER_LIFECYCLE_USER_CHANGE)
-    public void handleKeyGestureEvent_toggleMagnifier() {
+    public void handleKeyGestureEvent_toggleMagnification() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         assertThat(ShortcutUtils.getShortcutTargetsFromSettings(mTestableContext, KEY_GESTURE,
                 mA11yms.getCurrentUserIdLocked())).isEmpty();

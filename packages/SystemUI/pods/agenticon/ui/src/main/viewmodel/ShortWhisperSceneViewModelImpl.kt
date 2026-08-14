@@ -22,9 +22,9 @@ import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
-import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
@@ -39,7 +39,6 @@ import com.android.systemui.wallpaper.WallpaperColorsWrapper
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 
 @PerDisplaySingleton
@@ -71,7 +70,7 @@ constructor(
         get() = interactor.clickAction != null
 
     override val currentTimeout: Duration
-        get() = interactor.currentTimeout ?: (AgentIconInteractor.TASK_WHISPER_DURATION + 5.seconds)
+        get() = interactor.currentTimeout ?: AgentIconConfig.Whisper.Contextual.timeout
 
     override fun launchAgentClickAction(bounds: Rect?) {
         interactor.clickAction?.let {

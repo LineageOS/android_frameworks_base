@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.StateFlowKt;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -337,7 +338,10 @@ public class HeadsUpManagerImpl
     @Override
     @NonNull
     public HeadsUpRowRepository showMediaAlert(@NonNull InstanceId sessionId) {
-        final AlertingAdapter adapter = new AlertingMediaEntryImpl(sessionId);
+        final AlertingMediaEntryImpl adapter = new AlertingMediaEntryImpl(sessionId);
+        if (StatusBarHeadline.isEnabled()) {
+            adapter.getExpandable().markWaitingToAnimateIn();
+        }
         return addAlert(adapter, /* isFromUserOpenAction= */ true);
     }
 
@@ -361,6 +365,7 @@ public class HeadsUpManagerImpl
             mLogger.logShowNotification(adapter, isFromUserOpenAction);
 
             // Add new entry and begin managing it
+            adapter.setSeenInShade(!mVisualStabilityProvider.isReorderingAllowed());
             mHeadsUpEntryMap.put(adapter.getKey(), headsUpEntry);
             onEntryAdded(headsUpEntry, requestedPinnedStatus);
 
@@ -436,6 +441,9 @@ public class HeadsUpManagerImpl
             return;
         }
         if (requestedPinnedStatus != PinnedStatus.NotPinned) {
+            if (mVisualStabilityProvider.isReorderingAllowed()) {
+                headsUpEntry.mEntry.setSeenInShade(false);
+            }
             headsUpEntry.updateEntry(true /* updatePostTime */, "updateNotification");
             PinnedStatus pinnedStatus =
                     getNewPinnedStatusForEntry(headsUpEntry, requestedPinnedStatus);
@@ -838,7 +846,7 @@ public class HeadsUpManagerImpl
             MetricsLogger.count(mContext, "note_peek", 1);
         }
         for (OnHeadsUpChangedListener listener : mListeners) {
-            listener.onHeadsUpPinnedModeChanged(hasPinnedNotification);
+            listener.onHeadsUpPinnedModeChanged(mPinnedNotificationStatus);
         }
     }
 
@@ -881,6 +889,11 @@ public class HeadsUpManagerImpl
             debugLog("Snoozing: " + snoozeKey);
         }
 
+        // TODO(b/525422895): move this to HeadsUpNotificationInteractor.
+        if (StatusBarHeadline.isEnabled()) {
+            mHunExpandables.setValue(Collections.emptyMap());
+            mVisibleHuns.setValue(new HashSet<>());
+        }
         releaseAllImmediately(REASON_SNOOZE);
     }
 
@@ -1413,10 +1426,6 @@ public class HeadsUpManagerImpl
 
             mPostTime = calculatePostTime();
             updateEntry(true /* updatePostTime */, "init");
-
-            if (!mVisualStabilityProvider.isReorderingAllowed()) {
-                entry.setSeenInShade(true);
-            }
         }
 
         @Override

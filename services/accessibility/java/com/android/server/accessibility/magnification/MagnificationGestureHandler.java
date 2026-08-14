@@ -166,7 +166,7 @@ public abstract class MagnificationGestureHandler extends BaseEventStreamTransfo
                         mCallback.onTouchInteractionEnd(mDisplayId, getMode());
                     }
                     // Return early: Do not dispatch event through normal eventing
-                    // flow, it has been fully consumed by the magnifier.
+                    // flow, it has been fully consumed by magnification.
                     return;
                 }
             } break;

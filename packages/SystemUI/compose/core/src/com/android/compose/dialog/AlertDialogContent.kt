@@ -59,9 +59,12 @@ fun AlertDialogContent(
     neutralButton: (@Composable () -> Unit)? = null,
     contentTopPadding: Dp = 16.dp,
     contentBottomPadding: Dp = 32.dp,
+    scrollable: Boolean = true,
 ) {
+    val scrollModifier =
+        if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(DialogPaddings),
+        modifier.fillMaxWidth().then(scrollModifier).padding(DialogPaddings),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Icon.
@@ -91,7 +94,8 @@ fun AlertDialogContent(
 
         // Content.
         val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        Box {
+        val contentModifier = if (scrollable) Modifier else Modifier.weight(1f, fill = false)
+        Box(contentModifier) {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 ProvideTextStyle(
                     MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center)

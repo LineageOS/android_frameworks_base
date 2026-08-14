@@ -67,10 +67,8 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         }
 
         injectedCodeChunks.add(generatorLogAll.generateFinalMethod(type, bitset))
-        if (!type.isImmutable) {
-            injectedCodeChunks.add(generatorLogChanges.generateFinalMethod(type, bitset))
-            injectedCodeChunks.add(generatorIsDirty.generateFinalMethod(type, bitset))
-        }
+        injectedCodeChunks.add(generatorLogChanges.generateFinalMethod(type, bitset))
+        injectedCodeChunks.add(generatorIsDirty.generateFinalMethod(type, bitset))
 
         if (type.isPolymorphic) {
             injectedCodeChunks.add(generatePolymorphicEntryPointMethods(type))

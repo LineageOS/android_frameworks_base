@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.scan
 
 /**
  * ViewModel used by the Notification placeholders inside the scene container to update the
@@ -111,23 +112,49 @@ constructor(
                 .distinctUntilChanged()
         } else flowOf(false)
 
-    private val mediaHuns: List<HeadsUpMediaAlertInteractor> by
+    private val activeMediaHuns: Flow<List<HeadsUpMediaAlertInteractor>> =
         headsUpNotificationInteractor.activeHeadsUpRowKeys
             .map { keys -> keys.mapNotNull { headsUpNotificationInteractor.headsUpMedia(it) } }
+            .distinctUntilChanged()
+
+    /**
+     * Snapshot [State] holding media HUN interactors rendered by Compose.
+     *
+     * Retains interactors during return animations by combining active keys with [visibleHuns] via
+     * [Flow.scan]. This keeps the source HUN container mounted in Compose until the return
+     * transition finishes, preventing mid-animation node destruction.
+     */
+    private val mediaHunsShowing: List<HeadsUpMediaAlertInteractor> by
+        combine(activeMediaHuns, headsUpNotificationInteractor.visibleHuns) {
+                activeList,
+                visibleKeys ->
+                Pair(activeList, visibleKeys)
+            }
+            .scan(emptyMap<String, HeadsUpMediaAlertInteractor>()) {
+                cachedMap,
+                (activeList, visibleKeys) ->
+                val activeMap = activeList.associateBy { it.key }
+                val currentKeys = (activeMap.keys + visibleKeys).distinct()
+                currentKeys
+                    .mapNotNull { key -> activeMap[key] ?: cachedMap[key] }
+                    .associateBy { it.key }
+            }
+            .map { it.values.toList() }
             .distinctUntilChanged()
             .hydratedStateOf(initialValue = emptyList())
 
     val headsUpMediaAlertViewModel: HeadsUpMediaAlertViewModel?
         get() =
-            mediaHuns.firstOrNull()?.let { hun ->
+            mediaHunsShowing.firstOrNull()?.let { hun ->
                 HeadsUpMediaAlertViewModel(mediaViewModelFactory, hun)
             }
 
+    /** True if an active media HUN is currently showing. */
     private val isMediaHunShowing: Boolean by
         headsUpNotificationInteractor.activeHeadsUpRowKeys
             .map { keys -> keys.any { headsUpNotificationInteractor.headsUpMedia(it) != null } }
             .distinctUntilChanged()
-            .hydratedStateOf(false)
+            .hydratedStateOf(initialValue = false)
 
     /** True if we are swiping media HUN from GoneScene to ShadeScene. */
     val isMediaGoingToShade: Boolean
@@ -184,6 +211,8 @@ constructor(
     fun resetShadeMediaBounds() {
         placeholderStateStorage.resetShadeMediaBounds()
     }
+
+    fun getShadeMediaBounds(): YSpace = placeholderStateStorage.getShadeMediaBounds()
 
     fun setStackAlpha(value: Float?) {
         placeholderStateStorage.setStackAlpha(contentKey, value)

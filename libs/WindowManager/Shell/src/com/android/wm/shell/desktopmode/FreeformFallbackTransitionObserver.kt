@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.app.TaskInfo
 import android.graphics.Rect
+import android.os.IBinder
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_TO_BACK
@@ -53,14 +54,18 @@ class FreeformFallbackTransitionObserver(
     private val desktopConfig: DesktopConfig,
     private val freeformFallbackTransitionHandler: Optional<FreeformFallbackTransitionHandler>,
     private val displayController: DisplayController,
+    private val desktopMixedTransitionHandler: Optional<DesktopMixedTransitionHandler>,
 ) {
 
     /**
      * Called when any transition is ready, which may include transitions not tracked by this
      * observer.
      */
-    fun onTransitionReady(info: TransitionInfo) {
-        if (info.type == Transitions.TRANSIT_HIDE_AND_REMOVE) {
+    fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
+        if (
+            desktopMixedTransitionHandler.orElse(null)?.hasHideAndRemoveTransition(transition)
+                ?: false
+        ) {
             // We explicitly put the to be removed task in freeform mode with the original bounds
             // out of a desk behind home in this particular type of transition so that the desk can
             // be properly removed in the same transition. The task is going to be removed after

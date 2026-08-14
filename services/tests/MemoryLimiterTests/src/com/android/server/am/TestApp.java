@@ -32,6 +32,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.android.memorylimitertests.apps.memorylimitertestapp.TestActivity;
 import com.android.memorylimitertests.apps.memorylimitertestapp.TestService;
+import com.android.server.am.MemoryLimiter.LimiterArgs;
 
 import java.util.HashMap;
 
@@ -154,15 +155,8 @@ public class TestApp extends LimiterTarget {
     }
 
     // Attach to the MemoryLimiter.
-    MemoryLimiter.Limiter attach(MemoryLimiter.Controller controller) {
-        mLimiter = controller.newLimiter(mUid, HELPER, mManifest);
-        mLimiter.setPid(mPid);
-        return mLimiter;
-    }
-
-    // Attach to the MemoryLimiter.
-    MemoryLimiter.Limiter attach(MemoryLimiter controller) {
-        mLimiter = controller.newLimiter(mUid, HELPER, mManifest);
+    MemoryLimiter.Limiter attach(MemoryLimiter service) {
+        mLimiter = service.newLimiter(new LimiterArgs(mUid, HELPER, HELPER, mManifest));
         mLimiter.setPid(mPid);
         return mLimiter;
     }

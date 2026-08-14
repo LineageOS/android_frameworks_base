@@ -18,8 +18,6 @@ package com.android.systemui.usb
 
 import android.app.Activity
 import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.hardware.usb.IUsbManager
 import android.hardware.usb.UsbAuthorizationStatus
@@ -28,19 +26,14 @@ import android.hardware.usb.UsbManager
 import android.provider.Settings
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
-import android.view.LayoutInflater
-import android.widget.ListView
 import androidx.test.filters.SmallTest
-import com.android.internal.app.AlertController
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.util.settings.FakeGlobalSettings
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,19 +62,14 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
     @Mock private lateinit var parentActivity: Activity
     @Mock private lateinit var usbDevice1: UsbDevice
     @Mock private lateinit var usbDevice2: UsbDevice
-    @Mock private lateinit var onClick: DialogInterface.OnClickListener
 
     private val globalSettings = FakeGlobalSettings(StandardTestDispatcher())
     private lateinit var helper: UsbAuthorizationHelper
-    private lateinit var alertParams: AlertController.AlertParams
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
 
-        val layoutInflater = LayoutInflater.from(context)
-        whenever(parentActivity.getSystemService(Context.LAYOUT_INFLATER_SERVICE))
-            .thenReturn(layoutInflater)
         whenever(parentActivity.resources).thenReturn(context.resources)
 
         // Mock UsbDevices
@@ -105,8 +93,6 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
                 alertUpdater,
                 parentActivity,
             )
-
-        alertParams = AlertController.AlertParams(context)
     }
 
     @Test
@@ -125,12 +111,11 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
                 anyOrNull(),
             )
 
-        // Set alert params and verify we use the singular messaging.
-        helper.setAlertParams(alertParams, onClick)
-        assertEquals(context.getString(R.string.usb_authorization_title), alertParams.mTitle)
+        // Verify text getters
+        assertEquals(context.getString(R.string.usb_authorization_title), helper.title)
         assertEquals(
             context.getString(R.string.usb_authorization_message, MY_DEVICE_NAME),
-            helper.lastMessageText,
+            helper.message,
         )
     }
 
@@ -139,13 +124,11 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
         helper.newDeviceIntent(createDeviceIntent(usbDevice1))
         helper.newDeviceIntent(createDeviceIntent(usbDevice2))
 
-        helper.setAlertParams(alertParams, onClick)
-
         // Verify plural title and message
-        assertEquals(context.getString(R.string.usb_authorization_title_multi), alertParams.mTitle)
+        assertEquals(context.getString(R.string.usb_authorization_title_multi), helper.title)
         assertEquals(
             context.getString(R.string.usb_authorization_message_multi, MY_DEVICE_NAME),
-            helper.lastMessageText,
+            helper.message,
         )
     }
 
@@ -155,21 +138,17 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
         intent.putExtra(UsbAuthorizationHelper.EXTRA_UNTRUSTED, true)
 
         helper.newDeviceIntent(intent)
-        helper.setAlertParams(alertParams, onClick)
 
         assertEquals(
             context.getString(R.string.usb_authorization_message_untrusted, MY_DEVICE_NAME),
-            helper.lastMessageText,
+            helper.message,
         )
-        // Assert View is created
-        assertNotNull(alertParams.mView)
 
         // Add one more device and check strings.
         helper.newDeviceIntent(createDeviceIntent(usbDevice2))
-        helper.setAlertParams(alertParams, onClick)
         assertEquals(
             context.getString(R.string.usb_authorization_message_multi_untrusted, MY_DEVICE_NAME),
-            helper.lastMessageText,
+            helper.message,
         )
     }
 
@@ -320,29 +299,6 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
                 usbDevice1.productId,
             )
         assertEquals(expected, name)
-    }
-
-    @Test
-    fun testSetAlertParams_deviceListChoiceModeIsNone() {
-        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
-        helper.setAlertParams(alertParams, onClick)
-
-        val listView = alertParams.mView?.findViewById<ListView>(R.id.device_list)
-        assertEquals(ListView.CHOICE_MODE_NONE, listView?.choiceMode)
-        assertNull(listView?.onItemClickListener)
-    }
-
-    @Test
-    fun testSetAlertParams_deviceListItemsAreNotClickable() {
-        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
-        helper.setAlertParams(alertParams, onClick)
-
-        val listView = alertParams.mView?.findViewById<ListView>(R.id.device_list)
-        val adapter = listView?.adapter
-        assertNotNull(adapter)
-
-        val itemView = adapter?.getView(0, null, listView)
-        assertFalse(itemView?.isClickable ?: true)
     }
 
     private fun createDeviceIntent(device: UsbDevice): Intent {

@@ -41,6 +41,7 @@ import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor;
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -141,7 +142,7 @@ public final class ShadeTouchableRegionManager implements Dumpable {
         mHeadsUpManager.addListener(
                 new OnHeadsUpChangedListener() {
                     @Override
-                    public void onHeadsUpPinnedModeChanged(boolean hasPinnedNotification) {
+                    public void onHeadsUpPinnedModeChanged(PinnedStatus pinnedStatus) {
                         if (Log.isLoggable(TAG, Log.WARN)) {
                             Log.w(TAG, "onHeadsUpPinnedModeChanged");
                         }

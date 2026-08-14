@@ -129,3 +129,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "fix_inline_content_provider_memory_leak"
+  namespace: "autofill"
+  description: "Avoid memory leak in InlineContentProviderImpl"
+  bug: "542416573"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

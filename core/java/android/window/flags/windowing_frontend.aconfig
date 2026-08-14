@@ -789,6 +789,16 @@ flag {
 }
 
 flag {
+    name: "enable_latency_critical_for_wallpaper"
+    namespace: "windowing_frontend"
+    description: "Notify the wallpaper when a latency critical period begins or ends."
+    bug: "340848237"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "always_create_root_task_for_dream"
     namespace: "windowing_frontend"
     description: "Enforce single organized root task containers for dream tasks to prevent exit freezes."

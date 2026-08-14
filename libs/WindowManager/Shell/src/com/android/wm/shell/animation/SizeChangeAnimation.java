@@ -20,10 +20,12 @@ import static com.android.wm.shell.transition.DefaultSurfaceAnimator.setupValueA
 
 import android.animation.Animator;
 import android.animation.ValueAnimator;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
 import android.graphics.PointF;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.Choreographer;
 import android.view.SurfaceControl;
 import android.view.View;
@@ -34,6 +36,7 @@ import android.view.animation.ClipRectAnimation;
 import android.view.animation.ScaleAnimation;
 import android.view.animation.Transformation;
 import android.view.animation.TranslateAnimation;
+import android.window.WindowAnimationState;
 
 import com.android.wm.shell.shared.animation.Interpolators;
 
@@ -117,8 +120,39 @@ public class SizeChangeAnimation {
             mSnapshotAnim = null;
             return;
         }
-        mAnimation = buildContainerAnimation(startBounds, endBounds, initialScale, scaleFactor);
+        mAnimation = buildContainerAnimation(startBounds, endBounds, initialScale, scaleFactor, 1f);
         mSnapshotAnim = buildSnapshotAnimation(startBounds, endBounds, scaleFactor);
+    }
+
+    /**
+     * Initialize a size-change animation using a starting {@link WindowAnimationState}.
+     */
+    public SizeChangeAnimation(@NonNull WindowAnimationState startState, @NonNull Rect endBounds) {
+        this(startState, endBounds, DEFAULT_SCALE_FACTOR);
+    }
+
+    /**
+     * Initialize a size-change animation using a starting {@link WindowAnimationState} and custom
+     * scale factor.
+     */
+    public SizeChangeAnimation(@NonNull WindowAnimationState startState, @NonNull Rect endBounds,
+            float scaleFactor) {
+        final Rect startBounds = roundRect(startState.bounds);
+        mIsCollapsing = isCollapsing(endBounds);
+        if (mIsCollapsing) {
+            mAnimation = buildCollapsingAnimation(startBounds, endBounds);
+            mSnapshotAnim = null;
+            return;
+        }
+        mAnimation = buildContainerAnimation(startBounds, endBounds, startState.scale, scaleFactor,
+                startState.alpha);
+        mSnapshotAnim = buildSnapshotAnimation(startBounds, endBounds, scaleFactor);
+    }
+
+    private static Rect roundRect(@NonNull RectF rectF) {
+        final Rect rect = new Rect();
+        rectF.round(rect);
+        return rect;
     }
 
     /**
@@ -216,7 +250,7 @@ public class SizeChangeAnimation {
 
     /** Animation for the whole container (snapshot is inside this container). */
     private static AnimationSet buildContainerAnimation(Rect startBounds, Rect endBounds,
-            float initialScale, float scaleFactor) {
+            float initialScale, float scaleFactor, float initialAlpha) {
         final long duration = ANIMATION_RESOLUTION;
         boolean growing = endBounds.width() - startBounds.width()
                 + endBounds.height() - startBounds.height() >= 0;
@@ -243,11 +277,16 @@ public class SizeChangeAnimation {
             animSet.addAnimation(initialScaleAnim);
         }
 
-        final Animation translateAnim = new TranslateAnimation(startBounds.left,
-                endBounds.left, startBounds.top, endBounds.top);
+        if (initialAlpha != 1f) {
+            final Animation alphaAnim = new AlphaAnimation(initialAlpha, 1f);
+            alphaAnim.setDuration(duration);
+            animSet.addAnimation(alphaAnim);
+        }
+
+        final Animation translateAnim = new TranslateAnimation(
+                startBounds.left, endBounds.left, startBounds.top, endBounds.top);
         translateAnim.setDuration(duration);
         animSet.addAnimation(translateAnim);
-
         Rect startClip = new Rect(startBounds);
         startClip.scale(initialScale);
         Rect endClip = new Rect(endBounds);
@@ -390,6 +429,7 @@ public class SizeChangeAnimation {
         mAnimation.getTransformation(currentPlayTime, mTmpTransform);
         final Matrix matrix = mTmpTransform.getMatrix();
         t.setMatrix(leash, matrix, mTmpFloats);
+        t.setAlpha(leash, mTmpTransform.getAlpha());
 
         calcCurrentClipBounds(mTmpRect, mTmpTransform);
         t.setCrop(leash, mTmpRect);

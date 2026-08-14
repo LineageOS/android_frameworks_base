@@ -25,7 +25,6 @@ import android.app.job.JobService;
 import android.appwidget.AppWidgetManagerInternal;
 import android.content.ComponentName;
 import android.util.Slog;
-
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 
@@ -50,12 +49,13 @@ public class ReportWidgetEventsJob extends JobService {
                 return;
             }
 
-            ComponentName component = new ComponentName("android",
-                    ReportWidgetEventsJob.class.getName());
-            JobInfo newJob = new JobInfo.Builder(JOB_ID, component)
-                    .setRequiresDeviceIdle(false)
-                    .setPeriodic(periodMillis)
-                    .build();
+            ComponentName component =
+                    new ComponentName("android", ReportWidgetEventsJob.class.getName());
+            JobInfo newJob =
+                    new JobInfo.Builder(JOB_ID, component)
+                            .setRequiresDeviceIdle(false)
+                            .setPeriodic(periodMillis)
+                            .build();
             if (jobScheduler.schedule(newJob) != RESULT_SUCCESS) {
                 Slog.w(TAG, "Failed to schedule reportWidgetEvents job: failed result");
             }
@@ -66,11 +66,13 @@ public class ReportWidgetEventsJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        BackgroundThread.getExecutor().execute(() -> {
-            LocalServices.getService(AppWidgetManagerInternal.class)
-                    .saveWidgetEvents();
-            jobFinished(params, /* wantsReschedule= */ false);
-        });
+        BackgroundThread.getExecutor()
+                .execute(
+                        () -> {
+                            LocalServices.getService(AppWidgetManagerInternal.class)
+                                    .saveWidgetEvents();
+                            jobFinished(params, /* wantsReschedule= */ false);
+                        });
         // Return true to indicate that job is still running in another thread.
         return true;
     }

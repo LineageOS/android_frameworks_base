@@ -77,6 +77,8 @@ public class Ravenrunner {
     private static int sMaxProgressHeight = 50;
     private static volatile int sTotalClasses = 0;
     private static int sCompletedClasses = 0;
+    private static final AtomicInteger sPassedTestsCount = new AtomicInteger(0);
+    private static final AtomicInteger sFailedTestsCount = new AtomicInteger(0);
     private static volatile int sClassTimeoutSeconds = DEFAULT_CLASS_TIMEOUT_SEC;
     private static final List<String> sTimedOutClasses =
             Collections.synchronizedList(new ArrayList<>());
@@ -611,6 +613,11 @@ public class Ravenrunner {
                     } else if ("test-finish".equals(event)) {
                         String method = getJsonKeyValue(line, "method");
                         String result = getJsonKeyValue(line, "result");
+                        if ("pass".equals(result)) {
+                            sPassedTestsCount.incrementAndGet();
+                        } else if ("failure".equals(result)) {
+                            sFailedTestsCount.incrementAndGet();
+                        }
                         if (status != null) {
                             status.mCurrentMethod = null;
                             if ("pass".equals(result)) {
@@ -1184,6 +1191,11 @@ public class Ravenrunner {
                             case "test-finish":
                                 method = getJsonKeyValue(line, "method");
                                 String result = getJsonKeyValue(line, "result");
+                                if ("pass".equals(result)) {
+                                    sPassedTestsCount.incrementAndGet();
+                                } else if ("failure".equals(result)) {
+                                    sFailedTestsCount.incrementAndGet();
+                                }
                                 if (status != null) {
                                     status.mCurrentMethod = null;
                                     if ("pass".equals(result)) {
@@ -1374,6 +1386,17 @@ public class Ravenrunner {
 
     private static volatile long sLastProgressUpdateMs = 0;
 
+    static String formatStatusLine(int completedClasses, int totalClasses, int activeClasses,
+            int passedTests, int failedTests) {
+        if (totalClasses > 0) {
+            return String.format(
+                    "Completed %d/%d classes, %d running  (%d tests passed, %d failed)",
+                    completedClasses, totalClasses, activeClasses, passedTests, failedTests);
+        } else {
+            return "Preparing...";
+        }
+    }
+
     private static synchronized void updateProgress() {
         if (!sProgressEnabled || sTerminalLines <= 0 || sProgressHeight <= 0) {
             return;
@@ -1391,13 +1414,8 @@ public class Ravenrunner {
         System.out.print("\u001B[" + startRow + ";1H\u001B[J");
 
         // 1. Print counter line (in gray)
-        String counterMsg;
-        if (sTotalClasses > 0) {
-            counterMsg = String.format("Completed %d/%d classes, %d running",
-                    sCompletedClasses, sTotalClasses, sActiveClasses.size());
-        } else {
-            counterMsg = "Preparing...";
-        }
+        String counterMsg = formatStatusLine(sCompletedClasses, sTotalClasses,
+                sActiveClasses.size(), sPassedTestsCount.get(), sFailedTestsCount.get());
         System.out.print("\u001B[" + startRow + ";1H" + color(counterMsg, ANSI_GRAY));
 
         List<ActiveClassStatus> active = new ArrayList<>(sActiveClasses.values());

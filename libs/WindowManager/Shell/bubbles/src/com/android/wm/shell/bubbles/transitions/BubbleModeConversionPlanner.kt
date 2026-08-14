@@ -32,6 +32,8 @@ import com.android.wm.shell.bubbles.BubblePositioner
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions.TransactionProvider
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.taskview.TaskView
+import com.android.wm.shell.taskview.TaskViewRepository
+import com.android.wm.shell.taskview.TaskViewTransitions
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
 import com.android.wm.shell.transition.ITransitionAnimation
@@ -42,6 +44,9 @@ import com.android.wm.shell.transition.Transitions
 abstract class BubbleModeConversionPlanner
 @JvmOverloads
 constructor(
+    protected val transitions: Transitions,
+    protected val repository: TaskViewRepository,
+    protected val taskViewTransitions: TaskViewTransitions,
     protected val bubbleTransitions: BubbleTransitions,
     protected val bubble: Bubble,
     protected val positioner: BubblePositioner,
@@ -100,14 +105,9 @@ constructor(
         }
         positioner.getTaskViewRestBounds(bounds)
         val wct = WindowContainerTransaction()
-        bubbleTransitions.mTaskViewTransitions.updateTaskViewTaskBounds(wct, taskInfo, bounds)
+        taskViewTransitions.updateTaskViewTaskBounds(wct, taskInfo, bounds)
 
-        transition =
-            bubbleTransitions.mTransitions.startMixpatcherTransition(
-                transitionType,
-                wct,
-                listOf(this),
-            )
+        transition = transitions.startMixpatcherTransition(transitionType, wct, listOf(this))
 
         postStartTransition(tv)
     }
@@ -152,7 +152,7 @@ constructor(
         val tv = bubble.taskView ?: return
         val tvc = tv.controller
         val taskViewSurface = tv.surfaceControl
-        val state = bubbleTransitions.mRepository.byTaskView(tvc) ?: return
+        val state = repository.byTaskView(tvc) ?: return
         val cornerRadiusProvider = getCornerRadiusProvider()
         if (cornerRadiusProvider == null) {
             cleanup()
@@ -214,9 +214,9 @@ constructor(
     protected open fun cleanup() {
         BubbleLog.d("%s.cleanup()", debugName)
         bubble.setCurrentTransition(null)
-        bubbleTransitions.mEnterTransitions.remove(transition)
         transition?.let {
-            bubbleTransitions.mTaskViewTransitions.onExternalDone(it)
+            bubbleTransitions.removeEnterTransition(it)
+            taskViewTransitions.onExternalDone(it)
             transition = null
         }
     }
@@ -289,11 +289,23 @@ constructor(
 class FloatingToBarPlanner
 @JvmOverloads
 constructor(
+    transitions: Transitions,
+    repository: TaskViewRepository,
+    taskViewTransitions: TaskViewTransitions,
     bubbleTransitions: BubbleTransitions,
     bubble: Bubble,
     positioner: BubblePositioner,
     transactionProvider: TransactionProvider = TransactionProvider { SurfaceControl.Transaction() },
-) : BubbleModeConversionPlanner(bubbleTransitions, bubble, positioner, transactionProvider) {
+) :
+    BubbleModeConversionPlanner(
+        transitions,
+        repository,
+        taskViewTransitions,
+        bubbleTransitions,
+        bubble,
+        positioner,
+        transactionProvider,
+    ) {
 
     private var hasBounds = false
 
@@ -313,8 +325,8 @@ constructor(
     }
 
     override fun postStartTransition(tv: TaskView) {
-        bubbleTransitions.mTaskViewTransitions.removePendingTransitions(tv.controller)
-        bubbleTransitions.mTaskViewTransitions.enqueueRunningExternal(tv.controller, transition)
+        taskViewTransitions.removePendingTransitions(tv.controller)
+        taskViewTransitions.enqueueRunningExternal(tv.controller, transition)
     }
 
     override fun getCornerRadiusProvider(): (() -> Float)? {
@@ -343,7 +355,7 @@ constructor(
 
     override fun postUpdateBubbleTask(tv: TaskView) {
         transition?.let {
-            bubbleTransitions.mTaskViewTransitions.onExternalDone(it)
+            taskViewTransitions.onExternalDone(it)
             transition = null
         }
     }
@@ -356,11 +368,23 @@ constructor(
 class BarToFloatingPlanner
 @JvmOverloads
 constructor(
+    transitions: Transitions,
+    repository: TaskViewRepository,
+    taskViewTransitions: TaskViewTransitions,
     bubbleTransitions: BubbleTransitions,
     bubble: Bubble,
     positioner: BubblePositioner,
     transactionProvider: TransactionProvider = TransactionProvider { SurfaceControl.Transaction() },
-) : BubbleModeConversionPlanner(bubbleTransitions, bubble, positioner, transactionProvider) {
+) :
+    BubbleModeConversionPlanner(
+        transitions,
+        repository,
+        taskViewTransitions,
+        bubbleTransitions,
+        bubble,
+        positioner,
+        transactionProvider,
+    ) {
 
     private var dummyTransition: IBinder? = Binder()
     private var surfaceCreated = false
@@ -377,7 +401,7 @@ constructor(
         // enqueue a dummy transition to ignore task view bounds changes until the new views are
         // inflated and the task view is ready to be positioned.
         bubble.taskView?.controller?.let { controller ->
-            bubbleTransitions.mTaskViewTransitions.enqueueExternal(controller) { dummyTransition }
+            taskViewTransitions.enqueueExternal(controller) { dummyTransition }
         }
     }
 
@@ -400,9 +424,9 @@ constructor(
 
     override fun postUpdateBubbleTask(tv: TaskView) {
         bubble.expandedView?.setContentVisibility(true)
-        bubbleTransitions.mTaskViewTransitions.removePendingTransitions(tv.controller)
+        taskViewTransitions.removePendingTransitions(tv.controller)
         dummyTransition?.let {
-            bubbleTransitions.mTaskViewTransitions.onExternalDone(it)
+            taskViewTransitions.onExternalDone(it)
             dummyTransition = null
         }
     }
@@ -410,7 +434,7 @@ constructor(
     override fun cleanup() {
         super.cleanup()
         dummyTransition?.let {
-            bubbleTransitions.mTaskViewTransitions.onExternalDone(it)
+            taskViewTransitions.onExternalDone(it)
             dummyTransition = null
         }
     }

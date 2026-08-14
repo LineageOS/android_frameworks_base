@@ -872,4 +872,9 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
         return controller != null
                 ? controller.getRegisteredAppStoreInfo(packageName, userId) : null;
     }
+
+    @Override
+    public boolean isCompliantRegisteredAppStore(@NonNull String packageName, int userId) {
+        return mService.isCompliantRegisteredAppStore(packageName, userId);
+    }
 }

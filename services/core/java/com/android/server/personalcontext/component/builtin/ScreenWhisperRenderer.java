@@ -15,10 +15,15 @@
  */
 
 package com.android.server.personalcontext.component.builtin;
+
 import android.annotation.Hide;
+import android.annotation.RequiresNoPermission;
+import android.app.ActivityOptions;
+import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.builtin.IScreenWhisperBridge;
+import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
 import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.content.ComponentName;
@@ -31,7 +36,11 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.hint.HintConversionUtils;
+import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.InsightActionDetails;
+import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.ScreenWhisperInsight;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -40,10 +49,12 @@ import android.view.autofill.AutofillId;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
+import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.personalcontext.RemoteAutofillSurface;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
@@ -131,11 +142,22 @@ public final class ScreenWhisperRenderer
         final ContextInsight insight = params.getInsight();
         if (contextSurface.getDestination().getDestinationSpec().getClass()
                 .equals(ScreenWhisperDestinationSpec.class)) {
+            final IScreenWhisperBridgeCallback clickCallback =
+                    new IScreenWhisperBridgeCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onWhisperClicked(ContextInsightWrapper clickedInsight) {
+                            ScreenWhisperRenderer.this.onWhisperClicked(
+                                    insight, contextSurface);
+                        }
+                    };
+
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
                             binder.showWhisper(
-                                    new ContextInsightWrapper(HintConversionUtils.toApp(insight)));
+                                    new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
+                                    clickCallback);
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to call showWhisper", e);
                         } finally {
@@ -168,6 +190,64 @@ public final class ScreenWhisperRenderer
             callback.signalCompletion();
         } catch (RemoteException e) {
             Slog.w(TAG, "Failed to signal completion", e);
+        }
+    }
+
+    /**
+     * Handles a user click on a Screen Whisper insight.
+     *
+     * @param insight the insight that was clicked
+     * @param contextSurface the surface context associated with the insight
+     */
+    public void onWhisperClicked(
+            @NonNull ContextInsight insight,
+            @NonNull ContextSurface contextSurface) {
+        ContextInsight targetInsight = insight;
+        if (insight instanceof ScreenWhisperInsight whisperInsight) {
+            targetInsight = whisperInsight.getChildInsight();
+        }
+
+        if (targetInsight instanceof PromptInsight promptInsight) {
+            final PersonalContextManagerInternal internalService =
+                    LocalServices.getService(PersonalContextManagerInternal.class);
+            if (internalService == null) {
+                Slog.e(TAG, "PersonalContextManagerInternal is null");
+                return;
+            }
+
+            internalService.triggerPromptDisambiguation(
+                    promptInsight,
+                    selectedInsight -> {
+                        if (selectedInsight != null) {
+                            onWhisperClicked(selectedInsight, contextSurface);
+                        }
+                    },
+                    getUserHandle().getIdentifier());
+        } else if (targetInsight instanceof ActionableInsight actionableInsight) {
+            final InsightActionDetails actionDetails = actionableInsight.getActionDetails();
+            PendingIntent pendingIntent = null;
+            if (actionDetails.getPendingIntent() != null) {
+                pendingIntent = actionDetails.getPendingIntent();
+            } else if (actionDetails.getRemoteAction() != null) {
+                pendingIntent = actionDetails.getRemoteAction().getActionIntent();
+            }
+            if (pendingIntent != null) {
+                final ActivityOptions options = ActivityOptions.makeBasic()
+                        .setPendingIntentBackgroundActivityStartMode(
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                try {
+                    pendingIntent.send(
+                            mContext,
+                            0,
+                            /* intent= */ null,
+                            /* onFinished= */ null,
+                            /* handler= */ null,
+                            /* requiredPermission= */ null,
+                            options.toBundle());
+                } catch (PendingIntent.CanceledException e) {
+                    Slog.e(TAG, "Failed to send pending intent", e);
+                }
+            }
         }
     }
 }

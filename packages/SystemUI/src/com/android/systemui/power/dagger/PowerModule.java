@@ -22,6 +22,7 @@ import com.android.systemui.power.EnhancedEstimatesImpl;
 import com.android.systemui.power.PowerNotificationWarnings;
 import com.android.systemui.power.PowerUI;
 import com.android.systemui.power.data.repository.PowerRepositoryModule;
+import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 
 import dagger.Binds;
@@ -42,6 +43,11 @@ public interface PowerModule {
     @IntoMap
     @ClassKey(PowerUI.class)
     CoreStartable bindPowerUIStartable(PowerUI impl);
+
+    @Binds
+    @IntoMap
+    @ClassKey(PowerInteractor.class)
+    CoreStartable bindPowerInteractor(PowerInteractor impl);
 
     /** Listen to config changes for PowerUI.  */
     @Binds

@@ -76,7 +76,7 @@ fun Modifier.drawInContainer(
 }
 
 class ContainerState {
-    private var renderers = mutableStateListOf<LayerRenderer>()
+    private val renderers = mutableStateListOf<LayerRenderer>()
     internal var lastOffsetInWindow by mutableStateOf(Offset.Zero)
 
     internal fun onLayerRendererAttached(renderer: LayerRenderer) {

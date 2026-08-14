@@ -608,7 +608,7 @@ public class MagnificationProcessorTest {
             doAnswer(invocation -> mCenterY).when(mMagnificationConnectionManager).getCenterY(
                     TEST_DISPLAY);
             doAnswer(invocation -> mIsEnabled).when(mMagnificationConnectionManager)
-                    .isWindowMagnifierEnabled(TEST_DISPLAY);
+                    .isWindowMagnificationEnabled(TEST_DISPLAY);
 
             Answer enableWindowMagnificationStubAnswer = invocation -> {
                 mIsEnabled = true;

@@ -49,6 +49,7 @@ import com.android.systemui.statusbar.notification.collection.provider.Notificat
 import com.android.systemui.statusbar.notification.collection.render.FakeNodeController
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRowController.BUBBLES_SETTING_URI
@@ -105,6 +106,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
     private val rowContentBindStage: RowContentBindStage = mock()
     private val notifLogger: NotificationRowStatsLogger = mock()
     private val headsUpManager: HeadsUpManager = mock()
+    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor = mock()
     private val onExpandClickListener: ExpandableNotificationRow.OnExpandClickListener = mock()
     private val statusBarStateController: StatusBarStateController = mock()
     private val gutsManager: NotificationGutsManager = mock()
@@ -162,6 +164,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
             rowContentBindStage,
             notifLogger,
             headsUpManager,
+            headsUpNotificationInteractor,
             onExpandClickListener,
             statusBarStateController,
             gutsManager,

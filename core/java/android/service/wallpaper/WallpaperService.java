@@ -175,6 +175,7 @@ public abstract class WallpaperService extends Service {
     private static final int DO_SET_DESIRED_SIZE = 30;
     private static final int DO_SET_DISPLAY_PADDING = 40;
     private static final int DO_IN_AMBIENT_MODE = 50;
+    private static final int MSG_SET_LATENCY_CRITICAL = 60;
 
     private static final int MSG_UPDATE_SURFACE = 10000;
     private static final int MSG_VISIBILITY_CHANGED = 10010;
@@ -1854,6 +1855,28 @@ public abstract class WallpaperService extends Service {
             }
         }
 
+        void doLatencyCriticalChanged(boolean critical) {
+            if (critical) {
+                Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_WINDOW_MANAGER,
+                        "Wallpaper LatencyCritical", "LatencyCritical", 0);
+            }
+            onLatencyCriticalChanged(critical);
+            if (!critical) {
+                Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_WINDOW_MANAGER,
+                        "Wallpaper LatencyCritical", 0);
+            }
+        }
+
+        /**
+         * Called to notify when a latency critical period starts or stops.
+         *
+         * The wallpaper can throttle some expensive work during this period (e.g. not render at
+         * 60fps).
+         */
+        @Hide
+        public void onLatencyCriticalChanged(boolean critical) {
+        }
+
         void doDesiredSizeChanged(int desiredWidth, int desiredHeight) {
             if (!mDestroyed) {
                 if (DEBUG) Log.v(TAG, "onDesiredSizeChanged("
@@ -2772,6 +2795,12 @@ public abstract class WallpaperService extends Service {
             mCaller.sendMessage(msg);
         }
 
+        @Override
+        public void setLatencyCritical(boolean critical) {
+            Message msg = mCaller.obtainMessageI(MSG_SET_LATENCY_CRITICAL, critical ? 1 : 0);
+            mCaller.sendMessage(msg);
+        }
+
         public void dispatchPointer(MotionEvent event) {
             if (mEngine != null) {
                 mEngine.dispatchPointer(event);
@@ -2959,6 +2988,10 @@ public abstract class WallpaperService extends Service {
                 }
                 case DO_IN_AMBIENT_MODE: {
                     mEngine.doAmbientModeChanged(message.arg1 != 0, (Long) message.obj);
+                    return;
+                }
+                case MSG_SET_LATENCY_CRITICAL: {
+                    mEngine.doLatencyCriticalChanged(message.arg1 != 0);
                     return;
                 }
                 case MSG_UPDATE_SURFACE:

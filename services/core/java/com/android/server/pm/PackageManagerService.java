@@ -7391,26 +7391,35 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         @Override
         public boolean isQualifiedRegisteredAppStore(@NonNull String packageName, int userId) {
             isQualifiedRegisteredAppStore_enforcePermission();
-            Objects.requireNonNull(packageName);
-            if (!android.permission.flags.Flags.registeredAppStore()) {
-                return false;
-            }
-            final Computer snapshot = snapshotComputer();
-            final PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
-            if (ps == null || ps.getPkg() == null
-                    || !ps.getUserStateOrDefault(userId).isInstalled()) {
-                return false;
-            }
-
-            if (!ps.getPkg().isRegisteredAppStoreCandidate()) {
-                return false;
-            }
-
-            // TODO(b/452944332): implement allowlist validation
-            return mInstallerService.getRegisteredAppStoreController()
-                    .isPackageAllowlisted(packageName, ps.getSigningDetails(), userId);
+            return PackageManagerService.this.isQualifiedRegisteredAppStore(packageName, userId);
         }
 
+    }
+
+    boolean isQualifiedRegisteredAppStore(@NonNull String packageName, int userId) {
+        Objects.requireNonNull(packageName);
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+        final Computer snapshot = snapshotComputer();
+        final PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
+        if (ps == null || ps.getPkg() == null
+                || !ps.getUserStateOrDefault(userId).isInstalled()) {
+            return false;
+        }
+
+        if (!ps.getPkg().isRegisteredAppStoreCandidate()) {
+            return false;
+        }
+
+        return mInstallerService.getRegisteredAppStoreController()
+                .isPackageAllowlisted(packageName, ps.getSigningDetails(), userId);
+    }
+
+    boolean isCompliantRegisteredAppStore(@NonNull String packageName, int userId) {
+        return isQualifiedRegisteredAppStore(packageName, userId)
+                && !mInstallerService.getRegisteredAppStoreController()
+                        .isRestricted(packageName, userId);
     }
 
     @VisibleForTesting

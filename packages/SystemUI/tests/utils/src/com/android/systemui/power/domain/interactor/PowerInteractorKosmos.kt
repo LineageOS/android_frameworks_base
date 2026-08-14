@@ -20,13 +20,14 @@ import com.android.systemui.camera.cameraGestureHelper
 import com.android.systemui.classifier.falsingCollector
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.power.data.repository.powerRepository
 import com.android.systemui.statusbar.phone.screenOffAnimationController
 
-val Kosmos.powerInteractor: PowerInteractor by
-    Kosmos.Fixture {
-        PowerInteractor(
+val Kosmos.powerInteractor: PowerInteractor by Kosmos.Fixture {
+    PowerInteractor(
+            applicationScope = backgroundScope,
             repository = powerRepository,
             falsingCollector = falsingCollector,
             screenOffAnimationController = screenOffAnimationController,
@@ -34,4 +35,7 @@ val Kosmos.powerInteractor: PowerInteractor by
             cameraGestureHelper = { cameraGestureHelper },
             deviceEntryInteractor = { deviceEntryInteractor },
         )
-    }
+        .apply {
+            start() // Ensures hydratedStateOf fields are updated.
+        }
+}

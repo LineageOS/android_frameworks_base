@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.AnimationDrawable
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.compose.foundation.Image
@@ -60,9 +61,9 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
-import com.android.systemui.agenticon.shared.model.MAXIMUM_ICON_ANIMATION
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
@@ -236,7 +237,7 @@ private fun rememberIconDrawablePainter(
             if (loadedDrawable is Animatable && !viewModel.iconAnimatedAtLeastOnce) {
                 val animationDuration =
                     if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
-                    else MAXIMUM_ICON_ANIMATION
+                    else AgentIconConfig.Icon.maxAnimationDuration
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
                 animatedIconJob =
@@ -248,8 +249,8 @@ private fun rememberIconDrawablePainter(
                         view = view,
                         viewModel = viewModel,
                     )
-            } else if (loadedDrawable != null && viewModel.iconAnimatedAtLeastOnce) {
-                // No-op
+            } else if (loadedDrawable is Animatable && viewModel.iconAnimatedAtLeastOnce) {
+                loadedDrawable.jumpToLastFrame()
             }
             onDispose { animatedIconJob?.cancel() }
         }
@@ -282,21 +283,45 @@ private fun startAnimatedIconJob(
             InteractionJankMonitor.getInstance().traceJank(
                 cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
                 view = view,
-                timeoutMs = (MAXIMUM_ICON_ANIMATION * 2).inWholeMilliseconds,
+                timeoutMs = (AgentIconConfig.Icon.maxAnimationDuration * 2).inWholeMilliseconds,
                 tag = tag,
             ) {
                 // Only trace the first loop of the animation for the CUJ, even if the
                 // animation will end up repeating numerous times.
-                delay(MAXIMUM_ICON_ANIMATION)
+                delay(AgentIconConfig.Icon.maxAnimationDuration)
             }
 
-            val remainingDuration = animationDuration - MAXIMUM_ICON_ANIMATION
+            val remainingDuration = animationDuration - AgentIconConfig.Icon.maxAnimationDuration
             if (remainingDuration > 0.seconds) {
                 delay(remainingDuration)
             }
         } finally {
             viewModel.onIconAnimated(targetIcon)
             loadedDrawable.stop()
+        }
+    }
+}
+
+/** Advances an [Animatable] drawable to its last frame. */
+private fun Animatable.jumpToLastFrame() {
+    when (this) {
+        is AnimationDrawable -> {
+            stop()
+            // Select the last frame directly (calling start() would reset to frame 0 and start the
+            // animation loop).
+            if (numberOfFrames > 0) {
+                selectDrawable(numberOfFrames - 1)
+            }
+        }
+        is AnimatedVectorDrawable -> {
+            forceAnimationOnUI()
+            // start() initializes the animator so stop() can end it at the final frame.
+            start()
+            stop()
+        }
+        else -> {
+            start()
+            stop()
         }
     }
 }

@@ -252,14 +252,15 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void isWindowMagnifierEnabled_hasConnectionAndEnabled_returnExpectedValue() {
+    public void isWindowMagnificationEnabled_hasConnectionAndEnabled_returnExpectedValue() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY))
                 .isFalse();
 
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2f, NaN, NaN);
 
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY)).isTrue();
+        assertThat(mMagnificationConnectionManager
+                .isWindowMagnificationEnabled(TEST_DISPLAY)).isTrue();
     }
 
     @Test
@@ -391,7 +392,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.setTrackingTypingFocusEnabled(TEST_DISPLAY, false);
 
         mMagnificationConnectionManager.disableWindowMagnification(TEST_DISPLAY, false);
-        // Enabling a window magnifier again will turn on the tracking typing focus functionality.
+        // Enabling a window magnification again will turn on the tracking typing focus
+        // functionality.
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, NaN, NaN, NaN);
 
         assertThat(mMagnificationConnectionManager.isTrackingTypingFocusEnabled(TEST_DISPLAY))
@@ -435,21 +437,19 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void onRectangleOnScreenRequested_trackingDisabled_undefined_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_trackingDisabled_undefined_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_trackingDisabledHelper_doNotMoveMagnifier(
-                TEST_SOURCE_UNDEFINED);
+        onRectangleOnScreenRequested_trackingDisabledHelper_doesNotMove(TEST_SOURCE_UNDEFINED);
     }
 
     @Test
-    public void onRectangleOnScreenRequested_trackingDisabled_textCursor_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_trackingDisabled_textCursor_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_trackingDisabledHelper_doNotMoveMagnifier(
-                TEST_SOURCE_TEXT_CURSOR);
+        onRectangleOnScreenRequested_trackingDisabledHelper_doesNotMove(TEST_SOURCE_TEXT_CURSOR);
     }
 
-    private void onRectangleOnScreenRequested_trackingDisabledHelper_doNotMoveMagnifier(
-            int source) throws RemoteException {
+    private void onRectangleOnScreenRequested_trackingDisabledHelper_doesNotMove(int source)
+            throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
@@ -461,7 +461,7 @@ public class MagnificationConnectionManagerTest {
                 source);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
         // Also verify the source bounds not changed
         final Region newRegion = new Region();
         mMagnificationConnectionManager.getMagnificationSourceBounds(TEST_DISPLAY, newRegion);
@@ -469,9 +469,10 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void onRectangleOnScreenRequested_trackingDisabled_inputFocus_moveMagnifier()
+    public void onRectangleOnScreenRequested_trackingDisabled_inputFocus_moves()
             throws RemoteException {
-        // The magnifier should move to follow keyboard focus even if tracking typing is disabled.
+        // The magnification should move to follow keyboard focus even if tracking typing
+        // is disabled.
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
@@ -483,27 +484,26 @@ public class MagnificationConnectionManagerTest {
         Rect requestedRect = requestRectOnScreen(mMagnificationConnectionManager, TEST_DISPLAY,
                 /* inBounds= */ false, TEST_SOURCE_INPUT_FOCUS);
 
-        verify(mMockConnection.getConnection()).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+        verify(mMockConnection.getConnection()).moveWindowMagnificationToPosition(eq(TEST_DISPLAY),
                 eq(requestedRect.exactCenterX()), eq(requestedRect.exactCenterY()),
                 any(IRemoteMagnificationAnimationCallback.class));
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeInvisibleByDefault_undefined_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_imeInvisibleByDefault_undefined_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_imeInvisibleByDefaultHelper_doNotMoveMagnifier(
-                TEST_SOURCE_UNDEFINED);
+        onRectangleOnScreenRequested_imeInvisibleByDefaultHelper_doesNotMove(TEST_SOURCE_UNDEFINED);
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeInvisibleByDefault_textCursor_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_imeInvisibleByDefault_textCursor_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_imeInvisibleByDefaultHelper_doNotMoveMagnifier(
+        onRectangleOnScreenRequested_imeInvisibleByDefaultHelper_doesNotMove(
                 TEST_SOURCE_TEXT_CURSOR);
     }
 
-    private void onRectangleOnScreenRequested_imeInvisibleByDefaultHelper_doNotMoveMagnifier(
-            int source) throws RemoteException {
+    private void onRectangleOnScreenRequested_imeInvisibleByDefaultHelper_doesNotMove(int source)
+            throws RemoteException {
         // By default the IME visibility is false.
         assertThat(mMagnificationConnectionManager.isImeVisible(TEST_DISPLAY)).isFalse();
 
@@ -514,16 +514,17 @@ public class MagnificationConnectionManagerTest {
                 source);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeInvisibleByDefault_inputFocus_moveMagnifier()
+    public void onRectangleOnScreenRequested_imeInvisibleByDefault_inputFocus_moves()
             throws RemoteException {
         // By default the IME visibility is false.
         assertThat(mMagnificationConnectionManager.isImeVisible(TEST_DISPLAY)).isFalse();
 
-        //  The magnifier should move to follow keyboard focus even if the IME visibility is false.
+        // The magnification should move to follow keyboard focus even if the IME visibility
+        // is false.
         mMagnificationConnectionManager.setMagnificationFollowKeyboardEnabled(true);
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
@@ -531,26 +532,26 @@ public class MagnificationConnectionManagerTest {
         Rect requestedRect = requestRectOnScreen(mMagnificationConnectionManager, TEST_DISPLAY,
                 /* inBounds= */ false, TEST_SOURCE_INPUT_FOCUS);
 
-        verify(mMockConnection.getConnection()).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+        verify(mMockConnection.getConnection()).moveWindowMagnificationToPosition(eq(TEST_DISPLAY),
                 eq(requestedRect.exactCenterX()), eq(requestedRect.exactCenterY()),
                 any(IRemoteMagnificationAnimationCallback.class));
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeBecomesVisible_undefined_moveMagnifier()
+    public void onRectangleOnScreenRequested_imeBecomesVisible_undefined_moves()
             throws RemoteException {
-        onRectangleOnScreenRequested_imeBecomesVisibleHelper_moveMagnifier(TEST_SOURCE_UNDEFINED);
+        onRectangleOnScreenRequested_imeBecomesVisibleHelper_moves(TEST_SOURCE_UNDEFINED);
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeBecomesVisible_textCursor_moveMagnifier()
+    public void onRectangleOnScreenRequested_imeBecomesVisible_textCursor_moves()
             throws RemoteException {
-        onRectangleOnScreenRequested_imeBecomesVisibleHelper_moveMagnifier(TEST_SOURCE_TEXT_CURSOR);
+        onRectangleOnScreenRequested_imeBecomesVisibleHelper_moves(TEST_SOURCE_TEXT_CURSOR);
     }
 
-    private void onRectangleOnScreenRequested_imeBecomesVisibleHelper_moveMagnifier(int source)
+    private void onRectangleOnScreenRequested_imeBecomesVisibleHelper_moves(int source)
             throws RemoteException {
-        // The essential factors to decide whether the magnifier needs to move to follow typing
+        // The essential factors to decide whether the magnification needs to move to follow typing
         // focus are:
         // 1. trackingTypingFocus is enabled
         // 2. IME is visible
@@ -562,27 +563,25 @@ public class MagnificationConnectionManagerTest {
         Rect requestedRect = requestRectOnScreen(
                 mMagnificationConnectionManager, TEST_DISPLAY, /* inBounds= */ false, source);
 
-        verify(mMockConnection.getConnection()).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+        verify(mMockConnection.getConnection()).moveWindowMagnificationToPosition(eq(TEST_DISPLAY),
                 eq(requestedRect.exactCenterX()), eq(requestedRect.exactCenterY()),
                 any(IRemoteMagnificationAnimationCallback.class));
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeBecomesInvisible_undefined_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_imeBecomesInvisible_undefined_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_imeBecomesInvisibleHelper_doNotMoveMagnifier(
-                TEST_SOURCE_UNDEFINED);
+        onRectangleOnScreenRequested_imeBecomesInvisibleHelper_doesNotMove(TEST_SOURCE_UNDEFINED);
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeBecomesInvisible_textCursor_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_imeBecomesInvisible_textCursor_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_imeBecomesInvisibleHelper_doNotMoveMagnifier(
-                TEST_SOURCE_TEXT_CURSOR);
+        onRectangleOnScreenRequested_imeBecomesInvisibleHelper_doesNotMove(TEST_SOURCE_TEXT_CURSOR);
     }
 
-    private void onRectangleOnScreenRequested_imeBecomesInvisibleHelper_doNotMoveMagnifier(
-            int source) throws RemoteException {
+    private void onRectangleOnScreenRequested_imeBecomesInvisibleHelper_doesNotMove(int source)
+            throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
@@ -592,14 +591,14 @@ public class MagnificationConnectionManagerTest {
                 source);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void onRectangleOnScreenRequested_imeBecomesInvisible_inputFocus_moveMagnifier()
+    public void onRectangleOnScreenRequested_imeBecomesInvisible_inputFocus_moves()
             throws RemoteException {
-        // The magnifier should move to follow keyboard focus even if the IME visibility changes to
-        // false.
+        // The magnification should move to follow keyboard focus even if the IME visibility
+        // changes to false.
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
@@ -609,26 +608,24 @@ public class MagnificationConnectionManagerTest {
         Rect requestedRect = requestRectOnScreen(mMagnificationConnectionManager, TEST_DISPLAY,
                 /* inBounds= */ false, TEST_SOURCE_INPUT_FOCUS);
 
-        verify(mMockConnection.getConnection()).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+        verify(mMockConnection.getConnection()).moveWindowMagnificationToPosition(eq(TEST_DISPLAY),
                 eq(requestedRect.exactCenterX()), eq(requestedRect.exactCenterY()),
                 any(IRemoteMagnificationAnimationCallback.class));
     }
 
     @Test
-    public void onRectangleOnScreenRequested_rectangleInBound_undefined_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_rectangleInBound_undefined_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_rectangleInBoundHelper_doNotMoveMagnifier(
-                TEST_SOURCE_UNDEFINED);
+        onRectangleOnScreenRequested_rectangleInBoundHelper_doesNotMove(TEST_SOURCE_UNDEFINED);
     }
 
     @Test
-    public void onRectangleOnScreenRequested_rectangleInBound_textCursor_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_rectangleInBound_textCursor_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_rectangleInBoundHelper_doNotMoveMagnifier(
-                TEST_SOURCE_TEXT_CURSOR);
+        onRectangleOnScreenRequested_rectangleInBoundHelper_doesNotMove(TEST_SOURCE_TEXT_CURSOR);
     }
 
-    private void onRectangleOnScreenRequested_rectangleInBoundHelper_doNotMoveMagnifier(int source)
+    private void onRectangleOnScreenRequested_rectangleInBoundHelper_doesNotMove(int source)
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
@@ -638,11 +635,11 @@ public class MagnificationConnectionManagerTest {
                 source);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void onRectangleOnScreenRequested_rectangleInBound_inputFocus_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_rectangleInBound_inputFocus_doesNotMove()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
@@ -653,25 +650,24 @@ public class MagnificationConnectionManagerTest {
                 TEST_SOURCE_INPUT_FOCUS);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void onRectangleOnScreenRequested_followTypingDisabled_undefined_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_followTypingDisabled_undefined_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_followTypingDisabledHelper_doNotMoveMagnifier(
-                TEST_SOURCE_UNDEFINED);
+        onRectangleOnScreenRequested_followTypingDisabledHelper_doesNotMove(TEST_SOURCE_UNDEFINED);
     }
 
     @Test
-    public void onRectangleOnScreenRequested_followTypingDisabled_textCursor_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_followTypingDisabled_textCursor_doesNotMove()
             throws RemoteException {
-        onRectangleOnScreenRequested_followTypingDisabledHelper_doNotMoveMagnifier(
+        onRectangleOnScreenRequested_followTypingDisabledHelper_doesNotMove(
                 TEST_SOURCE_TEXT_CURSOR);
     }
 
-    private void onRectangleOnScreenRequested_followTypingDisabledHelper_doNotMoveMagnifier(
-            int source) throws RemoteException {
+    private void onRectangleOnScreenRequested_followTypingDisabledHelper_doesNotMove(int source)
+            throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
@@ -681,11 +677,11 @@ public class MagnificationConnectionManagerTest {
                 source);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void onRectangleOnScreenRequested_followKeyboardDefault_inputFocus_moveMagnifier()
+    public void onRectangleOnScreenRequested_followKeyboardDefault_inputFocus_moves()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
@@ -694,13 +690,13 @@ public class MagnificationConnectionManagerTest {
         Rect requestedRect = requestRectOnScreen(mMagnificationConnectionManager, TEST_DISPLAY,
                 /* inBounds= */ false, TEST_SOURCE_INPUT_FOCUS);
 
-        verify(mMockConnection.getConnection()).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+        verify(mMockConnection.getConnection()).moveWindowMagnificationToPosition(eq(TEST_DISPLAY),
                 eq(requestedRect.exactCenterX()), eq(requestedRect.exactCenterY()),
                 any(IRemoteMagnificationAnimationCallback.class));
     }
 
     @Test
-    public void onRectangleOnScreenRequested_followKeyboardDisabled_inputFocus_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_followKeyboardDisabled_inputFocus_doesNotMove()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
@@ -711,12 +707,11 @@ public class MagnificationConnectionManagerTest {
                 TEST_SOURCE_INPUT_FOCUS);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void onRectangleOnScreenRequested_scrollOnly_doNotMoveMagnifier()
-            throws RemoteException {
+    public void onRectangleOnScreenRequested_scrollOnly_doesNotMove() throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
@@ -728,16 +723,16 @@ public class MagnificationConnectionManagerTest {
                 TEST_SOURCE_SCROLL_ONLY);
 
         verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+                .moveWindowMagnificationToPosition(anyInt(), anyFloat(), anyFloat(), any());
     }
 
     @Test
-    public void moveWindowMagnifier_enabled_invokeConnectionMethod() throws RemoteException {
+    public void moveWindowMagnification_enabled_invokeConnectionMethod() throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2f, NaN, NaN);
 
         mMagnificationConnectionManager.moveWindowMagnification(TEST_DISPLAY, 200, 300);
-        verify(mMockConnection.getConnection()).moveWindowMagnifier(TEST_DISPLAY, 200, 300);
+        verify(mMockConnection.getConnection()).moveWindowMagnification(TEST_DISPLAY, 200, 300);
     }
 
     @Test
@@ -755,31 +750,32 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void removeMagnificationSettingsPanel_hasConnection_invokeConnectionMethod()
+    public void removeMagnificationPanel_hasConnection_invokesConnectionMethod()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
 
-        mMagnificationConnectionManager.removeMagnificationSettingsPanel(TEST_DISPLAY);
-        verify(mMockConnection.getConnection()).removeMagnificationSettingsPanel(TEST_DISPLAY);
+        mMagnificationConnectionManager.removeMagnificationPanel(TEST_DISPLAY);
+        verify(mMockConnection.getConnection()).removeMagnificationPanel(TEST_DISPLAY);
     }
 
     @Test
-    public void onUserMagnificationScaleChanged_hasConnection_invokeConnectionMethod()
+    public void onMagnificationScaleChanged_hasConnection_invokeConnectionMethod()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
 
         final float testScale = 3f;
-        mMagnificationConnectionManager.onUserMagnificationScaleChanged(
+        mMagnificationConnectionManager.onMagnificationScaleChanged(
                 CURRENT_USER_ID, TEST_DISPLAY, testScale);
-        verify(mMockConnection.getConnection()).onUserMagnificationScaleChanged(
+        verify(mMockConnection.getConnection()).onMagnificationScaleChanged(
                 eq(CURRENT_USER_ID), eq(TEST_DISPLAY), eq(testScale));
     }
 
     @Test
-    public void pointersInWindow_magnifierEnabled_returnCorrectValue() throws RemoteException {
+    public void pointersInWindow_windowMagnificationActivated_returnsCorrectValue()
+            throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, NaN, NaN);
-        mMockConnection.getConnectionCallback().onWindowMagnifierBoundsChanged(TEST_DISPLAY,
+        mMockConnection.getConnectionCallback().onWindowMagnificationBoundsChanged(TEST_DISPLAY,
                 new Rect(0, 0, 500, 500));
         PointF[] pointersLocation = new PointF[2];
         pointersLocation[0] = new PointF(600, 700);
@@ -791,7 +787,8 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void onPerformScaleAction_magnifierEnabled_notifyAction() throws RemoteException {
+    public void onPerformScaleAction_windowMagnificationActivated_notifiesAction()
+            throws RemoteException {
         final float newScale = 4.0f;
         final boolean updatePersistence = true;
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
@@ -805,7 +802,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void onAccessibilityActionPerformed_magnifierEnabled_notifyAction()
+    public void onAccessibilityActionPerformed_windowMagnificationActivated_notifiesAction()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, NaN, NaN);
@@ -816,20 +813,18 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void binderDied_windowMagnifierIsEnabled_resetState() throws RemoteException {
+    public void binderDied_windowMagnificationActivated_resetsState() throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f, NaN, NaN);
 
         mMockConnection.getDeathRecipient().binderDied();
 
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY))
                 .isFalse();
     }
 
     @Test
-    public void
-            requestConnectionToNull_disableAllMagnifiersAndRequestWindowMagnificationConnection()
-            throws RemoteException {
+    public void requestConnection_false_disablesAllAndDisconnects() throws RemoteException {
         assertThat(mMagnificationConnectionManager.requestConnection(true)).isTrue();
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f, NaN, NaN);
 
@@ -894,7 +889,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void resetAllMagnification_enabledBySameId_windowMagnifiersDisabled() {
+    public void resetAllMagnification_enabledBySameId_windowMagnificationsDisabled() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f,
                 100f, 200f, null,
@@ -902,20 +897,21 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY_2, 3f,
                 100f, 200f, null,
                 MagnificationConnectionManager.WINDOW_POSITION_AT_CENTER, SERVICE_ID);
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY)).isTrue();
-        assertThat(
-                mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2)).isTrue();
+        assertThat(mMagnificationConnectionManager
+                .isWindowMagnificationEnabled(TEST_DISPLAY)).isTrue();
+        assertThat(mMagnificationConnectionManager
+                .isWindowMagnificationEnabled(TEST_DISPLAY_2)).isTrue();
 
         mMagnificationConnectionManager.resetAllIfNeeded(SERVICE_ID);
 
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY))
                 .isFalse();
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY_2))
                 .isFalse();
     }
 
     @Test
-    public void resetAllMagnification_enabledByDifferentId_windowMagnifierDisabled() {
+    public void resetAllMagnification_enabledByDifferentId_windowMagnificationDisabled() {
         final int serviceId2 = SERVICE_ID + 1;
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f,
@@ -924,20 +920,21 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY_2, 3f,
                 100f, 200f, null,
                 MagnificationConnectionManager.WINDOW_POSITION_AT_CENTER, serviceId2);
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY)).isTrue();
-        assertThat(
-                mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2)).isTrue();
+        assertThat(mMagnificationConnectionManager
+                .isWindowMagnificationEnabled(TEST_DISPLAY)).isTrue();
+        assertThat(mMagnificationConnectionManager
+                .isWindowMagnificationEnabled(TEST_DISPLAY_2)).isTrue();
 
         mMagnificationConnectionManager.resetAllIfNeeded(SERVICE_ID);
 
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY))
                 .isFalse();
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY_2))
                 .isTrue();
     }
 
     @Test
-    public void onScreenOff_windowMagnifierIsEnabled_removeButtonAndDisableWindowMagnification()
+    public void onScreenOff_windowMagnificationActivated_removesButtonAndDisables()
             throws RemoteException {
         mMagnificationConnectionManager.requestConnection(true);
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2.5f, NaN, NaN);
@@ -947,7 +944,7 @@ public class MagnificationConnectionManagerTest {
 
         verify(mMockConnection.getConnection()).removeMagnificationButton(TEST_DISPLAY);
         verify(mMockConnection.getConnection()).disableWindowMagnification(TEST_DISPLAY, null);
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY))
                 .isFalse();
     }
 
@@ -989,7 +986,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void magnifierGetters_disabled_expectedValues() {
+    public void magnificationGetters_disabled_expectedValues() {
         mMagnificationConnectionManager.requestConnection(true);
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f,
                 100f, 200f, MagnificationConnectionManager.WINDOW_POSITION_AT_CENTER);
@@ -1011,12 +1008,12 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.onDisplayRemoved(TEST_DISPLAY);
 
-        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+        assertThat(mMagnificationConnectionManager.isWindowMagnificationEnabled(TEST_DISPLAY))
                 .isFalse();
     }
 
     @Test
-    public void onWindowMagnificationActivationState_magnifierEnabled_notifyActivatedState() {
+    public void onWindowMagnificationActivationState_activated_notifiesActivated() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, NaN, NaN);
 
@@ -1024,7 +1021,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void onWindowMagnificationActivationState_magnifierDisabled_notifyDeactivatedState() {
+    public void onWindowMagnificationActivationState_deactivated_notifiesDeactivated() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, NaN, NaN);
         mMagnificationConnectionManager.disableWindowMagnification(TEST_DISPLAY, false);
@@ -1095,7 +1092,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void imeRegionContains_magnifierOff_insideRegion_returnsTrue() {
+    public void imeRegionContains_magnificationOff_insideRegion_returnsTrue() {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
@@ -1104,7 +1101,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void imeRegionContains_magnifierOff_outsideRegion_returnsFalse() {
+    public void imeRegionContains_magnificationOff_outsideRegion_returnsFalse() {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
@@ -1113,7 +1110,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void imeRegionContains_magnifierOn_insideBounds_insideRegion_returnsTrue()
+    public void imeRegionContains_magnificationOn_insideBounds_insideRegion_returnsTrue()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1132,7 +1129,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void imeRegionContains_magnifierOn_insideBounds_outsideRegion_returnsFalse()
+    public void imeRegionContains_magnificationOn_insideBounds_outsideRegion_returnsFalse()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1151,7 +1148,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void imeRegionContains_magnifierOn_outsideBounds_insideRegion_returnsTrue()
+    public void imeRegionContains_magnificationOn_outsideBounds_insideRegion_returnsTrue()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1166,7 +1163,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void imeRegionContains_magnifierOn_outsideBounds_outsideRegion_returnsFalse()
+    public void imeRegionContains_magnificationOn_outsideBounds_outsideRegion_returnsFalse()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1182,7 +1179,7 @@ public class MagnificationConnectionManagerTest {
 
     // NavBar Region Tests
     @Test
-    public void navBarRegionContains_magnifierOff_insideRegion_returnsTrue() {
+    public void navBarRegionContains_magnificationOff_insideRegion_returnsTrue() {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
@@ -1191,7 +1188,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void navBarRegionContains_magnifierOff_outsideRegion_returnsFalse() {
+    public void navBarRegionContains_magnificationOff_outsideRegion_returnsFalse() {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
@@ -1200,7 +1197,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void navBarRegionContains_magnifierOn_insideBounds_insideRegion_returnsTrue()
+    public void navBarRegionContains_magnificationOn_insideBounds_insideRegion_returnsTrue()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1219,7 +1216,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void navBarRegionContains_magnifierOn_insideBounds_outsideRegion_returnsFalse()
+    public void navBarRegionContains_magnificationOn_insideBounds_outsideRegion_returnsFalse()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1238,7 +1235,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void navBarRegionContains_magnifierOn_outsideBounds_insideRegion_returnsTrue()
+    public void navBarRegionContains_magnificationOn_outsideBounds_insideRegion_returnsTrue()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1253,7 +1250,7 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void navBarRegionContains_magnifierOn_outsideBounds_outsideRegion_returnsFalse()
+    public void navBarRegionContains_magnificationOn_outsideBounds_outsideRegion_returnsFalse()
             throws RemoteException {
         setupMagnificationEnvironment(
                 /* scale= */ 2.0f,
@@ -1272,7 +1269,7 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, scale,
                 windowBounds.centerX(), windowBounds.centerY());
-        mMockConnection.getConnectionCallback().onWindowMagnifierBoundsChanged(
+        mMockConnection.getConnectionCallback().onWindowMagnificationBoundsChanged(
                 TEST_DISPLAY, windowBounds);
         mMockConnection.getConnectionCallback().onSourceBoundsChanged(TEST_DISPLAY, sourceBounds);
     }

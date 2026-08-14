@@ -72,7 +72,6 @@ import androidx.annotation.IntDef;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.media.flags.Flags;
 import com.android.settingslib.R;
 
 import java.lang.annotation.Retention;
@@ -292,17 +291,12 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
      */
     @SelectionBehavior
     public int getSelectionBehavior() {
-        if (Flags.makeDeviceSelectionBehaviourRespectRouteListingPreference()) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                    && mRlpItem != null) {
-                return mRlpItem.getSelectionBehavior();
-            }
-            return isTransferable() ? SELECTION_BEHAVIOR_TRANSFER : SELECTION_BEHAVIOR_NONE;
-        } else {
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                    && mRlpItem != null ? mRlpItem.getSelectionBehavior()
-                    : SELECTION_BEHAVIOR_TRANSFER;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                && mRlpItem != null) {
+            return mRlpItem.getSelectionBehavior();
         }
+        return isTransferable() ? SELECTION_BEHAVIOR_TRANSFER : SELECTION_BEHAVIOR_NONE;
+
     }
 
     /**

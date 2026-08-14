@@ -33,6 +33,7 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_FIRST_CUSTOM
 import android.view.WindowManager.TRANSIT_OPEN
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.IWindowContainerToken
 import android.window.TransitionInfo
@@ -133,53 +134,159 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
     @Test
     @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
     @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
-    fun taskCreated_fullscreenWindow_listenerNotified() {
+    fun taskCreated_freeformWindow_noRealActivity_listenerNotNotified() {
         val listener = TestListener()
         val executor = TestShellExecutor()
         transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
-        val change = createChange(TRANSIT_OPEN, createTaskInfo(1, WINDOWING_MODE_FULLSCREEN))
+        val change =
+            createChange(
+                TRANSIT_OPEN,
+                createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+        change.taskInfo?.realActivity = null
         val transitionInfo = TransitionInfoBuilder(TRANSIT_OPEN, 0).addChange(change).build()
 
         callOnTransitionReady(transitionInfo)
         callOnTransitionFinished()
         executor.flushAll()
 
-        assertThat(listener.taskInfoOnTaskMovedToFront.taskId).isEqualTo(1)
-        assertThat(listener.taskInfoOnTaskMovedToFront.windowingMode)
-            .isEqualTo(WINDOWING_MODE_FULLSCREEN)
+        assertThat(listener.taskInfoOnTaskMovedToFront.taskId).isNotEqualTo(change.taskInfo?.taskId)
     }
 
     @Test
     @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
-    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
-    fun taskCreated_freeformWindowOnTopOfFreeform_listenerNotified() {
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskCreated_keyguardAppearing_listenerNotNotified() {
         val listener = TestListener()
         val executor = TestShellExecutor()
         transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
-        val freeformOpenChange =
+        val change =
             createChange(
                 TRANSIT_OPEN,
                 createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
             )
-        val freeformReorderChange =
-            createChange(
-                WindowManager.TRANSIT_TO_BACK,
-                createTaskInfo(2, WindowConfiguration.WINDOWING_MODE_FREEFORM),
-            )
         val transitionInfo =
-            TransitionInfoBuilder(TRANSIT_OPEN, 0)
-                .addChange(freeformOpenChange)
-                .addChange(freeformReorderChange)
+            TransitionInfoBuilder(TRANSIT_OPEN, WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING)
+                .addChange(change)
                 .build()
 
         callOnTransitionReady(transitionInfo)
         callOnTransitionFinished()
         executor.flushAll()
 
-        assertThat(listener.taskInfoOnTaskMovedToFront.taskId)
-            .isEqualTo(freeformOpenChange.taskInfo?.taskId)
-        assertThat(listener.taskInfoOnTaskMovedToFront.windowingMode)
-            .isEqualTo(freeformOpenChange.taskInfo?.windowingMode)
+        assertThat(listener.taskInfoOnTaskMovedToFront.taskId).isNotEqualTo(change.taskInfo?.taskId)
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskCreated_keyguardGoingAway_listenerNotNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+        val change =
+            createChange(
+                TRANSIT_OPEN,
+                createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_OPEN, WindowManager.TRANSIT_FLAG_KEYGUARD_GOING_AWAY)
+                .addChange(change)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToFront.taskId).isNotEqualTo(change.taskInfo?.taskId)
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskMovedToBack_keyguardAppearing_listenerNotNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+        val change = createChange(TRANSIT_TO_BACK, createTaskInfo(1, WINDOWING_MODE_FULLSCREEN))
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_TO_BACK, WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING)
+                .addChange(change)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToBack.taskId).isNotEqualTo(change.taskInfo?.taskId)
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskMovedToBack_keyguardGoingAway_listenerNotNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+        val change = createChange(TRANSIT_TO_BACK, createTaskInfo(1, WINDOWING_MODE_FULLSCREEN))
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_TO_BACK, WindowManager.TRANSIT_FLAG_KEYGUARD_GOING_AWAY)
+                .addChange(change)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToBack.taskId).isNotEqualTo(change.taskInfo?.taskId)
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskChanged_keyguardAppearing_listenerNotNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+        val change =
+            createChange(WindowManager.TRANSIT_CHANGE, createTaskInfo(1, WINDOWING_MODE_FULLSCREEN))
+        val transitionInfo =
+            TransitionInfoBuilder(
+                    WindowManager.TRANSIT_CHANGE,
+                    WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING,
+                )
+                .addChange(change)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskChanged).isEmpty()
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskChanged_keyguardGoingAway_listenerNotNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+        val change =
+            createChange(WindowManager.TRANSIT_CHANGE, createTaskInfo(1, WINDOWING_MODE_FULLSCREEN))
+        val transitionInfo =
+            TransitionInfoBuilder(
+                    WindowManager.TRANSIT_CHANGE,
+                    WindowManager.TRANSIT_FLAG_KEYGUARD_GOING_AWAY,
+                )
+                .addChange(change)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskChanged).isEmpty()
     }
 
     @Test
@@ -202,6 +309,25 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
 
         assertThat(listener.taskInfoOnTaskMovedToFront.taskId).isEqualTo(change.taskInfo?.taskId)
         assertThat(listener.taskInfoOnTaskMovedToFront.windowingMode)
+            .isEqualTo(change.taskInfo?.windowingMode)
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun taskMovedToBack_closeTransition_listenerNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+        val change = createChange(TRANSIT_TO_BACK, createTaskInfo(1, WINDOWING_MODE_FULLSCREEN))
+        val transitionInfo = TransitionInfoBuilder(TRANSIT_TO_BACK, 0).addChange(change).build()
+
+        callOnTransitionReady(transitionInfo)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToBack.taskId).isEqualTo(change.taskInfo?.taskId)
+        assertThat(listener.taskInfoOnTaskMovedToBack.windowingMode)
             .isEqualTo(change.taskInfo?.windowingMode)
     }
 
@@ -336,7 +462,10 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @DisableFlags(
+        com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+        Flags.FLAG_NOTIFY_RECENTS_TO_BACK,
+    )
     @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
     fun singleTransition_withOpenAndChange_onlyOpenIsNotified() {
         val listener = TestListener()
@@ -373,8 +502,93 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
 
     @Test
     @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
-    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun singleTransition_withOpenAndChange_bothNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+
+        // Creating multiple changes to be fired in a single transition
+        val freeformState =
+            createChange(
+                mode = TRANSIT_OPEN,
+                taskInfo = createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+        val fullscreenState =
+            createChange(
+                mode = WindowManager.TRANSIT_CHANGE,
+                taskInfo = createTaskInfo(1, WINDOWING_MODE_FULLSCREEN),
+            )
+
+        val transitionInfoWithChanges =
+            TransitionInfoBuilder(WindowManager.TRANSIT_CHANGE, 0)
+                .addChange(freeformState)
+                .addChange(fullscreenState)
+                .build()
+
+        callOnTransitionReady(transitionInfoWithChanges)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToFront.taskId)
+            .isEqualTo(freeformState.taskInfo?.taskId)
+        assertThat(listener.taskInfoOnTaskMovedToFront.isFullscreen).isEqualTo(false)
+        assertThat(listener.taskInfoOnTaskChanged.size).isEqualTo(1)
+        with(listener.taskInfoOnTaskChanged.last()) {
+            assertThat(taskId).isEqualTo(fullscreenState.taskInfo?.taskId)
+            assertThat(isFullscreen).isEqualTo(true)
+        }
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
     fun singleTransition_withMultipleChanges_listenerNotified_forEachChange() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+
+        val taskId = 1
+
+        // Creating multiple changes to be fired in a single transition
+        val changes =
+            listOf(
+                    WindowConfiguration.WINDOWING_MODE_FREEFORM,
+                    WindowConfiguration.WINDOW_CONFIG_DISPLAY_ROTATION,
+                    WINDOWING_MODE_FULLSCREEN,
+                )
+                .map { change ->
+                    createChange(
+                        mode = WindowManager.TRANSIT_CHANGE,
+                        taskInfo = createTaskInfo(taskId, change),
+                    )
+                }
+
+        val transitionInfoWithChanges =
+            TransitionInfoBuilder(WindowManager.TRANSIT_CHANGE, 0)
+                .apply { changes.forEach { c -> this@apply.addChange(c) } }
+                .build()
+
+        callOnTransitionReady(transitionInfoWithChanges)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskChanged.size).isEqualTo(changes.size)
+        changes.reversed().forEachIndexed { index, change ->
+            assertThat(listener.taskInfoOnTaskChanged[index].taskId)
+                .isEqualTo(change.taskInfo?.taskId)
+            assertThat(listener.taskInfoOnTaskChanged[index].windowingMode)
+                .isEqualTo(change.taskInfo?.windowingMode)
+        }
+    }
+
+    @Test
+    @DisableFlags(
+        com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+        Flags.FLAG_NOTIFY_RECENTS_TO_BACK,
+    )
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
+    fun singleTransition_withMultipleChanges_listenerNotified_forEachChange_flagDisabled() {
         val listener = TestListener()
         val executor = TestShellExecutor()
         transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
@@ -411,6 +625,110 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
             assertThat(listener.taskInfoOnTaskChanged[index].windowingMode)
                 .isEqualTo(change.taskInfo?.windowingMode)
         }
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun singleTransition_withOpenAndToBack_bothNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+
+        val openChange =
+            createChange(
+                mode = TRANSIT_OPEN,
+                taskInfo = createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+        val toBackChange =
+            createChange(
+                mode = TRANSIT_TO_BACK,
+                taskInfo = createTaskInfo(2, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+
+        val transitionInfoWithChanges =
+            TransitionInfoBuilder(TRANSIT_OPEN, 0)
+                .addChange(openChange)
+                .addChange(toBackChange)
+                .build()
+
+        callOnTransitionReady(transitionInfoWithChanges)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToFront.taskId)
+            .isEqualTo(openChange.taskInfo?.taskId)
+        assertThat(listener.taskInfoOnTaskMovedToBack.taskId)
+            .isEqualTo(toBackChange.taskInfo?.taskId)
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL, Flags.FLAG_NOTIFY_RECENTS_TO_BACK)
+    fun singleTransition_multipleToFrontTasks_allNotified() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+
+        val toFrontChange1 =
+            createChange(
+                mode = WindowManager.TRANSIT_TO_FRONT,
+                taskInfo = createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+        val toFrontChange2 =
+            createChange(
+                mode = WindowManager.TRANSIT_TO_FRONT,
+                taskInfo = createTaskInfo(2, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+
+        val transitionInfoWithChanges =
+            TransitionInfoBuilder(TRANSIT_OPEN, 0)
+                .addChange(toFrontChange1)
+                .addChange(toFrontChange2)
+                .build()
+
+        callOnTransitionReady(transitionInfoWithChanges)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToFrontList.map { it.taskId })
+            .containsExactly(2, 1)
+            .inOrder()
+    }
+
+    @Test
+    @DisableFlags(
+        com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+        Flags.FLAG_NOTIFY_RECENTS_TO_BACK,
+    )
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
+    fun singleTransition_multipleOpenTasks_onlyFirstNotified_flagDisabled() {
+        val listener = TestListener()
+        val executor = TestShellExecutor()
+        transitionObserver.addTaskStackTransitionObserverListener(listener, executor)
+
+        val openChange1 =
+            createChange(
+                mode = TRANSIT_OPEN,
+                taskInfo = createTaskInfo(1, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+        val openChange2 =
+            createChange(
+                mode = TRANSIT_OPEN,
+                taskInfo = createTaskInfo(2, WindowConfiguration.WINDOWING_MODE_FREEFORM),
+            )
+
+        val transitionInfoWithChanges =
+            TransitionInfoBuilder(TRANSIT_OPEN, 0)
+                .addChange(openChange1)
+                .addChange(openChange2)
+                .build()
+
+        callOnTransitionReady(transitionInfoWithChanges)
+        callOnTransitionFinished()
+        executor.flushAll()
+
+        assertThat(listener.taskInfoOnTaskMovedToFrontList.map { it.taskId }).containsExactly(1)
     }
 
     @Test
@@ -638,6 +956,9 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
     class TestListener : TaskStackTransitionObserver.TaskStackTransitionObserverListener {
         // Only used if FLAG_ENABLE_SHELL_TOP_TASK_TRACKING is disabled
         var taskInfoOnTaskMovedToFront = RunningTaskInfo()
+        var taskInfoOnTaskMovedToFrontList = mutableListOf<RunningTaskInfo>()
+        var taskInfoOnTaskMovedToBack = RunningTaskInfo()
+        var taskInfoOnTaskMovedToBackList = mutableListOf<RunningTaskInfo>()
         var taskInfoOnTaskChanged = mutableListOf<RunningTaskInfo>()
         // Only used if FLAG_ENABLE_SHELL_TOP_TASK_TRACKING is enabled
         var visibleTasks = mutableListOf<TaskInfo>()
@@ -645,6 +966,12 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
 
         override fun onTaskMovedToFrontThroughTransition(taskInfo: RunningTaskInfo) {
             taskInfoOnTaskMovedToFront = taskInfo
+            taskInfoOnTaskMovedToFrontList += taskInfo
+        }
+
+        override fun onTaskMovedToBackThroughTransition(taskInfo: RunningTaskInfo) {
+            taskInfoOnTaskMovedToBack = taskInfo
+            taskInfoOnTaskMovedToBackList += taskInfo
         }
 
         override fun onTaskChangedThroughTransition(taskInfo: RunningTaskInfo) {
@@ -697,6 +1024,7 @@ class TaskStackTransitionObserverTest : ShellTestCase() {
             if (windowingMode == WINDOWING_MODE_PINNED) {
                 taskInfo.configuration.windowConfiguration.isAlwaysOnTop = true
             }
+            taskInfo.realActivity = taskInfo.baseIntent.component
             return taskInfo
         }
 

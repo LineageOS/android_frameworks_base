@@ -253,17 +253,22 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_onePromotedNotif_colorIsSystemThemed() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.colors =
-                    PromotedNotificationContentModel.Colors(backgroundColor = 56, textColor = 89)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared {
+                    this.colors =
+                        PromotedNotificationContentModel.Colors(
+                            backgroundColor = 56,
+                            textColor = 89,
+                        )
+                }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -276,24 +281,24 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_notifWithSemanticStyle_chipTextHasSemanticColor() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        Notification.Metric.FixedText("Safe!"),
-                        Notification.SEMANTIC_STYLE_SAFE,
-                    )
-                // Notification colors should be IGNORED -> used in notification, not in chip.
-                this.colors =
-                    PromotedNotificationContentModel.Colors(backgroundColor = 56, textColor = 89)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactContent("Safe!", semanticStyle = Notification.SEMANTIC_STYLE_SAFE)
+                .applyToShared {
+                    // Notification colors should be IGNORED -> used in notification, not chip.
+                    this.colors =
+                        PromotedNotificationContentModel.Colors(
+                            backgroundColor = 56,
+                            textColor = 89,
+                        )
+                }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -312,18 +317,23 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_onePromotedNotif_returnAnimFlagEnabled_hasTransitionManager() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.colors =
-                    PromotedNotificationContentModel.Colors(backgroundColor = 56, textColor = 89)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared {
+                    this.colors =
+                        PromotedNotificationContentModel.Colors(
+                            backgroundColor = 56,
+                            textColor = 89,
+                        )
+                }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
                     contentIntent = pendingIntent,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -337,18 +347,23 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_onePromotedNotif_returnAnimFlagDisabled_noTransitionManager() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.colors =
-                    PromotedNotificationContentModel.Colors(backgroundColor = 56, textColor = 89)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared {
+                    this.colors =
+                        PromotedNotificationContentModel.Colors(
+                            backgroundColor = 56,
+                            textColor = 89,
+                        )
+                }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
                     contentIntent = pendingIntent,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -365,15 +380,15 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             listOf(
                 activeNotificationModel(
                     key = "notif1",
-                    packageName = "notif1",
+                    packageName = "package1",
                     promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                 ),
                 activeNotificationModel(
                     key = "notif2",
-                    packageName = "notif2",
+                    packageName = "package2",
                     promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 ),
-                activeNotificationModel(key = "notif3", packageName = "notif3"),
+                activeNotificationModel(key = "notif3", packageName = "package3"),
             )
         )
 
@@ -547,17 +562,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 3.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val oldPromotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentTime)
-            }
+        val oldPromotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared { this.time = When.Time(currentTime) }
+                .build()
         val icon = null
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = icon,
-                    promotedContent = oldPromotedContentBuilder.build(),
+                    promotedContent = oldPromotedContent,
                 )
             )
         )
@@ -569,16 +584,16 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         // WHEN the system time advances and the promoted content updates to that new time also
         val newTime = currentTime + 2.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(newTime)
-        val newPromotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(newTime)
-            }
+        val newPromotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared { this.time = When.Time(newTime) }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = icon,
-                    promotedContent = newPromotedContentBuilder.build(),
+                    promotedContent = newPromotedContent,
                 )
             )
         )
@@ -592,17 +607,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_irrelevantPromotedContentUpdated_modelNotRecreated() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val oldPromotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.subText = "Old subtext"
-            }
+        val oldPromotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared { this.subText = "Old subtext" }
+                .build()
         val icon = null
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = icon,
-                    promotedContent = oldPromotedContentBuilder.build(),
+                    promotedContent = oldPromotedContent,
                 )
             )
         )
@@ -612,16 +627,16 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val oldModel = latest!![0]
 
         // WHEN promoted content updates with an irrelevant field
-        val newPromotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.subText = "New subtext"
-            }
+        val newPromotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared { this.subText = "New subtext" }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = icon,
-                    promotedContent = newPromotedContentBuilder.build(),
+                    promotedContent = newPromotedContent,
                 )
             )
         )
@@ -710,21 +725,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_shortCriticalText_usesInstanceId() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                Notification.ResolvedBasicCompactContent(
-                    COMPACT_ICON,
-                    Notification.Metric.FixedText("Arrived"),
-                    Notification.SEMANTIC_STYLE_SAFE,
-                )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactContent("Arrived", semanticStyle = Notification.SEMANTIC_STYLE_SAFE)
+                .build()
         val instanceId = InstanceId.fakeInstanceId(30)
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                     instanceId = instanceId,
                 )
             )
@@ -739,14 +750,14 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_noTime_isIconOnly() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared { this.time = null }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif").applyToShared { this.time = null }.build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -764,18 +775,12 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 3.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 13.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentTime + 13.minutes.inWholeMilliseconds)
+                )
+                .build()
         val uid = 3
 
         setNotifs(
@@ -784,7 +789,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     key = "notif",
                     uid = 3,
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -806,17 +811,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 62.seconds.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentTime)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared { this.time = When.Time(currentTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -832,17 +837,19 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 62.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentTime - 2.minutes.inWholeMilliseconds)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared {
+                    this.time = When.Time(currentTime - 2.minutes.inWholeMilliseconds)
+                }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -865,15 +872,10 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         val whenElapsed = currentElapsed - 1.minutes.inWholeMilliseconds
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forStopwatch(whenElapsed, TimeDifference.FORMAT_CHRONOMETER),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactStopwatchContent(startElapsedRealtime = whenElapsed)
+                .build()
         val uid = 6
         setNotifs(
             listOf(
@@ -881,7 +883,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     key = "notif",
                     uid = uid,
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -907,21 +909,16 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         val whenElapsed = currentElapsed + 10.minutes.inWholeMilliseconds
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(whenElapsed, TimeDifference.FORMAT_CHRONOMETER),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(endElapsedRealtime = whenElapsed)
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -947,17 +944,19 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentElapsed =
             currentTime + fakeSystemClock.elapsedRealtime() - fakeSystemClock.currentTimeMillis()
         val whenElapsed = currentElapsed + 10.minutes.inWholeMilliseconds
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time =
-                    When.Chronometer(elapsedRealtimeMillis = whenElapsed, isCountDown = true)
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .applyToShared {
+                    this.time =
+                        When.Chronometer(elapsedRealtimeMillis = whenElapsed, isCountDown = true)
+                }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                     instanceId = instanceId,
                 )
             )
@@ -977,26 +976,21 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
         fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentSystemTime)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentSystemTime + timerLength),
-                            TimeDifference.FORMAT_ADAPTIVE,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentSystemTime + timerLength),
+                    format = TimeDifference.FORMAT_ADAPTIVE,
+                )
+                .applyToShared { this.time = When.Time(currentSystemTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1020,22 +1014,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun chips_compactContentMetricWithTextVariants_hasTextVariants() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        Notification.Metric.FixedInt(123_456),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactContent(Notification.Metric.FixedInt(123_456))
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1051,6 +1040,49 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    fun chips_compactContentFixedText_emptyString_isIconOnly() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chips)
+
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif").withCompactContent("").build()
+
+        setNotifs(
+            listOf(
+                activeNotificationModel(
+                    key = "notif",
+                    statusBarChipIcon = null,
+                    promotedContent = promotedContent,
+                )
+            )
+        )
+
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0].content)
+            .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
+    }
+
+    @Test
+    fun chips_compactContentFixedText_nonEmptyString_hasText() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chips)
+
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif").withCompactContent("Text").build()
+
+        setNotifs(
+            listOf(
+                activeNotificationModel(
+                    key = "notif",
+                    statusBarChipIcon = null,
+                    promotedContent = promotedContent,
+                )
+            )
+        )
+
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0].content).isEqualTo(OngoingActivityChipModel.Content.Text("Text"))
+    }
+
+    @Test
     fun chips_compactContentAdaptiveTimer_realtimeClock_isCountdown() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
         val currentSystemTime = 40.minutes.inWholeMilliseconds
@@ -1059,26 +1091,21 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
         fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentSystemTime)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            currentElapsedTime + timerLength,
-                            TimeDifference.FORMAT_ADAPTIVE,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endElapsedRealtime = currentElapsedTime + timerLength,
+                    format = TimeDifference.FORMAT_ADAPTIVE,
+                )
+                .applyToShared { this.time = When.Time(currentSystemTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1106,26 +1133,20 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
         fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentSystemTime)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentSystemTime + timerLength),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentSystemTime + timerLength)
+                )
+                .applyToShared { this.time = When.Time(currentSystemTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1154,26 +1175,18 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
         fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentSystemTime)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            currentElapsedTime + timerLength,
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(endElapsedRealtime = currentElapsedTime + timerLength)
+                .applyToShared { this.time = When.Time(currentSystemTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1202,26 +1215,20 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
         fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentSystemTime)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentSystemTime - stopwatchValue),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentSystemTime - stopwatchValue)
+                )
+                .applyToShared { this.time = When.Time(currentSystemTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1250,26 +1257,20 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
         fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentSystemTime)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forStopwatch(
-                            currentElapsedTime - stopwatchValue,
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactStopwatchContent(
+                    startElapsedRealtime = currentElapsedTime - stopwatchValue
+                )
+                .applyToShared { this.time = When.Time(currentSystemTime) }
+                .build()
 
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1295,24 +1296,18 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 30.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds)
+                )
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1331,24 +1326,18 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 30.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds)
+                )
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1374,40 +1363,22 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val currentTime = 30.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
-        val otherPromotedContentBuilder =
-            PromotedNotificationContentBuilder("other notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds)
+                )
+                .build()
+        val otherPromotedContent =
+            PromotedNotificationContentBuilder("other notif")
+                .withCompactTimerContent(
+                    endInstant = Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds)
+                )
+                .build()
         setNotifs(
             listOf(
-                activeNotificationModel(
-                    key = "notif",
-                    promotedContent = promotedContentBuilder.build(),
-                ),
-                activeNotificationModel(
-                    key = "other notif",
-                    promotedContent = otherPromotedContentBuilder.build(),
-                ),
+                activeNotificationModel(key = "notif", promotedContent = promotedContent),
+                activeNotificationModel(key = "other notif", promotedContent = otherPromotedContent),
             )
         )
 
@@ -1432,26 +1403,19 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val latest by collectLastValue(underTest.chips)
         val currentTime = 30.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
+        val timerEnd = currentTime + 10.minutes.inWholeMilliseconds
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(endInstant = Instant.ofEpochMilli(timerEnd))
+                .applyToShared { this.time = When.Time(timerEnd) }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1477,25 +1441,19 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         val latest by collectLastValue(underTest.chips)
         val currentTime = 30.minutes.inWholeMilliseconds
         fakeSystemClock.setCurrentTimeMillis(currentTime)
+        val timerEnd = currentTime + 10.minutes.inWholeMilliseconds
 
-        val promotedContentBuilder =
-            PromotedNotificationContentBuilder("notif").applyToShared {
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        TimeDifference.forTimer(
-                            Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
-                            TimeDifference.FORMAT_CHRONOMETER,
-                        ),
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+        val promotedContent =
+            PromotedNotificationContentBuilder("notif")
+                .withCompactTimerContent(endInstant = Instant.ofEpochMilli(timerEnd))
+                .applyToShared { this.time = When.Time(timerEnd) }
+                .build()
         setNotifs(
             listOf(
                 activeNotificationModel(
                     key = "notif",
                     statusBarChipIcon = null,
-                    promotedContent = promotedContentBuilder.build(),
+                    promotedContent = promotedContent,
                 )
             )
         )
@@ -1861,12 +1819,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
         private val COMPONENT = ComponentName("package", "class")
-
-        private val COMPACT_ICON =
-            Notification.ResolvedCompactIcon(
-                Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
-                null,
-            )
 
         fun assertIsNotifChip(
             latest: OngoingActivityChipModel?,

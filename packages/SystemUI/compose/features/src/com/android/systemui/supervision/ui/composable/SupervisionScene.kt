@@ -21,14 +21,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.LottieProperty
+import com.airbnb.lottie.SimpleColorFilter
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.airbnb.lottie.compose.rememberLottieDynamicProperties
+import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
@@ -68,10 +79,38 @@ constructor(private val viewModelFactory: SupervisionViewModel.Factory) :
                 modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(modifier = Modifier.height(16.dp))
+            Column(
+                modifier = Modifier.padding(top = 160.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Render Lottie Icon
+                viewModel.lottieResId?.let { resId ->
+                    val composition by
+                        rememberLottieComposition(LottieCompositionSpec.RawRes(resId))
+                    val progress by
+                        animateLottieCompositionAsState(composition = composition, iterations = 1)
+                    val dynamicProperties =
+                        rememberLottieDynamicProperties(
+                            rememberLottieDynamicProperty(
+                                property = LottieProperty.COLOR_FILTER,
+                                value =
+                                    SimpleColorFilter(MaterialTheme.colorScheme.onSurface.toArgb()),
+                                keyPath = arrayOf("**"),
+                            )
+                        )
+
+                    LottieAnimation(
+                        composition = composition,
+                        progress = { progress },
+                        dynamicProperties = dynamicProperties,
+                        modifier = Modifier.height(200.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
                 Button(onClick = { viewModel.onUnlockClicked() }) {
                     Text(stringResource(R.string.supervision_bonus_time_button))
                 }

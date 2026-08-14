@@ -18,11 +18,13 @@ package com.android.systemui.statusbar.notification.stack.data.repository
 
 import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
+import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -103,7 +105,11 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
     }
 
     override fun showMediaAlert(sessionId: InstanceId): HeadsUpRowRepository {
-        val showMediaAlertRow = FakeHeadsUpRowRepository(key = sessionId.toString())
+        val entry = AlertingMediaEntryImpl(sessionId)
+        if (StatusBarHeadline.isEnabled) {
+            entry.expandable.markWaitingToAnimateIn()
+        }
+        val showMediaAlertRow = FakeHeadsUpRowRepository(key = entry.key, elementKey = entry)
         orderedHeadsUpRows.value += showMediaAlertRow
         return showMediaAlertRow
     }

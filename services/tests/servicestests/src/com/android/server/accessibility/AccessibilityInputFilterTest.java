@@ -21,12 +21,12 @@ import static android.view.DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS;
 import static android.view.WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
 
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_AUTOCLICK;
-import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER;
+import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_FILTER_KEY_EVENTS;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_INJECT_MOTION_EVENTS;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_TOUCH_EXPLORATION;
-import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER;
+import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -118,8 +118,8 @@ public class AccessibilityInputFilterTest {
     private final ArrayList<Display> mDisplayList = new ArrayList<>();
     private final int mFeatures = FLAG_FEATURE_AUTOCLICK
             | FLAG_FEATURE_TOUCH_EXPLORATION
-            | FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER
-            | FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER
+            | FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION
+            | FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION
             | FLAG_FEATURE_INJECT_MOTION_EVENTS
             | FLAG_FEATURE_FILTER_KEY_EVENTS;
 
@@ -446,43 +446,43 @@ public class AccessibilityInputFilterTest {
     }
 
     @Test
-    public void testChangeMagnificationModeToWindow_expectedMagnificationGestureHandler() {
+    public void testChangeMagnificationModeToWindow_allFeatures() {
         doReturn(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN).when(
                 mAms).getMagnificationMode(DEFAULT_DISPLAY);
         mA11yInputFilter.setUserAndEnabledFeatures(0, mFeatures);
-        doReturn(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW).when(
-                mAms).getMagnificationMode(DEFAULT_DISPLAY);
         EventStreamTransformation nextEventStream = getMagnificationGestureHandlerFromEventHandler(
                 DEFAULT_DISPLAY).getNext();
 
+        doReturn(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW).when(
+                mAms).getMagnificationMode(DEFAULT_DISPLAY);
         mA11yInputFilter.refreshMagnificationMode(mDisplayList.get(DEFAULT_DISPLAY));
 
         MagnificationGestureHandler handler =
                 getMagnificationGestureHandlerFromEventHandler(DEFAULT_DISPLAY);
-        assertNotNull(handler);
-        assertEquals(WindowMagnificationGestureHandler.class, handler.getClass());
-        assertEquals(nextEventStream.getClass(), handler.getNext().getClass());
+        assertThat(handler).isNotNull();
+        assertThat(handler).isInstanceOf(WindowMagnificationGestureHandler.class);
+        assertThat(handler.getNext().getClass()).isEqualTo(nextEventStream.getClass());
     }
 
-    @Test public void
-    testChangeMagnificationModeToWindow_magnifierFeature_expectedMagnificationGestureHandler() {
+    @Test
+    public void testChangeMagnificationModeToWindow_minimalFeatures() {
         doReturn(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN).when(
                 mAms).getMagnificationMode(DEFAULT_DISPLAY);
-        final int feature = FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER
-                | FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER | FLAG_FEATURE_TOUCH_EXPLORATION;
+        final int feature = FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION
+                | FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION | FLAG_FEATURE_TOUCH_EXPLORATION;
         mA11yInputFilter.setUserAndEnabledFeatures(0, feature);
-        doReturn(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW).when(
-                mAms).getMagnificationMode(DEFAULT_DISPLAY);
         EventStreamTransformation nextEventStream = getMagnificationGestureHandlerFromEventHandler(
                 DEFAULT_DISPLAY).getNext();
 
+        doReturn(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW).when(
+                mAms).getMagnificationMode(DEFAULT_DISPLAY);
         mA11yInputFilter.refreshMagnificationMode(mDisplayList.get(DEFAULT_DISPLAY));
 
         MagnificationGestureHandler handler =
                 getMagnificationGestureHandlerFromEventHandler(DEFAULT_DISPLAY);
-        assertNotNull(handler);
-        assertEquals(WindowMagnificationGestureHandler.class, handler.getClass());
-        assertEquals(nextEventStream.getClass(), handler.getNext().getClass());
+        assertThat(handler).isNotNull();
+        assertThat(handler).isInstanceOf(WindowMagnificationGestureHandler.class);
+        assertThat(handler.getNext().getClass()).isEqualTo(nextEventStream.getClass());
     }
 
     @Test

@@ -19,7 +19,6 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 import android.content.Context
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
-import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.preferencesapi.resolveString
 
 sealed interface ApiPreconditions

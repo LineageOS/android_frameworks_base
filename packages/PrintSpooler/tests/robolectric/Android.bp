@@ -24,32 +24,32 @@ package {
     default_team: "trendy_team_android_printing",
 }
 
-android_app {
-    name: "PrintSpoolerRoboStub",
-    platform_apis: true,
-}
-
 android_robolectric_test {
     name: "PrintSpoolerRobolectricTests",
     srcs: ["src/**/*.kt"],
     static_libs: [
-        // What we're actually testing
-        "PrintSpoolerLib",
-
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.runtime_runtime",
         "androidx.test.core",
         "androidx.test.ext.junit",
+        "flag-junit",
         "kotlin-test",
         // Order matters, keep robolectric before kotlin2
         "mockito-robolectric-prebuilt",
         "mockito-kotlin2",
         "truth",
-        "flag-junit",
-        "androidx.compose.ui_ui-test-junit4",
-        "androidx.compose.ui_ui-test-manifest",
     ],
     platform_apis: true,
     test_suites: ["general-tests"],
-    instrumentation_for: "PrintSpoolerRoboStub",
+    instrumentation_for: "PrintSpooler",
+    test_options: {
+        test_runner_options: [
+            {
+                name: "java-flags",
+                value: "-Drobolectric.allowPlatformPermissions=true",
+            },
+        ],
+    },
     java_resource_dirs: ["config"],
     strict_mode: true,
 }

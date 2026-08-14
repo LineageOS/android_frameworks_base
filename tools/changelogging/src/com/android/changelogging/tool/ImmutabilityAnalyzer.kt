@@ -33,41 +33,55 @@ class ImmutabilityAnalyzer {
             }
         }
 
-        // Optimistically initialize all instrumentable types and fields as immutable
+        // Optimistically initialize as immutable all fields, as well as types whose immutability
+        // has not been explicitly set yet. Knowledge about immutability of non-instrumentable
+        // types or external types is already available from graph construction:
+        // - Non-instrumentable types are either immutable or mutable via mutator methods, as
+        //   specified in Config.NON_INSTRUMENTABLE_TYPES.
+        // - All external types are initialized as mutable. External types in header jars are being
+        //   stripped from their private fields, hence trying to infer an external type's
+        //   immutability based on its fields would break. So let's defensively assume that any
+        //   external type is mutable.
         graph.types
             .filter { it.isInstrumentable }
             .forEach { type ->
-                type.changeTracking = ChangeTracking.Immutable
+                if (!type.isChangeTrackingInitialized) {
+                    type.changeTracking = ChangeTracking.Immutable
+                }
                 type.fields.forEach { field -> field.isImmutable = true }
             }
 
-        // Find "trivial" mutable fields (fields that we can clearly tell they are mutable)
+        // Find "trivial" mutable fields
         val trivialMutableFields =
             graph.types
                 .flatMap { it.fields }
                 .filter { field ->
-                    val hasNonInstrumentableMutableType =
-                        (field.type as? TrackedGraph.FieldType.Nested)?.let { nested ->
-                            !nested.type.isInstrumentable && !nested.type.isImmutable
-                        } == true
                     !field.isFinal ||
                         field.isPolymorphic ||
-                        field.collectionType != CollectionType.NONE ||
-                        hasNonInstrumentableMutableType
+                        field.collectionType != CollectionType.NONE
                 }
+
+        // Find "trivial" mutable types: everything that wasn't initialized as immutable above.
+        val trivialMutableTypes = graph.types.filter { !it.isImmutable }
 
         // Initialize BFS
         val bfsQueue = ArrayDeque<Any>()
         val visited = mutableSetOf<Any>()
+
+        trivialMutableTypes.forEach { type ->
+            if (type.isInstrumentable) type.setMutable()
+            bfsQueue.addLast(type)
+            visited.add(type)
+        }
         trivialMutableFields.forEach { field ->
             field.isImmutable = false
             bfsQueue.addLast(field)
             visited.add(field)
         }
 
-        // Find "transitive" mutable fields:
-        // Run BFS loop that starts from "trivial" mutable fields, propagates mutability from a
-        // field to the enclosing type T, then to the fields with same type T or to derived types,
+        // Find "transitive" mutable fields/types:
+        // Run BFS loop that starts from "trivial" mutable fields/types, propagates mutability from
+        // a field to the enclosing type T, then to the fields with same type T or to derived types,
         // and so on...
         while (bfsQueue.isNotEmpty()) {
             val current = bfsQueue.removeFirst()

@@ -80,6 +80,7 @@ import com.android.wm.shell.splitscreen.SplitScreen;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.splitscreen.StageCoordinator;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.taskview.TaskViewTransitions;
 import com.android.wm.shell.transition.DefaultMixedHandler.MixedTransition.MixedTransitionType;
 import com.android.wm.shell.unfold.UnfoldTransitionHandler;
 
@@ -114,6 +115,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
     private BubbleTransitions mBubbleTransitions;
     private BubbleHelper mBubbleHelper;
     private BubbleFeatureConfig mFeatureConfig;
+    private TaskViewTransitions mBubbleTaskViewTransitions;
     private UnfoldTransitionHandler mUnfoldHandler;
     private ActivityEmbeddingController mActivityEmbeddingController;
     private @Nullable PinnedLayerHandler mPinnedLayerHandler;
@@ -400,7 +402,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             Optional<DisplayDisconnectTransitionHandler> displayDisconnectHandler,
             BubbleTransitions bubbleTransitions,
             BubbleHelper bubbleHelper,
-            BubbleFeatureConfig featureConfig) {
+            BubbleFeatureConfig featureConfig,
+            TaskViewTransitions bubbleTaskViewTransitions) {
         mPlayer = player;
         mKeyguardHandler = keyguardHandler;
         mPipHandler = pipTransitionController;
@@ -429,6 +432,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             mBubbleTransitions = bubbleTransitions;
             mBubbleHelper = bubbleHelper;
             mFeatureConfig = featureConfig;
+            mBubbleTaskViewTransitions = bubbleTaskViewTransitions;
             mPlayer.addHandler(this);
         }, this);
     }
@@ -844,7 +848,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         return new RecentsMixedTransition(type, transition, mPlayer, this, mPipHandler,
                 mSplitHandler, mKeyguardHandler, mRecentsHandler, mDesktopTasksController,
                 mDisplayDisconnectHandler, mBubbleTransitions, mBubbleHelper,
-                mBubbleTransitions.mTaskViewTransitions, mFeatureConfig, mPinnedLayerHandler,
+                mBubbleTaskViewTransitions, mFeatureConfig, mPinnedLayerHandler,
                 displayId);
     }
 

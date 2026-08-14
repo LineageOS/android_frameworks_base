@@ -254,14 +254,6 @@ constructor(
         val lastSource: Int? = null,
     )
 
-    // CooldownState helper can be removed but keep classes definition to avoid breaking
-    // dependencies if external referencing.
-    private data class CooldownState(
-        val lastShakeTime: Long,
-        val isShaking: Boolean,
-        val lastPosition: CursorPosition? = null,
-    )
-
     companion object {
         private const val TAG = "CtxCursorGesture"
 

@@ -58,18 +58,23 @@
     </style>
 
     <style name="Theme.PackageInstaller.BottomSheetDialog" parent="Theme.Material3.DayNight.BottomSheetDialog">
-        <item name="colorPrimary">#495f8b</item>
-        <item name="colorOnPrimary">#f9f8ff</item>
-        <item name="colorSurfaceContainerLow">#f2f3fc</item>
-        <item name="colorSurfaceContainerHigh">#f9f9ff</item>
-        <item name="colorOutlineVariant">#afb1bc</item>
-        <item name="colorOnSurface">#2f323b</item>
-        <item name="colorOnSurfaceVariant">#5c5f68</item>
+        <item name="colorPrimary">@color/primaryColor</item>
+        <item name="colorOnPrimary">@color/onPrimaryColor</item>
+        <item name="colorSurfaceBright">@color/surfaceBrightColor</item>
+        <item name="colorSurfaceContainerLow">@color/surfaceContainerLowColor</item>
+        <item name="colorSurfaceContainerHigh">@color/surfaceContainerHighColor</item>
+        <item name="colorOutlineVariant">@color/outlineVariantColor</item>
+        <item name="colorOnSurface">@color/onSurfaceColor</item>
+        <item name="colorOnSurfaceVariant">@color/onSurfaceVariantColor</item>
+        <item name="textAppearanceInstallerAppLabel">@style/TextAppearance.PackageInstaller.Material.AppLabel</item>
+        <item name="textAppearanceInstallerAppDevName">@style/TextAppearance.PackageInstaller.Material.CustomMessage</item>
+        <item name="textAppearanceInstallerCustomMessage">@style/TextAppearance.PackageInstaller.Material.CustomMessage</item>
+        <item name="textAppearanceInstallerTitle">@style/TextAppearance.PackageInstaller.Material.Title</item>
         <item name="bottomSheetStyle">@style/Widget.PackageInstaller.BottomSheet</item>
     </style>
 
     <style name="Widget.PackageInstaller.BottomSheet" parent="Widget.Material3.BottomSheet">
-        <item name="backgroundTint">#f2f3fc</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.PackageInstaller.BottomSheet</item>
         <item name="behavior_skipCollapsed">true</item>
     </style>

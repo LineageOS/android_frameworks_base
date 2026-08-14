@@ -17,9 +17,6 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
-import androidx.annotation.StringRes
-import com.android.settingslib.metadata.R
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /** A year of the form YYYY. */
 object Year: DirectApiType<String> {

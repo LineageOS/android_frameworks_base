@@ -32,6 +32,7 @@ import android.os.Parcelable;
 import android.util.Log;
 import android.util.Slog;
 import android.view.SurfaceControl;
+import android.view.SurfaceControl.Transaction;
 import android.window.ScreenCapture.ScreenCaptureParams.CaptureMode;
 import android.window.ScreenCapture.ScreenCaptureParams.ProtectedContentPolicy;
 import android.window.ScreenCapture.ScreenCaptureParams.SecureContentPolicy;
@@ -57,6 +58,12 @@ public class ScreenCaptureInternal {
     private static native int nativeCaptureLayers(LayerCaptureArgs captureArgs,
             long captureListener, boolean sync);
 
+    private static native void nativeTakeScreenshotDisplay(long transactionObj,
+            DisplayCaptureArgs captureArgs, long captureListener);
+
+    private static native void nativeTakeScreenshotLayer(long transactionObj,
+            LayerCaptureArgs captureArgs, long captureListener);
+
     private static native long nativeCreateScreenCaptureListener(
             ObjIntConsumer<ScreenshotHardwareBuffer> consumer);
 
@@ -72,7 +79,6 @@ public class ScreenCaptureInternal {
      * @param captureArgs     Arguments about how to take the screenshot
      * @param captureListener A listener to receive the screenshot callback
      */
-    @Hide
     public static void captureDisplay(@NonNull DisplayCaptureArgs captureArgs,
             @NonNull ScreenCaptureListener captureListener) {
         int status = captureDisplayInternal(captureArgs, captureListener);
@@ -93,7 +99,6 @@ public class ScreenCaptureInternal {
      * Captures all the surfaces in a display and returns a {@link ScreenshotHardwareBuffer} with
      * the content.
      */
-    @Hide
     public static ScreenshotHardwareBuffer captureDisplay(
             DisplayCaptureArgs captureArgs) {
         SynchronousScreenCaptureListener syncScreenCapture = createSyncCaptureListener();
@@ -121,7 +126,6 @@ public class ScreenCaptureInternal {
      *                   up/down.
      * @return Returns a HardwareBuffer that contains the layer capture.
      */
-    @Hide
     public static ScreenshotHardwareBuffer captureLayers(SurfaceControl layer, Rect sourceCrop,
             float frameScale) {
         return captureLayers(layer, sourceCrop, frameScale, PixelFormat.RGBA_8888);
@@ -140,7 +144,6 @@ public class ScreenCaptureInternal {
      * @param format     The desired pixel format of the returned buffer.
      * @return Returns a HardwareBuffer that contains the layer capture.
      */
-    @Hide
     public static ScreenshotHardwareBuffer captureLayers(@NonNull SurfaceControl layer,
             @Nullable Rect sourceCrop, float frameScale, int format) {
         LayerCaptureArgs captureArgs = new LayerCaptureArgs.Builder(layer)
@@ -152,7 +155,6 @@ public class ScreenCaptureInternal {
         return captureLayers(captureArgs);
     }
 
-    @Hide
     public static ScreenshotHardwareBuffer captureLayers(LayerCaptureArgs captureArgs) {
         SynchronousScreenCaptureListener syncScreenCapture = createSyncCaptureListener();
         int status = nativeCaptureLayers(captureArgs, syncScreenCapture.mNativeObject,
@@ -172,7 +174,6 @@ public class ScreenCaptureInternal {
      * Like {@link #captureLayers(SurfaceControl, Rect, float, int)} but with an array of layer
      * handles to exclude.
      */
-    @Hide
     public static ScreenshotHardwareBuffer captureLayersExcluding(SurfaceControl layer,
             Rect sourceCrop, float frameScale, int format, SurfaceControl[] exclude) {
         LayerCaptureArgs captureArgs = new LayerCaptureArgs.Builder(layer)
@@ -189,7 +190,6 @@ public class ScreenCaptureInternal {
      * @param captureArgs     Arguments about how to take the screenshot
      * @param captureListener A listener to receive the screenshot callback
      */
-    @Hide
     public static int captureLayers(@NonNull LayerCaptureArgs captureArgs,
             @NonNull ScreenCaptureListener captureListener) {
         return nativeCaptureLayers(captureArgs, captureListener.mNativeObject, false /* sync */);
@@ -200,12 +200,24 @@ public class ScreenCaptureInternal {
         return nativeCaptureDisplay(captureArgs, captureListener.mNativeObject);
     }
 
+    public static void takeScreenshot(Transaction transaction, @NonNull DisplayCaptureArgs captureArgs,
+            @NonNull ScreenCaptureListener captureListener) {
+        nativeTakeScreenshotDisplay(transaction.mNativeObject, captureArgs,
+            captureListener.mNativeObject);
+    }
+
+    public static void takeScreenshot(Transaction transaction, @NonNull LayerCaptureArgs captureArgs,
+            @NonNull ScreenCaptureListener captureListener) {
+        nativeTakeScreenshotLayer(transaction.mNativeObject, captureArgs,
+            captureListener.mNativeObject);
+    }
+
+
     /**
      * A wrapper around HardwareBuffer that contains extra information about how to
      * interpret the screenshot HardwareBuffer. The class adopts HardwareBuffer lifecycle and
      * must not be used after {@link ScreenshotHardwareBuffer#close()} is called.
      */
-    @Hide
     public static class ScreenshotHardwareBuffer implements AutoCloseable {
         private static final float EPSILON = 1.0f / 64.0f;
 
@@ -331,7 +343,6 @@ public class ScreenCaptureInternal {
      * A common arguments class used for various screenshot requests. This contains arguments that
      * are shared between {@link DisplayCaptureArgs} and {@link LayerCaptureArgs}
      */
-    @Hide
     public static class CaptureArgs implements Parcelable {
         public final int mPixelFormat;
         public final Rect mSourceCrop = new Rect();
@@ -682,7 +693,6 @@ public class ScreenCaptureInternal {
      * The arguments class used to make display capture requests.
      * @see #nativeCaptureDisplay(DisplayCaptureArgs, long)
      */
-    @Hide
     public static class DisplayCaptureArgs extends CaptureArgs {
         private final IBinder mDisplayToken;
         private final int mWidth;
@@ -756,7 +766,6 @@ public class ScreenCaptureInternal {
      * The arguments class used to make layer capture requests.
      * @see #nativeCaptureLayers(LayerCaptureArgs, long)
      */
-    @Hide
     public static class LayerCaptureArgs extends CaptureArgs {
         private final long mNativeLayer;
         private final boolean mChildrenOnly;

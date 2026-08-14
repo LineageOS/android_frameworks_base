@@ -511,6 +511,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private OnExpansionChangedListener mExpansionChangedListener;
     @Nullable
     private Runnable mOnIntrinsicHeightReachedRunnable;
+    @Nullable
+    private Runnable mOnPinnedSnoozeCallback;
 
     private final float mSmallRoundness;
 
@@ -1042,6 +1044,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mContainsFocus = isViewOrChildFocused(this);
         updateDismissButtonVisibility();
     };
+
+    public void setOnPinnedSnoozeCallback(Runnable callback) {
+        mOnPinnedSnoozeCallback = callback;
+    }
 
     /**
      * Called when the row or one of its children's accessibility focus state changes.
@@ -3463,6 +3469,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @Override
+    public void setDozing(boolean isDozing) {
+        super.setDozing(isDozing);
+
+        if (mIsSummaryWithChildren) {
+            mChildrenContainer.setDozing(isDozing);
+        }
+    }
+
+    @Override
     public int getHeightWithoutLockscreenConstraints() {
         mIgnoreLockscreenConstraints = true;
         final int height = getIntrinsicHeight();
@@ -4765,6 +4780,13 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         info.setLongClickable(isLongClickable);
 
+        if (Flags.headsUpNotificationAccessibilityHide() && isPinned()) {
+            AccessibilityAction action = new AccessibilityAction(R.id.action_hide,
+                    getContext().getResources()
+                            .getString(R.string.notification_heads_up_hide_action));
+            info.addAction(action);
+        }
+
         if (canViewBeDismissed() && !mIsSnoozed) {
             info.addAction(AccessibilityAction.ACTION_DISMISS);
         }
@@ -4833,6 +4855,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                         doLongClickCallback(getWidth() / 2, getHeight() / 2, snoozeMenu);
                     }
                     return true;
+                } else if (action == R.id.action_hide
+                        && isPinned() && mOnPinnedSnoozeCallback != null) {
+                    mOnPinnedSnoozeCallback.run();
                 }
         }
         return false;

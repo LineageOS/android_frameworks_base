@@ -26,6 +26,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineUmo
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
@@ -48,6 +49,7 @@ import com.android.systemui.statusbar.notification.data.repository.activeNotific
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.testKosmos
@@ -306,11 +308,15 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
         var bounds: YSpace? = null
         val disposable = kosmos.notificationScrollViewModel.shadeMediaBounds.observe { bounds = it }
 
+        assertThat(shadeViewModel.getShadeMediaBounds()).isEqualTo(YSpace.Zero)
+
         shadeViewModel.setShadeMediaBounds(YSpace(10f, 20f))
         assertThat(bounds).isEqualTo(YSpace(10f, 20f))
+        assertThat(shadeViewModel.getShadeMediaBounds()).isEqualTo(YSpace(10f, 20f))
 
         shadeViewModel.resetShadeMediaBounds()
         assertThat(bounds).isEqualTo(YSpace.Zero)
+        assertThat(shadeViewModel.getShadeMediaBounds()).isEqualTo(YSpace.Zero)
 
         disposable.dispose()
     }
@@ -381,5 +387,37 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
 
         // Assert
         assertThat(kosmos.notificationScrollViewModel.stackScrollTop.value).isEqualTo(100f)
+    }
+
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME, StatusBarHeadline.FLAG_NAME)
+    fun headsUpMediaAlertViewModel_retainedWhenInVisibleHuns() = kosmos.runTest {
+        underTest.activateIn(this.testScope)
+
+        // Setup Media HUN
+        val session = kosmos.fakeMediaSessionModel
+        val mediaAlert = AlertingMediaEntryImpl(session.key)
+        val mediaRow = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
+        kosmos.headsUpNotificationRepository.setNotifications(mediaRow)
+        runCurrent()
+
+        assertThat(underTest.headsUpMediaAlertViewModel).isNotNull()
+
+        // Mark HUN key as visible in interactor (simulating return transition)
+        kosmos.headsUpNotificationInteractor.addVisibleHun(mediaAlert.key)
+        runCurrent()
+
+        // Remove active HUN row key from repository
+        kosmos.headsUpNotificationRepository.setNotifications()
+        runCurrent()
+
+        // Verify ViewModel is still retained via visibleHuns state scan
+        assertThat(underTest.headsUpMediaAlertViewModel).isNotNull()
+
+        // Remove from visibleHuns -> ViewModel should now clear
+        kosmos.headsUpNotificationInteractor.removeVisibleHun(mediaAlert.key)
+        runCurrent()
+
+        assertThat(underTest.headsUpMediaAlertViewModel).isNull()
     }
 }

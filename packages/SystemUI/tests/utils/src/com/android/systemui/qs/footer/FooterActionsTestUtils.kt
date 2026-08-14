@@ -207,8 +207,8 @@ class FooterActionsTestUtils(
             ),
         @Application context: Context = this.context.applicationContext,
         bgDispatcher: CoroutineDispatcher = StandardTestDispatcher(scheduler),
-    ): SupervisionRepository =
-        SupervisionRepositoryImpl(
+    ): SupervisionRepository {
+        return SupervisionRepositoryImpl(
             { supervisionManager },
             userRepository,
             roleManager,
@@ -216,6 +216,7 @@ class FooterActionsTestUtils(
             context,
             bgDispatcher,
         )
+    }
 
     private fun toggleTextFeedbackRepository(): ToggleTextFeedbackRepository {
         return ToggleTextFeedbackRepository()

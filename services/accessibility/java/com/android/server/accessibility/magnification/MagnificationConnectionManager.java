@@ -69,7 +69,7 @@ import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 
 /**
  * A class to manipulate magnification through {@link MagnificationConnectionWrapper}
- * create by {@link #setConnection(IMagnificationConnection)}. To set the connection with
+ * created by {@link #setConnection(IMagnificationConnection)}. To set the connection with
  * SysUI, call {@code StatusBarManagerInternal#requestMagnificationConnection(boolean)}.
  * The applied magnification scale is constrained by
  * {@link MagnificationScaleProvider#constrainScale(float)}
@@ -144,7 +144,7 @@ public class MagnificationConnectionManager implements
     @GuardedBy("mLock")
     private ConnectionCallback mConnectionCallback;
     @GuardedBy("mLock")
-    private SparseArray<WindowMagnifier> mWindowMagnifiers = new SparseArray<>();
+    private SparseArray<WindowMagnification> mWindowMagnifications = new SparseArray<>();
     // Whether the following typing focus feature for magnification is enabled.
     private boolean mMagnificationFollowTypingEnabled = true;
     // Whether the following keyboard focus feature for magnification is enabled.
@@ -334,7 +334,7 @@ public class MagnificationConnectionManager implements
                     mReceiverRegistered = true;
                 }
             } else {
-                disableAllWindowMagnifiers();
+                disableAllWindowMagnifications();
                 if (mReceiverRegistered) {
                     mContext.unregisterReceiver(mScreenStateReceiver);
                     mReceiverRegistered = false;
@@ -380,15 +380,15 @@ public class MagnificationConnectionManager implements
     }
 
     /**
-     * Disables window magnifier on all displays without animation.
+     * Disables window magnification on all displays without animation.
      */
-    void disableAllWindowMagnifiers() {
+    void disableAllWindowMagnifications() {
         synchronized (mLock) {
-            for (int i = 0; i < mWindowMagnifiers.size(); i++) {
-                final WindowMagnifier magnifier = mWindowMagnifiers.valueAt(i);
-                magnifier.disableWindowMagnificationInternal(null);
+            for (int i = 0; i < mWindowMagnifications.size(); i++) {
+                final WindowMagnification windowMagnification = mWindowMagnifications.valueAt(i);
+                windowMagnification.disableWindowMagnification(null);
             }
-            mWindowMagnifiers.clear();
+            mWindowMagnifications.clear();
             for (int i = 0; i < mImeRegionArray.size(); i++) {
                 if (mImeRegionArray.valueAt(i) != null) {
                     mImeRegionArray.valueAt(i).recycle();
@@ -411,7 +411,7 @@ public class MagnificationConnectionManager implements
     }
 
     /**
-     * Resets the window magnifier on all displays that had been controlled by the
+     * Resets the window magnification on all displays that had been controlled by the
      * specified service connection. Called when the service connection is unbound
      * or binder died.
      *
@@ -419,22 +419,23 @@ public class MagnificationConnectionManager implements
      */
     public void resetAllIfNeeded(int connectionId) {
         synchronized (mLock) {
-            for (int i = 0; i < mWindowMagnifiers.size(); i++) {
-                final WindowMagnifier magnifier = mWindowMagnifiers.valueAt(i);
-                if (magnifier != null
-                        && magnifier.mEnabled
-                        && connectionId == magnifier.getIdOfLastServiceToControl()) {
-                    magnifier.disableWindowMagnificationInternal(null);
+            for (int i = 0; i < mWindowMagnifications.size(); i++) {
+                final WindowMagnification windowMagnification = mWindowMagnifications.valueAt(i);
+                if (windowMagnification != null
+                        && windowMagnification.mEnabled
+                        && connectionId == windowMagnification.getIdOfLastServiceToControl()) {
+                    windowMagnification.disableWindowMagnification(null);
                 }
             }
         }
     }
 
-    private void resetWindowMagnifiers() {
+    @SuppressWarnings("GuardedBy")
+    private void resetWindowMagnifications() {
         synchronized (mLock) {
-            for (int i = 0; i < mWindowMagnifiers.size(); i++) {
-                WindowMagnifier magnifier = mWindowMagnifiers.valueAt(i);
-                magnifier.reset();
+            for (int i = 0; i < mWindowMagnifications.size(); i++) {
+                WindowMagnification windowMagnification = mWindowMagnifications.valueAt(i);
+                windowMagnification.reset();
             }
         }
     }
@@ -456,7 +457,7 @@ public class MagnificationConnectionManager implements
             boolean followKeyboard = shouldFollowKeyboard(source);
 
             if (followTyping || followKeyboard) {
-                moveWindowMagnifierToPositionInternal(displayId, toCenterX, toCenterY,
+                moveWindowMagnificationToPositionInternal(displayId, toCenterX, toCenterY,
                         STUB_ANIMATION_CALLBACK);
             }
         }
@@ -499,9 +500,9 @@ public class MagnificationConnectionManager implements
      */
     public int getIdOfLastServiceToMagnify(int displayId) {
         synchronized (mLock) {
-            final WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier != null) {
-                return magnifier.mIdOfLastServiceToControl;
+            final WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification != null) {
+                return windowMagnification.mIdOfLastServiceToControl;
             }
         }
         return INVALID_SERVICE_ID;
@@ -522,11 +523,11 @@ public class MagnificationConnectionManager implements
      */
     void setTrackingTypingFocusEnabled(int displayId, boolean trackingTypingFocusEnabled) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return;
             }
-            magnifier.setTrackingTypingFocusEnabled(trackingTypingFocusEnabled);
+            windowMagnification.setTrackingTypingFocusEnabled(trackingTypingFocusEnabled);
         }
     }
 
@@ -535,22 +536,22 @@ public class MagnificationConnectionManager implements
      */
     private void enableAllTrackingTypingFocus() {
         synchronized (mLock) {
-            for (int i = 0; i < mWindowMagnifiers.size(); i++) {
-                WindowMagnifier magnifier = mWindowMagnifiers.valueAt(i);
-                magnifier.setTrackingTypingFocusEnabled(true);
+            for (int i = 0; i < mWindowMagnifications.size(); i++) {
+                WindowMagnification windowMagnification = mWindowMagnifications.valueAt(i);
+                windowMagnification.setTrackingTypingFocusEnabled(true);
             }
         }
     }
 
     private void pauseTrackingTypingFocusRecord(int displayId) {
-        WindowMagnifier magnifier;
+        WindowMagnification windowMagnification;
         synchronized (mLock) {
-            magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return;
             }
         }
-        magnifier.pauseTrackingTypingFocusRecord();
+        windowMagnification.pauseTrackingTypingFocusRecord();
     }
 
     void onImeRegionChanged(int displayId, Region region) {
@@ -632,7 +633,7 @@ public class MagnificationConnectionManager implements
      * Checks if the specified {@link Region} contains the given point.
      *
      * <p>Both the region and the point must be in screen coordinates. If the point
-     * falls within the window magnifier area, it is transformed back to its unmagnified
+     * falls within the window magnification area, it is transformed back to its unmagnified
      * screen coordinates before the containment check. Otherwise, the point is
      * checked directly against the region.
      *
@@ -641,6 +642,7 @@ public class MagnificationConnectionManager implements
      * @param x the x-coordinate of the point in screen coordinates
      * @param y the y-coordinate of the point in screen coordinates
      * @return {@code true} if the region contains the point
+     *
      */
     @SuppressWarnings("GuardedBy")
     private boolean containsPointLocked(
@@ -649,19 +651,19 @@ public class MagnificationConnectionManager implements
             return false;
         }
 
-        final WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-        // If the magnifier is disabled or the touch point is outside the magnifier window,
+        final WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+        // If window magnification is disabled or touch point is outside the magnification window,
         // check the original coordinates directly.
-        if (magnifier == null || !magnifier.isEnabled() || !magnifier.isPositionInWindow(x,
-                y)) {
+        if (windowMagnification == null || !windowMagnification.isEnabled()
+                || !windowMagnification.isPositionInWindow(x, y)) {
             return region.contains((int) x, (int) y);
         }
 
-        final float scale = magnifier.getScale();
-        final float windowCenterX = magnifier.getWindowCenterX();
-        final float windowCenterY = magnifier.getWindowCenterY();
-        final float sourceCenterX = magnifier.getCenterX();
-        final float sourceCenterY = magnifier.getCenterY();
+        final float scale = windowMagnification.getScale();
+        final float windowCenterX = windowMagnification.getWindowCenterX();
+        final float windowCenterY = windowMagnification.getWindowCenterY();
+        final float sourceCenterX = windowMagnification.getCenterX();
+        final float sourceCenterY = windowMagnification.getCenterY();
 
         final float unmagnifiedX = (x - windowCenterX) / scale + sourceCenterX;
         final float unmagnifiedY = (y - windowCenterY) / scale + sourceCenterY;
@@ -708,14 +710,15 @@ public class MagnificationConnectionManager implements
      * @param displayId The logical display id.
      * @param scale The target scale, must be >= 1
      */
+    @SuppressWarnings("GuardedBy")
     @Override
     public void setScale(int displayId, float scale) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return;
             }
-            magnifier.setScale(scale);
+            windowMagnification.setScale(scale);
             mLastActivatedScale.put(displayId, scale);
         }
     }
@@ -797,12 +800,12 @@ public class MagnificationConnectionManager implements
         final boolean enabled;
         boolean previousEnabled;
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
-                magnifier = createWindowMagnifier(displayId);
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
+                windowMagnification = createWindowMagnification(displayId);
             }
-            previousEnabled = magnifier.mEnabled;
-            enabled = magnifier.enableWindowMagnificationInternal(scale, centerX, centerY,
+            previousEnabled = windowMagnification.mEnabled;
+            enabled = windowMagnification.enableWindowMagnification(scale, centerX, centerY,
                     animationCallback, windowPosition, id);
             if (enabled) {
                 mLastActivatedScale.put(displayId, getScale(displayId));
@@ -822,7 +825,7 @@ public class MagnificationConnectionManager implements
      * Disables window magnification on the given display.
      *
      * @param displayId The logical display id.
-     * @param clear {@true} Clears the state of window magnification.
+     * @param clear {@code true} Clears the state of window magnification.
      * @return {@code true} if the magnification is turned to be disabled successfully
      */
     public boolean disableWindowMagnification(int displayId, boolean clear) {
@@ -833,7 +836,7 @@ public class MagnificationConnectionManager implements
      * Disables window magnification on the specified display and animating the transition.
      *
      * @param displayId The logical display id.
-     * @param clear {@true} Clears the state of window magnification.
+     * @param clear {@code true} Clears the state of window magnification.
      * @param animationCallback Called when the animation result is valid.
      * @return {@code true} if the magnification is turned to be disabled successfully
      */
@@ -841,14 +844,14 @@ public class MagnificationConnectionManager implements
             MagnificationAnimationCallback animationCallback) {
         final boolean disabled;
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return false;
             }
 
-            disabled = magnifier.disableWindowMagnificationInternal(animationCallback);
+            disabled = windowMagnification.disableWindowMagnification(animationCallback);
             if (clear) {
-                mWindowMagnifiers.delete(displayId);
+                mWindowMagnifications.delete(displayId);
                 final Region imeRegion = mImeRegionArray.get(displayId);
                 if (imeRegion != null) {
                     imeRegion.recycle();
@@ -898,21 +901,21 @@ public class MagnificationConnectionManager implements
      */
     int pointersInWindow(int displayId, MotionEvent motionEvent) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return 0;
             }
-            return magnifier.pointersInWindow(motionEvent);
+            return windowMagnification.pointersInWindow(motionEvent);
         }
     }
 
     @GuardedBy("mLock")
     boolean isPositionInSourceBounds(int displayId, float x, float y) {
-        WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-        if (magnifier == null) {
+        WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+        if (windowMagnification == null) {
             return false;
         }
-        return magnifier.isPositionInSourceBounds(x, y);
+        return windowMagnification.isPositionInSourceBounds(x, y);
     }
 
     /**
@@ -921,13 +924,13 @@ public class MagnificationConnectionManager implements
      * @param displayId The logical display id.
      * @return {@code true} if the window magnification is enabled.
      */
-    public boolean isWindowMagnifierEnabled(int displayId) {
+    public boolean isWindowMagnificationEnabled(int displayId) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return false;
             }
-            return magnifier.isEnabled();
+            return windowMagnification.isEnabled();
         }
     }
 
@@ -965,13 +968,14 @@ public class MagnificationConnectionManager implements
      * @param displayId The logical display id.
      * @return the scale
      */
+    @SuppressWarnings("GuardedBy")
     public float getScale(int displayId) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null || !magnifier.mEnabled) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null || !windowMagnification.mEnabled) {
                 return 1.0f;
             }
-            return magnifier.getScale();
+            return windowMagnification.getScale();
         }
     }
 
@@ -993,13 +997,14 @@ public class MagnificationConnectionManager implements
      * @param offsetY the amount in pixels to offset the region in the Y direction, in current
      *                screen pixels.
      */
+    @SuppressWarnings("GuardedBy")
     void moveWindowMagnification(int displayId, float offsetX, float offsetY) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return;
             }
-            magnifier.move(offsetX, offsetY);
+            windowMagnification.move(offsetX, offsetY);
         }
     }
 
@@ -1031,15 +1036,15 @@ public class MagnificationConnectionManager implements
     }
 
     /**
-     * Requests System UI remove magnification settings panel on the specified display.
+     * Requests System UI remove magnification panel on the specified display.
      *
      * @param displayId The logical display id.
      * @return {@code true} if the event was handled, {@code false} otherwise
      */
-    public boolean removeMagnificationSettingsPanel(int displayId) {
+    public boolean removeMagnificationPanel(int displayId) {
         synchronized (mLock) {
             return mConnectionWrapper != null
-                    && mConnectionWrapper.removeMagnificationSettingsPanel(displayId);
+                    && mConnectionWrapper.removeMagnificationPanel(displayId);
         }
     }
 
@@ -1050,10 +1055,10 @@ public class MagnificationConnectionManager implements
      * @param displayId the logical display id.
      * @param scale magnification scale.
      */
-    public boolean onUserMagnificationScaleChanged(int userId, int displayId, float scale) {
+    public boolean onMagnificationScaleChanged(int userId, int displayId, float scale) {
         synchronized (mLock) {
             return mConnectionWrapper != null
-                    && mConnectionWrapper.onUserMagnificationScaleChanged(userId, displayId, scale);
+                    && mConnectionWrapper.onMagnificationScaleChanged(userId, displayId, scale);
         }
     }
 
@@ -1063,13 +1068,14 @@ public class MagnificationConnectionManager implements
      * @param displayId The logical display id
      * @return the X coordinate. {@link Float#NaN} if the window magnification is not enabled.
      */
+    @SuppressWarnings("GuardedBy")
     public float getCenterX(int displayId) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null || !magnifier.mEnabled) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null || !windowMagnification.mEnabled) {
                 return Float.NaN;
             }
-            return magnifier.getCenterX();
+            return windowMagnification.getCenterX();
         }
     }
 
@@ -1079,58 +1085,59 @@ public class MagnificationConnectionManager implements
      * @param displayId The logical display id
      * @return the Y coordinate. {@link Float#NaN} if the window magnification is not enabled.
      */
+    @SuppressWarnings("GuardedBy")
     public float getCenterY(int displayId) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null || !magnifier.mEnabled) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null || !windowMagnification.mEnabled) {
                 return Float.NaN;
             }
-            return magnifier.getCenterY();
+            return windowMagnification.getCenterY();
         }
     }
 
     boolean isTrackingTypingFocusEnabled(int displayId) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null) {
                 return false;
             }
-            return magnifier.isTrackingTypingFocusEnabled();
+            return windowMagnification.isTrackingTypingFocusEnabled();
         }
     }
 
     /**
      * Populates magnified bounds on the screen. And the populated magnified bounds would be
-     * empty If window magnifier is not activated.
+     * empty if window magnification is not activated.
      *
      * @param displayId The logical display id.
      * @param outRegion the region to populate
      */
     public void getMagnificationSourceBounds(int displayId, @NonNull Region outRegion) {
         synchronized (mLock) {
-            WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-            if (magnifier == null || !magnifier.mEnabled) {
+            WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+            if (windowMagnification == null || !windowMagnification.mEnabled) {
                 outRegion.setEmpty();
             } else {
-                outRegion.set(magnifier.mSourceBounds);
+                outRegion.set(windowMagnification.mSourceBounds);
             }
         }
     }
 
     /**
-     * Creates the windowMagnifier based on the specified display and stores it.
+     * Creates the window magnification based on the specified display and stores it.
      *
      * @param displayId logical display id.
      */
     @GuardedBy("mLock")
-    private WindowMagnifier createWindowMagnifier(int displayId) {
-        final WindowMagnifier magnifier = new WindowMagnifier(displayId, this);
-        mWindowMagnifiers.put(displayId, magnifier);
-        return magnifier;
+    private WindowMagnification createWindowMagnification(int displayId) {
+        final WindowMagnification windowMagnification = new WindowMagnification(displayId);
+        mWindowMagnifications.put(displayId, windowMagnification);
+        return windowMagnification;
     }
 
     /**
-     * Removes the window magnifier with given id.
+     * Removes window magnification with given id.
      *
      * @param displayId The logical display id.
      */
@@ -1142,25 +1149,27 @@ public class MagnificationConnectionManager implements
             IBinder.DeathRecipient {
         private boolean mExpiredDeathRecipient = false;
 
+        @SuppressWarnings("GuardedBy")
         @RequiresNoPermission
         @Override
-        public void onWindowMagnifierBoundsChanged(int displayId, Rect bounds) {
+        public void onWindowMagnificationBoundsChanged(int displayId, Rect bounds) {
             if (mTrace.isA11yTracingEnabledForTypes(
                     FLAGS_MAGNIFICATION_CONNECTION_CALLBACK)) {
-                mTrace.logTrace(TAG + "ConnectionCallback.onWindowMagnifierBoundsChanged",
+                mTrace.logTrace(TAG + "ConnectionCallback.onWindowMagnificationBoundsChanged",
                         FLAGS_MAGNIFICATION_CONNECTION_CALLBACK,
                         "displayId=" + displayId + ";bounds=" + bounds);
             }
             synchronized (mLock) {
-                WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-                if (magnifier == null) {
-                    magnifier = createWindowMagnifier(displayId);
+                WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+                if (windowMagnification == null) {
+                    windowMagnification = createWindowMagnification(displayId);
                 }
                 if (DEBUG) {
                     Slog.i(TAG,
-                            "onWindowMagnifierBoundsChanged -" + displayId + " bounds = " + bounds);
+                            "onWindowMagnificationBoundsChanged -" + displayId + " bounds = "
+                                    + bounds);
                 }
-                magnifier.setMagnifierLocation(bounds);
+                windowMagnification.setMagnificationLocation(bounds);
             }
         }
 
@@ -1177,6 +1186,7 @@ public class MagnificationConnectionManager implements
             mCallback.onChangeMagnificationMode(displayId, magnificationMode);
         }
 
+        @SuppressWarnings("GuardedBy")
         @RequiresNoPermission
         @Override
         public void onSourceBoundsChanged(int displayId, Rect sourceBounds) {
@@ -1187,11 +1197,11 @@ public class MagnificationConnectionManager implements
                         "displayId=" + displayId + ";source=" + sourceBounds);
             }
             synchronized (mLock) {
-                WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
-                if (magnifier == null) {
-                    magnifier = createWindowMagnifier(displayId);
+                WindowMagnification windowMagnification = mWindowMagnifications.get(displayId);
+                if (windowMagnification == null) {
+                    windowMagnification = createWindowMagnification(displayId);
                 }
-                magnifier.onSourceBoundsChanged(sourceBounds);
+                windowMagnification.onSourceBoundsChanged(sourceBounds);
             }
             mCallback.onSourceBoundsChanged(displayId, sourceBounds);
         }
@@ -1244,25 +1254,24 @@ public class MagnificationConnectionManager implements
                 mConnectionWrapper = null;
                 mConnectionCallback = null;
                 setConnectionState(DISCONNECTED);
-                resetWindowMagnifiers();
+                resetWindowMagnifications();
             }
         }
     }
 
     /**
-     * A class manipulates window magnification per display and contains the magnification
+     * A class that manipulates window magnification per display and contains the magnification
      * information.
-     * <p>
-     * This class requires to hold the lock when controlling the magnifier.
-     * </p>
+     *
+     * <p>All methods and field accesses in this class assume the caller holds
+     * {@link MagnificationConnectionManager#mLock}.</p>
      */
-    private static class WindowMagnifier {
+    private class WindowMagnification {
 
         private final int mDisplayId;
         private float mScale = MagnificationScaleProvider.MIN_SCALE;
         private boolean mEnabled;
 
-        private final MagnificationConnectionManager mMagnificationConnectionManager;
         // Records the bounds of window magnification.
         private final Rect mBounds = new Rect();
         // The magnified bounds on the screen.
@@ -1275,21 +1284,17 @@ public class MagnificationConnectionManager implements
         private boolean mTrackingTypingFocusEnabled = true;
 
         private volatile long mTrackingTypingFocusStartTime = 0;
-        private static final AtomicLongFieldUpdater<WindowMagnifier> SUM_TIME_UPDATER =
-                AtomicLongFieldUpdater.newUpdater(WindowMagnifier.class,
+        private static final AtomicLongFieldUpdater<WindowMagnification> SUM_TIME_UPDATER =
+                AtomicLongFieldUpdater.newUpdater(WindowMagnification.class,
                         "mTrackingTypingFocusSumTime");
         private volatile long mTrackingTypingFocusSumTime = 0;
 
-        WindowMagnifier(int displayId,
-                MagnificationConnectionManager magnificationConnectionManager) {
+        WindowMagnification(int displayId) {
             mDisplayId = displayId;
-            mMagnificationConnectionManager = magnificationConnectionManager;
         }
 
-        // TODO(b/312324808): Investigating whether
-        //  mMagnificationConnectionManager#enableWindowMagnificationInternal requires a sync lock
         @SuppressWarnings("GuardedBy")
-        boolean enableWindowMagnificationInternal(float scale, float centerX, float centerY,
+        boolean enableWindowMagnification(float scale, float centerX, float centerY,
                 @Nullable MagnificationAnimationCallback animationCallback,
                 @WindowPosition int windowPosition, int id) {
             // Handle defaults. The scale may be NAN when just updating magnification center.
@@ -1298,7 +1303,7 @@ public class MagnificationConnectionManager implements
             }
             final float normScale = MagnificationScaleProvider.constrainScale(scale);
             setMagnificationFrameOffsetRatioByWindowPosition(windowPosition);
-            if (mMagnificationConnectionManager.enableWindowMagnificationInternal(mDisplayId,
+            if (enableWindowMagnificationInternal(mDisplayId,
                     normScale, centerX, centerY, mMagnificationFrameOffsetRatio.x,
                     mMagnificationFrameOffsetRatio.y, animationCallback)) {
                 mScale = normScale;
@@ -1322,15 +1327,13 @@ public class MagnificationConnectionManager implements
             }
         }
 
-        // TODO(b/312324808): Investigating whether
-        //  mMagnificationConnectionManager#disableWindowMagnificationInternal requires a sync lock
         @SuppressWarnings("GuardedBy")
-        boolean disableWindowMagnificationInternal(
+        boolean disableWindowMagnification(
                 @Nullable MagnificationAnimationCallback animationResultCallback) {
             if (!mEnabled) {
                 return false;
             }
-            if (mMagnificationConnectionManager.disableWindowMagnificationInternal(
+            if (disableWindowMagnificationInternal(
                     mDisplayId, animationResultCallback)) {
                 mEnabled = false;
                 mIdOfLastServiceToControl = INVALID_SERVICE_ID;
@@ -1341,30 +1344,23 @@ public class MagnificationConnectionManager implements
             return false;
         }
 
-        // ErrorProne says the access of mMagnificationConnectionManager#setScaleInternal should
-        // be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one as
-        // 'mLock'. Therefore, we'll put @SuppressWarnings here.
         @SuppressWarnings("GuardedBy")
-        @GuardedBy("mLock")
         void setScale(float scale) {
             if (!mEnabled) {
                 return;
             }
             final float normScale = MagnificationScaleProvider.constrainScale(scale);
             if (Float.compare(mScale, normScale) != 0
-                    && mMagnificationConnectionManager
-                        .setScaleForWindowMagnificationInternal(mDisplayId, scale)) {
+                    && setScaleForWindowMagnificationInternal(mDisplayId, scale)) {
                 mScale = normScale;
             }
         }
 
-        @GuardedBy("mLock")
         float getScale() {
             return mScale;
         }
 
-        @GuardedBy("mLock")
-        void setMagnifierLocation(Rect rect) {
+        void setMagnificationLocation(Rect rect) {
             mBounds.set(rect);
         }
 
@@ -1397,8 +1393,8 @@ public class MagnificationConnectionManager implements
         }
 
         void setTrackingTypingFocusEnabled(boolean trackingTypingFocusEnabled) {
-            if (mMagnificationConnectionManager.isWindowMagnifierEnabled(mDisplayId)
-                    && mMagnificationConnectionManager.isImeVisible(mDisplayId)
+            if (isWindowMagnificationEnabled(mDisplayId)
+                    && isImeVisible(mDisplayId)
                     && trackingTypingFocusEnabled) {
                 startTrackingTypingFocusRecord();
             }
@@ -1444,7 +1440,7 @@ public class MagnificationConnectionManager implements
                     Slog.d(TAG, "stop and log: session duration = " + duration
                             + ", elapsed = " + elapsed);
                 }
-                mMagnificationConnectionManager.logTrackingTypingFocus(duration);
+                logTrackingTypingFocus(duration);
                 mTrackingTypingFocusStartTime = 0;
                 mTrackingTypingFocusSumTime = 0;
             }
@@ -1454,52 +1450,33 @@ public class MagnificationConnectionManager implements
             return mEnabled;
         }
 
-        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
-        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
-        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
         @SuppressWarnings("GuardedBy")
-        @GuardedBy("mLock")
         void move(float offsetX, float offsetY) {
-            mMagnificationConnectionManager.moveWindowMagnifierInternal(
-                    mDisplayId, offsetX, offsetY);
+            moveWindowMagnificationInternal(mDisplayId, offsetX, offsetY);
         }
 
-        @GuardedBy("mLock")
         void reset() {
             mEnabled = false;
             mIdOfLastServiceToControl = INVALID_SERVICE_ID;
             mSourceBounds.setEmpty();
         }
 
-        @GuardedBy("mLock")
         public void onSourceBoundsChanged(Rect sourceBounds) {
             mSourceBounds.set(sourceBounds);
         }
 
-        @GuardedBy("mLock")
         float getCenterX() {
             return mSourceBounds.exactCenterX();
         }
 
-        @GuardedBy("mLock")
         float getCenterY() {
             return mSourceBounds.exactCenterY();
         }
 
-        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
-        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
-        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
-        @SuppressWarnings("GuardedBy")
-        @GuardedBy("mLock")
         float getWindowCenterX() {
             return mBounds.exactCenterX();
         }
 
-        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
-        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
-        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
-        @SuppressWarnings("GuardedBy")
-        @GuardedBy("mLock")
         float getWindowCenterY() {
             return mBounds.exactCenterY();
         }
@@ -1540,15 +1517,15 @@ public class MagnificationConnectionManager implements
     }
 
     @GuardedBy("mLock")
-    private boolean moveWindowMagnifierInternal(int displayId, float offsetX, float offsetY) {
-        return mConnectionWrapper != null && mConnectionWrapper.moveWindowMagnifier(
+    private boolean moveWindowMagnificationInternal(int displayId, float offsetX, float offsetY) {
+        return mConnectionWrapper != null && mConnectionWrapper.moveWindowMagnification(
                 displayId, offsetX, offsetY);
     }
 
     @GuardedBy("mLock")
-    private boolean moveWindowMagnifierToPositionInternal(int displayId, float positionX,
+    private boolean moveWindowMagnificationToPositionInternal(int displayId, float positionX,
             float positionY, MagnificationAnimationCallback animationCallback) {
-        return mConnectionWrapper != null && mConnectionWrapper.moveWindowMagnifierToPosition(
+        return mConnectionWrapper != null && mConnectionWrapper.moveWindowMagnificationToPosition(
                 displayId, positionX, positionY, animationCallback);
     }
 

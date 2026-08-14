@@ -695,22 +695,31 @@ public class EgressValidationHelperTest {
         activeSessions.get(scopedKey).setCreationTimestamp(
                 SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
 
-        EgressValidationHelper.EgressValidationCleanupJobService jobService =
-                new EgressValidationHelper.EgressValidationCleanupJobService();
-        attachContextToService(jobService);
-        jobService.onBind(null);
+        doAnswer(invocation -> {
+            mHelper.onPruneStaleData();
+            return null;
+        }).when(mMockPccManager).onPeriodicCleanupJob();
+        LocalServices.addService(PccSandboxManagerInternal.class, mMockPccManager);
+        try {
+            PccEgressPeriodicService jobService =
+                    new PccEgressPeriodicService();
+            attachContextToService(jobService);
+            jobService.onBind(null);
 
-        JobParameters mockParams = mock(JobParameters.class);
+            JobParameters mockParams = mock(JobParameters.class);
 
-        boolean workOngoing = jobService.onStartJob(mockParams);
-        assertThat(workOngoing).isTrue();
+            boolean workOngoing = jobService.onStartJob(mockParams);
+            assertThat(workOngoing).isTrue();
 
-        // Synchronize with BackgroundThread to wait for the pruning to complete
-        final CountDownLatch latch = new CountDownLatch(1);
-        BackgroundThread.getExecutor().execute(latch::countDown);
-        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
+            // Synchronize with BackgroundThread to wait for the pruning to complete
+            final CountDownLatch latch = new CountDownLatch(1);
+            BackgroundThread.getExecutor().execute(latch::countDown);
+            assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
 
-        assertThat(db.getHintsForSession(scopedKey)).isEmpty();
+            assertThat(db.getHintsForSession(scopedKey)).isEmpty();
+        } finally {
+            LocalServices.removeServiceForTest(PccSandboxManagerInternal.class);
+        }
     }
 
     private void attachContextToService(android.app.Service service) {

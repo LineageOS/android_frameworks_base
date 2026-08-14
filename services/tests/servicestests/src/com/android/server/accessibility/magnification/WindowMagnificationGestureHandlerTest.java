@@ -70,15 +70,15 @@ import java.util.function.IntConsumer;
 public class WindowMagnificationGestureHandlerTest {
 
     public static final int STATE_IDLE = 1;
-    public static final int STATE_SHOW_MAGNIFIER_SHORTCUT = 2;
+    public static final int STATE_SHOW_MAGNIFICATION_SHORTCUT = 2;
     public static final int STATE_TWO_FINGERS_DOWN = 3;
-    public static final int STATE_SHOW_MAGNIFIER_TRIPLE_TAP = 4;
-    public static final int STATE_NOT_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD = 5;
-    public static final int STATE_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD = 6;
+    public static final int STATE_SHOW_MAGNIFICATION_TRIPLE_TAP = 4;
+    public static final int STATE_NOT_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD = 5;
+    public static final int STATE_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD = 6;
     //TODO: Test it after can injecting Handler to GestureMatcher is available.
 
     public static final int FIRST_STATE = STATE_IDLE;
-    public static final int LAST_STATE = STATE_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD;
+    public static final int LAST_STATE = STATE_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD;
 
     // Co-prime x and y, to potentially catch x-y-swapped errors
     public static final float DEFAULT_TAP_X = 301;
@@ -131,12 +131,12 @@ public class WindowMagnificationGestureHandlerTest {
     /**
      * Covers following paths to get to and back between each state and {@link #STATE_IDLE}.
      * <p>
-     *     <br> IDLE -> SHOW_MAGNIFIER [label="a11y\nbtn"]
-     *     <br> SHOW_MAGNIFIER -> TWO_FINGERS_DOWN [label="2hold"]
-     *     <br> TWO_FINGERS_DOWN -> SHOW_MAGNIFIER [label="release"]
-     *     <br> SHOW_MAGNIFIER -> IDLE [label="a11y\nbtn"]
-     *     <br> IDLE -> SHOW_MAGNIFIER_TRIPLE_TAP [label="3tap"]
-     *     <br> SHOW_MAGNIFIER_TRIPLE_TAP -> IDLE [label="3tap"]
+     *     <br> IDLE -> SHOW_MAGNIFICATION [label="a11y\nbtn"]
+     *     <br> SHOW_MAGNIFICATION -> TWO_FINGERS_DOWN [label="2hold"]
+     *     <br> TWO_FINGERS_DOWN -> SHOW_MAGNIFICATION [label="release"]
+     *     <br> SHOW_MAGNIFICATION -> IDLE [label="a11y\nbtn"]
+     *     <br> IDLE -> SHOW_MAGNIFICATION_TRIPLE_TAP [label="3tap"]
+     *     <br> SHOW_MAGNIFICATION_TRIPLE_TAP -> IDLE [label="3tap"]
      * </p>
      * This navigates between states using "canonical" paths, specified in
      * {@link #goFromStateIdleTo} (for traversing away from {@link #STATE_IDLE}) and
@@ -179,10 +179,10 @@ public class WindowMagnificationGestureHandlerTest {
     @Test
     public void testTripleTapAndHold_logSessionDuration() {
         // perform triple tap on spy gesture handler
-        goFromStateIdleTo(STATE_NOT_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD);
+        goFromStateIdleTo(STATE_NOT_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD);
 
         // perform up event on spy gesture handler
-        returnToNormalFrom(STATE_NOT_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD);
+        returnToNormalFrom(STATE_NOT_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD);
 
         verify(mMockWindowMagnificationGestureHandler)
                 .logMagnificationTripleTapAndHoldSession(anyLong());
@@ -190,15 +190,15 @@ public class WindowMagnificationGestureHandlerTest {
 
     @Test
     public void testTripleTapAndHold_enabled_releaseHold_expectedValue() {
-        goFromStateIdleTo(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        goFromStateIdleTo(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
         tap();
         tap();
         tapAndHold();
         send(upEvent(DEFAULT_TAP_X, DEFAULT_TAP_Y));
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
-        returnToNormalFrom(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        assertIn(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
+        returnToNormalFrom(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
     }
 
     @Test
@@ -247,7 +247,7 @@ public class WindowMagnificationGestureHandlerTest {
         tap();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        assertIn(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
     }
 
     @Test
@@ -260,7 +260,7 @@ public class WindowMagnificationGestureHandlerTest {
         tap();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        assertIn(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
     }
 
     @Test
@@ -274,7 +274,7 @@ public class WindowMagnificationGestureHandlerTest {
         tap();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        assertIn(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
     }
 
     @Test
@@ -288,7 +288,7 @@ public class WindowMagnificationGestureHandlerTest {
         tap();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        assertIn(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
     }
 
     @Test
@@ -303,7 +303,7 @@ public class WindowMagnificationGestureHandlerTest {
         tap();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+        assertIn(STATE_SHOW_MAGNIFICATION_TRIPLE_TAP);
     }
 
     @Test
@@ -334,34 +334,30 @@ public class WindowMagnificationGestureHandlerTest {
      */
     private void assertIn(int state) {
         switch (state) {
-
             // Asserts on separate lines for accurate stack traces
-            case STATE_IDLE: {
-                check(!isWindowMagnifierEnabled(DISPLAY_0), state);
-                check(mWindowMagnificationGestureHandler.mCurrentState
-                        == mWindowMagnificationGestureHandler.mDetectingState, state);
-            }
-            break;
-            case STATE_SHOW_MAGNIFIER_SHORTCUT:
-            case STATE_SHOW_MAGNIFIER_TRIPLE_TAP:
-                check(isWindowMagnifierEnabled(DISPLAY_0), state);
+            case STATE_IDLE:
+                check(!isWindowMagnificationEnabled(DISPLAY_0), state);
                 check(mWindowMagnificationGestureHandler.mCurrentState
                         == mWindowMagnificationGestureHandler.mDetectingState, state);
                 break;
-            case STATE_NOT_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD:
-            case STATE_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD: {
-                check(isWindowMagnifierEnabled(DISPLAY_0), state);
+            case STATE_SHOW_MAGNIFICATION_SHORTCUT:
+            case STATE_SHOW_MAGNIFICATION_TRIPLE_TAP:
+                check(isWindowMagnificationEnabled(DISPLAY_0), state);
+                check(mWindowMagnificationGestureHandler.mCurrentState
+                        == mWindowMagnificationGestureHandler.mDetectingState, state);
+                break;
+            case STATE_NOT_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD:
+            case STATE_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD:
+                check(isWindowMagnificationEnabled(DISPLAY_0), state);
                 check(mWindowMagnificationGestureHandler.mCurrentState
                         == mWindowMagnificationGestureHandler.mViewportDraggingState, state);
-            }
-            break;
-            case STATE_TWO_FINGERS_DOWN: {
-                check(isWindowMagnifierEnabled(DISPLAY_0), state);
+                break;
+            case STATE_TWO_FINGERS_DOWN:
+                check(isWindowMagnificationEnabled(DISPLAY_0), state);
                 check(mWindowMagnificationGestureHandler.mCurrentState
                                 == mWindowMagnificationGestureHandler.mObservePanningScalingState,
                         state);
-            }
-            break;
+                break;
             default:
                 throw new IllegalArgumentException("Illegal state: " + state);
         }
@@ -377,12 +373,12 @@ public class WindowMagnificationGestureHandlerTest {
                     // no op
                 }
                 break;
-                case STATE_SHOW_MAGNIFIER_SHORTCUT: {
+                case STATE_SHOW_MAGNIFICATION_SHORTCUT: {
                     triggerShortcut();
                 }
                 break;
                 case STATE_TWO_FINGERS_DOWN: {
-                    goFromStateIdleTo(STATE_SHOW_MAGNIFIER_SHORTCUT);
+                    goFromStateIdleTo(STATE_SHOW_MAGNIFICATION_SHORTCUT);
                     final Rect frame = mMockConnection.getMirrorWindowFrame();
                     final PointF firstPointerDown = new PointF(frame.centerX(), frame.centerY());
                     // The second finger is outside the window.
@@ -399,7 +395,7 @@ public class WindowMagnificationGestureHandlerTest {
                     InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 }
                 break;
-                case STATE_SHOW_MAGNIFIER_TRIPLE_TAP: {
+                case STATE_SHOW_MAGNIFICATION_TRIPLE_TAP: {
                     // Perform triple tap gesture
                     tap();
                     tap();
@@ -407,16 +403,16 @@ public class WindowMagnificationGestureHandlerTest {
                     InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 }
                 break;
-                case STATE_NOT_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD: {
+                case STATE_NOT_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD: {
                     // Perform triple tap and hold gesture
                     tap();
                     tap();
                     tapAndHold();
                 }
                 break;
-                case STATE_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD: {
+                case STATE_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD: {
                     // enabled then perform triple tap and hold gesture
-                    goFromStateIdleTo(STATE_SHOW_MAGNIFIER_SHORTCUT);
+                    goFromStateIdleTo(STATE_SHOW_MAGNIFICATION_SHORTCUT);
                     tap();
                     tap();
                     tapAndHold();
@@ -439,31 +435,31 @@ public class WindowMagnificationGestureHandlerTest {
                 // no op
             }
             break;
-            case STATE_SHOW_MAGNIFIER_SHORTCUT: {
+            case STATE_SHOW_MAGNIFICATION_SHORTCUT: {
                 mMagnificationConnectionManager.disableWindowMagnification(DISPLAY_0, false);
             }
             break;
             case STATE_TWO_FINGERS_DOWN: {
                 final Rect frame = mMockConnection.getMirrorWindowFrame();
                 send(upEvent(frame.centerX(), frame.centerY()));
-                returnToNormalFrom(STATE_SHOW_MAGNIFIER_SHORTCUT);
+                returnToNormalFrom(STATE_SHOW_MAGNIFICATION_SHORTCUT);
             }
             break;
-            case STATE_SHOW_MAGNIFIER_TRIPLE_TAP: {
+            case STATE_SHOW_MAGNIFICATION_TRIPLE_TAP: {
                 tap();
                 tap();
                 tap();
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             }
             break;
-            case STATE_NOT_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD:
+            case STATE_NOT_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD:
                 send(upEvent(DEFAULT_TAP_X, DEFAULT_TAP_Y));
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 break;
-            case STATE_ENABLED_SHOW_MAGNIFIER_TRIPLE_TAP_AND_HOLD:
+            case STATE_ENABLED_SHOW_MAGNIFICATION_TRIPLE_TAP_AND_HOLD:
                 send(upEvent(DEFAULT_TAP_X, DEFAULT_TAP_Y));
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-                returnToNormalFrom(STATE_SHOW_MAGNIFIER_SHORTCUT);
+                returnToNormalFrom(STATE_SHOW_MAGNIFICATION_SHORTCUT);
                 break;
             default:
                 throw new IllegalArgumentException("Illegal state: " + state);
@@ -476,8 +472,8 @@ public class WindowMagnificationGestureHandlerTest {
         }
     }
 
-    private boolean isWindowMagnifierEnabled(int displayId) {
-        return mMagnificationConnectionManager.isWindowMagnifierEnabled(displayId);
+    private boolean isWindowMagnificationEnabled(int displayId) {
+        return mMagnificationConnectionManager.isWindowMagnificationEnabled(displayId);
     }
 
     private static String stateToString(int state) {

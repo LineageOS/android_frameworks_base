@@ -4072,10 +4072,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                         .FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP;
             }
             if (userState.isShortcutMagnificationEnabledLocked()) {
-                flags |= AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER;
+                flags |= AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFICATION;
             }
             if (userHasMagnificationServicesLocked(userState)) {
-                flags |= AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFIER;
+                flags |= AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION;
             }
             // Touch exploration without accessibility makes no sense.
             if (userState.isHandlingAccessibilityEventsLocked()

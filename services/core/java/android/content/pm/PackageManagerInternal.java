@@ -1718,4 +1718,10 @@ public abstract class PackageManagerInternal {
      * denoting the PermissionInvalidationCache to be used by native daemons.
      */
     public abstract ParcelFileDescriptor getPermissionInvalidationCacheFd() throws IOException;
+
+    /**
+     * Returns whether the given package is a compliant registered app store for the user.
+     */
+    public abstract boolean isCompliantRegisteredAppStore(
+            @NonNull String packageName, int userId);
 }

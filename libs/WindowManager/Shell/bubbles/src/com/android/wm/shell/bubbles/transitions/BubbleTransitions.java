@@ -122,25 +122,22 @@ public class BubbleTransitions {
      */
     private static final float ELEVATION_TO_RADIUS = 2;
 
-    @NonNull final Transitions mTransitions;
-    @NonNull final ShellTaskOrganizer mTaskOrganizer;
-    @NonNull final TaskViewRepository mRepository;
-    @NonNull final Executor mMainExecutor;
-    @NonNull final BubbleData mBubbleData;
-    @NonNull public final TaskViewTransitions mTaskViewTransitions;
-    @NonNull final Context mContext;
-    @NonNull final BubbleViewInfoTask.Factory mBubbleViewInfoTaskFactory;
-    @NonNull final BubbleHelper mBubbleHelper;
-    @NonNull final BubbleTransitionsPlanner mBubbleTransitionsPlanner;
+    @NonNull private final Transitions mTransitions;
+    @NonNull private final ShellTaskOrganizer mTaskOrganizer;
+    @NonNull private final TaskViewRepository mRepository;
+    @NonNull private final Executor mMainExecutor;
+    @NonNull private final BubbleData mBubbleData;
+    @NonNull private final TaskViewTransitions mTaskViewTransitions;
+    @NonNull private final Context mContext;
+    @NonNull private final BubbleViewInfoTask.Factory mBubbleViewInfoTaskFactory;
+    @NonNull private final BubbleHelper mBubbleHelper;
+    @NonNull private final BubbleTransitionsPlanner mBubbleTransitionsPlanner;
 
-    @VisibleForTesting
     // Map of a launch cookie (used to start an activity) to the associated transition handler
-    final Map<IBinder, TransitionHandler> mPendingEnterTransitions =
-            new HashMap<>();
+    private final Map<IBinder, TransitionHandler> mPendingEnterTransitions = new HashMap<>();
 
     // Map of a running transition token to the associated transition handler
-    final Map<IBinder, TransitionHandler> mEnterTransitions =
-            new HashMap<>();
+    private final Map<IBinder, TransitionHandler> mEnterTransitions = new HashMap<>();
 
     BubbleController mBubbleController;
 
@@ -159,7 +156,8 @@ public class BubbleTransitions {
         mContext = context;
         mBubbleViewInfoTaskFactory = bubbleViewInfoTaskFactory;
         mBubbleHelper = bubbleHelper;
-        mBubbleTransitionsPlanner = new BubbleTransitionsPlanner(transitions, this);
+        mBubbleTransitionsPlanner =
+                new BubbleTransitionsPlanner(transitions, this, bubbleData, bubbleHelper);
         if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
             transitions.addPlanner(mBubbleTransitionsPlanner);
         }
@@ -219,6 +217,11 @@ public class BubbleTransitions {
         return null;
     }
 
+    /** Stops tracking the specified {@code transition}. */
+    public void removeEnterTransition(@NonNull IBinder transition) {
+        mEnterTransitions.remove(transition);
+    }
+
     /** Notifies when the unfold transition is starting. */
     public void notifyUnfoldTransitionStarting(@NonNull IBinder transition) {
         // this is used to block task view transitions from coming in while the unfold transition is
@@ -246,7 +249,19 @@ public class BubbleTransitions {
         }
         return new Transitions.RequestResult(
                 wct,
-                Collections.singletonList(new BubbleTaskSwitchPlanner(this, request, transition)));
+                Collections.singletonList(
+                        new BubbleTaskSwitchPlanner(
+                                mContext,
+                                mBubbleController,
+                                mBubbleData,
+                                mBubbleHelper,
+                                mBubbleViewInfoTaskFactory,
+                                mTaskOrganizer,
+                                mRepository,
+                                mTaskViewTransitions,
+                                mMainExecutor,
+                                request,
+                                transition)));
     }
 
     @Nullable
@@ -355,7 +370,13 @@ public class BubbleTransitions {
                             layerView,
                             homeIntentProvider,
                             dragData,
-                            this);
+                            mTransitions,
+                            mTaskOrganizer,
+                            mRepository,
+                            mBubbleData,
+                            mTaskViewTransitions,
+                            mBubbleHelper,
+                            mMainExecutor);
             bubble.setInflateSynchronously(inflateSync);
             bubble.setCurrentTransition(planner);
             bubble.inflate(
@@ -383,7 +404,8 @@ public class BubbleTransitions {
     public BubbleTransition startConvertFromBubble(Bubble bubble,
             TaskInfo taskInfo) {
         if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            return new BubbleExitPlanner(this, bubble, TRANSIT_CHANGE);
+            return new BubbleExitPlanner(mTransitions, mRepository, mBubbleData,
+                    mTaskViewTransitions, mBubbleHelper, this, bubble, TRANSIT_CHANGE);
         }
         return new ConvertFromBubble(bubble, taskInfo);
     }
@@ -392,7 +414,8 @@ public class BubbleTransitions {
     public BubbleTransition startFloatingToBarConversion(Bubble bubble,
             BubblePositioner positioner) {
         if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            return new FloatingToBarPlanner(this, bubble, positioner);
+            return new FloatingToBarPlanner(mTransitions, mRepository, mTaskViewTransitions,
+                    this, bubble, positioner);
         }
         return new FloatingToBarConversion(bubble, positioner);
     }
@@ -401,7 +424,8 @@ public class BubbleTransitions {
     public BubbleTransition startBarToFloatingConversion(Bubble bubble,
             BubblePositioner positioner) {
         if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            return new BarToFloatingPlanner(this, bubble, positioner);
+            return new BarToFloatingPlanner(mTransitions, mRepository, mTaskViewTransitions,
+                    this, bubble, positioner);
         }
         return new BarToFloatingConversion(bubble, positioner);
     }
@@ -409,7 +433,9 @@ public class BubbleTransitions {
     /** Starts a transition that converts a dragged bubble icon to a full screen task. */
     public BubbleTransition startDraggedBubbleIconToFullscreen(Bubble bubble, Point dropLocation) {
         if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            return new BubbleExitPlanner(this, bubble, TRANSIT_TO_FRONT, dropLocation);
+            return new BubbleExitPlanner(mTransitions, mRepository, mBubbleData,
+                    mTaskViewTransitions, mBubbleHelper, this, bubble, TRANSIT_TO_FRONT,
+                    dropLocation);
         }
         return new DraggedBubbleIconToFullscreen(bubble, dropLocation);
     }

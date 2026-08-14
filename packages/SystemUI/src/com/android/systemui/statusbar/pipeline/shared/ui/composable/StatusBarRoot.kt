@@ -61,14 +61,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -538,7 +536,7 @@ fun StatusBarRoot(
         )
 
         // TODO: b/514310130 - Integrate agenticon as part of a nested STL with headline.
-        if (shouldShowAgentIconUi && agentIconViewModel != null) {
+        if (shouldShowAgentIconUi && statusBarViewModel.isAgentIconVisible) {
             AgentIconContent(
                 agentIconViewModel = agentIconViewModel,
                 statusBarViewModel = statusBarViewModel,
@@ -674,7 +672,7 @@ private fun addStartSideComposable(
                                                     end = 2.dp,
                                                 )
                                                 .wrapContentSize()
-                                                .onGloballyPositioned { coordinates ->
+                                                .onPlaced { coordinates ->
                                                     val boundsInWindow =
                                                         coordinates.boundsInWindow()
                                                     val bounds =
@@ -742,10 +740,6 @@ private fun BoxScope.AgentIconContent(
     agentIconComposer: AgentIcon,
     displayId: Int,
 ) {
-    // To ensure the Status Bar Agent Icon is always composed and maintains the icon's
-    // animation completion status, we use alpha to show/hide the Agent Icon UI instead of
-    // completely removing the composable from the tree.
-    val alpha = if (statusBarViewModel.isAgentIconVisible) 1f else 0f
     val insetStart =
         with(LocalDensity.current) {
             val insets = statusBarViewModel.contentInsets
@@ -758,7 +752,7 @@ private fun BoxScope.AgentIconContent(
         }
     WithAdaptiveTint(
         isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
-        modifier = Modifier.align(Alignment.CenterStart).graphicsLayer { this.alpha = alpha },
+        modifier = Modifier.align(Alignment.CenterStart),
     ) { tint ->
         val maxHeight = dimensionResource(R.dimen.status_bar_height)
         agentIconComposer.Content(

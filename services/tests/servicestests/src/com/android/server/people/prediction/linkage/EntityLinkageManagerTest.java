@@ -666,6 +666,53 @@ public final class EntityLinkageManagerTest {
     }
 
     @Test
+    public void testUpdateShortcuts_clearsRemovedShortcutsInPackage() {
+        // Step 1: Populate package with Shortcut 1 and Shortcut 2
+        Map<String, Map<String, Set<EntityId>>> shortcuts1 =
+                Map.of(
+                        PKG_NAME,
+                        Map.of(
+                                SHORTCUT_ID1, Set.of(mNameEid1),
+                                SHORTCUT_ID2, Set.of(mNameEid2)));
+        mManager.updateShortcuts(toArrayMap(shortcuts1));
+
+        // Step 2: Update package snapshot with only Shortcut 1 (Shortcut 2 is removed)
+        Map<String, Map<String, Set<EntityId>>> shortcuts2 =
+                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid1)));
+        mManager.updateShortcuts(toArrayMap(shortcuts2));
+
+        // Verify Shortcut 2 is removed from DB
+        mDbHelper.readOnlyTransaction(
+                db -> {
+                    Set<CoupledEdge> shortcut2Edges =
+                            EntityEdgeDbHelper.getShortcutCentricEdges(
+                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID2)), Set.of());
+                    assertThat(shortcut2Edges).isEmpty();
+                    return null;
+                });
+    }
+
+    @Test
+    public void testUpdateShortcuts_emptyPackageClearsShortcuts() {
+        Map<String, Map<String, Set<EntityId>>> shortcuts =
+                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid1)));
+        mManager.updateShortcuts(toArrayMap(shortcuts));
+
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> emptyUpdate = new ArrayMap<>(1);
+        emptyUpdate.put(PKG_NAME, new ArrayMap<>(0));
+        mManager.updateShortcuts(emptyUpdate);
+
+        mDbHelper.readOnlyTransaction(
+                db -> {
+                    Set<CoupledEdge> edges =
+                            EntityEdgeDbHelper.getShortcutCentricEdges(
+                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID1)), Set.of());
+                    assertThat(edges).isEmpty();
+                    return null;
+                });
+    }
+
+    @Test
     public void testUpdateContacts() {
         // Step 1: Add Contact 1 (Name 1, Email 1, Phone 1)
         LongSparseArray<Set<EntityId>> contacts1 = new LongSparseArray<>();

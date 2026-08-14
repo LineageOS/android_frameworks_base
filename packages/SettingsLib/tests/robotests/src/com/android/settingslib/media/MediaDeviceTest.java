@@ -42,11 +42,8 @@ import android.media.MediaRoute2Info;
 import android.media.NearbyDevice;
 import android.media.RouteListingPreference;
 import android.os.Parcel;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
-import com.android.media.flags.Flags;
 import com.android.settingslib.bluetooth.A2dpProfile;
 import com.android.settingslib.bluetooth.CachedBluetoothDevice;
 import com.android.settingslib.bluetooth.HearingAidProfile;
@@ -579,18 +576,6 @@ public class MediaDeviceTest {
         assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_GO_TO_APP);
     }
 
-    @DisableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
-    @Test
-    public void getSelectionBehavior_withoutRouteListingPreferenceItem_returnTransfer() {
-        MediaDevice castMediaDevice = new ComplexMediaDevice(mContext,
-                mRouteInfo1, /* dynamicRouteAttributes= */
-                null, /* item= */ null);
-
-        assertThat(castMediaDevice.hasRouteListingPreferenceItem()).isFalse();
-        assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_TRANSFER);
-    }
-
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     public void getSelectionBehavior_withoutRLPItem_isTransferableTrue_returnTransfer() {
         DynamicRouteAttributes dynamicRouteAttributes = new DynamicRouteAttributes(
@@ -607,7 +592,6 @@ public class MediaDeviceTest {
         assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_TRANSFER);
     }
 
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     public void getSelectionBehavior_withoutRLPItem_isTransferableFalse_returnNone() {
         DynamicRouteAttributes dynamicRouteAttributes = new DynamicRouteAttributes(
