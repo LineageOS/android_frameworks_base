@@ -1615,17 +1615,13 @@
     <!-- Title for add user confirmation dialog [CHAR LIMIT=30] -->
     <string name="user_add_user_title">Add user?</string>
     <!-- Message for add user confirmation dialog - long version. [CHAR LIMIT=none] -->
-    <string name="user_add_user_message_long" product="default">You can share this device with other people by creating additional users. Each user has their own space, which they can customize with apps, wallpaper, and so on. Users can also adjust device settings like Wi\u2011Fi that affect everyone.\n\nWhen you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users. Accessibility settings and services may not transfer to the new user.</string>
-    <string name="user_add_user_message_long" product="desktop">You\'ll be signed out so the other person can set up their space. Make sure they\'re ready.\n\nAny user can update apps for all other users.</string>
+    <string name="user_add_user_message_long">You can share this device with other people by creating additional users. Each user has their own space, which they can customize with apps, wallpaper, and so on. Users can also adjust device settings like Wi\u2011Fi that affect everyone.\n\nWhen you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users. Accessibility settings and services may not transfer to the new user.</string>
     <!-- Message for add user confirmation dialog - short version. [CHAR LIMIT=none] -->
-    <string name="user_add_user_message_short" product="default">When you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users. </string>
-    <string name="user_add_user_message_short" product="desktop">You\'ll be signed out so the other person can set up their space. Make sure they\'re ready.\n\nAny user can update apps for all other users.</string>
+    <string name="user_add_user_message_short">When you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users. </string>
     <!-- Button text for add user confirmation dialog when proceeding to next step [CHAR LIMIT=25] -->
-    <string name="user_add_user_button_next" product="default">Next</string>
-    <string name="user_add_user_button_next" product="desktop">Set up now</string>
+    <string name="user_add_user_button_next">Next</string>
     <!-- Button text for add user confirmation dialog when finishing user creation [CHAR LIMIT=25] -->
-    <string name="user_add_user_button_done" product="default">Done</string>
-    <string name="user_add_user_button_done" product="desktop">Set up now</string>
+    <string name="user_add_user_button_done">Done</string>
     <!-- Title for grant user admin privileges dialog [CHAR LIMIT=65] -->
     <string name="user_grant_admin_title">Make this user an admin?</string>
     <!-- Message for grant admin privileges dialog. [CHAR LIMIT=none] -->
