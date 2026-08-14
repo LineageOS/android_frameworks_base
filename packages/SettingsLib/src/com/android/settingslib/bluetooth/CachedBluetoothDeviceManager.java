@@ -312,9 +312,12 @@ public class CachedBluetoothDeviceManager {
     public synchronized void onBluetoothStateChanged(int bluetoothState) {
         // When Bluetooth is turning off, we need to clear the non-bonded devices
         // Otherwise, they end up showing up on the next BT enable
-        if (bluetoothState == BluetoothAdapter.STATE_TURNING_OFF) {
+        if (bluetoothState == BluetoothAdapter.STATE_TURNING_OFF
+                || (Flags.cacheProfileConnectionStates()
+                        && bluetoothState == BluetoothAdapter.STATE_OFF)) {
             for (int i = mCachedDevices.size() - 1; i >= 0; i--) {
                 CachedBluetoothDevice cachedDevice = mCachedDevices.get(i);
+                cachedDevice.clearProfileConnectionState();
                 final Set<CachedBluetoothDevice> memberDevices = cachedDevice.getMemberDevice();
                 if (!memberDevices.isEmpty()) {
                     memberDevices.removeIf(memberDevice ->

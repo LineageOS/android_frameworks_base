@@ -19,6 +19,7 @@ import static com.android.settingslib.flags.Flags.FLAG_ENABLE_BLUETOOTH_DIAGNOSI
 import static com.android.settingslib.flags.Flags.FLAG_ENABLE_LE_AUDIO_SHARING;
 import static com.android.settingslib.flags.Flags.FLAG_REFACTOR_BATTERY_LEVEL_DISPLAY;
 import static com.android.settingslib.flags.Flags.FLAG_IGNORE_UUIDS_FOR_NON_BONDED;
+import static com.android.settingslib.flags.Flags.FLAG_CACHE_PROFILE_CONNECTION_STATES;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -2103,6 +2105,148 @@ public class CachedBluetoothDeviceTest {
 
         assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
                 BluetoothProfile.STATE_CONNECTED);
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void getProfileConnectionState_cachesConnectionState() {
+        doReturn(BluetoothProfile.STATE_CONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        // Second call should return cached value without calling profile.getConnectionStatus again
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        verify(mA2dpProfile, times(1)).getConnectionStatus(any(BluetoothDevice.class));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void getProfileConnectionState_nullProfile_returnsDisconnected() {
+        assertThat(mCachedDevice.getProfileConnectionState(null)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+    }
+
+    @Test
+    @DisableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void getProfileConnectionState_nullProfile_flagDisabled_returnsDisconnected() {
+        assertThat(mCachedDevice.getProfileConnectionState(null)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onProfileStateChanged_updatesCachedConnectionState() {
+        mCachedDevice.onProfileStateChanged(mA2dpProfile, BluetoothProfile.STATE_CONNECTED);
+
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        verify(mA2dpProfile, never()).getConnectionStatus(any(BluetoothDevice.class));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onProfileStateChanged_nullProfile_doesNotCrash() {
+        mCachedDevice.onProfileStateChanged(null, BluetoothProfile.STATE_CONNECTED);
+
+        doReturn(BluetoothProfile.STATE_CONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+    }
+
+    @Test
+    @DisableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onProfileStateChanged_flagDisabled_doesNotCache() {
+        mCachedDevice.onProfileStateChanged(mA2dpProfile, BluetoothProfile.STATE_CONNECTED);
+
+        org.mockito.Mockito.clearInvocations(mA2dpProfile);
+        doReturn(BluetoothProfile.STATE_DISCONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+        verify(mA2dpProfile, times(1)).getConnectionStatus(any(BluetoothDevice.class));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void clearProfileConnectionState_clearsCache() {
+        mCachedDevice.onProfileStateChanged(mA2dpProfile, BluetoothProfile.STATE_CONNECTED);
+        mCachedDevice.clearProfileConnectionState();
+
+        doReturn(BluetoothProfile.STATE_DISCONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+        verify(mA2dpProfile, times(1)).getConnectionStatus(any(BluetoothDevice.class));
+    }
+
+    @Test
+    @DisableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void clearProfileConnectionState_flagDisabled_noOp() {
+        mCachedDevice.clearProfileConnectionState();
+        doReturn(BluetoothProfile.STATE_CONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+    }
+
+    @Test
+    @DisableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void getProfileConnectionState_flagDisabled_doesNotCache() {
+        doReturn(BluetoothProfile.STATE_CONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        // Second call should still call profile.getConnectionStatus because flag is disabled
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        verify(mA2dpProfile, times(2)).getConnectionStatus(any(BluetoothDevice.class));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void onBondingStateChanged_bondNone_clearsProfileConnectionStateCache() {
+        mCachedDevice.onProfileStateChanged(mA2dpProfile, BluetoothProfile.STATE_CONNECTED);
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        verify(mA2dpProfile, never()).getConnectionStatus(any(BluetoothDevice.class));
+
+        mCachedDevice.onBondingStateChanged(
+                BluetoothDevice.BOND_NONE, BluetoothDevice.BOND_BONDED, 0);
+
+        doReturn(BluetoothProfile.STATE_DISCONNECTED).when(mA2dpProfile).getConnectionStatus(
+                any(BluetoothDevice.class));
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+        verify(mA2dpProfile, times(1)).getConnectionStatus(any(BluetoothDevice.class));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CACHE_PROFILE_CONNECTION_STATES)
+    public void switchSubDeviceContent_swapsProfileConnectionStates() {
+        mCachedDevice.setSubDevice(mSubCachedDevice);
+        mCachedDevice.onProfileStateChanged(mA2dpProfile, BluetoothProfile.STATE_CONNECTED);
+        mCachedDevice.onProfileStateChanged(mHfpProfile, BluetoothProfile.STATE_DISCONNECTED);
+        mSubCachedDevice.onProfileStateChanged(mA2dpProfile, BluetoothProfile.STATE_DISCONNECTED);
+        mSubCachedDevice.onProfileStateChanged(mHfpProfile, BluetoothProfile.STATE_CONNECTED);
+
+        mCachedDevice.switchSubDeviceContent();
+
+        assertThat(mCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+        assertThat(mCachedDevice.getProfileConnectionState(mHfpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+
+        assertThat(mSubCachedDevice.getProfileConnectionState(mA2dpProfile)).isEqualTo(
+                BluetoothProfile.STATE_CONNECTED);
+        assertThat(mSubCachedDevice.getProfileConnectionState(mHfpProfile)).isEqualTo(
+                BluetoothProfile.STATE_DISCONNECTED);
+
+        verify(mA2dpProfile, never()).getConnectionStatus(any(BluetoothDevice.class));
+        verify(mHfpProfile, never()).getConnectionStatus(any(BluetoothDevice.class));
     }
 
     @Test

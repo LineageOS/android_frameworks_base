@@ -145,6 +145,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     private final Map<Callback, Executor> mCallbackExecutorMap = new ConcurrentHashMap<>();
 
+    private final Map<LocalBluetoothProfile, Integer> mProfileConnectionStateMap =
+            new ConcurrentHashMap<>();
+
     /**
      * Last time a bt profile auto-connect was attempted.
      * If an ACTION_UUID intent comes in within
@@ -284,10 +287,15 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             Log.d(TAG, "onProfileStateChanged: profile " + profile + ", device "
                     + mDevice.getAnonymizedAddress() + ", newProfileState " + newProfileState);
         }
+        if (Flags.cacheProfileConnectionStates()) {
+            if (profile != null) {
+                mProfileConnectionStateMap.put(profile, newProfileState);
+            }
+        }
         if (mLocalAdapter.getState() == BluetoothAdapter.STATE_TURNING_OFF)
         {
             if (BluetoothUtils.D) {
-                Log.d(TAG, " BT Turninig Off...Profile conn state change ignored...");
+                Log.d(TAG, " BT Turning Off...Profile conn state change ignored...");
             }
             return;
         }
@@ -728,9 +736,28 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     }
 
     public int getProfileConnectionState(LocalBluetoothProfile profile) {
-        return profile != null
-                ? profile.getConnectionStatus(mDevice)
-                : BluetoothProfile.STATE_DISCONNECTED;
+        if (profile == null) {
+            return BluetoothProfile.STATE_DISCONNECTED;
+        }
+        if (Flags.cacheProfileConnectionStates()) {
+            Integer state = mProfileConnectionStateMap.get(profile);
+            if (state != null) {
+                return state;
+            }
+            int connectionStatus = profile.getConnectionStatus(mDevice);
+            mProfileConnectionStateMap.put(profile, connectionStatus);
+            return connectionStatus;
+        }
+        return profile.getConnectionStatus(mDevice);
+    }
+
+    /**
+     * Clears cached profile connection states.
+     */
+    public void clearProfileConnectionState() {
+        if (Flags.cacheProfileConnectionStates()) {
+            mProfileConnectionStateMap.clear();
+        }
     }
 
     // TODO: do any of these need to run async on a background thread?
@@ -1181,6 +1208,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         if (bondState == BluetoothDevice.BOND_NONE) {
             synchronized (mProfileLock) {
                 mProfiles.clear();
+            }
+            if (Flags.cacheProfileConnectionStates()) {
+                mProfileConnectionStateMap.clear();
             }
             mDevice.setPhonebookAccessPermission(BluetoothDevice.ACCESS_UNKNOWN);
             mDevice.setMessageAccessPermission(BluetoothDevice.ACCESS_UNKNOWN);
@@ -2562,6 +2592,14 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         mSubDevice.mRssi = tmpRssi;
         mSubDevice.mJustDiscovered = tmpJustDiscovered;
         mSubDevice.mHearingAidInfo = tmpHearingAidInfo;
+        if (Flags.cacheProfileConnectionStates()) {
+            Map<LocalBluetoothProfile, Integer> tmpProfileConnectionStateMap =
+                    new ConcurrentHashMap<>(mProfileConnectionStateMap);
+            mProfileConnectionStateMap.clear();
+            mProfileConnectionStateMap.putAll(mSubDevice.mProfileConnectionStateMap);
+            mSubDevice.mProfileConnectionStateMap.clear();
+            mSubDevice.mProfileConnectionStateMap.putAll(tmpProfileConnectionStateMap);
+        }
         fetchActiveDevices();
     }
 
