@@ -697,15 +697,23 @@ constructor(
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 isAnyChipVisible,
+                agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, anyChipVisible, visibilityViaDisableFlags ->
+            ) {
+                shouldStatusBarBeVisible,
+                anyChipVisible,
+                isSuppressedByAgentIcon,
+                visibilityViaDisableFlags ->
                 val allowedByPolicy = shouldStatusBarBeVisible && !anyChipVisible
                 val showNotificationIconContainer =
-                    allowedByPolicy && visibilityViaDisableFlags.areNotificationIconsAllowed
+                    allowedByPolicy &&
+                        !isSuppressedByAgentIcon &&
+                        visibilityViaDisableFlags.areNotificationIconsAllowed
                 VisibilityInputs(
                     visibility = showNotificationIconContainer.toVisibleOrGone(),
                     allowedByPolicy = allowedByPolicy,
                     disableFlags = visibilityViaDisableFlags,
+                    isSuppressed = isSuppressedByAgentIcon,
                 )
             }
             .toVisibilityModel()
@@ -864,6 +872,7 @@ fun interface StatusBarTintColor {
  * - We do NOT animate if the change was triggered by a policy change (e.g. shade open/close).
  * - We DO animate if the change was triggered only by disable flags changes, and the flags request
  *   animation.
+ * - We DO animate if the change was triggered by agent icon whisper suppression.
  */
 private fun Flow<VisibilityInputs>.toVisibilityModel(): Flow<VisibilityModel> {
     return this.pairwise(initialValue = null)
@@ -873,8 +882,10 @@ private fun Flow<VisibilityInputs>.toVisibilityModel(): Flow<VisibilityModel> {
             } else {
                 val policyChanged = current.allowedByPolicy != previous.allowedByPolicy
                 val disableFlagsChanged = current.disableFlags != previous.disableFlags
-                // Only animate if policy didn't change, but disable flags did, and they request it.
-                val animate = !policyChanged && disableFlagsChanged && current.disableFlags.animate
+                val isSuppressedChanged = current.isSuppressed != previous.isSuppressed
+                val animate =
+                    isSuppressedChanged ||
+                        (!policyChanged && disableFlagsChanged && current.disableFlags.animate)
                 VisibilityModel(current.visibility, animate)
             }
         }
@@ -885,4 +896,5 @@ private data class VisibilityInputs(
     val visibility: Int,
     val allowedByPolicy: Boolean,
     val disableFlags: StatusBarDisableFlagsVisibilityModel,
+    val isSuppressed: Boolean = false,
 )

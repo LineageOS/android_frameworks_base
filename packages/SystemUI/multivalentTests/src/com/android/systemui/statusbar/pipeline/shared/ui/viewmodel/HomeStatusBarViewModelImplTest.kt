@@ -2019,6 +2019,29 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         assertThat(underTest.ongoingActivityChips.chips.active).isNotEmpty()
     }
 
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun isNotificationIconContainerVisible_whisperActive_isGoneWithAnimation() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isFalse()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
+
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+    }
+
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
