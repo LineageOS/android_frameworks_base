@@ -1425,8 +1425,8 @@ public class FullScreenMagnificationController implements
     }
 
     /**
-     * if the magnifier with given displayId is activated:
-     * 1. if {@link #isAlwaysOnMagnificationEnabled()}, zoom the magnifier to 100%,
+     * if magnification with given displayId is activated:
+     * 1. if {@link #isAlwaysOnMagnificationEnabled()}, zoom magnification to 100%,
      * 2. otherwise, reset the magnification.
      *
      * @param displayId The logical display id.
@@ -2167,7 +2167,7 @@ public class FullScreenMagnificationController implements
      */
     public void notifyScaleForInput(int displayId, float scale) {
         mControllerCtx.getInputManager()
-            .setAccessibilityPointerIconScaleFactor(displayId, scale);
+                .setAccessibilityPointerIconScaleFactor(displayId, scale);
     }
 
     /**

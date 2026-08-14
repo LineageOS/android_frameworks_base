@@ -54,10 +54,10 @@ import com.android.server.accessibility.gestures.MultiTapAndHold;
  *   {@link #onTripleTap(MotionEvent)}.
  *   <li> 2. Toggle Window magnification by tapping shortcut. It is triggered via
  *   {@link #notifyShortcutTriggered()}.
- *   <li> When the window magnifier is visible, pinching with any number of additional fingers
+ *   <li> When window magnification is visible, pinching with any number of additional fingers
  *   would adjust the magnification scale .<strong>Note</strong> that this operation is valid only
  *   when at least one finger is in the window.
- *   <li> When the window magnifier is visible, to do scrolling to move the window magnifier,
+ *   <li> When window magnification is visible, to do scrolling to move the magnification window,
  *   the user can use two or more fingers and at least one of them is inside the window.
  *   <br><strong>Note</strong> that the offset of this callback is opposed to moving direction.
  *  The operation becomes invalid after performing scaling operation until all fingers are
@@ -187,10 +187,10 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
         return Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
     }
 
-    private void enableWindowMagnifier(float centerX, float centerY,
+    private void enableWindowMagnification(float centerX, float centerY,
             @MagnificationConnectionManager.WindowPosition int windowPosition) {
         if (DEBUG_ALL) {
-            Slog.i(mTag, "enableWindowMagnifier :"
+            Slog.i(mTag, "enableWindowMagnification :"
                     + centerX + ", " + centerY + ", " + windowPosition);
         }
 
@@ -201,19 +201,19 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
                 mDisplayId, scale, centerX, centerY, windowPosition);
     }
 
-    private void disableWindowMagnifier() {
+    private void disableWindowMagnification() {
         if (DEBUG_ALL) {
-            Slog.i(mTag, "disableWindowMagnifier()");
+            Slog.i(mTag, "disableWindowMagnification()");
         }
         mMagnificationConnectionManager.disableWindowMagnification(mDisplayId, false);
     }
 
     private void toggleMagnification(float centerX, float centerY,
             @MagnificationConnectionManager.WindowPosition int windowPosition) {
-        if (mMagnificationConnectionManager.isWindowMagnifierEnabled(mDisplayId)) {
-            disableWindowMagnifier();
+        if (mMagnificationConnectionManager.isWindowMagnificationEnabled(mDisplayId)) {
+            disableWindowMagnification();
         } else {
-            enableWindowMagnifier(centerX, centerY, windowPosition);
+            enableWindowMagnification(centerX, centerY, windowPosition);
         }
     }
 
@@ -231,8 +231,8 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
             Slog.i(mTag, "onTripleTapAndHold()");
         }
         mViewportDraggingState.mEnabledBeforeDrag =
-                mMagnificationConnectionManager.isWindowMagnifierEnabled(mDisplayId);
-        enableWindowMagnifier(up.getX(), up.getY(),
+                mMagnificationConnectionManager.isWindowMagnificationEnabled(mDisplayId);
+        enableWindowMagnification(up.getX(), up.getY(),
                 MagnificationConnectionManager.WINDOW_POSITION_AT_TOP_LEFT);
         mTripleTapAndHoldStartedTime = SystemClock.uptimeMillis();
         transitionTo(mViewportDraggingState);
@@ -441,7 +441,7 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
 
     /**
      * This class handles motion events in a duration to determine if the user is going to
-     * manipulate the window magnifier or want to interact with current UI. The rule of leaving
+     * manipulate window magnification or want to interact with current UI. The rule of leaving
      * this state is as follows:
      * <ol>
      *   <li> If {@link MagnificationGestureMatcher#GESTURE_TWO_FINGERS_DOWN_OR_SWIPE} is detected,
@@ -492,7 +492,7 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
 
         @Override
         public boolean shouldStopDetection(MotionEvent motionEvent) {
-            if (!mMagnificationConnectionManager.isWindowMagnifierEnabled(mDisplayId)
+            if (!mMagnificationConnectionManager.isWindowMagnificationEnabled(mDisplayId)
                     && !mDetectSingleFingerTripleTap) {
                 return true;
             }

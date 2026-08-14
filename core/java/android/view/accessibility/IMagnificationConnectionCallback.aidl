@@ -27,13 +27,13 @@ import android.graphics.Rect;
  oneway interface IMagnificationConnectionCallback {
 
     /**
-     * Called when the bounds of the mirrow window is changed.
+     * Called when the bounds of the mirror window are changed.
      *
      * @param displayId The logical display id.
-     * @param bounds The window magnifier bounds in screen coordinates.
+     * @param bounds The window magnification bounds in screen coordinates.
      */
     @RequiresNoPermission
-    void onWindowMagnifierBoundsChanged(int displayId, in Rect bounds);
+    void onWindowMagnificationBoundsChanged(int displayId, in Rect bounds);
 
     /**
      * Changes the magnification mode on specified display. It is invoked by System UI when the
@@ -46,7 +46,7 @@ import android.graphics.Rect;
     void onChangeMagnificationMode(int displayId, int magnificationMode);
 
     /**
-     * Called when the magnified bounds is changed.
+     * Called when the magnified bounds are changed.
      *
      * @param displayId The logical display id.
      * @param sourceBounds The magnified bounds in screen coordinates.

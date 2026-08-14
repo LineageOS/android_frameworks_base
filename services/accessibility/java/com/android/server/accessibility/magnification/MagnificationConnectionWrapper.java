@@ -135,35 +135,35 @@ class MagnificationConnectionWrapper {
         return true;
     }
 
-    boolean moveWindowMagnifier(int displayId, float offsetX, float offsetY) {
+    boolean moveWindowMagnification(int displayId, float offsetX, float offsetY) {
         if (mTrace.isA11yTracingEnabledForTypes(FLAGS_MAGNIFICATION_CONNECTION)) {
-            mTrace.logTrace(TAG + ".moveWindowMagnifier", FLAGS_MAGNIFICATION_CONNECTION,
+            mTrace.logTrace(TAG + ".moveWindowMagnification", FLAGS_MAGNIFICATION_CONNECTION,
                     "displayId=" + displayId + ";offsetX=" + offsetX + ";offsetY=" + offsetY);
         }
         try {
-            mConnection.moveWindowMagnifier(displayId, offsetX, offsetY);
+            mConnection.moveWindowMagnification(displayId, offsetX, offsetY);
         } catch (RemoteException e) {
             if (DEBUG) {
-                Slog.e(TAG, "Error calling moveWindowMagnifier()", e);
+                Slog.e(TAG, "Error calling moveWindowMagnification()", e);
             }
             return false;
         }
         return true;
     }
 
-    boolean moveWindowMagnifierToPosition(int displayId, float positionX, float positionY,
+    boolean moveWindowMagnificationToPosition(int displayId, float positionX, float positionY,
             @Nullable MagnificationAnimationCallback callback) {
         if (mTrace.isA11yTracingEnabledForTypes(FLAGS_MAGNIFICATION_CONNECTION)) {
-            mTrace.logTrace(TAG + ".moveWindowMagnifierToPosition",
+            mTrace.logTrace(TAG + ".moveWindowMagnificationToPosition",
                     FLAGS_MAGNIFICATION_CONNECTION, "displayId=" + displayId
                             + ";positionX=" + positionX + ";positionY=" + positionY);
         }
         try {
-            mConnection.moveWindowMagnifierToPosition(displayId, positionX, positionY,
+            mConnection.moveWindowMagnificationToPosition(displayId, positionX, positionY,
                     transformToRemoteCallback(callback, mTrace));
         } catch (RemoteException e) {
             if (DEBUG) {
-                Slog.e(TAG, "Error calling moveWindowMagnifierToPosition()", e);
+                Slog.e(TAG, "Error calling moveWindowMagnificationToPosition()", e);
             }
             return false;
         }
@@ -203,32 +203,32 @@ class MagnificationConnectionWrapper {
         return true;
     }
 
-    boolean removeMagnificationSettingsPanel(int displayId) {
+    boolean removeMagnificationPanel(int displayId) {
         if (mTrace.isA11yTracingEnabledForTypes(FLAGS_MAGNIFICATION_CONNECTION)) {
-            mTrace.logTrace(TAG + ".removeMagnificationSettingsPanel",
+            mTrace.logTrace(TAG + ".removeMagnificationPanel",
                     FLAGS_MAGNIFICATION_CONNECTION, "displayId=" + displayId);
         }
         try {
-            mConnection.removeMagnificationSettingsPanel(displayId);
+            mConnection.removeMagnificationPanel(displayId);
         } catch (RemoteException e) {
             if (DEBUG) {
-                Slog.e(TAG, "Error calling removeMagnificationSettingsPanel()", e);
+                Slog.e(TAG, "Error calling removeMagnificationPanel()", e);
             }
             return false;
         }
         return true;
     }
 
-    boolean onUserMagnificationScaleChanged(int userId, int displayId, float scale) {
+    boolean onMagnificationScaleChanged(int userId, int displayId, float scale) {
         if (mTrace.isA11yTracingEnabledForTypes(FLAGS_MAGNIFICATION_CONNECTION)) {
-            mTrace.logTrace(TAG + ".onMagnificationScaleUpdated",
+            mTrace.logTrace(TAG + ".onMagnificationScaleChanged",
                     FLAGS_MAGNIFICATION_CONNECTION, "displayId=" + displayId);
         }
         try {
-            mConnection.onUserMagnificationScaleChanged(userId, displayId, scale);
+            mConnection.onMagnificationScaleChanged(userId, displayId, scale);
         } catch (RemoteException e) {
             if (DEBUG) {
-                Slog.e(TAG, "Error calling onMagnificationScaleUpdated()", e);
+                Slog.e(TAG, "Error calling onMagnificationScaleChanged()", e);
             }
             return false;
         }

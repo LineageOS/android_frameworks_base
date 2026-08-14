@@ -430,13 +430,13 @@ public class FullScreenMagnificationGestureHandlerTest {
             fastForward1sec();
         }, STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
 
-        // A11y button followed by a tap turns magnifier on
+        // A11y button followed by a tap turns magnification on
         assertTransition(STATE_SHORTCUT_TRIGGERED, () -> tap(), STATE_ACTIVATED);
 
         // A11y button pressed second time negates the 1st press
         assertTransition(STATE_SHORTCUT_TRIGGERED, () -> triggerShortcut(), STATE_IDLE);
 
-        // A11y button turns magnifier off
+        // A11y button turns magnification off
         assertTransition(STATE_ACTIVATED, () -> triggerShortcut(), STATE_IDLE);
 
         // Double tap times out while activated
@@ -975,7 +975,7 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    public void testMagnifierDeactivates_shortcutTriggeredState_returnToIdleState() {
+    public void testMagnificationDeactivates_shortcutTriggeredState_returnsToIdleState() {
         goFromStateIdleTo(STATE_SHORTCUT_TRIGGERED);
 
         mFullScreenMagnificationController.reset(DISPLAY_0, /* animate= */ false);
@@ -1925,17 +1925,17 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    public void testMouseMoveEventsDoNotMoveMagnifierViewport() {
-        runMoveEventsDoNotMoveMagnifierViewport(InputDevice.SOURCE_MOUSE);
+    public void testMouseMoveEventsDoNotMoveMagnificationViewport() {
+        runMoveEventsDoNotMoveMagnificationViewport(InputDevice.SOURCE_MOUSE);
     }
 
     @Test
-    public void testStylusMoveEventsDoNotMoveMagnifierViewport() {
-        runMoveEventsDoNotMoveMagnifierViewport(InputDevice.SOURCE_STYLUS);
+    public void testStylusMoveEventsDoNotMoveMagnificationViewport() {
+        runMoveEventsDoNotMoveMagnificationViewport(InputDevice.SOURCE_STYLUS);
     }
 
     @Test
-    public void testSynthesizedGestureEventsDoNotMoveMagnifierViewport() {
+    public void testSynthesizedGestureEventsDoNotMoveMagnificationViewport() {
         final EventCaptor eventCaptor = new EventCaptor();
         mMgh.setNext(eventCaptor);
 
@@ -1956,7 +1956,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         send(downEvent, InputDevice.SOURCE_MOUSE);
         fastForward(20);
 
-        // Two-finger swipe creates a synthesized move event, and shouldn't impact magnifier
+        // Two-finger swipe creates a synthesized move event, and shouldn't impact magnification
         // viewport.
         MotionEvent moveEvent = motionEvent(centerX - 42, centerY - 42, ACTION_MOVE,
                 TOOL_TYPE_FINGER, CLASSIFICATION_TWO_FINGER_SWIPE);
@@ -1966,7 +1966,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertThat(mFullScreenMagnificationController.getCenterX(DISPLAY_0)).isEqualTo(centerX);
         assertThat(mFullScreenMagnificationController.getCenterY(DISPLAY_0)).isEqualTo(centerY);
 
-        // The events were not consumed by magnifier.
+        // The events were not consumed by magnification.
         assertThat(eventCaptor.mEvents.size()).isEqualTo(2);
         assertThat(eventCaptor.mEvents.get(0).getSource()).isEqualTo(InputDevice.SOURCE_MOUSE);
         assertThat(eventCaptor.mEvents.get(1).getSource()).isEqualTo(InputDevice.SOURCE_MOUSE);
@@ -1978,35 +1978,35 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    public void testMouseHoverMoveEventsDoNotMoveMagnifierViewport() {
+    public void testMouseHoverMoveEventsDoNotMoveMagnificationViewport() {
         // Note that this means mouse hover shouldn't be handled here.
         // FullScreenMagnificationPointerMotionEventFilter handles mouse input events.
-        runHoverMoveEventsDoNotMoveMagnifierViewport(InputDevice.SOURCE_MOUSE);
+        runHoverMoveEventsDoNotMoveMagnificationViewport(InputDevice.SOURCE_MOUSE);
     }
 
     @Test
-    public void testStylusHoverMoveEventsDoNotMoveMagnifierViewport() {
+    public void testStylusHoverMoveEventsDoNotMoveMagnificationViewport() {
         // TODO(b/398984690): We will revisit the behavior.
-        runHoverMoveEventsDoNotMoveMagnifierViewport(InputDevice.SOURCE_STYLUS);
+        runHoverMoveEventsDoNotMoveMagnificationViewport(InputDevice.SOURCE_STYLUS);
     }
 
     @Test
-    public void testMouseDownEventsDoNotMoveMagnifierViewport() {
+    public void testMouseDownEventsDoNotMoveMagnificationViewport() {
         runDownDoesNotMoveViewportTest(InputDevice.SOURCE_MOUSE);
     }
 
     @Test
-    public void testStylusDownEventsDoNotMoveMagnifierViewport() {
+    public void testStylusDownEventsDoNotMoveMagnificationViewport() {
         runDownDoesNotMoveViewportTest(InputDevice.SOURCE_STYLUS);
     }
 
     @Test
-    public void testMouseUpEventsDoNotMoveMagnifierViewport() {
+    public void testMouseUpEventsDoNotMoveMagnificationViewport() {
         runUpDoesNotMoveViewportTest(InputDevice.SOURCE_MOUSE);
     }
 
     @Test
-    public void testStylusUpEventsDoNotMoveMagnifierViewport() {
+    public void testStylusUpEventsDoNotMoveMagnificationViewport() {
         runUpDoesNotMoveViewportTest(InputDevice.SOURCE_STYLUS);
     }
 
@@ -2022,7 +2022,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         mFullScreenMagnificationController.setScaleAndCenter(
                 DISPLAY_0, scale, centerX, centerY, true, /* animate= */ false, 1);
 
-        // HOVER_MOVE should change magnifier viewport.
+        // HOVER_MOVE should change magnification viewport.
         MotionEvent event = motionEvent(centerX + 20, centerY, ACTION_HOVER_MOVE);
         send(event, source);
         fastForward(20);
@@ -2069,7 +2069,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         send(event, source);
         fastForward(20);
 
-        // Down event doesn't impact magnifier viewport.
+        // Down event doesn't impact magnification viewport.
         event = motionEvent(centerX + 20, centerY + 40, ACTION_DOWN);
         send(event, source);
         fastForward(20);
@@ -2077,7 +2077,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertThat(mFullScreenMagnificationController.getCenterX(DISPLAY_0)).isEqualTo(centerX);
         assertThat(mFullScreenMagnificationController.getCenterY(DISPLAY_0)).isEqualTo(centerY);
 
-        // The events were not consumed by magnifier.
+        // The events were not consumed by magnification.
         assertThat(eventCaptor.mEvents.size()).isEqualTo(2);
         assertThat(eventCaptor.mEvents.get(0).getSource()).isEqualTo(source);
         assertThat(eventCaptor.mEvents.get(1).getSource()).isEqualTo(source);
@@ -2111,7 +2111,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         send(event, source);
         fastForward(20);
 
-        // The events were not consumed by magnifier.
+        // The events were not consumed by magnification.
         assertThat(eventCaptor.mEvents.size()).isEqualTo(3);
         assertThat(eventCaptor.mEvents.get(0).getSource()).isEqualTo(source);
         assertThat(eventCaptor.mEvents.get(1).getSource()).isEqualTo(source);
@@ -2124,7 +2124,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertActionsInOrder(eventCaptor.mEvents, expectedActions);
     }
 
-    private void runMoveEventsDoNotMoveMagnifierViewport(int source) {
+    private void runMoveEventsDoNotMoveMagnificationViewport(int source) {
         final EventCaptor eventCaptor = new EventCaptor();
         mMgh.setNext(eventCaptor);
 
@@ -2142,7 +2142,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         send(event, source);
         fastForward(20);
 
-        // Drag event doesn't impact magnifier viewport.
+        // Drag event doesn't impact magnification viewport.
         event = stylusEvent(centerX + 18, centerY + 42, ACTION_MOVE);
         send(event, source);
         fastForward(20);
@@ -2150,7 +2150,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertThat(mFullScreenMagnificationController.getCenterX(DISPLAY_0)).isEqualTo(centerX);
         assertThat(mFullScreenMagnificationController.getCenterY(DISPLAY_0)).isEqualTo(centerY);
 
-        // The events were not consumed by magnifier.
+        // The events were not consumed by magnification.
         assertThat(eventCaptor.mEvents.size()).isEqualTo(2);
         assertThat(eventCaptor.mEvents.get(0).getSource()).isEqualTo(source);
         assertThat(eventCaptor.mEvents.get(1).getSource()).isEqualTo(source);
@@ -2161,7 +2161,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertActionsInOrder(eventCaptor.mEvents, expectedActions);
     }
 
-    private void runHoverMoveEventsDoNotMoveMagnifierViewport(int source) {
+    private void runHoverMoveEventsDoNotMoveMagnificationViewport(int source) {
         final EventCaptor eventCaptor = new EventCaptor();
         mMgh.setNext(eventCaptor);
 
@@ -2175,7 +2175,7 @@ public class FullScreenMagnificationGestureHandlerTest {
         centerX = mFullScreenMagnificationController.getCenterX(DISPLAY_0);
         centerY = mFullScreenMagnificationController.getCenterY(DISPLAY_0);
 
-        // HOVER_MOVE should not change magnifier viewport.
+        // HOVER_MOVE should not change magnification viewport.
         MotionEvent event = motionEvent(centerX + 20, centerY, ACTION_HOVER_MOVE);
         send(event, source);
         fastForward(20);
