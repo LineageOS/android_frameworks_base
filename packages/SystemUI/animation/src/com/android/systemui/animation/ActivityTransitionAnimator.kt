@@ -441,7 +441,6 @@ constructor(
             }
 
             val runner = createEphemeralRunner(controller)
-            val runnerDelegate = runner.delegate
 
             // Pass the RemoteAnimationAdapter to the intent starter only if we are not hiding the
             // keyguard with the animation

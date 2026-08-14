@@ -135,7 +135,7 @@ fun Dialog.maybeForceFullscreen():
     )
 
     // Move all original children of the DecorView to the new View we just added.
-    for (i in 1 until decorView.childCount) {
+    repeat(decorView.childCount - 1) {
         val view = decorView.getChildAt(1)
         decorView.removeViewAt(1)
         dialogContentWithBackground.addView(view)
