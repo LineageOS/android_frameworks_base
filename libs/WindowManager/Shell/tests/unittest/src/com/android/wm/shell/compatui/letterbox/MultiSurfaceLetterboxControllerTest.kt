@@ -19,6 +19,7 @@ package com.android.wm.shell.compatui.letterbox
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.UsesFlags
@@ -35,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
@@ -216,6 +218,34 @@ class MultiSurfaceLetterboxControllerTest : ShellTestCase() {
             r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 500, expectedHeight = 1000)
             // Top and Bottom surface sizes.
             r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 2000, expectedHeight = 0)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Different surfaces are created for different activityToken on same task when flag enabled`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            // 4 surfaces per key * 2 keys = 8 surfaces
+            r.checkSurfaceBuilderInvoked(times = 8)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Surfaces are created once for same task regardless of activityToken when flag disabled`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            // 4 surfaces per task * 1 = 4 surfaces
+            r.checkSurfaceBuilderInvoked(times = 4)
         }
     }
 

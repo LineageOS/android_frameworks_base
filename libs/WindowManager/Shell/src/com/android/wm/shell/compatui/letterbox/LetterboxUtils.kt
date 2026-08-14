@@ -132,3 +132,11 @@ fun Rect.offsetToActivityCoordinates(activityOffset: Point) =
     } else {
         this
     }
+
+/** Returns the key to use for internal letterbox surface maps based on flag state. */
+fun LetterboxKey.toMapKey(): Any =
+    if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+        this
+    } else {
+        taskId
+    }

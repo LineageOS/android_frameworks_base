@@ -28,6 +28,7 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.app.animation.Interpolators
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.compatui.letterbox.LetterboxKey
@@ -87,7 +88,13 @@ constructor(
         val controller = mixedLetterboxController.get()
         val letterboxId = letterboxState.lastInputSourceId
         if (letterboxId >= 0) {
-            val key = LetterboxKey(change.endDisplayId, letterboxId)
+            val useActivityLeash = Flags.appCompatRefactoringUseActivityLeashForLetterboxing()
+            val key =
+                LetterboxKey(
+                    change.endDisplayId,
+                    letterboxId,
+                    if (useActivityLeash) change.container?.asBinder() else null,
+                )
             val taskBounds = change.endAbsBounds
             val startBounds = change.startAbsBounds
             val finalX = change.endRelOffset.x

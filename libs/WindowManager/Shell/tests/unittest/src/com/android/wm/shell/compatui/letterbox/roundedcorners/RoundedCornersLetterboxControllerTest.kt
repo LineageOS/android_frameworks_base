@@ -19,6 +19,7 @@ package com.android.wm.shell.compatui.letterbox.roundedcorners
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -211,6 +212,34 @@ class RoundedCornersLetterboxControllerTest : ShellTestCase() {
                 times = 1,
                 expectedBounds = Rect(1500, 600, 2500, 1400),
             )
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Different rounded corners surface created for different activityToken on same task when flag enabled`() {
+        runTestScenario { r ->
+            r.configureRepository()
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            r.checkSurfaceBuilderInvoked(times = 2)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Rounded corners surface created once for same task regardless of activityToken when flag disabled`() {
+        runTestScenario { r ->
+            r.configureRepository()
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            r.checkSurfaceBuilderInvoked(times = 1)
         }
     }
 
