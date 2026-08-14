@@ -44,6 +44,14 @@ public class NotificationSection {
         return mLastVisibleChild;
     }
 
+    public boolean isEmpty() {
+        return mFirstVisibleChild == null;
+    }
+
+    public boolean isNotEmpty() {
+        return !isEmpty();
+    }
+
     public boolean setFirstVisibleChild(ExpandableView child) {
         boolean changed = mFirstVisibleChild != child;
         mFirstVisibleChild = child;

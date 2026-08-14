@@ -381,14 +381,31 @@ constructor(
     }
 
     fun getFirstVisibleSection(): NotificationSection? {
-        return sections.firstOrNull { it.firstVisibleChild != null }
+        // Note: We're not using firstOrNull to avoid allocating an iterator.
+        for (i in 0 until sections.size) {
+            val section = sections[i]
+            if (section.firstVisibleChild != null) return section
+        }
+        return null
     }
 
     fun getLastVisibleSection(): NotificationSection? {
-        return sections.lastOrNull { it.lastVisibleChild != null }
+        // Note: We're not using lastOrNull to avoid allocating an iterator.
+        for (i in sections.size - 1 downTo 0) {
+            val section = sections[i]
+            if (section.lastVisibleChild != null) return section
+        }
+        return null
     }
 
-    fun getSection(bucket: Int): NotificationSection? = sections.firstOrNull { it.bucket == bucket }
+    fun getSection(bucket: Int): NotificationSection? {
+        // Note: We're not using firstOrNull to avoid allocating an iterator.
+        for (i in 0 until sections.size) {
+            val section = sections[i]
+            if (section.bucket == bucket) return section
+        }
+        return null
+    }
 
     companion object {
         private const val TAG = "NotifSectionsManager"
