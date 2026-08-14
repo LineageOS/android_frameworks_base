@@ -15,6 +15,7 @@
  */
 
 package com.android.server.personalcontext.notifications;
+
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Notification;
@@ -26,6 +27,7 @@ import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.DisplayInsight;
 import android.service.personalcontext.insight.ListInsight;
+import android.service.personalcontext.insight.NotificationInsight;
 import android.util.Log;
 import android.util.Slog;
 
@@ -83,7 +85,7 @@ public class NotificationActionRendererWithSurface implements Renderer {
             return;
         }
 
-        if (!(contextSurface instanceof NotificationContextSurface)) {
+        if (!(contextSurface instanceof NotificationContextSurface notificationSurface)) {
             Slog.e(TAG, "Invalid ContextSurface");
             return;
         }
@@ -94,14 +96,10 @@ public class NotificationActionRendererWithSurface implements Renderer {
             return;
         }
 
-        final Collection<ContextInsight> insights;
-        if (insight instanceof ListInsight listInsight) {
-            insights = listInsight.getInsights();
-        } else {
-            insights = List.of(insight);
-        }
+        final Collection<ContextInsight> insights =
+                ((NotificationInsight) insight).getChildInsights();
 
-        final StatusBarNotification sbn = ((NotificationContextSurface) contextSurface).mSbn;
+        final StatusBarNotification sbn = notificationSurface.mSbn;
         final List<Notification.Action> actions = new ArrayList<>();
         final List<CharSequence> replies = new ArrayList<>();
 
@@ -174,7 +172,7 @@ public class NotificationActionRendererWithSurface implements Renderer {
         return mComponentId;
     }
 
-    /** Mints a surfafe that can be used to render notification adjustments. */
+    /** Mints a surface that can be used to render notification adjustments. */
     public ContextSurface mintSurface(StatusBarNotification sbn) {
         return new NotificationContextSurface(mComponentId, sbn);
     }
