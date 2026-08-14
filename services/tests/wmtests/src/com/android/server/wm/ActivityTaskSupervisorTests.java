@@ -753,6 +753,27 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                 eq(ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE));
     }
 
+    /**
+     * Verifies that {@link ActivityTaskSupervisor#realStartActivityLocked} passes the target
+     * {@link ActivityRecord} to {@link PackageUpdateManager#getPersistentStateForTask} when
+     * fetching the persistent state for a task.
+     */
+    @Test
+    public void testRealStartActivity_passesActivityRecordToGetPersistentStateForTask()
+            throws RemoteException {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final WindowProcessController proc = activity.app;
+
+        final PackageUpdateManager packageUpdateManager = mock(PackageUpdateManager.class);
+        mAtm.mPackageUpdateManager = packageUpdateManager;
+
+        mSupervisor.realStartActivityLocked(activity, proc,
+                false /* andResume */, false /* checkConfig */);
+
+        verify(packageUpdateManager).getPersistentStateForTask(
+                eq(activity.getTask()), eq(activity));
+    }
+
     @Test
     @EnableFlags(Flags.FLAG_START_HOME_ON_ROLE_CHANGE)
     public void testHomeRoleChangeLaunchesHome() {

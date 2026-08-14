@@ -20,10 +20,13 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.UserInfo;
+import android.os.PersistableBundle;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
@@ -104,6 +107,28 @@ public class TaskPersisterTest extends WindowTestsBase {
         SparseBooleanArray clearedTaskIds = mTaskPersister
                 .readPersistedTaskIdsFromFileForUser(mTestUserId);
         assertEquals("TaskIds should be empty after clearing", 0, clearedTaskIds.size());
+    }
+
+    @Test
+    public void testPackageUpdateManager_crossUidAccess_prevented() {
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final ActivityRecord root = task.getRootActivity();
+        final PersistableBundle bundle = new PersistableBundle();
+        bundle.putString("secret", "data");
+
+        mAtm.mPackageUpdateManager.addPersistentTaskForPackage(
+                root.packageName, task.mTaskId, bundle);
+
+        final ActivityRecord otherApp = new ActivityBuilder(mAtm)
+                .setUid(root.getUid() + 1)
+                .setComponent(new ComponentName("com.other.pkg", "OtherActivity"))
+                .build();
+
+        // Cross-UID/package request to PackageUpdateManager returns null
+        assertNull(mAtm.mPackageUpdateManager.getPersistentStateForTask(task, otherApp));
+
+        // Matching request returns the bundle
+        assertEquals(bundle, mAtm.mPackageUpdateManager.getPersistentStateForTask(task, root));
     }
 
     private int createUser(String name, int flags) {
