@@ -19,7 +19,6 @@ package com.android.packageinstaller.v2.ui
 import android.app.AppOpsManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -393,7 +392,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         installViewModel!!.onRetryVerificationUserResponse()
     }
 
-    override fun sendUnknownAppsIntent(sourcePackageName: String) {
+    override fun sendUnknownAppsIntent(sourcePackageName: String, shouldRegisterListener: Boolean) {
         if (localLogv) {
             Log.d(LOG_TAG, "Launching unknown-apps settings intent for $sourcePackageName")
         }
@@ -403,9 +402,11 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         settingsIntent.setData(packageUri)
         settingsIntent.setFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
         try {
-            registerAppOpChangeListener(
-                UnknownSourcesListener(sourcePackageName), sourcePackageName
-            )
+            if (shouldRegisterListener) {
+                registerAppOpChangeListener(
+                    UnknownSourcesListener(sourcePackageName), sourcePackageName
+                )
+            }
             unknownAppsIntentLauncher.launch(settingsIntent)
         } catch (exc: ActivityNotFoundException) {
             Log.e(

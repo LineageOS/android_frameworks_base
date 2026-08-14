@@ -710,7 +710,7 @@ public class InstallationFragment extends DialogFragment {
                 // more than once quickly
                 view.setClickable(false);
                 mInstallActionListener.sendUnknownAppsIntent(
-                        installStage.getUnknownSourcePackageName());
+                        installStage.getUnknownSourcePackageName(), true);
             });
         }
 
@@ -783,7 +783,7 @@ public class InstallationFragment extends DialogFragment {
                     // once quickly.
                     widget.setClickable(false);
                     mInstallActionListener.sendUnknownAppsIntent(
-                            installStage.getUnknownSourcePackageName());
+                            installStage.getUnknownSourcePackageName(), false);
                 }
             }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
