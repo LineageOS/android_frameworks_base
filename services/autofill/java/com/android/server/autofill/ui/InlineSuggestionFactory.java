@@ -230,6 +230,10 @@ final class InlineSuggestionFactory {
         RemoteInlineSuggestionViewConnector remoteInlineSuggestionViewConnector =
                 new RemoteInlineSuggestionViewConnector(inlineFillUiInfo, inlinePresentation,
                         onClickAction, uiCallback);
+        if (Flags.fixInlineContentProviderMemoryLeak()) {
+            // Add connector to prevent premature GC
+            inlineFillUiInfo.addConnector(remoteInlineSuggestionViewConnector);
+        }
 
         return new InlineContentProviderImpl(remoteInlineSuggestionViewConnector, null);
     }

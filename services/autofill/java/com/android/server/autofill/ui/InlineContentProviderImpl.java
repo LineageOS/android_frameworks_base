@@ -21,11 +21,14 @@ import static com.android.server.autofill.Helper.sVerbose;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
+import android.service.autofill.Flags;
 import android.util.Slog;
 
 import com.android.internal.view.inline.IInlineContentCallback;
 import com.android.internal.view.inline.IInlineContentProvider;
 import com.android.server.FgThread;
+
+import java.lang.ref.WeakReference;
 
 /**
  * We create one instance of this class for each {@link android.view.inputmethod.InlineSuggestion}
@@ -49,16 +52,17 @@ import com.android.server.FgThread;
  */
 final class InlineContentProviderImpl extends IInlineContentProvider.Stub {
 
-    // TODO(b/153615023): consider not holding strong reference to heavy objects in this stub, to
-    //  avoid memory leak in case the client app is holding the remote reference for a longer
-    //  time than expected. Essentially we need strong reference in the system process to
-    //  the member variables, but weak reference to them in the IInlineContentProvider.Stub.
-
     private static final String TAG = InlineContentProviderImpl.class.getSimpleName();
 
-    private final Handler mHandler = FgThread.getHandler();;
+    private final Handler mHandler = FgThread.getHandler();
 
-    @NonNull
+    @Nullable
+    private final WeakReference<RemoteInlineSuggestionViewConnector>
+            mRemoteInlineSuggestionViewConnectorReference;
+    @Nullable
+    private WeakReference<RemoteInlineSuggestionUi> mRemoteInlineSuggestionUiReference;
+
+    @Nullable
     private final RemoteInlineSuggestionViewConnector mRemoteInlineSuggestionViewConnector;
     @Nullable
     private RemoteInlineSuggestionUi mRemoteInlineSuggestionUi;
@@ -66,10 +70,38 @@ final class InlineContentProviderImpl extends IInlineContentProvider.Stub {
     private boolean mProvideContentCalled = false;
 
     InlineContentProviderImpl(
-            @NonNull RemoteInlineSuggestionViewConnector remoteInlineSuggestionViewConnector,
+            @Nullable RemoteInlineSuggestionViewConnector remoteInlineSuggestionViewConnector,
             @Nullable RemoteInlineSuggestionUi remoteInlineSuggestionUi) {
-        mRemoteInlineSuggestionViewConnector = remoteInlineSuggestionViewConnector;
-        mRemoteInlineSuggestionUi = remoteInlineSuggestionUi;
+        if (Flags.fixInlineContentProviderMemoryLeak()) {
+            mRemoteInlineSuggestionViewConnectorReference = new WeakReference<>(
+                    remoteInlineSuggestionViewConnector);
+            mRemoteInlineSuggestionUiReference = new WeakReference<>(remoteInlineSuggestionUi);
+            mRemoteInlineSuggestionViewConnector = null;
+            mRemoteInlineSuggestionUi = null;
+        } else {
+            mRemoteInlineSuggestionViewConnectorReference = null;
+            mRemoteInlineSuggestionUiReference = null;
+            mRemoteInlineSuggestionViewConnector = remoteInlineSuggestionViewConnector;
+            mRemoteInlineSuggestionUi = remoteInlineSuggestionUi;
+        }
+    }
+
+    @Nullable
+    private RemoteInlineSuggestionViewConnector getConnector() {
+        if (!Flags.fixInlineContentProviderMemoryLeak()) {
+            return mRemoteInlineSuggestionViewConnector;
+        }
+        return mRemoteInlineSuggestionViewConnectorReference != null
+                ? mRemoteInlineSuggestionViewConnectorReference.get() : null;
+    }
+
+    @Nullable
+    private RemoteInlineSuggestionUi getRemoteInlineSuggestionUi() {
+        if (!Flags.fixInlineContentProviderMemoryLeak()) {
+            return mRemoteInlineSuggestionUi;
+        }
+        return mRemoteInlineSuggestionUiReference != null ? mRemoteInlineSuggestionUiReference.get()
+                : null;
     }
 
     /**
@@ -80,8 +112,7 @@ final class InlineContentProviderImpl extends IInlineContentProvider.Stub {
      */
     @NonNull
     public InlineContentProviderImpl copy() {
-        return new InlineContentProviderImpl(mRemoteInlineSuggestionViewConnector,
-                mRemoteInlineSuggestionUi);
+        return new InlineContentProviderImpl(getConnector(), getRemoteInlineSuggestionUi());
     }
 
     /**
@@ -111,30 +142,49 @@ final class InlineContentProviderImpl extends IInlineContentProvider.Stub {
             return;
         }
         mProvideContentCalled = true;
-        if (mRemoteInlineSuggestionUi == null || !mRemoteInlineSuggestionUi.match(width, height)) {
-            mRemoteInlineSuggestionUi = new RemoteInlineSuggestionUi(
-                    mRemoteInlineSuggestionViewConnector,
-                    width, height, mHandler);
+
+        RemoteInlineSuggestionUi remoteInlineSuggestionUi = getRemoteInlineSuggestionUi();
+        if (remoteInlineSuggestionUi == null || !remoteInlineSuggestionUi.match(width, height)) {
+            final RemoteInlineSuggestionViewConnector connector = getConnector();
+            if (connector == null) {
+                if (sVerbose) Slog.v(TAG, "handleProvideContent: connector is null");
+                return;
+            }
+            remoteInlineSuggestionUi = new RemoteInlineSuggestionUi(connector, width, height,
+                    mHandler);
+            if (Flags.fixInlineContentProviderMemoryLeak()) {
+                // Save to connector to prevent GC
+                connector.setRemoteInlineSuggestionUi(remoteInlineSuggestionUi);
+                mRemoteInlineSuggestionUiReference = new WeakReference<>(remoteInlineSuggestionUi);
+            } else {
+                mRemoteInlineSuggestionUi = remoteInlineSuggestionUi;
+            }
         }
-        mRemoteInlineSuggestionUi.setInlineContentCallback(callback);
-        mRemoteInlineSuggestionUi.requestSurfacePackage();
+        remoteInlineSuggestionUi.setInlineContentCallback(callback);
+        remoteInlineSuggestionUi.requestSurfacePackage();
     }
 
     private void handleGetSurfacePackage() {
         if (sVerbose) Slog.v(TAG, "handleGetSurfacePackage");
-        if (!mProvideContentCalled || mRemoteInlineSuggestionUi == null) {
-            // provideContent should be called first, and remote UI should not be null.
+        if (!mProvideContentCalled) {
+            // provideContent should be called first.
             return;
         }
-        mRemoteInlineSuggestionUi.requestSurfacePackage();
+        final RemoteInlineSuggestionUi remoteInlineSuggestionUi = getRemoteInlineSuggestionUi();
+        if (remoteInlineSuggestionUi != null) {
+            remoteInlineSuggestionUi.requestSurfacePackage();
+        }
     }
 
     private void handleOnSurfacePackageReleased() {
         if (sVerbose) Slog.v(TAG, "handleOnSurfacePackageReleased");
-        if (!mProvideContentCalled || mRemoteInlineSuggestionUi == null) {
-            // provideContent should be called first, and remote UI should not be null.
+        if (!mProvideContentCalled) {
+            // provideContent should be called first.
             return;
         }
-        mRemoteInlineSuggestionUi.surfacePackageReleased();
+        final RemoteInlineSuggestionUi remoteInlineSuggestionUi = getRemoteInlineSuggestionUi();
+        if (remoteInlineSuggestionUi != null) {
+            remoteInlineSuggestionUi.surfacePackageReleased();
+        }
     }
 }
