@@ -236,7 +236,10 @@ class InfiniteGridLayoutEditTileGridTest(
             composeRule.waitForIdle()
 
             // Assert the addition happened
-            assertThat(latest!!.find { it.tile.tileSpec == "rotation" }).isNotNull()
+            // TODO(b/546168251): check if this can be avoided and rely only on waitForIdle above
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                latest?.any { it.tile.tileSpec == "rotation" } == true
+            }
 
             // Perform second addition, mictoggle is not current
             composeRule
@@ -246,7 +249,9 @@ class InfiniteGridLayoutEditTileGridTest(
             composeRule.waitForIdle()
 
             // Assert the addition happened
-            assertThat(latest!!.find { it.tile.tileSpec == "mictoggle" }).isNotNull()
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                latest?.any { it.tile.tileSpec == "mictoggle" } == true
+            }
 
             // Perform first undo
             composeRule.onNodeWithContentDescription("Undo").performClick()
