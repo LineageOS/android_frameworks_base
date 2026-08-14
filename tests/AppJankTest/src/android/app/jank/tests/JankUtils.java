@@ -80,15 +80,28 @@ public class JankUtils {
         int currentWaitTimeMs = 0;
         int threadSleepTimeMs = 100;
         while (currentWaitTimeMs < maxWaitTimeMs) {
-            try {
-                Thread.sleep(threadSleepTimeMs);
-                if (!jankTracker.getPendingJankStats().isEmpty()) {
-                    return;
-                }
-                currentWaitTimeMs += threadSleepTimeMs;
-            } catch (InterruptedException exception) {
-                // do nothing and continue.
+            if (!jankTracker.getPendingJankStats().isEmpty()) {
+                return;
             }
+            SystemClock.sleep(threadSleepTimeMs);
+            currentWaitTimeMs += threadSleepTimeMs;
+        }
+    }
+
+    /**
+     * When JankStats are flushed on a background thread, this method checks every 100 ms up to
+     * maxWaitTime to see if the pending stat count is zero. If the pending stat count is zero it
+     * will return or keep trying until maxWaitTime has elapsed.
+     */
+    public static void waitForPendingStatsEmpty(JankTracker jankTracker, int maxWaitTimeMs) {
+        int currentWaitTimeMs = 0;
+        int threadSleepTimeMs = 100;
+        while (currentWaitTimeMs < maxWaitTimeMs) {
+            if (jankTracker.getPendingJankStats().isEmpty()) {
+                return;
+            }
+            SystemClock.sleep(threadSleepTimeMs);
+            currentWaitTimeMs += threadSleepTimeMs;
         }
     }
 
