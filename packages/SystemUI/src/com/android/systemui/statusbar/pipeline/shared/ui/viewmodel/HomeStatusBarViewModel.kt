@@ -33,6 +33,7 @@ import com.android.systemui.Flags
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.DisplayAware
@@ -362,6 +363,7 @@ constructor(
     private val launcherProxyService: LauncherProxyService,
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
     private val agentIconInteractor: AgentIconInteractor,
+    @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -517,11 +519,17 @@ constructor(
         combine(
                 ongoingActivityChipsViewModel.chips,
                 homeStatusBarVisibilityInteractor.canShowOngoingActivityChips,
-            ) { chips, canShow ->
-                ChipsVisibilityModel(chips, areChipsAllowed = canShow)
+                agentIconSuppressionViewModel.isAgentWhispering,
+            ) { chips, canShow, isSuppressed ->
+                ChipsVisibilityModel(
+                    chips = chips,
+                    areChipsAllowed = canShow,
+                    isSuppressed = isSuppressed,
+                )
             }
             .traceEach(trackGroup(TRACK_GROUP, "chips"), logcat = true) {
-                "Chips[allowed=${it.areChipsAllowed} numChips=${it.chips.active.size}]"
+                "Chips[allowed=${it.areChipsAllowed} isSuppressed=${it.isSuppressed} " +
+                    "numChips=${it.chips.active.size}]"
             }
             .stateIn(
                 bgDisplayScope,

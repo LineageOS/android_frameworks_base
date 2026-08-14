@@ -23,6 +23,7 @@ import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInterac
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.agenticon.shared.metrics.agentIconEventLogger
 import com.android.systemui.classifier.falsingManager
+import com.android.systemui.display.data.repository.testDisplayId
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
@@ -61,3 +62,18 @@ val Kosmos.agentIconViewModel: AgentIconViewModel by Kosmos.Fixture {
 }
 
 val Kosmos.fakeIconSceneViewModel by Kosmos.Fixture { FakeIconSceneViewModel() }
+
+val Kosmos.fakeAgentIconSuppressionViewModel by Kosmos.Fixture {
+    FakeAgentIconSuppressionViewModel()
+}
+
+val Kosmos.realAgentIconSuppressionViewModel: AgentIconSuppressionViewModel by Kosmos.Fixture {
+    AgentIconSuppressionViewModelImpl(
+        thisDisplayId = testDisplayId,
+        agentIconInteractor = agentIconInteractor,
+    )
+}
+
+var Kosmos.agentIconSuppressionViewModel: AgentIconSuppressionViewModel by Kosmos.Fixture {
+    fakeAgentIconSuppressionViewModel
+}

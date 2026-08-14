@@ -26,11 +26,14 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -624,13 +627,19 @@ private fun addStartSideComposable(
 
                         val chipsVisibilityModel = statusBarViewModel.ongoingActivityChips
                         if (chipsVisibilityModel.areChipsAllowed) {
-                            OngoingActivityChips(
-                                chips = chipsVisibilityModel.chips,
-                                iconViewStore = iconViewStore,
-                                onChipBoundsChanged = statusBarViewModel::onChipBoundsChanged,
-                                modifier =
-                                    Modifier.sysUiResTagContainer().widthIn(max = chipsMaxWidth),
-                            )
+                            AnimatedVisibility(
+                                visible = !chipsVisibilityModel.isSuppressed,
+                                enter = fadeIn(),
+                                exit = fadeOut(),
+                            ) {
+                                OngoingActivityChips(
+                                    chips = chipsVisibilityModel.chips,
+                                    iconViewStore = iconViewStore,
+                                    onChipBoundsChanged = statusBarViewModel::onChipBoundsChanged,
+                                    modifier =
+                                        Modifier.sysUiResTagContainer().widthIn(max = chipsMaxWidth),
+                                )
+                            }
                         }
                     }
 

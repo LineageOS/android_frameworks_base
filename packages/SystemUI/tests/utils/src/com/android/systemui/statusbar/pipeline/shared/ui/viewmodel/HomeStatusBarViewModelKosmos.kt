@@ -17,9 +17,10 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.res.mainResources
-import android.content.testableContext
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.ui.viewmodel.agentIconSuppressionViewModel
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
+import com.android.systemui.display.data.repository.testDisplayId
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
@@ -66,14 +67,14 @@ var Kosmos.homeStatusBarViewBinder: HomeStatusBarViewBinder by Kosmos.Fixture {
 }
 
 var Kosmos.homeStatusBarViewModel: HomeStatusBarViewModel by Kosmos.Fixture {
-    homeStatusBarViewModelFactory.invoke(testableContext.displayId)
+    homeStatusBarViewModelFactory.invoke(testDisplayId)
 }
 
 var Kosmos.defaultDisplayHomeStatusBarViewModelFactory:
     HomeStatusBarViewModel.HomeStatusBarViewModelFactory by Kosmos.Fixture {
     object : HomeStatusBarViewModel.HomeStatusBarViewModelFactory {
         override fun create(): HomeStatusBarViewModel {
-            return homeStatusBarViewModelFactory.invoke(testableContext.displayId)
+            return homeStatusBarViewModelFactory.invoke(testDisplayId)
         }
     }
 }
@@ -123,6 +124,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by Kos
             launcherProxyService = launcherProxyService,
             notificationSettingsInteractor = notificationSettingsInteractor,
             agentIconInteractor = agentIconInteractor,
+            agentIconSuppressionViewModel = agentIconSuppressionViewModel,
         )
     }
 }
