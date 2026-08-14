@@ -38,7 +38,6 @@ import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SimpleCustomizationAction
 import android.hardware.input.UriCustomizationAction
 import android.net.Uri
-import android.os.Binder
 import android.os.Handler
 import android.os.Looper
 import android.os.TestLooperManager
@@ -93,12 +92,13 @@ class PeripheralCustomizationControllerTest {
         private const val TEST_PRODUCT_ID = 0x5678
         private const val TEST_DEVICE_ID_1 = 1
         private const val TEST_DEVICE_ID_2 = 2
-        private const val TEST_CALLING_UID = 12345
         private const val TEST_CALLING_PID = 67890
         private const val UNKNOWN_VENDOR_ID = 0x9999
         private const val UNKNOWN_PRODUCT_ID = 0x9999
         private const val USER_ID = 10
         private const val SECOND_USER_ID = 20
+        private val TEST_CALLING_UID = UserHandle.getUid(USER_ID, 12345)
+        private val SECOND_USER_CALLING_UID = UserHandle.getUid(SECOND_USER_ID, 12345)
         private const val TEST_PKG_NAME = "customization.test.app"
     }
 
@@ -169,7 +169,7 @@ class PeripheralCustomizationControllerTest {
         val activityInfo =
             ActivityInfo().apply {
                 exported = true
-                applicationInfo = ApplicationInfo().apply { uid = Binder.getCallingUid() }
+                applicationInfo = ApplicationInfo().apply { uid = TEST_CALLING_UID }
             }
         `when`(mPackageManager.getActivityInfo(any(), any<PackageManager.ComponentInfoFlags>()))
             .thenReturn(activityInfo)
@@ -652,7 +652,7 @@ class PeripheralCustomizationControllerTest {
                         }
                     )
             },
-            TEST_CALLING_UID,
+            SECOND_USER_CALLING_UID,
             TEST_CALLING_PID,
         )
 
@@ -735,10 +735,75 @@ class PeripheralCustomizationControllerTest {
             SECOND_USER_ID,
             TEST_VENDOR_ID,
             TEST_PRODUCT_ID,
-            TEST_CALLING_UID,
+            SECOND_USER_CALLING_UID,
         )
 
         verifyNoMoreInteractions(mInputDeviceRemapper)
+    }
+
+    @Test
+    fun testGetPeripheralCustomization_backgroundUser_returnsNull() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action =
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
+                        }
+                    )
+            },
+            TEST_CALLING_UID,
+            TEST_CALLING_PID,
+        )
+
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                SECOND_USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+            )
+
+        assertNull(result)
+    }
+
+    @Test
+    fun testGetAllPeripheralCustomizations_backgroundUser_returnsEmptyList() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action =
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
+                        }
+                    )
+            },
+            TEST_CALLING_UID,
+            TEST_CALLING_PID,
+        )
+
+        val results =
+            mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                SECOND_USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+            )
+
+        assertThat(results).isEmpty()
     }
 
     @Test
@@ -1181,7 +1246,7 @@ class PeripheralCustomizationControllerTest {
             Intent(intentFilterAction).apply {
                 setData(Uri.parse("package:$TEST_PKG_NAME"))
                 putExtra(Intent.EXTRA_REPLACING, false)
-                putExtra(Intent.EXTRA_UID, USER_ID * 100000)
+                putExtra(Intent.EXTRA_UID, UserHandle.getUid(USER_ID, 0))
             }
         assertThat(mCapturedReceiver).isNotNull()
         mCapturedReceiver!!.onReceive(mContext, targetIntent)
