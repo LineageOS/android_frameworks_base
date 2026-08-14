@@ -73,6 +73,7 @@ public abstract class DpmTestBase {
     public ComponentName adminAnotherPackage;
     public ComponentName adminNoPerm;
     public ComponentName delegateCertInstaller;
+    public String deviceControllerPackage;
 
     @Before
     public void setFixtures() throws Exception {
@@ -89,6 +90,7 @@ public abstract class DpmTestBase {
         adminNoPerm = new ComponentName(mRealTestContext, DummyDeviceAdmins.AdminNoPerm.class);
         delegateCertInstaller = new ComponentName(DpmMockContext.DELEGATE_PACKAGE_NAME,
                 "some.random.class");
+        deviceControllerPackage = mRealTestContext.getPackageName();
         mockSystemPropertiesToReturnDefault();
         // Install the mocked window manager.
         WindowManagerGlobal.setWindowManagerServiceForSystemProcess(mServices.iwindowManager);
@@ -317,6 +319,65 @@ public abstract class DpmTestBase {
             setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_UID);
             dpm.setActiveAdmin(admin1, false);
             assertThat(dpm.setProfileOwner(admin1, DpmMockContext.CALLER_USER_HANDLE)).isTrue();
+        } finally {
+            mMockContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
+        }
+    }
+
+    protected void setUpPackageManagerForPackage(String packageName, int packageUid)
+            throws Exception {
+        final ApplicationInfo ai =
+                DpmTestUtils.cloneParcelable(
+                        mRealTestContext
+                                .getPackageManager()
+                                .getApplicationInfo(
+                                        mRealTestContext.getPackageName(),
+                                        PackageManager.GET_DISABLED_UNTIL_USED_COMPONENTS));
+        ai.enabledSetting = PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED;
+        ai.uid = packageUid;
+        ai.packageName = packageName;
+        ai.name = packageName;
+
+        doReturn(ai)
+                .when(mServices.ipackageManager)
+                .getApplicationInfo(
+                        eq(packageName), anyLong(), eq(UserHandle.getUserId(packageUid)));
+
+        doReturn(new String[] {packageName})
+                .when(mServices.ipackageManager)
+                .getPackagesForUid(eq(packageUid));
+        doReturn(new String[] {packageName})
+                .when(mServices.packageManager)
+                .getPackagesForUid(eq(packageUid));
+        doReturn(packageUid)
+                .when(mServices.packageManagerInternal)
+                .getPackageUid(eq(packageName), anyLong(), eq(UserHandle.getUserId(packageUid)));
+        markPackageAsInstalled(packageName, ai, UserHandle.getUserId(packageUid));
+    }
+
+    protected void setupDeviceController() throws Exception {
+        setupDeviceController(dpm);
+    }
+
+    protected void setupDeviceController(DevicePolicyManager dpm) throws Exception {
+        mMockContext.callerPermissions.addAll(OWNER_SETUP_PERMISSIONS);
+        try {
+            setUpPackageManagerForPackage(
+                    deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+            DevicePolicyManagerServiceTestable dpms = ((DevicePolicyManagerTestable) dpm).dpms;
+            dpms.mDeviceAdmins.getOwners().setDeviceControllerPackageName(deviceControllerPackage);
+            dpms.mDeviceAdmins.getOwners().setDeviceManaged(true);
+            dpms.mDeviceAdmins
+                    .getOwners()
+                    .setMultiuserManagedDeviceProvisioningState(
+                            DevicePolicyManager
+                                    .MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+            when(getServices()
+                            .roleManagerForMock
+                            .getRoleHoldersAsUser(
+                                    android.app.role.RoleManager.ROLE_DEVICE_CONTROLLER,
+                                    UserHandle.SYSTEM))
+                    .thenReturn(List.of(deviceControllerPackage));
         } finally {
             mMockContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
         }
