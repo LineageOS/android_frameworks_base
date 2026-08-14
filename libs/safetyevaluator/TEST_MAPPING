@@ -1,0 +1,16 @@
+{
+  "presubmit": [
+    {
+      "name": "SafetyEvaluatorUnitTests"
+    },
+    {
+      "name": "CtsSafetyEvaluatorTestCases"
+    }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "SafetyEvaluatorServiceTestsRavenwood",
+      "host": true
+    }
+  ]
+}
