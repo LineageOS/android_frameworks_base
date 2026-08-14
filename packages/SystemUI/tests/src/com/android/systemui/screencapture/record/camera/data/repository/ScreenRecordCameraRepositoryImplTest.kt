@@ -43,6 +43,7 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,7 +68,8 @@ class ScreenRecordCameraRepositoryImplTest : SysuiTestCase() {
     private val extensionCharacteristics: CameraExtensionCharacteristics = mock {}
     private val cameraDevice: CameraDevice = mock {}
     private val cameraExtensionSession: CameraExtensionSession = mock {}
-    private val surface: Surface = mock {}
+    private val surfaceTexture = SurfaceTexture(1)
+    private val surface: Surface = Surface(surfaceTexture)
 
     private lateinit var underTest: ScreenRecordCameraRepositoryImpl
     private lateinit var captureRequestBuilder: CaptureRequest.Builder
@@ -149,6 +151,12 @@ class ScreenRecordCameraRepositoryImplTest : SysuiTestCase() {
         // Setup mock capture requests
         whenever(cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW))
             .thenReturn(captureRequestBuilder)
+    }
+
+    @After
+    fun tearDown() {
+        surface.release()
+        surfaceTexture.release()
     }
 
     @Test
