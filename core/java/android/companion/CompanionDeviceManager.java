@@ -401,7 +401,9 @@ public final class CompanionDeviceManager {
             MESSAGE_REQUEST_TRUSTED_DEVICE, MESSAGE_ONEWAY_TO_WEARABLE,
             MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
             MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD,
-            MESSAGE_REQUEST_TRUST_PAIRING})
+            MESSAGE_REQUEST_TRUST_PAIRING,
+            MESSAGE_ONEWAY_CROSS_DEVICE_TRUST,
+            MESSAGE_ONEWAY_CROSS_DEVICE_TRUST_OOB_RANGING})
     public @interface MessageType {}
 
 
@@ -463,6 +465,21 @@ public final class CompanionDeviceManager {
     @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_TASK_CONTINUITY = 0x43678884; // +TSK
+
+    /**
+     * Message channel assigned to Cross-Device Trust OOB Ranging bytes.
+     * This message handle expects to be used for high frequency OOB ranging negotiation messages.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int MESSAGE_ONEWAY_CROSS_DEVICE_TRUST_OOB_RANGING = 0x2B544F52; // +TOR
+
+    /**
+     * Message channel assigned to Cross-Device Trust payloads.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int MESSAGE_ONEWAY_CROSS_DEVICE_TRUST = 0x43678886; // +CDT
 
     /**
      * Message header assigned to the permission restore request.
