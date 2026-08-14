@@ -422,12 +422,14 @@ public class RegisteredAppStoreAllowlistConnector {
                     // A package in the existing record isn't included in the latest allowlist.
                     removed.add(existingRecord.getSignedPackage());
                     cachedStores.removeAt(i);
-                } else if (!existingRecord.getSignedPackage().equals(
-                        newRecord.getSignedPackage())) {
-                    // The package is in the existing record but the cert in the
-                    // allowlist has changed.
-                    added.add(newRecord.getSignedPackage());
-                    removed.add(existingRecord.getSignedPackage());
+                } else {
+                    if (!existingRecord.getSignedPackage().equals(
+                            newRecord.getSignedPackage())) {
+                        // The package is in the existing record but the cert in the
+                        // allowlist has changed.
+                        added.add(newRecord.getSignedPackage());
+                        removed.add(existingRecord.getSignedPackage());
+                    }
                     cachedStores.setValueAt(i, newRecord);
                 }
             }
@@ -513,6 +515,8 @@ public class RegisteredAppStoreAllowlistConnector {
                         + storeUrl);
                 continue;
             }
+            boolean isRestricted = pkgMeta.getBoolean(
+                    AllowlistManager.METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED, false);
             PackageInstaller.RegisteredAppStoreInfo info =
                     new PackageInstaller.RegisteredAppStoreInfo(devName, Uri.parse(storeUrl));
             if (DEBUG) {
@@ -520,10 +524,11 @@ public class RegisteredAppStoreAllowlistConnector {
                         ? PackageUtils.toHexString(p.getCertificateDigest()) : "none";
                 Slog.i(TAG, "getNewRecordsFromResponse: Valid allowlisted record added for user "
                         + userId + ": " + p.getPackageName() + " [devName=" + devName
-                        + ", storeUrl=" + storeUrl + ", certDigest=" + certDigestStr + "]");
+                        + ", storeUrl=" + storeUrl + ", isRestricted=" + isRestricted
+                        + ", certDigest=" + certDigestStr + "]");
             }
             newRegisteredAppStores.put(
-                    p.getPackageName(), new RegisteredAppStoreRecord(p, info));
+                    p.getPackageName(), new RegisteredAppStoreRecord(p, info, isRestricted));
         }
         return newRegisteredAppStores;
     }
@@ -663,6 +668,22 @@ public class RegisteredAppStoreAllowlistConnector {
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             return record != null ? record.getRegisteredAppStoreInfo() : null;
+        }
+    }
+
+    /**
+     * Returns whether the allowlisted registered app store is restricted for the given user,
+     * or {@code false} if not allowlisted.
+     */
+    public boolean isRestricted(@NonNull String packageName, int userId) {
+        Objects.requireNonNull(packageName);
+        synchronized (mLock) {
+            UserState userState = mUserStates.get(userId);
+            if (userState == null) {
+                return false;
+            }
+            RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
+            return record != null && record.isRestricted();
         }
     }
 
