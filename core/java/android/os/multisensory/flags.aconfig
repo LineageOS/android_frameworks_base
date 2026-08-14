@@ -16,3 +16,13 @@ flag {
     bug: "508339325"
     is_exported: true
 }
+
+flag {
+    namespace: "feedback"
+    name: "integrate_missing_ui_sounds"
+    description: "Link the remaining UI sounds from the system into their corresponding tokens"
+    bug: "543055065"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
