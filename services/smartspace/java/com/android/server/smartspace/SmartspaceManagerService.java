@@ -39,12 +39,14 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.util.Slog;
 
+import com.android.internal.util.DumpUtils;
 import com.android.server.LocalServices;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.function.Consumer;
 
 /**
@@ -143,6 +145,14 @@ public class SmartspaceManagerService extends
         public void destroySmartspaceSession(@NonNull SmartspaceSessionId sessionId) {
             runForUserLocked("destroySmartspaceSession", sessionId,
                     (service) -> service.onDestroyLocked(sessionId));
+        }
+
+        @Override
+        public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            if (!DumpUtils.checkDumpPermission(getContext(), TAG, pw)) return;
+            synchronized (mLock) {
+                dumpLocked("", pw);
+            }
         }
 
         public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
