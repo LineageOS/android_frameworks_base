@@ -1060,6 +1060,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testRunWhenIdle() {
         Transitions transitions = createTestTransitions();
         transitions.replaceDefaultHandlerForTest(mDefaultHandler);

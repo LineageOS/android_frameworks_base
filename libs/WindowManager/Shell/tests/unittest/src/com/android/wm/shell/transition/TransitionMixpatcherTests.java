@@ -139,6 +139,76 @@ public class TransitionMixpatcherTests extends ShellTestCase {
     }
 
     @Test
+    public void runWhenIdle() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA = createTestContainer("CtnrA");
+        final WindowContainerToken ctnrB = createTestContainer("CtnrB");
+        final TestTransitAnim anim1 = new TestTransitAnim(mMainHandler);
+        final TestTransitAnim anim2 = new TestTransitAnim(mMainHandler);
+        final TestPlanner planner1 = new TestPlanner(mMainHandler);
+        final TestPlanner planner2 = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(planner1);
+        mMixpatcher.mPlanners.add(planner2);
+
+        final Runnable runnable1 = mock(Runnable.class);
+        final Runnable runnable2 = mock(Runnable.class);
+        final Runnable runnable3 = mock(Runnable.class);
+        final Runnable runnable4 = mock(Runnable.class);
+
+        // If already idle, runOnIdle executes immediately
+        mMixpatcher.runOnIdle(runnable1);
+        verify(runnable1).run();
+
+        final IBinder transit1 = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
+                null /* interest */);
+        mMixpatcher.runOnIdle(runnable2);
+        verify(runnable2, never()).run();
+
+        final TransitionInfo info1 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                .build();
+        planner1.mAcceptAll = anim1;
+        mMixpatcher.onTransitionReady(transit1, info1, mStubTx, mStubTx);
+
+        assertEquals(1, anim1.mContainersAnimating.size());
+        verify(runnable2, never()).run();
+
+        // Start a second transition to play in parallel
+        final IBinder transit2 = mMixpatcher.startTransition(null /* transit */, TRANSIT_CLOSE, wct,
+                null /* interest */);
+        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_CLOSE)
+                .addChange(ChangeBuilder.forContainer(ctnrB, TRANSIT_CLOSE).build())
+                .build();
+        planner2.mAcceptAll = anim2;
+        mMixpatcher.onTransitionReady(transit2, info2, mStubTx, mStubTx);
+
+        assertEquals(1, anim2.mContainersAnimating.size());
+        assertEquals(0, mWmFinishedTransitions.size());
+
+        mMixpatcher.runOnIdle(runnable3);
+        verify(runnable3, never()).run();
+
+        anim1.finishNow();
+        mMainExecutor.flushAll();
+
+        // Not idle yet because transit2 is still playing
+        assertEquals(0, mWmFinishedTransitions.size());
+        verify(runnable2, never()).run();
+        verify(runnable3, never()).run();
+
+        anim2.finishNow();
+        mMainExecutor.flushAll();
+
+        // All transitions finished, queued callbacks should run
+        assertEquals(2, mWmFinishedTransitions.size());
+        verify(runnable2).run();
+        verify(runnable3).run();
+
+        mMixpatcher.runOnIdle(runnable4);
+        verify(runnable4).run();
+    }
+
+    @Test
     public void reentrantFinish() {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         final WindowContainerToken ctnrA = createTestContainer("CtnrA");
