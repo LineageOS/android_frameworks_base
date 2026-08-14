@@ -3018,4 +3018,15 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         // Then no layout update requested
         verify(mStackScroller, never()).requestChildrenUpdate();
     }
+
+    @Test
+    public void setDozing_AmbientStateUpdated() {
+        mAmbientState.setDozing(false);
+        clearInvocations(mStackScroller);
+
+        mStackScroller.setDozing(true);
+
+        verify(mAmbientState).setDozing(true);
+        // TODO: add logic for rows sozing state check.
+    }
 }

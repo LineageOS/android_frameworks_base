@@ -1891,6 +1891,13 @@ public class NotificationChildrenContainer extends ViewGroup
         }
     }
 
+    public void setDozing(boolean isDozing) {
+        if (!isLockscreenBlurForNotificationsEnabled()) return;
+        for (ExpandableNotificationRow child : mAttachedChildren) {
+            child.setDozing(isDozing);
+        }
+    }
+
     /**
      * Spacing needed in addition to {@link #mCollapsedHeaderMargin} when the group is expanded, to
      * accommodate the full header. It doesn't include the spacing needed for the first divider.
