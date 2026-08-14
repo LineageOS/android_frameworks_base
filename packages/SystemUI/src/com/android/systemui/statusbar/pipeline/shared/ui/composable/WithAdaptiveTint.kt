@@ -36,9 +36,9 @@ import com.android.systemui.shade.ui.composable.ChipHighlightModel
  */
 @Composable
 fun WithAdaptiveTint(
-    highlightModel: ChipHighlightModel? = null,
     isDarkProvider: (Rect) -> Boolean,
     modifier: Modifier = Modifier,
+    highlightModel: ChipHighlightModel? = null,
     content: @Composable (tint: Color) -> Unit,
 ) {
     var bounds by remember { mutableStateOf(Rect()) }
