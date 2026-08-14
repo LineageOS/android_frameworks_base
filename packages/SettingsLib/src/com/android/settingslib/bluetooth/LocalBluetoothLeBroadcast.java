@@ -150,8 +150,8 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     private int mBroadcastId = UNKNOWN_VALUE_PLACEHOLDER;
     private String mAppSourceName = "";
     private String mNewAppSourceName = "";
-    private boolean mIsBroadcastProfileReady = false;
-    private boolean mIsBroadcastAssistantProfileReady = false;
+    private volatile boolean mIsBroadcastProfileReady = false;
+    private volatile boolean mIsBroadcastAssistantProfileReady = false;
     private boolean mImproveCompatibility = false;
     private String mProgramInfo;
     private String mBroadcastName;

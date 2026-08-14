@@ -87,7 +87,7 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
     private final CachedBluetoothDeviceManager mDeviceManager;
     private BluetoothLeBroadcastMetadata mBluetoothLeBroadcastMetadata;
     private BluetoothLeBroadcastMetadata.Builder mBuilder;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
     private Executor mExecutor;
     // Cached assistant callbacks being register before service is connected.
     private final Map<BluetoothLeBroadcastAssistant.Callback, Executor> mCachedCallbackExecutorMap =

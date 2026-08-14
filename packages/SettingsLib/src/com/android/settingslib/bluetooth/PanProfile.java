@@ -37,7 +37,7 @@ public class PanProfile implements LocalBluetoothProfile {
     private static final String TAG = "PanProfile";
 
     private BluetoothPan mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     // Tethering direction for each device
     private final HashMap<BluetoothDevice, Integer> mDeviceRoleMap =

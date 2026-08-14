@@ -45,7 +45,7 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
     private Context mContext;
 
     private BluetoothCsipSetCoordinator mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
 

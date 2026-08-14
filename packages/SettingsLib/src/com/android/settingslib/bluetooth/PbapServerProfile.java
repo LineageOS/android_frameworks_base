@@ -36,7 +36,7 @@ public class PbapServerProfile implements LocalBluetoothProfile {
     private static final String TAG = "PbapServerProfile";
 
     private BluetoothPbap mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     @VisibleForTesting public static final String NAME = "PBAP Server";
 

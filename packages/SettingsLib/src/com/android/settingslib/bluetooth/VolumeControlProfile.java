@@ -52,7 +52,7 @@ public class VolumeControlProfile implements LocalBluetoothProfile {
     private final LocalBluetoothProfileManager mProfileManager;
 
     private BluetoothVolumeControl mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     // These callbacks run on the main thread.
     private final class VolumeControlProfileServiceListener

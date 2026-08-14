@@ -39,7 +39,7 @@ public final class MapClientProfile implements LocalBluetoothProfile {
     private static final String TAG = "MapClientProfile";
 
     private BluetoothMapClient mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;

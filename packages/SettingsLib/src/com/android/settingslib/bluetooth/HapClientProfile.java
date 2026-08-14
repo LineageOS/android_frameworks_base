@@ -76,7 +76,7 @@ public class HapClientProfile implements LocalBluetoothProfile {
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;
     private BluetoothHapClient mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     // These callbacks run on the main thread.
     private final class HapClientServiceListener implements BluetoothProfile.ServiceListener {

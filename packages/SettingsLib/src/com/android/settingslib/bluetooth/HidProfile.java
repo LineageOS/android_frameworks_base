@@ -38,7 +38,7 @@ public class HidProfile implements LocalBluetoothProfile {
     private static final String TAG = "HidProfile";
 
     private BluetoothHidHost mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;

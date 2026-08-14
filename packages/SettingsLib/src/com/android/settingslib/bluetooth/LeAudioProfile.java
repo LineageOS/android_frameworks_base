@@ -73,7 +73,7 @@ public class LeAudioProfile implements LocalBluetoothProfile {
     private Context mContext;
 
     private BluetoothLeAudio mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
 

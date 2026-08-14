@@ -39,7 +39,7 @@ final class SapProfile implements LocalBluetoothProfile {
     private static final String TAG = "SapProfile";
 
     private BluetoothSap mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;
