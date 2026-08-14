@@ -3943,13 +3943,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 mTempIntArray.add(resolveInfo.serviceInfo.applicationInfo.uid);
             }
         }
-        // Calling out with lock held, but to lower-level services
-        final AudioManagerInternal audioManager =
-                LocalServices.getService(AudioManagerInternal.class);
-        if (audioManager != null) {
-            audioManager.setAccessibilityServiceUids(mTempIntArray);
-        }
-        mActivityTaskManagerService.setAccessibilityServiceUids(mTempIntArray);
+        final IntArray uids = mTempIntArray.clone();
+        mMainHandler.sendMessage(obtainMessage(
+                AccessibilityManagerService::sendAccessibilityServiceUids,
+                this,
+                uids));
 
         // If any services have been removed, remove them from the enabled list and the touch
         // exploration granted list.
@@ -3970,6 +3968,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     userState.mUserId);
         }
         updateAccessibilityEnabledSettingLocked(userState);
+    }
+
+    private void sendAccessibilityServiceUids(IntArray uids) {
+        final AudioManagerInternal audioManager =
+                LocalServices.getService(AudioManagerInternal.class);
+        if (audioManager != null) {
+            audioManager.setAccessibilityServiceUids(uids);
+        }
+        mActivityTaskManagerService.setAccessibilityServiceUids(uids);
     }
 
     void scheduleUpdateClientsIfNeededLocked(AccessibilityUserState userState) {
