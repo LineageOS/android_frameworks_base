@@ -750,6 +750,44 @@ public class HdmiControlService extends SystemService {
     }
 
     @VisibleForTesting
+    int addVendorCommandForStandby(final int deviceType, final int targetAddress,
+            final byte[] params, final boolean hasVendorId) {
+        synchronized (mLock) {
+            int id = 0;
+            while (true) {
+                if (id == Integer.MAX_VALUE) {
+                    Slog.e(TAG, "addVendorCommandForStandby: ID space exhausted");
+                    return -1;
+                }
+                id++;
+                if (mVendorCommandForStandbyRecords.get(id) == null) {
+                    Slog.i(TAG, "addVendorCommandForStandby registered ID: " + id);
+                    break;
+                }
+            }
+            if (mVendorCommandForStandbyRecords.size() >= MAX_VENDOR_COMMANDS_FOR_STANDBY) {
+                Slog.e(TAG, "addVendorCommandForStandby: Quota exceeded");
+                return -1;
+            }
+            VendorCommandForStandbyRecord record =
+                    new VendorCommandForStandbyRecord(Binder.getCallingUid(), deviceType,
+                            targetAddress, params, hasVendorId);
+            mVendorCommandForStandbyRecords.put(id, record);
+            return id;
+        }
+    }
+
+    @VisibleForTesting
+    void removeVendorCommandForStandby(int id) {
+        synchronized (mLock) {
+            VendorCommandForStandbyRecord record = mVendorCommandForStandbyRecords.get(id);
+            if (record != null && record.mUid == Binder.getCallingUid()) {
+                mVendorCommandForStandbyRecords.remove(id);
+            }
+        }
+    }
+
+    @VisibleForTesting
     void initService() {
         if (mIoLooper == null) {
             mIoThread.start();
@@ -3049,40 +3087,14 @@ public class HdmiControlService extends SystemService {
         public int addVendorCommandForStandby(final int deviceType, final int targetAddress,
                 final byte[] params, final boolean hasVendorId) {
             initBinderCall();
-            synchronized (mLock) {
-                int id = 0;
-                while (true) {
-                    if (id == Integer.MAX_VALUE) {
-                        Slog.e(TAG, "addVendorCommandForStandby: ID space exhausted");
-                        return -1;
-                    }
-                    id++;
-                    if (mVendorCommandForStandbyRecords.get(id) == null) {
-                        Slog.i(TAG, "addVendorCommandForStandby registered ID: " + id);
-                        break;
-                    }
-                }
-                if (mVendorCommandForStandbyRecords.size() >= MAX_VENDOR_COMMANDS_FOR_STANDBY) {
-                    Slog.e(TAG, "addVendorCommandForStandby: Quota exceeded");
-                    return -1;
-                }
-                VendorCommandForStandbyRecord record =
-                        new VendorCommandForStandbyRecord(Binder.getCallingUid(), deviceType,
-                                targetAddress, params, hasVendorId);
-                mVendorCommandForStandbyRecords.put(id, record);
-                return id;
-            }
+            return HdmiControlService.this.addVendorCommandForStandby(deviceType, targetAddress,
+                    params, hasVendorId);
         }
 
         @Override
         public void removeVendorCommandForStandby(int id) {
             initBinderCall();
-            synchronized (mLock) {
-                VendorCommandForStandbyRecord record = mVendorCommandForStandbyRecords.get(id);
-                if (record != null && record.mUid == Binder.getCallingUid()) {
-                    mVendorCommandForStandbyRecords.remove(id);
-                }
-            }
+            HdmiControlService.this.removeVendorCommandForStandby(id);
         }
 
         @Override
