@@ -167,7 +167,7 @@ sp<LnbClient> TunerClient::openLnb(int64_t lnbHandle) {
     return nullptr;
 }
 
-sp<LnbClient> TunerClient::openLnbByName(string lnbName) {
+sp<LnbClient> TunerClient::openLnbByName(const string& lnbName) {
     if (mTunerService != nullptr) {
         shared_ptr<ITunerLnb> tunerLnb;
         Status s = mTunerService->openLnbByName(lnbName, &tunerLnb);

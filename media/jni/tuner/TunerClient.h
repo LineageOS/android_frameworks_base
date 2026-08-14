@@ -127,7 +127,7 @@ public:
      * @param lnbName the name for an external LNB to be opened.
      * @return a newly created LnbClient interface.
      */
-    sp<LnbClient> openLnbByName(string lnbName);
+    sp<LnbClient> openLnbByName(const string& lnbName);
 
     /**
      * Get the current Tuner HAL version. The high 16 bits are the major version number
