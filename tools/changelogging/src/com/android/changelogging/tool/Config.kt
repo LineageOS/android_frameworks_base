@@ -27,18 +27,22 @@ object Config {
                         NonInstrumentableType.Field(
                             "left",
                             "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.LEFT",
+                            isFinal = true,
                         ),
                         NonInstrumentableType.Field(
                             "top",
                             "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.TOP",
+                            isFinal = true,
                         ),
                         NonInstrumentableType.Field(
                             "right",
                             "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.RIGHT",
+                            isFinal = true,
                         ),
                         NonInstrumentableType.Field(
                             "bottom",
                             "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.BOTTOM",
+                            isFinal = true,
                         ),
                     ),
             ),
@@ -68,18 +72,22 @@ object Config {
                         NonInstrumentableType.Field(
                             "left",
                             "com.android.internal.tracing.winscope.protos.Rect.RectProto.LEFT",
+                            isFinal = false,
                         ),
                         NonInstrumentableType.Field(
                             "top",
                             "com.android.internal.tracing.winscope.protos.Rect.RectProto.TOP",
+                            isFinal = false,
                         ),
                         NonInstrumentableType.Field(
                             "right",
                             "com.android.internal.tracing.winscope.protos.Rect.RectProto.RIGHT",
+                            isFinal = false,
                         ),
                         NonInstrumentableType.Field(
                             "bottom",
                             "com.android.internal.tracing.winscope.protos.Rect.RectProto.BOTTOM",
+                            isFinal = false,
                         ),
                     ),
             ),
@@ -94,10 +102,12 @@ object Config {
                         NonInstrumentableType.Field(
                             "x",
                             "com.android.internal.tracing.winscope.protos.Point.PointProto.X",
+                            isFinal = false,
                         ),
                         NonInstrumentableType.Field(
                             "y",
                             "com.android.internal.tracing.winscope.protos.Point.PointProto.Y",
+                            isFinal = false,
                         ),
                     ),
             ),

@@ -439,7 +439,7 @@ class InternalRawTypeFinderTest : TestBase() {
                 RawType("com.android.server.wm.ClassWithoutParent"),
                 RawType(
                     "com.android.server.wm.DerivedClass",
-                    "com.android.server.wm.WindowContainer",
+                    parentClassFqn = "com.android.server.wm.WindowContainer",
                     parent =
                         RawType.Parent.Proto(
                             listOf("android.protos.WindowStateProto.WINDOW_CONTAINER")
@@ -447,7 +447,7 @@ class InternalRawTypeFinderTest : TestBase() {
                 ),
                 RawType(
                     "com.android.server.wm.DerivedClassWithInlinedParentProto",
-                    "com.android.server.wm.WindowContainer",
+                    parentClassFqn = "com.android.server.wm.WindowContainer",
                     parent = RawType.Parent.Inlined,
                 ),
                 RawType(
@@ -652,7 +652,7 @@ class InternalRawTypeFinderTest : TestBase() {
             listOf(
                 RawType(
                     "com.android.server.wm.WindowState",
-                    "com.android.server.wm.WindowContainer",
+                    parentClassFqn = "com.android.server.wm.WindowContainer",
                     entryPointProto =
                         listOf(
                             "android.protos.WindowStateProto.ENTRY_WRAP",

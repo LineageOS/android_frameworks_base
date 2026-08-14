@@ -21,7 +21,7 @@ import org.junit.Test
 
 class DeclarationsInjectorTest : TestBase() {
     @Test
-    fun injectionOfInterfaceMethods() {
+    fun injectInterfaceMethods() {
         val types =
             listOf(
                 RawType(
@@ -55,7 +55,7 @@ class DeclarationsInjectorTest : TestBase() {
     }
 
     @Test
-    fun injectionOfClassMethods() {
+    fun injectClassMethods() {
         val types =
             listOf(
                 RawType(
@@ -132,7 +132,7 @@ class DeclarationsInjectorTest : TestBase() {
     }
 
     @Test
-    fun injectionOfPolymorphicEntryPointMethods() {
+    fun injectPolymorphicEntryPointMethods() {
         val types =
             listOf(
                 RawType(
@@ -211,6 +211,56 @@ class DeclarationsInjectorTest : TestBase() {
             }
 
             private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
+    }
+
+    @Test
+    fun injectEmptyStubMethodsForImmutableType() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ImmutableClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.ImmutableClass.FIELD_0"),
+                                isFinal = true,
+                            )
+                        ),
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ImmutableClass {
+                final int mField0;
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            @android.annotation.Hide
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.logChange(com.protos.ImmutableClass.FIELD_0, mField0);
+            }
+
+            @android.annotation.Hide
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            }
+
+            @android.annotation.Hide
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_isDirty() {
+                return false;
+            }
             """
                 .trimIndent()
 

@@ -25,7 +25,7 @@ class InternalRawTypeFinder : AbstractRawTypeFinder() {
         val rawTypes = mutableListOf<RawType>()
 
         SyntaxTraverser.psiTraverser(psiFile).filter(PsiClass::class.java).forEach { clazz ->
-            val rawType = parseClass(clazz) ?: return@forEach
+            val rawType = parseClass(clazz, isExternal = false) ?: return@forEach
             rawTypes.add(rawType)
         }
 

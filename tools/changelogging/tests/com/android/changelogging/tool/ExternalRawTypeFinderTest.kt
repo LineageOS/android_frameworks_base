@@ -73,32 +73,7 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
 
         val expectedTypes =
-            listOf(
-                RawType(
-                    "com.external.ExternalA",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                fieldName = "mFieldB",
-                                fieldTypeFqn = "com.external.ExternalB",
-                                isNested = true,
-                                nullable = true,
-                                proto = listOf("0L"),
-                            )
-                        ),
-                ),
-                RawType(
-                    "com.external.ExternalB",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                fieldName = "mFieldInt",
-                                fieldTypeFqn = "int",
-                                proto = listOf("1L"),
-                            )
-                        ),
-                ),
-            )
+            listOf(RawType("com.external.ExternalA", isExternal = true, fields = emptyList()))
 
         check(internalCode, listOf(externalA, externalB), expectedTypes)
     }
@@ -133,17 +108,7 @@ class ExternalRawTypeFinderTest : TestBase() {
             )
 
         val expectedType =
-            RawType(
-                "com.external.ExternalParent",
-                fields =
-                    listOf(
-                        RawType.Field(
-                            fieldName = "mParentField",
-                            fieldTypeFqn = "int",
-                            proto = listOf("0L"),
-                        )
-                    ),
-            )
+            RawType("com.external.ExternalParent", isExternal = true, fields = emptyList())
 
         check(internalCode, externalCode, listOf(expectedType))
     }
@@ -196,40 +161,13 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
 
         val expectedTypes =
-            listOf(
-                RawType(
-                    "com.external.ExternalA",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                "mFieldB",
-                                fieldTypeFqn = "com.external.ExternalB",
-                                isNested = true,
-                                nullable = true,
-                                proto = listOf("0L"),
-                            )
-                        ),
-                ),
-                RawType(
-                    "com.external.ExternalB",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                "mFieldA",
-                                fieldTypeFqn = "com.external.ExternalA",
-                                isNested = true,
-                                nullable = true,
-                                proto = listOf("1L"),
-                            )
-                        ),
-                ),
-            )
+            listOf(RawType("com.external.ExternalA", isExternal = true, fields = emptyList()))
 
         check(internalCode, listOf(externalA, externalB), expectedTypes)
     }
 
     @Test
-    fun doNotFindExternalTypeWithoutAnnotations() {
+    fun createsDefaultTypeForUnannotatedExternalClass() {
         val internalCode =
             """
             package com.example;
@@ -257,7 +195,15 @@ class ExternalRawTypeFinderTest : TestBase() {
         """
             )
 
-        val expectedTypes = emptyList<RawType>()
+        val expectedTypes =
+            listOf(
+                RawType(
+                    "com.external.Untracked",
+                    isExternal = true,
+                    isPolymorphic = false,
+                    fields = emptyList(),
+                )
+            )
 
         check(internalCode, externalCode, expectedTypes)
     }
@@ -313,9 +259,9 @@ class ExternalRawTypeFinderTest : TestBase() {
 
         val expectedTypes =
             listOf(
-                RawType("android.graphics.Insets"),
-                RawType("android.graphics.Point"),
-                RawType("android.graphics.Rect"),
+                RawType("android.graphics.Insets", isExternal = true),
+                RawType("android.graphics.Point", isExternal = true),
+                RawType("android.graphics.Rect", isExternal = true),
             )
 
         check(internalCode, listOf(externalInsets, externalPoint, externalRect), expectedTypes)
@@ -355,19 +301,7 @@ class ExternalRawTypeFinderTest : TestBase() {
             )
 
         val expectedTypes =
-            listOf(
-                RawType(
-                    "android.graphics.Insets",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "left",
-                                proto = listOf("0L"),
-                            )
-                        ),
-                )
-            )
+            listOf(RawType("android.graphics.Insets", isExternal = true, fields = emptyList()))
 
         check(internalCode, externalCode, expectedTypes)
     }
@@ -412,17 +346,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             listOf(
                 RawType(
                     "com.external.ExternalWithTransform",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                fieldTypeFqn = "java.lang.Object",
-                                fieldName = "mField",
-                                transform = TransformType.IDENTITY_HASH_CODE,
-                                isNested = false,
-                                nullable = true,
-                                proto = listOf("0L"),
-                            )
-                        ),
+                    isExternal = true,
+                    fields = emptyList(),
                 )
             )
 
@@ -464,9 +389,47 @@ class ExternalRawTypeFinderTest : TestBase() {
             )
 
         val expectedTypes =
-            listOf(RawType("com.external.ExternalA", identityHashProto = listOf("13L", "14L")))
+            listOf(
+                RawType(
+                    "com.external.ExternalA",
+                    isExternal = true,
+                    identityHashProto = listOf("13L", "14L"),
+                )
+            )
 
         check(internalCode, externalCode, expectedTypes)
+    }
+
+    @Test
+    fun crashOnMissingExternalType() {
+        val inputTypes =
+            listOf(
+                RawType(
+                    classFqn = "com.example.Input",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mMissing",
+                                "com.external.MissingType",
+                                isNested = true,
+                                nullable = true,
+                                proto = listOf("0L"),
+                            )
+                        ),
+                )
+            )
+
+        val internalCode = "package com.example; class Input {}"
+        val uutPsi = setUpTestEnvironment(internalCode, emptyList())
+        val externalFinder = ExternalRawTypeFinder(uutPsi.project)
+
+        try {
+            externalFinder.find(inputTypes)
+            org.junit.Assert.fail("Expected exception")
+        } catch (e: IllegalArgumentException) {
+            assertThat(e.message)
+                .contains("Cannot resolve external type 'com.external.MissingType'")
+        }
     }
 
     private fun check(
