@@ -666,14 +666,19 @@ constructor(
     override val isClockVisible: Flow<VisibilityModel> =
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
+                agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
-                val showClock = shouldStatusBarBeVisible && visibilityViaDisableFlags.isClockAllowed
+            ) { shouldStatusBarBeVisible, isSuppressedByAgentIcon, visibilityViaDisableFlags ->
+                val showClock =
+                    shouldStatusBarBeVisible &&
+                        !isSuppressedByAgentIcon &&
+                        visibilityViaDisableFlags.isClockAllowed
                 // Always use View.INVISIBLE here, so that animations work
                 VisibilityInputs(
                     visibility = showClock.toVisibleOrInvisible(),
                     allowedByPolicy = shouldStatusBarBeVisible,
                     disableFlags = visibilityViaDisableFlags,
+                    isSuppressed = isSuppressedByAgentIcon,
                 )
             }
             .toVisibilityModel()

@@ -2042,6 +2042,29 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         assertThat(latest!!.shouldAnimateChange).isTrue()
     }
 
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun isClockVisible_whisperActive_isInvisibleWithAnimation() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isFalse()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
+
+        assertThat(latest!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+    }
+
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
