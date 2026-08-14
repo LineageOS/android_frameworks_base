@@ -36,6 +36,7 @@
         android:paddingBottom="16dp"
         android:gravity="center"
         android:textAlignment="center"
+        android:textColor="?attr/colorOnSurface"
         style="?attr/textAppearanceInstallerTitle" />
 
     <ScrollView
@@ -80,7 +81,7 @@
                 <View
                     android:id="@+id/divider_1"
                     android:layout_width="match_parent"
-                    android:layout_height="4dp"
+                    android:layout_height="1dp"
                     android:background="?attr/colorSurfaceContainerLow"
                     android:visibility="gone" />
 
@@ -103,8 +104,8 @@
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:src="@drawable/ic_lock"
-                            android:tint="?android:attr/textColorSecondary" />
+                            android:src="@drawable/ic_storefront"
+                            android:tint="?attr/colorOnSurfaceVariant" />
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -119,12 +120,12 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginTop="8dp">
+                        android:layout_marginTop="20dp">
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:src="@drawable/ic_apps"
-                            android:tint="?android:attr/textColorSecondary" />
+                            android:tint="?attr/colorOnSurfaceVariant" />
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -139,12 +140,12 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginTop="8dp">
+                        android:layout_marginTop="20dp">
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:src="@drawable/ic_info_outline"
-                            android:tint="?android:attr/textColorSecondary" />
+                            android:tint="?attr/colorOnSurfaceVariant" />
                         <TextView
                             android:id="@+id/registered_app_store_reviews_text"
                             android:layout_width="match_parent"
@@ -153,66 +154,38 @@
                             android:text="@string/registered_app_store_reviews_managed"
                             style="?attr/textAppearanceInstallerCustomMessage" />
                     </LinearLayout>
-
-                    <!-- Learn More Link -->
-                    <TextView
-                        android:id="@+id/learn_more_link"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/learn_more"
-                        android:textColor="@color/primaryColor"
-                        style="?attr/textAppearanceInstallerCustomMessage" />
                 </LinearLayout>
 
                 <!-- Divider 2 -->
                 <View
                     android:id="@+id/divider_2"
                     android:layout_width="match_parent"
-                    android:layout_height="4dp"
+                    android:layout_height="1dp"
                     android:background="?attr/colorSurfaceContainerLow"
                     android:visibility="gone" />
 
-                <!-- Part 3: Store Information Click target -->
+                <!-- Part 3: Links section inside main card -->
                 <LinearLayout
                     android:id="@+id/store_information_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
+                    android:orientation="vertical"
                     android:padding="16dp"
-                    android:background="@drawable/bottom_sheet_card_selectable_bottom_background"
                     android:visibility="gone">
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_doc_text"
-                        android:tint="?android:attr/textColorSecondary" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/learn_more_link"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="12dp">
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/store_information"
-                            style="?attr/textAppearanceInstallerAppLabel" />
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/store_terms_policies_support"
-                            style="?attr/textAppearanceInstallerCustomMessage" />
-                    </LinearLayout>
+                        style="?attr/textAppearanceInstallerCustomMessage" />
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_launch"
-                        android:tint="?android:attr/textColorSecondary" />
+                    <TextView
+                        android:id="@+id/see_store_terms_link"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/see_store_terms_policies_support"
+                        style="?attr/textAppearanceInstallerCustomMessage" />
                 </LinearLayout>
 
             </LinearLayout>
@@ -245,29 +218,7 @@
                 android:layout_marginTop="@dimen/dialog_inter_element_margin"
                 android:visibility="gone" />
 
-            <LinearLayout
-                android:id="@+id/registered_app_store_info_layout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginTop="16dp"
-                android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/registered_app_store_developer_name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    style="?attr/textAppearanceInstallerCustomMessage" />
-
-                <TextView
-                    android:id="@+id/registered_app_store_link"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/primaryColor"
-                    style="?attr/textAppearanceInstallerCustomMessage" />
-
-            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/more_details_clickable_layout"
@@ -337,7 +288,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="24dp"
         android:paddingVertical="16dp">
 
         <com.google.android.material.button.MaterialButton

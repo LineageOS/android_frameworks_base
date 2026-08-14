@@ -21,4 +21,6 @@
     <color name="outlineVariantColor">@android:color/system_outline_variant_dark</color>
     <color name="primaryColor">@android:color/system_primary_dark</color>
     <color name="surfaceContainerHighColor">@android:color/system_surface_container_high_dark</color>
+    <color name="surfaceBrightColor">@android:color/system_surface_bright_dark</color>
+    <color name="surfaceContainerLowColor">@android:color/system_surface_container_low_dark</color>
 </resources>
