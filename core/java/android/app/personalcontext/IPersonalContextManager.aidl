@@ -86,6 +86,7 @@ interface IPersonalContextManager {
 
     oneway void reportEvent(
             in PersonalContextManagerMetadata metadata,
+            in ContextInsightWrapper parentInsight,
             in InsightEvent event);
 
     boolean isPersonalContextModeEnabled(

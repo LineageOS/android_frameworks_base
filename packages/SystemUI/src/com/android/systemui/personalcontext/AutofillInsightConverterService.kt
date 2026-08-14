@@ -20,6 +20,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.app.personalcontext.builtin.IAutofillInsightConverterService
 import android.app.personalcontext.insight.AugmentedAutofillInsight
+import android.app.personalcontext.insight.AugmentedAutofillOptionInsight
 import android.app.personalcontext.insight.ContextInsight
 import android.app.personalcontext.insight.ContextInsightWrapper
 import android.app.personalcontext.insight.InsightDisplayDetails
@@ -98,6 +99,7 @@ constructor(
                     displayDetails = displayDetails,
                     focusedId = inlineAutofillData.focusedId,
                     inlineSuggestionHints = insight.inlineSuggestionHints,
+                    parentInsight = contextInsight as AugmentedAutofillInsight,
                     insight = insight,
                     index = index,
                 )
@@ -157,6 +159,7 @@ constructor(
                 suggestionDetails.index,
                 AutofillAttributionStartable.getAttributionIntent(
                     context,
+                    suggestionDetails.parentInsight,
                     suggestionDetails.insight,
                 ),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -199,7 +202,8 @@ constructor(
         val inlineSuggestionHints: List<String>,
 
         // Used for attribution.
-        val insight: ContextInsight,
+        val parentInsight: AugmentedAutofillInsight,
+        val insight: AugmentedAutofillOptionInsight,
         /**
          * Index of the insight inside the InsightCollection
          *

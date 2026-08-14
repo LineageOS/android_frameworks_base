@@ -273,19 +273,30 @@ public class AppBinderServiceTest {
                         InsightEvent.EVENT_SHOW,
                         new BundleInsight.Builder().build(),
                         1L);
-        mAppBinderService.reportEvent(mMetadata, appEvent);
+        ContextInsightWrapper parentInsight =
+                new ContextInsightWrapper(new BundleInsight.Builder().build());
+        mAppBinderService.reportEvent(mMetadata, parentInsight, appEvent);
 
         ArgumentCaptor<ServiceInvocation> invocationCaptor =
                 ArgumentCaptor.forClass(ServiceInvocation.class);
+        ArgumentCaptor<android.service.personalcontext.insight.ContextInsightWrapper>
+                parentInsightCaptor = ArgumentCaptor.forClass(
+                        android.service.personalcontext.insight.ContextInsightWrapper.class);
         ArgumentCaptor<android.service.personalcontext.insight.interaction.InsightEvent>
                 eventCaptor = ArgumentCaptor.forClass(
                         android.service.personalcontext.insight.interaction.InsightEvent.class);
 
-        verify(mProxy).reportEvent(invocationCaptor.capture(), eventCaptor.capture());
+        verify(mProxy).reportEvent(
+                invocationCaptor.capture(),
+                parentInsightCaptor.capture(),
+                eventCaptor.capture());
 
         android.service.personalcontext.insight.interaction.InsightEvent mappedEvent =
                 eventCaptor.getValue();
         assertThat(mappedEvent).isNotNull();
+        android.service.personalcontext.insight.ContextInsightWrapper mappedParentInsight =
+                parentInsightCaptor.getValue();
+        assertThat(mappedParentInsight).isNotNull();
         ServiceInvocation invocation = invocationCaptor.getValue();
         assertThat(invocation.getUserId()).isEqualTo(TEST_USER_ID);
         assertThat(invocation.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);

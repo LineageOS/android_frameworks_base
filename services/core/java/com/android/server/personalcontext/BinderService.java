@@ -182,9 +182,10 @@ final class BinderService extends IPersonalContextManager.Stub {
     @Override
     public void reportEvent(
             PersonalContextManagerMetadata metadata,
+            ContextInsightWrapper parentInsight,
             InsightEvent event) {
         mProxy.reportEvent(
-                createInvocation(metadata), event);
+                createInvocation(metadata), parentInsight, event);
     }
 
     @PermissionManuallyEnforced

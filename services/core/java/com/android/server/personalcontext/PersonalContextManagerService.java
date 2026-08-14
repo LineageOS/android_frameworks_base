@@ -1290,6 +1290,7 @@ public class PersonalContextManagerService extends SystemService {
     private void reportEvent(
             int userId,
             String originatingPackageName,
+            @Nullable ContextInsight parentInsight,
             InsightEvent event) {
         final UserState userState = getUserStateSynchronized(userId);
         if (userState == null) {
@@ -1297,7 +1298,10 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        final UUID componentId = event.getInsight().getPublisherComponentId();
+        final UUID componentId =
+                parentInsight != null && parentInsight.getPublisherComponentId() != null
+                        ? parentInsight.getPublisherComponentId()
+                        : event.getInsight().getPublisherComponentId();
 
         if (Flags.surfaceBasedWorkflows()) {
             final Understander understander =
@@ -2124,7 +2128,10 @@ public class PersonalContextManagerService extends SystemService {
 
         public void reportEvent(
                 ServiceInvocation invocation,
+                ContextInsightWrapper parentInsightWrapper,
                 InsightEvent event) {
+            final ContextInsight parentInsight =
+                    parentInsightWrapper != null ? parentInsightWrapper.getContextInsight() : null;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
@@ -2132,6 +2139,7 @@ public class PersonalContextManagerService extends SystemService {
                         (callingUid, service) -> service.reportEvent(
                                 invocation.getUserId(),
                                 invocation.getPackageName(),
+                                parentInsight,
                                 event));
             } else {
                 verifyMetadata(invocation);
@@ -2140,6 +2148,7 @@ public class PersonalContextManagerService extends SystemService {
                         () -> getService().reportEvent(
                                 invocation.getUserId(),
                                 invocation.getPackageName(),
+                                parentInsight,
                                 event));
             }
         }
