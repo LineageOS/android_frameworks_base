@@ -73,6 +73,14 @@ public final class InlineFillUi {
     private final ArrayList<InlineSuggestion> mInlineSuggestions;
 
     /**
+     * The list of connectors for the inline suggestions to maintain strong references during the UI
+     * lifetime.
+     */
+    @SuppressWarnings("unused") // keep strong references to prevent premature GC
+    @NonNull
+    private final List<RemoteInlineSuggestionViewConnector> mInlineSuggestionViewConnectors;
+
+    /**
      * The corresponding data sets for the inline suggestions. The list may be null if the current
      * Ui is the authentication UI for the response. If non-null, the size of data sets should equal
      * that of  inline suggestions.
@@ -117,6 +125,9 @@ public final class InlineFillUi {
         public String mFilterText;
         public RemoteInlineSuggestionRenderService mRemoteRenderService;
 
+        private final List<RemoteInlineSuggestionViewConnector> mInlineSuggestionViewConnectors =
+                new ArrayList<>();
+
         public InlineFillUiInfo(@NonNull InlineSuggestionsRequest inlineRequest,
                 @NonNull AutofillId focusedId, @NonNull String filterText,
                 @NonNull RemoteInlineSuggestionRenderService remoteRenderService,
@@ -127,6 +138,10 @@ public final class InlineFillUi {
             mFocusedId = focusedId;
             mFilterText = filterText;
             mRemoteRenderService = remoteRenderService;
+        }
+
+        void addConnector(@NonNull RemoteInlineSuggestionViewConnector connector) {
+            mInlineSuggestionViewConnectors.add(connector);
         }
     }
 
@@ -185,6 +200,7 @@ public final class InlineFillUi {
             mInlineSuggestions.add(value.second);
         }
         mFilterText = inlineFillUiInfo.mFilterText;
+        mInlineSuggestionViewConnectors = inlineFillUiInfo.mInlineSuggestionViewConnectors;
     }
 
     /**
@@ -204,6 +220,7 @@ public final class InlineFillUi {
         }
         mFilterText = inlineFillUiInfo.mFilterText;
         mMaxInputLengthForAutofill = maxInputLengthForAutofill;
+        mInlineSuggestionViewConnectors = inlineFillUiInfo.mInlineSuggestionViewConnectors;
     }
 
     /**
@@ -217,6 +234,7 @@ public final class InlineFillUi {
         mInlineSuggestions.add(inlineSuggestion);
         mFilterText = inlineFillUiInfo.mFilterText;
         mMaxInputLengthForAutofill = maxInputLengthForAutofill;
+        mInlineSuggestionViewConnectors = inlineFillUiInfo.mInlineSuggestionViewConnectors;
     }
 
     /**
@@ -227,6 +245,7 @@ public final class InlineFillUi {
         mDatasets = new ArrayList<>(0);
         mInlineSuggestions = new ArrayList<>(0);
         mFilterText = null;
+        mInlineSuggestionViewConnectors = Collections.emptyList();
     }
 
     @NonNull
