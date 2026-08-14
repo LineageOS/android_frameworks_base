@@ -28,7 +28,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 @Hide
 @RavenwoodKeepWholeClass
-final class BatteryStateFlags {
+public final class BatteryStateFlags {
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_BATTERY_LEVEL,
             FLAG_BATTERY_STATUS,
@@ -45,17 +45,17 @@ final class BatteryStateFlags {
     @Retention(RetentionPolicy.SOURCE)
     public @interface BatteryStateFlag {}
 
-    static final int FLAG_BATTERY_LEVEL = 1 << 0;
-    static final int FLAG_BATTERY_STATUS = 1 << 1;
-    static final int FLAG_PLUGGED_IN = 1 << 2;
-    static final int FLAG_BATTERY_DEFENDER_ACTIVE = 1 << 3;
-    static final int FLAG_INCOMPATIBLE_CHARGING = 1 << 4;
-    static final int FLAG_POWER_SAVE = 1 << 5;
-    static final int FLAG_EXTREME_POWER_SAVE = 1 << 6;
-    static final int FLAG_STATE_UNKNOWN = 1 << 7;
-    static final int FLAG_SHOW_BATTERY_PERCENT_SETTING = 1 << 8;
-    static final int FLAG_BATTERY_TIME_REMAINING_ESTIMATE = 1 << 9;
-    static final int FLAG_PLUGGED_TYPE = 1 << 10;
+    public static final int FLAG_BATTERY_LEVEL = 1 << 0;
+    public static final int FLAG_BATTERY_STATUS = 1 << 1;
+    public static final int FLAG_PLUGGED_IN = 1 << 2;
+    public static final int FLAG_BATTERY_DEFENDER_ACTIVE = 1 << 3;
+    public static final int FLAG_INCOMPATIBLE_CHARGING = 1 << 4;
+    public static final int FLAG_POWER_SAVE = 1 << 5;
+    public static final int FLAG_EXTREME_POWER_SAVE = 1 << 6;
+    public static final int FLAG_STATE_UNKNOWN = 1 << 7;
+    public static final int FLAG_SHOW_BATTERY_PERCENT_SETTING = 1 << 8;
+    public static final int FLAG_BATTERY_TIME_REMAINING_ESTIMATE = 1 << 9;
+    public static final int FLAG_PLUGGED_TYPE = 1 << 10;
 
     private BatteryStateFlags() {}
 }
