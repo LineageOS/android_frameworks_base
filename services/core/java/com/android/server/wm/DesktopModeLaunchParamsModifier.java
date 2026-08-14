@@ -104,8 +104,23 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         }
 
         // Determine the suggested display area to launch the activity/task.
-        final TaskDisplayArea suggestedDisplayArea = getPreferredLaunchTaskDisplayArea(mAtms,
+        TaskDisplayArea suggestedDisplayArea = getPreferredLaunchTaskDisplayArea(mAtms,
                 task, options, source, currentParams, activity, request, this::appendLog);
+
+        boolean isDisplayChangedByProjectedMode = false;
+        // In projected mode, when launching an existing task, we apply the special display area
+        // policy.
+        if (Flags.projectedModeLaunchKeepSourceDisplayBugfix() && isInProjectedMode()
+                && task != null && task.getTopMostActivity() != null) {
+            final TaskDisplayArea projectedDisplayArea =
+                    getPreferredDisplayAreaInProjectedMode(activity, options, source);
+            if (projectedDisplayArea != null && projectedDisplayArea != suggestedDisplayArea) {
+                isDisplayChangedByProjectedMode = true;
+                suggestedDisplayArea = projectedDisplayArea;
+                appendLog("projected-mode-display-override=" + suggestedDisplayArea.getDisplayId());
+            }
+        }
+
         outParams.mPreferredTaskDisplayArea = suggestedDisplayArea;
         final DisplayContent display = suggestedDisplayArea.mDisplayContent;
         appendLog("display-id=" + display.getDisplayId()
@@ -114,32 +129,15 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
 
         if (!isDesktopModeSupportedOnDisplay(display)) {
             appendLog("desktop mode is not supported on displayId=" + display.getDisplayId());
+            // If the projected mode policy relocated an existing task to a non-desktop display,
+            // return RESULT_DONE to prevent TaskLaunchParamsModifier from overriding the preferred
+            // display.
+            if (isDisplayChangedByProjectedMode) {
+                outParams.mWindowingMode = WINDOWING_MODE_UNDEFINED;
+                appendLog("projected-mode-finalize-non-desktop-display=" + display.getDisplayId());
+                return RESULT_DONE;
+            }
             return RESULT_SKIP;
-        }
-
-        // Launching an already opened app on external display from internal display scenarios:
-        // Non-freeform TDA + non-freeform source task -> Pull app back to internal display
-        // Non-freeform TDA + freeform source task -> Keep app opened on external display
-        // Freeform TDA + freeform / fullscreen source task -> Keep app opened on external display
-        //
-        // In projected mode internal display (non-freeform TDA + non-freeform source), if there is
-        // no launch display specified and if the source activity is on a non-freeform display,
-        // prioritize the launch source.
-        boolean isSourceAvailableAndInNonFreeformTdaAndNotFreeformTask =
-                source != null && !source.inFreeformWindowingMode()
-                        && source.getDisplayArea() != null
-                        && !source.getDisplayArea().inFreeformWindowingMode();
-        if (Flags.projectedModeLaunchKeepSourceDisplayBugfix()
-                && LaunchParamsUtil.getPreferredDisplayAreaFromOptions(
-                        mAtms, options, log -> {}) == null
-                && isSourceAvailableAndInNonFreeformTdaAndNotFreeformTask && task != null
-                && task.isVisibleRequested()) {
-            outParams.mPreferredTaskDisplayArea = LaunchParamsUtil.reRouteForCompatibilityIfNeeded(
-                    mAtms, activity, source.getDisplayArea(), this::appendLog);
-            // Inherit launch source windowing mode (e.g. preserve fullscreen / multi-window)
-            outParams.mWindowingMode = source.getWindowingMode();
-            appendLog("projected-mode-keep-source-display=" + outParams.mPreferredTaskDisplayArea);
-            return RESULT_DONE;
         }
 
         if (Flags.respectDisplayPhaseInModifiers() && phase == PHASE_DISPLAY) {
@@ -431,6 +429,48 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return DesktopModeHelper.canInternalDisplayHostDesktops(mContext);
         }
         return display.isEligibleForDesktopMode();
+    }
+
+    /**
+     * Return {@code true} if the device is in projected mode (the default display does not support
+     * desktop mode while a connected display supports desktop mode).
+     */
+    private boolean isInProjectedMode() {
+        final DisplayContent defaultDisplay = mAtms.mRootWindowContainer.getDefaultDisplay();
+        if (defaultDisplay == null || isDesktopModeSupportedOnDisplay(defaultDisplay)) {
+            return false;
+        }
+        final boolean[] hasDesktopDisplay = new boolean[1];
+        mAtms.mRootWindowContainer.forAllDisplays(dc -> {
+            if (dc != defaultDisplay) {
+                hasDesktopDisplay[0] |= isDesktopModeSupportedOnDisplay(dc);
+            }
+        });
+        return hasDesktopDisplay[0];
+    }
+
+    @Nullable
+    private TaskDisplayArea getPreferredDisplayAreaInProjectedMode(
+            @Nullable ActivityRecord activity,
+            @Nullable ActivityOptions options,
+            @Nullable ActivityRecord source) {
+        // 1. Explicit options has the highest priority.
+        TaskDisplayArea projectedDisplayArea =
+                LaunchParamsUtil.getPreferredDisplayAreaFromOptions(
+                        mAtms, options, log -> {});
+        // 2. Caller display (e.g. SystemUI Quick Settings / Notification Shade)
+        if (projectedDisplayArea == null) {
+            projectedDisplayArea = LaunchParamsUtil.getDisplayFromCaller(mAtms, options);
+        }
+        // 3. Source activity's display (e.g. App-to-App launch like Chrome tapping YouTube link)
+        if (projectedDisplayArea == null && source != null) {
+            projectedDisplayArea = source.getDisplayArea();
+        }
+        if (projectedDisplayArea != null) {
+            return LaunchParamsUtil.reRouteForCompatibilityIfNeeded(
+                    mAtms, activity, projectedDisplayArea, log -> {});
+        }
+        return null;
     }
 
     /**

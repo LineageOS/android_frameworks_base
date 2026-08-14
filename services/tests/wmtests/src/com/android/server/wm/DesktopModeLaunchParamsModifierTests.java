@@ -44,6 +44,7 @@ import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.util.DisplayMetrics.DENSITY_DEFAULT;
 import static android.view.Surface.ROTATION_90;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doCallRealMethod;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -2402,11 +2403,10 @@ public class DesktopModeLaunchParamsModifierTests extends
     public void test_taskLaunchFromSource_visibleTask_tasksDisplayAreaPrioritized() {
         setupDesktopModeLaunchParamsModifier();
 
-        final TestDisplayContent primaryDisplay =
-                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        final DisplayContent defaultDisplay = mDefaultDisplay;
         final TestDisplayContent secondaryDisplay =
                 createNewDisplayContent(WINDOWING_MODE_FREEFORM);
-        final Task launchingTask = createStandardTask(primaryDisplay);
+        final Task launchingTask = createStandardTaskWithActivity(defaultDisplay);
         final Task sourceTask = createStandardTaskWithActivity(secondaryDisplay);
 
         // Mark task as already visible.
@@ -2425,12 +2425,14 @@ public class DesktopModeLaunchParamsModifierTests extends
     public void test_taskLaunchFromSource_visibleTask_nonFreeformSourceDisplayPrioritized() {
         setupDesktopModeLaunchParamsModifier();
 
-        final TestDisplayContent primaryDisplay =
-                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
         final TestDisplayContent secondaryDisplay =
-                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
-        final Task launchingTask = createStandardTask(primaryDisplay);
-        final Task sourceTask = createStandardTaskWithActivity(secondaryDisplay);
+                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final DisplayContent defaultDisplay = mDefaultDisplay;
+        doAnswer(inv -> inv.getArgument(0) != defaultDisplay)
+                .when(mTarget).isDesktopModeSupportedOnDisplay(any());
+
+        final Task launchingTask = createStandardTaskWithActivity(secondaryDisplay);
+        final Task sourceTask = createStandardTaskWithActivity(defaultDisplay);
 
         // Mark task as already visible.
         launchingTask.setVisibleRequested(true);
@@ -2438,7 +2440,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         new CalculateRequestBuilder().setTask(launchingTask)
                 .setSource(sourceTask.getRootActivity()).calculate();
         assertEquals(sourceTask.getTaskDisplayArea(), mResult.mPreferredTaskDisplayArea);
-        assertEquals(sourceTask.getWindowingMode(), mResult.mWindowingMode);
+        assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
     }
 
     @Test
@@ -2447,14 +2449,16 @@ public class DesktopModeLaunchParamsModifierTests extends
     public void test_taskLaunchFromSource_visibleTask_launchDisplayInOptionsPrioritized() {
         setupDesktopModeLaunchParamsModifier();
 
-        final TestDisplayContent primaryDisplay =
-                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
         final TestDisplayContent secondaryDisplay =
-                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final DisplayContent defaultDisplay = mDefaultDisplay;
         final TestDisplayContent thirdDisplay =
                 createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
-        final Task launchingTask = createStandardTask(primaryDisplay);
-        final Task sourceTask = createStandardTaskWithActivity(secondaryDisplay);
+        doAnswer(inv -> inv.getArgument(0) != defaultDisplay)
+                .when(mTarget).isDesktopModeSupportedOnDisplay(any());
+
+        final Task launchingTask = createStandardTaskWithActivity(secondaryDisplay);
+        final Task sourceTask = createStandardTaskWithActivity(defaultDisplay);
 
         // Mark task as already visible.
         launchingTask.setVisibleRequested(true);
@@ -2463,7 +2467,33 @@ public class DesktopModeLaunchParamsModifierTests extends
 
         new CalculateRequestBuilder().setTask(launchingTask)
                 .setSource(sourceTask.getRootActivity()).setOptions(options).calculate();
-        assertEquals(thirdDisplay.getDefaultTaskDisplayArea(), mResult.mPreferredTaskDisplayArea);
+        assertEquals(thirdDisplay.getDefaultTaskDisplayArea(),
+                mResult.mPreferredTaskDisplayArea);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE,
+            Flags.FLAG_PROJECTED_MODE_LAUNCH_KEEP_SOURCE_DISPLAY_BUGFIX})
+    public void test_callerDisplay_projectedMode_relocateExistingTaskToDefaultDisplay() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent secondaryDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final DisplayContent defaultDisplay = mDefaultDisplay;
+        doAnswer(inv -> inv.getArgument(0) != defaultDisplay)
+                .when(mTarget).isDesktopModeSupportedOnDisplay(any());
+
+        final Task launchingTask = createStandardTaskWithActivity(secondaryDisplay);
+        launchingTask.setVisibleRequested(true);
+
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setCallerDisplayId(defaultDisplay.getDisplayId());
+
+        new CalculateRequestBuilder().setTask(launchingTask)
+                .setOptions(options).calculate();
+        assertEquals(defaultDisplay.getDefaultTaskDisplayArea(),
+                mResult.mPreferredTaskDisplayArea);
+        assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
     }
 
     @Test
