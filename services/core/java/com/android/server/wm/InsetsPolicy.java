@@ -698,8 +698,13 @@ class InsetsPolicy {
                 && mPolicy.topAppHidesSystemBar(Type.statusBars())
                 && (notificationShade == null || !notificationShade.canReceiveKeys())) {
             // Non-fullscreen focused window should not break the state that the top-fullscreen-app
-            // window hides status bar, unless the notification shade can receive keys.
-            return fake ? mPolicy.getTopFullscreenOpaqueWindow() : mHidingTransientControlTarget;
+            // window hides status bar, unless the notification shade can receive keys. When
+            // the remote insets controller manages system bars, it targets the top fullscreen
+            // app regardless of current window focus.
+            final WindowState topApp = mPolicy.getTopFullscreenOpaqueWindow();
+            return fake || remoteInsetsControllerControlsSystemBars(topApp)
+                    ? topApp
+                    : mHidingTransientControlTarget;
         }
         return focusedWin;
     }
@@ -770,8 +775,13 @@ class InsetsPolicy {
                 && mPolicy.topAppHidesSystemBar(Type.navigationBars())
                 && (notificationShade == null || !notificationShade.canReceiveKeys())) {
             // Non-fullscreen focused window should not break the state that the top-fullscreen-app
-            // window hides navigation bar, unless the notification shade can receive keys.
-            return fake ? mPolicy.getTopFullscreenOpaqueWindow() : mHidingTransientControlTarget;
+            // window hides navigation bar, unless the notification shade can receive keys. When
+            // the remote insets controller manages system bars, it targets the top fullscreen
+            // app regardless of current window focus.
+            final WindowState topApp = mPolicy.getTopFullscreenOpaqueWindow();
+            return fake || remoteInsetsControllerControlsSystemBars(topApp)
+                    ? topApp
+                    : mHidingTransientControlTarget;
         }
         return focusedWin;
     }

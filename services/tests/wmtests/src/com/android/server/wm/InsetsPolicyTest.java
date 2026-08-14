@@ -245,6 +245,50 @@ public class InsetsPolicyTest extends WindowTestsBase {
     }
 
     @Test
+    public void testControlsForDispatch_remoteInsetsControllerControlsBars_topAppHidesStatusBar() {
+        mDisplayContent.setRemoteInsetsController(createDisplayWindowInsetsController());
+        mDisplayContent.getDisplayPolicy().setSystemBarRemoteInsetsControllerAllowed(true);
+        final WindowState statusBar = addStatusBar();
+        final WindowState navBar = addNavigationBar();
+
+        // Add a fullscreen app window which hides status bar.
+        final WindowState fullscreenApp = addWindow(TYPE_APPLICATION, "fullscreenApp");
+        fullscreenApp.setRequestedVisibleTypes(0, WindowInsets.Type.statusBars());
+
+        // Add a non-fullscreen dialog window.
+        final WindowState dialog = addWindow(TYPE_APPLICATION, "dialog");
+        dialog.mAttrs.width = WRAP_CONTENT;
+        dialog.mAttrs.height = WRAP_CONTENT;
+
+        final DisplayPolicy displayPolicy = mDisplayContent.getDisplayPolicy();
+        displayPolicy.beginPostLayoutPolicyLw();
+        displayPolicy.applyPostLayoutPolicyLw(dialog, dialog.mAttrs, fullscreenApp, null);
+        displayPolicy.applyPostLayoutPolicyLw(fullscreenApp, fullscreenApp.mAttrs, null, null);
+        displayPolicy.finishPostLayoutPolicyLw();
+        displayPolicy.focusChangedLw(null, dialog);
+
+        // Dialog is the focused window, but under remote insets control it cannot control bars.
+        final InsetsSourceControl[] dialogControls =
+                mDisplayContent.getInsetsStateController().getControlsForDispatch(dialog);
+        assertNull(dialogControls);
+
+        final InsetsSourceControl[] fullscreenAppControls =
+                mDisplayContent.getInsetsStateController().getControlsForDispatch(fullscreenApp);
+        assertNull(fullscreenAppControls);
+
+        // RemoteInsetsControlTarget remains the control target for both status bar and nav bar.
+        final InsetsSourceProvider statusProvider = statusBar.getControllableInsetProvider();
+        assertNotNull(statusProvider);
+        assertEquals(mDisplayContent.mRemoteInsetsControlTarget, statusProvider.getControlTarget());
+        assertNull(statusProvider.getFakeControlTarget());
+
+        final InsetsSourceProvider navProvider = navBar.getControllableInsetProvider();
+        assertNotNull(navProvider);
+        assertEquals(mDisplayContent.mRemoteInsetsControlTarget, navProvider.getControlTarget());
+        assertNull(navProvider.getFakeControlTarget());
+    }
+
+    @Test
     public void testControlsForDispatch_topAppHidesStatusBar() {
         addStatusBar();
         addNavigationBar();
