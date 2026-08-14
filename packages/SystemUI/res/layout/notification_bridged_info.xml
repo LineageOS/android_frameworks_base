@@ -178,8 +178,8 @@
                 style="@style/Widget.Dialog.Button.BorderButton"
                 />
             <Button
-                android:id="@+id/bridged_open_associated_device_settings"
-                android:text="@string/inline_bridged_open_associated_device_settings"
+                android:id="@+id/bridged_open_device_settings"
+                android:text="@string/inline_bridged_open_device_settings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_toEndOf="@id/inline_dismiss"
