@@ -23,16 +23,6 @@ flag {
 }
 
 flag {
-    name: "better_desk_deactivation_in_recents_transition"
-    namespace: "lse_desktop_experience"
-    description: "Improves desk deactivation using real Overview state and better recents signaling"
-    bug: "410914723"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "check_desktop_exemptions_before_launch_intent"
     namespace: "lse_desktop_experience"
     description: "Checks desktop exemptions and deactivates active desk before launching an intent in fullscreen"

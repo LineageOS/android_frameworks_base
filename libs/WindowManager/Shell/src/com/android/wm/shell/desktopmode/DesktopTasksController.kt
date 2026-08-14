@@ -794,12 +794,7 @@ class DesktopTasksController(
             return
         }
 
-        val displayId =
-            if (Flags.betterDeskDeactivationInRecentsTransition()) {
-                repository.getDisplayForDesk(activeDeskIdOnRecentsStart)
-            } else {
-                DEFAULT_DISPLAY
-            }
+        val displayId = repository.getDisplayForDesk(activeDeskIdOnRecentsStart)
         // If the display was disconnected, this Display will be null. In the event of a
         // disconnect, return here as we don't need to worry about handling desk
         // removal/deactivation.
@@ -807,10 +802,7 @@ class DesktopTasksController(
         // At this point the recents transition is either finishing to home, to another non-desktop
         // task or to a different desk than the one that was active when recents started. For all
         // of those the desk that was active needs to be deactivated.
-        if (
-            Flags.betterDeskDeactivationInRecentsTransition() &&
-                shellController.isOverviewVisible(displayId)
-        ) {
+        if (shellController.isOverviewVisible(displayId)) {
             // Recents finishing doesn't necessarily mean overview was hidden or is being hidden
             // yet, such as when it switches from live->screenshot. Schedule the deactivation for
             // when overview actually hides.
@@ -8898,47 +8890,44 @@ class DesktopTasksController(
         private val displayIdToScheduledDeactivations = mutableMapOf<Int, MutableList<Request>>()
 
         init {
-            if (Flags.betterDeskDeactivationInRecentsTransition()) {
-                shellController.addOverviewVisibilityChangeListener(
-                    object : OverviewVisibilityChangeListener {
-                        override fun onOverviewHidden(displayId: Int) {
-                            if (displayController.getDisplay(displayId) == null) {
-                                // If request was the result of disconnect, disconnect will handle
-                                // desk removal/deactivation; just clear the request below.
-                                ProtoLog.i(
-                                    WM_SHELL_DESKTOP_MODE,
-                                    "onOverviewHidden: deactivation request for displayId=%d" +
-                                        "ignored because display does not exist",
-                                    displayId,
-                                )
-                                displayIdToScheduledDeactivations[displayId]?.clear()
-                                return
-                            }
-                            displayIdToScheduledDeactivations[displayId]?.forEach { request ->
-                                ProtoLog.v(
-                                    WM_SHELL_DESKTOP_MODE,
-                                    "onOverviewHidden: deactivating desk request=%s",
-                                    request,
-                                )
-                                controller.deactivateDesk(
-                                    deskId = request.deskId,
-                                    userId = request.userId,
-                                    // No need to clean up the wallpaper / home when coming
-                                    // from Overview.
-                                    skipWallpaperAndHomeOrdering = true,
-                                    exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                                )
-                            }
+            shellController.addOverviewVisibilityChangeListener(
+                object : OverviewVisibilityChangeListener {
+                    override fun onOverviewHidden(displayId: Int) {
+                        if (displayController.getDisplay(displayId) == null) {
+                            // If request was the result of disconnect, disconnect will handle
+                            // desk removal/deactivation; just clear the request below.
+                            ProtoLog.i(
+                                WM_SHELL_DESKTOP_MODE,
+                                "onOverviewHidden: deactivation request for displayId=%d" +
+                                    "ignored because display does not exist",
+                                displayId,
+                            )
                             displayIdToScheduledDeactivations[displayId]?.clear()
+                            return
                         }
+                        displayIdToScheduledDeactivations[displayId]?.forEach { request ->
+                            ProtoLog.v(
+                                WM_SHELL_DESKTOP_MODE,
+                                "onOverviewHidden: deactivating desk request=%s",
+                                request,
+                            )
+                            controller.deactivateDesk(
+                                deskId = request.deskId,
+                                userId = request.userId,
+                                // No need to clean up the wallpaper / home when coming
+                                // from Overview.
+                                skipWallpaperAndHomeOrdering = true,
+                                exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
+                            )
+                        }
+                        displayIdToScheduledDeactivations[displayId]?.clear()
                     }
-                )
-            }
+                }
+            )
         }
 
         /** Schedule a deactivation for [deskId]. */
         fun schedule(deskId: Int, displayId: Int, userId: Int) {
-            if (!Flags.betterDeskDeactivationInRecentsTransition()) return
             if (displayId !in displayIdToScheduledDeactivations) {
                 displayIdToScheduledDeactivations[displayId] = mutableListOf()
             }
@@ -8947,7 +8936,6 @@ class DesktopTasksController(
 
         /** Cancel any scheduled deactivations for [deskId]. */
         fun cancel(deskId: Int, displayId: Int, userId: Int) {
-            if (!Flags.betterDeskDeactivationInRecentsTransition()) return
             displayIdToScheduledDeactivations[displayId]?.removeIf { request ->
                 request.deskId == deskId && request.userId == userId
             }
