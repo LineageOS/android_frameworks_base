@@ -15,6 +15,10 @@
  */
 package com.android.systemui.media.dialog
 
+import android.app.settings.mediaoutput.MediaOutputEnum
+import android.app.settings.mediaoutput.MediaOutputEnum.SUGGESTION_PROVIDER_DEVICE_SUGGESTIONS_API_APP
+import android.app.settings.mediaoutput.MediaOutputEnum.SUGGESTION_PROVIDER_DEVICE_SUGGESTIONS_API_OTHER
+import android.app.settings.mediaoutput.MediaOutputEnum.SUGGESTION_PROVIDER_ROUTE_LISTING_PREFERENCE
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.media.MediaRoute2ProviderService.REASON_INVALID_COMMAND
@@ -535,18 +539,17 @@ class MediaOutputMetricLogger(
         private fun getLoggingSuggestionProvider(
             @MediaDevice.SuggestionProvider suggestionProvider: Int?
         ): Int {
-            // Using hardcoded values to fix presubmit build breaks. These would be replaced once
-            // the artifacts are generated for the updated enum.
             if (suggestionProvider == null) {
-                return 0
-                // SUGGESTION_PROVIDER_UNSPECIFIED
+                return MediaOutputEnum.SUGGESTION_PROVIDER_UNSPECIFIED
             }
 
             return when (suggestionProvider) {
-                SUGGESTION_PROVIDER_UNSPECIFIED -> 0
-                SUGGESTION_PROVIDER_RLP -> 1
-                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP -> 2
-                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER -> 3
+                SUGGESTION_PROVIDER_UNSPECIFIED -> MediaOutputEnum.SUGGESTION_PROVIDER_UNSPECIFIED
+                SUGGESTION_PROVIDER_RLP -> SUGGESTION_PROVIDER_ROUTE_LISTING_PREFERENCE
+                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP ->
+                    SUGGESTION_PROVIDER_DEVICE_SUGGESTIONS_API_APP
+                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER ->
+                    SUGGESTION_PROVIDER_DEVICE_SUGGESTIONS_API_OTHER
                 else ->
                     throw IllegalArgumentException(
                         "Unknown suggestion provider: $suggestionProvider"
