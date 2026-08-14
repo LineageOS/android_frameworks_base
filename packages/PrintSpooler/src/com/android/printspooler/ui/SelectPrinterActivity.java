@@ -121,6 +121,9 @@ public final class SelectPrinterActivity extends Activity implements
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        if (com.android.settingslib.flags.Flags.enableFocusRings()) {
+            setTheme(R.style.Theme_SelectPrinterActivity_FocusRings);
+        }
         super.onCreate(savedInstanceState);
         getActionBar().setIcon(com.android.internal.R.drawable.ic_print);
 
@@ -172,7 +175,12 @@ public final class SelectPrinterActivity extends Activity implements
             }
         });
 
-        findViewById(R.id.button).setOnClickListener(new OnClickListener() {
+        View addPrinterButton = findViewById(R.id.button);
+        if (com.android.settingslib.flags.Flags.enableFocusRings()) {
+            addPrinterButton.setBackground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+        }
+        addPrinterButton.setOnClickListener(new OnClickListener() {
             @Override public void onClick(View v) {
                 startAddPrinterActivity();
             }
