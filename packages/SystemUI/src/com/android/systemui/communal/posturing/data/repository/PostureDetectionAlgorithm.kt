@@ -18,6 +18,7 @@ package com.android.systemui.communal.posturing.data.repository
 
 import android.hardware.Sensor
 import android.hardware.SensorEvent
+import android.hardware.SensorManager
 import android.util.MathUtils
 import com.android.app.tracing.TraceStateLogger
 import com.android.app.tracing.coroutines.TrackTracer
@@ -31,7 +32,23 @@ import javax.inject.Inject
 import javax.inject.Named
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
+
+data class PostureConfig(
+    val useSlidingWindowRemoval: Boolean,
+    val sampleWindowDuration: Duration,
+    val samplingPeriod: Duration,
+    val flatAngleThreshold: Int,
+    val uprightAngleThreshold: Int,
+)
+
+private data class PostureEvaluation(
+    val isPostured: Boolean,
+    val mayBePostured: Boolean,
+    val stationaryConfidence: ConfidenceLevel,
+    val posturedConfidence: ConfidenceLevel = ConfidenceLevel.Unknown,
+    val orientation: OrientationState,
+)
 
 /**
  * Algorithm to determine if the device is "postured" (stationary and upright) from accelerometer
@@ -44,7 +61,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * ### How it works:
  * 1. **Data Collection:**
  *     - The algorithm collects accelerometer samples in a sliding window of
- *       [SAMPLE_WINDOW_DURATION_MS].
+ *       [PostureConfig.sampleWindowDuration].
  *     - It requires a minimum number of samples ([MIN_SAMPLES]) within this window to ensure the
  *       data is reliable.
  * 2. **Stationary Detection (`computeStationaryConfidence`):**
@@ -74,11 +91,7 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 class PostureDetectionAlgorithm
 @Inject
-constructor(
-    @Named(POSTURE_DETECTION_FLAT_ANGLE_TH) flatAngleThreshold: Int,
-    @Named(POSTURE_DETECTION_UPRIGHT_ANGLE_TH) uprightAngleThreshold: Int,
-    @PostureDetectionLog private val logBuffer: LogBuffer,
-) {
+constructor(val config: PostureConfig, @PostureDetectionLog private val logBuffer: LogBuffer) {
 
     private val logger = Logger(logBuffer, TAG)
 
@@ -90,7 +103,7 @@ constructor(
     // Capacity is double the expected number of samples to provide a buffer.
     private val samples =
         AccelSampleBuffer(
-            capacity = (SAMPLE_WINDOW_DURATION / SENSOR_SAMPLING_PERIOD_US).toInt() * 2
+            capacity = (config.sampleWindowDuration / config.samplingPeriod).toInt() * 2
         )
 
     // Reused vectors to avoid allocation in hot path
@@ -99,11 +112,14 @@ constructor(
     private val temp = AccelVector.zero()
     private val avg = AccelVector.zero()
     private val variance = AccelVector.zero()
+    private val latestAvg = AccelVector.zero()
+    private val latestVariance = AccelVector.zero()
 
     private var prevLogInfo: PositionStateLogInfo? = null
+    private var previousIsPostured: Boolean = false
 
     // Cosine of the angle threshold for flatness detection.
-    private val flatAngleThresholdCos = flatAngleThreshold.cosine()
+    private val flatAngleThresholdCos = config.flatAngleThreshold.cosine()
 
     // Minimum gravity on the Z-axis for flatness detection.
     private val flatGravityMin = GRAVITY * flatAngleThresholdCos
@@ -112,7 +128,7 @@ constructor(
     private val flatGravityMax = GRAVITY * (1 + GRAVITY_HW_TOLERANCE)
 
     // Cosine of the angle threshold for upright detection.
-    private val uprightAngleThresholdCos = uprightAngleThreshold.cosine()
+    private val uprightAngleThresholdCos = config.uprightAngleThreshold.cosine()
 
     // Minimum gravity on the Y-axis for upright detection.
     private val uprightThresholdMin = GRAVITY * uprightAngleThresholdCos
@@ -137,42 +153,46 @@ constructor(
                 return@traceSyncAndAsync null
             }
 
-            val stationaryConfidence = computeStationaryConfidence(samples)
-
-            var orientation = OrientationState.NONE
-            val posturedConfidence =
-                if (stationaryConfidence is ConfidenceLevel.Positive) {
-                    orientation = computeOrientation(avg)
-                    val isPostured =
-                        when (orientation) {
-                            OrientationState.POSTURED_BOTTOM_EDGE,
-                            OrientationState.POSTURED_LEFT_EDGE,
-                            OrientationState.POSTURED_RIGHT_EDGE -> true
-                            else -> false
-                        }
-                    if (isPostured) {
-                        ConfidenceLevel.Positive(stationaryConfidence.confidence)
-                    } else {
-                        ConfidenceLevel.Negative(stationaryConfidence.confidence)
-                    }
+            val evaluation =
+                if (config.useSlidingWindowRemoval) {
+                    evaluateModernPosture()
                 } else {
-                    // If the device is moving, it cannot be postured.
-                    ConfidenceLevel.Negative(1.0f)
+                    val stationaryConfidence =
+                        computeStationaryConfidence(
+                            samples,
+                            count = samples.size,
+                            outAvg = avg,
+                            outVariance = variance,
+                        )
+                    evaluateLegacyPosture(stationaryConfidence)
                 }
 
             val angle = DeviceAngle(calculateTiltAngle(avg.z))
-            val positionState = PositionState(stationaryConfidence, posturedConfidence, angle)
+            val positionState =
+                PositionState(
+                    isPostured = evaluation.isPostured,
+                    mayBePostured = evaluation.mayBePostured,
+                    angle = angle,
+                    stationary = evaluation.stationaryConfidence,
+                    postured = evaluation.posturedConfidence,
+                )
 
-            val logInfo = PositionStateLogInfo(positionState, orientation)
+            val logInfo = PositionStateLogInfo(positionState, evaluation.orientation)
             if (logInfo.isRelativelyDifferentFrom(prevLogInfo)) {
-                stationaryStateLogger.log(stationaryConfidence.toLogString())
-                posturedStateLogger.log(posturedConfidence.toLogString())
-                orientationStateLogger.log(orientation.name)
+                stationaryStateLogger.log(evaluation.stationaryConfidence.toLogString())
+                posturedStateLogger.log(evaluation.posturedConfidence.toLogString())
+                orientationStateLogger.log(evaluation.orientation.name)
 
                 logger.d({
-                    "stationary=$str1 postured=$str2 orientation=${OrientationState.entries[int1]} " +
-                        "angle=$int3 numSamples=$int2 $str3"
+                    if (config.useSlidingWindowRemoval) {
+                        "isPostured=$bool1 mayBePostured=$bool2 angle=$int3 numSamples=$int2 $str3"
+                    } else {
+                        "stationary=$str1 postured=$str2 orientation=${OrientationState.entries[int1]} " +
+                            "angle=$int3 numSamples=$int2 $str3"
+                    }
                 }) {
+                    bool1 = logInfo.positionState.isPostured
+                    bool2 = logInfo.positionState.mayBePostured
                     str1 = logInfo.positionState.stationary.toLogString()
                     str2 = logInfo.positionState.postured.toLogString()
                     // Storing avg and variance in one string since we're running out of slots
@@ -183,13 +203,98 @@ constructor(
                 }
             }
             prevLogInfo = logInfo
+            previousIsPostured = positionState.isPostured
 
             positionState
         }
 
+    private fun evaluateModernPosture(): PostureEvaluation {
+        // Calculate latest confidence values using the last LATEST_SAMPLES_COUNT items of the
+        // samples
+        val latestStationaryConfidence =
+            computeStationaryConfidence(
+                samples,
+                count = LATEST_SAMPLES_COUNT,
+                outAvg = latestAvg,
+                outVariance = latestVariance,
+            )
+
+        val latestOrientation =
+            if (latestStationaryConfidence.meetsThreshold(wasStationary = false)) {
+                computeOrientation(latestAvg)
+            } else {
+                // Short-circuit: if the device is currently moving in the short window,
+                // it won't be considered stationary/postured in either window.
+                return PostureEvaluation(
+                    isPostured = false,
+                    mayBePostured = false,
+                    stationaryConfidence = latestStationaryConfidence,
+                    orientation = OrientationState.NONE,
+                )
+            }
+
+        val mayBePostured = latestOrientation.isPosturedOrientation()
+
+        val fullWindowSampleCount = (config.sampleWindowDuration / config.samplingPeriod).toInt()
+        if (samples.size < fullWindowSampleCount) {
+            return PostureEvaluation(
+                isPostured = false,
+                mayBePostured = mayBePostured,
+                stationaryConfidence = latestStationaryConfidence,
+                orientation = latestOrientation,
+            )
+        }
+
+        val fullStationaryConfidence =
+            computeStationaryConfidence(
+                samples,
+                count = samples.size,
+                outAvg = avg,
+                outVariance = variance,
+            )
+
+        val isPostured =
+            if (fullStationaryConfidence.meetsThreshold(wasStationary = previousIsPostured)) {
+                computeOrientation(avg).isPosturedOrientation()
+            } else {
+                false
+            }
+
+        return PostureEvaluation(
+            isPostured = isPostured,
+            mayBePostured = mayBePostured && !isPostured,
+            stationaryConfidence = fullStationaryConfidence,
+            orientation = if (isPostured) computeOrientation(avg) else latestOrientation,
+        )
+    }
+
+    private fun evaluateLegacyPosture(stationaryConfidence: ConfidenceLevel): PostureEvaluation {
+        var orientation = OrientationState.NONE
+        val posturedConfidence =
+            if (stationaryConfidence is ConfidenceLevel.Positive) {
+                orientation = computeOrientation(avg)
+                if (orientation.isPosturedOrientation()) {
+                    ConfidenceLevel.Positive(stationaryConfidence.confidence)
+                } else {
+                    ConfidenceLevel.Negative(stationaryConfidence.confidence)
+                }
+            } else {
+                ConfidenceLevel.Negative(1.0f)
+            }
+
+        return PostureEvaluation(
+            isPostured = false,
+            mayBePostured = false,
+            stationaryConfidence = stationaryConfidence,
+            posturedConfidence = posturedConfidence,
+            orientation = orientation,
+        )
+    }
+
     /** Resets the internal state of the algorithm. */
     fun reset() {
         prevLogInfo = null
+        previousIsPostured = false
         samples.clear()
     }
 
@@ -212,7 +317,7 @@ constructor(
         // Remove old samples that are outside the sliding window.
         while (
             samples.isNotEmpty() &&
-                (now - samples.firstTimestamp() > SAMPLE_WINDOW_DURATION.inWholeNanoseconds)
+                (now - samples.firstTimestamp() > config.sampleWindowDuration.inWholeNanoseconds)
         ) {
             samples.removeFirst()
         }
@@ -238,41 +343,48 @@ constructor(
      *     - Otherwise, it's considered stationary with low confidence.
      *
      * @param samples A list of [AccelSample] collected over a time window.
-     * @return The stationary [ConfidenceLevel]. The [avg] and [variance] member variables are also
-     *   updated as a side effect.
+     * @param count The number of recent samples to evaluate.
+     * @param outAvg The vector where the average acceleration is written.
+     * @param outVariance The vector where the acceleration variance is written.
+     * @return The stationary [ConfidenceLevel].
      */
-    private fun computeStationaryConfidence(samples: AccelSampleBuffer): ConfidenceLevel =
-        tracer.traceSyncAndAsync({ "computeStationaryConfidence with ${samples.size} samples" }) {
-            val numSamples = samples.size
+    private fun computeStationaryConfidence(
+        samples: AccelSampleBuffer,
+        count: Int,
+        outAvg: AccelVector,
+        outVariance: AccelVector,
+    ): ConfidenceLevel =
+        tracer.traceSyncAndAsync({ "computeStationaryConfidence count=$count" }) {
+            val actualCount = count.coerceAtMost(samples.size)
+
             sum.set(0f, 0f, 0f)
             sumOfSquares.set(0f, 0f, 0f)
 
-            samples.forEach { x, y, z ->
-                // Avoid creating a new AccelVector for each iteration by reusing the same object.
-                // This is a performance optimization since creating and garbage collecting a new
-                // object is expensive in this tight loop.
+            val action: (Float, Float, Float) -> Unit = { x, y, z ->
                 temp.set(x, y, z)
                 sum += temp
                 sumOfSquares.addSquare(temp)
             }
+            if (actualCount < samples.size) {
+                samples.forEachRecent(actualCount, action)
+            } else {
+                samples.forEach(action)
+            }
 
-            avg.set(sum.x, sum.y, sum.z)
-            avg /= numSamples
+            outAvg.set(sum.x, sum.y, sum.z)
+            outAvg /= actualCount
 
-            // Calculate variance in-place using the formula:
-            // Var(X) = E[X^2] - (E[X])^2
-            variance.set(sumOfSquares.x, sumOfSquares.y, sumOfSquares.z)
-            variance /= numSamples
+            outVariance.set(sumOfSquares.x, sumOfSquares.y, sumOfSquares.z)
+            outVariance /= actualCount
 
-            // Reuse temp to calculate avg*avg and subtract from variance
-            temp.set(avg.x, avg.y, avg.z)
-            temp.componentwiseProductAssign(avg)
-            variance -= temp
+            temp.set(outAvg.x, outAvg.y, outAvg.z)
+            temp.componentwiseProductAssign(outAvg)
+            outVariance -= temp
 
-            val totalVariance = variance.sum()
+            val totalVariance = outVariance.sum()
 
             if (
-                variance.anyComponentGreaterThan(STATIONARY_ACCEL_VARIANCE_TH) ||
+                outVariance.anyComponentGreaterThan(STATIONARY_ACCEL_VARIANCE_TH) ||
                     totalVariance > STATIONARY_ACCEL_VARIANCE_TH
             ) {
                 ConfidenceLevel.Negative(1.0f)
@@ -335,14 +447,23 @@ constructor(
 
         const val POSTURE_DETECTION_UPRIGHT_ANGLE_TH = "posture_detection_upright_angle_th"
 
-        /** Sensor sampling rate: 50Hz (20ms interval). */
-        val SENSOR_SAMPLING_PERIOD_US = 20.milliseconds
+        /**
+         * The confidence threshold required to enter a stationary / orientation state. If the
+         * confidence is greater than this, we may enter a postured state.
+         */
+        const val ENTER_CONFIDENCE_THRESHOLD = 0.8f
 
-        /** Duration of the sliding window for accelerometer samples (500ms). */
-        private val SAMPLE_WINDOW_DURATION = 500.milliseconds
+        /**
+         * The confidence threshold required to exit a stationary / orientation state. If the
+         * confidence is less than this, we may exit the postured state.
+         */
+        const val EXIT_CONFIDENCE_THRESHOLD = 0.5f
 
         /** Minimum number of samples required within the window to make a determination. */
         private const val MIN_SAMPLES = 10
+
+        /** Number of latest samples to evaluate for early warning / maybe postured detection. */
+        private const val LATEST_SAMPLES_COUNT = 5
 
         /**
          * Variance threshold for stationary detection. If the variance of acceleration exceeds
@@ -355,7 +476,7 @@ constructor(
         private const val STATIONARY_ACCEL_VARIANCE_TH_HIGH_CONF = 0.01f
 
         /** Approximate magnitude of Earth's gravity in m/s^2. */
-        private const val GRAVITY = 9.8f
+        private const val GRAVITY = SensorManager.STANDARD_GRAVITY
 
         /** Tolerance for gravity values when judging flatness. */
         private const val GRAVITY_HW_TOLERANCE = 0.1f
@@ -513,6 +634,19 @@ private class AccelSampleBuffer(private val capacity: Int) {
             }
         }
     }
+
+    inline fun forEachRecent(count: Int, action: (x: Float, y: Float, z: Float) -> Unit) {
+        val n = count.coerceAtMost(size)
+        var current = (head + size - n) % capacity
+        if (current < 0) current += capacity
+        for (i in 0 until n) {
+            action(xValues[current], yValues[current], zValues[current])
+            current++
+            if (current == capacity) {
+                current = 0
+            }
+        }
+    }
 }
 
 /**
@@ -540,12 +674,22 @@ private enum class OrientationState {
     /** The device is postured on its right edge. */
     POSTURED_RIGHT_EDGE,
     /** The device is postured on its top edge. */
-    POSTURED_TOP_EDGE,
+    POSTURED_TOP_EDGE;
+
+    fun isPosturedOrientation(): Boolean =
+        when (this) {
+            POSTURED_BOTTOM_EDGE,
+            POSTURED_LEFT_EDGE,
+            POSTURED_RIGHT_EDGE -> true
+            else -> false
+        }
 }
 
 /** Returns true if the state has changed enough to warrant logging a new entry. */
 private fun PositionState.isRelativelyDifferentFrom(other: PositionState): Boolean {
-    return stationary.isRelativelyDifferentFrom(other.stationary) ||
+    return isPostured != other.isPostured ||
+        mayBePostured != other.mayBePostured ||
+        stationary.isRelativelyDifferentFrom(other.stationary) ||
         postured.isRelativelyDifferentFrom(other.postured) ||
         angle.isRelativelyDifferentFrom(other.angle)
 }
@@ -561,6 +705,18 @@ private fun DeviceAngle.isRelativelyDifferentFrom(other: DeviceAngle): Boolean {
 private fun ConfidenceLevel.isRelativelyDifferentFrom(other: ConfidenceLevel): Boolean {
     return this is ConfidenceLevel.Positive != other is ConfidenceLevel.Positive ||
         abs(confidence - other.confidence) > 0.01f
+}
+
+/** Returns true if the stationary confidence level meets the enter/exit threshold */
+private fun ConfidenceLevel.meetsThreshold(wasStationary: Boolean): Boolean {
+    if (this !is ConfidenceLevel.Positive) return false
+    val threshold =
+        if (wasStationary) {
+            PostureDetectionAlgorithm.EXIT_CONFIDENCE_THRESHOLD
+        } else {
+            PostureDetectionAlgorithm.ENTER_CONFIDENCE_THRESHOLD
+        }
+    return this.confidence >= threshold
 }
 
 /** Returns true if the debug info is meaningfully different from [other]. */

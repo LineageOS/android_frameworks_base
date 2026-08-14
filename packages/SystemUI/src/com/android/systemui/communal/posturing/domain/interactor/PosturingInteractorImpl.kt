@@ -86,8 +86,7 @@ constructor(
             )
             .map { SENSOR_RESET_STATE }
 
-    private val repositoryUpdates: Flow<PositionState> =
-        repository.positionState.filterNot { it.stationary is ConfidenceLevel.Unknown }
+    private val repositoryUpdates: Flow<PositionState> = repository.positionState
 
     override val posturedState: StateFlow<PosturedState> =
         merge(sensorResets, repositoryUpdates)
@@ -118,23 +117,18 @@ constructor(
             )
         }
 
-    override val mayBePostured: Flow<Boolean> = emptyFlow()
+    override val mayBePostured: Flow<Boolean> =
+        repository.positionState.map { it.mayBePostured }.distinctUntilChanged()
 
     private fun calculateNextState(
         prevState: PosturedState,
         newPosition: PositionState,
     ): PosturedState {
         val angle = bucketAngle(newPosition.angle)
-        val stationaryConf = (newPosition.stationary as? ConfidenceLevel.Positive)?.confidence ?: 0f
-        val orientationConf = (newPosition.postured as? ConfidenceLevel.Positive)?.confidence ?: 0f
-
-        val isStationary = stationaryConf >= getThreshold(prevState.isStationary)
-        val isInOrientation = orientationConf >= getThreshold(prevState.inOrientation)
-
-        return if (isStationary && isInOrientation) {
+        return if (newPosition.isPostured) {
             PosturedState.Postured(angle)
         } else {
-            PosturedState.NotPostured(isStationary, isInOrientation, angle)
+            PosturedState.NotPostured(isStationary = false, inOrientation = false, angle = angle)
         }
     }
 
@@ -147,17 +141,12 @@ constructor(
         return asyncSensorManager.observeTriggerSensor(sensor)
     }
 
-    private fun getThreshold(currentlyMeetsThreshold: Boolean) =
-        if (currentlyMeetsThreshold) {
-            EXIT_CONFIDENCE_THRESHOLD
-        } else {
-            ENTER_CONFIDENCE_THRESHOLD
-        }
-
     private companion object {
         const val TAG = "PosturingInteractor"
         val SENSOR_RESET_STATE =
             PositionState(
+                isPostured = false,
+                mayBePostured = false,
                 stationary = ConfidenceLevel.Negative(1f),
                 postured = ConfidenceLevel.Negative(1f),
                 angle = DeviceAngle.UNKNOWN,

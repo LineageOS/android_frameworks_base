@@ -19,7 +19,6 @@ package com.android.systemui.communal
 import android.annotation.SuppressLint
 import android.app.DreamManager
 import android.os.PowerManager
-import android.service.dreams.Flags.communalPosturingInteractorRemoveSlidingWindow
 import com.android.app.tracing.coroutines.launchInTraced
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.logging.UiEventLogger
@@ -100,11 +99,7 @@ constructor(
 
     private val mayBePosturedSoon = preconditions.flatMapLatestConflated { shouldListen ->
         if (shouldListen) {
-            if (communalPosturingInteractorRemoveSlidingWindow()) {
-                flowOf(false)
-            } else {
-                allOf(posturingInteractor.mayBePostured, powerInteractor.isAwake)
-            }
+            allOf(posturingInteractor.mayBePostured, powerInteractor.isAwake)
         } else {
             flowOf(false)
         }

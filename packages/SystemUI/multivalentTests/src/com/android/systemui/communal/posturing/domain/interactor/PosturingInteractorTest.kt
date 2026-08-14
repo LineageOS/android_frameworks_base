@@ -59,18 +59,26 @@ class PosturingInteractorTest : SysuiTestCase() {
         val postured by collectLastValue(underTest.postured)
         assertThat(postured?.isPostured).isFalse()
 
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 1f),
-                postured = ConfidenceLevel.Positive(confidence = 1f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = true))
 
         assertThat(postured?.isPostured).isTrue()
 
         advanceTimeBy(9999.hours)
         // We should remain postured if no other updates are received.
         assertThat(postured?.isPostured).isTrue()
+    }
+
+    @Test
+    fun testMayBePostured() = kosmos.runTest {
+        val mayBePostured by collectLastValue(underTest.mayBePostured)
+        posturingRepository.fake.emitPositionState(PositionState(mayBePostured = false))
+        assertThat(mayBePostured).isFalse()
+
+        posturingRepository.fake.emitPositionState(PositionState(mayBePostured = true))
+        assertThat(mayBePostured).isTrue()
+
+        posturingRepository.fake.emitPositionState(PositionState(mayBePostured = false))
+        assertThat(mayBePostured).isFalse()
     }
 
     @Test
@@ -81,12 +89,7 @@ class PosturingInteractorTest : SysuiTestCase() {
         val postured by collectLastValue(underTest.postured)
         assertThat(postured?.isPostured).isFalse()
 
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 1f),
-                postured = ConfidenceLevel.Positive(confidence = 1f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = true))
 
         assertThat(postured?.isPostured).isTrue()
 
@@ -106,12 +109,7 @@ class PosturingInteractorTest : SysuiTestCase() {
         val postured by collectLastValue(underTest.postured)
         assertThat(postured?.isPostured).isFalse()
 
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 1f),
-                postured = ConfidenceLevel.Positive(confidence = 1f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = true))
 
         assertThat(postured?.isPostured).isTrue()
 
@@ -134,12 +132,7 @@ class PosturingInteractorTest : SysuiTestCase() {
         assertThat(postured?.isPostured).isTrue()
 
         // Emit not postured value into repository
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Negative(1f),
-                postured = ConfidenceLevel.Negative(1f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = false))
 
         // Repository value is overridden by debug value
         assertThat(postured?.isPostured).isTrue()
@@ -154,12 +147,7 @@ class PosturingInteractorTest : SysuiTestCase() {
 
         assertThat(postured?.isPostured).isFalse()
 
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(1f),
-                postured = ConfidenceLevel.Positive(1f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = true))
 
         // Repository value is overridden by debug value
         assertThat(postured?.isPostured).isFalse()
@@ -170,44 +158,17 @@ class PosturingInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun testHysteresisThresholds() = kosmos.runTest {
+    fun testRepositoryStateTransitions() = kosmos.runTest {
         val postured by collectLastValue(underTest.postured)
         assertThat(postured?.isPostured).isFalse()
 
-        // Stationary >= 0.8, orientation 0.6 (below 0.8 ENTER threshold)
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 0.8f),
-                postured = ConfidenceLevel.Positive(confidence = 0.6f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = false))
         assertThat(postured?.isPostured).isFalse()
 
-        // Meets ENTER threshold (orientation >= 0.8) -> transitions to Postured
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 0.8f),
-                postured = ConfidenceLevel.Positive(confidence = 0.8f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = true))
         assertThat(postured?.isPostured).isTrue()
 
-        // Orientation drops to 0.6 (above EXIT threshold 0.5) -> remains Postured
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 0.8f),
-                postured = ConfidenceLevel.Positive(confidence = 0.6f),
-            )
-        )
-        assertThat(postured?.isPostured).isTrue()
-
-        // Orientation drops below EXIT threshold 0.5 -> exits to NotPostured
-        posturingRepository.fake.emitPositionState(
-            PositionState(
-                stationary = ConfidenceLevel.Positive(confidence = 0.8f),
-                postured = ConfidenceLevel.Positive(confidence = 0.4f),
-            )
-        )
+        posturingRepository.fake.emitPositionState(PositionState(isPostured = false))
         assertThat(postured?.isPostured).isFalse()
     }
 

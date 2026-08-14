@@ -173,7 +173,7 @@ class DevicePosturingListenerTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
-    fun mayBePosturedSoon_doesNotAcquireWakelock_flagEnabled() = kosmos.runTest {
+    fun mayBePosturedSoon_acquiresWakelock_flagEnabled() = kosmos.runTest {
         powerInteractor.setAwakeForTest()
         underTest.start()
 
@@ -183,8 +183,8 @@ class DevicePosturingListenerTest : SysuiTestCase() {
         posturingRepository.fake.emitPositionState(POSTURED)
         advanceTimeByBatchingDuration()
 
-        // When non-sliding window flag is enabled, wakelock is not acquired.
-        assertThat((wakeLock as WakeLockFake).isHeld).isFalse()
+        // When non-sliding window flag is enabled, wakelock is acquired when mayBePostured is true.
+        assertThat((wakeLock as WakeLockFake).isHeld).isTrue()
     }
 
     @Test
@@ -290,6 +290,8 @@ class DevicePosturingListenerTest : SysuiTestCase() {
                 stationary = ConfidenceLevel.Positive(1f),
                 postured = ConfidenceLevel.Positive(1f),
                 angle = DeviceAngle(POSTURED_ANGLE),
+                isPostured = true,
+                mayBePostured = true,
             )
         val NOT_POSTURED =
             PositionState(

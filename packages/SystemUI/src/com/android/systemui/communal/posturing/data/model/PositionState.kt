@@ -36,9 +36,15 @@ value class DeviceAngle(val degrees: Int) {
  * @property angle The tilt angle of the device in degrees relative to the horizontal plane. 0
  *   indicates lying flat face-up, 90 indicates perfectly upright on an edge, and 180 indicates
  *   lying flat face-down.
+ * @property isPostured Whether the device is stationary and upright over the full sample window.
+ * @property mayBePostured Whether the device is stationary and upright over the recent sub-window.
  */
 data class PositionState(
+    @Deprecated("Retained for legacy support only. Use isPostured instead.")
     val stationary: ConfidenceLevel = ConfidenceLevel.Unknown,
+    @Deprecated("Retained for legacy support only. Use isPostured instead.")
     val postured: ConfidenceLevel = ConfidenceLevel.Unknown,
     val angle: DeviceAngle = DeviceAngle.UNKNOWN,
+    val isPostured: Boolean = false,
+    val mayBePostured: Boolean = false,
 )
