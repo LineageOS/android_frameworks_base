@@ -550,10 +550,8 @@ final class InputDeviceRemapper implements InputManager.InputDeviceListener {
         }
 
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        synchronized (mInputDataStore) {
-            mInputDataStore.writeData(byteArrayOutputStream, true, userRemappingList,
-                    InputDeviceRemappingData.class);
-        }
+        mInputDataStore.writeData(byteArrayOutputStream, true, userRemappingList,
+                InputDeviceRemappingData.class);
         return byteArrayOutputStream.toByteArray();
     }
 
@@ -561,11 +559,9 @@ final class InputDeviceRemapper implements InputManager.InputDeviceListener {
             throws XmlPullParserException, IOException {
         final ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(payload);
         List<InputDeviceRemappingData> userRemappingList;
-        synchronized (mInputDataStore) {
-            userRemappingList =
-                    mInputDataStore.readData(
-                            byteArrayInputStream, true, InputDeviceRemappingData.class);
-        }
+        userRemappingList =
+                mInputDataStore.readData(
+                        byteArrayInputStream, true, InputDeviceRemappingData.class);
         synchronized (mLock) {
             for (final InputDeviceRemappingData backupData : userRemappingList) {
                 InputDeviceRemappingData storedData =
@@ -742,13 +738,11 @@ final class InputDeviceRemapper implements InputManager.InputDeviceListener {
         synchronized (mLock) {
             Map<InputDeviceIdentifier, InputDeviceRemappingData> userRemappings =
                     mRemappingData.getUserMap(userId);
-            synchronized (mInputDataStore) {
-                // TODO: b/490414913 - Clear data instead of saving an empty list.
-                mInputDataStore.saveData(
-                        userId,
-                        userRemappings == null ? List.of() : List.copyOf(userRemappings.values()),
-                        InputDeviceRemappingData.class);
-            }
+            // TODO: b/490414913 - Clear data instead of saving an empty list.
+            mInputDataStore.saveData(
+                    userId,
+                    userRemappings == null ? List.of() : List.copyOf(userRemappings.values()),
+                    InputDeviceRemappingData.class);
         }
     }
 
@@ -766,10 +760,8 @@ final class InputDeviceRemapper implements InputManager.InputDeviceListener {
     }
 
     private void loadRemappings(int userId) {
-        List<InputDeviceRemappingData> dataList;
-        synchronized (mInputDataStore) {
-            dataList = mInputDataStore.loadData(userId, InputDeviceRemappingData.class);
-        }
+        List<InputDeviceRemappingData> dataList = mInputDataStore.loadData(
+                userId, InputDeviceRemappingData.class);
         synchronized (mLock) {
             mRemappingData.removeUser(userId);
             if (dataList.isEmpty()) {

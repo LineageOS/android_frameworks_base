@@ -248,7 +248,6 @@ final class KeyGestureController {
     private final AudioManager mAudioManager;
     private ActivityTaskManagerInternal mAtmInternal;
     private final Handler mBackgroundHandler;
-    @GuardedBy("mInputDataStore")
     private final InputDataStore mInputDataStore;
     private static final Object mUserLock = new Object();
     @UserIdInt
@@ -1853,10 +1852,8 @@ final class KeyGestureController {
         final List<InputGestureData> inputGestureDataList =
                 mInputGestureManager.getCustomInputGestures(userId, null);
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        synchronized (mInputDataStore) {
-            mInputDataStore.writeData(byteArrayOutputStream, true, inputGestureDataList,
-                    InputGestureData.class);
-        }
+        mInputDataStore.writeData(byteArrayOutputStream, true, inputGestureDataList,
+                InputGestureData.class);
         return byteArrayOutputStream.toByteArray();
     }
 
@@ -1864,10 +1861,8 @@ final class KeyGestureController {
             throws XmlPullParserException, IOException {
         final ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(payload);
         List<InputGestureData> inputGestureDataList;
-        synchronized (mInputDataStore) {
-            inputGestureDataList = mInputDataStore.readData(byteArrayInputStream, true,
-                    InputGestureData.class);
-        }
+        inputGestureDataList = mInputDataStore.readData(byteArrayInputStream, true,
+                InputGestureData.class);
         for (final InputGestureData inputGestureData : inputGestureDataList) {
             mInputGestureManager.addCustomInputGesture(userId, inputGestureData);
         }
@@ -2033,12 +2028,9 @@ final class KeyGestureController {
     }
 
     private void persistInputGestures(int userId) {
-        synchronized (mInputDataStore) {
-            final List<InputGestureData> inputGestureDataList =
-                    mInputGestureManager.getCustomInputGestures(userId,
-                            null);
-            mInputDataStore.saveData(userId, inputGestureDataList, InputGestureData.class);
-        }
+        final List<InputGestureData> inputGestureDataList =
+                mInputGestureManager.getCustomInputGestures(userId, null);
+        mInputDataStore.saveData(userId, inputGestureDataList, InputGestureData.class);
     }
 
     @SuppressLint("MissingPermission")
@@ -2051,13 +2043,11 @@ final class KeyGestureController {
     }
 
     private void loadInputGestures(int userId) {
-        synchronized (mInputDataStore) {
-            mInputGestureManager.removeAllCustomInputGestures(userId, null);
-            final List<InputGestureData> inputGestureDataList = mInputDataStore.loadData(
-                    userId, InputGestureData.class);
-            for (final InputGestureData inputGestureData : inputGestureDataList) {
-                mInputGestureManager.addCustomInputGesture(userId, inputGestureData);
-            }
+        mInputGestureManager.removeAllCustomInputGestures(userId, null);
+        final List<InputGestureData> inputGestureDataList = mInputDataStore.loadData(
+                userId, InputGestureData.class);
+        for (final InputGestureData inputGestureData : inputGestureDataList) {
+            mInputGestureManager.addCustomInputGesture(userId, inputGestureData);
         }
     }
 
