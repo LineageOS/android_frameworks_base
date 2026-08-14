@@ -19,6 +19,7 @@ package com.android.wm.shell.compatui.letterbox.animations
 import android.animation.Animator
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
+import android.graphics.Point
 import android.graphics.Rect
 import android.os.IBinder
 import android.view.SurfaceControl.Transaction
@@ -94,7 +95,13 @@ constructor(
             if (finalX == startBounds.left && finalY == startBounds.top) {
                 return false
             }
-            controller.updateLetterboxSurfaceBounds(key, startTransaction, taskBounds, startBounds)
+            controller.updateLetterboxSurfaceBounds(
+                key,
+                startTransaction,
+                taskBounds,
+                startBounds,
+                Point(startBounds.left, startBounds.top),
+            )
             val tx: Transaction = transactionSupplier.get()
             animExecutor.execute { boundsAnimator?.cancel() }
             // Only the position changes.
@@ -125,7 +132,13 @@ constructor(
                         for (c in info.changes) {
                             tx.setPosition(c.leash, rect.left.toFloat(), rect.top.toFloat())
                         }
-                        controller.updateLetterboxSurfaceBounds(key, tx, taskBounds, rect)
+                        controller.updateLetterboxSurfaceBounds(
+                            key,
+                            tx,
+                            taskBounds,
+                            rect,
+                            Point(rect.left, rect.top),
+                        )
                         tx.apply()
                     }
                     animExecutor.execute {

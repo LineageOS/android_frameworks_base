@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
@@ -87,10 +88,18 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         transaction: Transaction,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point,
     ) {
         letterboxMap.runOnItem(
             key.taskId,
-            onFound = { item -> item.run { transaction.moveAndCrop(this, taskBounds) } },
+            onFound = { item ->
+                item.run {
+                    transaction.moveAndCrop(
+                        this,
+                        taskBounds.offsetToActivityCoordinates(activityOffset),
+                    )
+                }
+            },
         )
     }
 

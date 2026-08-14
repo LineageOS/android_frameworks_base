@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
@@ -91,10 +92,13 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         transaction: Transaction,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point,
     ) {
         letterboxMap.runOnItem(
             key.taskId,
-            onFound = { item -> item.updateSurfacesBounds(transaction, taskBounds, activityBounds) },
+            onFound = { item ->
+                item.updateSurfacesBounds(transaction, taskBounds, activityBounds, activityOffset)
+            },
         )
     }
 
@@ -111,30 +115,35 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         tx: Transaction,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point,
     ) {
         // Update the bounds depending on the activity position.
         leftSurface?.let { s ->
             tx.moveAndCrop(
                 s,
-                Rect(taskBounds.left, taskBounds.top, activityBounds.left, taskBounds.bottom),
+                Rect(taskBounds.left, taskBounds.top, activityBounds.left, taskBounds.bottom)
+                    .offsetToActivityCoordinates(activityOffset),
             )
         }
         rightSurface?.let { s ->
             tx.moveAndCrop(
                 s,
-                Rect(activityBounds.right, taskBounds.top, taskBounds.right, taskBounds.bottom),
+                Rect(activityBounds.right, taskBounds.top, taskBounds.right, taskBounds.bottom)
+                    .offsetToActivityCoordinates(activityOffset),
             )
         }
         topSurface?.let { s ->
             tx.moveAndCrop(
                 s,
-                Rect(taskBounds.left, taskBounds.top, taskBounds.right, activityBounds.top),
+                Rect(taskBounds.left, taskBounds.top, taskBounds.right, activityBounds.top)
+                    .offsetToActivityCoordinates(activityOffset),
             )
         }
         bottomSurface?.let { s ->
             tx.moveAndCrop(
                 s,
-                Rect(taskBounds.left, activityBounds.bottom, taskBounds.right, taskBounds.bottom),
+                Rect(taskBounds.left, activityBounds.bottom, taskBounds.right, taskBounds.bottom)
+                    .offsetToActivityCoordinates(activityOffset),
             )
         }
     }

@@ -58,9 +58,22 @@ infix fun LetterboxController.append(other: LetterboxController) =
             transaction: Transaction,
             taskBounds: Rect,
             activityBounds: Rect,
+            activityOffset: Point,
         ) {
-            this@append.updateLetterboxSurfaceBounds(key, transaction, taskBounds, activityBounds)
-            other.updateLetterboxSurfaceBounds(key, transaction, taskBounds, activityBounds)
+            this@append.updateLetterboxSurfaceBounds(
+                key,
+                transaction,
+                taskBounds,
+                activityBounds,
+                activityOffset,
+            )
+            other.updateLetterboxSurfaceBounds(
+                key,
+                transaction,
+                taskBounds,
+                activityBounds,
+                activityOffset,
+            )
         }
 
         override fun dump() {

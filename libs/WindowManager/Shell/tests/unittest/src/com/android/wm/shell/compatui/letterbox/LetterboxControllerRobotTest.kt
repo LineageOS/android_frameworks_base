@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
@@ -101,12 +102,14 @@ abstract class LetterboxControllerRobotTest {
         taskId: Int = TASK_ID,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point = Point(0, 0),
     ) =
         letterboxController.updateLetterboxSurfaceBounds(
             key = LetterboxKey(displayId, taskId),
             transaction = transaction,
             taskBounds = taskBounds,
             activityBounds = activityBounds,
+            activityOffset = activityOffset,
         )
 
     fun invokeDump() {
