@@ -26,8 +26,13 @@ interface InstallActionListener {
 
     /**
      * Method to dispatch intent for toggling "install from unknown sources" setting for a package.
+     *
+     * @param sourcePackageName The package name of the app requesting the installation.
+     * @param shouldRegisterListener Whether to register an AppOpChangeListener to monitor settings
+     * changes. If `true`, the install dialog will automatically reopen when the user grants the
+     * permission and returns to the app.
      */
-    fun sendUnknownAppsIntent(sourcePackageName: String)
+    fun sendUnknownAppsIntent(sourcePackageName: String, shouldRegisterListener: Boolean)
 
     /**
      * Method to handle a negative response from the user.
