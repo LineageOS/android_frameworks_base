@@ -30,6 +30,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -314,6 +315,11 @@ public final class PeopleContract {
         Objects.requireNonNull(resolver, "resolver cannot be null");
         Objects.requireNonNull(interactionType, "interactionType cannot be null");
         Objects.requireNonNull(queryArgs, "queryArgs cannot be null");
+        List<PeopleContractInternal.SubQuery> subQueries =
+                PeopleContractInternal.SubQuery.fromQueryArgsBundle(queryArgs);
+        if (subQueries.size() != 1) {
+            throw new IllegalArgumentException("Query argument must contain exactly one subquery");
+        }
 
         Bundle extras = new Bundle();
         extras.putString(Intents.EXTRA_PEOPLE_INTERACTION_TYPE, interactionType);
@@ -407,22 +413,21 @@ public final class PeopleContract {
          * @return {@code true} if the change notification was sent and refresh initiated, {@code
          *     false} if the calling package is not a registered People Directory or if the query
          *     arguments were null or empty.
+         * @throws IllegalArgumentException if {@code queryArgs} is malformed, does not contain
+         *     exactly one target sub-query, or specifies a target package that is not recognized as
+         *     a registered People Directory or does not handle {@link
+         *     Intents#ACTION_START_PEOPLE_INTERACTION}.
          */
         public static boolean notifyChange(
                 @NonNull Context context,
                 @NonNull Uri uri,
                 @Nullable Bundle queryArgs,
                 @Nullable CancellationSignal cancellationSignal) {
-            ArrayList<Bundle> queries =
-                    queryArgs.getParcelableArrayList(QUERY_ARG_QUERIES, Bundle.class);
-            if (queries == null || queries.isEmpty()) {
-                android.util.Log.d(
-                        "PeopleContract", "queries is null or empty, skipping notifyChange");
-                return false;
-            }
+            List<PeopleContractInternal.SubQuery> queries =
+                    PeopleContractInternal.SubQuery.fromQueryArgsBundle(queryArgs);
             Bundle refreshBundle = new Bundle();
             refreshBundle.putParcelable(QUERY_ARG_DEPENDENCY_URI, uri);
-            refreshBundle.putParcelableArrayList(PeopleContract.QUERY_ARG_QUERIES, queries);
+            refreshBundle.putAll(PeopleContractInternal.SubQuery.toQueryArgsBundle(queries));
             return context.getContentResolver()
                     .refresh(AUTHORITY_URI, refreshBundle, cancellationSignal);
         }
@@ -552,6 +557,7 @@ public final class PeopleContract {
          * <p>Type: INTEGER
          */
         public static final String CAPABILITY = "capability";
+
         /**
          * Indicates whether the person is a known contact or connection in the People Directory
          * application's system.
