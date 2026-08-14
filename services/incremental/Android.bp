@@ -13,6 +13,7 @@
 // limitations under the License.
 
 package {
+    default_team: "trendy_team_framework_android_packages",
     // See: http://go/android-license-faq
     // A large-scale-change added 'default_applicable_licenses' to import
     // all of the 'license_kinds' from "frameworks_base_license"
@@ -98,7 +99,7 @@ cc_library {
         "service.incremental-defaults",
     ],
 
-    export_include_dirs: ["include/",],
+    export_include_dirs: ["include/"],
     srcs: [
         ":service.incremental_srcs",
     ],
@@ -106,7 +107,7 @@ cc_library {
 
 cc_library_headers {
     name: "service.incremental_headers",
-    export_include_dirs: ["include/",],
+    export_include_dirs: ["include/"],
 }
 
 cc_library_static {
