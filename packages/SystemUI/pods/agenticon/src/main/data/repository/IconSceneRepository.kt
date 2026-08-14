@@ -38,13 +38,11 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.collections.getValue
 import kotlin.collections.setValue
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -106,33 +104,20 @@ constructor(
      */
     suspend fun setToTaskIcon(taskState: AgentTaskStateModel): SetAgentTaskResultModel =
         withContext(mainDispatcher) {
-            suspendCancellableCoroutine { continuation ->
-                logger.i({ "Received new task state: $str1" }) {
-                    str1 = taskState.icon.contentDescription.toString()
-                }
-                if (taskState.shouldInterruptPreviousAnimation) {
-                    clearIconQueue()
-                }
-                val sent =
-                    queuedStateIconUpdates.trySend(
-                        QueuedStateIconUpdate(
-                            taskState,
-                            callback = { result ->
-                                if (continuation.isActive) {
-                                    continuation.resume(result)
-                                }
-                            },
-                        )
-                    )
-                if (!sent.isSuccess) {
-                    logger.w({ "Queue full. Dropping task state update." }) {}
-                    if (continuation.isActive) {
-                        continuation.resume(
-                            SetAgentTaskResultModel.Error("Queue capacity reached.")
-                        )
-                    }
-                }
+            logger.i({ "Received new task state: $str1" }) {
+                str1 = taskState.icon.contentDescription.toString()
             }
+            if (taskState.shouldInterruptPreviousAnimation) {
+                clearIconQueue()
+            }
+            val update = QueuedStateIconUpdate(taskState)
+            val sent = queuedStateIconUpdates.trySend(update)
+            if (!sent.isSuccess) {
+                logger.w("Queue full. Dropping task state update.")
+                return@withContext SetAgentTaskResultModel.Error("Queue capacity reached.")
+            }
+            withTimeoutOrNull(AgentIconConfig.Icon.timeout) { update.result.await() }
+                ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
         }
 
     private suspend fun processQueuedIcon(queuedIcon: QueuedStateIconUpdate) {
@@ -142,8 +127,8 @@ constructor(
 
         setToTaskIconInternal(queuedIcon.state)
 
-        // Invoke the callback now that the icon is actually active on screen
-        queuedIcon.callback(
+        // Complete the deferred now that the icon is actually active on screen
+        queuedIcon.result.complete(
             SetAgentTaskResultModel.Outcome(wasStateChanged = true, wasEventShown = false)
         )
 
@@ -160,7 +145,7 @@ constructor(
         logger.i({ "Clearing icon queue" }) {}
         while (true) {
             val update = queuedStateIconUpdates.tryReceive().getOrNull() ?: break
-            update.callback(
+            update.result.complete(
                 SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
             )
         }
@@ -234,7 +219,6 @@ constructor(
     }
 }
 
-private data class QueuedStateIconUpdate(
-    val state: AgentTaskStateModel,
-    val callback: (SetAgentTaskResultModel) -> Unit,
-)
+private data class QueuedStateIconUpdate(val state: AgentTaskStateModel) {
+    val result: CompletableDeferred<SetAgentTaskResultModel> = CompletableDeferred()
+}
