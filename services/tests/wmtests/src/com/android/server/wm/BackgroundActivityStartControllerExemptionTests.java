@@ -134,6 +134,8 @@ public class BackgroundActivityStartControllerExemptionTests {
     @Mock
     ActivityTaskManagerService mService;
     @Mock
+    WindowManagerService mWindowManager;
+    @Mock
     Context /* mService. */ mContext;
     @Mock
     PackageManagerInternal /* mService. */ mPackageManagerInternal;
@@ -195,6 +197,7 @@ public class BackgroundActivityStartControllerExemptionTests {
         // wire objects
         mService.mTaskSupervisor = mSupervisor;
         mService.mContext = mContext;
+        mService.mWindowManager = mWindowManager;
         setViaReflection(mService, "mActiveUids", mActiveUids);
         when(mService.getPackageManagerInternalLocked()).thenReturn(
                 mPackageManagerInternal);
@@ -1168,6 +1171,7 @@ public class BackgroundActivityStartControllerExemptionTests {
         // setup state
         when(mService.hasSystemAlertWindowPermission(eq(callingUid), eq(callingPid),
                 eq(callingPackage))).thenReturn(true);
+        when(mWindowManager.isUserVisible(UserHandle.getUserId(callingUid))).thenReturn(true);
 
         // prepare call
         PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
@@ -1200,6 +1204,7 @@ public class BackgroundActivityStartControllerExemptionTests {
         // setup state
         when(mService.hasSystemAlertWindowPermission(eq(realCallingUid), eq(realCallingPid),
                 any())).thenReturn(true);
+        when(mWindowManager.isUserVisible(UserHandle.getUserId(realCallingUid))).thenReturn(true);
 
         // prepare call
         PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
@@ -1214,13 +1219,81 @@ public class BackgroundActivityStartControllerExemptionTests {
                 checkedOptions);
 
         // call
-        BalVerdict callerVerdict = mController.checkBackgroundActivityStartAllowedByRealCaller(
+        BalVerdict realCallerVerdict = mController.checkBackgroundActivityStartAllowedByRealCaller(
+                balState);
+        balState.setResultForRealCaller(realCallerVerdict);
+
+        // assertions
+        assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
+                BAL_ALLOW_SAW_PERMISSION);
+    }
+
+    @Test
+    public void testCaller_sawPermission_userNotVisible() {
+        int callingUid = REGULAR_UID_1;
+        int callingPid = REGULAR_PID_1;
+        final String callingPackage = REGULAR_PACKAGE_1;
+        int realCallingUid = REGULAR_UID_2;
+        int realCallingPid = REGULAR_PID_2;
+
+        // setup state
+        when(mService.hasSystemAlertWindowPermission(eq(callingUid), eq(callingPid),
+                eq(callingPackage))).thenReturn(true);
+        when(mWindowManager.isUserVisible(UserHandle.getUserId(callingUid))).thenReturn(false);
+
+        // prepare call
+        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
+        boolean allowBalExemptionForSystemProcess = false;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = mCheckedOptions;
+        BackgroundActivityStartController.BalState balState = mController.new BalState(callingUid,
+                callingPid, callingPackage, realCallingUid, realCallingPid, null,
+                originatingPendingIntent, allowBalExemptionForSystemProcess, mResultRecord, intent,
+                checkedOptions);
+
+        // call
+        BalVerdict callerVerdict = mController.checkBackgroundActivityStartAllowedByCaller(
                 balState);
         balState.setResultForCaller(callerVerdict);
 
         // assertions
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_SAW_PERMISSION);
+                BAL_BLOCK);
+    }
+
+    @Test
+    public void testRealCaller_sawPermission_userNotVisible() {
+        int callingUid = REGULAR_UID_1;
+        int callingPid = REGULAR_PID_1;
+        final String callingPackage = REGULAR_PACKAGE_1;
+        int realCallingUid = REGULAR_UID_2;
+        int realCallingPid = REGULAR_PID_2;
+
+        // setup state
+        when(mService.hasSystemAlertWindowPermission(eq(realCallingUid), eq(realCallingPid),
+                any())).thenReturn(true);
+        when(mWindowManager.isUserVisible(UserHandle.getUserId(realCallingUid))).thenReturn(false);
+
+        // prepare call
+        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
+        boolean allowBalExemptionForSystemProcess = false;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions =
+                mCheckedOptions.setPendingIntentBackgroundActivityStartMode(
+                        MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+        BackgroundActivityStartController.BalState balState = mController.new BalState(callingUid,
+                callingPid, callingPackage, realCallingUid, realCallingPid, null,
+                originatingPendingIntent, allowBalExemptionForSystemProcess, mResultRecord, intent,
+                checkedOptions);
+
+        // call
+        BalVerdict realCallerVerdict = mController.checkBackgroundActivityStartAllowedByRealCaller(
+                balState);
+        balState.setResultForRealCaller(realCallerVerdict);
+
+        // assertions
+        assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
+                BAL_BLOCK);
     }
 
     @Test
