@@ -1669,11 +1669,17 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
         runCurrent()
 
-        // Advance time by 4 seconds at a time and send a new task event. Assert at every time
+        // Advance time by 1 at a time and send a new task event. Assert at every time
         // that the text is never contextual
 
-        repeat(7) { i ->
-            advanceTimeBy(4.seconds)
+        val repetitions =
+            (AgentIconConfig.Whisper.Contextual.defaultDuration -
+                    AgentIconConfig.Whisper.Task.defaultDuration)
+                .inWholeSeconds
+                .toInt()
+
+        repeat(repetitions) { i ->
+            advanceTimeBy(1.seconds)
             val taskEvent =
                 AgentTaskEventModel(
                     mainContent = EventMainContentModel(text = "Event ${i + 1}"),
@@ -1688,8 +1694,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 28s
-        advanceTimeBy(2.seconds)
+        // t = (contextualDuration - taskDuration)s
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
         // t = 30s
         assertThat(contextualDeferredResult.isCompleted).isTrue()
@@ -1728,11 +1734,21 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
         runCurrent()
 
-        // Advance time by 4 seconds at a time and send a new task event. Assert at every time
-        // that the text is never contextual
+        // Advance time by 1 at a time and send a new task event. Assert at every time
+        // that the text is never contextual.
+        // This will advance the time such that when the last task whisper finished, the remaining
+        // time is the minimum contextual duration. As the remaining time has to be strictly
+        // larger than this minimum for the contextual whisper to show, it won't show.
 
-        repeat(5) { i ->
-            advanceTimeBy(4.seconds)
+        val repetitions =
+            (AgentIconConfig.Whisper.Contextual.defaultDuration -
+                    AgentIconConfig.Whisper.Task.defaultDuration -
+                    AgentIconConfig.Whisper.Contextual.minRemainingDuration)
+                .inWholeSeconds
+                .toInt()
+
+        repeat(repetitions) { i ->
+            advanceTimeBy(1.seconds)
             val taskEvent =
                 AgentTaskEventModel(
                     mainContent = EventMainContentModel(text = "Event ${i + 1}"),
@@ -1747,10 +1763,10 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 24s
         advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
-        // t = 25s Wait is over, immediately return false as it's not shown
+        // t = (contextualDuration - minContextualDuration)s
+        // Wait is over, immediately return false as it's not shown
         assertThat(contextualDeferredResult.isCompleted).isTrue()
         assertThat(shortWhisperSceneRepository.mainContent?.text)
             .isNotEqualTo("Contextual event text")
@@ -1786,11 +1802,20 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
         runCurrent()
 
-        // Advance time by 4 seconds at a time and send a new task event. Assert at every time
-        // that the text is never contextual
+        // Advance time by 1 at a time and send a new task event. Assert at every time
+        // that the text is never contextual.
+        // This will advance the time such that when the last task whisper finished, the remaining
+        // time is 1s more than the minimum contextual duration.
 
-        repeat(4) { i ->
-            advanceTimeBy(4.seconds)
+        val repetitions =
+            (AgentIconConfig.Whisper.Contextual.defaultDuration -
+                    AgentIconConfig.Whisper.Task.defaultDuration -
+                    AgentIconConfig.Whisper.Contextual.minRemainingDuration)
+                .inWholeSeconds
+                .toInt() - 1
+
+        repeat(repetitions) { i ->
+            advanceTimeBy(1.seconds)
             val taskEvent =
                 AgentTaskEventModel(
                     mainContent = EventMainContentModel(text = "Event ${i + 1}"),
@@ -1805,25 +1830,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 16s
-        advanceTimeBy(3.seconds)
-        runCurrent()
-        // t = 19s
-        val taskEvent =
-            AgentTaskEventModel(
-                mainContent = EventMainContentModel(text = "Event 6"),
-                clickAction = EventClickAction.PendingIntent(fakeClickAction),
-            )
-        testScope.launch {
-            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
-        }
-        runCurrent()
         advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
-        // t = 24s
+        // t = (contextualDuration - minContextualDuration - 1)s
         assertThat(contextualDeferredResult.isCompleted).isFalse()
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual event text")
-        advanceTimeBy(6.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Contextual.minRemainingDuration + 1.seconds)
         runCurrent()
         // t = 30s
         assertThat(contextualDeferredResult.isCompleted).isTrue()

@@ -34,6 +34,7 @@ import com.android.systemui.agenticon.shared.createAgentTaskState
 import com.android.systemui.agenticon.shared.createAgentTaskUpdate
 import com.android.systemui.agenticon.shared.createIcon
 import com.android.systemui.agenticon.shared.createPendingIntent
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -265,7 +266,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(callback.outcome).isNull()
 
         // WHEN the whisper has expired
-        advanceTimeBy(5.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         // THEN the callback is invoked
@@ -300,7 +301,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
 
-        advanceTimeBy(5.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
 
         assertThat(callback.outcome).isNotNull()
@@ -425,7 +426,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(callback.outcome).isNull()
 
             // WHEN the whisper has expired
-            advanceTimeBy(5.seconds)
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
             runCurrent()
 
             // THEN the callback is invoked with both values set to true
@@ -476,7 +477,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(secondCallback.outcome).isNull()
         assertThat(secondCallback.error).isNull()
 
-        advanceTimeBy(5.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
         assertThat(secondCallback.outcome!!.isEventShown).isTrue()
         assertThat(secondCallback.error).isNull()
