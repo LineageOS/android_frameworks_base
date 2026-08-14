@@ -582,8 +582,8 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"使用系统语言"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"无法打开 <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> 的设置"</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"此输入法可能会收集您输入的所有内容，包括密码和信用卡号等个人数据。它来自“<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>”应用。要使用此输入法吗？"</string>
-    <string name="ime_unsupported_warning_dialog_title" msgid="2576875553403155408">"“<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>”不完全受支持"</string>
-    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"部分按键可能无法正常工作。"</string>
+    <string name="ime_unsupported_warning_dialog_title" msgid="2576875553403155408">"“<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>”未完全受支持"</string>
+    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"部分按键可能无法按预期运行。"</string>
     <string name="ime_unsupported_warning_dialog_turn_on_anyway_button_label" msgid="7411819925156774234">"仍然开启"</string>
     <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"注意：设备重启后，您需要先将其解锁，此应用才能启动"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"IMS 注册状态"</string>
@@ -670,14 +670,10 @@
     <string name="user_add_user_item_title" msgid="2394272381086965029">"用户"</string>
     <string name="user_add_profile_item_title" msgid="3111051717414643029">"受限个人资料"</string>
     <string name="user_add_user_title" msgid="238212981967592408">"要添加用户吗？"</string>
-    <string name="user_add_user_message_long" product="default" msgid="1527434966294733380">"创建新用户后，您就能够与其他人共用此设备。每位用户都有自己的专属空间，而且在自己的个人空间内还可以自行安装自己想要的应用、设置壁纸等。此外，用户还可以调整会影响所有用户的设备设置（例如 WLAN 设置）。\n\n新添加的用户需要自行设置个人空间。\n\n任何用户都可为所有其他用户更新应用。无障碍功能设置和服务可能无法转移给新用户。"</string>
-    <string name="user_add_user_message_long" product="desktop" msgid="2523268530780563222">"您将退出账号，以便对方设置自己的空间。请确保对方已准备就绪。\n\n所有用户都可为其他用户更新应用。"</string>
-    <string name="user_add_user_message_short" product="default" msgid="3295959985795716166">"新添加的用户需要自行设置个人空间。\n\n所有用户都可为其他用户更新应用。"</string>
-    <string name="user_add_user_message_short" product="desktop" msgid="885817687790120960">"您将退出账号，以便对方设置自己的空间。请确保对方已准备就绪。\n\n所有用户都可为其他用户更新应用。"</string>
-    <string name="user_add_user_button_next" product="default" msgid="5297362950494183582">"下一步"</string>
-    <string name="user_add_user_button_next" product="desktop" msgid="6686227954463206391">"立即设置"</string>
-    <string name="user_add_user_button_done" product="default" msgid="2687328706985102640">"完成"</string>
-    <string name="user_add_user_button_done" product="desktop" msgid="1829618618003676408">"立即设置"</string>
+    <string name="user_add_user_message_long" msgid="1527434966294733380">"创建新用户后，您就能够与其他人共用此设备。每位用户都有自己的专属空间，而且在自己的个人空间内还可以自行安装自己想要的应用、设置壁纸等。此外，用户还可以调整会影响所有用户的设备设置（例如 WLAN 设置）。\n\n新添加的用户需要自行设置个人空间。\n\n任何用户都可为所有其他用户更新应用。无障碍功能设置和服务可能无法转移给新用户。"</string>
+    <string name="user_add_user_message_short" msgid="3295959985795716166">"新添加的用户需要自行设置个人空间。\n\n所有用户都可为其他用户更新应用。"</string>
+    <string name="user_add_user_button_next" msgid="5297362950494183582">"下一步"</string>
+    <string name="user_add_user_button_done" msgid="2687328706985102640">"完成"</string>
     <string name="user_grant_admin_title" msgid="5157031020083343984">"将此用户设为管理员？"</string>
     <string name="user_grant_admin_message" msgid="1673791931033486709">"管理员拥有其他用户没有的特殊权限。管理员可以管理所有用户、更新或重置此设备、修改设置、查看所有已安装的应用，以及授予或撤消其他用户的管理员权限。"</string>
     <string name="user_grant_admin_button" msgid="5441486731331725756">"设为管理员"</string>

@@ -670,14 +670,10 @@
     <string name="user_add_user_item_title" msgid="2394272381086965029">"User"</string>
     <string name="user_add_profile_item_title" msgid="3111051717414643029">"Restricted profile"</string>
     <string name="user_add_user_title" msgid="238212981967592408">"Add user?"</string>
-    <string name="user_add_user_message_long" product="default" msgid="1527434966294733380">"You can share this device with other people by creating additional users. Each user has their own space, which they can customise with apps, wallpaper and so on. Users can also adjust device settings such as Wi‑Fi that affect everyone.\n\nWhen you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users. Accessibility settings and services may not transfer to the new user."</string>
-    <string name="user_add_user_message_long" product="desktop" msgid="2523268530780563222">"You\'ll be signed out so that the other person can set up their space. Make sure that they\'re ready.\n\nAny user can update apps for all other users."</string>
-    <string name="user_add_user_message_short" product="default" msgid="3295959985795716166">"When you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users."</string>
-    <string name="user_add_user_message_short" product="desktop" msgid="885817687790120960">"You\'ll be signed out so that the other person can set up their space. Make sure that they\'re ready.\n\nAny user can update apps for all other users."</string>
-    <string name="user_add_user_button_next" product="default" msgid="5297362950494183582">"Next"</string>
-    <string name="user_add_user_button_next" product="desktop" msgid="6686227954463206391">"Set up now"</string>
-    <string name="user_add_user_button_done" product="default" msgid="2687328706985102640">"Done"</string>
-    <string name="user_add_user_button_done" product="desktop" msgid="1829618618003676408">"Set up now"</string>
+    <string name="user_add_user_message_long" msgid="1527434966294733380">"You can share this device with other people by creating additional users. Each user has their own space, which they can customise with apps, wallpaper and so on. Users can also adjust device settings such as Wi‑Fi that affect everyone.\n\nWhen you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users. Accessibility settings and services may not transfer to the new user."</string>
+    <string name="user_add_user_message_short" msgid="3295959985795716166">"When you add a new user, that person needs to set up their space.\n\nAny user can update apps for all other users."</string>
+    <string name="user_add_user_button_next" msgid="5297362950494183582">"Next"</string>
+    <string name="user_add_user_button_done" msgid="2687328706985102640">"Done"</string>
     <string name="user_grant_admin_title" msgid="5157031020083343984">"Make this user an admin?"</string>
     <string name="user_grant_admin_message" msgid="1673791931033486709">"Admins have special privileges that other users don\'t. An admin can manage all users, update or reset this device, modify settings, see all installed apps and grant or revoke admin privileges for others."</string>
     <string name="user_grant_admin_button" msgid="5441486731331725756">"Make admin"</string>
