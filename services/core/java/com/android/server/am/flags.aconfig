@@ -375,6 +375,16 @@ flag {
 }
 
 flag {
+    name: "track_on_bind_for_service_anr"
+    namespace: "backstage_power"
+    description: "Clean up pending connection records when a service claims to be done executing early to prevent BAL bypass."
+    bug: "394372467"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "validate_app_zygote_pid_on_start"
     namespace: "backstage_power"
     description: "Validate app zygote PID ownership on process start asynchronously."
