@@ -26,10 +26,10 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Set;
 
-public final class PackageSetUnion extends ResolutionMechanism<Set<String>> {
+public final class PackageSetUnion implements ResolutionMechanism<Set<String>> {
 
     @Override
-    ResolvedPolicy<Set<String>> resolve(
+    public ResolvedPolicy<Set<String>> resolve(
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<Set<String>>> adminPolicies) {
         Objects.requireNonNull(adminPolicies);
         if (adminPolicies.isEmpty()) {
@@ -69,7 +69,7 @@ public final class PackageSetUnion extends ResolutionMechanism<Set<String>> {
     }
 
     @Override
-    StringSetUnion getParcelableResolutionMechanism() {
+    public StringSetUnion getParcelableResolutionMechanism() {
         return new StringSetUnion();
     }
 

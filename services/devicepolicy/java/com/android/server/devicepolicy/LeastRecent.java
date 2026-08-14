@@ -22,10 +22,10 @@ import android.app.admin.PolicyValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public final class LeastRecent<V> extends ResolutionMechanism<V> {
+public final class LeastRecent<V> implements ResolutionMechanism<V> {
 
     @Override
-    ResolvedPolicy<V> resolve(
+    public ResolvedPolicy<V> resolve(
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<V>> adminPolicies) {
         Map.Entry<EnforcingAdmin, PolicyValue<V>> firstEntry = adminPolicies.firstEntry();
         return firstEntry == null ? null : new ResolvedPolicy<V>(firstEntry);

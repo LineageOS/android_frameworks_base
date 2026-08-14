@@ -25,10 +25,10 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Set;
 
-final class StringSetIntersection extends ResolutionMechanism<Set<String>> {
+final class StringSetIntersection implements ResolutionMechanism<Set<String>> {
 
     @Override
-    ResolvedPolicy<Set<String>> resolve(
+    public ResolvedPolicy<Set<String>> resolve(
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<Set<String>>> adminPolicies) {
         Objects.requireNonNull(adminPolicies);
         Set<String> intersectionOfPolicies = null;
@@ -52,7 +52,7 @@ final class StringSetIntersection extends ResolutionMechanism<Set<String>> {
     }
 
     @Override
-    android.app.admin.StringSetIntersection getParcelableResolutionMechanism() {
+    public android.app.admin.StringSetIntersection getParcelableResolutionMechanism() {
         return new android.app.admin.StringSetIntersection();
     }
 
