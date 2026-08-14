@@ -1675,7 +1675,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         if (earlyWallpaperColorsCaching()) initializeFallbackWallpaper();
         initialize();
 
-        if (com.android.window.flags.Flags.enableLatencyCriticalForWallpaper()) {
+        if (com.android.window.flags.Flags.enableLatencyCriticalForWallpaperV2()) {
             LocalServices.getService(ActivityTaskManagerInternal.class)
                     .getLaunchObserverRegistry().registerLaunchObserver(
                             new ActivityMetricsLaunchObserver() {
