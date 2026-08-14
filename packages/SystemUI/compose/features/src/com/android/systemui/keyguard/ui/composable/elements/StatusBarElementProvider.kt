@@ -191,55 +191,68 @@ constructor(
                     systemIconsView.visibility = View.GONE
                 }
 
-                setUpAgentIcon(
-                    parentView = view,
-                    viewModel = viewModel,
-                    context = context,
-                    agentIconSceneViewModel = agentIconSceneViewModel,
-                    agentIconComposer = agentIconComposer,
-                )
-
                 viewController.init()
                 view
             },
             modifier =
                 modifier.fillMaxWidth().height { Utils.getStatusBarHeaderHeightKeyguard(context) },
-            update = {
+            update = { view ->
                 viewController.setDisplayCutout(
                     displayCutout().viewDisplayCutoutKeyguardStatusBarView
+                )
+                updateAgentIcon(
+                    parentView = view,
+                    context = context,
+                    viewModel = viewModel,
+                    agentIconSceneViewModel = agentIconSceneViewModel,
+                    agentIconComposer = agentIconComposer,
                 )
             },
         )
     }
 }
 
-private fun setUpAgentIcon(
+private const val AGENT_ICON_VIEW_TAG = "agent_icon_compose_view"
+
+private fun updateAgentIcon(
     parentView: View,
     context: Context,
     viewModel: KeyguardStatusBarViewModel,
-    agentIconSceneViewModel: IconSceneViewModel?,
+    agentIconSceneViewModel: IconSceneViewModel,
     agentIconComposer: AgentIcon,
 ) {
-    if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
-        val agentIconComposeView =
-            ComposeView(context).apply {
-                setContent {
-                    WithAdaptiveTint(
-                        isDarkProvider = { bounds -> viewModel.isAreaDark.isDarkTheme(bounds) }
-                    ) { tint ->
-                        Box(modifier = Modifier.fillMaxHeight()) {
-                            agentIconComposer.StateIconOnlyContent(
-                                viewModel = agentIconSceneViewModel,
-                                iconColor = tint,
-                                modifier = Modifier.align(Alignment.CenterStart),
-                            )
+    if (!StatusBarAgentIcon.isEnabled) {
+        return
+    }
+
+    val placeholderView =
+        parentView.findViewById<ViewGroup>(R.id.keyguard_agent_icon_placeholder) ?: return
+
+    val attachedAgentIconView = placeholderView.findViewWithTag<ComposeView>(AGENT_ICON_VIEW_TAG)
+
+    if (agentIconSceneViewModel.icon != null) {
+        if (attachedAgentIconView == null) {
+            val agentIconComposeView =
+                ComposeView(context).apply {
+                    tag = AGENT_ICON_VIEW_TAG
+                    setContent {
+                        WithAdaptiveTint(
+                            isDarkProvider = { bounds -> viewModel.isAreaDark.isDarkTheme(bounds) }
+                        ) { tint ->
+                            Box(modifier = Modifier.fillMaxHeight()) {
+                                agentIconComposer.StateIconOnlyContent(
+                                    viewModel = agentIconSceneViewModel,
+                                    iconColor = tint,
+                                    modifier = Modifier.align(Alignment.CenterStart),
+                                )
+                            }
                         }
                     }
                 }
-            }
-        val placeholderView =
-            parentView.findViewById<ViewGroup>(R.id.keyguard_agent_icon_placeholder)
-        placeholderView.addView(agentIconComposeView)
+            placeholderView.addView(agentIconComposeView)
+        }
+    } else {
+        attachedAgentIconView?.let { placeholderView.removeView(it) }
     }
 }
 
