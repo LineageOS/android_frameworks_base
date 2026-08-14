@@ -1,10 +1,10 @@
 drops {
   android_build_drop {
-    build_id: "16073248"
+    build_id: "15557714"
     target: "CtsShim"
-    source_file: "multiple.intoto.jsonl"
+    source_file: "aosp_riscv64/CtsShim.apk"
   }
-  dest_file: "packages/CtsShim/apk/riscv64/CtsShim.apk.intoto.jsonl"
+  dest_file: "packages/CtsShim/apk//riscv64/CtsShim.apk"
   version: ""
   version_group: ""
   git_project: "platform/frameworks/base"
