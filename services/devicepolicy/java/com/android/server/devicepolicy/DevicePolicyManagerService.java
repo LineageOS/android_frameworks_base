@@ -2515,6 +2515,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private void maybeStartSecurityLogMonitorOnActivityManagerReady() {
+        // When streamlining is enabled, SECURITY_LOGGING is replaced by USER_SECURITY_LOGGING
+        // and DEVICE_SECURITY_LOGGING. The DevicePolicyEngine automatically reapplies these
+        // new policies on boot (which starts the monitor via callbacks). This legacy boot-start
+        // check would overwrite the correct DPE configuration with legacy defaults.
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            return;
+        }
         if (!mInjector.securityLogIsLoggingEnabled()) {
             return;
         }
