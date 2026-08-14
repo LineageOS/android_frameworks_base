@@ -43,21 +43,36 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Blur the entire image" />
+                android:singleLine="true"
+                android:textSize="11sp"
+                android:text="Blur All" />
 
             <RadioButton
                 android:id="@+id/blur_partial"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Blur parts of the image" />
+                android:singleLine="true"
+                android:textSize="11sp"
+                android:text="Blur Partial" />
+
+            <RadioButton
+                android:id="@+id/blur_outline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:textSize="11sp"
+                android:text="Blur Outline" />
 
             <RadioButton
                 android:id="@+id/disable_blur"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Disable Blur" />
+                android:singleLine="true"
+                android:textSize="11sp"
+                android:text="Disable" />
 
         </RadioGroup>
 

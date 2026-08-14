@@ -17,6 +17,8 @@
 #define LOG_TAG "SurfaceControl"
 #define LOG_NDEBUG 0
 
+#include <SkMatrix.h>
+#include <SkPath.h>
 #include <aidl/android/hardware/graphics/common/PixelFormat.h>
 #include <android-base/chrono_utils.h>
 #include <android/graphics/properties.h>
@@ -1051,6 +1053,19 @@ static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj
             transformedRegion.cornerRadiusBLY = wrapper->cornerRadiusBLY * scaleY;
             transformedRegion.cornerRadiusBRX = wrapper->cornerRadiusBRX * scaleX;
             transformedRegion.cornerRadiusBRY = wrapper->cornerRadiusBRY * scaleY;
+
+            if (!wrapper->pathData.empty()) {
+                auto pathOpt =
+                        SkPath::ReadFromMemory(wrapper->pathData.data(), wrapper->pathData.size());
+                if (pathOpt) {
+                    SkMatrix matrix;
+                    matrix.setScaleTranslate(scaleX, scaleY, offsetX, offsetY);
+                    SkPath transformedPath = pathOpt->makeTransform(matrix);
+                    size_t bytes = transformedPath.writeToMemory(nullptr);
+                    transformedRegion.pathData.resize(bytes);
+                    transformedPath.writeToMemory(transformedRegion.pathData.data());
+                }
+            }
 
             blurRegionVector.push_back(std::move(transformedRegion));
         }
