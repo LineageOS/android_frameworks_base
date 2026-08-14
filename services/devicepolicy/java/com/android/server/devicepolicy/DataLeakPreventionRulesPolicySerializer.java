@@ -18,6 +18,7 @@ package com.android.server.devicepolicy;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.admin.PolicyValue;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.AppSourceMatcher;
@@ -449,5 +450,10 @@ final class DataLeakPreventionRulesPolicySerializer
             }
         }
         return new EnforcementAction(verdict, reportingEnabled);
+    }
+
+    @Override
+    public PolicyValue<DataLeakPreventionRules> makePolicyValue(DataLeakPreventionRules value) {
+        return new DataLeakPreventionRulesPolicyValue(value);
     }
 }

@@ -53,4 +53,9 @@ public final class BooleanPolicySerializer implements PolicySerializer<Boolean> 
             return null;
         }
     }
+
+    @Override
+    public BooleanPolicyValue makePolicyValue(Boolean value) {
+        return new BooleanPolicyValue(value);
+    }
 }

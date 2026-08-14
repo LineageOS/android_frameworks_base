@@ -54,4 +54,9 @@ final class ComponentNamePolicySerializer implements PolicySerializer<ComponentN
         }
         return new ComponentNamePolicyValue(new ComponentName(packageName, className));
     }
+
+    @Override
+    public ComponentNamePolicyValue makePolicyValue(ComponentName value) {
+        return new ComponentNamePolicyValue(value);
+    }
 }

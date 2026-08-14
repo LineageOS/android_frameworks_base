@@ -53,4 +53,9 @@ public final class IntegerPolicySerializer implements PolicySerializer<Integer> 
             return null;
         }
     }
+
+    @Override
+    public IntegerPolicyValue makePolicyValue(Integer value) {
+        return new IntegerPolicyValue(value);
+    }
 }

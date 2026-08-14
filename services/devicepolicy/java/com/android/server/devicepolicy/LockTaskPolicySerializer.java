@@ -70,4 +70,9 @@ final class LockTaskPolicySerializer implements PolicySerializer<LockTaskPolicy>
             return null;
         }
     }
+
+    @Override
+    public LockTaskPolicy makePolicyValue(LockTaskPolicy value) {
+        return value;
+    }
 }

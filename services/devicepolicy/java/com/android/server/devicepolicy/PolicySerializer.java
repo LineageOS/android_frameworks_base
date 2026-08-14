@@ -28,4 +28,7 @@ public interface PolicySerializer<V> {
     void saveToXml(TypedXmlSerializer serializer, @NonNull V value) throws IOException;
 
     PolicyValue<V> readFromXml(TypedXmlPullParser parser);
+
+    /** Returns a {@code PolicyValue} representing {@code value}. */
+    PolicyValue<V> makePolicyValue(V value);
 }

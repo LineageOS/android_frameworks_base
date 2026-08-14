@@ -59,4 +59,9 @@ public final class PackageSetPolicySerializer implements PolicySerializer<Set<St
         }
         return new PackageSetPolicyValue(values);
     }
+
+    @Override
+    public PolicyValue<Set<String>> makePolicyValue(Set<String> value) {
+        return new PackageSetPolicyValue(value);
+    }
 }

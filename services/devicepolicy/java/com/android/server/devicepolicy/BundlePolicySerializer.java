@@ -72,6 +72,11 @@ final class BundlePolicySerializer implements PolicySerializer<Bundle> {
         return new BundlePolicyValue(bundle);
     }
 
+    @Override
+    public BundlePolicyValue makePolicyValue(Bundle value) {
+        return new BundlePolicyValue(value);
+    }
+
     private static void readBundle(
             Bundle restrictions, ArrayList<String> values, TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {

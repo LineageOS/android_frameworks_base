@@ -534,6 +534,10 @@ public final class PolicyDefinition<V> {
         return mPolicyEnforcerCallback.apply(value, context, userId, mPolicyKey);
     }
 
+    public PolicyValue<V> makePolicyValue(V value) {
+        return mPolicySerializer.makePolicyValue(value);
+    }
+
     /**
      * Returns a list of propagation rules for this policy. The order of rules in the returned list
      * determines their precedence when an admin sets the same policy at multiple scopes. If an

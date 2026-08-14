@@ -96,4 +96,9 @@ public abstract class ListPolicySerializer<T> implements PolicySerializer<List<T
 
         return toPolicyValue(result);
     }
+
+    @Override
+    public PolicyValue<List<T>> makePolicyValue(List<T> value) {
+        return toPolicyValue(value);
+    }
 }

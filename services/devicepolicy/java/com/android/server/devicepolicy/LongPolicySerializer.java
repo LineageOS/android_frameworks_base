@@ -51,4 +51,9 @@ public final class LongPolicySerializer implements PolicySerializer<Long> {
             return null;
         }
     }
+
+    @Override
+    public LongPolicyValue makePolicyValue(Long value) {
+        return new LongPolicyValue(value);
+    }
 }

@@ -51,4 +51,9 @@ public final class PackagePolicySerializer implements PolicySerializer<PackageId
         }
         return new PackagePolicyValue(new PackageIdentifier(packageName));
     }
+
+    @Override
+    public PackagePolicyValue makePolicyValue(PackageIdentifier value) {
+        return new PackagePolicyValue(value);
+    }
 }
