@@ -75,14 +75,7 @@ class SurfaceAnimationRunner {
 
     @GuardedBy("mLock")
     @VisibleForTesting
-    final ArrayMap<SurfaceControl, RunningAnimation> mPreProcessingAnimations = new ArrayMap<>();
-
-    @GuardedBy("mLock")
-    @VisibleForTesting
     final ArrayMap<SurfaceControl, RunningAnimation> mRunningAnimations = new ArrayMap<>();
-
-    @GuardedBy("mLock")
-    private boolean mAnimationStartDeferred;
 
     /**
      * There should only ever be one instance of this class. Usual spot for it is with
@@ -110,43 +103,13 @@ class SurfaceAnimationRunner {
         mPowerManagerInternal = powerManagerInternal;
     }
 
-    /**
-     * Defers starting of animations until {@link #continueStartingAnimations} is called. This
-     * method is NOT nestable.
-     *
-     * @see #continueStartingAnimations
-     */
-    void deferStartingAnimations() {
-        synchronized (mLock) {
-            mAnimationStartDeferred = true;
-        }
-    }
-
-    /**
-     * Continues starting of animations.
-     *
-     * @see #deferStartingAnimations
-     */
-    void continueStartingAnimations() {
-        synchronized (mLock) {
-            mAnimationStartDeferred = false;
-            if (!mPendingAnimations.isEmpty() && mPreProcessingAnimations.isEmpty()) {
-                mChoreographer.postFrameCallback(this::startAnimations);
-            }
-        }
-    }
-
-
-
     void startAnimation(AnimationSpec a, SurfaceControl animationLeash, Transaction t,
             Runnable finishCallback) {
         synchronized (mLock) {
             final RunningAnimation runningAnim = new RunningAnimation(a, animationLeash,
                     finishCallback);
             mPendingAnimations.put(animationLeash, runningAnim);
-            if (!mAnimationStartDeferred && mPreProcessingAnimations.isEmpty()) {
-                mChoreographer.postFrameCallback(this::startAnimations);
-            }
+            mChoreographer.postFrameCallback(this::startAnimations);
 
             // Some animations (e.g. move animations) require the initial transform to be
             // applied immediately.
@@ -158,10 +121,6 @@ class SurfaceAnimationRunner {
         synchronized (mLock) {
             if (mPendingAnimations.containsKey(leash)) {
                 mPendingAnimations.remove(leash);
-                return;
-            }
-            if (mPreProcessingAnimations.containsKey(leash)) {
-                mPreProcessingAnimations.remove(leash);
                 return;
             }
             final RunningAnimation anim = mRunningAnimations.get(leash);
@@ -255,14 +214,6 @@ class SurfaceAnimationRunner {
 
     private void startAnimations(long frameTimeNanos) {
         synchronized (mLock) {
-            if (!mPreProcessingAnimations.isEmpty()) {
-                // We only want to start running animations once all mPreProcessingAnimations have
-                // been processed to ensure preprocessed animations start in sync.
-                // NOTE: This means we might delay running animations that require preprocessing if
-                // new animations that also require preprocessing are requested before the previous
-                // ones have finished (see b/227449117).
-                return;
-            }
             startPendingAnimationsLocked(frameTimeNanos);
         }
         mPowerManagerInternal.setPowerBoost(Boost.INTERACTION, 0);
