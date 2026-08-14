@@ -32,6 +32,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) { return true; } return false;
@@ -70,6 +71,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) { return true; }
@@ -111,6 +113,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (mFinalNested.${'$'}ChangeLog_com${'$'}example${'$'}NestedClass_isDirty()) { return true; }
@@ -165,6 +168,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 return false;
@@ -195,6 +199,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) { return true; }
@@ -225,6 +230,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) {
@@ -272,6 +278,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) {
@@ -311,6 +318,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) {
@@ -358,6 +366,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) { return true; }
@@ -407,6 +416,7 @@ class GeneratorIsDirtyMethodTest {
         // Expect no super.isDirty() call because the parent class is immutable
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) { return true; }
@@ -430,6 +440,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public boolean ${'$'}ChangeLog_isDirty() {
                 return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty();
@@ -458,6 +469,7 @@ class GeneratorIsDirtyMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public boolean ${'$'}ChangeLog_isDirty() {
                 return false;

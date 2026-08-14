@@ -40,7 +40,8 @@ class GeneratorLogChangesMethod {
         val body = statements.joinToString("\n")
         val methodName = InjectedNames.logChangesMethod(type.fqn)
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public final void $methodName(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }
@@ -51,7 +52,8 @@ class GeneratorLogChangesMethod {
     fun generatePolymorphicMethod(type: TrackedGraph.Type): String {
         if (type.isImmutable) {
             return """
-                @android.annotation.Hide
+                ${InjectedNames.ANNOTATION_GENERATED}
+                ${InjectedNames.ANNOTATION_HIDE}
                 public void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {}
             """
                 .trimIndent()
@@ -60,7 +62,8 @@ class GeneratorLogChangesMethod {
         val call = "${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
         val body = GeneratorUtils.wrapWithProtoSections(call, type.entryPointProto)
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }

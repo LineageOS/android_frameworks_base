@@ -51,6 +51,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mFieldInt_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -102,6 +103,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mNested_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -154,6 +156,7 @@ class GeneratorLogChangesMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD_0);
@@ -195,6 +198,7 @@ class GeneratorLogChangesMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mField_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0) || (mField != null && com.example.ChangeLog_MutableClass.isDirty(mField));
@@ -260,6 +264,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mField_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -294,6 +299,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mArray_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -347,6 +353,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mList_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -404,6 +411,7 @@ class GeneratorLogChangesMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mList_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -466,6 +474,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mListNonNullable_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -565,6 +574,7 @@ class GeneratorLogChangesMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.PARENT_SECTION);
@@ -619,6 +629,7 @@ class GeneratorLogChangesMethodTest {
         // Expect no super.logChanges() call because the parent class is immutable
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mChildField_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -647,6 +658,7 @@ class GeneratorLogChangesMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.ENTRY_POINT);
@@ -679,6 +691,7 @@ class GeneratorLogChangesMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {}
             """

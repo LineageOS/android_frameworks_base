@@ -26,6 +26,9 @@ object InjectedNames {
     const val ENTRYPOINT_LOG_ALL_METHOD = "\$ChangeLog_logAll"
     const val ENTRYPOINT_IS_DIRTY_METHOD = "\$ChangeLog_isDirty"
 
+    const val ANNOTATION_GENERATED = "@android.tracing.changelogging.Generated"
+    const val ANNOTATION_HIDE = "@android.annotation.Hide"
+
     fun setDirtyMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_setDirty"
 
     fun isDirtyMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_isDirty"

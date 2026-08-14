@@ -52,9 +52,12 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
 
     private fun generateInterfaceCode(): String =
         """
-                    @android.annotation.Hide default void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {}
-                    @android.annotation.Hide default void ${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {}
-                    @android.annotation.Hide default boolean ${InjectedNames.ENTRYPOINT_IS_DIRTY_METHOD}() { return false; }
+                    ${InjectedNames.ANNOTATION_GENERATED}
+                    ${InjectedNames.ANNOTATION_HIDE} default void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {}
+                    ${InjectedNames.ANNOTATION_GENERATED}
+                    ${InjectedNames.ANNOTATION_HIDE} default void ${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {}
+                    ${InjectedNames.ANNOTATION_GENERATED}
+                    ${InjectedNames.ANNOTATION_HIDE} default boolean ${InjectedNames.ENTRYPOINT_IS_DIRTY_METHOD}() { return false; }
                     """
             .trimIndent()
 
