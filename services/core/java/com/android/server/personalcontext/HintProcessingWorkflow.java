@@ -142,7 +142,8 @@ public final class HintProcessingWorkflow {
         mExecutor.execute(() -> {
             try {
                 // Report this to the listener.
-                mEventListener.onHintProcessingWorkflowStarted(mFlowId, initialHints);
+                mEventListener.onHintProcessingWorkflowStarted(
+                        mFlowId, initialHints, mSurfaces.keySet());
 
                 runPassOnAllComponents(initialHints);
             } catch (Exception e) {
@@ -422,7 +423,9 @@ public final class HintProcessingWorkflow {
     public interface EventListener {
         /** Called when a workflow is started. */
         default void onHintProcessingWorkflowStarted(
-                long flowId, Collection<ContextHint> hints) { }
+                long flowId,
+                Collection<ContextHint> hints,
+                Collection<ContextDestination> destinations) { }
 
         /** Called when a set of hints is sent to a component. */
         default void onHintsSentToComponent(

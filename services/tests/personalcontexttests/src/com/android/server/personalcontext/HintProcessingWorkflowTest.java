@@ -153,7 +153,7 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
@@ -174,7 +174,7 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         // Understanders run before refiners.
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
@@ -196,7 +196,7 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
@@ -216,7 +216,7 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
@@ -264,7 +264,8 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(
+                anyLong(), any(), eq(Set.of(destination)));
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
         verify(mListener).onHintProcessingWorkflowError(anyLong(), any());
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
@@ -294,7 +295,7 @@ public class HintProcessingWorkflowTest {
         HintProcessingWorkflow.start(
                 mProvider, Set.of(hint1), emptySet(), mListener, mInlineExecutor, mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
         verify(mListener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
@@ -322,7 +323,7 @@ public class HintProcessingWorkflowTest {
                         mInlineExecutor,
                         mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
         verify(mListener, never()).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner));
         verify(mListener, never()).onHintProcessingWorkflowFinished(anyLong());
@@ -352,7 +353,7 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
 
         // Verify that no error is thrown and the insight is simply ignored
@@ -376,7 +377,7 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
@@ -424,7 +425,8 @@ public class HintProcessingWorkflowTest {
                 mInlineExecutor,
                 mInsightConsumer);
 
-        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(
+                anyLong(), any(), eq(Set.of(destination)));
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
         verify(mInsightConsumer)
                 .accept(

@@ -789,6 +789,23 @@ public final class PersonalContextManager {
         };
     }
 
+    /** Converts a {@link Destination} type into a human-readable string. */
+    @Hide
+    public static String destinationToString(@Destination int type) {
+        return switch (type) {
+            case DESTINATION_UNIVERSAL -> "UNIVERSAL";
+            case DESTINATION_NOTIFICATION -> "NOTIFICATION";
+            case DESTINATION_SCREEN_WHISPER -> "SCREEN_WHISPER";
+            case DESTINATION_REMOTE_AUTOFILL -> "REMOTE_AUTOFILL";
+            case DESTINATION_AUGMENTED_AUTOFILL -> "AUGMENTED_AUTOFILL";
+            case DESTINATION_EMBEDDED -> "EMBEDDED";
+            case DESTINATION_LEGACY_RENDER_TOKEN -> "LEGACY_RENDER_TOKEN";
+            case DESTINATION_LEGACY_CATCH_ALL -> "LEGACY_CATCH_ALL";
+            case DESTINATION_UNKNOWN -> "UNKNOWN";
+            default -> "UNKNOWN (" + type + ")";
+        };
+    }
+
     /**
      * Sets the current operating mode
      */
