@@ -32,7 +32,6 @@ import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
 import static android.window.DisplayAreaOrganizer.FEATURE_APP_ZOOM_OUT;
 import static android.window.DisplayAreaOrganizer.FEATURE_DEFAULT_TASK_CONTAINER;
 import static android.window.DisplayAreaOrganizer.FEATURE_FULLSCREEN_MAGNIFICATION;
-import static android.window.DisplayAreaOrganizer.FEATURE_HIDE_DISPLAY_CUTOUT;
 import static android.window.DisplayAreaOrganizer.FEATURE_IME_PLACEHOLDER;
 import static android.window.DisplayAreaOrganizer.FEATURE_ONE_HANDED;
 import static android.window.DisplayAreaOrganizer.FEATURE_TOP_LEVEL_ZOOM;
@@ -43,7 +42,6 @@ import static com.android.server.wm.DisplayAreaPolicyBuilder.HierarchyBuilder;
 import android.annotation.Nullable;
 import android.content.res.Resources;
 import android.os.Bundle;
-import android.os.SystemProperties;
 import android.text.TextUtils;
 
 import com.android.tools.r8.keepanno.annotations.KeepItemKind;
@@ -152,16 +150,6 @@ public abstract class DisplayAreaPolicy {
                     .setNewDisplayAreaSupplier(DisplayArea.Dimmable::new)
                     .build());
             if (content.isDefaultDisplay) {
-                // Only default display can have cutout.
-                // See LocalDisplayAdapter.LocalDisplayDevice#getDisplayDeviceInfoLocked.
-                if (SystemProperties.getBoolean("ro.support_hide_display_cutout", false)) {
-                    rootHierarchy.addFeature(new Feature.Builder(wmService.mPolicy,
-                            "HideDisplayCutout", FEATURE_HIDE_DISPLAY_CUTOUT)
-                            .all()
-                            .except(TYPE_NAVIGATION_BAR, TYPE_NAVIGATION_BAR_PANEL, TYPE_STATUS_BAR,
-                                    TYPE_NOTIFICATION_SHADE)
-                            .build());
-                }
                 rootHierarchy.addFeature(new Feature.Builder(wmService.mPolicy, "OneHanded",
                                 FEATURE_ONE_HANDED)
                                 .all()

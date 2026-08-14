@@ -5258,8 +5258,6 @@
   <java-symbol type="bool" name="config_isCameraCompatSimReqOrientationLandscapeTreatmentEnabled" />
   <java-symbol type="bool" name="config_skipActivityRelaunchWhenDocking" />
 
-  <java-symbol type="bool" name="config_hideDisplayCutoutWithDisplayArea" />
-
   <!-- Window magnification prompt -->
   <java-symbol type="string" name="window_magnification_prompt_title" />
   <java-symbol type="string" name="window_magnification_prompt_content" />
