@@ -38,13 +38,6 @@ interface ISystemUiProxy {
     oneway void startScreenPinning(int taskId) = 1;
 
     /**
-     * Notifies SystemUI that Overview is shown.
-     *
-     * @deprecated use {@link #onOverviewShown(int displayId) instead.
-     */
-    oneway void onOverviewShownDeprecated(boolean fromHome) = 6;
-
-    /**
      * Proxies motion events from the homescreen UI to the status bar. Only called when
      * swipe down is detected on WORKSPACE. The sender guarantees the following order of events on
      * the tracking pointer.

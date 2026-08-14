@@ -611,7 +611,6 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     fun onOverviewShown_dualShade_collapsesShade() {
         whenever(shadeModeInteractor.isDualShade).thenReturn(true)
 
