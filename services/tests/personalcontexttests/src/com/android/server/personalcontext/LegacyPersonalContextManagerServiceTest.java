@@ -50,6 +50,7 @@ import android.content.pm.UserInfo;
 import android.database.ContentObserver;
 import android.os.Bundle;
 import android.os.ParcelUuid;
+import android.os.PermissionEnforcer;
 import android.os.Process;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
@@ -77,6 +78,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
@@ -135,7 +137,7 @@ public class LegacyPersonalContextManagerServiceTest {
     private FakePermissionEnforcer mFakePermissionEnforcer;
 
     private PersonalContextManagerService mService;
-    private PersonalContextManagerService.BinderService mBinderService;
+    private BinderService mBinderService;
     private PersonalContextManagerInternal mLocalService;
     private SystemService.TargetUser mUser1;
     private SystemService.TargetUser mUser2;
@@ -223,7 +225,9 @@ public class LegacyPersonalContextManagerServiceTest {
         mLocalService = mService.new LocalService();
 
         mBinderService =
-                new PersonalContextManagerService.BinderService(mService, mPackageManagerInternal);
+                new BinderService(
+                        new BinderProxy(mService, mPackageManagerInternal),
+                        PermissionEnforcer.fromContext(mContext));
 
         mUser1 = new SystemService.TargetUser(USER_INFO_1);
         mUser2 = new SystemService.TargetUser(USER_INFO_2);
@@ -675,6 +679,61 @@ public class LegacyPersonalContextManagerServiceTest {
                 () ->
                         mBinderService.registerInsightSurfaceClient(
                                 mMetadataUser1, mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    public void testUpdateEmbeddedClientInfo_hostPermissionDenied_throwsSecurityException() {
+        mService.onUserStarting(mUser1);
+        doThrow(new SecurityException()).when(mAccessController).enforcePermissions(anyInt(),
+                anyInt(), eq(AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION));
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    public void testUpdateEmbeddedClientInfo_permissionFlagDisabled() {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE);
+
+        assertDoesNotThrow(
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
+    public void testUpdateEmbeddedClientInfo_accessDenied_throwsSecurityException() {
+        when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(false);
+        mService.onUserStarting(mUser1);
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    public void testUpdateEmbeddedClientInfo() {
+        mService.onUserStarting(mUser1);
+        assertDoesNotThrow(
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
