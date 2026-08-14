@@ -22,7 +22,6 @@ import android.view.View
 import androidx.annotation.DoNotInline
 import androidx.annotation.RequiresApi
 import androidx.recyclerview.widget.RecyclerView
-import com.android.media.flags.Flags
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING_FAILED
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_GROUPING
@@ -121,46 +120,16 @@ abstract class MediaOutputAdapterBase(protected val mController: MediaSwitchingC
                 } else if (device.state == STATE_GROUPING) {
                     connectionState = CONNECTING
                 } else { // A connected or disconnected device.
-                    if (Flags.makeDeviceSelectionBehaviourRespectRouteListingPreference()) {
-                        subtitle = getSubtitle(device)
-                    } else {
-                        subtitle = if (device.hasSubtext()) device.subtextString else null
-                    }
+                    subtitle = getSubtitle(device)
                     ongoingSessionStatus = getOngoingSessionStatus(device)
                     groupStatus = getGroupStatus(device)
 
-                    if (Flags.makeDeviceSelectionBehaviourRespectRouteListingPreference()) {
-                        if (currentlyConnected || device.isSelected()) {
-                            connectionState = CONNECTED
-                        } else { // disconnected
-                            deviceStatusIcon = getDeviceStatusIcon(device)
-                            clickListener = getClickListenerBasedOnSelectionBehavior(device)
-                            deviceDisabled = clickListener == null
-                        }
-                    } else {
-                        if (device.state == STATE_CONNECTING_FAILED) {
-                            deviceStatusIcon =
-                                mContext.getDrawable(R.drawable.media_output_status_failed)
-                            subtitle =
-                                mContext.getString(R.string.media_output_dialog_connect_failed)
-                            clickListener = View.OnClickListener { transferOutput(device) }
-                        } else if (currentlyConnected || device.isSelected()) {
-                            connectionState = CONNECTED
-                        } else { // disconnected
-                            if (device.isSelectable()) { // groupable device
-                                if (
-                                    device.isTransferable() ||
-                                        device.hasRouteListingPreferenceItem()
-                                ) {
-                                    clickListener = View.OnClickListener { transferOutput(device) }
-                                }
-                            } else {
-                                deviceStatusIcon = getDeviceStatusIcon(device)
-                                clickListener = getClickListenerBasedOnSelectionBehavior(device)
-                            }
-
-                            deviceDisabled = clickListener == null
-                        }
+                    if (currentlyConnected || device.isSelected()) {
+                        connectionState = CONNECTED
+                    } else { // disconnected
+                        deviceStatusIcon = getDeviceStatusIcon(device)
+                        clickListener = getClickListenerBasedOnSelectionBehavior(device)
+                        deviceDisabled = clickListener == null
                     }
                 }
             }
@@ -237,14 +206,10 @@ abstract class MediaOutputAdapterBase(protected val mController: MediaSwitchingC
         }
 
         private fun getDeviceStatusIcon(device: MediaDevice): Drawable? {
-            if (Flags.makeDeviceSelectionBehaviourRespectRouteListingPreference()) {
-                return if (device.state == STATE_CONNECTING_FAILED) {
-                    mContext.getDrawable(R.drawable.media_output_status_failed)
-                } else {
-                    Api34Impl.getDeviceStatusIconBasedOnSelectionBehavior(device, mContext)
-                }
+            return if (device.state == STATE_CONNECTING_FAILED) {
+                mContext.getDrawable(R.drawable.media_output_status_failed)
             } else {
-                return Api34Impl.getDeviceStatusIconBasedOnSelectionBehavior(device, mContext)
+                Api34Impl.getDeviceStatusIconBasedOnSelectionBehavior(device, mContext)
             }
         }
 

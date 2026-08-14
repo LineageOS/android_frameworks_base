@@ -30,7 +30,6 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.widget.RecyclerView
-import com.android.media.flags.Flags
 import com.android.settingslib.media.InputMediaDevice
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTED
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING
@@ -647,7 +646,6 @@ class MediaOutputAdapterTest : SysuiTestCase() {
         verify(mMediaSwitchingController, never()).connectDevice(any())
     }
 
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     fun onItemClick_withoutRouteListingPreferenceItem_notTransferable_isNotClickable() {
         mMediaDevice2.stub {
@@ -663,7 +661,6 @@ class MediaOutputAdapterTest : SysuiTestCase() {
         verify(mMediaSwitchingController, never()).connectDevice(any())
     }
 
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     fun onItemClick_withoutRouteListingPreferenceItem_Transferable_deviceConnected() {
         mMediaDevice2.stub {
@@ -678,7 +675,6 @@ class MediaOutputAdapterTest : SysuiTestCase() {
         verify(mMediaSwitchingController).connectDevice(mMediaDevice2)
     }
 
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     fun onItemClick_stateConnectingFailed_selectionBehaviorNone_isNotClickable() {
         mMediaDevice2.stub {
@@ -693,7 +689,6 @@ class MediaOutputAdapterTest : SysuiTestCase() {
         verify(mMediaSwitchingController, never()).connectDevice(any())
     }
 
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     fun onItemClick_stateConnectingFailed_selectionBehaviorTransfer_isClickable() {
         mMediaDevice2.stub {
@@ -707,7 +702,6 @@ class MediaOutputAdapterTest : SysuiTestCase() {
         verify(mMediaSwitchingController).connectDevice(mMediaDevice2)
     }
 
-    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     fun onItemClick_selectionBehaviorGoToApp_launchesApp() {
         mMediaDevice2.stub {
@@ -722,54 +716,6 @@ class MediaOutputAdapterTest : SysuiTestCase() {
 
         verify(mMediaSwitchingController)
             .tryToLaunchInAppRoutingIntent(TEST_DEVICE_ID_2, viewHolder.mMainContent)
-    }
-
-    @DisableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
-    @Test
-    fun clickFullItemOfSelectableDevice_hasListingPreference_verifyConnectDevice() {
-        mMediaDevice2.stub {
-            on { hasRouteListingPreferenceItem() } doReturn true
-            on { isSelectable() } doReturn true
-        }
-        updateAdapterWithDevices(listOf(mMediaDevice2))
-
-        createAndBindDeviceViewHolder(position = 0).apply {
-            assertThat(mTitleText.text.toString()).isEqualTo(TEST_DEVICE_NAME_2)
-            mMainContent.performClick()
-        }
-        verify(mMediaSwitchingController).connectDevice(mMediaDevice2)
-    }
-
-    @DisableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
-    @Test
-    fun clickFullItemOfSelectableDevice_isTransferable_verifyConnectDevice() {
-        mMediaDevice2.stub {
-            on { isSelectable() } doReturn true
-            on { isTransferable() } doReturn true
-        }
-        updateAdapterWithDevices(listOf(mMediaDevice2))
-
-        createAndBindDeviceViewHolder(position = 0).apply {
-            assertThat(mTitleText.text.toString()).isEqualTo(TEST_DEVICE_NAME_2)
-            mMainContent.performClick()
-        }
-        verify(mMediaSwitchingController).connectDevice(mMediaDevice2)
-    }
-
-    @DisableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
-    @Test
-    fun clickFullItemOfSelectableDevice_notTransferable_verifyNotConnectDevice() {
-        mMediaDevice2.stub {
-            on { hasRouteListingPreferenceItem() } doReturn false
-            on { isSelectable() } doReturn true
-        }
-        updateAdapterWithDevices(listOf(mMediaDevice2))
-
-        createAndBindDeviceViewHolder(position = 0).apply {
-            assertThat(mTitleText.text.toString()).isEqualTo(TEST_DEVICE_NAME_2)
-            mMainContent.performClick()
-        }
-        verify(mMediaSwitchingController, never()).connectDevice(any())
     }
 
     @Test
