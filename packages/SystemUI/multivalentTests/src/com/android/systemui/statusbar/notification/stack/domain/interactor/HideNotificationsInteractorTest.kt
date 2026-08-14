@@ -61,6 +61,7 @@ open class HideNotificationsInteractorTest : SysuiTestCase() {
     private val powerRepository = FakePowerRepository()
     private val powerInteractor =
         PowerInteractor(
+            applicationScope = testScope,
             repository = powerRepository,
             falsingCollector = mock(),
             screenOffAnimationController = mock(),
@@ -106,59 +107,55 @@ open class HideNotificationsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun displaySwitch_hidesNotifications() =
-        testScope.runTest {
-            val values by collectValues(hideNotificationsFlow)
+    fun displaySwitch_hidesNotifications() = testScope.runTest {
+        val values by collectValues(hideNotificationsFlow)
 
-            runCurrent()
-            updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
-            runCurrent()
+        runCurrent()
+        updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
+        runCurrent()
 
-            assertThat(values).containsExactly(true).inOrder()
-        }
-
-    @Test
-    fun displaySwitch_sizeIsTheSame_noChangesToNotifications() =
-        testScope.runTest {
-            val values by collectValues(hideNotificationsFlow)
-
-            runCurrent()
-            updateDisplay(width = INITIAL_DISPLAY_WIDTH)
-            runCurrent()
-
-            assertThat(values).isEmpty()
-        }
+        assertThat(values).containsExactly(true).inOrder()
+    }
 
     @Test
-    fun displaySwitch_sizeIsTheSameAfterRotation_noChangesToNotifications() =
-        testScope.runTest {
-            val values by collectValues(hideNotificationsFlow)
+    fun displaySwitch_sizeIsTheSame_noChangesToNotifications() = testScope.runTest {
+        val values by collectValues(hideNotificationsFlow)
 
-            runCurrent()
-            updateDisplay(
-                width = INITIAL_DISPLAY_HEIGHT,
-                height = INITIAL_DISPLAY_WIDTH,
-                rotation = ROTATION_90,
-            )
-            runCurrent()
+        runCurrent()
+        updateDisplay(width = INITIAL_DISPLAY_WIDTH)
+        runCurrent()
 
-            assertThat(values).isEmpty()
-        }
+        assertThat(values).isEmpty()
+    }
 
     @Test
-    fun displaySwitch_noAnimations_screenTurnedOn_showsNotificationsBack() =
-        testScope.runTest {
-            givenAnimationsEnabled(false)
-            val values by collectValues(hideNotificationsFlow)
+    fun displaySwitch_sizeIsTheSameAfterRotation_noChangesToNotifications() = testScope.runTest {
+        val values by collectValues(hideNotificationsFlow)
 
-            runCurrent()
-            updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
-            runCurrent()
-            powerRepository.setScreenPowerState(SCREEN_ON)
-            runCurrent()
+        runCurrent()
+        updateDisplay(
+            width = INITIAL_DISPLAY_HEIGHT,
+            height = INITIAL_DISPLAY_WIDTH,
+            rotation = ROTATION_90,
+        )
+        runCurrent()
 
-            assertThat(values).containsExactly(true, false).inOrder()
-        }
+        assertThat(values).isEmpty()
+    }
+
+    @Test
+    fun displaySwitch_noAnimations_screenTurnedOn_showsNotificationsBack() = testScope.runTest {
+        givenAnimationsEnabled(false)
+        val values by collectValues(hideNotificationsFlow)
+
+        runCurrent()
+        updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
+        runCurrent()
+        powerRepository.setScreenPowerState(SCREEN_ON)
+        runCurrent()
+
+        assertThat(values).containsExactly(true, false).inOrder()
+    }
 
     @Test
     fun displaySwitchUnfold_animationsEnabled_screenTurnedOn_doesNotShowNotifications() =
@@ -191,19 +188,18 @@ open class HideNotificationsInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun displaySwitch_noAnimations_screenGoesToSleep_showsNotificationsBack() =
-        testScope.runTest {
-            givenAnimationsEnabled(false)
-            val values by collectValues(hideNotificationsFlow)
+    fun displaySwitch_noAnimations_screenGoesToSleep_showsNotificationsBack() = testScope.runTest {
+        givenAnimationsEnabled(false)
+        val values by collectValues(hideNotificationsFlow)
 
-            runCurrent()
-            updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
-            runCurrent()
-            powerRepository.updateWakefulness(STARTING_TO_SLEEP)
-            runCurrent()
+        runCurrent()
+        updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
+        runCurrent()
+        powerRepository.updateWakefulness(STARTING_TO_SLEEP)
+        runCurrent()
 
-            assertThat(values).containsExactly(true, false).inOrder()
-        }
+        assertThat(values).containsExactly(true, false).inOrder()
+    }
 
     @Test
     fun displaySwitch_animationsEnabled_screenGoesToSleep_showsNotificationsBack() =
@@ -249,32 +245,30 @@ open class HideNotificationsInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun displaySwitch_noEvents_afterTimeout_showsNotificationsBack() =
-        testScope.runTest {
-            givenAnimationsEnabled(true)
-            val values by collectValues(hideNotificationsFlow)
+    fun displaySwitch_noEvents_afterTimeout_showsNotificationsBack() = testScope.runTest {
+        givenAnimationsEnabled(true)
+        val values by collectValues(hideNotificationsFlow)
 
-            runCurrent()
-            updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
-            runCurrent()
-            advanceTimeBy(Duration.ofMillis(10_000).toMillis())
+        runCurrent()
+        updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
+        runCurrent()
+        advanceTimeBy(Duration.ofMillis(10_000).toMillis())
 
-            assertThat(values).containsExactly(true, false).inOrder()
-        }
+        assertThat(values).containsExactly(true, false).inOrder()
+    }
 
     @Test
-    fun displaySwitch_noEvents_beforeTimeout_doesNotShowNotifications() =
-        testScope.runTest {
-            givenAnimationsEnabled(true)
-            val values by collectValues(hideNotificationsFlow)
+    fun displaySwitch_noEvents_beforeTimeout_doesNotShowNotifications() = testScope.runTest {
+        givenAnimationsEnabled(true)
+        val values by collectValues(hideNotificationsFlow)
 
-            runCurrent()
-            updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
-            runCurrent()
-            advanceTimeBy(Duration.ofMillis(500).toMillis())
+        runCurrent()
+        updateDisplay(width = INITIAL_DISPLAY_WIDTH * 2)
+        runCurrent()
+        advanceTimeBy(Duration.ofMillis(500).toMillis())
 
-            assertThat(values).containsExactly(true).inOrder()
-        }
+        assertThat(values).containsExactly(true).inOrder()
+    }
 
     private val hideNotificationsFlow: Flow<Boolean>
         get() = underTest.shouldHideNotifications

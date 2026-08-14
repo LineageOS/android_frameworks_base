@@ -18,16 +18,23 @@
 package com.android.systemui.power.domain.interactor
 
 import android.os.PowerManager
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import com.android.systemui.CoreStartable
 import com.android.systemui.camera.CameraGestureHelper
 import com.android.systemui.classifier.FalsingCollector
 import com.android.systemui.classifier.FalsingCollectorActual
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.power.data.model.PowerButtonLaunchEvent
 import com.android.systemui.power.data.repository.PowerRepository
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.shared.model.DozeScreenStateModel
 import com.android.systemui.power.shared.model.ScreenPowerState
 import com.android.systemui.power.shared.model.WakeSleepReason
@@ -38,6 +45,7 @@ import com.android.systemui.statusbar.phone.ScreenOffAnimationController
 import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Provider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,12 +54,14 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 
 /** Hosts business logic for interacting with the power system. */
 @SysUISingleton
 class PowerInteractor
 @Inject
 constructor(
+    @Application private val applicationScope: CoroutineScope,
     private val repository: PowerRepository,
     @FalsingCollectorActual private val falsingCollector: FalsingCollector,
     private val screenOffAnimationController: ScreenOffAnimationController,
@@ -59,7 +69,7 @@ constructor(
     private val cameraGestureHelper: Provider<CameraGestureHelper?>,
     // Unused if Flexiglass is disabled.
     private val deviceEntryInteractor: Lazy<DeviceEntryInteractor?> = Lazy { null },
-) {
+) : HydratedActivatable(), CoreStartable {
     /** Whether the screen is on or off. */
     val isInteractive: StateFlow<Boolean> = repository.isInteractive
 
@@ -76,6 +86,9 @@ constructor(
      * [isAwake].
      */
     val detailedWakefulness: StateFlow<WakefulnessModel> = repository.wakefulness
+
+    /** State version of [detailedWakefulness]. See docs on that flow for more information. */
+    val detailedWakefulnessState by detailedWakefulness.hydratedStateOf()
 
     /**
      * SharedFlow that emits all* wakefulness events in order. This should only be used by
@@ -101,6 +114,9 @@ constructor(
             .map { it.isAwake() }
             .distinctUntilChanged(checkEquivalentUnlessEmitDuplicatesUnderTest)
 
+    /** State version of [isAwake]. */
+    val isAwakeState by derivedStateOf { detailedWakefulnessState.isAwake() }
+
     /**
      * A stricter version of [isAwake] intended for triggering animations.
      *
@@ -114,6 +130,10 @@ constructor(
 
     /** Helper flow in case "isAsleep" reads better than "!isAwake". */
     val isAsleep = isAwake.map { !it }
+
+    /** Helper state in case "isAsleep" reads better than "isAwake". */
+    val isAsleepState: Boolean
+        get() = !isAwakeState
 
     /** The physical on/off state of the display. */
     val screenPowerState: StateFlow<ScreenPowerState> = repository.screenPowerState
@@ -134,6 +154,10 @@ constructor(
         repository.powerButtonLaunchEvents.onStart {
             SceneContainerFlag.isUnexpectedlyInLegacyMode()
         }
+
+    override fun start() {
+        applicationScope.launch { activate() }
+    }
 
     /**
      * Notifies the power interactor that a user touch happened.
