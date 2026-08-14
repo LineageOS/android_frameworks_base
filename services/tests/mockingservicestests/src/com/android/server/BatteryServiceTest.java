@@ -51,6 +51,7 @@ import android.os.IBatteryPropertiesRegistrar;
 import android.os.IBatteryStateListener;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
@@ -76,24 +77,28 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
 public class BatteryServiceTest {
 
     private static final int CURRENT_BATTERY_VOLTAGE = 3000;
-    private static final int VOLTAGE_LESS_THEN_ONE_PERCENT = 3029;
-    private static final int VOLTAGE_MORE_THEN_ONE_PERCENT = 3030;
+    private static final int VOLTAGE_LESS_THAN_ONE_PERCENT = 3029;
+    private static final int VOLTAGE_MORE_THAN_ONE_PERCENT = 3030;
     private static final int CURRENT_BATTERY_TEMP = 300;
-    private static final int TEMP_LESS_THEN_ONE_DEGREE_CELSIUS = 305;
-    private static final int TEMP_MORE_THEN_ONE_DEGREE_CELSIUS = 310;
+    private static final int TEMP_LESS_THAN_ONE_DEGREE_CELSIUS = 305;
+    private static final int TEMP_MORE_THAN_ONE_DEGREE_CELSIUS = 310;
     private static final int CURRENT_BATTERY_HEALTH = 2;
     private static final int UPDATED_BATTERY_HEALTH = 3;
     private static final int CURRENT_CHARGE_COUNTER = 4680000;
@@ -102,12 +107,14 @@ public class BatteryServiceTest {
     private static final int UPDATED_MAX_CHARGING_CURRENT = 398125;
     private static final int HANDLER_IDLE_TIME_MS = 5000;
     private static final long TEST_BATTERY_TIME_REMAINING_ESTIMATE_MS = 3600000L;
+    private static final long TIMEOUT_SECONDS = 2;
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .mockStatic(SystemProperties.class)
             .mockStatic(ActivityManager.class)
             .mockStatic(BatteryStatsService.class)
             .mockStatic(Settings.System.class)
+            .mockStatic(Settings.Secure.class)
             .build();
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -153,6 +160,8 @@ public class BatteryServiceTest {
                 eq(new String[]{mSystemUiPackage}), eq(AppOpsManager.OP_NONE),
                 eq(BatteryService.BATTERY_CHANGED_OPTIONS), eq(UserHandle.USER_ALL)));
         ExtendedMockito.doCallRealMethod().when(() -> ActivityManager.getService());
+        ExtendedMockito.doReturn(0).when(() -> Settings.Secure.getIntForUser(any(),
+                any(), anyInt(), anyInt()));
 
         addLocalServiceMock(LightsManager.class, mLightsManagerMock);
         addLocalServiceMock(ActivityManagerInternal.class, mActivityManagerInternalMock);
@@ -171,8 +180,8 @@ public class BatteryServiceTest {
     }
 
     @Test
-    public void onlyVoltageUpdated_lessThenOnePercent_broadcastNotSent() {
-        mBatteryService.update(createHealthInfo(VOLTAGE_LESS_THEN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
+    public void onlyVoltageUpdated_lessThanOnePercent_broadcastNotSent() {
+        mBatteryService.update(createHealthInfo(VOLTAGE_LESS_THAN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
                 CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT));
 
         waitForHandlerToExecute();
@@ -183,7 +192,7 @@ public class BatteryServiceTest {
     @Test
     public void onlyVoltageUpdated_beforeTwentySeconds_broadcastNotSent() {
         mBatteryService.update(
-                createHealthInfo(VOLTAGE_MORE_THEN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
+                createHealthInfo(VOLTAGE_MORE_THAN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
                         CURRENT_CHARGE_COUNTER,
                         CURRENT_BATTERY_HEALTH,
                         CURRENT_MAX_CHARGING_CURRENT));
@@ -198,7 +207,7 @@ public class BatteryServiceTest {
         mBatteryService.mLastBroadcastVoltageUpdateTime = SystemClock.elapsedRealtime() - 20000;
         long lastChargingCurrentUpdateTime =
                 mBatteryService.mLastBroadcastMaxChargingCurrentUpdateTime;
-        mBatteryService.update(createHealthInfo(VOLTAGE_MORE_THEN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
+        mBatteryService.update(createHealthInfo(VOLTAGE_MORE_THAN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
                 CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, UPDATED_MAX_CHARGING_CURRENT));
 
         waitForHandlerToExecute();
@@ -209,9 +218,9 @@ public class BatteryServiceTest {
     }
 
     @Test
-    public void onlyTempUpdated_lessThenOneDegreeCelsius_broadcastNotSent() {
+    public void onlyTempUpdated_lessThanOneDegreeCelsius_broadcastNotSent() {
         mBatteryService.update(
-                createHealthInfo(CURRENT_BATTERY_VOLTAGE, TEMP_LESS_THEN_ONE_DEGREE_CELSIUS,
+                createHealthInfo(CURRENT_BATTERY_VOLTAGE, TEMP_LESS_THAN_ONE_DEGREE_CELSIUS,
                         CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH,
                         CURRENT_MAX_CHARGING_CURRENT));
 
@@ -226,7 +235,7 @@ public class BatteryServiceTest {
         long lastChargingCurrentUpdateTime =
                 mBatteryService.mLastBroadcastMaxChargingCurrentUpdateTime;
         mBatteryService.update(
-                createHealthInfo(VOLTAGE_LESS_THEN_ONE_PERCENT, TEMP_MORE_THEN_ONE_DEGREE_CELSIUS,
+                createHealthInfo(VOLTAGE_LESS_THAN_ONE_PERCENT, TEMP_MORE_THAN_ONE_DEGREE_CELSIUS,
                         UPDATED_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH,
                         UPDATED_MAX_CHARGING_CURRENT));
 
@@ -244,7 +253,7 @@ public class BatteryServiceTest {
         long lastChargingCurrentUpdateTime =
                 mBatteryService.mLastBroadcastMaxChargingCurrentUpdateTime;
         mBatteryService.update(
-                createHealthInfo(VOLTAGE_LESS_THEN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
+                createHealthInfo(VOLTAGE_LESS_THAN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
                         CURRENT_CHARGE_COUNTER,
                         UPDATED_BATTERY_HEALTH, UPDATED_MAX_CHARGING_CURRENT));
 
@@ -281,7 +290,7 @@ public class BatteryServiceTest {
     @Test
     public void chargeCounterUpdated_tempUpdatedLessThanOneDegree_broadcastNotSent() {
         mBatteryService.update(
-                createHealthInfo(CURRENT_BATTERY_VOLTAGE, TEMP_LESS_THEN_ONE_DEGREE_CELSIUS,
+                createHealthInfo(CURRENT_BATTERY_VOLTAGE, TEMP_LESS_THAN_ONE_DEGREE_CELSIUS,
                         UPDATED_CHARGE_COUNTER,
                         CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT));
 
@@ -309,7 +318,7 @@ public class BatteryServiceTest {
                 SystemClock.elapsedRealtime() - 5000;
         long lastVoltageUpdateTime = mBatteryService.mLastBroadcastVoltageUpdateTime;
         mBatteryService.update(
-                createHealthInfo(VOLTAGE_MORE_THEN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
+                createHealthInfo(VOLTAGE_MORE_THAN_ONE_PERCENT, CURRENT_BATTERY_TEMP,
                         CURRENT_CHARGE_COUNTER,
                         CURRENT_BATTERY_HEALTH,
                         UPDATED_MAX_CHARGING_CURRENT));
@@ -590,8 +599,10 @@ public class BatteryServiceTest {
         BatteryState mLastBatteryState = null;
         CountDownLatch mLatch = new CountDownLatch(1);
         int mNotificationCount = 0;
+        volatile Runnable mOnStateChangedCallback = null;
 
-        private IBinder.FrozenStateChangeCallback mFrozenCallback = null;
+        private volatile IBinder.FrozenStateChangeCallback mFrozenCallback = null;
+        private volatile Executor mFrozenExecutor = null;
 
         @Override
         public void onStateChanged(int flagStateChanged, BatteryState batteryState) {
@@ -599,24 +610,36 @@ public class BatteryServiceTest {
             mLastBatteryState = batteryState;
             mNotificationCount++;
             mLatch.countDown();
+            final Runnable callback = mOnStateChangedCallback;
+            if (callback != null) {
+                callback.run();
+            }
         }
 
         @Override
         public void addFrozenStateChangeCallback(
                 Executor executor, IBinder.FrozenStateChangeCallback callback) {
             mFrozenCallback = callback;
+            mFrozenExecutor = executor;
         }
 
         @Override
         public boolean removeFrozenStateChangeCallback(
                 IBinder.FrozenStateChangeCallback callback) {
             mFrozenCallback = null;
+            mFrozenExecutor = null;
             return true;
         }
 
         void triggerFrozenStateChange(int state) {
-            if (mFrozenCallback != null) {
-                mFrozenCallback.onFrozenStateChanged(this, state);
+            final IBinder.FrozenStateChangeCallback callback = mFrozenCallback;
+            final Executor executor = mFrozenExecutor;
+            if (callback != null) {
+                if (executor != null) {
+                    executor.execute(() -> callback.onFrozenStateChanged(this, state));
+                } else {
+                    callback.onFrozenStateChanged(this, state);
+                }
             }
         }
 
@@ -625,6 +648,7 @@ public class BatteryServiceTest {
             mLastBatteryState = null;
             mNotificationCount = 0;
             mLatch = new CountDownLatch(count);
+            mOnStateChangedCallback = null;
         }
 
         boolean await(long timeoutMs) throws InterruptedException {
@@ -1066,8 +1090,8 @@ public class BatteryServiceTest {
     @Test
     @EnableFlags({
             Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
     public void testFrozenListener_noBatteryChange_noNotificationOnUnfreeze() throws Exception {
         IBatteryPropertiesRegistrar registrar =
@@ -1097,8 +1121,8 @@ public class BatteryServiceTest {
     @Test
     @EnableFlags({
             Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
     public void testFrozenListener_batteryChangedWhileFrozen_oneNotificationOnUnfreeze()
             throws Exception {
@@ -1141,8 +1165,8 @@ public class BatteryServiceTest {
     @Test
     @EnableFlags({
             Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
     public void testFrozenListener_unsubscribedPropertyChangedWhileFrozen_noNotificationOnUnfreeze()
             throws Exception {
@@ -1183,8 +1207,8 @@ public class BatteryServiceTest {
     @Test
     @EnableFlags({
             Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
-            android.os.Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
     public void testFrozenListener_stateRevertsWhileFrozen_noNotificationOnUnfreeze()
             throws Exception {
@@ -1366,5 +1390,361 @@ public class BatteryServiceTest {
             l2Registered.countDown(); // Ensure thread never hangs on failure
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testCallback_reentrantCallToService_doesNotDeadlock() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicBoolean reentrantSuccess = new AtomicBoolean(false);
+
+        IBatteryStateListener listener = new IBatteryStateListener.Stub() {
+            @Override
+            public void onStateChanged(int flags, BatteryState state) throws RemoteException {
+                try {
+                    // Re-entrant property query (acquires mLock internally in BatteryService)
+                    BatteryProperty prop = new BatteryProperty();
+                    int res = registrar.getProperty(
+                            BatteryManager.BATTERY_PROPERTY_PLUGGED_IN, prop);
+
+                    // Re-entrant unregistration
+                    boolean unreg = registrar.unregisterBatteryStateChangedListener(this);
+
+                    if (res == 0 && unreg) {
+                        reentrantSuccess.set(true);
+                    }
+                } finally {
+                    latch.countDown();
+                }
+            }
+        };
+
+        boolean registered = registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+        assertThat(registered).isTrue();
+
+        assertThat(latch.await(HANDLER_IDLE_TIME_MS, TimeUnit.MILLISECONDS)).isTrue();
+        assertThat(reentrantSuccess.get()).isTrue();
+    }
+
+    /**
+     * Verifies that a registered listener receives sequential updates in strict FIFO
+     * monotonically decreasing order.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisteredListener_receivesUpdatesInStrictOrdering() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        final int numUpdates = 20;
+        final List<Integer> receivedLevels = Collections.synchronizedList(new ArrayList<>());
+
+        IBatteryStateListener listener = new IBatteryStateListener.Stub() {
+            @Override
+            public void onStateChanged(int flags, BatteryState state) {
+                receivedLevels.add(state.getBatteryLevel());
+            }
+        };
+
+        // 1. Register listener first and settle the initial snapshot callback
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+        waitForHandlerToExecute();
+        receivedLevels.clear();
+
+        // 2. Stream updates with strictly decreasing battery levels
+        for (int i = 1; i <= numUpdates; i++) {
+            HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE,
+                    CURRENT_BATTERY_TEMP, CURRENT_CHARGE_COUNTER,
+                    CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+            h.batteryLevel = 100 - i;
+            mBatteryService.update(h);
+        }
+        waitForHandlerToExecute();
+
+        // 3. Verify strict monotonic ordering across all received updates and final convergence
+        synchronized (receivedLevels) {
+            assertThat(receivedLevels).isNotEmpty();
+            for (int i = 1; i < receivedLevels.size(); i++) {
+                assertThat(receivedLevels.get(i)).isAtMost(receivedLevels.get(i - 1));
+            }
+            assertThat(receivedLevels.get(receivedLevels.size() - 1))
+                    .isEqualTo(100 - numUpdates);
+        }
+    }
+
+    /**
+     * Verifies that registering a listener concurrently while updates are actively streaming
+     * is thread-safe and guarantees convergence to the final state.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testConcurrentRegisterAndUpdate_convergesToFinalState() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        final int numUpdates = 20;
+        final List<Integer> receivedLevels = Collections.synchronizedList(new ArrayList<>());
+
+        IBatteryStateListener listener = new IBatteryStateListener.Stub() {
+            @Override
+            public void onStateChanged(int flags, BatteryState state) {
+                receivedLevels.add(state.getBatteryLevel());
+            }
+        };
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            CountDownLatch startLatch = new CountDownLatch(1);
+
+            // Thread 1: Register listener concurrently
+            Future<?> regFuture = executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    registrar.registerBatteryStateChangedListener(
+                            BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+
+            // Thread 2: Rapid updates running concurrently
+            Future<?> updateFuture = executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    for (int i = 1; i <= numUpdates; i++) {
+                        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE,
+                                CURRENT_BATTERY_TEMP, CURRENT_CHARGE_COUNTER,
+                                CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+                        h.batteryLevel = 100 - i;
+                        mBatteryService.update(h);
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+
+            startLatch.countDown();
+            regFuture.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            updateFuture.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            waitForHandlerToExecute();
+
+            // Verify concurrency guarantees:
+            synchronized (receivedLevels) {
+                assertThat(receivedLevels).isNotEmpty();
+
+                // 1. Data integrity: all received values must be within valid bounds [80, 100]
+                for (int level : receivedLevels) {
+                    assertThat(level).isAtLeast(100 - numUpdates);
+                    assertThat(level).isAtMost(100);
+                }
+
+                // 2. Final state convergence: last delivered state MUST be final update (80)
+                assertThat(receivedLevels.get(receivedLevels.size() - 1))
+                        .isEqualTo(100 - numUpdates);
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testConcurrentUnregisterDuringBroadcast_threadSafe() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+        waitForHandlerToExecute();
+
+        listener.reset(1);
+
+        CountDownLatch broadcastEnteredLatch = new CountDownLatch(1);
+        CountDownLatch unregisterDoneLatch = new CountDownLatch(1);
+        listener.mOnStateChangedCallback = () -> {
+            broadcastEnteredLatch.countDown();
+            try {
+                unregisterDoneLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            // Thread 2: Unregister while broadcast loop is actively executing onStateChanged
+            Future<?> unregisterFuture = executor.submit(() -> {
+                try {
+                    assertThat(broadcastEnteredLatch.await(
+                            TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
+                    registrar.unregisterBatteryStateChangedListener(listener);
+                    unregisterDoneLatch.countDown();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+
+            // Trigger update on Handler thread to start broadcast
+            HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                    CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+            h.batteryLevel = 77;
+            mBatteryService.update(h);
+
+            unregisterFuture.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            waitForHandlerToExecute();
+
+            int finalCount = listener.mNotificationCount;
+            assertThat(finalCount).isEqualTo(1);
+
+            // Trigger another update to ensure zero subsequent callbacks
+            HealthInfo postUnreg = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                    CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+            postUnreg.batteryLevel = 10;
+            mBatteryService.update(postUnreg);
+            waitForHandlerToExecute();
+
+            assertThat(listener.mNotificationCount).isEqualTo(finalCount);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testConcurrentMultiThreadedRegistrationAndUnregistration_allSucceed()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        final int numThreads = 8;
+        final int iterations = 15;
+        final ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+        final CountDownLatch startLatch = new CountDownLatch(1);
+        final CountDownLatch doneLatch = new CountDownLatch(numThreads);
+        final AtomicInteger successCount = new AtomicInteger(0);
+        final ConcurrentLinkedQueue<Throwable> errors = new ConcurrentLinkedQueue<>();
+
+        try {
+            for (int i = 0; i < numThreads; i++) {
+                executor.execute(() -> {
+                    MockBatteryStateListener listener = new MockBatteryStateListener();
+                    try {
+                        startLatch.await();
+                        for (int j = 0; j < iterations; j++) {
+                            registrar.registerBatteryStateChangedListener(
+                                    BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+                            registrar.unregisterBatteryStateChangedListener(listener);
+                        }
+                        successCount.incrementAndGet();
+                    } catch (Throwable t) {
+                        errors.add(t);
+                    } finally {
+                        doneLatch.countDown();
+                    }
+                });
+            }
+
+            startLatch.countDown();
+            assertThat(doneLatch.await(5, TimeUnit.SECONDS)).isTrue();
+            waitForHandlerToExecute();
+            assertThat(errors).isEmpty();
+            assertThat(successCount.get()).isEqualTo(numThreads);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testConcurrentUnfreezeAndUnregister_noDeadlock() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+        waitForHandlerToExecute();
+
+        listener.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        waitForHandlerToExecute();
+
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 88;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            CountDownLatch readyLatch = new CountDownLatch(2);
+
+            Future<?> unfreezeFuture = executor.submit(() -> {
+                readyLatch.countDown();
+                try {
+                    readyLatch.await();
+                    listener.triggerFrozenStateChange(
+                            IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+
+            Future<?> unregisterFuture = executor.submit(() -> {
+                readyLatch.countDown();
+                try {
+                    readyLatch.await();
+                    registrar.unregisterBatteryStateChangedListener(listener);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+
+            unfreezeFuture.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            unregisterFuture.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            waitForHandlerToExecute();
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testListenerDead_remoteExceptionHandledGracefully() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        MockBatteryStateListener normalListener = new MockBatteryStateListener();
+        IBatteryStateListener dyingListener = new IBatteryStateListener.Stub() {
+            @Override
+            public void onStateChanged(int flags, BatteryState state) throws RemoteException {
+                throw new RemoteException("Simulated binder process death");
+            }
+        };
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, dyingListener);
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL, normalListener);
+        waitForHandlerToExecute();
+
+        normalListener.reset(1);
+
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 80;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        assertThat(normalListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(normalListener.mLastBatteryState.getBatteryLevel()).isEqualTo(80);
     }
 }
