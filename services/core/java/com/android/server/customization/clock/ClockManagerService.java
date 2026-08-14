@@ -22,6 +22,7 @@ import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
 import android.app.customization.clock.ClockDescription;
@@ -29,6 +30,7 @@ import android.app.customization.clock.ClockInstance;
 import android.app.customization.clock.IClockManagerCallback;
 import android.app.customization.clock.IClockManagerService;
 import android.content.Context;
+import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Environment;
@@ -38,12 +40,16 @@ import android.os.ParcelFileDescriptor.AutoCloseInputStream;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.util.ArrayMap;
 import android.util.AtomicFile;
+import android.util.IndentingPrintWriter;
+import android.util.IntArray;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.Xml;
 
+import com.android.internal.util.DumpUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.SystemService;
@@ -52,10 +58,13 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -84,13 +93,15 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         @Override
         public void onStart() {
             try {
-                mService = new ClockManagerService();
+                mService = new ClockManagerService(getContext());
                 publishBinderService(Context.CLOCK_MANAGER_SERVICE, mService);
             } catch (Exception exp) {
                 Slog.wtf(TAG, "Failed to instantiate ClockManagerService", exp);
             }
         }
     }
+
+    private final Context mContext;
 
     // Lock for synchronizing access to the clock description and assets files.
     private final Object mLock = new Object();
@@ -102,7 +113,13 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     // Tracks the latest update request token for each user to prevent out-of-order race conditions
     private final SparseArray<Long> mUpdateTokens = new SparseArray<>();
 
-    public ClockManagerService() {}
+    public ClockManagerService() {
+        this(null);
+    }
+
+    public ClockManagerService(Context context) {
+        mContext = context;
+    }
 
     @Override
     @RequiresNoPermission
@@ -511,5 +528,113 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             this.finalFile = finalFile;
             this.assetName = assetName;
         }
+    }
+
+    @Override
+    @PermissionManuallyEnforced
+    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (mContext != null && !DumpUtils.checkDumpPermission(mContext, TAG, pw)) {
+            return;
+        }
+
+        final IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+        ipw.println("ClockManagerService State:");
+        ipw.increaseIndent();
+
+        synchronized (mLock) {
+            ipw.println("Registered Listeners (" + mListeners.size() + " user(s)):");
+            ipw.increaseIndent();
+            for (int i = 0; i < mListeners.size(); i++) {
+                int userId = mListeners.keyAt(i);
+                RemoteCallbackList<IClockManagerCallback> list = mListeners.valueAt(i);
+                ipw.println(
+                        "User "
+                                + userId
+                                + ": "
+                                + (list != null ? list.getRegisteredCallbackCount() : 0)
+                                + " listener(s)");
+            }
+            ipw.decreaseIndent();
+
+            ipw.println("Update Tokens (" + mUpdateTokens.size() + " user(s)):");
+            ipw.increaseIndent();
+            for (int i = 0; i < mUpdateTokens.size(); i++) {
+                ipw.println("User " + mUpdateTokens.keyAt(i)
+                        + ": token=" + mUpdateTokens.valueAt(i));
+            }
+            ipw.decreaseIndent();
+
+            List<UserInfo> users = null;
+            if (mContext != null) {
+                UserManager um = mContext.getSystemService(UserManager.class);
+                if (um != null) {
+                    users = um.getAliveUsers();
+                }
+            }
+
+            IntArray userIdsToDump = new IntArray();
+            if (users != null) {
+                for (UserInfo user : users) {
+                    userIdsToDump.add(user.id);
+                }
+            } else {
+                userIdsToDump.add(0);
+                for (int i = 0; i < mListeners.size(); i++) {
+                    int uid = mListeners.keyAt(i);
+                    if (!userIdsToDump.contains(uid)) userIdsToDump.add(uid);
+                }
+                for (int i = 0; i < mUpdateTokens.size(); i++) {
+                    int uid = mUpdateTokens.keyAt(i);
+                    if (!userIdsToDump.contains(uid)) userIdsToDump.add(uid);
+                }
+            }
+
+            for (int i = 0; i < userIdsToDump.size(); i++) {
+                int userId = userIdsToDump.get(i);
+                ipw.println("User " + userId + ":");
+                ipw.increaseIndent();
+
+                AtomicFile atomicFile = getClockDescriptionAtomicFile(userId);
+                ClockDescription desc = getClockDescriptionFromXml(atomicFile);
+                if (desc != null) {
+                    ipw.println("Clock ID: " + desc.getId());
+                    ipw.println("Component: " + desc.getComponentName());
+                    ipw.println("Title: " + desc.getTitle());
+                    ipw.println("Description: " + desc.getDescription());
+                    ipw.println("Seed Color: " + desc.getSeedColor());
+                    List<String> assetNames = desc.getAssetNames();
+                    ipw.println("Declared Assets: " + (assetNames != null ? assetNames : "[]"));
+                } else {
+                    ipw.println("Clock Description: None");
+                }
+
+                File clockDir = getClockAssetsDirectory(userId);
+                if (clockDir.exists()) {
+                    File[] files = clockDir.listFiles();
+                    if (files != null && files.length > 0) {
+                        ipw.println("Stored Asset Files (" + files.length + "):");
+                        ipw.increaseIndent();
+                        for (File f : files) {
+                            ipw.println(
+                                    f.getName()
+                                            + " [size="
+                                            + f.length()
+                                            + " bytes, lastModified="
+                                            + Instant.ofEpochMilli(f.lastModified())
+                                            + "]");
+                        }
+                        ipw.decreaseIndent();
+                    } else {
+                        ipw.println("Stored Asset Files: empty");
+                    }
+                } else {
+                    ipw.println("Stored Asset Directory: not found");
+                }
+
+                ipw.decreaseIndent();
+            }
+        }
+
+        ipw.decreaseIndent();
     }
 }
