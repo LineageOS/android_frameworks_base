@@ -22,6 +22,15 @@
     *;
 }
 
+# Keep notification custom RemoteViews classes for RemoteViews reflection
+-keep class com.android.systemui.statusbar.notification.row.NotificationRowImageView {
+    *;
+}
+-keep class
+    com.android.systemui.notifications.content.centralizedimageloader.NotificationImageView {
+    *;
+}
+
 # Prevent optimization or access modification of any referenced code that may
 # conflict with code in the bootclasspath.
 # TODO(b/222468116): Resolve such collisions in the build system.

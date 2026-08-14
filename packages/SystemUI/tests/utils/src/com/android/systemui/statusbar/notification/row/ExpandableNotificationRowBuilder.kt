@@ -271,6 +271,7 @@ class ExpandableNotificationRowBuilder(
             { Mockito.mock(NotificationViewFlipperFactory::class.java) },
             kosmos.notificationRowIconViewInflaterFactory,
             kosmos.centralizedImageLayoutInflaterFactory,
+            kosmos.notificationImageViewFactory,
         )
     }
 
