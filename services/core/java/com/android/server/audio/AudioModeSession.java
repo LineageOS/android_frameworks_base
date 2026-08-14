@@ -48,8 +48,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Service-side implementation of the {@link android.media.AudioModeSession} interface. Tracks the
@@ -504,6 +507,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
         if (DEBUG) {
             Slog.d(TAG, "close");
         }
+        final CompletableFuture<Void> modeTeardownFuture;
         synchronized (mLock) {
             if (mIsClosed) {
                 return;
@@ -515,10 +519,22 @@ public class AudioModeSession extends IAudioModeSession.Stub
             }
             mDeviceBroker.removeAudioModeSession(this);
             preemptPending();
-            mAudioService.setModeForSession(
+            modeTeardownFuture = mAudioService.setModeForSession(
                     AudioManager.MODE_NORMAL, mCallback.asBinder(), mAttributionSource);
-            updateAudioFocus();
-            dispatchRemote(() -> mCallback.onClosed());
+        }
+
+        try {
+            modeTeardownFuture.get(1000, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Slog.w(TAG, "Interrupted waiting for mode teardown", e);
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            Slog.w(TAG, "Mode teardown future completed with exception or timeout", e);
+        } finally {
+            synchronized (mLock) {
+                updateAudioFocus();
+                dispatchRemote(() -> mCallback.onClosed());
+            }
         }
     }
 
