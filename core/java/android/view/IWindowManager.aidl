@@ -466,6 +466,7 @@ interface IWindowManager
     * current orientation, whether the indicator is showing or not. Should be an array of length
     * 4, with the bounds for ROTATION_0, 90, 180, and 270, in that order.
     */
+    @EnforcePermission("STATUS_BAR")
      oneway void updateStaticPrivacyIndicatorBounds(int displayId, in Rect[] staticBounds);
 
     /**
