@@ -14150,6 +14150,13 @@ public final class Settings {
         public static final String SEARCH_ENGINE_ROLE_AVAILABLE = "search_engine_role_available";
 
         /**
+         * Whether search engine role migration has been performed.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        public static final String SEARCH_ENGINE_ROLE_MIGRATED = "search_engine_role_migrated";
+
+        /**
          * Whether the desktop effects portrait relight is enabled.
          * The value is boolean (1 or 0).
          */
