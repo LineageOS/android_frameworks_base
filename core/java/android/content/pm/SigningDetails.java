@@ -893,7 +893,7 @@ public final class SigningDetails implements Parcelable {
                 if (Signature.areEffectiveMatch(
                         oldDetails.mSignatures[0],
                         mPastSigningCertificates[i])
-                        && mPastSigningCertificates[i].getFlags() == flags) {
+                        && (mPastSigningCertificates[i].getFlags() & flags) == flags) {
                     return true;
                 }
             }

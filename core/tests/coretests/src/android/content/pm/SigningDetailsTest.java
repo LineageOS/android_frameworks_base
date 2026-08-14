@@ -214,6 +214,66 @@ public class SigningDetailsTest {
                     + "33b1fe113b02203e8e5796e47973fb1394e1b02fcb50989f3daf2928711d"
                     + "e99f3015c56e214a00";
 
+    // The following are the String hex DER encoding of the rsa-2048_2 signing certificate with the
+    // original being the version currently in the tree, and the modified version omitting the
+    // additional NULL / 00 byte for the RSA signature algorithm parameters specification since this
+    // is an accepted encoding. These two encodings can be used to verify the checkCapabilityRecover
+    // method behaves as expected with an effective signature match.
+    private static final String ORIGINAL_SIGNATURE =
+            "308202fb308201e3a003020102020900d87b0146092a9f4f300d06092a86"
+                    + "4886f70d01010b050030133111300f06035504030c087273612d32303438"
+                    + "301e170d3138303631393030303530305a170d3238303631363030303530"
+                    + "305a30153113301106035504030c0a7273612d323034385f323082012230"
+                    + "0d06092a864886f70d01010105000382010f003082010a0282010100b830"
+                    + "85c1091e5770e410f8b593f769e798ca2f05095c7af16bee45ca49d48c02"
+                    + "6d7774de0893c9cdd8f0e96bec3ebb63968b7425be5c4f19f69347778ddd"
+                    + "5def5a44dea471b855ca7cd57dee4f282798b77755620c61f1e42a3ba039"
+                    + "7fa0e92631758e4a91991e818a9b03c39b7c3f08a2274de39e869ea5d1af"
+                    + "9d0a70c4711fee2cd6b5ef971c13db247e80bea5c2515947c3e0a9238276"
+                    + "36166a7d26bad05e32e6178a178985e3ef7b24f383a2955e157bd2d5572d"
+                    + "604637c9cb01bae999cb743d2e9d84d3b28fed23fba0a01e820d2e45ea9e"
+                    + "a957287c140448fe2231e7f0f3a421aa44f2b1f1b7ab749f46699b4cb9e8"
+                    + "bc0c528e3419e68673189b8141710203010001a350304e301d0603551d0e"
+                    + "041604143fcd56b932491136e9b72d61254cfa8b3fdf5c91301f0603551d"
+                    + "2304183016801417022d73107f389b3912eb6a21b30186592c1d6f300c06"
+                    + "03551d13040530030101ff300d06092a864886f70d01010b050003820101"
+                    + "00221829b5b3d1bc95f210b05612b7506ac83d5ebe0d601b46bc7be32d1c"
+                    + "aa194f232ae839d49212c986cad85030c55dbe4bc718ba9d03d83042a624"
+                    + "364585410aa909f8fdf9825d10a4ca26d30efd94c04c9c8dd000845ebe58"
+                    + "428f62bc0012636a5f8937d05db3c6b0487272e1b7809d58ad30b78a6111"
+                    + "8641e899ff19bd3244c12385d1b418360fc0af69cd60d75fde80abaf294b"
+                    + "23151aab4a69ff90abbd94f848c28b05f8a68ab7f1192df567d4c4baf0e6"
+                    + "6b5467db1c1f0ce866892bc2df43caff13ec375c6f6a5947b490e64dd355"
+                    + "33813b679843c82390df2d68dd51ebef77599c0d0cd1674cec9207f5572c"
+                    + "f91d28b457725eb7de330e18bcc674fd07";
+
+    private static final String MODIFIED_SIGNATURE =
+            "308202f9308201e3a003020102020900d87b0146092a9f4f300d06092a86"
+                    + "4886f70d01010b050030133111300f06035504030c087273612d32303438"
+                    + "301e170d3138303631393030303530305a170d3238303631363030303530"
+                    + "305a30153113301106035504030c0a7273612d323034385f323082012230"
+                    + "0d06092a864886f70d01010105000382010f003082010a0282010100b830"
+                    + "85c1091e5770e410f8b593f769e798ca2f05095c7af16bee45ca49d48c02"
+                    + "6d7774de0893c9cdd8f0e96bec3ebb63968b7425be5c4f19f69347778ddd"
+                    + "5def5a44dea471b855ca7cd57dee4f282798b77755620c61f1e42a3ba039"
+                    + "7fa0e92631758e4a91991e818a9b03c39b7c3f08a2274de39e869ea5d1af"
+                    + "9d0a70c4711fee2cd6b5ef971c13db247e80bea5c2515947c3e0a9238276"
+                    + "36166a7d26bad05e32e6178a178985e3ef7b24f383a2955e157bd2d5572d"
+                    + "604637c9cb01bae999cb743d2e9d84d3b28fed23fba0a01e820d2e45ea9e"
+                    + "a957287c140448fe2231e7f0f3a421aa44f2b1f1b7ab749f46699b4cb9e8"
+                    + "bc0c528e3419e68673189b8141710203010001a350304e301d0603551d0e"
+                    + "041604143fcd56b932491136e9b72d61254cfa8b3fdf5c91301f0603551d"
+                    + "2304183016801417022d73107f389b3912eb6a21b30186592c1d6f300c06"
+                    + "03551d13040530030101ff300b06092a864886f70d01010b038201010022"
+                    + "1829b5b3d1bc95f210b05612b7506ac83d5ebe0d601b46bc7be32d1caa19"
+                    + "4f232ae839d49212c986cad85030c55dbe4bc718ba9d03d83042a6243645"
+                    + "85410aa909f8fdf9825d10a4ca26d30efd94c04c9c8dd000845ebe58428f"
+                    + "62bc0012636a5f8937d05db3c6b0487272e1b7809d58ad30b78a61118641"
+                    + "e899ff19bd3244c12385d1b418360fc0af69cd60d75fde80abaf294b2315"
+                    + "1aab4a69ff90abbd94f848c28b05f8a68ab7f1192df567d4c4baf0e66b54"
+                    + "67db1c1f0ce866892bc2df43caff13ec375c6f6a5947b490e64dd3553381"
+                    + "3b679843c82390df2d68dd51ebef77599c0d0cd1674cec9207f5572cf91d"
+                    + "28b457725eb7de330e18bcc674fd07";
     @Test
     public void hasAncestor_multipleSignersInLineageWithAncestor_returnsTrue() throws Exception {
         SigningDetails twoSignersInLineageDetails = createSigningDetailsWithLineage(FIRST_SIGNATURE,
@@ -1725,6 +1785,83 @@ public class SigningDetailsTest {
         assertFalse(hybridDetails.checkCapability(pqcDetails, ROLLBACK));
     }
 
+    @Test
+    @RequiresFlagsEnabled(android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY)
+    public void checkCapabilityRecover_singleSignerEffectiveMatch_returnsTrue() throws Exception {
+        // The checkCapabilityRecover method is intended to verify that a re-encoding of an app's
+        // signing certificate is still allowed for an update as long as the update APK's signing
+        // certificate is an effective match to the existing signing identity with only minor
+        // changes in the encoding.
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE);
+        SigningDetails modifiedDetails = createSigningDetails(MODIFIED_SIGNATURE);
+
+        assertTrue(modifiedDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+        assertTrue(originalDetails.checkCapabilityRecover(modifiedDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    public void checkCapabilityRecover_singleSignerDifferentSignatures_returnsFalse()
+            throws Exception {
+        // Verifies checkCapabilityRecover fails as expected for two completely different
+        // signatures.
+        SigningDetails originalDetails = createSigningDetails(FIRST_SIGNATURE);
+        SigningDetails differentDetails = createSigningDetails(SECOND_SIGNATURE);
+
+        assertFalse(differentDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+        assertFalse(originalDetails.checkCapabilityRecover(differentDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY)
+    public void checkCapabilityRecover_rotatedSignerEffectiveMatch_returnsTrue() throws Exception {
+        // Verifies that the checkCapabilityRecover method properly detects an effective match in
+        // the signing lineage.
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE);
+        SigningDetails rotatedModifiedDetails = createSigningDetailsWithLineage(
+                MODIFIED_SIGNATURE, SECOND_SIGNATURE);
+
+        assertTrue(rotatedModifiedDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    public void checkCapabilityRecover_rotatedSignerDifferentKey_returnsFalse() throws Exception {
+        // Verifies that the checkCapabilityRecover method fails as expected when a lineage does not
+        // contain an effective match.
+        SigningDetails originalDetails = createSigningDetails(FIRST_SIGNATURE);
+        SigningDetails rotatedDifferentDetails = createSigningDetailsWithLineage(
+                SECOND_SIGNATURE, THIRD_SIGNATURE);
+
+        assertFalse(rotatedDifferentDetails.checkCapabilityRecover(
+                originalDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY)
+    public void checkCapabilityRecover_rotatedSignerEffectiveMatchCapabilityRevoked_returnsFalse()
+            throws Exception {
+        // Verifies that an effective match in the lineage does not grant capabilities if the
+        // requested capability was revoked.
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE);
+        SigningDetails rotatedModifiedDetails =
+                createSigningDetailsWithLineageAndCapabilities(
+                        new String[]{MODIFIED_SIGNATURE, SECOND_SIGNATURE},
+                        new int[]{INSTALLED_DATA, DEFAULT_CAPABILITIES});
+
+        assertFalse(rotatedModifiedDetails.checkCapabilityRecover(originalDetails, PERMISSION));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY)
+    public void checkCapabilityRecover_multipleSignersEffectiveMatch_returnsTrue()
+            throws Exception {
+        // Verifies that multiple signers with an effective match properly recover.
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE, FIRST_SIGNATURE);
+        SigningDetails modifiedDetails = createSigningDetails(MODIFIED_SIGNATURE, FIRST_SIGNATURE);
+
+        assertTrue(modifiedDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+        assertTrue(originalDetails.checkCapabilityRecover(modifiedDetails, INSTALLED_DATA));
+    }
+
     private SigningDetails createSigningDetailsWithLineage(String... signers) throws Exception {
         return createVersionedSigningDetailsWithLineage(SIGNING_BLOCK_V3, MINOR_VERSION_DEFAULT,
                 signers);
@@ -1775,6 +1912,7 @@ public class SigningDetailsTest {
         Signature[] currentSignatures = new Signature[signers.length];
         for (int i = 0; i < signers.length; i++) {
             currentSignatures[i] = new Signature(signers[i]);
+            currentSignatures[i].setFlags(DEFAULT_CAPABILITIES);
         }
         // If there are multiple signers then the pastSigningCertificates should be set to null, but
         // if there is only a single signer both the current signer and the past signers should be
