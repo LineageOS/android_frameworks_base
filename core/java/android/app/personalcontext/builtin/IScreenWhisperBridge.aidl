@@ -16,12 +16,14 @@
 
 package android.app.personalcontext.builtin;
 
+import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
 import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.view.autofill.AutofillId;
 
 /** @hide */
 oneway interface IScreenWhisperBridge {
     /** Called to show remote autofill suggestions on Screen Whisper. */
+    @RequiresNoPermission
     void showRemoteAutofill(
         in ContextInsightWrapper insight,
         in AutofillId autofillId,
@@ -29,5 +31,8 @@ oneway interface IScreenWhisperBridge {
         in int taskId);
 
     /** Called to show a whisper on Screen Whisper. */
-    void showWhisper(in ContextInsightWrapper insight);
+    @RequiresNoPermission
+    void showWhisper(
+        in ContextInsightWrapper insight,
+        in IScreenWhisperBridgeCallback callback);
 }
