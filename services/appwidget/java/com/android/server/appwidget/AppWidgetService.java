@@ -19,14 +19,11 @@ package com.android.server.appwidget;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
-
 import com.android.server.AppWidgetBackupBridge;
 import com.android.server.SystemService;
 import com.android.server.SystemService.TargetUser;
 
-/**
- * SystemService that publishes an IAppWidgetService.
- */
+/** SystemService that publishes an IAppWidgetService. */
 public class AppWidgetService extends SystemService {
     private final AppWidgetServiceImpl mImpl;
 

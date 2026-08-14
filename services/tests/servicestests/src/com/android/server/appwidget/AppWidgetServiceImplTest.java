@@ -29,11 +29,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -143,18 +143,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Tests for {@link AppWidgetManager} and {@link AppWidgetServiceImpl}.
- * To run: atest FrameworksServicesTests:AppWidgetServiceImplTest
+ * Tests for {@link AppWidgetManager} and {@link AppWidgetServiceImpl}. To run: atest
+ * FrameworksServicesTests:AppWidgetServiceImplTest
  */
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class AppWidgetServiceImplTest {
 
-    @Rule
-    public SetFlagsRule setFlagsRule = new SetFlagsRule();
+    @Rule public SetFlagsRule setFlagsRule = new SetFlagsRule();
 
-    @Rule
-    public TestRule compatChangeRule = new PlatformCompatChangeRule();
+    @Rule public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
     private static final int HOST_ID = 42;
 
@@ -201,8 +199,7 @@ public class AppWidgetServiceImplTest {
         LocalServices.addService(AppOpsManagerInternal.class, mMockAppOpsManagerInternal);
         when(mMockPackageManager.filterAppAccess(anyString(), anyInt(), anyInt()))
                 .thenReturn(false);
-        when(mMockPackageManager.isSameApp(anyString(), anyInt(), anyInt()))
-                .thenReturn(true);
+        when(mMockPackageManager.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
         mService.onStart();
 
         // Inject mock IPackageManager to avoid race conditions with background tasks
@@ -270,8 +267,7 @@ public class AppWidgetServiceImplTest {
                 providers1.isEmpty());
 
         // Override stubbing to succeed on subsequent calls
-        doAnswer(invocation ->
-                    invocation.getMethod().invoke(realIPm, invocation.getArguments()))
+        doAnswer(invocation -> invocation.getMethod().invoke(realIPm, invocation.getArguments()))
                 .when(mMockIPm)
                 .queryIntentReceivers(any(), any(), anyLong(), anyInt());
 
@@ -307,18 +303,20 @@ public class AppWidgetServiceImplTest {
 
         // 1. Initial State: Provider should be available.
         doReturn(false).when(mMockIPm).isPackageAppLockEnabled(eq(mPkgName), anyInt());
-        List<AppWidgetProviderInfo> providers = mManager.getInstalledProvidersForPackage(
-                mPkgName, null);
+        List<AppWidgetProviderInfo> providers =
+                mManager.getInstalledProvidersForPackage(mPkgName, null);
         assertFalse("Providers should be available initially", providers.isEmpty());
 
         // 2. Simulate App Lock
         doReturn(true).when(mMockIPm).isPackageAppLockEnabled(eq(mPkgName), anyInt());
         final CountDownLatch lockLatch = new CountDownLatch(1);
-        handler.post(() -> {
-            packageMonitor.onPackageAppLockEnabled(mPkgName);
-            lockLatch.countDown();
-        });
-        assertTrue("Timed out waiting for onPackageAppLockEnabled",
+        handler.post(
+                () -> {
+                    packageMonitor.onPackageAppLockEnabled(mPkgName);
+                    lockLatch.countDown();
+                });
+        assertTrue(
+                "Timed out waiting for onPackageAppLockEnabled",
                 lockLatch.await(5, TimeUnit.SECONDS));
 
         // 3. Verify provider is gone
@@ -328,11 +326,13 @@ public class AppWidgetServiceImplTest {
         // 4. Simulate App Unlock
         doReturn(false).when(mMockIPm).isPackageAppLockEnabled(eq(mPkgName), anyInt());
         final CountDownLatch unlockLatch = new CountDownLatch(1);
-        handler.post(() -> {
-            packageMonitor.onPackageAppLockDisabled(mPkgName);
-            unlockLatch.countDown();
-        });
-        assertTrue("Timed out waiting for onPackageAppLockDisabled",
+        handler.post(
+                () -> {
+                    packageMonitor.onPackageAppLockDisabled(mPkgName);
+                    unlockLatch.countDown();
+                });
+        assertTrue(
+                "Timed out waiting for onPackageAppLockDisabled",
                 unlockLatch.await(5, TimeUnit.SECONDS));
 
         // 5. Verify provider is back
@@ -371,8 +371,7 @@ public class AppWidgetServiceImplTest {
             }
         }
         assumeNotNull(otherProvider);
-        when(mMockPackageManager.isSameApp(
-                    eq(otherProvider.getPackageName()), anyInt(), anyInt()))
+        when(mMockPackageManager.isSameApp(eq(otherProvider.getPackageName()), anyInt(), anyInt()))
                 .thenReturn(false);
         assertFalse(mManager.requestPinAppWidget(otherProvider, null, null));
     }
@@ -390,10 +389,16 @@ public class AppWidgetServiceImplTest {
             }
         }
         assumeNotNull(otherProvider);
-        when(mMockShortcutService.requestPinAppWidget(anyString(), any(AppWidgetProviderInfo.class),
-                eq(null), eq(null), anyInt())).thenReturn(true);
-        when(mMockPackageManager.getPackageUid(eq(otherProvider.getPackageName()), anyLong(),
-                anyInt())).thenReturn(uid);
+        when(mMockShortcutService.requestPinAppWidget(
+                        anyString(),
+                        any(AppWidgetProviderInfo.class),
+                        eq(null),
+                        eq(null),
+                        anyInt()))
+                .thenReturn(true);
+        when(mMockPackageManager.getPackageUid(
+                        eq(otherProvider.getPackageName()), anyLong(), anyInt()))
+                .thenReturn(uid);
         when(mMockPackageManager.isSameApp(eq(otherProvider.getPackageName()), anyInt(), anyInt()))
                 .thenReturn(false);
         assertTrue(mManager.requestPinAppWidget(otherProvider, null, null));
@@ -404,15 +409,20 @@ public class AppWidgetServiceImplTest {
         ComponentName provider = new ComponentName(mTestContext, TestAppWidgetProvider.class);
         doReturn(true).when(mMockPackageManager).isSameApp(eq(mPkgName), anyInt(), anyInt());
         // Set up users.
-        when(mMockShortcutService.requestPinAppWidget(anyString(),
-                any(AppWidgetProviderInfo.class), eq(null), eq(null), anyInt()))
+        when(mMockShortcutService.requestPinAppWidget(
+                        anyString(),
+                        any(AppWidgetProviderInfo.class),
+                        eq(null),
+                        eq(null),
+                        anyInt()))
                 .thenReturn(true);
         assertTrue(mManager.requestPinAppWidget(provider, null, null));
 
         final ArgumentCaptor<AppWidgetProviderInfo> providerCaptor =
                 ArgumentCaptor.forClass(AppWidgetProviderInfo.class);
-        verify(mMockShortcutService, times(1)).requestPinAppWidget(anyString(),
-                providerCaptor.capture(), eq(null), eq(null), anyInt());
+        verify(mMockShortcutService, times(1))
+                .requestPinAppWidget(
+                        anyString(), providerCaptor.capture(), eq(null), eq(null), anyInt());
         assertEquals(provider, providerCaptor.getValue().provider);
     }
 
@@ -424,8 +434,11 @@ public class AppWidgetServiceImplTest {
         assertTrue(mManager.isRequestPinAppWidgetSupported());
         assertFalse(mManager.isRequestPinAppWidgetSupported());
 
-        verify(mMockShortcutService, times(2)).isRequestPinItemSupported(anyString(), anyInt(),
-                eq(LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET));
+        verify(mMockShortcutService, times(2))
+                .isRequestPinItemSupported(
+                        anyString(),
+                        anyInt(),
+                        eq(LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET));
     }
 
     @Test
@@ -503,16 +516,17 @@ public class AppWidgetServiceImplTest {
         mManager.notifyAppWidgetViewDataChanged(widgetId, 22);
         mService.stopListening(mPkgName, HOST_ID);
 
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[0]).getList();
+        List<PendingHostUpdate> updates =
+                mService.startListening(mMockHost, mPkgName, HOST_ID, new int[0]).getList();
         assertTrue(updates.isEmpty());
     }
 
     /**
      * Sends placeholder widget updates to {@link #mManager}.
+     *
      * @param widgetId widget to update
-     * @param viewIds a list of view ids for which
-     *                {@link AppWidgetManager#notifyAppWidgetViewDataChanged} will be called
+     * @param viewIds a list of view ids for which {@link
+     *     AppWidgetManager#notifyAppWidgetViewDataChanged} will be called
      */
     private void sendDummyUpdates(int widgetId, int... viewIds) {
         Random r = new Random();
@@ -535,8 +549,8 @@ public class AppWidgetServiceImplTest {
         mService.stopListening(mPkgName, HOST_ID);
 
         sendDummyUpdates(widgetId, 22, 23);
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[0]).getList();
+        List<PendingHostUpdate> updates =
+                mService.startListening(mMockHost, mPkgName, HOST_ID, new int[0]).getList();
         assertTrue(updates.isEmpty());
     }
 
@@ -549,8 +563,9 @@ public class AppWidgetServiceImplTest {
         sendDummyUpdates(widgetId, 22, 23);
         sendDummyUpdates(widgetId2, 100, 101, 102);
 
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[]{widgetId}).getList();
+        List<PendingHostUpdate> updates =
+                mService.startListening(mMockHost, mPkgName, HOST_ID, new int[] {widgetId})
+                        .getList();
         assertEquals(1, updates.size());
     }
 
@@ -563,16 +578,18 @@ public class AppWidgetServiceImplTest {
         sendDummyUpdates(widgetId, 22, 23);
         sendDummyUpdates(widgetId2, 100, 101, 102);
 
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[]{widgetId2}).getList();
+        List<PendingHostUpdate> updates =
+                mService.startListening(mMockHost, mPkgName, HOST_ID, new int[] {widgetId2})
+                        .getList();
         assertEquals(1, updates.size());
     }
 
     @Test
     public void testReceiveBroadcastBehavior_enableAndUpdate() {
         TestAppWidgetProvider testAppWidgetProvider = new TestAppWidgetProvider();
-        Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_ENABLE_AND_UPDATE)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, new int[]{2});
+        Intent intent =
+                new Intent(AppWidgetManager.ACTION_APPWIDGET_ENABLE_AND_UPDATE)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, new int[] {2});
 
         testAppWidgetProvider.onReceive(mTestContext, intent);
 
@@ -588,9 +605,11 @@ public class AppWidgetServiceImplTest {
         sendDummyUpdates(widgetId, 22, 23);
         sendDummyUpdates(widgetId2, 100, 101, 102);
 
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[]{widgetId, widgetId2}).getList();
-        assertEquals(2 , updates.size());
+        List<PendingHostUpdate> updates =
+                mService.startListening(
+                                mMockHost, mPkgName, HOST_ID, new int[] {widgetId, widgetId2})
+                        .getList();
+        assertEquals(2, updates.size());
     }
 
     @Test
@@ -602,14 +621,18 @@ public class AppWidgetServiceImplTest {
         sendDummyUpdates(widgetId, 22, 23);
         sendDummyUpdates(widgetId2, 100, 101, 102);
 
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[]{widgetId, widgetId2}).getList();
+        List<PendingHostUpdate> updates =
+                mService.startListening(
+                                mMockHost, mPkgName, HOST_ID, new int[] {widgetId, widgetId2})
+                        .getList();
         assertEquals(2, updates.size());
 
         // Stop and start listening again
         mService.stopListening(mPkgName, HOST_ID);
-        updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[]{widgetId, widgetId2}).getList();
+        updates =
+                mService.startListening(
+                                mMockHost, mPkgName, HOST_ID, new int[] {widgetId, widgetId2})
+                        .getList();
         assertTrue(updates.isEmpty());
     }
 
@@ -635,8 +658,8 @@ public class AppWidgetServiceImplTest {
         List<AppWidgetProviderInfo> allProviders = mManager.getInstalledProviders();
         assertTrue(!allProviders.isEmpty());
         String packageName = allProviders.get(0).provider.getPackageName();
-        List<AppWidgetProviderInfo> providersForPackage = mManager.getInstalledProvidersForPackage(
-                packageName, null);
+        List<AppWidgetProviderInfo> providersForPackage =
+                mManager.getInstalledProvidersForPackage(packageName, null);
         // Remove providers from allProviders that don't have the given package name.
         Iterator<AppWidgetProviderInfo> iter = allProviders.iterator();
         while (iter.hasNext()) {
@@ -691,20 +714,17 @@ public class AppWidgetServiceImplTest {
     public void testBackupRestoreControllerStatePersistence() throws IOException {
         // Setup mock data
         final Set<String> mockPrunedApps = getMockPrunedApps();
-        final SparseArray<
-                List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
-                > mockUpdatesByProvider = getMockUpdates();
-        final  SparseArray<
-                List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
-                > mockUpdatesByHost = getMockUpdates();
+        final SparseArray<List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>>
+                mockUpdatesByProvider = getMockUpdates();
+        final SparseArray<List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>>
+                mockUpdatesByHost = getMockUpdates();
         final AppWidgetServiceImpl.BackupRestoreController.State state =
                 new AppWidgetServiceImpl.BackupRestoreController.State(
                         mockPrunedApps, mockUpdatesByProvider, mockUpdatesByHost);
 
         final File file = new File(mTestContext.getDataDir(), "state.xml");
         saveBackupRestoreControllerState(file, state);
-        final AppWidgetServiceImpl.BackupRestoreController.State target =
-                loadStateLocked(file);
+        final AppWidgetServiceImpl.BackupRestoreController.State target = loadStateLocked(file);
         assertNotNull(target);
         final SparseArray<List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>>
                 actualUpdatesByProvider = target.getUpdatesByProvider();
@@ -721,8 +741,7 @@ public class AppWidgetServiceImplTest {
         }
         for (int i = 0; i < mockUpdatesByHost.size(); i++) {
             final int key = mockUpdatesByHost.keyAt(i);
-            verifyRestoreUpdateRecord(
-                    actualUpdatesByHost.get(key), mockUpdatesByHost.get(key));
+            verifyRestoreUpdateRecord(actualUpdatesByHost.get(key), mockUpdatesByHost.get(key));
         }
     }
 
@@ -767,10 +786,10 @@ public class AppWidgetServiceImplTest {
         final ComponentName componentName1 = new ComponentName(mPkgName, "cls1");
         final ComponentName componentName2 = new ComponentName(mPkgName, "cls2");
 
-        AppWidgetServiceImpl.ProviderId id1 = new AppWidgetServiceImpl.ProviderId(primaryProfileUid,
-                componentName1);
-        AppWidgetServiceImpl.ProviderId id2 = new AppWidgetServiceImpl.ProviderId(primaryProfileUid,
-                componentName2);
+        AppWidgetServiceImpl.ProviderId id1 =
+                new AppWidgetServiceImpl.ProviderId(primaryProfileUid, componentName1);
+        AppWidgetServiceImpl.ProviderId id2 =
+                new AppWidgetServiceImpl.ProviderId(primaryProfileUid, componentName2);
 
         assertThat(id1.equals(id2)).isFalse();
     }
@@ -782,10 +801,10 @@ public class AppWidgetServiceImplTest {
         final int workUserId = 10;
         final ComponentName componentName = new ComponentName(mPkgName, "cls1");
 
-        AppWidgetServiceImpl.ProviderId id1 = new AppWidgetServiceImpl.ProviderId(UNKNOWN_UID,
-                componentName, primaryUserId);
-        AppWidgetServiceImpl.ProviderId id2 = new AppWidgetServiceImpl.ProviderId(UNKNOWN_UID,
-                componentName, workUserId);
+        AppWidgetServiceImpl.ProviderId id1 =
+                new AppWidgetServiceImpl.ProviderId(UNKNOWN_UID, componentName, primaryUserId);
+        AppWidgetServiceImpl.ProviderId id2 =
+                new AppWidgetServiceImpl.ProviderId(UNKNOWN_UID, componentName, workUserId);
 
         assertThat(id1.equals(id2)).isFalse();
     }
@@ -796,10 +815,10 @@ public class AppWidgetServiceImplTest {
         final int primaryUserId = 0;
         final ComponentName componentName = new ComponentName(mPkgName, "cls1");
 
-        AppWidgetServiceImpl.ProviderId id1 = new AppWidgetServiceImpl.ProviderId(unknownUid,
-                componentName, primaryUserId);
-        AppWidgetServiceImpl.ProviderId id2 = new AppWidgetServiceImpl.ProviderId(unknownUid,
-                componentName, primaryUserId);
+        AppWidgetServiceImpl.ProviderId id1 =
+                new AppWidgetServiceImpl.ProviderId(unknownUid, componentName, primaryUserId);
+        AppWidgetServiceImpl.ProviderId id2 =
+                new AppWidgetServiceImpl.ProviderId(unknownUid, componentName, primaryUserId);
 
         assertThat(id1.equals(id2)).isTrue();
         assertThat(id1.hashCode()).isEqualTo(id2.hashCode());
@@ -808,22 +827,24 @@ public class AppWidgetServiceImplTest {
     @Test
     @DisableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
     public void testWidgetViewsMemoryLimit_changeDisabled_bitmap() {
-        RemoteViews viewsWithBitmapOverLimit = new RemoteViews(mTestContext.getPackageName(),
-                R.layout.widget_preview);
+        RemoteViews viewsWithBitmapOverLimit =
+                new RemoteViews(mTestContext.getPackageName(), R.layout.widget_preview);
         viewsWithBitmapOverLimit.setImageViewBitmap(R.id.widget_preview, createTooBigBitmap());
         Widget widget = setupWidgetWithTargetSdk(36, viewsWithBitmapOverLimit);
-        assertThrows(IllegalArgumentException.class, () -> {
-            mService.ensureWidgetViewsMemoryLimitLocked(widget);
-        });
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    mService.ensureWidgetViewsMemoryLimitLocked(widget);
+                });
     }
 
     @Test
     @DisableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
     public void testWidgetViewsMemoryLimit_changeDisabled_icon() {
-        RemoteViews viewsWithIconOverLimit = new RemoteViews(mTestContext.getPackageName(),
-                R.layout.widget_preview);
-        viewsWithIconOverLimit.setImageViewIcon(R.id.widget_preview, Icon.createWithBitmap(
-                createTooBigBitmap()));
+        RemoteViews viewsWithIconOverLimit =
+                new RemoteViews(mTestContext.getPackageName(), R.layout.widget_preview);
+        viewsWithIconOverLimit.setImageViewIcon(
+                R.id.widget_preview, Icon.createWithBitmap(createTooBigBitmap()));
         Widget widget = setupWidgetWithTargetSdk(36, viewsWithIconOverLimit);
         // The following will only log, not throw an error
         mService.ensureWidgetViewsMemoryLimitLocked(widget);
@@ -832,28 +853,32 @@ public class AppWidgetServiceImplTest {
     @Test
     @EnableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
     public void testWidgetViewsMemoryLimit_changeEnabled_bitmap() {
-        RemoteViews viewsWithBitmapOverLimit = new RemoteViews(mTestContext.getPackageName(),
-                R.layout.widget_preview);
+        RemoteViews viewsWithBitmapOverLimit =
+                new RemoteViews(mTestContext.getPackageName(), R.layout.widget_preview);
         viewsWithBitmapOverLimit.setImageViewBitmap(R.id.widget_preview, createTooBigBitmap());
 
         Widget widget = setupWidgetWithTargetSdk(37, viewsWithBitmapOverLimit);
-        assertThrows(IllegalArgumentException.class, () -> {
-            mService.ensureWidgetViewsMemoryLimitLocked(widget);
-        });
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    mService.ensureWidgetViewsMemoryLimitLocked(widget);
+                });
     }
 
     @Test
     @EnableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
     public void testWidgetViewsMemoryLimit_changeEnabled_icon() {
-        RemoteViews viewsWithIconOverLimit = new RemoteViews(mTestContext.getPackageName(),
-                R.layout.widget_preview);
-        viewsWithIconOverLimit.setImageViewIcon(R.id.widget_preview, Icon.createWithBitmap(
-                createTooBigBitmap()));
+        RemoteViews viewsWithIconOverLimit =
+                new RemoteViews(mTestContext.getPackageName(), R.layout.widget_preview);
+        viewsWithIconOverLimit.setImageViewIcon(
+                R.id.widget_preview, Icon.createWithBitmap(createTooBigBitmap()));
 
         Widget widget = setupWidgetWithTargetSdk(37, viewsWithIconOverLimit);
-        assertThrows(IllegalArgumentException.class, () -> {
-            mService.ensureWidgetViewsMemoryLimitLocked(widget);
-        });
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    mService.ensureWidgetViewsMemoryLimitLocked(widget);
+                });
     }
 
     @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
@@ -919,16 +944,16 @@ public class AppWidgetServiceImplTest {
         assertThat(parser.next()).isEqualTo(XmlPullParser.START_TAG);
         assertThat(parser.getName()).isEqualTo("g");
         Bundle bundle = mService.parseWidgetIdOptions(parser);
-        assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH))
-                .isEqualTo(minWidth);
+        assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)).isEqualTo(minWidth);
         assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
                 .isEqualTo(minHeight);
-        assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH))
-                .isEqualTo(maxWidth);
+        assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)).isEqualTo(maxWidth);
         assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
                 .isEqualTo(maxHeight);
-        assertThat(bundle.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES,
-                SizeF.class)).containsExactlyElementsIn(sizes);
+        assertThat(
+                        bundle.getParcelableArrayList(
+                                AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class))
+                .containsExactlyElementsIn(sizes);
         assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY))
                 .isEqualTo(category);
         assertThat(bundle.getInt(AppWidgetManager.OPTION_APPWIDGET_DISPLAY_ID))
@@ -942,7 +967,8 @@ public class AppWidgetServiceImplTest {
         setupMockUriGrantsManager(/* canAccess= */ false);
         int widgetId = setupHostAndWidget();
 
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> mManager.updateAppWidget(widgetId, createRemoteViewsWithContentUri()));
     }
 
@@ -961,9 +987,11 @@ public class AppWidgetServiceImplTest {
         setupMockUriGrantsManager(/* canAccess= */ false);
         int widgetId = setupHostAndWidget();
 
-        assertThrows(SecurityException.class,
-                () -> mManager.partiallyUpdateAppWidget(widgetId,
-                        createRemoteViewsWithContentUri()));
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mManager.partiallyUpdateAppWidget(
+                                widgetId, createRemoteViewsWithContentUri()));
     }
 
     @Test
@@ -979,18 +1007,19 @@ public class AppWidgetServiceImplTest {
     @Test
     public void testUpdateAppWidgetByProvider_contentUriPermissionDenied_throwsSecurityException() {
         setupMockUriGrantsManager(/* canAccess= */ false);
-        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
-                .get(0).provider;
+        ComponentName provider =
+                mManager.getInstalledProvidersForPackage(mPkgName, null).get(0).provider;
 
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> mManager.updateAppWidget(provider, createRemoteViewsWithContentUri()));
     }
 
     @Test
     public void testUpdateAppWidgetByProvider_contentUriPermissionAllowed_passes() {
         UriGrantsManagerInternal mockUgm = setupMockUriGrantsManager(/* canAccess= */ true);
-        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
-                .get(0).provider;
+        ComponentName provider =
+                mManager.getInstalledProvidersForPackage(mPkgName, null).get(0).provider;
 
         mManager.updateAppWidget(provider, createRemoteViewsWithContentUri());
 
@@ -1000,21 +1029,26 @@ public class AppWidgetServiceImplTest {
     @Test
     public void testSetWidgetPreview_contentUriPermissionDenied_throwsSecurityException() {
         setupMockUriGrantsManager(/* canAccess= */ false);
-        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
-                .get(0).provider;
+        ComponentName provider =
+                mManager.getInstalledProvidersForPackage(mPkgName, null).get(0).provider;
 
-        assertThrows(SecurityException.class, () -> mManager.setWidgetPreview(provider,
-                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
-                createRemoteViewsWithContentUri()));
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mManager.setWidgetPreview(
+                                provider,
+                                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                                createRemoteViewsWithContentUri()));
     }
 
     @Test
     public void testSetWidgetPreview_contentUriPermissionAllowed_passes() {
         UriGrantsManagerInternal mockUgm = setupMockUriGrantsManager(/* canAccess= */ true);
-        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
-                .get(0).provider;
+        ComponentName provider =
+                mManager.getInstalledProvidersForPackage(mPkgName, null).get(0).provider;
 
-        mManager.setWidgetPreview(provider,
+        mManager.setWidgetPreview(
+                provider,
                 AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
                 createRemoteViewsWithContentUri());
 
@@ -1096,8 +1130,8 @@ public class AppWidgetServiceImplTest {
                 break;
             }
         }
-        assertTrue("Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED not sent to provider",
-                broadcastSent);
+        assertTrue(
+                "Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED not sent to provider", broadcastSent);
     }
 
     @EnableFlags(Flags.FLAG_SERIALIZE_ALL_WIDGET_OPTIONS)
@@ -1137,27 +1171,28 @@ public class AppWidgetServiceImplTest {
 
     private RemoteViews createRemoteViewsWithContentUri() {
         RemoteViews views = new RemoteViews(mPkgName, R.layout.widget_preview);
-        views.setImageViewUri(R.id.widget_preview,
-                Uri.parse("content://com.example.provider/image.png"));
+        views.setImageViewUri(
+                R.id.widget_preview, Uri.parse("content://com.example.provider/image.png"));
         return views;
     }
 
-    /**
-     * Create a bitmap that is bigger than mMaxWidgetBitmapMemory.
-     */
+    /** Create a bitmap that is bigger than mMaxWidgetBitmapMemory. */
     private Bitmap createTooBigBitmap() {
         Display display = mTestContext.getDisplayNoVerify();
         Point size = new Point();
         display.getRealSize(size);
-        return  Bitmap.createBitmap(2 * size.x, 2 * size.y, Bitmap.Config.ARGB_8888);
+        return Bitmap.createBitmap(2 * size.x, 2 * size.y, Bitmap.Config.ARGB_8888);
     }
 
     private Widget setupWidgetWithTargetSdk(int targetSdk, RemoteViews views) {
         Widget widget = new Widget();
         widget.views = views;
         widget.provider = new Provider();
-        widget.provider.id = new AppWidgetServiceImpl.ProviderId(Process.myUid(),
-                new ComponentName(mPkgName, "Provider"), mTestContext.getUserId());
+        widget.provider.id =
+                new AppWidgetServiceImpl.ProviderId(
+                        Process.myUid(),
+                        new ComponentName(mPkgName, "Provider"),
+                        mTestContext.getUserId());
         widget.provider.info = new AppWidgetProviderInfo();
         widget.provider.info.providerInfo = new ActivityInfo();
         widget.provider.info.providerInfo.applicationInfo = new ApplicationInfo();
@@ -1166,10 +1201,12 @@ public class AppWidgetServiceImplTest {
     }
 
     private void verifyRestoreUpdateRecord(
-            @NonNull final List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
-                    actualUpdates,
-            @NonNull final List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
-                    expectedUpdates) {
+            @NonNull
+                    final List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
+                            actualUpdates,
+            @NonNull
+                    final List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
+                            expectedUpdates) {
         assertEquals(expectedUpdates.size(), actualUpdates.size());
         for (int i = 0; i < expectedUpdates.size(); i++) {
             final AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord expected =
@@ -1193,16 +1230,14 @@ public class AppWidgetServiceImplTest {
 
     @NonNull
     private static SparseArray<
-            List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>
-            > getMockUpdates() {
-        final SparseArray<List<
-                AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>> ret =
-                new SparseArray<>(4);
+                    List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>>
+            getMockUpdates() {
+        final SparseArray<List<AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord>>
+                ret = new SparseArray<>(4);
         ret.put(0, new ArrayList<>());
         for (int i = 0; i < 5; i++) {
             final AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord record =
-                    new AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord(
-                            5 - i, i);
+                    new AppWidgetServiceImpl.BackupRestoreController.RestoreUpdateRecord(5 - i, i);
             record.notified = (i % 2 == 1);
             final int key = (i < 3) ? 1 : 2;
             if (!ret.contains(key)) {
@@ -1215,8 +1250,8 @@ public class AppWidgetServiceImplTest {
     }
 
     private int setupHostAndWidget() {
-        List<PendingHostUpdate> updates = mService.startListening(
-                mMockHost, mPkgName, HOST_ID, new int[0]).getList();
+        List<PendingHostUpdate> updates =
+                mService.startListening(mMockHost, mPkgName, HOST_ID, new int[0]).getList();
         assertTrue(updates.isEmpty());
         return bindNewWidget();
     }
@@ -1290,8 +1325,8 @@ public class AppWidgetServiceImplTest {
         }
     }
 
-    private static void saveWidgetProviderInfoLocked(@NonNull final File dst,
-            @Nullable final AppWidgetProviderInfo info)
+    private static void saveWidgetProviderInfoLocked(
+            @NonNull final File dst, @Nullable final AppWidgetProviderInfo info)
             throws IOException {
         Objects.requireNonNull(dst);
         if (info == null) {
@@ -1381,7 +1416,6 @@ public class AppWidgetServiceImplTest {
         verify(mTestContext.getSpiedUserManager(), atLeastOnce()).getEnabledProfileIds(eq(userId));
     }
 
-
     @Test
     public void callbackHandler_usesCurrentCallbacks() throws Exception {
         int widgetId = setupHostAndWidget();
@@ -1392,13 +1426,14 @@ public class AppWidgetServiceImplTest {
 
         // Block the callback handler thread
         CountDownLatch blockLatch = new CountDownLatch(1);
-        handler.post(() -> {
-            try {
-                blockLatch.await();
-            } catch (InterruptedException e) {
-                // Ignore
-            }
-        });
+        handler.post(
+                () -> {
+                    try {
+                        blockLatch.await();
+                    } catch (InterruptedException e) {
+                        // Ignore
+                    }
+                });
 
         // Trigger update (message is queued behind the blocked runnable)
         RemoteViews views = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
@@ -1830,8 +1865,12 @@ public class AppWidgetServiceImplTest {
         }
 
         @Override
-        public Intent registerReceiverAsUser(BroadcastReceiver receiver, UserHandle user,
-                IntentFilter filter, String broadcastPermission, Handler scheduler) {
+        public Intent registerReceiverAsUser(
+                BroadcastReceiver receiver,
+                UserHandle user,
+                IntentFilter filter,
+                String broadcastPermission,
+                Handler scheduler) {
             mReceiver = receiver;
             return null;
         }
