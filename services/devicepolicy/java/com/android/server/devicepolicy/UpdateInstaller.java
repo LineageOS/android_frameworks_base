@@ -28,7 +28,6 @@ import android.os.Environment;
 import android.os.FileUtils;
 import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
-import android.os.Process;
 import android.os.RemoteException;
 import android.stats.devicepolicy.DevicePolicyEnums;
 import android.util.Log;
@@ -90,7 +89,6 @@ abstract class UpdateInstaller {
                             }
                             installUpdateInThread();
                         });
-        thread.setPriority(Process.THREAD_PRIORITY_BACKGROUND);
         thread.start();
     }
 
