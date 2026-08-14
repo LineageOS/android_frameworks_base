@@ -433,36 +433,24 @@ import java.util.Set;
     /**
      * Updates the shortcut linkage database with the provided changes.
      *
-     * This is a state-based update. For each shortcut in the input: - If the value is null or
-     * empty, the shortcut and all its edges are deleted. - Otherwise, all existing edges for the
-     * shortcut are cleared, and the new set of fields is inserted.
+     * <p>This is a package-level snapshot update. For each package in the input map, all existing
+     * shortcut edges for that package are cleared, and the new complete set of active shortcuts is
+     * inserted.
      *
-     * @param shortcuts Maps package name to a map of shortcut ID to its new complete set of fields.
-     *     A null or empty set triggers deletion of that shortcut.
+     * @param shortcuts Maps package name to a map of shortcut ID to its complete set of fields.
      */
     /* package */ void updateShortcuts(
             @NonNull ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts) {
-        Map<String, Set<String>> shortcutsToClear = new ArrayMap<>();
-        for (int i = 0; i < shortcuts.size(); i++) {
-            String pkg = shortcuts.keyAt(i);
-            ArrayMap<String, ArraySet<EntityId>> pkgShortcuts = shortcuts.valueAt(i);
-            if (pkg.isEmpty() || pkgShortcuts == null) continue;
-            for (int j = 0; j < pkgShortcuts.size(); j++) {
-                String shortcutId = pkgShortcuts.keyAt(j);
-                if (!shortcutId.isEmpty()) {
-                    shortcutsToClear.computeIfAbsent(pkg, k -> new ArraySet<>()).add(shortcutId);
-                }
-            }
-        }
-
-        if (shortcutsToClear.isEmpty()) {
+        if (shortcuts.isEmpty()) {
             return;
         }
+
+        Set<String> packagesToClear = shortcuts.keySet();
         Map<String, Map<String, Set<String>>> shortcutsToInsert = filterValidShortcuts(shortcuts);
 
         mDbHelper.writableTransaction(
                 db -> {
-                    EntityEdgeDbHelper.deleteByShortcutIds(db, shortcutsToClear);
+                    EntityEdgeDbHelper.deleteByAppPackages(db, packagesToClear);
 
                     if (!shortcutsToInsert.isEmpty()) {
                         EntityEdgeDbHelper.insertShortcuts(db, shortcutsToInsert);
@@ -471,3 +459,4 @@ import java.util.Set;
                 });
     }
 }
+

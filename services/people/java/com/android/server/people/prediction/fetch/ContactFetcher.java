@@ -17,6 +17,7 @@
 package com.android.server.people.prediction.fetch;
 
 import static android.provider.ContactsContract.PinnedPositions.UNPINNED;
+import static com.android.server.people.prediction.utils.Constants.MAX_CONTACTS_TO_FETCH;
 
 import android.Manifest;
 import android.annotation.NonNull;
@@ -63,7 +64,6 @@ public final class ContactFetcher implements Fetcher {
             };
     private static final String DATA_SORT_ORDER =
             Data.STARRED + " DESC, " + Data.CONTACT_ID + " DESC";
-    private static final int MAX_CONTACTS_TO_FETCH = 2500;
     private static final String CONTACT_VIP_MIMETYPE = "vnd.android.cursor.item/bestie";
 
     /** Holds the parameters and state for a fetch operation. */
