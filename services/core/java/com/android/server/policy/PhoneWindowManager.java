@@ -3780,6 +3780,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 adjustedGammaBrightness);
         adjustedLinearBrightness = MathUtils.constrain(adjustedLinearBrightness,
                 minLinearBrightness, maxLinearBrightness);
+        // TODO(b/505519964): setTemporaryBrightness ensures brightness changes quickly, but
+        // this is not an ideal long term solution.
+        mDisplayManager.setTemporaryBrightness(screenDisplayId, adjustedLinearBrightness);
         mDisplayManager.setBrightness(screenDisplayId, adjustedLinearBrightness);
         // The dialog should launch in system user.
         launchBrightnessDialogOnUser0();
