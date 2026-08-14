@@ -136,7 +136,7 @@ public class BubbleExpandedView extends LinearLayout {
 
     // The triangle pointing to the expanded view
     private View mPointerView;
-    @Nullable private int[] mExpandedViewContainerLocation;
+    private boolean mHasContainerLocation;
 
     private AlphaOptimizedButton mManageButton;
     private TaskView mTaskView;
@@ -275,6 +275,12 @@ public class BubbleExpandedView extends LinearLayout {
     private int getContentWidth() {
         boolean isStackOnLeft = mPositioner.isStackOnLeft(mStackView.getStackPosition());
         return mPositioner.getTaskViewContentWidth(isStackOnLeft);
+    }
+
+    private Rect getExpandedBubbleBoundsOnScreen(int width, int height) {
+        int[] loc = new int[2];
+        mExpandedViewContainer.getLocationOnScreen(loc);
+        return new Rect(loc[0], loc[1], loc[0] + width, loc[1] + height);
     }
 
     /**
@@ -852,7 +858,7 @@ public class BubbleExpandedView extends LinearLayout {
      * @return whether the height is changed.
      */
     boolean updateHeight(boolean forceUpdate) {
-        if (mExpandedViewContainerLocation == null) {
+        if (!mHasContainerLocation) {
             return false;
         }
 
@@ -900,34 +906,32 @@ public class BubbleExpandedView extends LinearLayout {
      * @return whether the bounds is changed.
      */
     public boolean updateView(int[] containerLocationOnScreen, boolean forceUpdateBounds) {
-        mExpandedViewContainerLocation = containerLocationOnScreen;
+        mHasContainerLocation = containerLocationOnScreen != null;
         final boolean hasHeightChanged = updateHeight(forceUpdateBounds);
         if (mTaskView != null
                 && mTaskView.getVisibility() == VISIBLE
                 && mTaskView.isAttachedToWindow()) {
 
-            // FIX: Calculate and update bounds synchronously to prevent the shell
+            // Calculate and update bounds synchronously to prevent the shell
             // transition from starting with stale bounds (e.g. from Bubble Bar).
             float desiredHeight = mPositioner.getExpandedViewHeight(mBubble);
             int maxHeight = mPositioner.getMaxExpandedViewHeight(mIsOverflow);
-            int height = (int) (desiredHeight == MAX_HEIGHT
+            final int height = (int) (desiredHeight == MAX_HEIGHT
                     ? maxHeight : Math.min(desiredHeight, maxHeight));
-            int width = getContentWidth();
+            final int width = getContentWidth();
             if (width > 0 && height > 0) {
-                // Use Window Coordinates (getLocationInWindow) to match WCT expectations
-                int[] loc = new int[2];
-                mExpandedViewContainer.getLocationInWindow(loc);
-                int left = loc[0];
-                int top = loc[1];
-                Rect bounds = new Rect(left, top, left + width, top + height);
-                // Synchronously update the state before the TO_FRONT transition is collected
-                mTaskView.onLocationChanged(bounds);
+                mTaskView.onLocationChanged(getExpandedBubbleBoundsOnScreen(width, height));
             }
 
             // post this to the looper, because if the device orientation just changed, we need to
             // let the current shell transition complete before updating the task view bounds.
             post(() -> {
-                if (mTaskView != null) {
+                if (mTaskView == null) {
+                    return;
+                }
+                if (width > 0 && height > 0) {
+                    mTaskView.onLocationChanged(getExpandedBubbleBoundsOnScreen(width, height));
+                } else {
                     mTaskView.onLocationChanged();
                 }
             });

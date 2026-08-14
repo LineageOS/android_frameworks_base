@@ -21,11 +21,14 @@ import android.content.Context
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.View
+import android.widget.FrameLayout
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.internal.protolog.ProtoLog
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING
@@ -37,13 +40,17 @@ import com.android.wm.shell.taskview.TaskViewController
 import com.android.wm.shell.taskview.TaskViewTaskController
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors.directExecutor
-import java.io.PrintWriter
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 /**
@@ -73,6 +80,14 @@ class BubbleExpandedViewTest {
         mock<BubbleController> { on { bubbleHelper } doReturn bubbleHelper }
     private val bubbleExpandedViewManager =
         mock<BubbleExpandedViewManager> { on { getBubbleHelper() } doReturn bubbleHelper }
+    private val bubblePositioner =
+        mock<BubblePositioner> {
+            on { getExpandedViewHeight(anyOrNull()) } doReturn 500f
+            on { getMaxExpandedViewHeight(any()) } doReturn 800
+            on { showBubblesVertically() } doReturn false
+            on { getTaskViewContentWidth(any()) } doReturn 400
+            on { isStackOnLeft(anyOrNull()) } doReturn false
+        }
     private lateinit var taskView: TaskView
     private lateinit var bubbleTaskView: BubbleTaskView
     private lateinit var expandedView: BubbleExpandedView
@@ -97,7 +112,7 @@ class BubbleExpandedViewTest {
         expandedView.initialize(
             bubbleExpandedViewManager,
             mock<BubbleStackView>(),
-            mock<BubblePositioner>(),
+            bubblePositioner,
             false /* isOverflow */,
             bubbleTaskView,
         )
@@ -262,6 +277,46 @@ class BubbleExpandedViewTest {
         expandedView.setBottomClip(20)
 
         assertThat(expandedView.contentHeight).isEqualTo(70)
+    }
+
+    @Test
+    fun updateView_updatesTaskViewBoundsWithScreenCoordinates() {
+        // Wrap in ActivityScenario to attach the view hierarchy to a window context.
+        ActivityScenario.launch(TestActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<FrameLayout>(android.R.id.content).addView(expandedView)
+            }
+            getInstrumentation().waitForIdleSync()
+
+            // Clear invocations from initial view hierarchy attachment / surfaceChanged.
+            clearInvocations(taskViewController)
+
+            // Call updateView
+            getInstrumentation().runOnMainSync {
+                expandedView.updateView(intArrayOf(0, 0), true /* forceUpdateBounds */)
+            }
+            getInstrumentation().waitForIdleSync()
+
+            // Verify taskView.onLocationChanged was called with correct screen bounds.
+            val boundsCaptor = argumentCaptor<Rect>()
+            verify(taskViewController, times(2))
+                .setTaskBounds(eq(taskViewTaskController), boundsCaptor.capture())
+
+            // Expected bounds should match mExpandedViewContainer's screen location + width/height.
+            val containerLoc = IntArray(2)
+            expandedView.getChildAt(1).getLocationOnScreen(containerLoc)
+
+            val expectedBounds =
+                Rect(
+                    containerLoc[0],
+                    containerLoc[1],
+                    containerLoc[0] + 400, // getContentWidth()
+                    containerLoc[1] + 500, // getExpandedViewHeight()
+                )
+
+            assertThat(boundsCaptor.allValues[0]).isEqualTo(expectedBounds)
+            assertThat(boundsCaptor.allValues[1]).isEqualTo(expectedBounds)
+        }
     }
 
     private fun createPointerView(): View = View(context).apply { id = R.id.pointer_view }
