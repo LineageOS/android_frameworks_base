@@ -20,6 +20,7 @@ import android.util.IndentingPrintWriter
 import com.android.internal.logging.InstanceId
 import com.android.systemui.KairosActivatable
 import com.android.systemui.animation.Expandable
+import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -34,6 +35,7 @@ import com.android.systemui.dump.util.printNested
 import com.android.systemui.dump.util.printSection
 import com.android.systemui.dump.util.println
 import com.android.systemui.headline.shared.HeadlineUmo
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.ConflatedMutableEvents
 import com.android.systemui.kairos.EventsLoop
@@ -45,10 +47,14 @@ import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.emptyEvents
 import com.android.systemui.kairos.flattenStateIncrementally
 import com.android.systemui.kairos.map
-import com.android.systemui.kairos.mapCheap
 import com.android.systemui.kairos.mergeWith
 import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.switchEvents
+import com.android.systemui.kairos.util.Maybe
+import com.android.systemui.kairos.util.isPresent
+import com.android.systemui.kairos.util.map
+import com.android.systemui.kairos.util.maybeOf
+import com.android.systemui.kairos.util.orElse
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
@@ -56,6 +62,7 @@ import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpRowInteractor
+import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
 import com.android.systemui.util.collection.kairos.associateIncrementally
 import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
@@ -63,12 +70,14 @@ import dagger.Binds
 import dagger.multibindings.IntoSet
 import javax.inject.Inject
 import kotlin.collections.emptyList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Interactor for handling interactions with media chips in the Headline. */
 @SysUISingleton
@@ -77,6 +86,7 @@ class HeadlineMediaChipsInteractor
 constructor(
     private val headsUpInteractor: HeadsUpNotificationInteractor,
     private val mediaInteractor: MediaInteractor,
+    private val sharedContainerTransitionAnimator: SharedContainerTransitionAnimator,
     dumpManager: DumpManager,
     @Background snapshotFlowBuilder: SnapshotFlowBuilder,
     @param:Main private val mainDispatcher: CoroutineDispatcher,
@@ -159,62 +169,143 @@ constructor(
         key: InstanceId,
         session: State<MediaSessionData>,
     ): State<MediaChipInteractorImpl> {
-        // Emits when a heads-up alert is requested.
-        val hunShowEvents = ConflatedMutableEvents<Unit>()
-        // Emits when the heads-up alert disappears (see below).
+        // Emits when a heads-up alert is requested (carrying optional origin expandable
+        // to pass status bar chip view bounds to animation controller).
+        val hunShowEvents = ConflatedMutableEvents<Expandable?>()
+        // Emits when the heads-up alert disappears.
         var hunDisappearEvents by EventsLoop<Unit>()
-        // Tracks whether the heads-up alert is visible, based on the appear/disappear events above.
-        val hunVisible: State<Boolean> =
+        // Tracks whether the hun is requested via chip tap and visible:
+        //   Maybe.present(expandable) -> hun visible, with optional expandable
+        //   Maybe.absent() -> hun NOT visible
+        val hunRequested: State<Maybe<Expandable?>> =
             hunShowEvents
-                .mapCheap { true }
-                .mergeWith(hunDisappearEvents.mapCheap { false })
-                .holdState(false)
+                .map { maybeOf(it) }
+                .mergeWith(hunDisappearEvents.map { maybeOf() })
+                .holdState(maybeOf())
+        // When hun is requested, show the media alert and return its completion event.
         hunDisappearEvents =
-            hunVisible
-                .mapLatestBuild { visible ->
-                    // when the heads-up alert is visible, show the media alert and return its
-                    // completion event.
-                    if (visible) asyncEvent { showMediaAlert(key) } else emptyEvents
+            hunRequested
+                .mapLatestBuild { maybeFrom ->
+                    maybeFrom
+                        .map { from -> asyncEvent { processMediaAlertLifecycle(key, from) } }
+                        .orElse(emptyEvents)
                 }
-                // switch-in the completion event for the current alert, if present
                 .switchEvents()
-        return session.combine(hunVisible) { session, hunShowing ->
-            MediaChipInteractorImpl(session, hunShowEvents, hunShowing)
+        val hunShowing: State<Boolean> = hunRequested.map { it.isPresent() }
+        return combine(session, hunShowing) { session, showing ->
+            MediaChipInteractorImpl(session, hunShowEvents, showing)
         }
     }
 
-    private suspend fun showMediaAlert(sessionId: InstanceId) {
+    private suspend fun processMediaAlertLifecycle(sessionId: InstanceId, from: Expandable?) {
         withContext(mainDispatcher) {
             val alert = headsUpInteractor.showMediaAlert(sessionId)
+            val hunKey = alert.rowRepo.key
+
             try {
-                // wait for the alert to appear (heads-up manager might have something else
-                // queued)
-                alert.isShowing.first { it }
-                // once it has appeared, wait for the alert to disappear.
-                alert.isShowing.first { !it }
+                showMediaAlert(alert, from, hunKey)
+                waitForRemoveThenHide(alert, from, hunKey)
             } finally {
+                headsUpInteractor.removeVisibleHun(hunKey)
                 alert.dismissImmediately()
             }
         }
+    }
+
+    private suspend fun showMediaAlert(
+        alert: HeadsUpRowInteractor,
+        from: Expandable?,
+        hunKey: String,
+    ) {
+        // Wait for the alert to appear (HeadsUpManager might have something else queued)
+        alert.isShowing.first { it }
+        runForwardAnimation(from, hunKey)
+    }
+
+    private suspend fun waitForRemoveThenHide(
+        alert: HeadsUpRowInteractor,
+        from: Expandable?,
+        hunKey: String,
+    ) {
+        // Once HUN has appeared, wait for dismissal / expiration
+        alert.isShowing.first { !it }
+
+        val mediaEntry = alert.rowRepo.elementKey as? AlertingMediaEntryImpl
+        if (mediaEntry?.wasSwipedAway != true) {
+            runReturnAnimation(from, hunKey)
+        }
+    }
+
+    /**
+     * Runs the forward shared container transition (Status Bar Chip -> Media HUN).
+     *
+     * @param chip The origin [Expandable] associated with the status bar chip.
+     * @param hunKey The unique key identifying the target media HUN entry.
+     */
+    private suspend fun runForwardAnimation(chip: Expandable?, hunKey: String) {
+        // If the headline flag is off, or the origin chip has no attached transition source view,
+        // bypass transition to media hun and show media hun instantly.
+        if (!StatusBarHeadline.isEnabled || chip == null || chip.transitionSources.isEmpty()) {
+            headsUpInteractor.addVisibleHun(hunKey)
+            return
+        }
+        // Wait for the Compose placeholder to register its target Expandable container.
+        val hunExpandable =
+            withTimeoutOrNull(500) {
+                    headsUpInteractor.hunExpandables.first { it.containsKey(hunKey) }
+                }
+                ?.get(hunKey)
+        // If Compose composition/layout does not complete within the 500ms timeout window,
+        // fallback to showing hun instantly.
+        if (hunExpandable == null) {
+            headsUpInteractor.addVisibleHun(hunKey)
+            return
+        }
+        try {
+            sharedContainerTransitionAnimator.runAnimation(
+                from = chip,
+                to = hunExpandable,
+                onStart = { headsUpInteractor.addVisibleHun(hunKey) },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            headsUpInteractor.addVisibleHun(hunKey)
+        }
+    }
+
+    /**
+     * Runs the return shared container transition (Media HUN -> Status Bar Chip).
+     *
+     * @param chip The target [Expandable] associated with the status bar chip.
+     * @param hunKey The unique key identifying the source media HUN entry.
+     */
+    private suspend fun runReturnAnimation(chip: Expandable?, hunKey: String) {
+        // TODO: Implement return animation in follow-up.
     }
 
     /** Interactor for an individual media chip in the Headline. */
     interface MediaChipInteractor {
         /** @see MediaSessionModel.key */
         val sessionId: InstanceId
+
         /** @see MediaSessionModel.appIconModel */
         val appIconModel: MediaAppIconModel
+
         /** @see MediaSessionModel.background */
         val background: Icon?
+
         /** @see MediaSessionModel.state */
         val state: MediaSessionState
+        /** Whether the heads-up alert is currently showing for this chip's media session. */
+        val headsUpShowing: Boolean
         /** @see MediaSessionModel.uid */
         val uid: Int
         /** @see MediaSessionModel.contentDescription */
         val contentDescription: String
 
         /** Shows a media heads-up alert. */
-        fun showMediaAlert()
+        fun showMediaAlert(expandable: Expandable? = null)
 
         /** Shows the application associated with this chip's media session. */
         fun showApplication(expandable: Expandable?)
@@ -222,8 +313,8 @@ constructor(
 
     private inner class MediaChipInteractorImpl(
         private val session: MediaSessionData,
-        private val hunEvents: ConflatedMutableEvents<Unit>,
-        private val headsUpShowing: Boolean,
+        private val hunEvents: ConflatedMutableEvents<Expandable?>,
+        override val headsUpShowing: Boolean,
     ) : MediaChipInteractor, Printable {
         override val sessionId: InstanceId
             get() = session.id
@@ -243,8 +334,8 @@ constructor(
         override val contentDescription: String
             get() = session.contentDescription
 
-        override fun showMediaAlert() {
-            hunEvents.emit(Unit)
+        override fun showMediaAlert(expandable: Expandable?) {
+            hunEvents.emit(expandable)
         }
 
         override fun showApplication(expandable: Expandable?) {

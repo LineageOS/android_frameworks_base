@@ -33,10 +33,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.animation.Expandable
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.thenIf
@@ -293,59 +297,83 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
     ) {
         val currentMediaAlertVm by rememberUpdatedState(mediaAlertVm)
         if (Flags.umoHeadsUp() && mediaAlertVm != null) {
-            val paddingHorizontal =
-                if (Flags.unifiedShadeDimensions()) {
-                    ShadeDimens.Notifications.contentPaddingHorizontal
-                } else {
-                    dimensionResource(id = R.dimen.notification_side_paddings_single)
-                }
-            MediaCard(
-                viewModelFactory = mediaAlertVm.mediaViewModelFactory,
-                sessionId = mediaAlertVm.sessionId,
-                location = Media.Location.STATUS_BAR_POPUP,
-                modifier =
-                    Modifier.padding(horizontal = paddingHorizontal)
-                        .pointerInput(Unit) {
-                            // Save media session in case it changes or is canceled during gesture
-                            var vmOnTouch: HeadsUpMediaAlertViewModel? = null
-                            try {
-                                awaitEachGesture {
-                                    awaitFirstDown(
-                                        // Process touches that parents have processed (swipes)
-                                        requireUnconsumed = false,
-                                        // Process touches before children do (media card internals)
-                                        pass = PointerEventPass.Initial,
+            val vm = mediaAlertVm
+            // Registers target HUN expandable container in repository when card enters composition,
+            // and unregisters it when card leaves composition.
+            DisposableEffect(vm.key) {
+                vm.registerExpandable()
+                onDispose { vm.unregisterExpandable() }
+            }
+            key(vm.key) {
+                Expandable(
+                    // Use Color.Unspecified so Expandable does not render an extra container
+                    // background box during scene transitions
+                    // TODO(b/541299019): Investigate container background fade-in to replace
+                    // Color.Unspecified
+                    color = Color.Unspecified,
+                    shape =
+                        RoundedCornerShape(
+                            dimensionResource(id = R.dimen.notification_corner_radius)
+                        ),
+                    expandable = vm.expandable,
+                    defaultMinSize = false,
+                    modifier =
+                        Modifier.padding(
+                                horizontal =
+                                    dimensionResource(
+                                        id = R.dimen.notification_side_paddings_single
                                     )
-                                    val vm = currentMediaAlertVm
-                                    vm?.onTouchDown()
-                                    vmOnTouch = vm
-
-                                    // Pause dismiss timer for duration of touch inside card bounds
-                                    do {
-                                        val event =
-                                            awaitPointerEvent(pass = PointerEventPass.Initial)
-                                    } while (event.changes.any { it.pressed })
-
-                                    vmOnTouch?.onTouchUp()
-                                    vmOnTouch = null
-                                }
-                            } finally {
-                                // Ensure onTouchUp is called if the gesture is canceled
-                                // so timer resets and HUN does not get stuck on screen
-                                vmOnTouch?.onTouchUp()
+                            )
+                            .updateTimeout { currentMediaAlertVm }
+                            .onPlaced { coords: LayoutCoordinates ->
+                                val rawBounds = coords.rawBoundsInWindow()
+                                mediaAlertVm.setBounds(rawBounds)
+                                mediaHunPlacedHeight = coords.size.height.toFloat()
                             }
-                        }
-                        .onPlaced { coords: LayoutCoordinates ->
-                            val rawBounds = coords.rawBoundsInWindow()
-                            mediaAlertVm.setBounds(rawBounds)
-                            mediaHunPlacedHeight = coords.size.height.toFloat()
-                        }
-                        .onUnplaced { mediaAlertVm.setBounds(null) }
-                        .mediaHunSwipeToDismiss(onDismissed = { mediaAlertVm.onSwipeDismissed() }),
-            )
+                            .onUnplaced { mediaAlertVm.setBounds(null) }
+                            .mediaHunSwipeToDismiss(
+                                onDismissed = { mediaAlertVm.onSwipeDismissed() }
+                            ),
+                ) {
+                    MediaCard(
+                        viewModelFactory = mediaAlertVm.mediaViewModelFactory,
+                        sessionId = mediaAlertVm.sessionId,
+                        location = Media.Location.STATUS_BAR_POPUP,
+                    )
+                }
+            }
         }
     }
 }
+
+/**
+ * Intercepts touch gestures on the Media HUN card to pause/resume dismiss timeouts.
+ *
+ * @param currentVmProvider Provider function returning the active [HeadsUpMediaAlertViewModel].
+ */
+private fun Modifier.updateTimeout(currentVmProvider: () -> HeadsUpMediaAlertViewModel?): Modifier =
+    // Passing Unit ensures the touch gesture loop remains stable and uninterrupted
+    // throughout the entire lifecycle of the card.
+    pointerInput(Unit) {
+        var vmOnTouch: HeadsUpMediaAlertViewModel? = null
+        try {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val vm = currentVmProvider()
+                vm?.onTouchDown()
+                vmOnTouch = vm
+
+                do {
+                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                } while (event.changes.any { it.pressed })
+
+                vmOnTouch?.onTouchUp()
+                vmOnTouch = null
+            }
+        } finally {
+            vmOnTouch?.onTouchUp()
+        }
+    }
 
 /** Y position of the HUNs at rest, when the shade is closed. */
 @Composable
