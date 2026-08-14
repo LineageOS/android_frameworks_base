@@ -442,9 +442,6 @@ public class UsbService extends IUsbManager.Stub {
         if (mPortManager != null) {
             mPortManager.systemReady();
         }
-        if (mAuthManager != null) {
-            mAuthManager.systemReady();
-        }
 
         if (mUsb4Manager != null || mAuthManager != null) {
             registerForKeyguardCallbacks();
@@ -454,6 +451,9 @@ public class UsbService extends IUsbManager.Stub {
     public void bootCompleted() {
         if (mDeviceManager != null) {
             mDeviceManager.bootCompleted();
+        }
+        if (mAuthManager != null) {
+            mAuthManager.bootCompleted();
         }
         new PackageUninstallMonitor()
                 .register(mContext, UserHandle.ALL, BackgroundThread.getHandler());
