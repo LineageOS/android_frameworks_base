@@ -22,6 +22,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -51,6 +52,7 @@ constructor(
     @Background private val bgContext: CoroutineContext,
     private val darkIconInteractor: DarkIconInteractor,
     private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
+    private val mediaCarouselInteractor: MediaCarouselInteractor,
     homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     dumpManager: DumpManager,
     iconsInteractor: StatusBarNotificationIconsInteractor,
@@ -82,27 +84,65 @@ constructor(
             .distinctUntilChanged()
     }
 
-    /** Set of chip keys currently displayed in Headline. */
-    private val headlineChipKeys: Flow<Set<String>> =
+    /**
+     * True if any ongoing activity chip or media controls are actively displaying in Headline.
+     *
+     * Drives [NotificationIconsViewData.enableOverflowDot] to suppress the overflow dot whenever
+     * Headline occupies status bar real estate. Emits `false` on start so downstream `combine` in
+     * [icons] immediately receives an initial value without waiting for upstream flows.
+     *
+     * Note: This is intentionally broader than [headlineNotifKeys]. Headline items like Media
+     * controls or system-only chips (e.g. Screen Record) occupy status bar space but have no
+     * associated notification key in [statusBarNotifs]. Deriving `isHeadlineShowing` from
+     * `headlineNotifKeys.isNotEmpty()` would incorrectly fail to hide the overflow dot when Media
+     * or system chips are active.
+     */
+    private val isHeadlineShowing: Flow<Boolean> =
+        homeStatusBarVisibilityInteractor.canShowHeadline
+            .flatMapLatestConflated { canShow ->
+                if (canShow) {
+                    combine(
+                        ongoingActivityChipsViewModel.chips,
+                        mediaCarouselInteractor.hasActiveMedia,
+                    ) { chips, hasMedia ->
+                        chips.active.any { !it.isHidden } || hasMedia
+                    }
+                } else {
+                    flowOf(false)
+                }
+            }
+            .onStart { emit(false) }
+            .distinctUntilChanged()
+
+    /**
+     * Set of notification keys for notifications currently promoted into Headline chips.
+     *
+     * Used strictly for deduplicating icons in the notification tray so promoted notifications do
+     * not appear as both a Headline chip and a status bar icon. Non-notification chips (such as
+     * Screen Record or Media) have no notification key and therefore do not appear in this set.
+     */
+    private val headlineNotifKeys: Flow<Set<String>> =
         homeStatusBarVisibilityInteractor.canShowHeadline
             .flatMapLatestConflated { canShow ->
                 if (canShow) ongoingActivityChipsViewModel.chips else flowOf(null)
             }
             .map { chips -> chips?.activeKeys() ?: emptySet() }
             .onStart { emit(emptySet()) }
+            .distinctUntilChanged()
 
     /** [NotificationIconsViewData] indicating which icons to display in the view. */
     val icons: Flow<NotificationIconsViewData> =
         if (StatusBarHeadline.isEnabled) {
-                combine(iconsInteractor.statusBarNotifs, headlineChipKeys) { entries, headlineKeys
-                    ->
-                    val isHeadlineShowing = headlineKeys.isNotEmpty()
+                combine(iconsInteractor.statusBarNotifs, isHeadlineShowing, headlineNotifKeys) {
+                    entries,
+                    isHeadlineShowing,
+                    headlineKeys ->
                     NotificationIconsViewData(
                         visibleIcons =
                             entries
                                 .filter { it.notifKey !in headlineKeys }
                                 .mapNotNull { it.toIconInfo(it.statusBarIcon) },
-                        iconLimit = if (isHeadlineShowing) 2 else maxIcons,
+                        iconLimit = maxIcons,
                         enableOverflowDot = !isHeadlineShowing,
                     )
                 }

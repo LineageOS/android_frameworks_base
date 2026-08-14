@@ -259,8 +259,8 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
             .isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
     }
 
-    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     fun icons_withHeadline_tracksAppVisibilityChanges() = testScope.runTest {
         // Headline doesn't show on lockscreen
         if (SceneContainerFlag.isEnabled) {
@@ -292,14 +292,10 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
         assertThat(latest!!.visibleIcons.map { it.notifKey }).contains(notifKey)
     }
 
-    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     fun icons_withHeadline_filtersByNotificationKey_notChipKey() = testScope.runTest {
-        if (SceneContainerFlag.isEnabled) {
-            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
-        } else {
-            keyguardTransitionRepository.transitionTo(KeyguardState.LOCKSCREEN, KeyguardState.GONE)
-        }
+        transitionToGone()
 
         val notifKey = "notif1"
         addNotification(notifKey)
@@ -330,14 +326,10 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
         assertThat(latest!!.visibleIcons.map { it.notifKey }).doesNotContain(notifKey)
     }
 
-    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     fun icons_withHeadline_doesNotFilterNonNotificationChips() = testScope.runTest {
-        if (SceneContainerFlag.isEnabled) {
-            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
-        } else {
-            keyguardTransitionRepository.transitionTo(KeyguardState.LOCKSCREEN, KeyguardState.GONE)
-        }
+        transitionToGone()
 
         val notifKey = "screen_record"
         addNotification(notifKey)
@@ -366,6 +358,72 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
         runCurrent()
 
         assertThat(latest!!.visibleIcons.map { it.notifKey }).contains(notifKey)
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun icons_withHeadline_hasMaxIcons() = testScope.runTest {
+        transitionToGone()
+
+        val notifKey = "notif1"
+        addNotification(notifKey)
+
+        val chip =
+            OngoingActivityChipModel.Active(
+                key = "chip_key",
+                notificationKey = notifKey,
+                icon = null,
+                content = OngoingActivityChipModel.Content.Text("Test"),
+                colors = ColorsModel.SystemThemed,
+                clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                isHidden = false,
+            )
+        kosmos.chipsRefinerSet.add(
+            object : OngoingActivityChipsRefiner {
+                override fun transform(
+                    input: MultipleOngoingActivityChipsModel
+                ): MultipleOngoingActivityChipsModel {
+                    return MultipleOngoingActivityChipsModel(active = listOf(chip))
+                }
+            }
+        )
+
+        val latest by collectLastValue(underTest.icons)
+        runCurrent()
+
+        val maxIcons =
+            kosmos.applicationContext.resources.getInteger(
+                com.android.systemui.res.R.integer.max_notif_static_icons
+            )
+        assertThat(latest!!.iconLimit).isEqualTo(maxIcons)
+        assertThat(latest!!.enableOverflowDot).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun icons_withoutHeadline_hasMaxIcons() = testScope.runTest {
+        transitionToGone()
+
+        val notifKey = "notif1"
+        addNotification(notifKey)
+
+        val latest by collectLastValue(underTest.icons)
+        runCurrent()
+
+        val maxIcons =
+            kosmos.applicationContext.resources.getInteger(
+                com.android.systemui.res.R.integer.max_notif_static_icons
+            )
+        assertThat(latest!!.iconLimit).isEqualTo(maxIcons)
+        assertThat(latest!!.enableOverflowDot).isTrue()
+    }
+
+    private suspend fun transitionToGone() {
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        } else {
+            keyguardTransitionRepository.transitionTo(KeyguardState.LOCKSCREEN, KeyguardState.GONE)
+        }
     }
 
     private fun addNotification(notifKey: String) {
