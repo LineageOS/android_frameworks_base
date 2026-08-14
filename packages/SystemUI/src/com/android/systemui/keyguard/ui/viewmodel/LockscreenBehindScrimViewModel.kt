@@ -22,6 +22,8 @@ import androidx.compose.runtime.getValue
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.domain.interactor.AodDimInteractor
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
@@ -35,7 +37,8 @@ constructor(
     @Application private val context: Context,
     private val aodDimInteractor: AodDimInteractor,
     private val sceneInteractor: SceneInteractor,
-) {
+    private val powerInteractor: PowerInteractor,
+) : HydratedActivatable() {
     /**
      * Whether the behind scrim should even be visible, this applies more strongly than the [alpha];
      * if this is `false`, the scrim shouldn't even be composed.
@@ -46,7 +49,14 @@ constructor(
         // that would happen when transitioning from the Bouncer overlay (shown on top of the
         // Lockscreen scene) to the Occluded scene. The flicker was caused by the behind scrim
         !sceneInteractor.transitionState.isTransitioning(to = Scenes.Occluded) &&
-            !sceneInteractor.transitionState.isIdle(Overlays.Bouncer)
+            !sceneInteractor.transitionState.isIdle(Overlays.Bouncer) &&
+            // Hide during unlocked screen off, the LightRevealScrim is visible during this time.
+            // Check wakefulness so we don't hide it during lockdown.
+            !(powerInteractor.detailedWakefulnessState.isAsleep() &&
+                sceneInteractor.transitionState.isTransitioning(
+                    from = Scenes.Gone,
+                    to = Scenes.Lockscreen,
+                ))
     }
 
     /**

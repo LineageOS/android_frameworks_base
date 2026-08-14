@@ -84,7 +84,7 @@ constructor(
     override fun initialize(
         centralSurfaces: CentralSurfaces,
         shadeViewController: ShadeViewController,
-        lightRevealScrim: LightRevealScrim,
+        lightRevealScrim: LightRevealScrim?,
     ) {
         this.shadeViewController = shadeViewController
         foldTransitionInteractor.get().initialize(shadeViewController.shadeFoldAnimator)
@@ -140,37 +140,33 @@ constructor(
      * @see [com.android.systemui.keyguard.KeyguardViewMediator]
      */
     @BinderThread
-    fun onScreenTurningOn(onReady: Runnable) =
-        mainExecutor.execute {
-            if (shouldPlayAnimation) {
-                // The device was not dozing and going to sleep after folding, play the animation
-                if (isScrimOpaque) {
-                    onReady.run()
-                } else {
-                    pendingScrimReadyCallback = onReady
-                }
-            } else if (
-                isFolded &&
-                    !isFoldHandled &&
-                    alwaysOnEnabled &&
-                    keyguardInteractor.get().isDozing.value
-            ) {
-                setAnimationState(playing = true)
-                shadeFoldAnimator.prepareFoldToAodAnimation()
-
+    fun onScreenTurningOn(onReady: Runnable) = mainExecutor.execute {
+        if (shouldPlayAnimation) {
+            // The device was not dozing and going to sleep after folding, play the animation
+            if (isScrimOpaque) {
                 onReady.run()
             } else {
-                // No animation, call ready callback immediately
-                onReady.run()
+                pendingScrimReadyCallback = onReady
             }
+        } else if (
+            isFolded && !isFoldHandled && alwaysOnEnabled && keyguardInteractor.get().isDozing.value
+        ) {
+            setAnimationState(playing = true)
+            shadeFoldAnimator.prepareFoldToAodAnimation()
 
-            if (isFolded) {
-                // Any time the screen turns on, this state needs to be reset if the device has been
-                // folded. Reaching this line implies AOD has been shown in one way or another,
-                // if enabled
-                isFoldHandled = true
-            }
+            onReady.run()
+        } else {
+            // No animation, call ready callback immediately
+            onReady.run()
         }
+
+        if (isFolded) {
+            // Any time the screen turns on, this state needs to be reset if the device has been
+            // folded. Reaching this line implies AOD has been shown in one way or another,
+            // if enabled
+            isFoldHandled = true
+        }
+    }
 
     /** Called when keyguard scrim opaque changed */
     override fun onScrimOpaqueChanged(isOpaque: Boolean) {
@@ -183,17 +179,16 @@ constructor(
     }
 
     @BinderThread
-    fun onScreenTurnedOn() =
-        mainExecutor.execute {
-            if (shouldPlayAnimation) {
-                cancelAnimation?.run()
+    fun onScreenTurnedOn() = mainExecutor.execute {
+        if (shouldPlayAnimation) {
+            cancelAnimation?.run()
 
-                // Post starting the animation to the next frame to avoid junk due to inset changes
-                cancelAnimation =
-                    mainExecutor.executeDelayed(startAnimationRunnable, /* delayMillis= */ 0)
-                shouldPlayAnimation = false
-            }
+            // Post starting the animation to the next frame to avoid junk due to inset changes
+            cancelAnimation =
+                mainExecutor.executeDelayed(startAnimationRunnable, /* delayMillis= */ 0)
+            shouldPlayAnimation = false
         }
+    }
 
     override fun isAnimationPlaying(): Boolean = isAnimationPlaying
 
