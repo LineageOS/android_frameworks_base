@@ -338,6 +338,9 @@ public class NetworkLoggerTest extends DpmTestBase {
         mMockContext.binder.withCleanCallingIdentity(() -> {
             networkLogger.resume();
         });
+        // resume() is an asynchronous method that posts to the Handler thread;
+        // flush the handler to wait for resume processing to complete before assertions.
+        flushHandler(networkLogger.getHandler(userId));
 
         // Verify broadcast WAS sent after resume
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
