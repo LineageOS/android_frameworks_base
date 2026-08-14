@@ -31,6 +31,7 @@ import static android.app.admin.DevicePolicyManager.EXTRA_RESOURCE_TYPE_DRAWABLE
 import static android.app.admin.DevicePolicyResources.Drawables.Source.PROFILE_SWITCH_ANIMATION;
 import static android.app.admin.DevicePolicyResources.Drawables.Style.OUTLINE;
 import static android.app.admin.DevicePolicyResources.Drawables.WORK_PROFILE_ICON;
+import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_SEAMLESS;
@@ -515,14 +516,20 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                 }
 
                 // Rotation change of independent non display window container.
-                if (change.getParent() == null && !change.hasFlags(FLAG_IS_DISPLAY)
-                        && change.getStartRotation() != change.getEndRotation()) {
-                    startRotationAnimation(startTransaction, change, info,
-                            ROTATION_ANIMATION_ROTATE, 0 /* flags */,
-                            onAnimFinish)
-                            .ifPresent(animations::add);
-
-                    continue;
+                if (change.getParent() == null && !change.hasFlags(FLAG_IS_DISPLAY)) {
+                    int animHint = ROTATION_ANIMATION_UNSPECIFIED;
+                    if (Flags.animateNonTopRotationChange() && change.getEndFixedRotation() >= 0) {
+                        // Use crossfade animation for non-top visible activity when its rotation
+                        // is changed with top launching activity.
+                        animHint = ROTATION_ANIMATION_CROSSFADE;
+                    } else if (change.getStartRotation() != change.getEndRotation()) {
+                        animHint = ROTATION_ANIMATION_ROTATE;
+                    }
+                    if (animHint != ROTATION_ANIMATION_UNSPECIFIED) {
+                        startRotationAnimation(startTransaction, change, info, animHint,
+                                0 /* flags */, onAnimFinish).ifPresent(animations::add);
+                        continue;
+                    }
                 }
                 if (isTask
                         && TransitionInfo.isIndependent(change, info)

@@ -3812,6 +3812,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 change.setEndAbsBounds(parentBounds);
                 if (activityRecord.getRelativeDisplayRotation() != 0
                         && !activityRecord.mTransitionController.useShellTransitionsRotation()) {
+                    if (Flags.animateNonTopRotationChange() && change.getMode() == TRANSIT_CHANGE) {
+                        // Let Shell know this container is fixed-rotated so it can play a crossfade
+                        // rotation animation.
+                        change.setEndFixedRotation(endRotation);
+                    }
                     // Use parent rotation because shell doesn't know the surface is rotated.
                     endRotation = parent.getWindowConfiguration().getRotation();
                 }

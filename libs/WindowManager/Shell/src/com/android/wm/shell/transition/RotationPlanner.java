@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.transition;
 
+import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_SEAMLESS;
@@ -71,7 +72,9 @@ public class RotationPlanner implements ITransitionPlanner {
     private boolean isDisplayAreaOrIndependentRotation(TransitionInfo.Change change) {
         return change.hasFlags(FLAG_IS_DISPLAY)
                 || (change.getParent() == null
-                && change.getStartRotation() != change.getEndRotation());
+                && (change.getStartRotation() != change.getEndRotation()
+                        || (com.android.window.flags.Flags.animateNonTopRotationChange()
+                        && change.getEndFixedRotation() >= 0)));
     }
 
     @Override
@@ -151,9 +154,13 @@ public class RotationPlanner implements ITransitionPlanner {
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
                     "RotationPlanner: processing independent non-display rotation=%s",
                     rootRotationChange.getLeash());
+            final int animHint = com.android.window.flags.Flags.animateNonTopRotationChange()
+                    && rootRotationChange.getEndFixedRotation() >= 0
+                    ? ROTATION_ANIMATION_CROSSFADE
+                    : ROTATION_ANIMATION_ROTATE;
             // Rotation change of independent non display window container.
             WindowAnimation anim = planRotationAnimation(startTransaction, rootRotationChange,
-                    plannableInfo, ROTATION_ANIMATION_ROTATE, 0);
+                    plannableInfo, animHint, 0);
             if (anim != null) {
                 snapToTargetGeometry(startTransaction, rootRotationChange,
                         plannableInfo, false /* skipCrop */);
