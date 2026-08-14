@@ -50,16 +50,17 @@ constructor(private val interactor: WirelessDisplaysInteractor) :
 
     private var failedDisplayId by mutableStateOf<String?>(null)
 
+    private val availableDisplays by interactor.availableWirelessDisplays.hydratedStateOf()
+
     private val displays: List<WirelessDisplay>
-        get() =
-            interactor.availableWirelessDisplays.map {
-                if (it.id == failedDisplayId) {
-                    // Keep failure status local to UI
-                    it.copy(connectionStatus = FAILED)
-                } else {
-                    it
-                }
+        get() = availableDisplays.map {
+            if (it.id == failedDisplayId) {
+                // Keep failure status local to UI
+                it.copy(connectionStatus = FAILED)
+            } else {
+                it
             }
+        }
 
     val uiState: WirelessDisplaysTileDetailsUiState
         get() {
