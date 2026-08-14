@@ -61,6 +61,7 @@ rust_ffi_shared {
     shared_libs: [
         // We link libutils directly for Looper without needing libandroid.so.
         "libutils",
+        "liblog",
     ],
 }
 

@@ -17,19 +17,46 @@
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 #![allow(missing_docs)]
-#![allow(clippy::undocumented_unsafe_blocks)]
-#![allow(clippy::missing_safety_doc)]
 #![allow(dead_code)]
 
 use std::collections::HashMap;
 use std::ffi::CString;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
-use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd};
 use std::os::raw::{c_char, c_int, c_void};
 use std::ptr::{self, NonNull};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::Instant;
+
+// SAFETY: Declaration of external C symbol provided by liblog. Callers must ensure `tag` and `fmt` (and any variadic string arguments) are valid pointers to null-terminated C strings that outlive the call.
+unsafe extern "C" {
+    fn __android_log_print(prio: c_int, tag: *const c_char, fmt: *const c_char, ...) -> c_int;
+}
+
+macro_rules! alogd {
+    ($($arg:tt)*) => {
+        let tag = CString::new("MemoryBudgetWatcher").unwrap();
+        let msg = CString::new(format!($($arg)*)).unwrap();
+        let fmt = CString::new("%s").unwrap();
+        // SAFETY: tag, fmt, and msg are valid, freshly allocated null-terminated CStrings that outlive this call.
+        unsafe {
+            __android_log_print(3, tag.as_ptr(), fmt.as_ptr(), msg.as_ptr());
+        }
+    };
+}
+
+macro_rules! aloge {
+    ($($arg:tt)*) => {
+        let tag = CString::new("MemoryBudgetWatcher").unwrap();
+        let msg = CString::new(format!($($arg)*)).unwrap();
+        let fmt = CString::new("%s").unwrap();
+        // SAFETY: tag, fmt, and msg are valid, freshly allocated null-terminated CStrings that outlive this call.
+        unsafe {
+            __android_log_print(6, tag.as_ptr(), fmt.as_ptr(), msg.as_ptr());
+        }
+    };
+}
 
 use memory_budget_service_aidl::aidl::android::app::IMemoryBudgetService::IMemoryBudgetService;
 
@@ -48,6 +75,7 @@ pub struct Looper {
 
 // SAFETY: Looper is thread-safe by design in Android.
 unsafe impl Send for Looper {}
+// SAFETY: Looper is thread-safe by design in Android.
 unsafe impl Sync for Looper {}
 
 impl Looper {
@@ -55,8 +83,9 @@ impl Looper {
     ///
     /// # Safety
     ///
-    /// The pointer must reference a valid Looper instance or null.
+    /// `ptr` must reference a valid `ALooper` / `RustLooper` instance or be null.
     pub unsafe fn acquire_raw(ptr: *mut c_void) -> Option<Self> {
+        // SAFETY: The caller guarantees `ptr` is a valid pointer to a `RustLooper` or null.
         let ptr = unsafe { sys::RustLooper_fromRaw(ptr) };
         let ptr = NonNull::new(ptr)?;
         Some(Self { ptr })
@@ -64,6 +93,7 @@ impl Looper {
 
     /// Gets the looper associated with the current thread, if one exists.
     pub fn for_thread() -> Option<Self> {
+        // SAFETY: `RustLooper_getForThread` safely accesses the thread-local Looper pointer without preconditions.
         let ptr = unsafe { sys::RustLooper_getForThread() };
         let ptr = NonNull::new(ptr)?;
         Some(Self { ptr })
@@ -71,10 +101,16 @@ impl Looper {
 
     /// Checks if the current executing thread is the one driving this Looper.
     pub fn is_current_thread(&self) -> bool {
+        // SAFETY: `self.ptr` is guaranteed to be a valid non-null `RustLooper` pointer.
         unsafe { sys::RustLooper_isCurrentThread(self.ptr.as_ptr()) }
     }
 
     /// Adds a file descriptor to be polled by the looper.
+    ///
+    /// # Safety
+    ///
+    /// - `fd` must be an open, valid file descriptor.
+    /// - `callback` (if provided) must be safe to call with `data` whenever events are dispatched.
     pub unsafe fn add_fd(
         &self,
         fd: c_int,
@@ -83,17 +119,24 @@ impl Looper {
         callback: sys::Looper_callbackFunc,
         data: *mut c_void,
     ) -> c_int {
+        // SAFETY: `self.ptr` is a valid `RustLooper` pointer, and the caller guarantees `fd`, `callback`, and `data` safety preconditions.
         unsafe { sys::RustLooper_addFd(self.ptr.as_ptr(), fd, ident, events, callback, data) }
     }
 
     /// Removes a file descriptor from the looper.
+    ///
+    /// # Safety
+    ///
+    /// `fd` must be the file descriptor previously added to this looper.
     pub unsafe fn remove_fd(&self, fd: c_int) -> c_int {
+        // SAFETY: `self.ptr` is a valid `RustLooper` pointer.
         unsafe { sys::RustLooper_removeFd(self.ptr.as_ptr(), fd) }
     }
 }
 
 impl Clone for Looper {
     fn clone(&self) -> Self {
+        // SAFETY: `self.ptr` is a valid non-null `RustLooper` pointer.
         let ptr = unsafe { sys::RustLooper_clone(self.ptr.as_ptr()) };
         let ptr = NonNull::new(ptr).expect("RustLooper_clone returned null");
         Self { ptr }
@@ -102,6 +145,7 @@ impl Clone for Looper {
 
 impl Drop for Looper {
     fn drop(&mut self) {
+        // SAFETY: `self.ptr` is a valid non-null `RustLooper` pointer being released.
         unsafe { sys::RustLooper_free(self.ptr.as_ptr()) };
     }
 }
@@ -123,6 +167,7 @@ mod sys {
     pub const ALOOPER_EVENT_ERROR: c_int = 1 << 2;
     pub const ALOOPER_EVENT_HANGUP: c_int = 1 << 3;
 
+    // SAFETY: Declarations of external C symbols provided by libmemorybudgetmanager_looper_wrapper.
     unsafe extern "C" {
         pub fn RustLooper_getForThread() -> *mut RustLooper;
         pub fn RustLooper_fromRaw(ptr: *mut c_void) -> *mut RustLooper;
@@ -157,6 +202,9 @@ struct WatcherInner {
     debounce_millis: u32,
     user_callback: MemoryBudgetWatcher_onEventsCallback,
     user_data: *mut c_void,
+    inotify_fd: OwnedFd,
+    package_wd: Option<c_int>,
+    process_wd: Option<c_int>,
     package_fd: Option<OwnedFd>,
     process_fd: Option<OwnedFd>,
     state: Mutex<WatcherState>,
@@ -171,7 +219,9 @@ struct WatcherState {
     delete_pending: bool,
 }
 
+// SAFETY: WatcherInner only contains thread-safe types and synchronization primitives.
 unsafe impl Send for WatcherInner {}
+// SAFETY: WatcherInner state is protected by a Mutex and Looper is thread-safe.
 unsafe impl Sync for WatcherInner {}
 
 type WatcherRegistry = Mutex<HashMap<usize, Arc<WatcherInner>>>;
@@ -198,15 +248,14 @@ fn get_cgroup_dir_fd() -> Result<RawFd, MemoryBudgetResult> {
     if fd < 0 { Err(MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET) } else { Ok(fd) }
 }
 
-fn safe_openat(dir_fd: RawFd, path: &str) -> Result<OwnedFd, c_int> {
-    let path_c = CString::new(path).map_err(|_| libc::EINVAL)?;
-    // SAFETY: dir_fd is assumed valid. path_c is a valid C string.
-    let fd = unsafe { libc::openat(dir_fd, path_c.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC) };
-    if fd < 0 {
-        return Err(unsafe { *libc::__errno() });
-    }
-    // SAFETY: fd is valid and we own it now.
-    unsafe { Ok(OwnedFd::from_raw_fd(fd)) }
+fn safe_openat(dir_fd: BorrowedFd<'_>, path: &str) -> Result<OwnedFd, c_int> {
+    rustix::fs::openat(
+        dir_fd,
+        path,
+        rustix::fs::OFlags::RDONLY | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    )
+    .map_err(|e| e.raw_os_error())
 }
 
 fn read_budget_value(mut file: &File) -> std::io::Result<i64> {
@@ -317,8 +366,10 @@ fn get_package_budget_bytes() -> Result<i64, MemoryBudgetResult> {
     let dir_fd = get_cgroup_dir_fd()?;
     let path_str = get_user_attribute_path("MemHigh")
         .map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
-    let file =
-        safe_openat(dir_fd, &path_str).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+    // SAFETY: `get_attribute_path_file_descriptor()` in libprocessgroup opens and caches the root cgroup directory FD statically for the process lifetime.
+    let borrowed_dir_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(dir_fd) };
+    let file = safe_openat(borrowed_dir_fd, &path_str)
+        .map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     let file = File::from(file);
     let value = read_budget_value(&file).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     if value == i64::MAX {
@@ -345,7 +396,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_getPackageBudgetBytes(
     }
     match get_package_budget_bytes() {
         Ok(bb) => {
-            // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
+            // SAFETY: The caller guarantees `budget_bytes` is a valid, aligned, non-null pointer to writable memory.
             unsafe { *budget_bytes = bb as u64 };
             MEMORY_BUDGET_RESULT_SUCCESS
         }
@@ -358,8 +409,10 @@ fn get_process_budget_bytes() -> Result<i64, MemoryBudgetResult> {
     let pid = std::process::id() as libc::pid_t;
     let path_str = get_process_attribute_path("MemHigh", pid)
         .map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
-    let file =
-        safe_openat(dir_fd, &path_str).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+    // SAFETY: `get_attribute_path_file_descriptor()` in libprocessgroup opens and caches the root cgroup directory FD statically for the process lifetime.
+    let borrowed_dir_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(dir_fd) };
+    let file = safe_openat(borrowed_dir_fd, &path_str)
+        .map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     let file = File::from(file);
     let value = read_budget_value(&file).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     if value == i64::MAX {
@@ -383,7 +436,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_getProcessBudgetBytes(
     }
     match get_process_budget_bytes() {
         Ok(bb) => {
-            // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
+            // SAFETY: The caller guarantees `budget_bytes` is a valid, aligned, non-null pointer to writable memory.
             unsafe { *budget_bytes = bb as u64 };
             MEMORY_BUDGET_RESULT_SUCCESS
         }
@@ -408,7 +461,9 @@ pub extern "C" fn MemoryBudgetManager_resultToString(result: i32) -> *const c_ch
 fn get_package_current_usage_bytes() -> Result<i64, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
     let path_str = get_user_attribute_path("MemCurrent")?;
-    let file = match safe_openat(dir_fd, &path_str) {
+    // SAFETY: `get_attribute_path_file_descriptor()` in libprocessgroup opens and caches the root cgroup directory FD statically for the process lifetime.
+    let borrowed_dir_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(dir_fd) };
+    let file = match safe_openat(borrowed_dir_fd, &path_str) {
         Ok(f) => f,
         Err(err) => {
             return Err(if err == libc::ENOENT { libc::ENOTSUP } else { err });
@@ -433,7 +488,9 @@ fn get_process_current_usage_bytes() -> Result<i64, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
     let pid = std::process::id() as libc::pid_t;
     let path_str = get_process_attribute_path("MemCurrent", pid)?;
-    let file = match safe_openat(dir_fd, &path_str) {
+    // SAFETY: `get_attribute_path_file_descriptor()` in libprocessgroup opens and caches the root cgroup directory FD statically for the process lifetime.
+    let borrowed_dir_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(dir_fd) };
+    let file = match safe_openat(borrowed_dir_fd, &path_str) {
         Ok(f) => f,
         Err(err) => {
             return Err(if err == libc::ENOENT { libc::ENOTSUP } else { err });
@@ -453,8 +510,10 @@ pub extern "C" fn MemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
 
 fn get_package_memory_events_fd() -> Result<RawFd, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
-    let path_str = get_user_attribute_path("MemEventsLocal")?;
-    let file = safe_openat(dir_fd, &path_str)?;
+    let path_str = get_user_attribute_path("MemEvents")?;
+    // SAFETY: `get_attribute_path_file_descriptor()` in libprocessgroup opens and caches the root cgroup directory FD statically for the process lifetime.
+    let borrowed_dir_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(dir_fd) };
+    let file = safe_openat(borrowed_dir_fd, &path_str)?;
     Ok(file.into_raw_fd())
 }
 
@@ -479,7 +538,9 @@ fn get_process_memory_events_fd() -> Result<RawFd, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
     let pid = std::process::id() as libc::pid_t;
     let path_str = get_process_attribute_path("MemEventsLocal", pid)?;
-    let file = safe_openat(dir_fd, &path_str)?;
+    // SAFETY: `get_attribute_path_file_descriptor()` in libprocessgroup opens and caches the root cgroup directory FD statically for the process lifetime.
+    let borrowed_dir_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(dir_fd) };
+    let file = safe_openat(borrowed_dir_fd, &path_str)?;
     Ok(file.into_raw_fd())
 }
 
@@ -568,9 +629,9 @@ pub unsafe extern "C" fn MemoryBudgetEvent_parseEvents(
     if out_event.is_null() {
         return -libc::EINVAL;
     }
-    // SAFETY: fd is guaranteed by caller safety contract to be a valid open file descriptor.
+    // SAFETY: `fd` is guaranteed by caller safety contract to be a valid open file descriptor.
     let mut file = unsafe { File::from_raw_fd(fd) };
-    // SAFETY: out_event is checked for null and guaranteed by caller safety contract to be valid and aligned.
+    // SAFETY: `out_event` is checked for null and guaranteed by caller safety contract to be valid and aligned.
     let res = match parse_events_safe(&mut file, unsafe { &mut *out_event }) {
         Ok(_) => 0,
         Err(err) => -err,
@@ -579,44 +640,31 @@ pub unsafe extern "C" fn MemoryBudgetEvent_parseEvents(
     res
 }
 
-unsafe extern "C" fn memory_budget_manager_looper_callback(
-    fd: c_int,
-    events: c_int,
-    data: *mut c_void,
-) -> c_int {
-    let watcher_id = data as usize;
-    let watcher = {
-        let registry = get_watchers_registry().lock().unwrap();
-        match registry.get(&watcher_id) {
-            Some(w) => {
-                let mut state = w.state.lock().unwrap();
-                state.active_callbacks += 1;
-                w.clone()
-            }
-            None => return 0,
-        }
-    };
-
-    let mut retval = 1;
-    if (events & sys::ALOOPER_EVENT_HANGUP) != 0
-        || ((events & sys::ALOOPER_EVENT_ERROR) != 0 && (events & sys::ALOOPER_EVENT_INPUT) == 0)
+fn trigger_event(watcher: &Arc<WatcherInner>, is_package: bool) {
     {
-        retval = 0;
-        watcher_callback_cleanup(&watcher);
-        return retval;
+        let state = watcher.state.lock().unwrap();
+        if state.destroyed || state.delete_pending {
+            return;
+        }
     }
+
+    let target_fd = if is_package {
+        watcher.package_fd.as_ref().unwrap().as_raw_fd()
+    } else {
+        watcher.process_fd.as_ref().unwrap().as_raw_fd()
+    };
+    alogd!("trigger_event called for watcher {}, package={}", watcher.id, is_package);
 
     let mut memevents =
         MemoryBudgetEvent { low: 0, high: 0, max: 0, oom: 0, oom_kill: 0, oom_group_kill: 0 };
-    let ret = unsafe { MemoryBudgetEvent_parseEvents(fd, &mut memevents) };
-    if ret < 0 {
-        watcher_callback_cleanup(&watcher);
-        return 0;
-    }
+    // SAFETY: `target_fd` is an open, valid file descriptor owned by `watcher.package_fd` or `watcher.process_fd`, and `memevents` is a valid stack-allocated MemoryBudgetEvent struct.
+    let ret = unsafe { MemoryBudgetEvent_parseEvents(target_fd, &mut memevents) };
 
-    {
+    if ret >= 0 {
         let mut state = watcher.state.lock().unwrap();
-        let is_package = watcher.package_fd.as_ref().is_some_and(|f| f.as_raw_fd() == fd);
+        if state.destroyed || state.delete_pending {
+            return;
+        }
         let (fd_mask, last_trigger_time) = if is_package {
             (
                 MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0,
@@ -636,29 +684,136 @@ unsafe extern "C" fn memory_budget_manager_looper_callback(
                 let duration = now.duration_since(last).as_millis() as u32;
                 if duration < watcher.debounce_millis {
                     should_trigger = false;
-                } else if fd_mask
-                    == MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0
-                {
+                    alogd!(
+                        "Watcher {} event debounced. Duration: {}ms, Debounce: {}ms",
+                        watcher.id,
+                        duration,
+                        watcher.debounce_millis
+                    );
+                } else if is_package {
                     state.package_last_trigger_time = Some(now);
                 } else {
                     state.process_last_trigger_time = Some(now);
                 }
-            } else if fd_mask == MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0
-            {
+            } else if is_package {
                 state.package_last_trigger_time = Some(now);
             } else {
                 state.process_last_trigger_time = Some(now);
             }
         }
-
         if should_trigger {
             drop(state);
             if let Some(cb) = watcher.user_callback {
+                alogd!("Watcher {} calling user callback with mask {}", watcher.id, fd_mask);
+                // SAFETY: `cb` is the non-null user callback function pointer registered during watcher creation, and `memevents` is a valid reference that outlives this synchronous call.
                 unsafe {
                     cb(fd_mask, &memevents, watcher.user_data);
                 }
             }
         }
+    } else {
+        aloge!("Watcher {} parseEvents failed with ret {}", watcher.id, ret);
+    }
+}
+
+/// Looper callback invoked when events are available on the watched inotify descriptor.
+///
+/// # Safety
+///
+/// - `fd` must be the valid, open file descriptor registered with the looper.
+/// - `events` must be a valid bitmask of ALOOPER_EVENT_* flags passed by the looper framework.
+/// - `data` must be the watcher ID (as `usize`) registered with `Looper::add_fd`.
+unsafe extern "C" fn memory_budget_manager_looper_callback(
+    fd: c_int,
+    events: c_int,
+    data: *mut c_void,
+) -> c_int {
+    let watcher_id = data as usize;
+    let watcher = {
+        let registry = get_watchers_registry().lock().unwrap();
+        match registry.get(&watcher_id) {
+            Some(w) => {
+                let mut state = w.state.lock().unwrap();
+                state.active_callbacks += 1;
+                w.clone()
+            }
+            None => return 0,
+        }
+    };
+    alogd!("looper_callback called for watcher {}, events {}", watcher.id, events);
+
+    let mut retval = 1;
+    if (events & sys::ALOOPER_EVENT_HANGUP) != 0
+        || ((events & sys::ALOOPER_EVENT_ERROR) != 0 && (events & sys::ALOOPER_EVENT_INPUT) == 0)
+    {
+        alogd!("Watcher {} looper hangup/error, unregistering", watcher.id);
+        retval = 0;
+        watcher_callback_cleanup(&watcher);
+        return retval;
+    }
+
+    // SAFETY: The looper framework guarantees `fd` is the open and valid inotify file descriptor for the duration of this callback.
+    let borrowed_fd = unsafe { rustix::fd::BorrowedFd::borrow_raw(fd) };
+
+    #[repr(align(4))]
+    struct AlignedBuffer([u8; 1024]);
+    let mut buf = AlignedBuffer([0; 1024]);
+
+    let len = match rustix::io::read(borrowed_fd, &mut buf.0) {
+        Ok(len) => {
+            alogd!("Watcher {} read {} bytes from inotify fd", watcher.id, len);
+            len
+        }
+        Err(rustix::io::Errno::AGAIN) => {
+            watcher_callback_cleanup(&watcher);
+            return 1;
+        }
+        Err(err) => {
+            aloge!("Watcher {} read inotify fd failed: {:?}", watcher.id, err);
+            watcher_callback_cleanup(&watcher);
+            return 0; // Unregister on real error
+        }
+    };
+
+    let mut pos = 0;
+    let mut package_changed = false;
+    let mut process_changed = false;
+    while pos + std::mem::size_of::<libc::inotify_event>() <= len {
+        // SAFETY: pos + size_of::<inotify_event>() <= len <= 1024, so the pointer is within bounds.
+        // The buffer is aligned to 4 bytes, and inotify_event requires 4-byte alignment.
+        let event = unsafe { &*(buf.0.as_ptr().add(pos) as *const libc::inotify_event) };
+        let wd = event.wd;
+        alogd!("Watcher {} received inotify event for wd {}", watcher.id, wd);
+
+        if watcher.package_wd.is_some_and(|w| w == wd) {
+            package_changed = true;
+        }
+        if watcher.process_wd.is_some_and(|w| w == wd) {
+            process_changed = true;
+        }
+
+        let event_len = event.len as usize;
+        if let Some(next_pos) =
+            pos.checked_add(std::mem::size_of::<libc::inotify_event>() + event_len)
+        {
+            pos = next_pos;
+        } else {
+            break; // Overflow
+        }
+    }
+
+    alogd!(
+        "Watcher {} package_changed={}, process_changed={}",
+        watcher.id,
+        package_changed,
+        process_changed
+    );
+
+    if package_changed {
+        trigger_event(&watcher, true);
+    }
+    if process_changed {
+        trigger_event(&watcher, false);
     }
 
     watcher_callback_cleanup(&watcher);
@@ -718,24 +873,70 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         return ptr::null_mut();
     }
 
+    // Initialize inotify
+    // SAFETY: `libc::inotify_init1` takes valid bitflags (IN_CLOEXEC | IN_NONBLOCK) and performs no memory access.
+    let inotify_fd = unsafe { libc::inotify_init1(libc::IN_CLOEXEC | libc::IN_NONBLOCK) };
+    if inotify_fd < 0 {
+        return ptr::null_mut();
+    }
+    // SAFETY: `inotify_init1` returned a non-negative file descriptor representing a newly allocated kernel inotify instance that we exclusively own.
+    let inotify_fd = unsafe { OwnedFd::from_raw_fd(inotify_fd) };
+
+    let mut package_wd: Option<c_int> = None;
     let mut package_fd: Option<OwnedFd> = None;
     if (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0) != 0 {
         let fd = MemoryBudgetManager_getPackageMemoryEventsFd();
         if fd < 0 {
             return ptr::null_mut();
         }
-        // SAFETY: fd is positive and returned from open, we take ownership of it.
-        package_fd = Some(unsafe { OwnedFd::from_raw_fd(fd) });
+        // SAFETY: `MemoryBudgetManager_getPackageMemoryEventsFd` returned a valid newly opened file descriptor from cgroupfs that we exclusively take ownership of.
+        let owned_fd = unsafe { OwnedFd::from_raw_fd(fd) };
+        let path_str = format!("/proc/self/fd/{}", owned_fd.as_raw_fd());
+        let path_c = CString::new(path_str.clone()).unwrap();
+        // SAFETY: `inotify_fd` is a valid inotify file descriptor, `path_c` is a valid null-terminated CString that outlives this call, and IN_MODIFY is a valid inotify watch flag.
+        let wd = unsafe {
+            libc::inotify_add_watch(inotify_fd.as_raw_fd(), path_c.as_ptr(), libc::IN_MODIFY)
+        };
+        if wd < 0 {
+            aloge!(
+                "Failed to add package watch for path {}: {}",
+                path_str,
+                std::io::Error::last_os_error()
+            );
+            return ptr::null_mut();
+        }
+        alogd!("Added package watch for path {} -> wd {}", path_str, wd);
+        package_wd = Some(wd);
+        package_fd = Some(owned_fd);
     }
 
+    let mut process_wd: Option<c_int> = None;
     let mut process_fd: Option<OwnedFd> = None;
     if (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PROCESS.0) != 0 {
         let fd = MemoryBudgetManager_getProcessMemoryEventsFd();
         if fd < 0 {
+            aloge!("Failed to get process memory events fd: {}", fd);
             return ptr::null_mut();
         }
-        // SAFETY: fd is positive and returned from open, we take ownership of it.
-        process_fd = Some(unsafe { OwnedFd::from_raw_fd(fd) });
+        // SAFETY: `MemoryBudgetManager_getProcessMemoryEventsFd` returned a valid newly opened file descriptor from cgroupfs that we exclusively take ownership of.
+        let owned_fd = unsafe { OwnedFd::from_raw_fd(fd) };
+        let path_str = format!("/proc/self/fd/{}", owned_fd.as_raw_fd());
+        let path_c = CString::new(path_str.clone()).unwrap();
+        // SAFETY: `inotify_fd` is a valid inotify file descriptor, `path_c` is a valid null-terminated CString that outlives this call, and IN_MODIFY is a valid inotify watch flag.
+        let wd = unsafe {
+            libc::inotify_add_watch(inotify_fd.as_raw_fd(), path_c.as_ptr(), libc::IN_MODIFY)
+        };
+        if wd < 0 {
+            aloge!(
+                "Failed to add process watch for path {}: {}",
+                path_str,
+                std::io::Error::last_os_error()
+            );
+            return ptr::null_mut();
+        }
+        alogd!("Added process watch for path {} -> wd {}", path_str, wd);
+        process_wd = Some(wd);
+        process_fd = Some(owned_fd);
     }
 
     let id = {
@@ -744,6 +945,7 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         *next_id += 1;
         id
     };
+    alogd!("Creating watcher ID {} with mask {}, debounce {}", id, event_mask, debounce_millis);
 
     let watcher_inner = Arc::new(WatcherInner {
         id,
@@ -752,6 +954,9 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         debounce_millis,
         user_callback: callback,
         user_data: userdata,
+        inotify_fd,
+        package_wd,
+        process_wd,
         package_fd,
         process_fd,
         state: Mutex::new(WatcherState {
@@ -769,38 +974,16 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         registry.insert(id, watcher_inner.clone());
     }
 
-    let mut success = true;
-    if let Some(ref fd) = watcher_inner.package_fd {
-        if unsafe {
-            watcher_inner.looper.add_fd(
-                fd.as_raw_fd(),
-                sys::ALOOPER_POLL_CALLBACK,
-                sys::ALOOPER_EVENT_INPUT,
-                Some(memory_budget_manager_looper_callback),
-                id as *mut c_void,
-            )
-        } != 1
-        {
-            success = false;
-        }
-    }
-
-    if success {
-        if let Some(ref fd) = watcher_inner.process_fd {
-            if unsafe {
-                watcher_inner.looper.add_fd(
-                    fd.as_raw_fd(),
-                    sys::ALOOPER_POLL_CALLBACK,
-                    sys::ALOOPER_EVENT_INPUT,
-                    Some(memory_budget_manager_looper_callback),
-                    id as *mut c_void,
-                )
-            } != 1
-            {
-                success = false;
-            }
-        }
-    }
+    // SAFETY: `watcher_inner.looper` is a valid Looper, `inotify_fd` is a valid open file descriptor owned by `watcher_inner`, and `id` as `*mut c_void` matches the entry inserted into `G_WATCHERS` for callback lookup.
+    let success = unsafe {
+        watcher_inner.looper.add_fd(
+            watcher_inner.inotify_fd.as_raw_fd(),
+            sys::ALOOPER_POLL_CALLBACK,
+            sys::ALOOPER_EVENT_INPUT,
+            Some(memory_budget_manager_looper_callback),
+            id as *mut c_void,
+        )
+    } == 1;
 
     if !success {
         {
@@ -809,7 +992,6 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         }
         return ptr::null_mut();
     }
-
     Box::into_raw(Box::new(MemoryBudgetWatcher { inner: watcher_inner }))
 }
 
@@ -829,17 +1011,9 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_destroy(watcher: *mut MemoryBudgetW
     let watcher = unsafe { Box::from_raw(watcher) };
     let inner = &watcher.inner;
 
-    if let Some(ref fd) = inner.package_fd {
-        // SAFETY: inner.looper is valid, fd is valid.
-        unsafe {
-            inner.looper.remove_fd(fd.as_raw_fd());
-        }
-    }
-    if let Some(ref fd) = inner.process_fd {
-        // SAFETY: inner.looper is valid, fd is valid.
-        unsafe {
-            inner.looper.remove_fd(fd.as_raw_fd());
-        }
+    // SAFETY: `inner.looper` is a valid Looper instance and `inner.inotify_fd` is the open descriptor previously added to this looper during watcher creation.
+    unsafe {
+        inner.looper.remove_fd(inner.inotify_fd.as_raw_fd());
     }
 
     let is_looper_thread = inner.looper.is_current_thread();
