@@ -23,6 +23,7 @@ import android.annotation.RequiresPermission;
 import android.content.Context;
 import android.graphics.PointF;
 import android.os.Build;
+import android.os.ParcelFileDescriptor;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.util.IntArray;
@@ -33,7 +34,9 @@ import android.view.MotionEvent;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -161,37 +164,8 @@ public class InjectEventShellCommand {
                 onHelp(shell.getOutPrintWriter());
                 return 0;
             }
-            case "batch": {
-                if (shell instanceof BatchShellCommand) {
-                    shell.getErrPrintWriter().println("Error: nested batch commands not supported");
-                    return -1;
-                }
-                ArrayList<String> argsList = new ArrayList<>();
-                String a;
-                while ((a = shell.getNextArg()) != null) {
-                    argsList.add(a);
-                }
-                if (argsList.isEmpty()) {
-                    shell.getErrPrintWriter().println(
-                            "Error: batch requires commands separated by ':', ';', or newline");
-                    return -1;
-                }
-                String batchArg = String.join(" ", argsList);
-                String[] commands = batchArg.split("[:;\n\r]+");
-                for (String rawCmd : commands) {
-                    String cmdStr = rawCmd.trim();
-                    if (cmdStr.isEmpty()) continue;
-                    String[] tokens = cmdStr.split("\\s+");
-                    String sub = tokens[0];
-                    BatchShellCommand batchShell = new BatchShellCommand(shell, tokens);
-                    if (runSubcommand(batchShell, sub, displayId) < 0) {
-                        return -1;
-                    }
-                }
-                shell.getOutPrintWriter().println(
-                        "Executed batch of " + commands.length + " commands");
-                return 0;
-            }
+            case "batch":
+                return runBatchSubcommand(shell, displayId);
             case "sleep": {
                 Integer ms = parseNonNegativeInt(shell.getNextArg());
                 if (ms == null || ms == 0 || shell.getNextArg() != null) {
@@ -403,6 +377,99 @@ public class InjectEventShellCommand {
         }
     }
 
+    @RequiresPermission(allOf = {
+            Manifest.permission.MANAGE_ACCESSIBILITY,
+            Manifest.permission.INJECT_EVENTS
+    })
+    private int runBatchSubcommand(ShellCommand shell, int displayId) {
+        if (shell instanceof BatchShellCommand) {
+            shell.getErrPrintWriter().println("Error: nested batch commands not supported");
+            return -1;
+        }
+        String batchArg = readBatchCommandsArg(shell);
+        if (batchArg == null) {
+            return -1;
+        }
+        // Strip line comments (# or // up to newline) before splitting by command delimiters
+        String cleanedArg = batchArg.replaceAll("(?m)(#|//).*$", "");
+        String[] commands = cleanedArg.split("[:;\n\r]+");
+        int executedCount = 0;
+        boolean success = false;
+        try {
+            for (String rawCmd : commands) {
+                String cmdStr = rawCmd.trim();
+                if (cmdStr.isEmpty()) {
+                    continue;
+                }
+                String[] tokens = cmdStr.split("\\s+");
+                String sub = tokens[0];
+                BatchShellCommand batchShell = new BatchShellCommand(shell, tokens);
+                if (runSubcommand(batchShell, sub, displayId) < 0) {
+                    return -1;
+                }
+                executedCount++;
+            }
+            shell.getOutPrintWriter().println("Executed batch of " + executedCount + " commands");
+            success = true;
+            return 0;
+        } finally {
+            if (!success) {
+                handleCancelPointers(displayId);
+            }
+        }
+    }
+
+    @Nullable
+    private String readBatchCommandsArg(ShellCommand shell) {
+        String arg = shell.getNextArg();
+        if ("-f".equals(arg) || "--file".equals(arg)) {
+            String filePath = shell.getNextArg();
+            if (filePath == null) {
+                shell.getErrPrintWriter().println("Error: -f requires a valid file path");
+                return null;
+            }
+            if (shell.getNextArg() != null) {
+                shell.getErrPrintWriter().println(
+                        "Error: cannot combine -f <file> with inline batch commands");
+                return null;
+            }
+            ParcelFileDescriptor pfd = shell.openFileForSystem(filePath, "r");
+            if (pfd == null) {
+                shell.getErrPrintWriter().println("Error: could not open file " + filePath);
+                return null;
+            }
+            try (ParcelFileDescriptor fd = pfd) {
+                try (ParcelFileDescriptor.AutoCloseInputStream in =
+                        new ParcelFileDescriptor.AutoCloseInputStream(fd)) {
+                    String content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                    if (content.startsWith("\uFEFF")) {
+                        content = content.substring(1);
+                    }
+                    return content;
+                }
+            } catch (IOException | SecurityException e) {
+                shell.getErrPrintWriter().println(
+                        "Error reading file " + filePath + ": " + e.getMessage());
+                return null;
+            }
+        }
+        ArrayList<String> argsList = new ArrayList<>();
+        if (arg != null) {
+            argsList.add(arg);
+        }
+        String a;
+        while ((a = shell.getNextArg()) != null) {
+            argsList.add(a);
+        }
+        if (argsList.isEmpty()) {
+            shell.getErrPrintWriter().println(
+                    "Error: batch requires commands separated by ':', ';', or"
+                            + " newline, or -f <file>");
+            return null;
+        }
+        return String.join(" ", argsList);
+    }
+
     @VisibleForTesting
     @SuppressWarnings("AndroidFrameworkEfficientCollections")
     static List<Integer> getActivePointerIds() {
@@ -466,14 +533,21 @@ public class InjectEventShellCommand {
         pw.println("  inject-event [-d <DISPLAY_ID>] <subcommand>");
         pw.println("    NOTE: Transparent input conduit. Callers are responsible for valid");
         pw.println("          downTime/eventTime sequencing and pointer cleanup.");
-        pw.println("    batch \"<CMD1> : <CMD2> : ...\"");
+        pw.println("    batch [-f <FILE_PATH> | \"<CMD1> : <CMD2> : ...\"]");
         pw.println("      Execute a series of low-level commands separated by ':', ';', or"
                 + " newline.");
+        pw.println("      If -f is specified, reads command lines from a file on device local"
+                + " storage (e.g., /data/local/tmp/ or /sdcard/).");
         pw.println("      Commands are space-separated. Strings with spaces are not supported.");
+        pw.println("      Lines starting with '#' or '//' are ignored as comments.");
         pw.println("      Supported in batch: down, move, up, cancel, get-state, and sleep"
                 + " <MS>.");
-        pw.println("      Example: \"down 100 100 0 100 200 : sleep 10 : move 100 110 0 150 250 :"
-                + " up 100 120 0\"");
+        pw.println("      Usage 1 (Inline string): \"batch down 100 100 0 100 200 : sleep 10 : up"
+                + " 100 120 0\"");
+        pw.println("      Usage 2 (Host file via substitution, format with ':' or ';'): \"batch"
+                + " \\\"$(cat host_script.txt)\\\"\"");
+        pw.println("      Usage 3 (Device local storage file): \"batch -f"
+                + " /data/local/tmp/gesture.txt\"");
         pw.println("    down <DOWN_TIME> <EVENT_TIME> <POINTER_ID> <X> <Y>");
         pw.println("      Inject an ACTION_DOWN event for a specific pointer id.");
         pw.println("    move <DOWN_TIME> <EVENT_TIME> <POINTER_ID> <X> <Y> [<POINTER_ID> <X>"
