@@ -3277,7 +3277,7 @@ class DesktopTasksController(
         )
         val repository = userRepositories.getProfile(userId)
         // TODO: b/397619806 - Consolidate sharable logic with [handleFreeformTaskLaunch].
-        var launchTransaction = wct
+        val preLaunchWct = WindowContainerTransaction()
         val exitImmersiveResult =
             if (
                 !Flags.disableDesktopWindowingFullImmersive() &&
@@ -3286,7 +3286,7 @@ class DesktopTasksController(
                 desktopImmersiveController
                     .get()
                     .exitImmersiveIfApplicable(
-                        wct = launchTransaction,
+                        wct = preLaunchWct,
                         displayId = displayId,
                         excludeTaskId = launchingTaskId,
                         reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
@@ -3313,10 +3313,9 @@ class DesktopTasksController(
             isRequestedDeskActive && !Flags.inactiveDesktopReparentTransitionFix() -> {
                 // Even though the desk is already active, we still need to bring it to front in
                 // case it was previously sent to back due to it being empty.
-                desksOrganizer.activateDesk(launchTransaction, deskId)
+                desksOrganizer.activateDesk(preLaunchWct, deskId)
             }
             shouldActivateDesk -> {
-                val activateDeskWct = WindowContainerTransaction()
                 // TODO: b/391485148 - pass in the launching task here to apply task-limit policy,
                 //  but make sure to not do it twice since it is also done at the start of this
                 //  function.
@@ -3325,14 +3324,11 @@ class DesktopTasksController(
                         deskId = checkNotNull(deskId) {
                             "Desk id must be non-null when activating"
                         },
-                        wct = activateDeskWct,
+                        wct = preLaunchWct,
                         userId = userId,
                         enterReason = EnterReason.APP_FREEFORM_INTENT,
                         isDeskSwitch = repository.isAnyDeskActive(displayId),
                     )
-                // Desk activation must be handled before app launch-related transactions.
-                activateDeskWct.merge(launchTransaction, /* transfer= */ true)
-                launchTransaction = activateDeskWct
                 // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
                 if (!desktopState.enableMultipleDesktops) {
                     desktopRemoteListener.onEnterDesktopModeTransitionStarted(
@@ -3342,10 +3338,9 @@ class DesktopTasksController(
             }
             isNonDeskLaunch && activeDeskId != null &&
                 Flags.checkDesktopExemptionsBeforeLaunchIntent() -> {
-                val deactivationWct = WindowContainerTransaction()
                 deactivationRunOnTransitStart =
                     performDesktopExitCleanUp(
-                        wct = deactivationWct,
+                        wct = preLaunchWct,
                         deskId = activeDeskId,
                         displayId = displayId,
                         userId = userId,
@@ -3363,9 +3358,6 @@ class DesktopTasksController(
                         exitReason = ExitReason.FULLSCREEN_LAUNCH,
                         skipReorder = Flags.enablePreserveDesktopZOrderOnExit(),
                     )
-                // Apply desk deactivation before app launch-related transactions.
-                deactivationWct.merge(launchTransaction, /* transfer= */ true)
-                launchTransaction = deactivationWct
             }
         }
 
@@ -3393,7 +3385,7 @@ class DesktopTasksController(
         // Remove top transparent fullscreen task if needed.
         val closingTopTransparentTaskId = deskId?.let {
             closeTopTransparentFullscreenTask(
-                wct = launchTransaction,
+                wct = preLaunchWct,
                 deskId = it,
                 launchingTaskId = launchingTaskId,
                 userId = userId,
@@ -3405,8 +3397,13 @@ class DesktopTasksController(
                 WM_SHELL_DESKTOP_MODE,
                 "startLaunchTransition: is peeking home screen, adding unpeek to wct",
             )
-            desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction, displayId = displayId)
+            desktopHomeScreenPeekController.addUnpeekToWct(preLaunchWct, displayId = displayId)
         }
+
+        // Pre-launch operations (desk activation, deactivation, unpeek, etc.) must be handled
+        // before app launch-related transactions.
+        preLaunchWct.merge(wct, /* transfer= */ true)
+        val launchTransaction = preLaunchWct
         val t =
             // If a desk is active and we are activating a new desk, start switch desk transition.
             if (repository.isAnyDeskActive(displayId) && shouldActivateDesk) {

@@ -11071,6 +11071,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_INACTIVE_DESKTOP_REPARENT_TRANSITION_FIX)
+    fun startLaunchTransition_requestedDeskActive_activatesDeskBeforeLaunchWct() {
+        val activeDeskId = 4
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
+        mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
+
+        val launchingTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
+        val wct = WindowContainerTransaction().apply {
+            reorder(launchingTask.token, /* onTop= */ true)
+        }
+
+        controller.startLaunchTransition(
+            transitionType = TRANSIT_OPEN,
+            wct = wct,
+            launchingTaskId = launchingTask.taskId,
+            deskId = activeDeskId,
+            displayId = DEFAULT_DISPLAY,
+            userId = taskRepository.userId,
+        )
+
+        verify(desksOrganizer).activateDesk(any(), eq(activeDeskId), any())
+        val latestWct = getLatestDesktopMixedTaskWct(type = TRANSIT_OPEN)
+        val lastOp = latestWct.hierarchyOps.lastOrNull()
+        assertThat(lastOp?.container).isEqualTo(launchingTask.token.asBinder())
+    }
+
+    @Test
     fun startLaunchTransition_desktopShowing_doesNotReorderWallpaper() {
         val wct = WindowContainerTransaction()
         mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
@@ -11285,7 +11313,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopHomeScreenPeekController)
-            .addUnpeekToWct(eq(wct), anyOrNull(), anyOrNull(), any())
+            .addUnpeekToWct(any(), anyOrNull(), anyOrNull(), any())
         verify(desktopHomeScreenPeekController)
             .markTransition(eq(transition), eq(false), any(), anyOrNull())
     }
