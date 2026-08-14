@@ -118,6 +118,17 @@ constructor(
     val isAwakeState by derivedStateOf { detailedWakefulnessState.isAwake() }
 
     /**
+     * Whether we're awake (screen is on and responding to user touch) or asleep (screen is off, or
+     * on AOD), event version. Will not conflate values in the case of slow collection.
+     *
+     * Note: Less performant. Choose [isAwake] if you only care about the final value.
+     */
+    val isAwakeEvents =
+        repository.wakefulnessEvents
+            .map { it.isAwake() }
+            .distinctUntilChanged(checkEquivalentUnlessEmitDuplicatesUnderTest)
+
+    /**
      * A stricter version of [isAwake] intended for triggering animations.
      *
      * This flow only emits `true` when the device is fully [WakefulnessState.AWAKE], excluding the
@@ -130,6 +141,13 @@ constructor(
 
     /** Helper flow in case "isAsleep" reads better than "!isAwake". */
     val isAsleep = isAwake.map { !it }
+
+    /*
+     * Helper flow in case "isAsleep" reads better than "!isAwake", event version.
+     *
+     * Note: Less performant. Choose [isAsleep] if you only care about the final value.
+     */
+    val isAsleepEvents = isAwakeEvents.map { !it }
 
     /** Helper state in case "isAsleep" reads better than "isAwake". */
     val isAsleepState: Boolean

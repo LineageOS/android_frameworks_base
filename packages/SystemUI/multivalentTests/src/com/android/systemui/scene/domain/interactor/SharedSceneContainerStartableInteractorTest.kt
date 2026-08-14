@@ -46,7 +46,9 @@ import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.power.data.model.PowerButtonLaunchEvent
 import com.android.systemui.power.data.repository.fakePowerRepository
@@ -356,6 +358,29 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             verify(mockCallback).onDismissCancelled()
+        }
+
+    @Test
+    fun handlePowerState_doesNotIgnoreSleepEvents_transitionsToLockscreen() =
+        testKosmos().useStandardTestDispatcher().runTest {
+            val underTest = sharedSceneContainerStartableInteractor
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            prepareState(
+                isDeviceUnlocked = true,
+                authenticationMethod = AuthenticationMethodModel.Pin,
+                initialSceneKey = Scenes.Gone,
+                startsAwake = true,
+            )
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+            underTest.handlePowerState(backgroundScope)
+            runCurrent()
+
+            powerInteractor.setAsleepForTest()
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
+            powerInteractor.setAwakeForTest()
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         }
 
     @Test
