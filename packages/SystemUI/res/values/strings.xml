@@ -2762,6 +2762,10 @@
         few {# minutes}
         other {# minutes}
     }</string>
+
+    <!-- Notification: Heads up: Label for the hide action shown in the accessibility actions menu. [CHAR LIMIT=NONE]-->
+    <string name="notification_heads_up_hide_action">Hide</string>
+
     <!-- Notification: Promoted Ongoing specific long click [CHAR LIMIT=NONE] -->
     <string name="notification_promoted_ongoing_long_click">open demotion menu</string>
 

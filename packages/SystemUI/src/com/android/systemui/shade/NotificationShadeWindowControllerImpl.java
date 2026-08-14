@@ -57,10 +57,12 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.domain.interactor.KeyguardSurfaceBehindInteractor;
 import com.android.systemui.log.dagger.NotificationShadeWindowTableLog;
 import com.android.systemui.log.table.TableLogBuffer;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.plugins.statusbar.StatusBarStateController.StateListener;
 import com.android.systemui.res.R;
@@ -530,7 +532,9 @@ public class NotificationShadeWindowControllerImpl
                 && (state.shadeOrQsExpanded || isQuickActionsVisible);
         if (state.bouncerShowing && (state.keyguardOccluded || state.keyguardNeedsInput)
                 || (ENABLE_REMOTE_INPUT && state.remoteInputActive)
-                || state.glanceableHubShowing) {
+                || state.glanceableHubShowing
+                || (StatusBarHeadline.isEnabled()
+                        && state.headsUpPinnedStatus == PinnedStatus.PinnedByUser)) {
             mLpChanged.flags &= ~LayoutParams.FLAG_NOT_FOCUSABLE;
             mLpChanged.flags &= ~LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         } else if (state.isKeyguardShowingAndNotOccluded() || panelFocusable) {
@@ -585,7 +589,7 @@ public class NotificationShadeWindowControllerImpl
     private boolean isExpanded(NotificationShadeWindowState state) {
         boolean isExpanded = !state.forceWindowCollapsed && (state.isKeyguardShowingAndNotOccluded()
                 || state.panelVisible || state.keyguardFadingAway || state.bouncerShowing
-                || state.headsUpNotificationShowing)
+                || state.headsUpPinnedStatus.isPinned())
                 || state.launchingActivityFromNotification
                 || state.isAnimatingGoneToAod
                 || state.launchingActivityFromWidget;
@@ -601,7 +605,7 @@ public class NotificationShadeWindowControllerImpl
             mLogger.logIsExpanded(isExpanded, state.forceWindowCollapsed,
                     state.isKeyguardShowingAndNotOccluded(), state.panelVisible,
                     state.keyguardFadingAway, state.bouncerShowing,
-                    state.headsUpNotificationShowing,
+                    state.headsUpPinnedStatus.isPinned(),
                     state.scrimsVisibility != ScrimController.TRANSPARENT,
                     state.launchingActivityFromNotification, state.forceHideAfterActivityLaunch,
                     state.isAnimatingGoneToAod);
@@ -718,7 +722,7 @@ public class NotificationShadeWindowControllerImpl
     }
 
     private void applyModalFlag(NotificationShadeWindowState state) {
-        if (state.headsUpNotificationShowing) {
+        if (state.headsUpPinnedStatus.isPinned()) {
             mLpChanged.flags |= LayoutParams.FLAG_NOT_TOUCH_MODAL;
         } else {
             mLpChanged.flags &= ~LayoutParams.FLAG_NOT_TOUCH_MODAL;
@@ -920,8 +924,8 @@ public class NotificationShadeWindowControllerImpl
     }
 
     @Override
-    public void setHeadsUpShowing(boolean showing) {
-        mCurrentState = mCurrentState.withHeadsUpNotificationShowing(showing);
+    public void setHeadsUpPinnedStatus(PinnedStatus pinnedStatus) {
+        mCurrentState = mCurrentState.withHeadsUpPinnedStatus(pinnedStatus);
         apply(mCurrentState);
     }
 

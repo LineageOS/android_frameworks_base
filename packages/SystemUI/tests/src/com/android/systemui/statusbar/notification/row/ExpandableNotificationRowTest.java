@@ -22,6 +22,7 @@ import static android.app.Notification.FLAG_FSI_REQUESTED_BUT_DENIED;
 import static android.app.NotificationChannel.NEWS_ID;
 
 import static com.android.systemui.Flags.FLAG_DEFAULT_HUN_EXPANSION;
+import static com.android.systemui.Flags.FLAG_HEADS_UP_NOTIFICATION_ACCESSIBILITY_HIDE;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -34,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -61,6 +63,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -80,6 +83,7 @@ import com.android.systemui.statusbar.notification.AboveShelfChangedListener;
 import com.android.systemui.statusbar.notification.LaunchAnimationParameters;
 import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.collection.BundleSpec;
+import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.icon.IconPack;
 import com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide;
@@ -96,6 +100,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
@@ -1879,6 +1884,86 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         assertFalse("Key down without shift should not be handled", handledDown);
         assertFalse("Key up without shift should not be handled", handledUp);
         verify(listener, never()).onContextClick(row);
+    }
+
+    @Test
+    public void testOnInitializeAccessibilityNodeInfoInternal_longClickable_promotedOngoing() {
+        // GIVEN a long-pressable row that is promoted ongoing
+        AccessibilityNodeInfo info = mock(AccessibilityNodeInfo.class);
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setLongPressListener((v, x, y, item) -> false);
+        EntryAdapter entryAdapter = mock(EntryAdapter.class);
+        when(entryAdapter.isPromotedOngoing()).thenReturn(true);
+        row.setEntryAdapter(entryAdapter);
+
+        // WHEN the a11y node info is initialized
+        row.onInitializeAccessibilityNodeInfoInternal(info);
+
+        // THEN a promoted notification long click action is added
+        ArgumentCaptor<AccessibilityNodeInfo.AccessibilityAction> captor =
+                ArgumentCaptor.forClass(AccessibilityNodeInfo.AccessibilityAction.class);
+        verify(info, atLeast(1)).addAction(captor.capture());
+        AccessibilityNodeInfo.AccessibilityAction captured = captor.getAllValues().getFirst();
+        assertEquals(
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK.getId(),
+                captured.getId());
+        assertEquals(
+                getContext().getResources().getString(
+                        com.android.systemui.res.R.string.notification_promoted_ongoing_long_click),
+                captured.getLabel());
+    }
+
+    @Test
+    public void testOnInitializeAccessibilityNodeInfoInternal_longClickable_notPromotedOngoing() {
+        // GIVEN a long-pressable row that is not promoted ongoing
+        AccessibilityNodeInfo info = mock(AccessibilityNodeInfo.class);
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setLongPressListener((v, x, y, item) -> false);
+
+        // WHEN the a11y node info is initialized
+        row.onInitializeAccessibilityNodeInfoInternal(info);
+
+        // THEN a default long click action is added
+        verify(info).addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+    }
+
+    @Test
+    @EnableFlags(FLAG_HEADS_UP_NOTIFICATION_ACCESSIBILITY_HIDE)
+    public void testOnInitializeAccessibilityNodeInfoInternal_pinnedHide() {
+        // GIVEN a long-pressable row that is not promoted ongoing
+        AccessibilityNodeInfo info = mock(AccessibilityNodeInfo.class);
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setPinnedStatus(PinnedStatus.PinnedBySystem);
+
+        // WHEN the a11y node info is initialized
+        row.onInitializeAccessibilityNodeInfoInternal(info);
+
+        // THEN a custom hide action is added
+        ArgumentCaptor<AccessibilityNodeInfo.AccessibilityAction> captor =
+                ArgumentCaptor.forClass(AccessibilityNodeInfo.AccessibilityAction.class);
+        verify(info, atLeast(1)).addAction(captor.capture());
+        AccessibilityNodeInfo.AccessibilityAction captured = captor.getAllValues().getFirst();
+        assertEquals(com.android.systemui.res.R.id.action_hide, captured.getId());
+        assertEquals(
+                getContext().getResources().getString(
+                        com.android.systemui.res.R.string.notification_heads_up_hide_action),
+                captured.getLabel());
+    }
+
+    @Test
+    public void testOnInitializeAccessibilityNodeInfoInternal_dismissable() {
+        // GIVEN a dismissable row
+        AccessibilityNodeInfo info = mock(AccessibilityNodeInfo.class);
+        ExpandableNotificationRow row = mKosmos.createRow();
+        when(mKosmos.getMockNotificationDismissibilityProvider().isDismissable(
+                row.getKey()))
+                .thenReturn(true);
+
+        // WHEN the a11y node info is initialized
+        row.onInitializeAccessibilityNodeInfoInternal(info);
+
+        // THEN a dismiss action is added
+        verify(info).addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS);
     }
 
     @After

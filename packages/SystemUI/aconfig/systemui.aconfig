@@ -988,6 +988,16 @@ flag {
 }
 
 flag {
+    name: "heads_up_notification_accessibility_hide"
+    namespace: "systemui"
+    description: "Enables a new accessibility action to hide a heads-up notification without dismissing it"
+    bug: "542807847"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "hide_ringer_button_in_single_volume_mode"
    namespace: "systemui"
    description: "When the device is in single volume mode, hide the ringer button because it doesn't work"

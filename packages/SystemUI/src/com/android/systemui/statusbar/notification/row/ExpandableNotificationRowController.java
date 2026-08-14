@@ -64,6 +64,7 @@ import com.android.systemui.statusbar.notification.collection.render.GroupExpans
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.collection.render.NodeController;
 import com.android.systemui.statusbar.notification.collection.render.NotifViewController;
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier;
 import com.android.systemui.statusbar.notification.row.dagger.NotificationRowScope;
@@ -112,6 +113,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
     private final NotificationRowLogger mLogBufferLogger;
     private final BundleInteractionLogger mBundleInteractionLogger;
     private final HeadsUpManager mHeadsUpManager;
+    private final HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
     private final ExpandableNotificationRow.OnExpandClickListener mOnExpandClickListener;
     private final StatusBarStateController mStatusBarStateController;
     private final MetricsLogger mMetricsLogger;
@@ -287,6 +289,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
             RowContentBindStage rowContentBindStage,
             NotificationRowStatsLogger statsLogger,
             HeadsUpManager headsUpManager,
+            HeadsUpNotificationInteractor headsUpNotificationInteractor,
             ExpandableNotificationRow.OnExpandClickListener onExpandClickListener,
             StatusBarStateController statusBarStateController,
             NotificationGutsManager notificationGutsManager,
@@ -322,6 +325,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
         mRowContentBindStage = rowContentBindStage;
         mStatsLogger = statsLogger;
         mHeadsUpManager = headsUpManager;
+        mHeadsUpNotificationInteractor = headsUpNotificationInteractor;
         mOnExpandClickListener = onExpandClickListener;
         mStatusBarStateController = statusBarStateController;
         mNotificationGutsManager = notificationGutsManager;
@@ -418,6 +422,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
                 mAnimatedNotificationBackgroundProvider,
                 mAnimationStatusRepository);
         mView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        mView.setOnPinnedSnoozeCallback(mHeadsUpNotificationInteractor::snooze);
         if (mAllowLongPress) {
             if (mFeatureFlags.isEnabled(
                     com.android.systemui.flags.Flags.NOTIFICATION_DRAG_TO_CONTENTS)) {
