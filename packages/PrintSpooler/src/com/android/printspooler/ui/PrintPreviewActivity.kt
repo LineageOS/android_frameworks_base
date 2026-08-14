@@ -16,24 +16,40 @@
 
 package com.android.printspooler.ui
 
+import android.annotation.RequiresFlag
+import android.content.Context
 import android.os.Bundle
+import android.print.PrintJobInfo
+import android.print.PrintManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -43,8 +59,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,69 +69,170 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.printspooler.R
+import com.android.printspooler.flags.Flags
+import com.android.printspooler.model.PrintSpoolerProvider
 
+@RequiresFlag(Flags.FLAG_NEW_PRINT_PREVIEW)
 class PrintPreviewActivity : ComponentActivity() {
+
+    private val viewModel: PrintPreviewViewModel by viewModels { PrintPreviewViewModel.Factory }
+    private lateinit var spoolerProvider: PrintSpoolerProvider
+    private lateinit var printJob: PrintJobInfo
+
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        printJob =
+            intent.extras?.getParcelable(PrintManager.EXTRA_PRINT_JOB, PrintJobInfo::class.java)
+                ?: throw IllegalArgumentException(PrintManager.EXTRA_PRINT_JOB + " cannot be null")
+        viewModel.setDocumentTitle(printJob.label)
+
+        spoolerProvider = providerFactory(this) {}
+
         setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val windowSizeClass = calculateWindowSizeClass(this)
+            val isWide = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
+
             MaterialTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    Column(
-                        modifier =
-                            Modifier.fillMaxSize().safeDrawingPadding().padding(start = 16.dp)
-                    ) {
-                        TitleBar()
-                        Pages()
-                        DestinationSelect()
-                        Options(modifier = Modifier.weight(1f))
-                        Actions(onCancel = { finish() })
-                    }
-                }
+                PrintPreviewScreen(
+                    uiState = uiState,
+                    isWide = isWide,
+                    onCancel = {
+                        spoolerProvider.spooler?.setPrintJobState(
+                            printJob.id,
+                            PrintJobInfo.STATE_CANCELED,
+                            null,
+                        )
+                        finish()
+                    },
+                )
             }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (this::spoolerProvider.isInitialized) {
+            spoolerProvider.destroy()
         }
     }
 
     companion object {
         private val LOG_TAG = "PrintPreviewActivity"
+
+        @VisibleForTesting
+        var providerFactory: (Context, Runnable) -> PrintSpoolerProvider = { context, callback ->
+            PrintSpoolerProvider(context, callback)
+        }
     }
 }
 
 @Composable
-fun TitleBar() {
-    Text(text = "Print Options")
+fun PrintPreviewScreen(uiState: PrintUiState, isWide: Boolean, onCancel: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Surface(
+            modifier = Modifier.widthIn(max = 960.dp).padding(top = 48.dp).fillMaxSize(),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(start = 16.dp)) {
+                TitleBar(title = uiState.title)
+
+                if (isWide) {
+                    Row(modifier = Modifier.fillMaxSize().testTag("DualColumnLayout")) {
+                        Box(modifier = Modifier.weight(2f).testTag("PagesBox")) {
+                            Pages(pageCount = uiState.pageCount, isVertical = true)
+                        }
+                        Column(
+                            modifier =
+                                Modifier.weight(3f).padding(start = 16.dp).testTag("OptionsColumn")
+                        ) {
+                            DestinationSelect()
+                            Options(modifier = Modifier.weight(1f))
+                            Actions(onCancel = onCancel)
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxSize().testTag("SingleColumnLayout")) {
+                        Pages(pageCount = uiState.pageCount, isVertical = false)
+                        Spacer(modifier = Modifier.height(24.dp))
+                        DestinationSelect()
+                        Options(modifier = Modifier.weight(1f))
+                        Actions(onCancel = onCancel)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-fun Pages() {
-    val pageCount = 5
-    val itemWidth = 186.dp
-    val itemHeight = itemWidth * (11f / 8.5f) // ~240.7.dp (8.5:11 aspect ratio)
+fun TitleBar(title: String?) {
+    Text(
+        text = title ?: stringResource(R.string.print_dialog),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+    )
+}
 
-    HorizontalMultiBrowseCarousel(
-        state = rememberCarouselState { pageCount },
-        modifier = Modifier.fillMaxWidth().wrapContentHeight().padding(top = 16.dp, bottom = 16.dp),
-        preferredItemWidth = itemWidth,
-        itemSpacing = 8.dp,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-    ) { i ->
-        Surface(
-            modifier = Modifier.height(itemHeight).maskClip(MaterialTheme.shapes.extraLarge),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+@Composable
+fun Pages(pageCount: Int, isVertical: Boolean = false) {
+    val displayPageCount = if (pageCount > 0) pageCount else 5 // 5 as placeholder for development.
+    val pageRatio = 8.5f / 11f // US Letter aspect ratio
+
+    if (isVertical) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "Page ${i + 1}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            items(displayPageCount) { i ->
+                // In column, width is constrained; calculate height from aspect ratio
+                PageItem(i, modifier = Modifier.fillMaxWidth().aspectRatio(pageRatio))
             }
+        }
+    } else {
+        LazyRow(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .height(240.dp)
+                    .padding(vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(displayPageCount) { i ->
+                // In row, height is constrained; calculate width from aspect ratio
+                PageItem(i, modifier = Modifier.fillMaxHeight().aspectRatio(pageRatio))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageItem(i: Int, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 4.dp,
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = "Page ${i + 1}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -136,7 +254,7 @@ fun DestinationSelect() {
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 12.dp),
     ) {
         OutlinedTextField(
             modifier =
@@ -166,20 +284,51 @@ fun DestinationSelect() {
 
 @Composable
 fun Options(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
-        Text("General")
-        Text("Layout")
-        Text("Output")
-        Text("Finishing")
-        Text("Quality")
-        Text("Security")
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(end = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OptionGroup("General")
+        OptionGroup("Layout")
+        OptionGroup("Output")
+        OptionGroup("Finishing")
+        OptionGroup("Quality")
+        OptionGroup("Security")
+    }
+}
+
+@Composable
+fun OptionGroup(title: String) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            (1..3).forEach { i ->
+                Text(
+                    text = "$title Option $i",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
+        }
     }
 }
 
 @Composable
 fun Actions(onCancel: () -> Unit) {
-    Row() {
-        OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        OutlinedButton(onClick = onCancel, modifier = Modifier.padding(end = 8.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
         Button(onClick = {}, enabled = false) { Text(stringResource(R.string.print_button)) }
     }
 }
