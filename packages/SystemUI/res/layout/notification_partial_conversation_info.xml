@@ -25,7 +25,9 @@
     android:clipChildren="false"
     android:clipToPadding="true"
     android:orientation="vertical"
-    android:paddingStart="@*android:dimen/notification_margin">
+    android:paddingStart="@*android:dimen/notification_margin"
+    android:foreground="@drawable/notification_guts_fg"
+    android:defaultFocusHighlightEnabled="false">
 
     <!-- Package Info -->
     <LinearLayout
@@ -86,7 +88,7 @@
             android:layout_height="@dimen/notification_guts_button_size"
             android:layout_centerVertical="true"
             android:visibility="gone"
-            android:background="@drawable/ripple_drawable"
+            android:background="?android:attr/selectableItemBackground"
             android:contentDescription="@string/notification_guts_bundle_feedback"
             android:src="@*android:drawable/ic_feedback"
             android:layout_toStartOf="@id/info"
@@ -96,7 +98,7 @@
             android:layout_width="@dimen/notification_guts_button_size"
             android:layout_height="@dimen/notification_guts_button_size"
             android:contentDescription="@string/notification_more_settings"
-            android:background="@drawable/ripple_drawable_20dp"
+            android:background="?android:attr/selectableItemBackground"
             android:src="@drawable/ic_settings"
             android:tint="?android:attr/colorAccent" />
 
@@ -120,6 +122,8 @@
             android:clickable="true"
             android:focusable="true"
             android:background="@drawable/notification_guts_priority_button_bg"
+            android:foreground="@drawable/notification_guts_priority_button_fg"
+            android:defaultFocusHighlightEnabled="false"
             android:orientation="vertical">
 
             <LinearLayout
