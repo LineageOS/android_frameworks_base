@@ -32,10 +32,6 @@ inline bool use_fontation_by_default() {
     return flag;
 }
 
-inline bool lazy_font_loading() {
-    static bool flag = com_android_text_flags_lazy_font_loading2();
-    return flag;
-}
 
 }  // namespace text_feature
 
