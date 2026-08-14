@@ -32,21 +32,22 @@ import com.android.systemui.blur.RenderEffect
  */
 @Composable
 fun Modifier.blur(trackName: String, radiusProvider: () -> Float): Modifier {
-    return remember(trackName, radiusProvider) {
-        this.graphicsLayer {
-            val radius = radiusProvider()
-            TrackTracer.instantForGroup(
-                RenderEffect.RenderEffectTrackPrefix,
-                trackName,
-                radius.toInt(),
-            )
-            this.renderEffect =
-                // Only non-zero blur radii are valid BlurEffect parameters
-                if (radius > 0f) {
-                    BlurEffect(radius, radius)
-                } else {
-                    null
-                }
+    return this then
+        remember(trackName, radiusProvider) {
+            Modifier.graphicsLayer {
+                val radius = radiusProvider()
+                TrackTracer.instantForGroup(
+                    RenderEffect.RenderEffectTrackPrefix,
+                    trackName,
+                    radius.toInt(),
+                )
+                this.renderEffect =
+                    // Only non-zero blur radii are valid BlurEffect parameters
+                    if (radius > 0f) {
+                        BlurEffect(radius, radius)
+                    } else {
+                        null
+                    }
+            }
         }
-    }
 }
