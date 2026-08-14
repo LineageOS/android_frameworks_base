@@ -26,6 +26,7 @@ license {
     visibility: [
         ":__subpackages__",
         "//development/samples/SceneTransitionLayoutDemo:__subpackages__",
+        "//packages/apps/SystemUIAuxiliary:__subpackages__",
     ],
     license_kinds: [
         "SPDX-license-identifier-Apache-2.0",

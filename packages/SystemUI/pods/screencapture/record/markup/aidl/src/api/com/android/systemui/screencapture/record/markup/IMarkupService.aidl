@@ -16,9 +16,13 @@
 
 package com.android.systemui.screencapture.record.markup;
 
+import com.android.systemui.screencapture.record.markup.IMarkupServiceCallback;
+
 /** AIDL interface for Markup Service. */
 interface IMarkupService {
-    void show(int displayId);
+    void show(int displayId, int windowType);
     void hide();
+    boolean isVisible();
     void setColor(int color);
+    void setCallback(IMarkupServiceCallback callback);
 }
