@@ -3921,7 +3921,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     /**
-     * Enforces that the uid of the caller matches the uid of the package.
+     * Enforces that the uid of the caller (i.e. {@link Binder#getCallingUid()}) matches the uid of
+     * the package since the package name can be arbitrarily passed in.
      *
      * @param packageName the name of the package to match uid against.
      * @param callingUid the uid of the caller.
@@ -3935,15 +3936,17 @@ public class ActivityManagerService extends IActivityManager.Stub
             // System and Root are always allowed
             return;
         }
-        if (Process.isSdkSandboxUid(callingUid)) {
-            // Sdk sandbox uids are expected to call on behalf of other uids and have their own
-            // checks and restrictions
-            return;
-        }
 
         final int userId = UserHandle.getUserId(callingUid);
         final PackageManagerInternal pmi = getPackageManagerInternal();
         boolean isSameApp = pmi.isSameApp(packageName, /*flags*/ 0, callingUid, userId);
+        if (!isSameApp && Process.isSdkSandboxUid(callingUid)) {
+            // SDK sandbox may be calling on behalf of its client app uid so allow this if the
+            // package name is the same as the client app uid.
+            final int clientAppUid = Process.getAppUidForSdkSandboxUid(callingUid);
+            isSameApp = pmi.isSameApp(packageName, /*flags*/ 0, clientAppUid, userId);
+        }
+
         if (!isSameApp) {
             throw new SecurityException(packageName + " does not belong to uid " + callingUid);
         }
@@ -15058,9 +15061,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean isSdkSandboxService, int sdkSandboxClientAppUid,
             String sdkSandboxClientAppPackage, String instanceName)
             throws TransactionTooLargeException {
+        final int callingUid = mInjector.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         enforceNotIsolatedCaller("startService");
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
-        enforceCallingPackage(callingPackage, Binder.getCallingUid());
+        enforceCallingPackage(callingPackage, callingUid);
         addCreatorToken(service, callingPackage);
         if (service != null) {
             // Refuse possible leaked file descriptors
@@ -15085,8 +15090,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                             + resolvedType
                             + " fg="
                             + requireForeground);
-        final int callingPid = Binder.getCallingPid();
-        final int callingUid = Binder.getCallingUid();
         final long origId = Binder.clearCallingIdentity();
         ComponentName res;
         try {
@@ -15154,7 +15157,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public IBinder peekService(Intent service, String resolvedType, String callingPackage) {
         enforceNotIsolatedCaller("peekService");
-        enforceCallingPackage(callingPackage, Binder.getCallingUid());
+        enforceCallingPackage(callingPackage, mInjector.getCallingUid());
         // Refuse possible leaked file descriptors
         if (service != null && service.hasFileDescriptors() == true) {
             throw new IllegalArgumentException("File descriptors passed in Intent");
@@ -15403,7 +15406,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             throws TransactionTooLargeException {
         enforceNotIsolatedCaller("bindService");
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
-        final int callingUid = Binder.getCallingUid();
+        final int callingUid = mInjector.getCallingUid();
         final int callingPid = Binder.getCallingPid();
         enforceCallingPackage(callingPackage, callingUid);
 
@@ -15733,7 +15736,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public void backupAgentCreated(
             String agentPackageName, IBinder agent, @CanBeCURRENT @UserIdInt int userId) {
-        final int callingUid = Binder.getCallingUid();
+        final int callingUid = mInjector.getCallingUid();
         enforceCallingPackage(agentPackageName, callingUid);
 
         // Resolve the target user id and enforce permissions.

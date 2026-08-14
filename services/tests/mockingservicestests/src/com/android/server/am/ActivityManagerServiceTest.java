@@ -2471,6 +2471,7 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void getExecutableMethodFileOffsets_nullThread_throwsIllegalStateException() {
         final String processName = "test.process";
         final int pid = 1234;
@@ -3962,8 +3963,15 @@ public class ActivityManagerServiceTest {
         public boolean returnValueForstartUserOnSecondaryDisplay;
         public List<Pair<Integer, Integer>> usersStartedOnSecondaryDisplays = new ArrayList<>();
 
+        public int callingUid = -1;
+
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public int getCallingUid() {
+            return callingUid != -1 ? callingUid : super.getCallingUid();
         }
 
         @Override
@@ -4691,6 +4699,59 @@ public class ActivityManagerServiceTest {
         }
     }
 
+    @Test
+    public void testEnforceCallingPackage_normalUid_sameApp_success() {
+        final int uid = 10001;
+        final String packageName = "com.example.app";
+        mInjector.callingUid = uid;
+        doReturn(true).when(mPackageManagerInternal)
+                .isSameApp(eq(packageName), anyLong(), eq(uid), anyInt());
+
+        mAms.peekService(new Intent(), /*resolvedType=*/ null, packageName);
+    }
+
+    @Test
+    public void testEnforceCallingPackage_normalUid_differentApp_throwsException() {
+        final int uid = 10001;
+        final String packageName = "com.example.other";
+        mInjector.callingUid = uid;
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(packageName), anyLong(), eq(uid), anyInt());
+
+        assertThrows(SecurityException.class,
+                () -> mAms.peekService(new Intent(), /*resolvedType=*/ null, packageName));
+    }
+
+    @Test
+    public void testEnforceCallingPackage_sdkSandboxUid_clientApp_success() {
+        final int clientUid = 10001;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientUid);
+        final String clientPackageName = "com.example.clientapp";
+
+        mInjector.callingUid = sdkSandboxUid;
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(clientPackageName), anyLong(), eq(sdkSandboxUid), anyInt());
+        doReturn(true).when(mPackageManagerInternal)
+                .isSameApp(eq(clientPackageName), anyLong(), eq(clientUid), anyInt());
+
+        mAms.peekService(new Intent(), /*resolvedType=*/ null, clientPackageName);
+    }
+
+    @Test
+    public void testEnforceCallingPackage_sdkSandboxUid_spoofedApp_throwsException() {
+        final int clientUid = 10001;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientUid);
+        final String spoofedPackageName = "com.example.victim";
+
+        mInjector.callingUid = sdkSandboxUid;
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(spoofedPackageName), anyLong(), eq(sdkSandboxUid), anyInt());
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(spoofedPackageName), anyLong(), eq(clientUid), anyInt());
+
+        assertThrows(SecurityException.class,
+                () -> mAms.peekService(new Intent(), /*resolvedType=*/ null, spoofedPackageName));
+    }
 
     private void mockStorageManagerCeStorageUnlocked() {
         doReturn(true).when(() -> StorageManager.isCeStorageUnlocked(anyInt()));
@@ -4713,6 +4774,7 @@ public class ActivityManagerServiceTest {
         setField(mAms, "mDebugTransient", true);
     }
 
+    @SuppressWarnings("GuardedBy")
     private ProcessRecord setUpProcessRecordForAttach(String packageName, int pid, int uid,
             long startSeq, boolean isTargetDebuggable) {
         final ApplicationInfo info = new ApplicationInfo();
