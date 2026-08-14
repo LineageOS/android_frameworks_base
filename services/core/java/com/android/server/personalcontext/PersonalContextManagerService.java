@@ -357,6 +357,14 @@ public class PersonalContextManagerService extends SystemService {
                 new BinderService(binderProxy, PermissionEnforcer.fromContext(getContext())),
                 /* allowIsolated= */ false,
                 IServiceManager.DUMP_FLAG_PRIORITY_NORMAL);
+        if (Flags.publicApis()) {
+            publishBinderService(
+                    Context.APP_PERSONAL_CONTEXT_SERVICE,
+                    new AppBinderService(
+                            binderProxy, PermissionEnforcer.fromContext(getContext())),
+                    /* allowIsolated= */ false,
+                    IServiceManager.DUMP_FLAG_PRIORITY_NORMAL);
+        }
         publishLocalService(PersonalContextManagerInternal.class, mInternalService);
         Slog.i(TAG, "Personal Context Service started");
         mPackageMonitorProxy.addProvider(mPackageMonitorProxyProvider);

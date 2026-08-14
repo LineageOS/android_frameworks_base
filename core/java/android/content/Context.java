@@ -6938,6 +6938,16 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.app.personalcontext.PersonalContextManager} for controlling
+     * PersonalContext.
+     *
+     * @see #getSystemService(String)
+     */
+    @Hide
+    public static final String APP_PERSONAL_CONTEXT_SERVICE = "app_personal_context";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.telephony.SmsManager} for accessing Sms functionality.
      *
      * @see #getSystemService(String)
