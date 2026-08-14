@@ -21,8 +21,8 @@ import android.bluetooth.BluetoothHapPresetInfo
 /**
  * Defines the contract for a user interface that controls hearing device presets.
  *
- * <p>This interface serves as the "view" in the architecture, providing methods for a controller
- * to manage the display of preset controls and to receive user interactions.
+ * <p>This interface serves as the "view" in the architecture, providing methods for a controller to
+ * manage the display of preset controls and to receive user interactions.
  */
 interface PresetUi : ExpandableControlUi {
     /** Interface definition for a callback to be invoked when event happens in PresetUi. */
@@ -47,8 +47,8 @@ interface PresetUi : ExpandableControlUi {
     /**
      * Sets up the preset control in the UI.
      *
-     * <p>The UI provides separate controls for each side, along with a single unified control
-     * for all sides simultaneously.
+     * <p>The UI provides separate controls for each side, along with a single unified control for
+     * all sides simultaneously.
      *
      * @param sides A set of device sides in the same set.
      */

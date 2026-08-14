@@ -17,8 +17,8 @@
 package com.android.settingslib.bluetooth
 
 /**
- * BatteryLevelsInfo contains the battery levels of different components of a bluetooth device.
- * The range of a valid battery level is [0-100], and -1 if the battery level is not applicable.
+ * BatteryLevelsInfo contains the battery levels of different components of a bluetooth device. The
+ * range of a valid battery level is [0-100], and -1 if the battery level is not applicable.
  */
 data class BatteryLevelsInfo(
     val leftBatteryLevel: Int,

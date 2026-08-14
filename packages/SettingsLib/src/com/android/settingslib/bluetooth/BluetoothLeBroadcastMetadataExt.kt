@@ -73,32 +73,54 @@ object BluetoothLeBroadcastMetadataExt {
         val entries = mutableListOf<Pair<String, String>>()
         // Generate data elements for directing Broadcast Assistants
         require(this.broadcastName != null) { "Broadcast name is mandatory for QR code" }
-        entries.add(Pair(KEY_BT_BROADCAST_NAME, Base64.encodeToString(
-            this.broadcastName?.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)))
+        entries.add(
+            Pair(
+                KEY_BT_BROADCAST_NAME,
+                Base64.encodeToString(
+                    this.broadcastName?.toByteArray(Charsets.UTF_8),
+                    Base64.NO_WRAP,
+                ),
+            )
+        )
         entries.add(Pair(KEY_BT_ADVERTISER_ADDRESS_TYPE, this.sourceAddressType.toString()))
         entries.add(Pair(KEY_BT_ADVERTISER_ADDRESS, this.sourceDevice.address.replace(":", "")))
         entries.add(Pair(KEY_BT_BROADCAST_ID, String.format("%X", this.broadcastId.toLong())))
         if (this.broadcastCode != null) {
-            entries.add(Pair(KEY_BT_BROADCAST_CODE,
-                Base64.encodeToString(this.broadcastCode, Base64.NO_WRAP)))
+            entries.add(
+                Pair(
+                    KEY_BT_BROADCAST_CODE,
+                    Base64.encodeToString(this.broadcastCode, Base64.NO_WRAP),
+                )
+            )
         }
-        if (this.publicBroadcastMetadata != null &&
-                this.publicBroadcastMetadata?.rawMetadata?.size != 0) {
-            entries.add(Pair(KEY_BT_PUBLIC_METADATA, Base64.encodeToString(
-                this.publicBroadcastMetadata?.rawMetadata, Base64.NO_WRAP)))
+        if (
+            this.publicBroadcastMetadata != null &&
+                this.publicBroadcastMetadata?.rawMetadata?.size != 0
+        ) {
+            entries.add(
+                Pair(
+                    KEY_BT_PUBLIC_METADATA,
+                    Base64.encodeToString(this.publicBroadcastMetadata?.rawMetadata, Base64.NO_WRAP),
+                )
+            )
         }
-        if ((this.audioConfigQuality and
-                BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_STANDARD) != 0) {
+        if (
+            (this.audioConfigQuality and
+                BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_STANDARD) != 0
+        ) {
             entries.add(Pair(KEY_BT_STANDARD_QUALITY, "1"))
         }
-        if ((this.audioConfigQuality and
-                BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_HIGH) != 0) {
+        if (
+            (this.audioConfigQuality and BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_HIGH) !=
+                0
+        ) {
             entries.add(Pair(KEY_BT_HIGH_QUALITY, "1"))
         }
 
         // Generate extended Bluetooth URI data elements
-        entries.add(Pair(KEY_BT_ADVERTISING_SID,
-                String.format("%X", this.sourceAdvertisingSid.toLong())))
+        entries.add(
+            Pair(KEY_BT_ADVERTISING_SID, String.format("%X", this.sourceAdvertisingSid.toLong()))
+        )
         entries.add(Pair(KEY_BT_PA_INTERVAL, String.format("%X", this.paSyncInterval.toLong())))
         entries.add(Pair(KEY_BT_NUM_SUBGROUPS, String.format("%X", this.subgroups.size.toLong())))
 
@@ -109,13 +131,19 @@ object BluetoothLeBroadcastMetadataExt {
                 entries.add(Pair(KEY_BTSG_NUM_BISES, String.format("%X", bisCount.toLong())))
             }
             if (it.contentMetadata.rawMetadata.size != 0) {
-                entries.add(Pair(KEY_BTSG_METADATA,
-                    Base64.encodeToString(it.contentMetadata.rawMetadata, Base64.NO_WRAP)))
+                entries.add(
+                    Pair(
+                        KEY_BTSG_METADATA,
+                        Base64.encodeToString(it.contentMetadata.rawMetadata, Base64.NO_WRAP),
+                    )
+                )
             }
         }
 
-        val qrCodeString = SCHEME_BT_BROADCAST_METADATA +
-                entries.toQrCodeString(DELIMITER_ELEMENT) + SUFFIX_QR_CODE
+        val qrCodeString =
+            SCHEME_BT_BROADCAST_METADATA +
+                entries.toQrCodeString(DELIMITER_ELEMENT) +
+                SUFFIX_QR_CODE
         Log.d(TAG, "Generated QR string : $qrCodeString")
         return qrCodeString
     }
@@ -127,15 +155,17 @@ object BluetoothLeBroadcastMetadataExt {
      */
     fun convertToBroadcastMetadata(qrCodeString: String): BluetoothLeBroadcastMetadata? {
         if (!qrCodeString.startsWith(SCHEME_BT_BROADCAST_METADATA)) {
-            Log.e(TAG, "String \"$qrCodeString\" does not begin with " +
-                    "\"$SCHEME_BT_BROADCAST_METADATA\"")
+            Log.e(
+                TAG,
+                "String \"$qrCodeString\" does not begin with " +
+                    "\"$SCHEME_BT_BROADCAST_METADATA\"",
+            )
             return null
         }
         return try {
             Log.d(TAG, "Parsing QR string: $qrCodeString")
             val strippedString =
-                    qrCodeString.removePrefix(SCHEME_BT_BROADCAST_METADATA)
-                            .removeSuffix(SUFFIX_QR_CODE)
+                qrCodeString.removePrefix(SCHEME_BT_BROADCAST_METADATA).removeSuffix(SUFFIX_QR_CODE)
             Log.d(TAG, "Stripped to: $strippedString")
             parseQrCodeToMetadata(strippedString)
         } catch (e: Exception) {
@@ -145,15 +175,15 @@ object BluetoothLeBroadcastMetadataExt {
     }
 
     private fun List<Pair<String, String>>.toQrCodeString(delimiter: String): String {
-        val entryStrings = this.map{ it.first + DELIMITER_KEY_VALUE + it.second }
+        val entryStrings = this.map { it.first + DELIMITER_KEY_VALUE + it.second }
         return entryStrings.joinToString(separator = delimiter)
     }
 
     @TargetApi(Build.VERSION_CODES.TIRAMISU)
     private fun parseQrCodeToMetadata(input: String): BluetoothLeBroadcastMetadata {
         // Split into a list of list
-        val elementFields = input.split(DELIMITER_ELEMENT)
-            .map{it.split(DELIMITER_KEY_VALUE, limit = 2)}
+        val elementFields =
+            input.split(DELIMITER_ELEMENT).map { it.split(DELIMITER_KEY_VALUE, limit = 2) }
 
         var sourceAddrType = BluetoothDevice.ADDRESS_TYPE_UNKNOWN
         var sourceAddrString: String? = null
@@ -204,15 +234,18 @@ object BluetoothLeBroadcastMetadataExt {
                 KEY_BT_BROADCAST_CODE -> {
                     require(broadcastCode == null) { "Duplicate broadcastCode: $input" }
 
-                    broadcastCode = Base64.decode(value.dropLastWhile { it.equals(0.toByte()) }
-                            .toByteArray(), Base64.NO_WRAP)
+                    broadcastCode =
+                        Base64.decode(
+                            value.dropLastWhile { it.equals(0.toByte()) }.toByteArray(),
+                            Base64.NO_WRAP,
+                        )
                 }
                 KEY_BT_PUBLIC_METADATA -> {
-                    require(publicMetadata == null) {
-                        "Duplicate publicMetadata $input"
-                    }
-                    publicMetadata = BluetoothLeAudioContentMetadata
-                        .fromRawBytes(Base64.decode(value, Base64.NO_WRAP))
+                    require(publicMetadata == null) { "Duplicate publicMetadata $input" }
+                    publicMetadata =
+                        BluetoothLeAudioContentMetadata.fromRawBytes(
+                            Base64.decode(value, Base64.NO_WRAP)
+                        )
                 }
                 KEY_BT_STANDARD_QUALITY -> {
                     require(audioConfigQualityStandard == -1) {
@@ -253,14 +286,17 @@ object BluetoothLeBroadcastMetadataExt {
                 }
             }
         }
-        Log.d(TAG, "parseQrCodeToMetadata: main data elements sourceAddrType=$sourceAddrType, " +
+        Log.d(
+            TAG,
+            "parseQrCodeToMetadata: main data elements sourceAddrType=$sourceAddrType, " +
                 "sourceAddr=$sourceAddrString, sourceAdvertiserSid=$sourceAdvertiserSid, " +
                 "broadcastId=$broadcastId, broadcastName=$broadcastName, " +
                 "publicMetadata=${publicMetadata != null}, " +
                 "paSyncInterval=$paSyncInterval, " +
                 "broadcastCode=${broadcastCode?.toString(Charsets.UTF_8)}, " +
                 "audioConfigQualityStandard=$audioConfigQualityStandard, " +
-                "audioConfigQualityHigh=$audioConfigQualityHigh")
+                "audioConfigQualityHigh=$audioConfigQualityHigh",
+        )
 
         val adapter = BluetoothAdapter.getDefaultAdapter()
         // Check parsed elements data
@@ -281,12 +317,14 @@ object BluetoothLeBroadcastMetadataExt {
         val device = adapter.getRemoteLeDevice(requireNotNull(addr), addrType)
 
         // add source device and set broadcast code
-        var audioConfigQuality = BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_NONE or
+        var audioConfigQuality =
+            BluetoothLeBroadcastMetadata.AUDIO_CONFIG_QUALITY_NONE or
                 (if (audioConfigQualityStandard != -1) audioConfigQualityStandard else 0) or
                 (if (audioConfigQualityHigh != -1) audioConfigQualityHigh else 0)
 
         // process subgroup data
-        // metadata should include at least 1 subgroup for metadata, add a placeholder group if not present
+        // metadata should include at least 1 subgroup for metadata, add a placeholder group if not
+        // present
         numSubgroups = if (numSubgroups > 0) numSubgroups else 1
         for (i in 0 until numSubgroups) {
             val bisSync = subgroupBisSyncList.getOrNull(i)
@@ -294,18 +332,25 @@ object BluetoothLeBroadcastMetadataExt {
             val metadata = subgroupMetadataList.getOrNull(i)
 
             val channels = convertToChannels(bisSync, bisNum)
-            val audioCodecConfigMetadata = BluetoothLeAudioCodecConfigMetadata.Builder()
-                    .setAudioLocation(0).build()
-            val subgroup = BluetoothLeBroadcastSubgroup.Builder().apply {
-                setCodecId(SUBGROUP_LC3_CODEC_ID)
-                setCodecSpecificConfig(audioCodecConfigMetadata)
-                setContentMetadata(
-                        BluetoothLeAudioContentMetadata.fromRawBytes(metadata ?: ByteArray(0)))
-                channels.forEach(::addChannel)
-            }.build()
+            val audioCodecConfigMetadata =
+                BluetoothLeAudioCodecConfigMetadata.Builder().setAudioLocation(0).build()
+            val subgroup =
+                BluetoothLeBroadcastSubgroup.Builder()
+                    .apply {
+                        setCodecId(SUBGROUP_LC3_CODEC_ID)
+                        setCodecSpecificConfig(audioCodecConfigMetadata)
+                        setContentMetadata(
+                            BluetoothLeAudioContentMetadata.fromRawBytes(metadata ?: ByteArray(0))
+                        )
+                        channels.forEach(::addChannel)
+                    }
+                    .build()
 
-            Log.d(TAG, "parseQrCodeToMetadata: subgroup $i elements bisSync=$bisSync, " +
-                    "bisNum=$bisNum, metadata=${metadata != null}")
+            Log.d(
+                TAG,
+                "parseQrCodeToMetadata: subgroup $i elements bisSync=$bisSync, " +
+                    "bisNum=$bisNum, metadata=${metadata != null}",
+            )
 
             builder.addSubgroup(subgroup)
         }
@@ -345,40 +390,42 @@ object BluetoothLeBroadcastMetadataExt {
         }
         // No channel is selected means no preference on Android platform
         return if (bisSync == 0u) Pair(BIS_SYNC_NO_PREFERENCE, bisCount)
-                else Pair(bisSync, bisCount)
+        else Pair(bisSync, bisCount)
     }
 
     private fun convertToChannels(
         bisSync: UInt?,
-        bisNum: UInt?
+        bisNum: UInt?,
     ): List<BluetoothLeBroadcastChannel> {
         Log.d(TAG, "convertToChannels: bisSync=$bisSync, bisNum=$bisNum")
         // if no BIS_SYNC or BIS_NUM available or BIS_SYNC is no preference
         // return empty channel map with one placeholder channel
         var selectedChannels = if (bisSync != null && bisNum != null) bisSync else 0u
         val channels = mutableListOf<BluetoothLeBroadcastChannel>()
-        val audioCodecConfigMetadata = BluetoothLeAudioCodecConfigMetadata.Builder()
-                .setAudioLocation(0).build()
+        val audioCodecConfigMetadata =
+            BluetoothLeAudioCodecConfigMetadata.Builder().setAudioLocation(0).build()
 
         if (bisSync == BIS_SYNC_NO_PREFERENCE || selectedChannels == 0u) {
             // No channel preference means no channel is selected
             // Generate one placeholder channel for metadata
-            val channel = BluetoothLeBroadcastChannel.Builder().apply {
-                setSelected(false)
-                setChannelIndex(1)
-                setCodecMetadata(audioCodecConfigMetadata)
-            }
+            val channel =
+                BluetoothLeBroadcastChannel.Builder().apply {
+                    setSelected(false)
+                    setChannelIndex(1)
+                    setCodecMetadata(audioCodecConfigMetadata)
+                }
             return listOf(channel.build())
         }
 
         for (i in 0 until BIS_SYNC_MAX_CHANNEL) {
             val channelMask = 1u shl i
             if ((selectedChannels and channelMask) != 0u) {
-                val channel = BluetoothLeBroadcastChannel.Builder().apply {
-                    setSelected(true)
-                    setChannelIndex(i + 1)
-                    setCodecMetadata(audioCodecConfigMetadata)
-                }
+                val channel =
+                    BluetoothLeBroadcastChannel.Builder().apply {
+                        setSelected(true)
+                        setChannelIndex(i + 1)
+                        setCodecMetadata(audioCodecConfigMetadata)
+                    }
                 channels.add(channel.build())
             }
         }

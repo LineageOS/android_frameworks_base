@@ -50,9 +50,8 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * BluetoothEventManager receives broadcasts and callbacks from the Bluetooth
- * API and dispatches the event on the UI thread to the right class in the
- * Settings.
+ * BluetoothEventManager receives broadcasts and callbacks from the Bluetooth API and dispatches the
+ * event on the UI thread to the right class in the Settings.
  */
 public class BluetoothEventManager {
     private static final String TAG = "BluetoothEventManager";
@@ -79,10 +78,10 @@ public class BluetoothEventManager {
      * Creates BluetoothEventManager with the ability to pass in {@link UserHandle} that tells it to
      * listen for bluetooth events for that particular userHandle.
      *
-     * <p> If passing in userHandle that's different from the user running the process,
-     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission is required. If
-     * userHandle passed in is {@code null}, we register event receiver for the
-     * {@code context.getUser()} handle.
+     * <p>If passing in userHandle that's different from the user running the process, {@link
+     * android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission is required. If userHandle
+     * passed in is {@code null}, we register event receiver for the {@code context.getUser()}
+     * handle.
      */
     BluetoothEventManager(
             LocalBluetoothAdapter adapter,
@@ -104,14 +103,15 @@ public class BluetoothEventManager {
         // Bluetooth on/off broadcasts
         addHandler(BluetoothAdapter.ACTION_STATE_CHANGED, new AdapterStateChangedHandler());
         // Generic connected/not broadcast
-        addHandler(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED,
+        addHandler(
+                BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED,
                 new ConnectionStateChangedHandler());
 
         // Discovery broadcasts
-        addHandler(BluetoothAdapter.ACTION_DISCOVERY_STARTED,
-                new ScanningStateChangedHandler(true));
-        addHandler(BluetoothAdapter.ACTION_DISCOVERY_FINISHED,
-                new ScanningStateChangedHandler(false));
+        addHandler(
+                BluetoothAdapter.ACTION_DISCOVERY_STARTED, new ScanningStateChangedHandler(true));
+        addHandler(
+                BluetoothAdapter.ACTION_DISCOVERY_FINISHED, new ScanningStateChangedHandler(false));
         addHandler(BluetoothDevice.ACTION_FOUND, new DeviceFoundHandler());
         addHandler(BluetoothDevice.ACTION_NAME_CHANGED, new NameChangedHandler());
         addHandler(BluetoothDevice.ACTION_ALIAS_CHANGED, new NameChangedHandler());
@@ -127,16 +127,15 @@ public class BluetoothEventManager {
         // Active device broadcasts
         addHandler(BluetoothA2dp.ACTION_ACTIVE_DEVICE_CHANGED, new ActiveDeviceChangedHandler());
         addHandler(BluetoothHeadset.ACTION_ACTIVE_DEVICE_CHANGED, new ActiveDeviceChangedHandler());
-        addHandler(BluetoothHearingAid.ACTION_ACTIVE_DEVICE_CHANGED,
+        addHandler(
+                BluetoothHearingAid.ACTION_ACTIVE_DEVICE_CHANGED, new ActiveDeviceChangedHandler());
+        addHandler(
+                BluetoothLeAudio.ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED,
                 new ActiveDeviceChangedHandler());
-        addHandler(BluetoothLeAudio.ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED,
-                   new ActiveDeviceChangedHandler());
 
         // Headset state changed broadcasts
-        addHandler(BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED,
-                new AudioModeChangedHandler());
-        addHandler(TelephonyManager.ACTION_PHONE_STATE_CHANGED,
-                new AudioModeChangedHandler());
+        addHandler(BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED, new AudioModeChangedHandler());
+        addHandler(TelephonyManager.ACTION_PHONE_STATE_CHANGED, new AudioModeChangedHandler());
 
         // ACL connection changed broadcasts
         addHandler(BluetoothDevice.ACTION_ACL_CONNECTED, new AclStateChangedHandler());
@@ -171,17 +170,22 @@ public class BluetoothEventManager {
     }
 
     /**
-     * Registers the provided receiver to receive the broadcasts that correspond to the
-     * passed intent filter, in the context of the provided handler.
+     * Registers the provided receiver to receive the broadcasts that correspond to the passed
+     * intent filter, in the context of the provided handler.
      */
     private void registerIntentReceiver(BroadcastReceiver receiver, IntentFilter filter) {
         if (mUserHandle == null) {
             // If userHandle has not been provided, simply call registerReceiver.
-            mContext.registerReceiver(receiver, filter, null, mReceiverHandler,
-                    Context.RECEIVER_EXPORTED);
+            mContext.registerReceiver(
+                    receiver, filter, null, mReceiverHandler, Context.RECEIVER_EXPORTED);
         } else {
             // userHandle was explicitly specified, so need to call multi-user aware API.
-            mContext.registerReceiverAsUser(receiver, mUserHandle, filter, null, mReceiverHandler,
+            mContext.registerReceiverAsUser(
+                    receiver,
+                    mUserHandle,
+                    filter,
+                    null,
+                    mReceiverHandler,
                     Context.RECEIVER_EXPORTED);
         }
     }
@@ -233,8 +237,10 @@ public class BluetoothEventManager {
             return;
         }
 
-        LocalBluetoothLeBroadcast broadcast = mBtManager == null ? null
-                : mBtManager.getProfileManager().getLeAudioBroadcastProfile();
+        LocalBluetoothLeBroadcast broadcast =
+                mBtManager == null
+                        ? null
+                        : mBtManager.getProfileManager().getLeAudioBroadcastProfile();
         // Dispatch handleOnProfileStateChanged to local broadcast profile
         if (broadcast != null && state == BluetoothAdapter.STATE_CONNECTED) {
             Log.d(TAG, "dispatchProfileConnectionStateChanged to local broadcast profile");
@@ -278,16 +284,19 @@ public class BluetoothEventManager {
 
             // should report isActive from main device or it will cause trouble to other callers.
             if (activeDevice != null
-                    && (cachedDevices.stream().anyMatch(
-                            device -> device.equals(activeDevice)))) {
-                Log.d(TAG, "The active device is in the set, report main device as active device:"
-                        + cachedDevice.getDevice() + ", active device:" + activeDevice.getDevice());
+                    && (cachedDevices.stream().anyMatch(device -> device.equals(activeDevice)))) {
+                Log.d(
+                        TAG,
+                        "The active device is in the set, report main device as active device:"
+                                + cachedDevice.getDevice()
+                                + ", active device:"
+                                + activeDevice.getDevice());
                 mainActiveDevice = cachedDevice;
             }
             boolean isActiveDevice = cachedDevice.equals(mainActiveDevice);
             cachedDevices.forEach(
                     device -> device.onActiveDeviceChanged(isActiveDevice, bluetoothProfile));
-            //TODO: b/400440223 - Check if we can call DeviceManager.onActiveDeviceChanged &
+            // TODO: b/400440223 - Check if we can call DeviceManager.onActiveDeviceChanged &
             // Callback.onActiveDeviceChanged for cachedDevices Set also, so we don't need to report
             // isActive from main device.
             mDeviceManager.onActiveDeviceChanged(cachedDevice);
@@ -314,8 +323,7 @@ public class BluetoothEventManager {
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
-            BluetoothDevice device = intent
-                    .getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+            BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
 
             Handler handler = mHandlerMap.get(action);
             if (handler != null) {
@@ -326,8 +334,7 @@ public class BluetoothEventManager {
 
     private class AdapterStateChangedHandler implements Handler {
         public void onReceive(Context context, Intent intent, BluetoothDevice device) {
-            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE,
-                    BluetoothAdapter.ERROR);
+            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
             // update local profiles and get paired devices
             mLocalAdapter.setBluetoothStateInt(state);
             // send callback to update UI and possibly start scanning
@@ -355,8 +362,7 @@ public class BluetoothEventManager {
     }
 
     private class DeviceFoundHandler implements Handler {
-        public void onReceive(Context context, Intent intent,
-                BluetoothDevice device) {
+        public void onReceive(Context context, Intent intent, BluetoothDevice device) {
             short rssi = intent.getShortExtra(BluetoothDevice.EXTRA_RSSI, Short.MIN_VALUE);
             String name = intent.getStringExtra(BluetoothDevice.EXTRA_NAME);
             final boolean isCoordinatedSetMember =
@@ -366,8 +372,10 @@ public class BluetoothEventManager {
             CachedBluetoothDevice cachedDevice = mDeviceManager.findDevice(device);
             if (cachedDevice == null) {
                 cachedDevice = mDeviceManager.addDevice(device);
-                Log.d(TAG, "DeviceFoundHandler created new CachedBluetoothDevice "
-                        + cachedDevice.getDevice().getAnonymizedAddress());
+                Log.d(
+                        TAG,
+                        "DeviceFoundHandler created new CachedBluetoothDevice "
+                                + cachedDevice.getDevice().getAnonymizedAddress());
             } else if (cachedDevice.getBondState() == BluetoothDevice.BOND_BONDED
                     && !cachedDevice.getDevice().isConnected()) {
                 // Dispatch device add callback to show bonded but
@@ -384,15 +392,15 @@ public class BluetoothEventManager {
         @Override
         public void onReceive(Context context, Intent intent, BluetoothDevice device) {
             CachedBluetoothDevice cachedDevice = mDeviceManager.findDevice(device);
-            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE,
-                    BluetoothAdapter.ERROR);
+            int state =
+                    intent.getIntExtra(
+                            BluetoothAdapter.EXTRA_CONNECTION_STATE, BluetoothAdapter.ERROR);
             dispatchConnectionStateChanged(cachedDevice, state);
         }
     }
 
     private class NameChangedHandler implements Handler {
-        public void onReceive(Context context, Intent intent,
-                BluetoothDevice device) {
+        public void onReceive(Context context, Intent intent, BluetoothDevice device) {
             mDeviceManager.onDeviceNameUpdated(device);
         }
     }
@@ -403,8 +411,8 @@ public class BluetoothEventManager {
                 Log.e(TAG, "ACTION_BOND_STATE_CHANGED with no EXTRA_DEVICE");
                 return;
             }
-            int bondState = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE,
-                    BluetoothDevice.ERROR);
+            int bondState =
+                    intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR);
 
             if (mDeviceManager.onBondStateChangedIfProcess(device, bondState)) {
                 Log.d(TAG, "Should not update UI for the set member");
@@ -413,8 +421,11 @@ public class BluetoothEventManager {
 
             CachedBluetoothDevice cachedDevice = mDeviceManager.findDevice(device);
             if (cachedDevice == null) {
-                Log.w(TAG, "Got bonding state changed for " + device +
-                        ", but we have no record of that device.");
+                Log.w(
+                        TAG,
+                        "Got bonding state changed for "
+                                + device
+                                + ", but we have no record of that device.");
                 cachedDevice = mDeviceManager.addDevice(device);
             }
 
@@ -425,10 +436,12 @@ public class BluetoothEventManager {
             for (BluetoothCallback callback : mCallbacks) {
                 callback.onDeviceBondStateChanged(cachedDevice, bondState);
             }
-            int prevBondState = intent.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE,
-                    BluetoothDevice.ERROR);
-            int pairingContext = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_CONTEXT,
-                    BluetoothDevice.ERROR);
+            int prevBondState =
+                    intent.getIntExtra(
+                            BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, BluetoothDevice.ERROR);
+            int pairingContext =
+                    intent.getIntExtra(
+                            BluetoothDevice.EXTRA_PAIRING_CONTEXT, BluetoothDevice.ERROR);
             cachedDevice.onBondingStateChanged(bondState, prevBondState, pairingContext);
 
             boolean proceedUnpair = bondState == BluetoothDevice.BOND_NONE;
@@ -442,9 +455,12 @@ public class BluetoothEventManager {
                 // Check if we need to remove other Coordinated set member devices / Hearing Aid
                 // devices
                 if (DEBUG) {
-                    Log.d(TAG, "BondStateChangedHandler: cachedDevice.getGroupId() = "
-                            + cachedDevice.getGroupId() + ", cachedDevice.getHiSyncId()= "
-                            + cachedDevice.getHiSyncId());
+                    Log.d(
+                            TAG,
+                            "BondStateChangedHandler: cachedDevice.getGroupId() = "
+                                    + cachedDevice.getGroupId()
+                                    + ", cachedDevice.getHiSyncId()= "
+                                    + cachedDevice.getHiSyncId());
                 }
                 if (cachedDevice.getGroupId() != BluetoothCsipSetCoordinator.GROUP_ID_INVALID
                         || cachedDevice.getHiSyncId() != BluetoothHearingAid.HI_SYNC_ID_INVALID) {
@@ -453,8 +469,9 @@ public class BluetoothEventManager {
                 }
 
                 if (!BluetoothUtils.isBluetoothDiagnosisAvailable(context)) {
-                    int reason = intent.getIntExtra(BluetoothDevice.EXTRA_UNBOND_REASON,
-                            BluetoothDevice.ERROR);
+                    int reason =
+                            intent.getIntExtra(
+                                    BluetoothDevice.EXTRA_UNBOND_REASON, BluetoothDevice.ERROR);
                     showUnbondMessage(context, reason, cachedDevice);
                 }
             }
@@ -463,13 +480,12 @@ public class BluetoothEventManager {
         /**
          * Called when we have reached the unbonded state.
          *
-         * @param reason one of the error reasons from
-         *               BluetoothDevice.UNBOND_REASON_*
+         * @param reason one of the error reasons from BluetoothDevice.UNBOND_REASON_*
          */
-        private void showUnbondMessage(Context context, int reason,
-                @NonNull CachedBluetoothDevice cachedDevice) {
-          String name = cachedDevice.getName();
-          if (DEBUG) {
+        private void showUnbondMessage(
+                Context context, int reason, @NonNull CachedBluetoothDevice cachedDevice) {
+            String name = cachedDevice.getName();
+            if (DEBUG) {
                 Log.d(TAG, "showUnbondMessage() name : " + name + ", reason : " + reason);
             }
             int errorMsg;
@@ -479,10 +495,8 @@ public class BluetoothEventManager {
                         int pairingVariant = cachedDevice.getPairingVariant();
                         if (pairingVariant == BluetoothDevice.PAIRING_VARIANT_PIN
                                 || pairingVariant == BluetoothDevice.PAIRING_VARIANT_PASSKEY
-                                || pairingVariant
-                                        == BluetoothDevice.PAIRING_VARIANT_DISPLAY_PIN
-                                || pairingVariant
-                                        == BluetoothDevice.PAIRING_VARIANT_DISPLAY_PASSKEY
+                                || pairingVariant == BluetoothDevice.PAIRING_VARIANT_DISPLAY_PIN
+                                || pairingVariant == BluetoothDevice.PAIRING_VARIANT_DISPLAY_PASSKEY
                                 || pairingVariant
                                         == BluetoothDevice.PAIRING_VARIANT_PIN_16_DIGITS) {
                             errorMsg = R.string.bluetooth_pairing_pin_error_message;
@@ -506,7 +520,8 @@ public class BluetoothEventManager {
                     errorMsg = R.string.bluetooth_pairing_error_message;
                     break;
                 default:
-                    Log.w(TAG,
+                    Log.w(
+                            TAG,
                             "showUnbondMessage: Not displaying any message for reason: " + reason);
                     return;
             }
@@ -549,8 +564,7 @@ public class BluetoothEventManager {
                 Log.w(TAG, "ActiveDeviceChangedHandler: action is null");
                 return;
             }
-            @Nullable
-            CachedBluetoothDevice activeDevice = mDeviceManager.findDevice(device);
+            @Nullable CachedBluetoothDevice activeDevice = mDeviceManager.findDevice(device);
             int bluetoothProfile = 0;
             if (Objects.equals(action, BluetoothA2dp.ACTION_ACTIVE_DEVICE_CHANGED)) {
                 bluetoothProfile = BluetoothProfile.A2DP;
@@ -558,8 +572,8 @@ public class BluetoothEventManager {
                 bluetoothProfile = BluetoothProfile.HEADSET;
             } else if (Objects.equals(action, BluetoothHearingAid.ACTION_ACTIVE_DEVICE_CHANGED)) {
                 bluetoothProfile = BluetoothProfile.HEARING_AID;
-            } else if (Objects.equals(action,
-                        BluetoothLeAudio.ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED)) {
+            } else if (Objects.equals(
+                    action, BluetoothLeAudio.ACTION_LE_AUDIO_ACTIVE_DEVICE_CHANGED)) {
                 bluetoothProfile = BluetoothProfile.LE_AUDIO;
             } else {
                 Log.w(TAG, "ActiveDeviceChangedHandler: unknown action " + action);
@@ -610,8 +624,9 @@ public class BluetoothEventManager {
                     Log.w(TAG, "ActiveDeviceChangedHandler: unknown action " + action);
                     return;
             }
-            int transport = intent
-                    .getIntExtra(BluetoothDevice.EXTRA_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR);
+            int transport =
+                    intent.getIntExtra(
+                            BluetoothDevice.EXTRA_TRANSPORT, BluetoothDevice.TRANSPORT_BREDR);
             activeDevice.onAclStateChanged(state, transport);
             dispatchAclStateChanged(activeDevice, state);
         }
@@ -639,8 +654,9 @@ public class BluetoothEventManager {
                 Log.w(TAG, "AutoOnStateChangedHandler() action is null");
                 return;
             }
-            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_AUTO_ON_STATE,
-                    BluetoothAdapter.ERROR);
+            int state =
+                    intent.getIntExtra(
+                            BluetoothAdapter.EXTRA_AUTO_ON_STATE, BluetoothAdapter.ERROR);
             for (BluetoothCallback callback : mCallbacks) {
                 callback.onAutoOnStateChanged(state);
             }

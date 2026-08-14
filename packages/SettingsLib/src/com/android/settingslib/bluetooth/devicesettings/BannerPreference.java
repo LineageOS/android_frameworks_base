@@ -70,12 +70,7 @@ public class BannerPreference extends DeviceSettingPreference implements Parcela
         ButtonInfo negativeButtonInfo = in.readParcelable(ButtonInfo.class.getClassLoader());
         Bundle extras = in.readBundle(Bundle.class.getClassLoader());
         return new BannerPreference(
-                title,
-                message,
-                icon,
-                positiveButtonInfo,
-                negativeButtonInfo,
-                extras);
+                title, message, icon, positiveButtonInfo, negativeButtonInfo, extras);
     }
 
     public static final Creator<BannerPreference> CREATOR =
@@ -198,12 +193,7 @@ public class BannerPreference extends DeviceSettingPreference implements Parcela
         @NonNull
         public BannerPreference build() {
             return new BannerPreference(
-                    mTitle,
-                    mMessage,
-                    mIcon,
-                    mPositiveButtonInfo,
-                    mNegativeButtonInfo,
-                    mExtras);
+                    mTitle, mMessage, mIcon, mPositiveButtonInfo, mNegativeButtonInfo, mExtras);
         }
     }
 

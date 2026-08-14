@@ -30,28 +30,24 @@ import kotlinx.coroutines.flow.callbackFlow
 val LeAudioProfile.onBroadcastToUnicastFallbackGroupChanged: Flow<Int>
     get() =
         callbackFlow {
-            val listener =
-                object : BluetoothLeAudio.Callback {
-                    override fun onCodecConfigChanged(p0: Int, p1: BluetoothLeAudioCodecStatus) {
-                    }
+                val listener =
+                    object : BluetoothLeAudio.Callback {
+                        override fun onCodecConfigChanged(
+                            p0: Int,
+                            p1: BluetoothLeAudioCodecStatus,
+                        ) {}
 
-                    override fun onGroupNodeAdded(p0: BluetoothDevice, p1: Int) {
-                    }
+                        override fun onGroupNodeAdded(p0: BluetoothDevice, p1: Int) {}
 
-                    override fun onGroupNodeRemoved(p0: BluetoothDevice, p1: Int) {
-                    }
+                        override fun onGroupNodeRemoved(p0: BluetoothDevice, p1: Int) {}
 
-                    override fun onGroupStatusChanged(p0: Int, p1: Int) {
-                    }
+                        override fun onGroupStatusChanged(p0: Int, p1: Int) {}
 
-                    override fun onBroadcastToUnicastFallbackGroupChanged(arg1: Int) {
-                        trySend(arg1)
+                        override fun onBroadcastToUnicastFallbackGroupChanged(arg1: Int) {
+                            trySend(arg1)
+                        }
                     }
-                }
-            registerCallback(
-                ConcurrentUtils.DIRECT_EXECUTOR,
-                listener,
-            )
-            awaitClose { unregisterCallback(listener) }
-        }
+                registerCallback(ConcurrentUtils.DIRECT_EXECUTOR, listener)
+                awaitClose { unregisterCallback(listener) }
+            }
             .buffer(capacity = Channel.CONFLATED)

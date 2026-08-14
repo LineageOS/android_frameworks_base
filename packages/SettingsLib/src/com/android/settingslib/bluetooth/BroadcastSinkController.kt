@@ -651,10 +651,7 @@ constructor(
             }
         }
 
-        val oldSyncedId =
-            synchronized(lock) {
-                syncedBroadcastId?.takeIf { it != streamingId }
-            }
+        val oldSyncedId = synchronized(lock) { syncedBroadcastId?.takeIf { it != streamingId } }
         if (oldSyncedId != null) {
             Log.d(
                 TAG,

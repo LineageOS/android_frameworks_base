@@ -85,10 +85,9 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * CachedBluetoothDevice represents a remote Bluetooth device. It contains
- * attributes of the device (such as the address, name, RSSI, etc.) and
- * functionality that can be performed on the device (connect, pair, disconnect,
- * etc.).
+ * CachedBluetoothDevice represents a remote Bluetooth device. It contains attributes of the device
+ * (such as the address, name, RSSI, etc.) and functionality that can be performed on the device
+ * (connect, pair, disconnect, etc.).
  */
 public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> {
     private static final String TAG = "CachedBluetoothDevice";
@@ -149,13 +148,12 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             new ConcurrentHashMap<>();
 
     /**
-     * Last time a bt profile auto-connect was attempted.
-     * If an ACTION_UUID intent comes in within
-     * MAX_UUID_DELAY_FOR_AUTO_CONNECT milliseconds, we will try auto-connect
-     * again with the new UUIDs
-     * The value is reset if a disconnection happens.
+     * Last time a bt profile auto-connect was attempted. If an ACTION_UUID intent comes in within
+     * MAX_UUID_DELAY_FOR_AUTO_CONNECT milliseconds, we will try auto-connect again with the new
+     * UUIDs The value is reset if a disconnection happens.
      */
     private long mConnectAttempted = -1;
+
     private long mBondFailureTimeMillis = -1;
     private long mConnectionFailureTimeMillis = -1;
     private boolean mIsAclConnectedBrEdr = false;
@@ -173,41 +171,42 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     private boolean mIsLeAudioProfileConnectedFail = false;
     private boolean mIsListeningBatteryChange = false;
     private boolean mUnpairing;
-    @Nullable
-    private InputDevice mInputDevice;
+    @Nullable private InputDevice mInputDevice;
     private boolean mIsDeviceStylus;
 
     // Group second device for Hearing Aid
     private CachedBluetoothDevice mSubDevice;
     // Group member devices for the coordinated set
     private Set<CachedBluetoothDevice> mMemberDevices = new HashSet<CachedBluetoothDevice>();
-    @VisibleForTesting
-    LruCache<String, BitmapDrawable> mDrawableCache;
+    @VisibleForTesting LruCache<String, BitmapDrawable> mDrawableCache;
 
-    private final Handler mHandler = new Handler(Looper.getMainLooper()) {
-        @Override
-        public void handleMessage(Message msg) {
-            switch (msg.what) {
-                case BluetoothProfile.A2DP:
-                    mIsA2dpProfileConnectedFail = true;
-                    break;
-                case BluetoothProfile.HEADSET:
-                    mIsHeadsetProfileConnectedFail = true;
-                    break;
-                case BluetoothProfile.HEARING_AID:
-                    mIsHearingAidProfileConnectedFail = true;
-                    break;
-                case BluetoothProfile.LE_AUDIO:
-                    mIsLeAudioProfileConnectedFail = true;
-                    break;
-                default:
-                    Log.w(TAG, "handleMessage(): unknown message : " + msg.what);
-                    break;
-            }
-            Log.w(TAG, "Connect to profile : " + msg.what + " timeout, show error message !");
-            refresh();
-        }
-    };
+    private final Handler mHandler =
+            new Handler(Looper.getMainLooper()) {
+                @Override
+                public void handleMessage(Message msg) {
+                    switch (msg.what) {
+                        case BluetoothProfile.A2DP:
+                            mIsA2dpProfileConnectedFail = true;
+                            break;
+                        case BluetoothProfile.HEADSET:
+                            mIsHeadsetProfileConnectedFail = true;
+                            break;
+                        case BluetoothProfile.HEARING_AID:
+                            mIsHearingAidProfileConnectedFail = true;
+                            break;
+                        case BluetoothProfile.LE_AUDIO:
+                            mIsLeAudioProfileConnectedFail = true;
+                            break;
+                        default:
+                            Log.w(TAG, "handleMessage(): unknown message : " + msg.what);
+                            break;
+                    }
+                    Log.w(
+                            TAG,
+                            "Connect to profile : " + msg.what + " timeout, show error message !");
+                    refresh();
+                }
+            };
 
     private final BluetoothAdapter.OnMetadataChangedListener mBatteryMetadataListener =
             (device, key, value) -> {
@@ -235,8 +234,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> mBluetoothFailureFuture = null;
 
-    CachedBluetoothDevice(Context context, LocalBluetoothProfileManager profileManager,
-            BluetoothDevice device) {
+    CachedBluetoothDevice(
+            Context context, LocalBluetoothProfileManager profileManager, BluetoothDevice device) {
         mContext = context;
         mLocalAdapter = BluetoothAdapter.getDefaultAdapter();
         mProfileManager = profileManager;
@@ -258,12 +257,13 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         int maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1024);
         int cacheSize = maxMemory / 8;
 
-        mDrawableCache = new LruCache<String, BitmapDrawable>(cacheSize) {
-            @Override
-            protected int sizeOf(String key, BitmapDrawable bitmap) {
-                return bitmap.getBitmap().getByteCount() / 1024;
-            }
-        };
+        mDrawableCache =
+                new LruCache<String, BitmapDrawable>(cacheSize) {
+                    @Override
+                    protected int sizeOf(String key, BitmapDrawable bitmap) {
+                        return bitmap.getBitmap().getByteCount() / 1024;
+                    }
+                };
     }
 
     /**
@@ -284,16 +284,21 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     void onProfileStateChanged(LocalBluetoothProfile profile, int newProfileState) {
         if (BluetoothUtils.D) {
-            Log.d(TAG, "onProfileStateChanged: profile " + profile + ", device "
-                    + mDevice.getAnonymizedAddress() + ", newProfileState " + newProfileState);
+            Log.d(
+                    TAG,
+                    "onProfileStateChanged: profile "
+                            + profile
+                            + ", device "
+                            + mDevice.getAnonymizedAddress()
+                            + ", newProfileState "
+                            + newProfileState);
         }
         if (Flags.cacheProfileConnectionStates()) {
             if (profile != null) {
                 mProfileConnectionStateMap.put(profile, newProfileState);
             }
         }
-        if (mLocalAdapter.getState() == BluetoothAdapter.STATE_TURNING_OFF)
-        {
+        if (mLocalAdapter.getState() == BluetoothAdapter.STATE_TURNING_OFF) {
             if (BluetoothUtils.D) {
                 Log.d(TAG, " BT Turning Off...Profile conn state change ignored...");
             }
@@ -301,16 +306,18 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
 
         synchronized (mProfileLock) {
-            if (profile instanceof A2dpProfile || profile instanceof HeadsetProfile
-                    || profile instanceof HearingAidProfile || profile instanceof LeAudioProfile) {
+            if (profile instanceof A2dpProfile
+                    || profile instanceof HeadsetProfile
+                    || profile instanceof HearingAidProfile
+                    || profile instanceof LeAudioProfile) {
                 setProfileConnectedStatus(profile.getProfileId(), false);
                 switch (newProfileState) {
                     case BluetoothProfile.STATE_CONNECTED:
                         mHandler.removeMessages(profile.getProfileId());
                         break;
                     case BluetoothProfile.STATE_CONNECTING:
-                        mHandler.sendEmptyMessageDelayed(profile.getProfileId(),
-                                MAX_MEDIA_PROFILE_CONNECT_DELAY);
+                        mHandler.sendEmptyMessageDelayed(
+                                profile.getProfileId(), MAX_MEDIA_PROFILE_CONNECT_DELAY);
                         break;
                     case BluetoothProfile.STATE_DISCONNECTING:
                         if (mHandler.hasMessages(profile.getProfileId())) {
@@ -320,10 +327,11 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                     case BluetoothProfile.STATE_DISCONNECTED:
                         if (mHandler.hasMessages(profile.getProfileId())) {
                             mHandler.removeMessages(profile.getProfileId());
-                            if (profile.getConnectionPolicy(mDevice) >
-                                    BluetoothProfile.CONNECTION_POLICY_FORBIDDEN) {
+                            if (profile.getConnectionPolicy(mDevice)
+                                    > BluetoothProfile.CONNECTION_POLICY_FORBIDDEN) {
                                 if (profile instanceof A2dpProfile && isAndroidAuto()) {
-                                    Log.w(TAG,
+                                    Log.w(
+                                            TAG,
                                             "onProfileStateChanged(): Skip setting A2DP "
                                                     + "connection fail for Android Auto");
                                 } else {
@@ -336,7 +344,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                                      * policy indicates that profile should be connected
                                      * but it got disconnected.
                                      */
-                                    Log.w(TAG,
+                                    Log.w(
+                                            TAG,
                                             "onProfileStateChanged(): Failed to connect profile");
                                     setProfileConnectedStatus(profile.getProfileId(), true);
                                 }
@@ -344,8 +353,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                         }
                         break;
                     default:
-                        Log.w(TAG, "onProfileStateChanged(): unknown profile state : "
-                                + newProfileState);
+                        Log.w(
+                                TAG,
+                                "onProfileStateChanged(): unknown profile state : "
+                                        + newProfileState);
                         break;
                 }
             }
@@ -369,7 +380,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             } else if (profile instanceof MapProfile
                     && newProfileState == BluetoothProfile.STATE_DISCONNECTED) {
                 profile.setEnabled(mDevice, false);
-            } else if (mLocalNapRoleConnected && profile instanceof PanProfile
+            } else if (mLocalNapRoleConnected
+                    && profile instanceof PanProfile
                     && ((PanProfile) profile).isLocalRoleNap(mDevice)
                     && newProfileState == BluetoothProfile.STATE_DISCONNECTED) {
                 Log.d(TAG, "Removing PanProfile from device after NAP disconnect");
@@ -382,8 +394,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 updatePreferredTransport();
             }
 
-            HearingDeviceStatsLogUtils.updateHistoryIfNeeded(mContext, this, profile,
-                    newProfileState);
+            HearingDeviceStatsLogUtils.updateHistoryIfNeeded(
+                    mContext, this, profile, newProfileState);
         }
 
         if (Flags.enableBluetoothDiagnosis() && !isBusy()) {
@@ -492,8 +504,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         // This is to ensure all the profiles are disconnected as some CK/Hs do not
         // disconnect  PBAP connection when HF connection is brought down
         PbapServerProfile PbapProfile = mProfileManager.getPbapProfile();
-        if (PbapProfile != null && isConnectedProfile(PbapProfile))
-        {
+        if (PbapProfile != null && isConnectedProfile(PbapProfile)) {
             PbapProfile.setEnabled(mDevice, false);
         }
     }
@@ -510,7 +521,6 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      * Connect this device.
      *
      * @param connectAllProfiles {@code true} to connect all profile, {@code false} otherwise.
-     *
      * @deprecated use {@link #connect()} instead.
      */
     @Deprecated
@@ -518,9 +528,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         connect();
     }
 
-    /**
-     * Connect this device.
-     */
+    /** Connect this device. */
     public void connect() {
         if (!ensurePaired()) {
             return;
@@ -540,8 +548,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * @return {@code true} if {@code cachedBluetoothDevice} is hearing aid device.
-     * @deprecated use {@link #isHearingDevice() }
-     * // TODO: b/385679160 - Target to deprecate it and replace  with #isHearingDevice()
+     * @deprecated use {@link #isHearingDevice() } // TODO: b/385679160 - Target to deprecate it and
+     *     replace with #isHearingDevice()
      */
     @Deprecated
     public boolean isHearingAidDevice() {
@@ -552,8 +560,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      * @return {@code true} if {@code cachedBluetoothDevice} support any of hearing device profile.
      */
     public boolean isHearingDevice() {
-        return getProfiles().stream().anyMatch(
-                p -> (p instanceof HearingAidProfile || p instanceof HapClientProfile));
+        return getProfiles().stream()
+                .anyMatch(p -> (p instanceof HearingAidProfile || p instanceof HapClientProfile));
     }
 
     /**
@@ -565,17 +573,20 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     public int getDeviceSide() {
         return mHearingAidInfo != null
-                ? mHearingAidInfo.getSide() : HearingAidInfo.DeviceSide.SIDE_INVALID;
+                ? mHearingAidInfo.getSide()
+                : HearingAidInfo.DeviceSide.SIDE_INVALID;
     }
 
     public int getDeviceMode() {
         return mHearingAidInfo != null
-                ? mHearingAidInfo.getMode() : HearingAidInfo.DeviceMode.MODE_INVALID;
+                ? mHearingAidInfo.getMode()
+                : HearingAidInfo.DeviceMode.MODE_INVALID;
     }
 
     public long getHiSyncId() {
         return mHearingAidInfo != null
-                ? mHearingAidInfo.getHiSyncId() : BluetoothHearingAid.HI_SYNC_ID_INVALID;
+                ? mHearingAidInfo.getHiSyncId()
+                : BluetoothHearingAid.HI_SYNC_ID_INVALID;
     }
 
     /**
@@ -597,19 +608,19 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     }
 
     /**
-    * Get the coordinated set group id.
-    *
-    * @return the group id.
-    */
+     * Get the coordinated set group id.
+     *
+     * @return the group id.
+     */
     public int getGroupId() {
         return mGroupId;
     }
 
     /**
-    * Set the coordinated set group id.
-    *
-    * @param id the group id from the CSIP.
-    */
+     * Set the coordinated set group id.
+     *
+     * @param id the group id from the CSIP.
+     */
     public void setGroupId(int id) {
         Log.d(TAG, this.getDevice().getAnonymizedAddress() + " set GroupId " + id);
         mGroupId = id;
@@ -709,8 +720,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                         Log.d(TAG, "Command sent successfully:REMOVE_BOND " + describe(null));
                     }
                 } else if (BluetoothUtils.V) {
-                    Log.v(TAG, "Framework rejected command immediately:REMOVE_BOND " +
-                        describe(null));
+                    Log.v(
+                            TAG,
+                            "Framework rejected command immediately:REMOVE_BOND " + describe(null));
                 }
             }
         }
@@ -726,8 +738,12 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             for (BluetoothDevice device : devices) {
                 for (BluetoothLeBroadcastReceiveState state : assistant.getAllSources(device)) {
                     if (BluetoothUtils.D) {
-                        Log.d(TAG, "Remove broadcast source " + state.getBroadcastId()
-                                + " from device " + device.getAnonymizedAddress());
+                        Log.d(
+                                TAG,
+                                "Remove broadcast source "
+                                        + state.getBroadcastId()
+                                        + " from device "
+                                        + device.getAnonymizedAddress());
                     }
                     assistant.removeSource(device, state.getSourceId());
                 }
@@ -751,9 +767,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         return profile.getConnectionStatus(mDevice);
     }
 
-    /**
-     * Clears cached profile connection states.
-     */
+    /** Clears cached profile connection states. */
     public void clearProfileConnectionState() {
         if (Flags.cacheProfileConnectionStates()) {
             mProfileConnectionStateMap.clear();
@@ -774,6 +788,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     /**
      * Convenience method that can be mocked - it lets tests avoid having to call getDevice() which
      * causes problems in tests since BluetoothDevice is final and cannot be mocked.
+     *
      * @return the address of this device
      */
     public String getAddress() {
@@ -782,9 +797,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * Get identity address from remote device
-     * @return {@link BluetoothDevice#getIdentityAddress()} if
-     * {@link BluetoothDevice#getIdentityAddress()} is not null otherwise return
-     * {@link BluetoothDevice#getAddress()}
+     *
+     * @return {@link BluetoothDevice#getIdentityAddress()} if {@link
+     *     BluetoothDevice#getIdentityAddress()} is not null otherwise return {@link
+     *     BluetoothDevice#getAddress()}
      */
     public String getIdentityAddress() {
         final String identityAddress = mDevice.getIdentityAddress();
@@ -793,9 +809,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * Get name from remote device
-     * @return {@link BluetoothDevice#getAlias()} if
-     * {@link BluetoothDevice#getAlias()} is not null otherwise return
-     * {@link BluetoothDevice#getAddress()}
+     *
+     * @return {@link BluetoothDevice#getAlias()} if {@link BluetoothDevice#getAlias()} is not null
+     *     otherwise return {@link BluetoothDevice#getAddress()}
      */
     public String getName() {
         final String aliasName = mDevice.getAlias();
@@ -804,6 +820,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * User changes the device name
+     *
      * @param name new alias name to be set, should never be null
      */
     public void setName(String name) {
@@ -824,6 +841,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * Set this device as active device
+     *
      * @return true if at least one profile on this device is set to active, false otherwise
      */
     public boolean setActive() {
@@ -868,6 +886,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * Checks if device has a human readable name besides MAC address
+     *
      * @return true if device's alias name is not null nor empty, false otherwise
      */
     public boolean hasHumanReadableName() {
@@ -876,9 +895,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * Get battery level from remote device
-     * @return battery level in percentage [0-100],
-     * {@link BluetoothDevice#BATTERY_LEVEL_BLUETOOTH_OFF}, or
-     * {@link BluetoothDevice#BATTERY_LEVEL_UNKNOWN}
+     *
+     * @return battery level in percentage [0-100], {@link
+     *     BluetoothDevice#BATTERY_LEVEL_BLUETOOTH_OFF}, or {@link
+     *     BluetoothDevice#BATTERY_LEVEL_UNKNOWN}
      */
     public int getBatteryLevel() {
         return mDevice.getBatteryLevel();
@@ -886,12 +906,13 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * Get the lowest battery level from remote device and its member devices
-     * @return battery level in percentage [0-100] or
-     * {@link BluetoothDevice#BATTERY_LEVEL_UNKNOWN}
+     *
+     * @return battery level in percentage [0-100] or {@link BluetoothDevice#BATTERY_LEVEL_UNKNOWN}
      */
     public int getMinBatteryLevelWithMemberDevices() {
-        return getMinBatteryLevels(Stream.concat(Stream.of(this), mMemberDevices.stream())
-                .mapToInt(CachedBluetoothDevice::getBatteryLevel));
+        return getMinBatteryLevels(
+                Stream.concat(Stream.of(this), mMemberDevices.stream())
+                        .mapToInt(CachedBluetoothDevice::getBatteryLevel));
     }
 
     /**
@@ -922,27 +943,40 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     }
 
     void refresh() {
-        ListenableFuture<Void> future = ThreadUtils.getBackgroundExecutor().submit(() -> {
-            if (BluetoothUtils.isAdvancedDetailsHeader(mDevice)) {
-                Uri uri = BluetoothUtils.getUriMetaData(getDevice(),
-                        BluetoothDevice.METADATA_MAIN_ICON);
-                if (uri != null && mDrawableCache.get(uri.toString()) == null) {
-                    mDrawableCache.put(uri.toString(),
-                            (BitmapDrawable) BluetoothUtils.getBtDrawableWithDescription(
-                                    mContext, this).first);
-                }
-            }
-            return null;
-        });
-        Futures.addCallback(future, new FutureCallback<>() {
-            @Override
-            public void onSuccess(Void result) {
-                dispatchAttributesChanged();
-            }
+        ListenableFuture<Void> future =
+                ThreadUtils.getBackgroundExecutor()
+                        .submit(
+                                () -> {
+                                    if (BluetoothUtils.isAdvancedDetailsHeader(mDevice)) {
+                                        Uri uri =
+                                                BluetoothUtils.getUriMetaData(
+                                                        getDevice(),
+                                                        BluetoothDevice.METADATA_MAIN_ICON);
+                                        if (uri != null
+                                                && mDrawableCache.get(uri.toString()) == null) {
+                                            mDrawableCache.put(
+                                                    uri.toString(),
+                                                    (BitmapDrawable)
+                                                            BluetoothUtils
+                                                                    .getBtDrawableWithDescription(
+                                                                            mContext, this)
+                                                                    .first);
+                                        }
+                                    }
+                                    return null;
+                                });
+        Futures.addCallback(
+                future,
+                new FutureCallback<>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        dispatchAttributesChanged();
+                    }
 
-            @Override
-            public void onFailure(Throwable t) {}
-        }, mContext.getMainExecutor());
+                    @Override
+                    public void onFailure(Throwable t) {}
+                },
+                mContext.getMainExecutor());
     }
 
     public void setJustDiscovered(boolean justDiscovered) {
@@ -964,49 +998,54 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public void onActiveDeviceChanged(boolean isActive, int bluetoothProfile) {
         if (BluetoothUtils.D) {
-            Log.d(TAG, "onActiveDeviceChanged: "
-                    + "profile " + BluetoothProfile.getProfileName(bluetoothProfile)
-                    + ", device " + mDevice.getAnonymizedAddress()
-                    + ", isActive " + isActive);
+            Log.d(
+                    TAG,
+                    "onActiveDeviceChanged: "
+                            + "profile "
+                            + BluetoothProfile.getProfileName(bluetoothProfile)
+                            + ", device "
+                            + mDevice.getAnonymizedAddress()
+                            + ", isActive "
+                            + isActive);
         }
         boolean changed = false;
         switch (bluetoothProfile) {
-        case BluetoothProfile.A2DP:
-            changed = (mIsActiveDeviceA2dp != isActive);
-            mIsActiveDeviceA2dp = isActive;
-            break;
-        case BluetoothProfile.HEADSET:
-            changed = (mIsActiveDeviceHeadset != isActive);
-            mIsActiveDeviceHeadset = isActive;
-            break;
-        case BluetoothProfile.HEARING_AID:
-            changed = (mIsActiveDeviceHearingAid != isActive);
-            mIsActiveDeviceHearingAid = isActive;
-            break;
-        case BluetoothProfile.LE_AUDIO:
-            changed = (mIsActiveDeviceLeAudio != isActive);
-            mIsActiveDeviceLeAudio = isActive;
-            break;
-        default:
-            Log.w(TAG, "onActiveDeviceChanged: unknown profile " + bluetoothProfile +
-                    " isActive " + isActive);
-            break;
+            case BluetoothProfile.A2DP:
+                changed = (mIsActiveDeviceA2dp != isActive);
+                mIsActiveDeviceA2dp = isActive;
+                break;
+            case BluetoothProfile.HEADSET:
+                changed = (mIsActiveDeviceHeadset != isActive);
+                mIsActiveDeviceHeadset = isActive;
+                break;
+            case BluetoothProfile.HEARING_AID:
+                changed = (mIsActiveDeviceHearingAid != isActive);
+                mIsActiveDeviceHearingAid = isActive;
+                break;
+            case BluetoothProfile.LE_AUDIO:
+                changed = (mIsActiveDeviceLeAudio != isActive);
+                mIsActiveDeviceLeAudio = isActive;
+                break;
+            default:
+                Log.w(
+                        TAG,
+                        "onActiveDeviceChanged: unknown profile "
+                                + bluetoothProfile
+                                + " isActive "
+                                + isActive);
+                break;
         }
         if (changed) {
             dispatchAttributesChanged();
         }
     }
 
-    /**
-     * Update the profile audio state.
-     */
+    /** Update the profile audio state. */
     void onAudioModeChanged() {
         dispatchAttributesChanged();
     }
 
-    /**
-     * Notify that the audio category has changed.
-     */
+    /** Notify that the audio category has changed. */
     public void onAudioDeviceCategoryChanged() {
         dispatchAttributesChanged();
     }
@@ -1069,7 +1108,6 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     public boolean isConnectedProfile(LocalBluetoothProfile profile) {
         int status = getProfileConnectionState(profile);
         return status == BluetoothProfile.STATE_CONNECTED;
-
     }
 
     /**
@@ -1118,8 +1156,13 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         processPhonebookAccess();
 
         synchronized (mProfileLock) {
-            mProfileManager.updateProfiles(uuids, localUuids, mProfiles, mRemovedProfiles,
-                    mLocalNapRoleConnected, mDevice);
+            mProfileManager.updateProfiles(
+                    uuids,
+                    localUuids,
+                    mProfiles,
+                    mRemovedProfiles,
+                    mLocalNapRoleConnected,
+                    mDevice);
         }
 
         if (BluetoothUtils.D) {
@@ -1154,9 +1197,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
     }
 
-    /**
-     * Refreshes the UI when framework alerts us of a UUID change.
-     */
+    /** Refreshes the UI when framework alerts us of a UUID change. */
     void onUuidChanged() {
         // Service discovery may be requested by some apps without the intention to bond or connect
         // profiles. Profile connection should be requested only when the device is bonded or
@@ -1336,18 +1377,16 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         return mDevice.getBluetoothClass();
     }
 
-    /**
-     * Returns a list of {@link LocalBluetoothProfile} supported by the device.
-     */
+    /** Returns a list of {@link LocalBluetoothProfile} supported by the device. */
     public List<LocalBluetoothProfile> getProfiles() {
         return new ArrayList<>(mProfiles);
     }
 
     /**
-     * Returns a list of {@link LocalBluetoothProfile} that are user-accessible from UI to
-     * initiate a connection.
+     * Returns a list of {@link LocalBluetoothProfile} that are user-accessible from UI to initiate
+     * a connection.
      *
-     * Note: Use {@link #getProfiles()} to retrieve all supported profiles on the device.
+     * <p>Note: Use {@link #getProfiles()} to retrieve all supported profiles on the device.
      */
     public List<LocalBluetoothProfile> getUiAccessibleProfiles() {
         List<LocalBluetoothProfile> accessibleProfiles = new ArrayList<>();
@@ -1407,8 +1446,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         for (Callback callback : mCallbacks) {
             callback.onDeviceAttributesChanged();
         }
-        mCallbackExecutorMap.forEach((callback, executor) ->
-                executor.execute(callback::onDeviceAttributesChanged));
+        mCallbackExecutorMap.forEach(
+                (callback, executor) -> executor.execute(callback::onDeviceAttributesChanged));
     }
 
     @Override
@@ -1448,8 +1487,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         if (comparison != 0) return comparison;
 
         // Paired above not paired
-        comparison = (another.getBondState() == BluetoothDevice.BOND_BONDED ? 1 : 0) -
-            (getBondState() == BluetoothDevice.BOND_BONDED ? 1 : 0);
+        comparison =
+                (another.getBondState() == BluetoothDevice.BOND_BONDED ? 1 : 0)
+                        - (getBondState() == BluetoothDevice.BOND_BONDED ? 1 : 0);
         if (comparison != 0) return comparison;
 
         // Just discovered above discovered in the past
@@ -1582,10 +1622,12 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         if (BluetoothUtils.hasConnectedBroadcastSource(this, mBluetoothManager)) {
             // Gets summary for the buds which are in the audio sharing.
             int groupId = BluetoothUtils.getGroupId(this);
-            int primaryGroupId = BluetoothUtils.getPrimaryGroupIdForBroadcast(
-                    mContext.getContentResolver(), mBluetoothManager);
+            int primaryGroupId =
+                    BluetoothUtils.getPrimaryGroupIdForBroadcast(
+                            mContext.getContentResolver(), mBluetoothManager);
             if ((primaryGroupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID)
-                    ? (groupId == primaryGroupId) : isActiveDevice(BluetoothProfile.LE_AUDIO)) {
+                    ? (groupId == primaryGroupId)
+                    : isActiveDevice(BluetoothProfile.LE_AUDIO)) {
                 // The buds are primary buds
                 return getSummaryWithBatteryInfo(
                         R.string.bluetooth_active_battery_level_untethered,
@@ -1643,8 +1685,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                                     shortSummary);
                 } else {
                     return isTempBond
-                            ? mContext.getString(
-                                    R.string.bluetooth_guest_saved_device_lea_support)
+                            ? mContext.getString(R.string.bluetooth_guest_saved_device_lea_support)
                             : mContext.getString(R.string.bluetooth_saved_device_lea_support);
                 }
             }
@@ -1680,9 +1721,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
     }
 
-    /**
-     * Returns android tv string that describes the connection state of this device.
-     */
+    /** Returns android tv string that describes the connection state of this device. */
     public CharSequence getTvConnectionSummary() {
         return getTvConnectionSummary(SUMMARY_NO_COLOR_FOR_LOW_BATTERY);
     }
@@ -1692,31 +1731,29 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      * battery states highlighted in color.
      *
      * @param lowBatteryColorRes - resource id for the color that should be used for the part of the
-     *                           CharSequence that contains low battery information.
+     *     CharSequence that contains low battery information.
      */
     public CharSequence getTvConnectionSummary(int lowBatteryColorRes) {
-        return getConnectionSummary(false /* shortSummary */, true /* isTvSummary */,
-                lowBatteryColorRes);
+        return getConnectionSummary(
+                false /* shortSummary */, true /* isTvSummary */, lowBatteryColorRes);
     }
 
     /**
-     * Return summary that describes connection state of this device. Summary depends on:
-     * 1. Whether device has battery info
-     * 2. Whether device is in active usage(or in phone call)
+     * Return summary that describes connection state of this device. Summary depends on: 1. Whether
+     * device has battery info 2. Whether device is in active usage(or in phone call)
      *
-     * @param shortSummary       {@code true} if need to return short version summary
-     * @param isTvSummary        {@code true} if the summary should be TV specific
+     * @param shortSummary {@code true} if need to return short version summary
+     * @param isTvSummary {@code true} if the summary should be TV specific
      * @param lowBatteryColorRes Resource id of the color to be used for low battery strings. Use
-     *                           {@link SUMMARY_NO_COLOR_FOR_LOW_BATTERY} if no separate color
-     *                           should be used.
+     *     {@link SUMMARY_NO_COLOR_FOR_LOW_BATTERY} if no separate color should be used.
      */
-    private CharSequence getConnectionSummary(boolean shortSummary, boolean isTvSummary,
-            int lowBatteryColorRes) {
-        boolean profileConnected = false;    // Updated as long as BluetoothProfile is connected
-        boolean a2dpConnected = true;        // A2DP is connected
-        boolean hfpConnected = true;         // HFP is connected
-        boolean hearingAidConnected = true;  // Hearing Aid is connected
-        boolean leAudioConnected = true;        // LeAudio is connected
+    private CharSequence getConnectionSummary(
+            boolean shortSummary, boolean isTvSummary, int lowBatteryColorRes) {
+        boolean profileConnected = false; // Updated as long as BluetoothProfile is connected
+        boolean a2dpConnected = true; // A2DP is connected
+        boolean hfpConnected = true; // HFP is connected
+        boolean hearingAidConnected = true; // Hearing Aid is connected
+        boolean leAudioConnected = true; // LeAudio is connected
         int leftBattery = -1;
         int rightBattery = -1;
         BatteryLevelsInfo batteryLevelsInfo;
@@ -1764,7 +1801,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
         String batteryLevelPercentageString = getValidMinBatteryLevelWithMemberDevices();
         int stringRes = R.string.bluetooth_pairing;
-        //when profile is connected, information would be available
+        // when profile is connected, information would be available
         if (profileConnected) {
             if (Flags.refactorBatteryLevelDisplay()) {
                 batteryLevelsInfo = getBatteryLevelsInfo();
@@ -1828,8 +1865,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 // Try to show left/right information for hearing
                 // aids specifically.
                 boolean isActiveAshaHearingAid = mIsActiveDeviceHearingAid;
-                boolean isActiveLeAudioHearingAid = mIsActiveDeviceLeAudio
-                        && isConnectedHapClientDevice();
+                boolean isActiveLeAudioHearingAid =
+                        mIsActiveDeviceLeAudio && isConnectedHapClientDevice();
                 if (isActiveAshaHearingAid || isActiveLeAudioHearingAid) {
                     stringRes = getHearingDeviceSummaryRes(leftBattery, rightBattery, shortSummary);
                 }
@@ -1846,12 +1883,13 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             return null;
         }
 
-        boolean summaryIncludesBatteryLevel = stringRes == R.string.bluetooth_battery_level
-                || stringRes == R.string.bluetooth_active_battery_level
-                || stringRes == R.string.bluetooth_active_battery_level_untethered
-                || stringRes == R.string.bluetooth_active_battery_level_untethered_left
-                || stringRes == R.string.bluetooth_active_battery_level_untethered_right
-                || stringRes == R.string.bluetooth_battery_level_untethered;
+        boolean summaryIncludesBatteryLevel =
+                stringRes == R.string.bluetooth_battery_level
+                        || stringRes == R.string.bluetooth_active_battery_level
+                        || stringRes == R.string.bluetooth_active_battery_level_untethered
+                        || stringRes == R.string.bluetooth_active_battery_level_untethered_left
+                        || stringRes == R.string.bluetooth_active_battery_level_untethered_right
+                        || stringRes == R.string.bluetooth_battery_level_untethered;
         if (isTvSummary && summaryIncludesBatteryLevel) {
             return getTvBatterySummary(
                     getMinBatteryLevelWithMemberDevices(),
@@ -1861,15 +1899,17 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
 
         if (isTwsBatteryAvailable(leftBattery, rightBattery)) {
-            return mContext.getString(stringRes, Utils.formatPercentage(leftBattery),
+            return mContext.getString(
+                    stringRes,
+                    Utils.formatPercentage(leftBattery),
                     Utils.formatPercentage(rightBattery));
         } else if (leftBattery > BluetoothDevice.BATTERY_LEVEL_UNKNOWN
-                && !BluetoothUtils.getBooleanMetaData(mDevice,
-                BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
+                && !BluetoothUtils.getBooleanMetaData(
+                        mDevice, BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
             return mContext.getString(stringRes, Utils.formatPercentage(leftBattery));
         } else if (rightBattery > BluetoothDevice.BATTERY_LEVEL_UNKNOWN
-                && !BluetoothUtils.getBooleanMetaData(mDevice,
-                BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
+                && !BluetoothUtils.getBooleanMetaData(
+                        mDevice, BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
             return mContext.getString(stringRes, Utils.formatPercentage(rightBattery));
         } else {
             return mContext.getString(stringRes, batteryLevelPercentageString);
@@ -1899,32 +1939,38 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
         // Case 2: Two battery levels are known
         if (isLeftKnown && isCaseKnown) {
-            return mContext.getString(R.string.bluetooth_battery_level_untethered_left_case,
+            return mContext.getString(
+                    R.string.bluetooth_battery_level_untethered_left_case,
                     Utils.formatPercentage(leftLevel),
                     Utils.formatPercentage(caseLevel));
         }
         if (isLeftKnown && isRightKnown) {
-            return mContext.getString(R.string.bluetooth_battery_level_untethered_left_right,
+            return mContext.getString(
+                    R.string.bluetooth_battery_level_untethered_left_right,
                     Utils.formatPercentage(leftLevel),
                     Utils.formatPercentage(rightLevel));
         }
         if (isCaseKnown && isRightKnown) {
-            return mContext.getString(R.string.bluetooth_battery_level_untethered_right_case,
+            return mContext.getString(
+                    R.string.bluetooth_battery_level_untethered_right_case,
                     Utils.formatPercentage(rightLevel), // Assuming R.string expects right then case
                     Utils.formatPercentage(caseLevel));
         }
 
         // Case 3: Only one battery level is known
         if (isLeftKnown) {
-            return mContext.getString(R.string.bluetooth_battery_level_untethered_left,
+            return mContext.getString(
+                    R.string.bluetooth_battery_level_untethered_left,
                     Utils.formatPercentage(leftLevel));
         }
         if (isCaseKnown) {
-            return mContext.getString(R.string.bluetooth_battery_level_untethered_case,
+            return mContext.getString(
+                    R.string.bluetooth_battery_level_untethered_case,
                     Utils.formatPercentage(caseLevel));
         }
         if (isRightKnown) {
-            return mContext.getString(R.string.bluetooth_battery_level_untethered_right,
+            return mContext.getString(
+                    R.string.bluetooth_battery_level_untethered_right,
                     Utils.formatPercentage(rightLevel));
         }
         return "";
@@ -1948,8 +1994,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     @Nullable
     private BatteryLevelsInfo getBatteryFromMetadata() {
-        if (BluetoothUtils.getBooleanMetaData(mDevice,
-                BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
+        if (BluetoothUtils.getBooleanMetaData(
+                mDevice, BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
             // The device is untethered headset, containing both earbuds and case.
             int leftBattery =
                     BluetoothUtils.getIntMetaData(
@@ -1964,37 +2010,49 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             if (leftBattery <= BluetoothDevice.BATTERY_LEVEL_UNKNOWN
                     && rightBattery <= BluetoothDevice.BATTERY_LEVEL_UNKNOWN
                     && caseBattery <= BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
-                Log.d(TAG, "No battery info from metadata is available for untethered device "
-                        + mDevice.getAnonymizedAddress());
+                Log.d(
+                        TAG,
+                        "No battery info from metadata is available for untethered device "
+                                + mDevice.getAnonymizedAddress());
                 return null;
             } else {
                 int overallBattery =
-                        getMinBatteryLevels(
-                                Arrays.stream(new int[]{leftBattery, rightBattery}));
+                        getMinBatteryLevels(Arrays.stream(new int[] {leftBattery, rightBattery}));
                 if (overallBattery <= BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
                     overallBattery = caseBattery;
                 }
-                Log.d(TAG, "Acquired battery info from metadata for untethered device "
-                        + mDevice.getAnonymizedAddress()
-                        + " left earbud battery: " + leftBattery
-                        + " right earbud battery: " + rightBattery
-                        + " case battery: " + caseBattery
-                        + " overall battery: " + overallBattery);
+                Log.d(
+                        TAG,
+                        "Acquired battery info from metadata for untethered device "
+                                + mDevice.getAnonymizedAddress()
+                                + " left earbud battery: "
+                                + leftBattery
+                                + " right earbud battery: "
+                                + rightBattery
+                                + " case battery: "
+                                + caseBattery
+                                + " overall battery: "
+                                + overallBattery);
                 return new BatteryLevelsInfo(
                         leftBattery, rightBattery, caseBattery, overallBattery);
             }
         } else if (mInputDevice != null || mIsDeviceStylus) {
             // The device is input device, using METADATA_MAIN_BATTERY field to get battery info.
-            int overallBattery = BluetoothUtils.getIntMetaData(
-                    mDevice, BluetoothDevice.METADATA_MAIN_BATTERY);
+            int overallBattery =
+                    BluetoothUtils.getIntMetaData(mDevice, BluetoothDevice.METADATA_MAIN_BATTERY);
             if (overallBattery <= BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
-                Log.d(TAG, "No battery info from metadata is available for input device "
-                        + mDevice.getAnonymizedAddress());
+                Log.d(
+                        TAG,
+                        "No battery info from metadata is available for input device "
+                                + mDevice.getAnonymizedAddress());
                 return null;
             } else {
-                Log.d(TAG, "Acquired battery info from metadata for input device "
-                        + mDevice.getAnonymizedAddress()
-                        + " overall battery: " + overallBattery);
+                Log.d(
+                        TAG,
+                        "Acquired battery info from metadata for input device "
+                                + mDevice.getAnonymizedAddress()
+                                + " overall battery: "
+                                + overallBattery);
                 return new BatteryLevelsInfo(
                         BluetoothDevice.BATTERY_LEVEL_UNKNOWN,
                         BluetoothDevice.BATTERY_LEVEL_UNKNOWN,
@@ -2044,14 +2102,19 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
         int leftBattery = getHearingAidSideBattery(HearingAidInfo.DeviceSide.SIDE_LEFT);
         int rightBattery = getHearingAidSideBattery(HearingAidInfo.DeviceSide.SIDE_RIGHT);
-        int overallBattery = getMinBatteryLevels(
-                Arrays.stream(new int[]{leftBattery, rightBattery}));
+        int overallBattery =
+                getMinBatteryLevels(Arrays.stream(new int[] {leftBattery, rightBattery}));
 
-        Log.d(TAG, "Acquired battery info from Bluetooth service for hearing aid device "
-                + mDevice.getAnonymizedAddress()
-                + " left battery: " + leftBattery
-                + " right battery: " + rightBattery
-                + " overall battery: " + overallBattery);
+        Log.d(
+                TAG,
+                "Acquired battery info from Bluetooth service for hearing aid device "
+                        + mDevice.getAnonymizedAddress()
+                        + " left battery: "
+                        + leftBattery
+                        + " right battery: "
+                        + rightBattery
+                        + " overall battery: "
+                        + overallBattery);
         return overallBattery > BluetoothDevice.BATTERY_LEVEL_UNKNOWN
                 ? new BatteryLevelsInfo(
                         leftBattery,
@@ -2065,9 +2128,11 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         Optional<CachedBluetoothDevice> connectedHearingAidSide = getConnectedHearingAidSide(side);
         return connectedHearingAidSide.isPresent()
                 ? connectedHearingAidSide
-                    .map(CachedBluetoothDevice::getBatteryLevel)
-                    .filter(batteryLevel -> batteryLevel > BluetoothDevice.BATTERY_LEVEL_UNKNOWN)
-                    .orElse(BluetoothDevice.BATTERY_LEVEL_UNKNOWN)
+                        .map(CachedBluetoothDevice::getBatteryLevel)
+                        .filter(
+                                batteryLevel ->
+                                        batteryLevel > BluetoothDevice.BATTERY_LEVEL_UNKNOWN)
+                        .orElse(BluetoothDevice.BATTERY_LEVEL_UNKNOWN)
                 : BluetoothDevice.BATTERY_LEVEL_UNKNOWN;
     }
 
@@ -2105,17 +2170,22 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 rightBattery = battery;
             }
         }
-        int overallBattery = getMinBatteryLevels(
-                Arrays.stream(new int[]{leftBattery, rightBattery}));
+        int overallBattery =
+                getMinBatteryLevels(Arrays.stream(new int[] {leftBattery, rightBattery}));
         if (overallBattery <= BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
             overallBattery = singleBattery;
         }
 
-        Log.d(TAG, "Acquired battery info from Bluetooth service for le audio device "
-                + mDevice.getAnonymizedAddress()
-                + " left battery: " + leftBattery
-                + " right battery: " + rightBattery
-                + " overall battery: " + overallBattery);
+        Log.d(
+                TAG,
+                "Acquired battery info from Bluetooth service for le audio device "
+                        + mDevice.getAnonymizedAddress()
+                        + " left battery: "
+                        + leftBattery
+                        + " right battery: "
+                        + rightBattery
+                        + " overall battery: "
+                        + overallBattery);
         return overallBattery > BluetoothDevice.BATTERY_LEVEL_UNKNOWN
                 ? new BatteryLevelsInfo(
                         leftBattery,
@@ -2125,8 +2195,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 : null;
     }
 
-    private CharSequence getTvBatterySummary(int mainBattery, int leftBattery, int rightBattery,
-            int lowBatteryColorRes) {
+    private CharSequence getTvBatterySummary(
+            int mainBattery, int leftBattery, int rightBattery, int lowBatteryColorRes) {
         // Since there doesn't seem to be a way to use format strings to add the
         // percentages and also mark which part of the string is left and right to color
         // them, we are using one string resource per battery.
@@ -2136,10 +2206,15 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             // Not switching the left and right for RTL to keep the left earbud always on
             // the left.
             if (leftBattery >= 0) {
-                String left = res.getString(
-                        R.string.tv_bluetooth_battery_level_untethered_left,
-                        Utils.formatPercentage(leftBattery));
-                addBatterySpan(spannableBuilder, left, isBatteryLow(leftBattery,
+                String left =
+                        res.getString(
+                                R.string.tv_bluetooth_battery_level_untethered_left,
+                                Utils.formatPercentage(leftBattery));
+                addBatterySpan(
+                        spannableBuilder,
+                        left,
+                        isBatteryLow(
+                                leftBattery,
                                 BluetoothDevice.METADATA_UNTETHERED_LEFT_LOW_BATTERY_THRESHOLD),
                         lowBatteryColorRes);
             }
@@ -2147,15 +2222,23 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 if (spannableBuilder.length() > 0) {
                     spannableBuilder.append(" ");
                 }
-                String right = res.getString(
-                        R.string.tv_bluetooth_battery_level_untethered_right,
-                        Utils.formatPercentage(rightBattery));
-                addBatterySpan(spannableBuilder, right, isBatteryLow(rightBattery,
+                String right =
+                        res.getString(
+                                R.string.tv_bluetooth_battery_level_untethered_right,
+                                Utils.formatPercentage(rightBattery));
+                addBatterySpan(
+                        spannableBuilder,
+                        right,
+                        isBatteryLow(
+                                rightBattery,
                                 BluetoothDevice.METADATA_UNTETHERED_RIGHT_LOW_BATTERY_THRESHOLD),
                         lowBatteryColorRes);
             }
         } else {
-            addBatterySpan(spannableBuilder, res.getString(R.string.tv_bluetooth_battery_level,
+            addBatterySpan(
+                    spannableBuilder,
+                    res.getString(
+                            R.string.tv_bluetooth_battery_level,
                             Utils.formatPercentage(mainBattery)),
                     isBatteryLow(mainBattery, BluetoothDevice.METADATA_MAIN_LOW_BATTERY_THRESHOLD),
                     lowBatteryColorRes);
@@ -2163,18 +2246,18 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         return spannableBuilder;
     }
 
-    private int getHearingDeviceSummaryRes(int leftBattery, int rightBattery,
-            boolean shortSummary) {
+    private int getHearingDeviceSummaryRes(
+            int leftBattery, int rightBattery, boolean shortSummary) {
         if (getDeviceSide() == HearingAidInfo.DeviceSide.SIDE_MONO
                 || getDeviceSide() == HearingAidInfo.DeviceSide.SIDE_LEFT_AND_RIGHT) {
             return !shortSummary && (getBatteryLevel() > BluetoothDevice.BATTERY_LEVEL_UNKNOWN)
                     ? R.string.bluetooth_active_battery_level
                     : R.string.bluetooth_active_no_battery_level;
         }
-        boolean isLeftDeviceConnected = getConnectedHearingAidSide(
-                HearingAidInfo.DeviceSide.SIDE_LEFT).isPresent();
-        boolean isRightDeviceConnected = getConnectedHearingAidSide(
-                HearingAidInfo.DeviceSide.SIDE_RIGHT).isPresent();
+        boolean isLeftDeviceConnected =
+                getConnectedHearingAidSide(HearingAidInfo.DeviceSide.SIDE_LEFT).isPresent();
+        boolean isRightDeviceConnected =
+                getConnectedHearingAidSide(HearingAidInfo.DeviceSide.SIDE_RIGHT).isPresent();
         boolean shouldShowLeftBattery =
                 !shortSummary && (leftBattery > BluetoothDevice.BATTERY_LEVEL_UNKNOWN);
         boolean shouldShowRightBattery =
@@ -2199,10 +2282,14 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         return R.string.bluetooth_active_no_battery_level;
     }
 
-    private void addBatterySpan(SpannableStringBuilder builder,
-            String batteryString, boolean lowBattery, int lowBatteryColorRes) {
+    private void addBatterySpan(
+            SpannableStringBuilder builder,
+            String batteryString,
+            boolean lowBattery,
+            int lowBatteryColorRes) {
         if (lowBattery && lowBatteryColorRes != SUMMARY_NO_COLOR_FOR_LOW_BATTERY) {
-            builder.append(batteryString,
+            builder.append(
+                    batteryString,
                     new ForegroundColorSpan(mContext.getResources().getColor(lowBatteryColorRes)),
                     0 /* flags */);
         } else {
@@ -2235,10 +2322,11 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     private int getLeftBatteryLevel() {
         int leftBattery = BluetoothDevice.BATTERY_LEVEL_UNKNOWN;
-        if (BluetoothUtils.getBooleanMetaData(mDevice,
-                BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
-            leftBattery = BluetoothUtils.getIntMetaData(mDevice,
-                    BluetoothDevice.METADATA_UNTETHERED_LEFT_BATTERY);
+        if (BluetoothUtils.getBooleanMetaData(
+                mDevice, BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
+            leftBattery =
+                    BluetoothUtils.getIntMetaData(
+                            mDevice, BluetoothDevice.METADATA_UNTETHERED_LEFT_BATTERY);
         }
 
         // Retrieve hearing aids (ASHA, HAP) individual side battery level
@@ -2253,8 +2341,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         int rightBattery = BluetoothDevice.BATTERY_LEVEL_UNKNOWN;
         if (BluetoothUtils.getBooleanMetaData(
                 mDevice, BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET)) {
-            rightBattery = BluetoothUtils.getIntMetaData(mDevice,
-                    BluetoothDevice.METADATA_UNTETHERED_RIGHT_BATTERY);
+            rightBattery =
+                    BluetoothUtils.getIntMetaData(
+                            mDevice, BluetoothDevice.METADATA_UNTETHERED_RIGHT_BATTERY);
         }
 
         // Retrieve hearing aids (ASHA, HAP) individual side battery level
@@ -2266,12 +2355,20 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     }
 
     private boolean isProfileConnectedFail() {
-        Log.d(TAG, "anonymizedAddress=" + mDevice.getAnonymizedAddress()
-                + " mIsA2dpProfileConnectedFail=" + mIsA2dpProfileConnectedFail
-                + " mIsHearingAidProfileConnectedFail=" + mIsHearingAidProfileConnectedFail
-                + " mIsLeAudioProfileConnectedFail=" + mIsLeAudioProfileConnectedFail
-                + " mIsHeadsetProfileConnectedFail=" + mIsHeadsetProfileConnectedFail
-                + " isConnectedSapDevice()=" + isConnectedSapDevice());
+        Log.d(
+                TAG,
+                "anonymizedAddress="
+                        + mDevice.getAnonymizedAddress()
+                        + " mIsA2dpProfileConnectedFail="
+                        + mIsA2dpProfileConnectedFail
+                        + " mIsHearingAidProfileConnectedFail="
+                        + mIsHearingAidProfileConnectedFail
+                        + " mIsLeAudioProfileConnectedFail="
+                        + mIsLeAudioProfileConnectedFail
+                        + " mIsHeadsetProfileConnectedFail="
+                        + mIsHeadsetProfileConnectedFail
+                        + " isConnectedSapDevice()="
+                        + isConnectedSapDevice());
         if (mIsA2dpProfileConnectedFail) {
             A2dpProfile a2dpProfile = mProfileManager.getA2dpProfile();
             if (a2dpProfile != null && a2dpProfile.isEnabled(mDevice)) {
@@ -2299,16 +2396,12 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         return false;
     }
 
-    /**
-     * See {@link #getCarConnectionSummary(boolean, boolean)}
-     */
+    /** See {@link #getCarConnectionSummary(boolean, boolean)} */
     public String getCarConnectionSummary() {
         return getCarConnectionSummary(false /* shortSummary */);
     }
 
-    /**
-     * See {@link #getCarConnectionSummary(boolean, boolean)}
-     */
+    /** See {@link #getCarConnectionSummary(boolean, boolean)} */
     public String getCarConnectionSummary(boolean shortSummary) {
         return getCarConnectionSummary(shortSummary, true /* useDisconnectedString */);
     }
@@ -2320,11 +2413,11 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      * @param useDisconnectedString {@code true} if need to return disconnected summary string
      */
     public String getCarConnectionSummary(boolean shortSummary, boolean useDisconnectedString) {
-        boolean profileConnected = false;       // at least one profile is connected
-        boolean a2dpNotConnected = false;       // A2DP is preferred but not connected
-        boolean hfpNotConnected = false;        // HFP is preferred but not connected
+        boolean profileConnected = false; // at least one profile is connected
+        boolean a2dpNotConnected = false; // A2DP is preferred but not connected
+        boolean hfpNotConnected = false; // HFP is preferred but not connected
         boolean hearingAidNotConnected = false; // Hearing Aid is preferred but not connected
-        boolean leAudioNotConnected = false;       // LeAudio is preferred but not connected
+        boolean leAudioNotConnected = false; // LeAudio is preferred but not connected
 
         synchronized (mProfileLock) {
             for (LocalBluetoothProfile profile : getProfiles()) {
@@ -2338,8 +2431,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
                     case BluetoothProfile.STATE_CONNECTED:
                         if (shortSummary) {
-                            return mContext.getString(BluetoothUtils.getConnectionStateSummary(
-                                    connectionStatus), /* formatArgs= */ "");
+                            return mContext.getString(
+                                    BluetoothUtils.getConnectionStateSummary(connectionStatus),
+                                    /* formatArgs= */ "");
                         }
                         profileConnected = true;
                         break;
@@ -2354,7 +2448,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                                 hfpNotConnected = true;
                             } else if (profile instanceof HearingAidProfile) {
                                 hearingAidNotConnected = true;
-                            } else if (profile instanceof  LeAudioProfile) {
+                            } else if (profile instanceof LeAudioProfile) {
                                 leAudioNotConnected = true;
                             }
                         }
@@ -2376,11 +2470,12 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
 
         // Prepare the string for the Active Device summary
-        String[] activeDeviceStringsArray = mContext.getResources().getStringArray(
-                R.array.bluetooth_audio_active_device_summaries);
-        String activeDeviceString = activeDeviceStringsArray[0];  // Default value: not active
+        String[] activeDeviceStringsArray =
+                mContext.getResources()
+                        .getStringArray(R.array.bluetooth_audio_active_device_summaries);
+        String activeDeviceString = activeDeviceStringsArray[0]; // Default value: not active
         if (mIsActiveDeviceA2dp && mIsActiveDeviceHeadset) {
-            activeDeviceString = activeDeviceStringsArray[1];     // Active for Media and Phone
+            activeDeviceString = activeDeviceStringsArray[1]; // Active for Media and Phone
         } else {
             if (mIsActiveDeviceA2dp) {
                 activeDeviceString = activeDeviceStringsArray[2]; // Active for Media only
@@ -2392,8 +2487,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         if (!hearingAidNotConnected && mIsActiveDeviceHearingAid) {
             activeDeviceString = activeDeviceStringsArray[1];
             if (batteryLevelPercentageString != null) {
-                return mContext.getString(R.string.bluetooth_connected_battery_level,
-                        batteryLevelPercentageString, activeDeviceString);
+                return mContext.getString(
+                        R.string.bluetooth_connected_battery_level,
+                        batteryLevelPercentageString,
+                        activeDeviceString);
             } else {
                 return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
             }
@@ -2402,8 +2499,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         if (!leAudioNotConnected && mIsActiveDeviceLeAudio) {
             activeDeviceString = activeDeviceStringsArray[1];
             if (batteryLevelPercentageString != null) {
-                return mContext.getString(R.string.bluetooth_connected_battery_level,
-                        batteryLevelPercentageString, activeDeviceString);
+                return mContext.getString(
+                        R.string.bluetooth_connected_battery_level,
+                        batteryLevelPercentageString,
+                        activeDeviceString);
             } else {
                 return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
             }
@@ -2414,33 +2513,40 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 if (batteryLevelPercentageString != null) {
                     return mContext.getString(
                             R.string.bluetooth_connected_no_headset_no_a2dp_battery_level,
-                            batteryLevelPercentageString, activeDeviceString);
-                } else {
-                    return mContext.getString(R.string.bluetooth_connected_no_headset_no_a2dp,
+                            batteryLevelPercentageString,
                             activeDeviceString);
+                } else {
+                    return mContext.getString(
+                            R.string.bluetooth_connected_no_headset_no_a2dp, activeDeviceString);
                 }
 
             } else if (a2dpNotConnected) {
                 if (batteryLevelPercentageString != null) {
-                    return mContext.getString(R.string.bluetooth_connected_no_a2dp_battery_level,
-                            batteryLevelPercentageString, activeDeviceString);
-                } else {
-                    return mContext.getString(R.string.bluetooth_connected_no_a2dp,
+                    return mContext.getString(
+                            R.string.bluetooth_connected_no_a2dp_battery_level,
+                            batteryLevelPercentageString,
                             activeDeviceString);
+                } else {
+                    return mContext.getString(
+                            R.string.bluetooth_connected_no_a2dp, activeDeviceString);
                 }
 
             } else if (hfpNotConnected) {
                 if (batteryLevelPercentageString != null) {
-                    return mContext.getString(R.string.bluetooth_connected_no_headset_battery_level,
-                            batteryLevelPercentageString, activeDeviceString);
-                } else {
-                    return mContext.getString(R.string.bluetooth_connected_no_headset,
+                    return mContext.getString(
+                            R.string.bluetooth_connected_no_headset_battery_level,
+                            batteryLevelPercentageString,
                             activeDeviceString);
+                } else {
+                    return mContext.getString(
+                            R.string.bluetooth_connected_no_headset, activeDeviceString);
                 }
             } else {
                 if (batteryLevelPercentageString != null) {
-                    return mContext.getString(R.string.bluetooth_connected_battery_level,
-                            batteryLevelPercentageString, activeDeviceString);
+                    return mContext.getString(
+                            R.string.bluetooth_connected_battery_level,
+                            batteryLevelPercentageString,
+                            activeDeviceString);
                 } else {
                     return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
                 }
@@ -2458,8 +2564,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean isConnectedA2dpDevice() {
         A2dpProfile a2dpProfile = mProfileManager.getA2dpProfile();
-        return a2dpProfile != null && a2dpProfile.getConnectionStatus(mDevice) ==
-                BluetoothProfile.STATE_CONNECTED;
+        return a2dpProfile != null
+                && a2dpProfile.getConnectionStatus(mDevice) == BluetoothProfile.STATE_CONNECTED;
     }
 
     /**
@@ -2467,8 +2573,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean isConnectedHfpDevice() {
         HeadsetProfile headsetProfile = mProfileManager.getHeadsetProfile();
-        return headsetProfile != null && headsetProfile.getConnectionStatus(mDevice) ==
-                BluetoothProfile.STATE_CONNECTED;
+        return headsetProfile != null
+                && headsetProfile.getConnectionStatus(mDevice) == BluetoothProfile.STATE_CONNECTED;
     }
 
     /**
@@ -2476,8 +2582,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean isConnectedAshaHearingAidDevice() {
         HearingAidProfile hearingAidProfile = mProfileManager.getHearingAidProfile();
-        return hearingAidProfile != null && hearingAidProfile.getConnectionStatus(mDevice) ==
-                BluetoothProfile.STATE_CONNECTED;
+        return hearingAidProfile != null
+                && hearingAidProfile.getConnectionStatus(mDevice)
+                        == BluetoothProfile.STATE_CONNECTED;
     }
 
     /**
@@ -2485,15 +2592,15 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean isConnectedHapClientDevice() {
         HapClientProfile hapClientProfile = mProfileManager.getHapClientProfile();
-        return hapClientProfile != null && hapClientProfile.getConnectionStatus(mDevice)
-                == BluetoothProfile.STATE_CONNECTED;
+        return hapClientProfile != null
+                && hapClientProfile.getConnectionStatus(mDevice)
+                        == BluetoothProfile.STATE_CONNECTED;
     }
 
     /**
      * @return {@code true} if {@code cachedBluetoothDevice} is hearing aid device
-     *
-     * The device may be an ASHA hearing aid that supports {@link HearingAidProfile} or a LeAudio
-     * hearing aid that supports {@link HapClientProfile} and {@link LeAudioProfile}.
+     *     <p>The device may be an ASHA hearing aid that supports {@link HearingAidProfile} or a
+     *     LeAudio hearing aid that supports {@link HapClientProfile} and {@link LeAudioProfile}.
      */
     public boolean isConnectedHearingAidDevice() {
         return isConnectedAshaHearingAidDevice() || isConnectedLeAudioHearingAidDevice();
@@ -2511,8 +2618,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean isConnectedLeAudioDevice() {
         LeAudioProfile leAudio = mProfileManager.getLeAudioProfile();
-        return leAudio != null && leAudio.getConnectionStatus(mDevice) ==
-                BluetoothProfile.STATE_CONNECTED;
+        return leAudio != null
+                && leAudio.getConnectionStatus(mDevice) == BluetoothProfile.STATE_CONNECTED;
     }
 
     /**
@@ -2520,10 +2627,15 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean hasConnectedLeAudioMemberDevice() {
         LeAudioProfile leAudio = mProfileManager.getLeAudioProfile();
-        return leAudio != null && getMemberDevice().stream().anyMatch(
-                cachedDevice -> cachedDevice != null && cachedDevice.getDevice() != null
-                        && leAudio.getConnectionStatus(cachedDevice.getDevice())
-                        == BluetoothProfile.STATE_CONNECTED);
+        return leAudio != null
+                && getMemberDevice().stream()
+                        .anyMatch(
+                                cachedDevice ->
+                                        cachedDevice != null
+                                                && cachedDevice.getDevice() != null
+                                                && leAudio.getConnectionStatus(
+                                                                cachedDevice.getDevice())
+                                                        == BluetoothProfile.STATE_CONNECTED);
     }
 
     /**
@@ -2532,8 +2644,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     public boolean isConnectedLeAudioBroadcastAssistantDevice() {
         LocalBluetoothLeBroadcastAssistant leBroadcastAssistant =
                 mProfileManager.getLeAudioBroadcastAssistantProfile();
-        return leBroadcastAssistant != null && leBroadcastAssistant.getConnectionStatus(mDevice)
-                == BluetoothProfile.STATE_CONNECTED;
+        return leBroadcastAssistant != null
+                && leBroadcastAssistant.getConnectionStatus(mDevice)
+                        == BluetoothProfile.STATE_CONNECTED;
     }
 
     /**
@@ -2541,14 +2654,14 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      */
     public boolean isConnectedVolumeControlDevice() {
         VolumeControlProfile volumeControl = mProfileManager.getVolumeControlProfile();
-        return volumeControl != null && volumeControl.getConnectionStatus(mDevice)
-                == BluetoothProfile.STATE_CONNECTED;
+        return volumeControl != null
+                && volumeControl.getConnectionStatus(mDevice) == BluetoothProfile.STATE_CONNECTED;
     }
 
     private boolean isConnectedSapDevice() {
         SapProfile sapProfile = mProfileManager.getSapProfile();
-        return sapProfile != null && sapProfile.getConnectionStatus(mDevice)
-                == BluetoothProfile.STATE_CONNECTED;
+        return sapProfile != null
+                && sapProfile.getConnectionStatus(mDevice) == BluetoothProfile.STATE_CONNECTED;
     }
 
     public void setPairingVariant(int pairingVariant) {
@@ -2603,9 +2716,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         fetchActiveDevices();
     }
 
-    /**
-     * Returns a set containing this device, its sub-device, and all of its CSIP member devices.
-     */
+    /** Returns a set containing this device, its sub-device, and all of its CSIP member devices. */
     public Set<CachedBluetoothDevice> getAssociatedDevices() {
         return Stream.concat(Stream.of(this, mSubDevice), mMemberDevices.stream())
                 .filter(Objects::nonNull)
@@ -2619,17 +2730,13 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         return mMemberDevices;
     }
 
-    /**
-     * Store the member devices that are in the same coordinated set.
-     */
+    /** Store the member devices that are in the same coordinated set. */
     public void addMemberDevice(CachedBluetoothDevice memberDevice) {
         Log.d(TAG, this + " addMemberDevice = " + memberDevice);
         mMemberDevices.add(memberDevice);
     }
 
-    /**
-     * Remove a device from the member device sets.
-     */
+    /** Remove a device from the member device sets. */
     public void removeMemberDevice(CachedBluetoothDevice memberDevice) {
         memberDevice.release();
         mMemberDevices.remove(memberDevice);
@@ -2637,11 +2744,11 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     /**
      * In order to show the preference for the whole group, we always set the main device as the
-     * first connected device in the coordinated set, and then switch the content of the main
-     * device and member devices.
+     * first connected device in the coordinated set, and then switch the content of the main device
+     * and member devices.
      *
      * @param newMainDevice the new Main device which is from the previous main device's member
-     *                      list.
+     *     list.
      */
     public void switchMemberDeviceContent(CachedBluetoothDevice newMainDevice) {
         // Remove the sub device from mMemberDevices first to prevent hash mismatch problem due
@@ -2690,20 +2797,18 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         addMemberDevice(newMainDevice);
     }
 
-    /**
-     * Get cached bluetooth icon with description
-     */
+    /** Get cached bluetooth icon with description */
     public Pair<Drawable, String> getDrawableWithDescription() {
         Uri uri = BluetoothUtils.getUriMetaData(mDevice, BluetoothDevice.METADATA_MAIN_ICON);
-        Pair<Drawable, String> pair = BluetoothUtils.getBtClassDrawableWithDescription(
-                mContext, this);
+        Pair<Drawable, String> pair =
+                BluetoothUtils.getBtClassDrawableWithDescription(mContext, this);
 
         if (BluetoothUtils.isAdvancedDetailsHeader(mDevice) && uri != null) {
             BitmapDrawable drawable = mDrawableCache.get(uri.toString());
             if (drawable != null) {
                 Resources resources = mContext.getResources();
-                return new Pair<>(new AdaptiveOutlineDrawable(
-                        resources, drawable.getBitmap()), pair.second);
+                return new Pair<>(
+                        new AdaptiveOutlineDrawable(resources, drawable.getBitmap()), pair.second);
             }
 
             refresh();
@@ -2755,8 +2860,12 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         if (uiModeManager != null) {
             int projectionType = uiModeManager.getActiveProjectionTypes();
             boolean isActive = (projectionType == UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
-            Log.d(TAG, "isAutomotiveProjectionActive: projectionType=" + projectionType
-                    + ", isActive=" + isActive);
+            Log.d(
+                    TAG,
+                    "isAutomotiveProjectionActive: projectionType="
+                            + projectionType
+                            + ", isActive="
+                            + isActive);
             return isActive;
         }
         Log.w(TAG, "isAutomotiveProjectionActive: uiModeManager is null");

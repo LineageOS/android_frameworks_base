@@ -199,9 +199,7 @@ public class VolumeControlProfile implements LocalBluetoothProfile {
      * @param isGroupOp whether to set the volume to remote devices within the same CSIP group
      */
     public void setDeviceVolume(
-            BluetoothDevice device,
-            @IntRange(from = 0, to = 255) int volume,
-            boolean isGroupOp) {
+            BluetoothDevice device, @IntRange(from = 0, to = 255) int volume, boolean isGroupOp) {
         if (mService == null) {
             Log.w(TAG, "Proxy not attached to service. Cannot set volume offset.");
             return;

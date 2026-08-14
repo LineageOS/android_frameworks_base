@@ -34,13 +34,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * LocalBluetoothAdapter provides an interface between the Settings app
- * and the functionality of the local {@link BluetoothAdapter}, specifically
- * those related to state transitions of the adapter itself.
+ * LocalBluetoothAdapter provides an interface between the Settings app and the functionality of the
+ * local {@link BluetoothAdapter}, specifically those related to state transitions of the adapter
+ * itself.
  *
- * <p>Connection and bonding state changes affecting specific devices
- * are handled by {@link CachedBluetoothDeviceManager},
- * {@link BluetoothEventManager}, and {@link LocalBluetoothProfileManager}.
+ * <p>Connection and bonding state changes affecting specific devices are handled by {@link
+ * CachedBluetoothDeviceManager}, {@link BluetoothEventManager}, and {@link
+ * LocalBluetoothProfileManager}.
  *
  * @deprecated use {@link BluetoothAdapter} instead.
  */
@@ -87,18 +87,21 @@ public class LocalBluetoothAdapter {
      * @return the LocalBluetoothAdapter object, or null if not supported
      */
     static synchronized LocalBluetoothAdapter getInstance(Context context, UserHandle userHandle) {
-        return sInstances.computeIfAbsent(userHandle, k -> {
-            BluetoothManager manager = context.createContextAsUser(userHandle, 0)
-                    .getSystemService(BluetoothManager.class);
-            if (manager == null) {
-                return null;
-            }
-            BluetoothAdapter adapter = manager.getAdapter();
-            if (adapter == null) {
-                return null;
-            }
-            return new LocalBluetoothAdapter(adapter);
-        });
+        return sInstances.computeIfAbsent(
+                userHandle,
+                k -> {
+                    BluetoothManager manager =
+                            context.createContextAsUser(userHandle, 0)
+                                    .getSystemService(BluetoothManager.class);
+                    if (manager == null) {
+                        return null;
+                    }
+                    BluetoothAdapter adapter = manager.getAdapter();
+                    if (adapter == null) {
+                        return null;
+                    }
+                    return new LocalBluetoothAdapter(adapter);
+                });
     }
 
     // Pass-through BluetoothAdapter methods that we can intercept if necessary
@@ -119,8 +122,7 @@ public class LocalBluetoothAdapter {
         return mAdapter.getAddress();
     }
 
-    void getProfileProxy(Context context,
-            BluetoothProfile.ServiceListener listener, int profile) {
+    void getProfileProxy(Context context, BluetoothProfile.ServiceListener listener, int profile) {
         mAdapter.getProfileProxy(context, listener, profile);
     }
 
@@ -181,7 +183,7 @@ public class LocalBluetoothAdapter {
 
     public boolean setScanMode(int mode, int duration) {
         return (mAdapter.setDiscoverableTimeout(Duration.ofSeconds(duration))
-                == BluetoothStatusCodes.SUCCESS
+                        == BluetoothStatusCodes.SUCCESS
                 && mAdapter.setScanMode(mode) == BluetoothStatusCodes.SUCCESS);
     }
 
@@ -225,7 +227,7 @@ public class LocalBluetoothAdapter {
     }
 
     void setBluetoothStateInt(int state) {
-        synchronized(this) {
+        synchronized (this) {
             if (mState == state) {
                 return;
             }
@@ -252,18 +254,20 @@ public class LocalBluetoothAdapter {
     }
 
     public boolean setBluetoothEnabled(boolean enabled) {
-        boolean success = enabled
-                ? mAdapter.enable()
-                : mAdapter.disable();
+        boolean success = enabled ? mAdapter.enable() : mAdapter.disable();
 
         if (success) {
-            setBluetoothStateInt(enabled
-                ? BluetoothAdapter.STATE_TURNING_ON
-                : BluetoothAdapter.STATE_TURNING_OFF);
+            setBluetoothStateInt(
+                    enabled
+                            ? BluetoothAdapter.STATE_TURNING_ON
+                            : BluetoothAdapter.STATE_TURNING_OFF);
         } else {
             if (BluetoothUtils.V) {
-                Log.v(TAG, "setBluetoothEnabled call, manager didn't return " +
-                        "success for enabled: " + enabled);
+                Log.v(
+                        TAG,
+                        "setBluetoothEnabled call, manager didn't return "
+                                + "success for enabled: "
+                                + enabled);
             }
 
             syncBluetoothState();

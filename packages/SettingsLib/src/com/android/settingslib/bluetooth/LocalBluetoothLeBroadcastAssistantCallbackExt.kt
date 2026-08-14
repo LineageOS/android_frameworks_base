@@ -34,7 +34,7 @@ val LocalBluetoothLeBroadcastAssistant.onSourceConnectedOrRemoved: Flow<Unit>
                 override fun onReceiveStateChanged(
                     sink: BluetoothDevice,
                     sourceId: Int,
-                    state: BluetoothLeBroadcastReceiveState
+                    state: BluetoothLeBroadcastReceiveState,
                 ) {}
 
                 override fun onSourceRemoved(sink: BluetoothDevice, sourceId: Int, reason: Int) {
@@ -58,7 +58,7 @@ val LocalBluetoothLeBroadcastAssistant.onSourceConnectedOrRemoved: Flow<Unit>
                 override fun onSourceAddFailed(
                     sink: BluetoothDevice,
                     source: BluetoothLeBroadcastMetadata,
-                    reason: Int
+                    reason: Int,
                 ) {}
 
                 override fun onSourceModified(sink: BluetoothDevice, sourceId: Int, reason: Int) {}
@@ -66,18 +66,15 @@ val LocalBluetoothLeBroadcastAssistant.onSourceConnectedOrRemoved: Flow<Unit>
                 override fun onSourceModifyFailed(
                     sink: BluetoothDevice,
                     sourceId: Int,
-                    reason: Int
+                    reason: Int,
                 ) {}
 
                 override fun onSourceRemoveFailed(
                     sink: BluetoothDevice,
                     sourceId: Int,
-                    reason: Int
+                    reason: Int,
                 ) {}
             }
-        registerServiceCallBack(
-            ConcurrentUtils.DIRECT_EXECUTOR,
-            callback,
-        )
+        registerServiceCallBack(ConcurrentUtils.DIRECT_EXECUTOR, callback)
         awaitClose { unregisterServiceCallBack(callback) }
     }

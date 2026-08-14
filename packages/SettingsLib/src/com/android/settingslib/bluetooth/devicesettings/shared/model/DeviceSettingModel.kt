@@ -50,7 +50,7 @@ sealed interface DeviceSettingModel {
         val isActive: Boolean,
         val state: DeviceSettingStateModel.MultiTogglePreferenceState,
         val isAllowedChangingState: Boolean,
-        val updateState: (DeviceSettingStateModel.MultiTogglePreferenceState) -> Unit
+        val updateState: (DeviceSettingStateModel.MultiTogglePreferenceState) -> Unit,
     ) : DeviceSettingModel
 
     /** Models a footer preference. */
@@ -81,7 +81,7 @@ sealed interface DeviceSettingModel {
     /** Models an unknown preference. */
     data class Unknown(
         override val cachedDevice: CachedBluetoothDevice,
-        @param:DeviceSettingId override val id: Int
+        @param:DeviceSettingId override val id: Int,
     ) : DeviceSettingModel
 }
 

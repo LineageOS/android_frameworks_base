@@ -270,7 +270,9 @@ class DeviceSettingServiceConnection(
 
     /** Gets the device settings with the ID for the device. */
     fun getDeviceSetting(@DeviceSettingId deviceSettingId: Int): Flow<DeviceSetting?> =
-        settingIdToItemMapping.map { it[deviceSettingId] }
+        settingIdToItemMapping.map {
+            it[deviceSettingId]
+        }
 
     /** Updates the device setting state for the device. */
     suspend fun updateDeviceSettings(

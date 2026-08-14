@@ -42,11 +42,7 @@ import java.util.List;
 
 public class HearingAidProfile implements LocalBluetoothProfile {
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({
-            DeviceSide.SIDE_INVALID,
-            DeviceSide.SIDE_LEFT,
-            DeviceSide.SIDE_RIGHT
-    })
+    @IntDef({DeviceSide.SIDE_INVALID, DeviceSide.SIDE_LEFT, DeviceSide.SIDE_RIGHT})
 
     /** Side definition for hearing aids. See {@link BluetoothHearingAid}. */
     public @interface DeviceSide {
@@ -56,11 +52,7 @@ public class HearingAidProfile implements LocalBluetoothProfile {
     }
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({
-            DeviceMode.MODE_INVALID,
-            DeviceMode.MODE_MONAURAL,
-            DeviceMode.MODE_BINAURAL
-    })
+    @IntDef({DeviceMode.MODE_INVALID, DeviceMode.MODE_MONAURAL, DeviceMode.MODE_BINAURAL})
 
     /** Mode definition for hearing aids. See {@link BluetoothHearingAid}. */
     public @interface DeviceMode {
@@ -87,8 +79,7 @@ public class HearingAidProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 1;
 
     // These callbacks run on the main thread.
-    private final class HearingAidServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class HearingAidServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothHearingAid) proxy;
@@ -104,8 +95,8 @@ public class HearingAidProfile implements LocalBluetoothProfile {
                     }
                     device = mDeviceManager.addDevice(nextDevice);
                 }
-                device.onProfileStateChanged(HearingAidProfile.this,
-                        BluetoothProfile.STATE_CONNECTED);
+                device.onProfileStateChanged(
+                        HearingAidProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
 
@@ -130,14 +121,16 @@ public class HearingAidProfile implements LocalBluetoothProfile {
         return BluetoothProfile.HEARING_AID;
     }
 
-    HearingAidProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    HearingAidProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mContext = context;
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
         mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-        mBluetoothAdapter.getProfileProxy(context,
-                new HearingAidServiceListener(), BluetoothProfile.HEARING_AID);
+        mBluetoothAdapter.getProfileProxy(
+                context, new HearingAidServiceListener(), BluetoothProfile.HEARING_AID);
     }
 
     public boolean accessProfileEnabled() {
@@ -150,34 +143,38 @@ public class HearingAidProfile implements LocalBluetoothProfile {
 
     /**
      * Get Hearing Aid devices matching connection states{
+     *
      * @code BluetoothProfile.STATE_CONNECTED,
      * @code BluetoothProfile.STATE_CONNECTING,
      * @code BluetoothProfile.STATE_DISCONNECTING}
-     *
      * @return Matching device list
      */
     public List<BluetoothDevice> getConnectedDevices() {
-        return getDevicesByStates(new int[] {
-                BluetoothProfile.STATE_CONNECTED,
-                BluetoothProfile.STATE_CONNECTING,
-                BluetoothProfile.STATE_DISCONNECTING});
+        return getDevicesByStates(
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     /**
      * Get Hearing Aid devices matching connection states{
+     *
      * @code BluetoothProfile.STATE_DISCONNECTED,
      * @code BluetoothProfile.STATE_CONNECTED,
      * @code BluetoothProfile.STATE_CONNECTING,
      * @code BluetoothProfile.STATE_DISCONNECTING}
-     *
      * @return Matching device list
      */
     public List<BluetoothDevice> getConnectableDevices() {
-        return getDevicesByStates(new int[] {
-                BluetoothProfile.STATE_DISCONNECTED,
-                BluetoothProfile.STATE_CONNECTED,
-                BluetoothProfile.STATE_CONNECTING,
-                BluetoothProfile.STATE_DISCONNECTING});
+        return getDevicesByStates(
+                new int[] {
+                    BluetoothProfile.STATE_DISCONNECTED,
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     private List<BluetoothDevice> getDevicesByStates(int[] states) {
@@ -198,9 +195,10 @@ public class HearingAidProfile implements LocalBluetoothProfile {
         if (mBluetoothAdapter == null) {
             return false;
         }
-        int profiles = Utils.isAudioModeOngoingCall(mContext)
-                ? ACTIVE_DEVICE_PHONE_CALL
-                : ACTIVE_DEVICE_AUDIO;
+        int profiles =
+                Utils.isAudioModeOngoingCall(mContext)
+                        ? ACTIVE_DEVICE_PHONE_CALL
+                        : ACTIVE_DEVICE_AUDIO;
         return device == null
                 ? mBluetoothAdapter.removeActiveDevice(profiles)
                 : mBluetoothAdapter.setActiveDevice(device, profiles);
@@ -339,10 +337,10 @@ public class HearingAidProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.HEARING_AID,
-                                                                       mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.HEARING_AID, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up Hearing Aid proxy", t);
             }
         }

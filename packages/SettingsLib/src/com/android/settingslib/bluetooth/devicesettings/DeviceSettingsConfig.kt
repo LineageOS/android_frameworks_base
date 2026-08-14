@@ -35,11 +35,12 @@ data class DeviceSettingsConfig(
     val settingGroups: List<DeviceSettingGroup>? = null,
     val extras: Bundle = Bundle.EMPTY,
 ) : Parcelable {
-    private val processedExtras: Bundle = Bundle(extras).apply {
-        if (settingGroups != null) {
-            putParcelableArrayList(SETTING_GROUPS_KEY, ArrayList(settingGroups))
+    private val processedExtras: Bundle =
+        Bundle(extras).apply {
+            if (settingGroups != null) {
+                putParcelableArrayList(SETTING_GROUPS_KEY, ArrayList(settingGroups))
+            }
         }
-    }
 
     override fun describeContents(): Int = 0
 
@@ -59,23 +60,23 @@ data class DeviceSettingsConfig(
         val CREATOR: Parcelable.Creator<DeviceSettingsConfig> =
             object : Parcelable.Creator<DeviceSettingsConfig> {
                 override fun createFromParcel(parcel: Parcel): DeviceSettingsConfig = parcel.run {
-                    val mainContentItems = arrayListOf<DeviceSettingItem>().also {
-                        readTypedList(
-                            it, DeviceSettingItem.CREATOR
-                        )
-                    }
-                    val moreSettingsItems = arrayListOf<DeviceSettingItem>().also {
-                        readTypedList(
-                            it, DeviceSettingItem.CREATOR
-                        )
-                    }
+                    val mainContentItems =
+                        arrayListOf<DeviceSettingItem>().also {
+                            readTypedList(it, DeviceSettingItem.CREATOR)
+                        }
+                    val moreSettingsItems =
+                        arrayListOf<DeviceSettingItem>().also {
+                            readTypedList(it, DeviceSettingItem.CREATOR)
+                        }
                     val moreSettingsHelpItem: DeviceSettingItem? =
                         readParcelable(DeviceSettingItem::class.java.classLoader)
                     val extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY
                     extras.classLoader = DeviceSettingGroup::class.java.classLoader
-                    val settingGroups: List<DeviceSettingGroup>? = extras.getParcelableArrayList(
-                        SETTING_GROUPS_KEY, DeviceSettingGroup::class.java
-                    )
+                    val settingGroups: List<DeviceSettingGroup>? =
+                        extras.getParcelableArrayList(
+                            SETTING_GROUPS_KEY,
+                            DeviceSettingGroup::class.java,
+                        )
                     return DeviceSettingsConfig(
                         mainContentItems,
                         moreSettingsItems,

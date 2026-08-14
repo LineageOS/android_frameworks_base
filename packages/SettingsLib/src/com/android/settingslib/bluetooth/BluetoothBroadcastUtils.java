@@ -23,15 +23,11 @@ public final class BluetoothBroadcastUtils {
      */
     public static final String TAG_FRAGMENT_QR_CODE_SCANNER = "qr_code_scanner_fragment";
 
-    /**
-     * Action for launching qr code scanner activity.
-     */
+    /** Action for launching qr code scanner activity. */
     public static final String ACTION_BLUETOOTH_LE_AUDIO_QR_CODE_SCANNER =
             "android.settings.BLUETOOTH_LE_AUDIO_QR_CODE_SCANNER";
 
-    /**
-     * Extra for {@link android.bluetooth.BluetoothDevice}.
-     */
+    /** Extra for {@link android.bluetooth.BluetoothDevice}. */
     public static final String EXTRA_BLUETOOTH_DEVICE_SINK = "bluetooth_device_sink";
 
     /**
@@ -40,8 +36,6 @@ public final class BluetoothBroadcastUtils {
      */
     public static final String EXTRA_BLUETOOTH_SINK_IS_GROUP = "bluetooth_sink_is_group";
 
-    /**
-     * Bluetooth scheme.
-     */
+    /** Bluetooth scheme. */
     public static final String SCHEME_BT_BROADCAST_METADATA = "BLUETOOTH:UUID:184F;";
 }

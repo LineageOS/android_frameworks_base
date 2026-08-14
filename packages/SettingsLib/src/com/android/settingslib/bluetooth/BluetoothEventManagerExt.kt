@@ -29,7 +29,7 @@ val BluetoothEventManager.onProfileConnectionStateChanged: Flow<ProfileConnectio
                 override fun onProfileConnectionStateChanged(
                     cachedDevice: CachedBluetoothDevice,
                     @BluetoothCallback.ConnectionState state: Int,
-                    bluetoothProfile: Int
+                    bluetoothProfile: Int,
                 ) {
                     launch { send(ProfileConnectionState(cachedDevice, state, bluetoothProfile)) }
                 }

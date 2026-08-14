@@ -32,9 +32,7 @@ import com.android.settingslib.R;
 import java.util.HashMap;
 import java.util.List;
 
-/**
- * PanProfile handles Bluetooth PAN profile (NAP and PANU).
- */
+/** PanProfile handles Bluetooth PAN profile (NAP and PANU). */
 public class PanProfile implements LocalBluetoothProfile {
     private static final String TAG = "PanProfile";
 
@@ -51,16 +49,15 @@ public class PanProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 4;
 
     // These callbacks run on the main thread.
-    private final class PanServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class PanServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothPan) proxy;
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         public void onServiceDisconnected(int profile) {
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
@@ -74,8 +71,8 @@ public class PanProfile implements LocalBluetoothProfile {
     }
 
     PanProfile(Context context) {
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context, new PanServiceListener(),
-            BluetoothProfile.PAN);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(context, new PanServiceListener(), BluetoothProfile.PAN);
     }
 
     public boolean accessProfileEnabled() {
@@ -180,9 +177,10 @@ public class PanProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.PAN, mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.PAN, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up PAN proxy", t);
             }
         }

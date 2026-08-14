@@ -191,16 +191,18 @@ class PresetUiController(
      */
     fun refresh() {
         // Capability check: Hide the UI if NO device in the set supports HAP
-        val hapSupportedDevices =
-            cachedDevices.filter { device -> device.profiles.any { p -> p is HapClientProfile } }
+        val hapSupportedDevices = cachedDevices.filter { device ->
+            device.profiles.any { p -> p is HapClientProfile }
+        }
         if (hapSupportedDevices.isEmpty()) {
             hideUi()
             return
         }
 
         // Connectivity check: Hide if policy requires and NO device is connected to HAP
-        val connectedHapDevices =
-            hapSupportedDevices.filter { presetController.isConnectedToHap(it.device) }
+        val connectedHapDevices = hapSupportedDevices.filter {
+            presetController.isConnectedToHap(it.device)
+        }
         if (hideUiWhenHapDisconnected && connectedHapDevices.isEmpty()) {
             hideUi()
             return

@@ -70,6 +70,7 @@ public class ActionSwitchPreference extends DeviceSettingPreference implements P
 
     /**
      * Reads an {@link ActionSwitchPreference} instance from {@link Parcel}
+     *
      * @param in The parcel to read from
      * @return The instance read
      */

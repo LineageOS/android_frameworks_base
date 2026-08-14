@@ -34,9 +34,7 @@ import com.android.settingslib.R;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * SapProfile handles Bluetooth SAP profile.
- */
+/** SapProfile handles Bluetooth SAP profile. */
 final class SapProfile implements LocalBluetoothProfile {
     private static final String TAG = "SapProfile";
 
@@ -56,8 +54,7 @@ final class SapProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 10;
 
     // These callbacks run on the main thread.
-    private final class SapServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class SapServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothSap) proxy;
@@ -71,18 +68,17 @@ final class SapProfile implements LocalBluetoothProfile {
                     Log.w(TAG, "SapProfile found new device: " + nextDevice);
                     device = mDeviceManager.addDevice(nextDevice);
                 }
-                device.onProfileStateChanged(SapProfile.this,
-                        BluetoothProfile.STATE_CONNECTED);
+                device.onProfileStateChanged(SapProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
 
             mProfileManager.callServiceConnectedListeners();
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         public void onServiceDisconnected(int profile) {
             mProfileManager.callServiceDisconnectedListeners();
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
@@ -95,12 +91,14 @@ final class SapProfile implements LocalBluetoothProfile {
         return BluetoothProfile.SAP;
     }
 
-    SapProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    SapProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context, new SapServiceListener(),
-                BluetoothProfile.SAP);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(context, new SapServiceListener(), BluetoothProfile.SAP);
     }
 
     public boolean accessProfileEnabled() {
@@ -156,9 +154,11 @@ final class SapProfile implements LocalBluetoothProfile {
             return new ArrayList<BluetoothDevice>(0);
         }
         return mService.getDevicesMatchingConnectionStates(
-              new int[] {BluetoothProfile.STATE_CONNECTED,
-                         BluetoothProfile.STATE_CONNECTING,
-                         BluetoothProfile.STATE_DISCONNECTING});
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     public String toString() {
@@ -195,10 +195,10 @@ final class SapProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.SAP,
-                        mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.SAP, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up SAP proxy", t);
             }
         }

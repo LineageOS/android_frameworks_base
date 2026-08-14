@@ -54,8 +54,7 @@ public final class PbapClientProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 6;
 
     // These callbacks run on the main thread.
-    private final class PbapClientServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class PbapClientServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothPbapClient) proxy;
@@ -69,7 +68,8 @@ public final class PbapClientProfile implements LocalBluetoothProfile {
                     Log.w(TAG, "PbapClientProfile found new device: " + nextDevice);
                     device = mDeviceManager.addDevice(nextDevice);
                 }
-                device.onProfileStateChanged(PbapClientProfile.this, BluetoothProfile.STATE_CONNECTED);
+                device.onProfileStateChanged(
+                        PbapClientProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
             mIsProfileReady = true;
@@ -100,12 +100,15 @@ public final class PbapClientProfile implements LocalBluetoothProfile {
         return BluetoothProfile.PBAP_CLIENT;
     }
 
-    PbapClientProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    PbapClientProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context,
-                new PbapClientServiceListener(), BluetoothProfile.PBAP_CLIENT);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(
+                        context, new PbapClientServiceListener(), BluetoothProfile.PBAP_CLIENT);
     }
 
     public boolean accessProfileEnabled() {
@@ -121,9 +124,11 @@ public final class PbapClientProfile implements LocalBluetoothProfile {
             return new ArrayList<BluetoothDevice>(0);
         }
         return mService.getDevicesMatchingConnectionStates(
-              new int[] {BluetoothProfile.STATE_CONNECTED,
-                         BluetoothProfile.STATE_CONNECTING,
-                         BluetoothProfile.STATE_DISCONNECTING});
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     public int getConnectionStatus(BluetoothDevice device) {
@@ -191,8 +196,8 @@ public final class PbapClientProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(
-                    BluetoothProfile.PBAP_CLIENT,mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.PBAP_CLIENT, mService);
                 mService = null;
             } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up PBAP Client proxy", t);

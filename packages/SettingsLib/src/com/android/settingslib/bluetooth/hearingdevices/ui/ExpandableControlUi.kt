@@ -64,18 +64,14 @@ interface ExpandableControlUi {
         /**
          * A special side identifier that represents unified control.
          *
-         * A p>This identifier is used by the view in collapsed mode to allow a single control
-         * to apply settings to all devices in the same set simultaneously.
+         * A p>This identifier is used by the view in collapsed mode to allow a single control to
+         * apply settings to all devices in the same set simultaneously.
          */
         @JvmField val SIDE_UNIFIED = 999
 
         /** All valid, controllable sides for the hearing device in the UI. */
-        @JvmField val VALID_SIDES = listOf(
-            SIDE_UNIFIED,
-            SIDE_LEFT,
-            SIDE_RIGHT,
-            SIDE_MONO,
-            SIDE_LEFT_AND_RIGHT
-        )
+        @JvmField
+        val VALID_SIDES =
+            listOf(SIDE_UNIFIED, SIDE_LEFT, SIDE_RIGHT, SIDE_MONO, SIDE_LEFT_AND_RIGHT)
     }
 }

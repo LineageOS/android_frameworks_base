@@ -26,7 +26,6 @@ import android.widget.AdapterView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
-
 import com.android.settingslib.R
 
 /**
@@ -182,8 +181,8 @@ constructor(
     /**
      * Gets the name of the currently selected preset.
      *
-     * @return The name of the selected preset, or an empty string ("") if no preset is selected
-     * or the list is null.
+     * @return The name of the selected preset, or an empty string ("") if no preset is selected or
+     *   the list is null.
      */
     fun getValueName(): CharSequence {
         return presetInfos?.getOrNull(spinnerView.selectedItemPosition)?.name ?: ""

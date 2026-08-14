@@ -43,8 +43,7 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
     private final CachedBluetoothDeviceManager mDeviceManager;
 
     static final ParcelUuid[] SRC_UUIDS = {
-        BluetoothUuid.A2DP_SOURCE,
-        BluetoothUuid.ADV_AUDIO_DIST,
+        BluetoothUuid.A2DP_SOURCE, BluetoothUuid.ADV_AUDIO_DIST,
     };
 
     static final String NAME = "A2DPSink";
@@ -54,8 +53,7 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 5;
 
     // These callbacks run on the main thread.
-    private final class A2dpSinkServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class A2dpSinkServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothA2dpSink) proxy;
@@ -69,14 +67,15 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
                     Log.w(TAG, "A2dpSinkProfile found new device: " + nextDevice);
                     device = mDeviceManager.addDevice(nextDevice);
                 }
-                device.onProfileStateChanged(A2dpSinkProfile.this, BluetoothProfile.STATE_CONNECTED);
+                device.onProfileStateChanged(
+                        A2dpSinkProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         public void onServiceDisconnected(int profile) {
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
@@ -89,12 +88,15 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
         return BluetoothProfile.A2DP_SINK;
     }
 
-    A2dpSinkProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    A2dpSinkProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context, new A2dpSinkServiceListener(),
-                BluetoothProfile.A2DP_SINK);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(
+                        context, new A2dpSinkServiceListener(), BluetoothProfile.A2DP_SINK);
     }
 
     public boolean accessProfileEnabled() {
@@ -110,9 +112,11 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
             return new ArrayList<BluetoothDevice>(0);
         }
         return mService.getDevicesMatchingConnectionStates(
-              new int[] {BluetoothProfile.STATE_CONNECTED,
-                         BluetoothProfile.STATE_CONNECTING,
-                         BluetoothProfile.STATE_DISCONNECTING});
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     public int getConnectionStatus(BluetoothDevice device) {
@@ -203,10 +207,10 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.A2DP_SINK,
-                                                                       mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.A2DP_SINK, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up A2DP proxy", t);
             }
         }

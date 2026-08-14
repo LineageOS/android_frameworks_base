@@ -48,13 +48,12 @@ data class DeviceSettingGroup(
         @JvmField
         val CREATOR: Parcelable.Creator<DeviceSettingGroup> =
             object : Parcelable.Creator<DeviceSettingGroup> {
-                override fun createFromParcel(parcel: Parcel) =
-                    parcel.run {
-                        DeviceSettingGroup(
-                            preferenceCategoryTitle = readString(),
-                            extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY,
-                        )
-                    }
+                override fun createFromParcel(parcel: Parcel) = parcel.run {
+                    DeviceSettingGroup(
+                        preferenceCategoryTitle = readString(),
+                        extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY,
+                    )
+                }
 
                 override fun newArray(size: Int): Array<DeviceSettingGroup?> {
                     return arrayOfNulls(size)

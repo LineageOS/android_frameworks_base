@@ -39,6 +39,7 @@ public class ActionSwitchPreferenceState extends DeviceSettingPreferenceState
 
     /**
      * Reads an {@link ActionSwitchPreferenceState} instance from {@link Parcel}
+     *
      * @param in The parcel to read from
      * @return The instance read
      */
