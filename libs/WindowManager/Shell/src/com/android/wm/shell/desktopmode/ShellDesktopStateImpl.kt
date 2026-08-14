@@ -33,27 +33,6 @@ class ShellDesktopStateImpl(
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val pinnedLayerController: Lazy<Optional<PinnedLayerController>>,
 ) : ShellDesktopState, DesktopState by desktopState {
-    /** Checks if the given display has an active desktop session (i.e., running freeform tasks). */
-    private fun isInDesktop(displayId: Int): Boolean =
-        desktopUserRepositories
-            .getProfile(shellController.currentUserId)
-            .getActiveDeskId(displayId) != null
-
-    /** Checks if the currently focused task on the given display is the home screen. */
-    private fun isHomeFocused(displayId: Int): Boolean {
-        val focusedTask =
-            shellTaskOrganizer.getRunningTaskInfo(
-                focusTransitionObserver.getFocusedTaskIdOnDisplay(displayId)
-            )
-        if (focusedTask == null) {
-            // A null focused task can occur if the Home activity launched before Shell was
-            // fully initialized, and this display has not yet received focus. In this case,
-            // we assume that Home is the focused activity on the display.
-            return true
-        }
-        return focusedTask.activityType == ACTIVITY_TYPE_HOME
-    }
-
     /**
      * Determines if a display with [displayId] is an eligible drop target for a window in the
      * context of desktop mode.

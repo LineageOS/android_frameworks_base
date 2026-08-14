@@ -242,9 +242,6 @@ class DesktopBackNavTransitionObserver(
         )
     }
 
-    private fun DesktopRepository.isDesktopTask(task: RunningTaskInfo): Boolean =
-        isActiveTask(task.taskId)
-
     private fun DesktopRepository.isExitingDesktopTask(change: TransitionInfo.Change): Boolean {
         val task = change.taskInfo ?: return false
         return isActiveTask(task.taskId) && desksOrganizer.getDeskAtEnd(change) == null

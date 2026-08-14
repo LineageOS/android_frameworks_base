@@ -19,13 +19,11 @@ package com.android.wm.shell.windowdecor.common
 import android.animation.ValueAnimator
 import android.annotation.DimenRes
 import android.content.Context
-import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.ColorInt
-import androidx.core.content.ContextCompat
 import com.android.wm.shell.R
 import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 
@@ -141,13 +139,6 @@ class DrawingHandle(context: Context?, attrs: AttributeSet?) :
 
     private fun loadDimensionPixelSize(@DimenRes resourceId: Int): Int {
         return context.resources.getDimensionPixelSize(resourceId, 0)
-    }
-
-    private fun loadColor(resourceId: Int): Int {
-        if (resourceId == Resources.ID_NULL) {
-            return 0
-        }
-        return ContextCompat.getColor(context, resourceId)
     }
 
     override fun tint(color: Int) {

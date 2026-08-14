@@ -4400,48 +4400,6 @@ class DesktopTasksController(
         }
     }
 
-    @Deprecated(
-        "Use addDeskActivationChanges() instead.",
-        ReplaceWith("addDeskActivationChanges()"),
-    )
-    private fun bringDesktopAppsToFront(
-        displayId: Int,
-        userId: Int,
-        wct: WindowContainerTransaction,
-        newTaskIdInFront: Int? = null,
-    ) {
-        ProtoLog.v(
-            WM_SHELL_DESKTOP_MODE,
-            "bringDesktopAppsToFront, newTaskId=%d",
-            newTaskIdInFront ?: INVALID_TASK_ID,
-        )
-        val repository = userRepositories.getProfile(userId)
-        prepareForDeskActivation(displayId, wct)
-
-        val expandedTasksOrderedFrontToBack = repository.getExpandedTasksOrdered(displayId)
-        // If we're adding a new Task we might need to minimize an old one
-        // TODO(b/365725441): Handle non running task minimization
-
-        expandedTasksOrderedFrontToBack
-            .reversed() // Start from the back so the front task is brought forward last
-            .forEach { taskId ->
-                val runningTaskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
-                if (runningTaskInfo != null) {
-                    // Task is already running, reorder it to the front
-                    wct.reorder(runningTaskInfo.token, /* onTop= */ true)
-                } else {
-                    // Task is not running, start it
-                    val startDesk = repository.getDefaultDeskId(displayId) ?: INVALID_DESK_ID
-                    wct.startTask(
-                        taskId,
-                        createActivityOptionsForStartTask(startDesk, desksOrganizer).toBundle(),
-                    )
-                }
-            }
-
-        desktopScrimController.updateDesktopScrimIfNeeded(displayId, userId)
-    }
-
     private fun moveHomeTaskToTop(displayId: Int, wct: WindowContainerTransaction) {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveHomeTaskToTop in displayId=%d", displayId)
         getHomeTask(displayId)?.let { homeTask ->
@@ -4512,13 +4470,6 @@ class DesktopTasksController(
         desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
             ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveWallpaperActivityToBack")
             wct.reorder(token, /* onTop= */ false)
-        }
-    }
-
-    private fun removeWallpaperTask(wct: WindowContainerTransaction, displayId: Int) {
-        desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "removeWallpaperTask")
-            wct.removeTask(token)
         }
     }
 
