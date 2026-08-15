@@ -29,6 +29,7 @@ import android.companion.DeviceId;
 import android.content.pm.SigningDetails;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.UserHandle;
 import android.util.ArraySet;
 
 import java.time.Instant;
@@ -129,7 +130,6 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         return mDeviceId;
     }
 
-
     @Override
     public int describeContents() {
         return 0;
@@ -158,6 +158,24 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
                     return new CrossDeviceAuthenticatedMessage[size];
                 }
             };
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof CrossDeviceAuthenticatedMessage that)) return false;
+        return mIsDeviceSecure == that.mIsDeviceSecure
+                && mIsDeviceLocked == that.mIsDeviceLocked
+                && mCallingPackageIsInForeground == that.mCallingPackageIsInForeground
+                && Objects.equals(mDeviceId, that.mDeviceId)
+                && Objects.equals(mTimestamp, that.mTimestamp)
+                && Objects.equals(mCallingPackage, that.mCallingPackage);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mDeviceId, mIsDeviceSecure, mIsDeviceLocked, mTimestamp,
+                mCallingPackage, mCallingPackageIsInForeground);
+    }
 
     /**
      * Builder for {@link CrossDeviceAuthenticatedMessage}.
@@ -271,6 +289,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         private final String mPackageName;
         private final SigningDetails mSigningDetails;
         private final Set<String> mRoles;
+        private final UserHandle mUserHandle;
 
         /**
          * Creates a new {@link CallingPackage} without signing details.
@@ -278,7 +297,8 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
          * @param packageName The package name of the app
          */
         public CallingPackage(@NonNull String packageName) {
-            this(packageName, SigningDetails.UNKNOWN, Collections.emptySet());
+            this(packageName, SigningDetails.UNKNOWN, UserHandle.of(UserHandle.USER_NULL),
+                    Collections.emptySet());
         }
 
         /**
@@ -286,11 +306,13 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
          *
          * @param packageName The package name of the app
          * @param signingDetails The signing details of the app
+         * @param userId The user handle of the calling user on the source device
          */
         @Hide
         public CallingPackage(@NonNull String packageName,
-                @NonNull SigningDetails signingDetails) {
-            this(packageName, signingDetails, Collections.emptySet());
+                @NonNull SigningDetails signingDetails,
+                @NonNull UserHandle userId) {
+            this(packageName, signingDetails, userId, Collections.emptySet());
         }
 
         /**
@@ -298,14 +320,17 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
          *
          * @param packageName The package name of the app
          * @param signingDetails The signing details of the app
+         * @param userId The id of the calling user on the source device
          * @param roles The Android roles held by the calling package
          */
         @Hide
         public CallingPackage(@NonNull String packageName,
                 @NonNull SigningDetails signingDetails,
+                @NonNull UserHandle userId,
                 @NonNull Set<String> roles) {
             mPackageName = Objects.requireNonNull(packageName);
             mSigningDetails = Objects.requireNonNull(signingDetails);
+            mUserHandle = Objects.requireNonNull(userId);
             Objects.requireNonNull(roles);
             final Set<String> filteredRoles = new ArraySet<>();
             for (String role : roles) {
@@ -319,6 +344,9 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         private CallingPackage(Parcel in) {
             this(Objects.requireNonNull(in.readString8()),
                  Objects.requireNonNull(in.readTypedObject(SigningDetails.CREATOR)),
+                 Objects.requireNonNullElse(
+                         in.readTypedObject(UserHandle.CREATOR),
+                         UserHandle.of(UserHandle.USER_NULL)),
                  new ArraySet<>(Objects.requireNonNull(in.createStringArrayList())));
         }
 
@@ -351,6 +379,16 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
             return mRoles;
         }
 
+        /**
+         * Returns the {@link UserHandle} of the user on the source device that initiated the
+         * request.
+         */
+        @Hide
+        @NonNull
+        public UserHandle getUser() {
+            return mUserHandle;
+        }
+
         @Override
         public int describeContents() {
             return 0;
@@ -360,6 +398,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeString8(mPackageName);
             dest.writeTypedObject(mSigningDetails, flags);
+            dest.writeTypedObject(mUserHandle, flags);
             dest.writeStringList(new ArrayList<>(mRoles));
         }
 
@@ -382,12 +421,13 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
             if (!(o instanceof CallingPackage that)) return false;
             return Objects.equals(mPackageName, that.mPackageName)
                     && Objects.equals(mSigningDetails, that.mSigningDetails)
+                    && Objects.equals(mUserHandle, that.mUserHandle)
                     && Objects.equals(mRoles, that.mRoles);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(mPackageName, mSigningDetails, mRoles);
+            return Objects.hash(mPackageName, mSigningDetails, mUserHandle, mRoles);
         }
     }
 }

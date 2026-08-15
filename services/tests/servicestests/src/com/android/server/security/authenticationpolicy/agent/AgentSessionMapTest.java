@@ -20,13 +20,12 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
 import android.platform.test.annotations.Presubmit;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.testing.AndroidTestingRunner;
 
 import androidx.test.core.app.ApplicationProvider;
 
 import com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
-import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
-import java.util.UUID;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -35,6 +34,8 @@ import org.junit.runner.RunWith;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Presubmit
@@ -152,6 +153,29 @@ public class AgentSessionMapTest {
         assertThat(request.getKey()).isEqualTo(key);
         assertThat(request.getSession()).isEqualTo(session);
         assertThat(request.getPayload().getUuid()).isEqualTo(uuid);
+    }
+
+    @Test
+    public void testPutPayload_getRequest_preservesRolesAndUserId() {
+        final UUID uuid = UUID.randomUUID();
+        final List<String> roles = List.of("android.app.role.ASSISTANT");
+        final CrossDeviceAuthenticationSourceDeviceInfo payload =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
+                        .setPackageName("pkg")
+                        .setUserId(USER_ID)
+                        .setRoles(roles)
+                        .setTimestamp(Instant.now(mClock))
+                        .build();
+        final Key key = Key.ofRemote(1);
+        final AgentSession session = new AgentSession(USER_ID, Instant.now(mClock), true);
+
+        mAgentSessionMap.put(key, session);
+        mAgentSessionMap.put(key, payload);
+
+        AgentSessionMap.Request request = mAgentSessionMap.getRequest(uuid);
+        assertThat(request).isNotNull();
+        assertThat(request.getPayload().getRoles()).containsExactlyElementsIn(roles);
+        assertThat(request.getPayload().getUserId()).isEqualTo(USER_ID);
     }
 
     @Test
