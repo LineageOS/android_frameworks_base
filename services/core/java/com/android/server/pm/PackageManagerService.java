@@ -123,6 +123,7 @@ import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.SharedLibraryInfo;
 import android.content.pm.Signature;
+import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.TestUtilityService;
@@ -9257,5 +9258,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     boolean isPackageAppLockEnabledInternal(Computer snapshot, String packageName, int userId) {
         return mAppLockPackageHelper.isPackageAppLockEnabled(snapshot, packageName, userId,
                 /* callingUid= */ Process.myUid());
+    }
+
+    boolean isSameRegisteredAppStore(@NonNull SignedPackage registeredAppStore,
+            @Nullable String installerPackageName, int installerPackageUid) {
+        var controller = mInstallerService.getRegisteredAppStoreController();
+        return controller != null
+                && controller.isSameRegisteredAppStore(registeredAppStore, installerPackageName,
+                        installerPackageUid);
     }
 }

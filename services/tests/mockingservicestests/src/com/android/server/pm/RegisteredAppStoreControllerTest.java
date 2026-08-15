@@ -1356,4 +1356,99 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
     }
+
+    @Test
+    public void testIsSameRegisteredAppStore_matchingStoreAndSignature_returnsTrue()
+            throws Exception {
+        setupMockPackageInfo(ALLOWED_PACKAGE_NAME, ALLOWLISTED_CERT_DIGEST);
+        PackageStateInternal ps = mComputer.getPackageStateInternal(ALLOWED_PACKAGE_NAME);
+        doReturn(10100).when(ps).getAppId();
+        final int uid = UserHandle.getUid(10, 10100);
+        when(mComputer.checkUidPermission(
+                eq(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE),
+                eq(uid))).thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME, uid))
+                .isTrue();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_signatureMismatch_returnsFalse() throws Exception {
+        setupMockPackageInfo(ALLOWED_PACKAGE_NAME, MISMATCHED_CERT_DIGEST);
+        PackageStateInternal ps = mComputer.getPackageStateInternal(ALLOWED_PACKAGE_NAME);
+        doReturn(10100).when(ps).getAppId();
+        final int uid = UserHandle.getUid(10, 10100);
+        when(mComputer.checkUidPermission(
+                eq(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE),
+                eq(uid))).thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME, uid))
+                .isFalse();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_permissionNotGranted_returnsFalse() throws Exception {
+        setupMockPackageInfo(ALLOWED_PACKAGE_NAME, ALLOWLISTED_CERT_DIGEST);
+        PackageStateInternal ps = mComputer.getPackageStateInternal(ALLOWED_PACKAGE_NAME);
+        doReturn(10100).when(ps).getAppId();
+        final int uid = UserHandle.getUid(10, 10100);
+        when(mComputer.checkUidPermission(
+                eq(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE),
+                eq(uid))).thenReturn(PackageManager.PERMISSION_DENIED);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME, uid))
+                .isFalse();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_uidMismatch_returnsFalse() throws Exception {
+        setupMockPackageInfo(ALLOWED_PACKAGE_NAME, ALLOWLISTED_CERT_DIGEST);
+        PackageStateInternal ps = mComputer.getPackageStateInternal(ALLOWED_PACKAGE_NAME);
+        doReturn(10100).when(ps).getAppId();
+        final int differentUid = UserHandle.getUid(0, 10200);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME,
+                differentUid)).isFalse();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_packageNameMismatch_returnsFalse() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, DISALLOWED_PACKAGE_NAME,
+                10100)).isFalse();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_nullPackageName_returnsFalse() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, null, 10100)).isFalse();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_packageNotInstalled_returnsFalse() {
+        when(mComputer.getPackageStateInternal(eq(ALLOWED_PACKAGE_NAME))).thenReturn(null);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME,
+                10100)).isFalse();
+    }
+
+    @Test
+    public void testIsSameRegisteredAppStore_flagDisabled_returnsFalse() throws Exception {
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME,
+                10100)).isFalse();
+    }
 }

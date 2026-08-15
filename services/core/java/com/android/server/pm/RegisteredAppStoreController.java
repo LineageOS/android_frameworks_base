@@ -781,6 +781,49 @@ public class RegisteredAppStoreController {
         }
     }
 
+    /**
+     * Verifies whether the current installer requesting the update (identified by
+     * {@code installerPackageName} and {@code installerPackageUid}) matches the existing
+     * {@code registeredAppStore} that originally installed the app.
+     *
+     * @param registeredAppStore The {@link SignedPackage} of the registered app store that
+     *                           originally installed the package, containing its recorded package
+     *                           name and signing certificate lineage.
+     * @param installerPackageName The package name of the current installer performing the update.
+     * @param installerPackageUid The UID of the current installer performing the update.
+     * @return {@code true} if the current installer is the same registered app store with valid
+     *         permissions and matching signing certificates.
+     */
+    public boolean isSameRegisteredAppStore(@NonNull SignedPackage registeredAppStore,
+            @Nullable String installerPackageName, int installerPackageUid) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+        if (installerPackageName == null
+                || !registeredAppStore.getPackageName().equals(installerPackageName)) {
+            return false;
+        }
+        final Computer snapshot = mSnapshotSupplier.get();
+        final PackageStateInternal installerPackageState =
+                snapshot.getPackageStateInternal(installerPackageName);
+        if (installerPackageState == null) {
+            return false;
+        }
+        if (UserHandle.getAppId(installerPackageUid) != installerPackageState.getAppId()) {
+            return false;
+        }
+        // 1. Verify that the current installer holds the registered app store permission.
+        final boolean isInstalledByRegisteredAppStore =
+                snapshot.checkUidPermission(
+                        android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                        installerPackageUid) == PackageManager.PERMISSION_GRANTED;
+        // 2. Verify that its current signing certificates match the original registered app
+        // store's signing certificate lineage.
+        return isInstalledByRegisteredAppStore
+                && RegisteredAppStoreAllowlistConnector.matchesSignature(
+                        registeredAppStore, installerPackageState.getSigningDetails());
+    }
+
     private static class CachedDigests {
         final byte[][] mDigests;
         final byte[][] mPastDigests;
