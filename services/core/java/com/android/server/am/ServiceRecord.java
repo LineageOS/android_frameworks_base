@@ -1140,7 +1140,8 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
 
     /** Used only for tests */
     private ServiceRecord(ActivityManagerService ams) {
-        super(null, false, ams == null ? null : ams.mProcessStateController.getOomConstants(), 0);
+        super(null, false, ams == null ? null : ams.mProcessStateController.getOomConstants(),
+                0, ams != null ? ams : new Object());
 
         this.ams = ams;
         name = null;
@@ -1181,7 +1182,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
             String sdkSandboxClientAppPackage, boolean inSharedIsolatedProcess) {
         super(instanceName, sdkSandboxClientAppUid != INVALID_UID,
                 ams.mProcessStateController.getOomConstants(),
-                SystemClock.uptimeMillis());
+                SystemClock.uptimeMillis(), ams);
 
         this.ams = ams;
         this.name = name;

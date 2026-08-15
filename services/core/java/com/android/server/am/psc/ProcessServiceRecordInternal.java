@@ -16,6 +16,7 @@
 
 package com.android.server.am.psc;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -24,6 +25,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArraySet;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.am.Flags;
 
 import java.util.ArrayList;
@@ -52,6 +55,10 @@ public class ProcessServiceRecordInternal {
     private final OomAdjuster.Constants mOomConstants;
     private final Observer mObserver;
 
+    /** The ActivityManagerService object, which can only be used as a lock object. */
+    @SuppressWarnings("unused")
+    private final @NonNull Object mServiceLock;
+
     /** Last group set by a connection. */
     private int mConnectionGroup;
     /** Last importance set by a connection. */
@@ -62,6 +69,23 @@ public class ProcessServiceRecordInternal {
     private boolean mHasAboveClient;
     /** The number of connections from this process with the BIND_ABOVE_CLIENT flag. */
     private int mBindAboveClientCount;
+    /**
+     * The number of running services in this process that have been requested to start and are
+     * hosted by this process.
+     *
+     * <p>A service is counted towards {@link #mNumStartedServices} if and only if all three
+     * conditions in {@link #isCountedStartedService(ServiceRecordInternal)} are met:
+     * <ol>
+     *   <li>It is present in the running services set ({@link #mServices}).</li>
+     *   <li>It has {@link ServiceRecordInternal#isStartRequested()} set to {@code true}.</li>
+     *   <li>It is hosted by this process ({@link ServiceRecordInternal#getHostProcessInternal()}
+     *       is non-{@code null} and its {@code getServices() == this}).</li>
+     * </ol>
+     *
+     * <p>This field is used to avoid linear scanning over running services during OOM adjustment.
+     */
+    @GuardedBy("mServiceLock")
+    private int mNumStartedServices;
     /** Whether this process has any client services with activities. */
     private boolean mHasClientActivities;
     /** Do we need to be executing services in the foreground? */
@@ -95,6 +119,7 @@ public class ProcessServiceRecordInternal {
     private long mLastTopStartedAlmostPerceptibleBindRequestUptimeMs;
 
     /** All ServiceRecord running in this process. */
+    @GuardedBy("mServiceLock")
     final ArraySet<ServiceRecordInternal> mServices = new ArraySet<>();
     /** Services that are currently executing code (need to remain foreground). */
     private final ArraySet<ServiceRecordInternal> mExecutingServices = new ArraySet<>();
@@ -103,9 +128,11 @@ public class ProcessServiceRecordInternal {
     /** All ConnectionRecord this process holds indirectly to SDK sandbox processes. */
     private @Nullable ArraySet<ConnectionRecordInternal> mSdkSandboxConnections;
 
-    protected ProcessServiceRecordInternal(OomAdjuster.Constants oomConstants, Observer observer) {
+    protected ProcessServiceRecordInternal(@NonNull OomAdjuster.Constants oomConstants,
+            @NonNull Observer observer, @NonNull Object serviceLock) {
         mOomConstants = oomConstants;
         mObserver = observer;
+        mServiceLock = serviceLock;
     }
 
     public int getConnectionGroup() {
@@ -260,6 +287,7 @@ public class ProcessServiceRecordInternal {
      * It iterates through all running services to determine if any are considered
      * "almost perceptible" and updates the latest bind request uptime.
      */
+    @GuardedBy("mServiceLock")
     void updateHasTopStartedAlmostPerceptibleServices() {
         mHasTopStartedAlmostPerceptibleServices = false;
         mLastTopStartedAlmostPerceptibleBindRequestUptimeMs = 0;
@@ -292,6 +320,7 @@ public class ProcessServiceRecordInternal {
      * - has no other types of FGS
      * - and all the short-FGSes are procstate-timed out.
      */
+    @GuardedBy("mServiceLock")
     public boolean areAllShortForegroundServicesProcstateTimedOut(long nowUptime) {
         if (!hasForegroundServices()) { // Process has no FGS?
             return false;
@@ -304,6 +333,7 @@ public class ProcessServiceRecordInternal {
         return !hasUndemotedShortForegroundService(nowUptime);
     }
 
+    @GuardedBy("mServiceLock")
     private boolean hasUndemotedShortForegroundService(long nowUptime) {
         for (int i = numberOfRunningServices() - 1; i >= 0; i--) {
             final ServiceRecordInternal sr = getRunningServiceInternalAt(i);
@@ -319,29 +349,156 @@ public class ProcessServiceRecordInternal {
     }
 
     /** Returns the number of services currently running in this process. */
+    @GuardedBy("mServiceLock")
     public int numberOfRunningServices() {
         return mServices.size();
     }
 
+    /** Returns whether the specified service is currently running in this process. */
+    @VisibleForTesting
+    @GuardedBy("mServiceLock")
+    boolean hasRunningService(@NonNull ServiceRecordInternal service) {
+        return mServices.contains(service);
+    }
+
     /** Retrieves the {@link ServiceRecordInternal} for a running service at the specified index. */
+    @GuardedBy("mServiceLock")
     public ServiceRecordInternal getRunningServiceInternalAt(int index) {
         return mServices.valueAt(index);
     }
 
     /** Adds the specified service to the set of running services for this process. */
-    boolean addRunningService(ServiceRecordInternal service) {
-        return mServices.add(service);
+    @GuardedBy("mServiceLock")
+    boolean addRunningService(@NonNull ServiceRecordInternal service) {
+        final boolean added = mServices.add(service);
+        if (added && isCountedStartedService(service)) {
+            incrementNumStartedServices();
+        }
+        return added;
     }
 
     /** Removes the specified service from the set of running services for this process. */
-    boolean removeRunningService(ServiceRecordInternal service) {
-        return mServices.remove(service);
+    @GuardedBy("mServiceLock")
+    boolean removeRunningService(@NonNull ServiceRecordInternal service) {
+        final boolean wasCounted = isCountedStartedService(service);
+        final boolean removed = mServices.remove(service);
+        if (removed && wasCounted) {
+            decrementNumStartedServices();
+        }
+        return removed;
     }
 
     /** Stops all services running in this process. */
+    @GuardedBy("mServiceLock")
     void stopAllServices() {
         mServices.clear();
+        resetNumStartedServices();
         updateHasTopStartedAlmostPerceptibleServices();
+    }
+
+    /**
+     * Updates the started services counter when a service's startRequested state changes.
+     *
+     * @param service The service whose startRequested state changed.
+     * @param startRequested The new startRequested state.
+     */
+    @GuardedBy("mServiceLock")
+    void updateStartedServiceCount(@NonNull ServiceRecordInternal service,
+            boolean startRequested) {
+        if (!mServices.contains(service) || !isHostedByThisProcess(service)) {
+            return;
+        }
+        if (startRequested) {
+            incrementNumStartedServices();
+        } else {
+            decrementNumStartedServices();
+        }
+    }
+
+    /**
+     * Updates the started services counter when a service's host process changes.
+     *
+     * @param service The service whose host process changed.
+     */
+    @GuardedBy("mServiceLock")
+    void onServiceHostProcessChanged(@NonNull ServiceRecordInternal service) {
+        if (!mServices.contains(service) || !service.isStartRequested()) {
+            return;
+        }
+        if (isHostedByThisProcess(service)) {
+            incrementNumStartedServices();
+        } else {
+            decrementNumStartedServices();
+        }
+    }
+
+    @GuardedBy("mServiceLock")
+    int getNumStartedServices() {
+        return mNumStartedServices;
+    }
+
+    /** Increments the started services counter. */
+    @GuardedBy("mServiceLock")
+    private void incrementNumStartedServices() {
+        mNumStartedServices++;
+        recalculateNumStartedServicesWhenNeeded();
+    }
+
+    /** Decrements the started services counter. */
+    @GuardedBy("mServiceLock")
+    private void decrementNumStartedServices() {
+        mNumStartedServices--;
+        recalculateNumStartedServicesWhenNeeded();
+    }
+
+    /** Resets the started services counter to zero. */
+    @GuardedBy("mServiceLock")
+    private void resetNumStartedServices() {
+        mNumStartedServices = 0;
+    }
+
+    /**
+     * Validates the started services counter bounds and self-heals by scanning running services
+     * to recalculate the exact count if the counter is detected to be out of bounds
+     * (i.e. strictly less than 0 or greater than the total number of running services).
+     */
+    @GuardedBy("mServiceLock")
+    private void recalculateNumStartedServicesWhenNeeded() {
+        if (mNumStartedServices < 0 || mNumStartedServices > mServices.size()) {
+            Slog.wtf(TAG, "mNumStartedServices (" + mNumStartedServices
+                    + ") out of bounds [0, " + mServices.size() + "] for " + this);
+            mNumStartedServices = 0;
+            for (int i = mServices.size() - 1; i >= 0; i--) {
+                final ServiceRecordInternal sr = mServices.valueAt(i);
+                if (isCountedStartedService(sr)) {
+                    mNumStartedServices++;
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks whether the specified service satisfies all three conditions to be counted towards
+     * {@link #mNumStartedServices}:
+     * <ol>
+     *   <li>It is present in this process's running services set ({@link #mServices}).</li>
+     *   <li>It has {@link ServiceRecordInternal#isStartRequested()} set to {@code true}.</li>
+     *   <li>It is hosted by this process ({@link ServiceRecordInternal#getHostProcessInternal()}
+     *       is non-{@code null} and its {@code getServices() == this}).</li>
+     * </ol>
+     */
+    @GuardedBy("mServiceLock")
+    private boolean isCountedStartedService(@NonNull ServiceRecordInternal service) {
+        return mServices.contains(service)
+                && service.isStartRequested()
+                && isHostedByThisProcess(service);
+    }
+
+    /** Checks whether the specified service is currently hosted by this process. */
+    @GuardedBy("mServiceLock")
+    private boolean isHostedByThisProcess(@NonNull ServiceRecordInternal service) {
+        final ProcessRecordInternal host = service.getHostProcessInternal();
+        return host != null && host.getServices() == this;
     }
 
     /** Checks if there are any services currently executing in this process. */

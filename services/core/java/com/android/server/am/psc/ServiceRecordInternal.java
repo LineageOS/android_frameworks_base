@@ -16,11 +16,15 @@
 
 package com.android.server.am.psc;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.pm.ServiceInfo;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.os.Binder;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
+import com.android.internal.annotations.GuardedBy;
 
 import java.util.ArrayList;
 
@@ -38,10 +42,16 @@ public abstract class ServiceRecordInternal extends Binder {
     public final boolean isSdkSandbox;
     private final OomAdjuster.Constants mOomConstants;
 
+    /** The ActivityManagerService object, which can only be used as a lock object. */
+    @SuppressWarnings("unused")
+    private final @NonNull Object mServiceLock;
+
     /** where this service is running or null. */
+    @GuardedBy("mServiceLock")
     private ProcessRecordInternal mHostProcess;
 
     /** Whether the service has been explicitly requested to start by an application. */
+    @GuardedBy("mServiceLock")
     private boolean mStartRequested;
     /** Whether the service is currently running in foreground mode. */
     private boolean mIsForeground;
@@ -72,19 +82,33 @@ public abstract class ServiceRecordInternal extends Binder {
 
     public ServiceRecordInternal(ComponentName instanceName, final boolean isSdkSandbox,
             OomAdjuster.Constants oomConstants,
-            long lastActivity) {
+            long lastActivity, @NonNull Object serviceLock) {
         this.instanceName = instanceName;
         this.isSdkSandbox = isSdkSandbox;
         mOomConstants = oomConstants;
         mLastActivity = lastActivity;
+        mServiceLock = serviceLock;
     }
 
+    @GuardedBy("mServiceLock")
     public boolean isStartRequested() {
         return mStartRequested;
     }
 
+    /**
+     * Sets whether the service has been requested to start and updates the host process counter.
+     *
+     * @param startRequested {@code true} if the service has been requested to start,
+     *                       {@code false} otherwise.
+     */
+    @GuardedBy("mServiceLock")
     void setStartRequested(boolean startRequested) {
-        mStartRequested = startRequested;
+        if (mStartRequested != startRequested) {
+            mStartRequested = startRequested;
+            if (mHostProcess != null) {
+                mHostProcess.getServices().updateStartedServiceCount(this, startRequested);
+            }
+        }
     }
 
     public boolean isForeground() {
@@ -178,12 +202,30 @@ public abstract class ServiceRecordInternal extends Binder {
     public abstract ArrayList<? extends ConnectionRecordInternal> getConnectionAt(int index);
 
     /** Returns the host process that hosts this service. */
-    public ProcessRecordInternal getHostProcessInternal() {
+    @GuardedBy("mServiceLock")
+    public @Nullable ProcessRecordInternal getHostProcessInternal() {
         return mHostProcess;
     }
 
-    void setHostProcess(ProcessRecordInternal process) {
+    /**
+     * Sets the host process for this service.
+     *
+     * @param process The new host process for this service, or {@code null} if none.
+     */
+    @GuardedBy("mServiceLock")
+    void setHostProcess(@Nullable ProcessRecordInternal process) {
+        if (mHostProcess == process) {
+            return;
+        }
+        final ProcessRecordInternal oldHost = mHostProcess;
         mHostProcess = process;
+
+        if (oldHost != null) {
+            oldHost.getServices().onServiceHostProcessChanged(this);
+        }
+        if (process != null) {
+            process.getServices().onServiceHostProcessChanged(this);
+        }
     }
 
     /** Returns the isolation host process (e.g., for isolated or SDK sandbox processes). */
