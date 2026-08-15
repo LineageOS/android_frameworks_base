@@ -36,6 +36,7 @@ import com.android.systemui.biometrics.data.repository.FingerprintPropertyReposi
 import com.android.systemui.biometrics.data.repository.FingerprintPropertyRepositoryImpl
 import com.android.systemui.biometrics.data.repository.PromptRepository
 import com.android.systemui.biometrics.data.repository.PromptRepositoryImpl
+import com.android.systemui.biometrics.domain.startable.FingerprintWatchdogStartable
 import com.android.systemui.biometrics.plugins.AuthContextPlugins
 import com.android.systemui.biometrics.udfps.BoundingBoxOverlapDetector
 import com.android.systemui.biometrics.udfps.EllipseOverlapDetector
@@ -102,6 +103,11 @@ interface BiometricsModule {
     fun fingerprintRepository(
         impl: FingerprintPropertyRepositoryImpl
     ): FingerprintPropertyRepository
+
+    @Binds
+    @IntoMap
+    @ClassKey(FingerprintWatchdogStartable::class)
+    fun bindFingerprintWatchdogStartable(service: FingerprintWatchdogStartable): CoreStartable
 
     @BindsOptionalOf fun authContextPlugins(): AuthContextPlugins
 

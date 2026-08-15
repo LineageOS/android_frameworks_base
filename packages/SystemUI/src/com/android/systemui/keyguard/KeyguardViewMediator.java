@@ -1029,7 +1029,9 @@ public class KeyguardViewMediator implements CoreStartable,
             if (DEBUG) Log.d(TAG, "keyguardGone");
             mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
             mKeyguardDisplayManager.hide();
-            mUpdateMonitor.startBiometricWatchdog();
+            if (!com.android.systemui.Flags.fpWatchdogMove()) {
+                mUpdateMonitor.startBiometricWatchdog();
+            }
 
             // It's possible that the device was unlocked (via BOUNCER or Fingerprint) while
             // dreaming. It's time to wake up.
