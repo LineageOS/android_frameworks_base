@@ -50,6 +50,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 
@@ -80,7 +81,6 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.TestLooperManager;
 import android.os.UserManager;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -1606,6 +1606,53 @@ public class WallpaperManagerServiceTests {
                 latch.await(5, java.util.concurrent.TimeUnit.SECONDS));
 
         // As long as no exception is thrown, the test passes.
+    }
+
+    @Test
+    public void testGetCroppedDefaultWallpaper_zeroByteFile_triggersRegeneration()
+            throws Exception {
+        spyOn(mService.mWallpaperCropper);
+        File cropFile = mFolder.newFile("default_wallpaper_crop_100");
+        assertThat(cropFile.exists()).isTrue();
+        assertThat(cropFile.length()).isEqualTo(0L);
+        doReturn(cropFile).when(() -> WallpaperUtils.getDefaultCropFile(anyInt()));
+
+        doAnswer(invocation -> {
+            File dest = invocation.getArgument(1);
+            try (FileOutputStream fos = new FileOutputStream(dest)) {
+                fos.write(new byte[]{1, 2, 3, 4});
+            }
+            return null;
+        }).when(mService.mWallpaperCropper).generateDefaultWallpaperCrop(
+                any(), any(), anyInt(), anyInt());
+
+        ParcelFileDescriptor pfd = mService.getCroppedDefaultWallpaper(
+                sContext.getOpPackageName(), DEFAULT_DISPLAY);
+
+        assertThat(pfd).isNotNull();
+        pfd.close();
+        verify(mService.mWallpaperCropper).generateDefaultWallpaperCrop(
+                any(), eq(cropFile), anyInt(), anyInt());
+    }
+
+    @Test
+    public void testGetCroppedDefaultWallpaper_validExistingCrop_returnsDirectly()
+            throws Exception {
+        spyOn(mService.mWallpaperCropper);
+        File cropFile = mFolder.newFile("default_wallpaper_crop_100_valid");
+        try (FileOutputStream fos = new FileOutputStream(cropFile)) {
+            fos.write(new byte[]{1, 2, 3, 4, 5, 6});
+        }
+        assertThat(cropFile.length()).isGreaterThan(0L);
+        doReturn(cropFile).when(() -> WallpaperUtils.getDefaultCropFile(anyInt()));
+
+        ParcelFileDescriptor pfd = mService.getCroppedDefaultWallpaper(
+                sContext.getOpPackageName(), DEFAULT_DISPLAY);
+
+        assertThat(pfd).isNotNull();
+        pfd.close();
+        verify(mService.mWallpaperCropper, never()).generateDefaultWallpaperCrop(
+                any(), any(), anyInt(), anyInt());
     }
 
     /**

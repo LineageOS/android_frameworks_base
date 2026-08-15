@@ -33,12 +33,16 @@ import static com.android.window.flags.Flags.FLAG_MULTI_CROP;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.initMocks;
 
+import android.app.WallpaperManager;
+import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.platform.test.annotations.Presubmit;
@@ -51,6 +55,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
 
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
@@ -68,6 +73,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.quality.Strictness;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.Comparator;
@@ -143,6 +150,7 @@ public class WallpaperCropperTest {
         sMockitoSession = mockitoSession()
                 .strictness(Strictness.LENIENT)
                 .spyStatic(WallpaperUtils.class)
+                .spyStatic(WallpaperManager.class)
                 .startMocking();
     }
 
@@ -1027,6 +1035,38 @@ public class WallpaperCropperTest {
 
         assertThat(new WallpaperCropper(mWallpaperDisplayHelper).isWallpaperCompatibleForDisplay(
                 displayId, wallpaperData)).isTrue();
+    }
+
+    @Test
+    public void generateDefaultWallpaperCrop_nullStream_doesNotCreateDest() {
+        WallpaperCropper cropper = new WallpaperCropper(mWallpaperDisplayHelper);
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File destFile = new File(mFolder.getRoot(), "default_crop_test_null");
+
+        ExtendedMockito.doReturn(null).when(() -> WallpaperManager.openRawDefaultWallpaper(any()));
+
+        cropper.generateDefaultWallpaperCrop(context, destFile, 100, 100);
+
+        assertThat(destFile.exists()).isFalse();
+    }
+
+    @Test
+    public void generateDefaultWallpaperCrop_validStream_createsDestFile() {
+        WallpaperCropper cropper = new WallpaperCropper(mWallpaperDisplayHelper);
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File destFile = new File(mFolder.getRoot(), "default_crop_test_success");
+
+        Bitmap testBitmap = Bitmap.createBitmap(50, 50, Bitmap.Config.ARGB_8888);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        testBitmap.compress(Bitmap.CompressFormat.PNG, 100, baos);
+
+        ExtendedMockito.doAnswer(invocation -> new ByteArrayInputStream(baos.toByteArray()))
+                .when(() -> WallpaperManager.openRawDefaultWallpaper(any()));
+
+        cropper.generateDefaultWallpaperCrop(context, destFile, 50, 50);
+
+        assertThat(destFile.exists()).isTrue();
+        assertThat(destFile.length()).isGreaterThan(0L);
     }
 
     private WallpaperData createWallpaperData(boolean isStockWallpaper, Point wallpaperSize)
