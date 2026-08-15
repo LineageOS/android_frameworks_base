@@ -4392,12 +4392,13 @@ Constant pool:
         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.nativeAddTwo:(I)I
         x: ireturn
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[c#x],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host;
           targetMethod="nativeAddTwo"
-          targetDesc="(I)I"
+          targetArguments=[class I]
+          targetReturnType=class I
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -4438,12 +4439,13 @@ Constant pool:
         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.nativeLongPlus:(JJ)J
         x: lreturn
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[c#x,c#x],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host;
           targetMethod="nativeLongPlus"
-          targetDesc="(JJ)J"
+          targetArguments=[class J,class J]
+          targetReturnType=class J
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -4510,12 +4512,13 @@ Constant pool:
         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.nativeNonStaticAddToValue:(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;I)I
         x: ireturn
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[c#x,c#x],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host;
           targetMethod="nativeNonStaticAddToValue"
-          targetDesc="(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;I)I"
+          targetArguments=[class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;,class I]
+          targetReturnType=class I
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -4608,12 +4611,13 @@ Constant pool:
         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.nativeBytePlus:(BB)B
         x: ireturn
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[c#x,c#x],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host;
           targetMethod="nativeBytePlus"
-          targetDesc="(BB)B"
+          targetArguments=[class B,class B]
+          targetReturnType=class B
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -4624,19 +4628,20 @@ Constant pool:
     Code:
       stack=3, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkNative
-         x: ldc           #x                 // String notNativeRedirected
+         x: ldc           #x                // String notNativeRedirected
          x: ldc           #x                 // String ()V
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: aload_0
         x: invokestatic  #x                // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.notNativeRedirected:(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;)V
         x: return
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[c#x],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host;
           targetMethod="notNativeRedirected"
-          targetDesc="(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;)V"
+          targetArguments=[class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;]
+          targetReturnType=class V
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -4653,12 +4658,13 @@ Constant pool:
          x: invokestatic  #x                // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.notNativeStaticRedirected:()V
         x: return
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host;
           targetMethod="notNativeStaticRedirected"
-          targetDesc="()V"
+          targetArguments=[]
+          targetReturnType=class V
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -6824,12 +6830,13 @@ Constant pool:
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/exp/RedirectTo.m5_redirect:()V
         x: return
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/exp/RedirectTo"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/exp/RedirectTo;
           targetMethod="m5_redirect"
-          targetDesc="()V"
+          targetArguments=[]
+          targetReturnType=class V
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -7017,12 +7024,13 @@ Constant pool:
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/exp/RedirectTo.m5_redirect:()V
         x: return
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/exp/RedirectTo"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/exp/RedirectTo;
           targetMethod="m5_redirect"
-          targetDesc="()V"
+          targetArguments=[]
+          targetReturnType=class V
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -8392,12 +8400,13 @@ Constant pool:
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/packagetest/RedirectTo.m5_redirect:()V
         x: return
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/packagetest/RedirectTo"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/packagetest/RedirectTo;
           targetMethod="m5_redirect"
-          targetDesc="()V"
+          targetArguments=[]
+          targetReturnType=class V
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect
@@ -8585,12 +8594,13 @@ Constant pool:
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/packagetest/RedirectTo.m5_redirect:()V
         x: return
     RuntimeVisibleAnnotations:
-      x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)
+      x: #x(#x=s#x,#x=c#x,#x=s#x,#x=[],#x=c#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsRedirect(
           reason="annotation"
-          targetClass="com/android/hoststubgen/test/tinyframework/packagetest/RedirectTo"
+          targetClass=class Lcom/android/hoststubgen/test/tinyframework/packagetest/RedirectTo;
           targetMethod="m5_redirect"
-          targetDesc="()V"
+          targetArguments=[]
+          targetReturnType=class V
         )
       x: #x()
         android.hosttest.annotation.HostSideTestRedirect

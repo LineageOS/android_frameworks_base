@@ -19,7 +19,9 @@ import com.android.hoststubgen.GeneralUserErrorException
 import com.android.hoststubgen.HostStubGenErrors
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.findAnyAnnotation
+import com.android.hoststubgen.asm.findAnnotationValueAsObject
 import com.android.hoststubgen.asm.findAnnotationValueAsString
+import com.android.hoststubgen.asm.findAnnotationValueAsType
 import com.android.hoststubgen.asm.isStatic
 import com.android.hoststubgen.asm.toHumanReadableClassName
 import com.android.hoststubgen.asm.toHumanReadableMethodSignature
@@ -33,6 +35,7 @@ import com.android.platform.test.ravenwood.ravenhelper.SubcommandHandler
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import org.objectweb.asm.tree.ClassNode
 
 class RuntimeCheckHandler : SubcommandHandler {
@@ -98,27 +101,40 @@ class RuntimeCheckHandler : SubcommandHandler {
                 ?: continue
 
             val targetClass =
-                findAnnotationValueAsString(redirectAnnot, HostStubGenProcessedAsRedirect.TARGET_CLASS_FIELD)
+                findAnnotationValueAsType(redirectAnnot, HostStubGenProcessedAsRedirect.TARGET_CLASS_FIELD)
             val targetMethod =
                 findAnnotationValueAsString(redirectAnnot, HostStubGenProcessedAsRedirect.TARGET_METHOD_FIELD)
-            val targetDesc =
-                findAnnotationValueAsString(redirectAnnot, HostStubGenProcessedAsRedirect.TARGET_DESC_FIELD)
+            val targetArgs =
+                findAnnotationValueAsObject(
+                    redirectAnnot,
+                    HostStubGenProcessedAsRedirect.TARGET_ARGS_FIELD,
+                    "List<Class>",
+                ) {
+                    @Suppress("UNCHECKED_CAST")
+                    (it as? List<*>)?.filterIsInstance<Type>()
+                }
+            val targetReturnType =
+                findAnnotationValueAsType(redirectAnnot, HostStubGenProcessedAsRedirect.TARGET_RETURN_TYPE_FIELD)
 
-            if (targetClass.isNullOrEmpty() || targetMethod.isNullOrEmpty() || targetDesc.isNullOrEmpty()) {
+            if (targetClass == null || targetMethod.isNullOrEmpty() || targetArgs == null || targetReturnType == null) {
                 errors.add(
                     "Method ${toHumanReadableMethodSignature(classNode.name, methodNode.name, methodNode.desc)} " +
                             "is annotated with @RavenwoodRedirect, but target info is missing or incomplete " +
-                            "(targetClass=\"$targetClass\", targetMethod=\"$targetMethod\", targetDesc=\"$targetDesc\")."
+                            "(targetClass=\"$targetClass\", targetMethod=\"$targetMethod\", targetArgs=\"$targetArgs\", targetReturnType=\"$targetReturnType\")."
                 )
                 continue
             }
 
-            val targetJvmName = targetClass.toJvmClassName()
+            val targetDescStr = Type.getMethodDescriptor(
+                targetReturnType,
+                *targetArgs.toTypedArray(),
+            )
+            val targetJvmName = targetClass.className.toJvmClassName()
             val targetClassNode = allClasses.findClass(targetJvmName)
             if (targetClassNode == null) {
                 errors.add(
                     "Method ${toHumanReadableMethodSignature(classNode.name, methodNode.name, methodNode.desc)} " +
-                            "is annotated with @RavenwoodRedirect -> ${toHumanReadableMethodSignature(targetClass, targetMethod, targetDesc)}, " +
+                            "is annotated with @RavenwoodRedirect -> ${toHumanReadableMethodSignature(targetJvmName, targetMethod, targetDescStr)}, " +
                             "but target class ${targetJvmName.toHumanReadableClassName()} does not exist."
                 )
                 continue
@@ -127,22 +143,22 @@ class RuntimeCheckHandler : SubcommandHandler {
             val targetMethodNode = allClasses.findMethod(
                 targetClassNode.name,
                 targetMethod,
-                targetDesc,
+                targetDescStr,
             )
             if (targetMethodNode == null) {
                 errors.add(
                     "Method ${toHumanReadableMethodSignature(classNode.name, methodNode.name, methodNode.desc)} " +
-                            "is annotated with @RavenwoodRedirect -> ${toHumanReadableMethodSignature(targetClass, targetMethod, targetDesc)}, " +
-                            "but target method ${toHumanReadableMethodSignature(targetMethod, targetDesc)} was not found in class ${targetClassNode.name.toHumanReadableClassName()}."
+                            "is annotated with @RavenwoodRedirect -> ${toHumanReadableMethodSignature(targetJvmName, targetMethod, targetDescStr)}, " +
+                            "but target method ${toHumanReadableMethodSignature(targetMethod, targetDescStr)} was not found in class ${targetClassNode.name.toHumanReadableClassName()}."
                 )
             } else if (!targetMethodNode.isStatic()) {
                 errors.add(
-                    "Redirection target method ${toHumanReadableMethodSignature(targetClassNode.name, targetMethod, targetDesc)} " +
+                    "Redirection target method ${toHumanReadableMethodSignature(targetClassNode.name, targetMethod, targetDescStr)} " +
                             "for ${toHumanReadableMethodSignature(classNode.name, methodNode.name, methodNode.desc)} must be static."
                 )
             } else if ((targetMethodNode.access and Opcodes.ACC_PRIVATE) != 0) {
                 errors.add(
-                    "Redirection target method ${toHumanReadableMethodSignature(targetClassNode.name, targetMethod, targetDesc)} " +
+                    "Redirection target method ${toHumanReadableMethodSignature(targetClassNode.name, targetMethod, targetDescStr)} " +
                             "for ${toHumanReadableMethodSignature(classNode.name, methodNode.name, methodNode.desc)} must not be private."
                 )
             }
