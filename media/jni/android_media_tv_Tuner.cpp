@@ -1911,7 +1911,9 @@ jobject JTuner::openLnbByName(jstring name) {
     }
 
     JNIEnv *env = AndroidRuntime::getJNIEnv();
-    std::string lnbName(env->GetStringUTFChars(name, nullptr));
+    const char *lnbNameStr = env->GetStringUTFChars(name, nullptr);
+    std::string lnbName(lnbNameStr);
+    env->ReleaseStringUTFChars(name, lnbNameStr);
     sp<LnbClient> lnbClient;
     sp<LnbClientCallbackImpl> callback = new LnbClientCallbackImpl();
     lnbClient = sTunerClient->openLnbByName(lnbName);
@@ -4601,7 +4603,9 @@ static void android_media_tv_Tuner_free_shared_filter_token(
         return;
     }
 
-    std::string filterToken(env->GetStringUTFChars(token, nullptr));
+    const char *filterTokenStr = env->GetStringUTFChars(token, nullptr);
+    std::string filterToken(filterTokenStr);
+    env->ReleaseStringUTFChars(token, filterTokenStr);
     filterClient->freeSharedFilterToken(filterToken);
 }
 
@@ -4800,7 +4804,9 @@ static jobject android_media_tv_Tuner_open_shared_filter(
         JNIEnv* env, jobject /* thiz */, jstring token) {
 
     sp<TunerClient> tunerClient = new TunerClient();
-    std::string filterToken(env->GetStringUTFChars(token, nullptr));
+    const char *filterTokenStr = env->GetStringUTFChars(token, nullptr);
+    std::string filterToken(filterTokenStr);
+    env->ReleaseStringUTFChars(token, filterTokenStr);
     sp<FilterClient> filterClient;
     sp<FilterClientCallbackImpl> callback = new FilterClientCallbackImpl();
     filterClient = tunerClient->openSharedFilter(filterToken, callback);
