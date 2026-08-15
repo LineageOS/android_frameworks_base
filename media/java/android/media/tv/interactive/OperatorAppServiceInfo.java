@@ -20,9 +20,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.ComponentName;
 import android.content.pm.ResolveInfo;
-import android.content.pm.ServiceInfo;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -130,6 +128,88 @@ public final class OperatorAppServiceInfo implements Parcelable {
 
     public static final int OPERATOR_APP_UNINSTALL_METHOD_WITH_USER_INTERACTION = 1;
     public static final int OPERATOR_APP_UNINSTALL_METHOD_WITHOUT_USER_INTERACTION = 2;
+
+    /**
+     * Intent action to request an operator application operation.
+     */
+    @Hide
+    public static final String ACTION_REQUEST_OPERATOR_APP =
+            "android.media.tv.interactive.action.REQUEST_OPERATOR_APP";
+
+    /**
+     * Intent key for the operator application request type.
+     * <p>Type: String
+     *
+     * @see #ACTION_REQUEST_OPERATOR_APP
+     * @see #INTENT_VALUE_OPERATOR_APP_REQUEST_TYPE_START
+     * @see #INTENT_VALUE_OPERATOR_APP_REQUEST_TYPE_SETUP
+     * @see #INTENT_VALUE_OPERATOR_APP_REQUEST_TYPE_UNINSTALL
+     */
+    @Hide
+    public static final String INTENT_KEY_OPERATOR_APP_REQUEST_TYPE = "operator_app_request_type";
+
+    /**
+     * Intent value for operator application request type: start.
+     *
+     * @see #INTENT_KEY_OPERATOR_APP_REQUEST_TYPE
+     */
+    @Hide
+    public static final String INTENT_VALUE_OPERATOR_APP_REQUEST_TYPE_START = "operator_app_start";
+
+    /**
+     * Intent value for operator application request type: setup.
+     *
+     * @see #INTENT_KEY_OPERATOR_APP_REQUEST_TYPE
+     */
+    @Hide
+    public static final String INTENT_VALUE_OPERATOR_APP_REQUEST_TYPE_SETUP = "operator_app_setup";
+
+    /**
+     * Intent value for operator application request type: uninstall.
+     *
+     * @see #INTENT_KEY_OPERATOR_APP_REQUEST_TYPE
+     */
+    @Hide
+    public static final String INTENT_VALUE_OPERATOR_APP_REQUEST_TYPE_UNINSTALL =
+            "operator_app_uninstall";
+
+    /**
+     * Intent key for the operator name.
+     * <p>Type: String
+     *
+     * @see #ACTION_REQUEST_OPERATOR_APP
+     */
+    @Hide
+    public static final String INTENT_KEY_OPERATOR_APP_OPERATOR = "operator_app_operator";
+
+    /**
+     * Intent key for the operator application group name.
+     * <p>Type: String
+     *
+     * @see #ACTION_REQUEST_OPERATOR_APP
+     */
+    @Hide
+    public static final String INTENT_KEY_OPERATOR_APP_GROUP_NAME = "operator_app_group_name";
+
+    /**
+     * Intent key for the operator application startup location.
+     * <p>Type: String
+     *
+     * @see #ACTION_REQUEST_OPERATOR_APP
+     */
+    @Hide
+    public static final String INTENT_KEY_OPERATOR_APP_STARTUP_LOCATION =
+            "operator_app_startup_location";
+
+    /**
+     * Intent key for the operator application launch location.
+     * <p>Type: String
+     *
+     * @see #ACTION_REQUEST_OPERATOR_APP
+     */
+    @Hide
+    public static final String INTENT_KEY_OPERATOR_APP_LAUNCH_LOCATION =
+            "operator_app_launch_location";
 
     public final @TvInteractiveAppServiceInfo.InteractiveAppSubtype int mSubtype;
     public final String mOperatorName;
