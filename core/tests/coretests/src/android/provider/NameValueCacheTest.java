@@ -42,6 +42,7 @@ import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -74,6 +75,7 @@ public class NameValueCacheTest {
 
     private static final String SETTING = "test_setting";
     private static final String SETTING2 = "test_setting2";
+    private static final String PREDEFINED_SETTING = Settings.Secure.ANDROID_ID;
 
     @Mock
     private IContentProvider mMockIContentProvider;
@@ -198,7 +200,7 @@ public class NameValueCacheTest {
                     }
                     int currentGeneration;
                     // Different settings have different generation codes
-                    if (key.equals(SETTING)) {
+                    if (key.equals(SETTING) || key.equals(PREDEFINED_SETTING)) {
                         currentGeneration = mSettingsCacheGenerationStore.get(0);
                         mSettingsCacheGenerationStore.set(0, ++currentGeneration);
                     } else if (key.equals(SETTING2)) {
@@ -427,6 +429,16 @@ public class NameValueCacheTest {
         verify(mMockIContentProvider, times(4)).call(any(), any(),
                 eq(Settings.CALL_METHOD_GET_SECURE), any(), any(Bundle.class));
         assertThat(returnedValue).isEqualTo("a");
+
+        // Now update the setting again to verify we don't use the stale unset tracker
+        Settings.Secure.putString(mMockContentResolver, SETTING, "b");
+
+        // This should trigger a refetch because the generation for SETTING (now index 0)
+        // should have changed, and we should be using the tracker for index 0, not index 2.
+        returnedValue = Settings.Secure.getString(mMockContentResolver, SETTING);
+        verify(mMockIContentProvider, times(5)).call(any(), any(),
+                eq(Settings.CALL_METHOD_GET_SECURE), any(), any(Bundle.class));
+        assertThat(returnedValue).isEqualTo("b");
     }
 
     private void setupDefaultGetSecureMock() throws Exception {
@@ -444,7 +456,7 @@ public class NameValueCacheTest {
                             Settings.CALL_METHOD_TRACK_GENERATION_KEY)) {
                         int index;
                         if (value != null) {
-                            index = key.equals(SETTING) ? 0 : 1;
+                            index = (key.equals(SETTING) || key.equals(PREDEFINED_SETTING)) ? 0 : 1;
                         } else {
                             // special index for unset settings
                             index = 2;
@@ -571,5 +583,48 @@ public class NameValueCacheTest {
 
         executor.shutdown();
         executor.awaitTermination(5, TimeUnit.SECONDS);
+    }
+
+    @Test
+    public void testCaching_predefinedSetting_reusesTracker() throws Exception {
+        // 1. Initial put
+        Settings.Secure.putString(mMockContentResolver, PREDEFINED_SETTING, "a");
+
+        // 2. First get - should fetch and register tracker
+        String returnedValue = Settings.Secure.getString(mMockContentResolver, PREDEFINED_SETTING);
+        assertThat(returnedValue).isEqualTo("a");
+
+        // 3. Second get - should be cache hit
+        String cachedValue = Settings.Secure.getString(mMockContentResolver, PREDEFINED_SETTING);
+        assertThat(cachedValue).isEqualTo("a");
+
+        // 4. Update value (simulating change)
+        Settings.Secure.putString(mMockContentResolver, PREDEFINED_SETTING, "b");
+
+        // 5. Third get - should see mismatch, reuse tracker (no new tracker requested)
+        String returnedValue2 = Settings.Secure.getString(mMockContentResolver, PREDEFINED_SETTING);
+        assertThat(returnedValue2).isEqualTo("b");
+
+        // Verify calls to provider
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(mMockIContentProvider, times(2)).call(
+                any(),
+                any(),
+                eq(Settings.CALL_METHOD_GET_SECURE),
+                eq(PREDEFINED_SETTING),
+                bundleCaptor.capture());
+
+        List<Bundle> capturedBundles = bundleCaptor.getAllValues();
+        assertThat(capturedBundles.size()).isEqualTo(2);
+
+        // First call should request tracker
+        assertThat(capturedBundles.get(0)
+                .containsKey(Settings.CALL_METHOD_TRACK_GENERATION_KEY))
+                .isTrue();
+
+        // Second call (after mismatch) should NOT request tracker (reuses existing one)
+        assertThat(capturedBundles.get(1)
+                .containsKey(Settings.CALL_METHOD_TRACK_GENERATION_KEY))
+                .isFalse();
     }
 }
