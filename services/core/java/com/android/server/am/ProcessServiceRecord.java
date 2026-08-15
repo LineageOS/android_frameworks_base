@@ -63,7 +63,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
     private final ActivityManagerService mService;
 
     ProcessServiceRecord(ProcessRecord app) {
-        super(app.mService.mProcessStateController.getOomConstants(), app);
+        super(app.mService.mProcessStateController.getOomConstants(), app, app.mService);
 
         mApp = app;
         mService = app.mService;

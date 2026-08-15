@@ -19,6 +19,7 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 import android.content.Context
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.resolveString
 
 sealed interface ApiPreconditions
@@ -31,20 +32,26 @@ object Allowed : ApiPreconditions
  * Every implementation of `Disallowed` needs to provide A human-readable `reason` explaining why
  * the precondition failed.
  */
-sealed class Disallowed private constructor(
-    @StringRes val reasonRes: Int?,
-    val reason: String?,
-    val stability: PreconditionStability
-) : ApiPreconditions {
+sealed class Disallowed
+private constructor(@StringRes val reasonRes: Int?, val reason: String?, val stability: Stability) :
+    ApiPreconditions {
     init {
         if (reasonRes == null && reason == null) {
-            throw ApiDslValidationException("A reason (either string or resource) must be provided for Disallowed preconditions.")
+            throw ApiDslValidationException(
+                "A reason (either string or resource) must be provided for Disallowed preconditions."
+            )
         }
     }
 
-    constructor(@StringRes reason: Int, stability: PreconditionStability) : this(reasonRes = reason, reason = null, stability = stability)
+    constructor(
+        @StringRes reason: Int,
+        stability: Stability,
+    ) : this(reasonRes = reason, reason = null, stability = stability)
 
-    constructor(reason: String, stability: PreconditionStability) : this(reasonRes = null, reason = reason, stability = stability)
+    constructor(
+        reason: String,
+        stability: Stability,
+    ) : this(reasonRes = null, reason = reason, stability = stability)
 
     /** Get the reason as a string using the provided context. */
     fun getReason(context: Context): String = resolveString(context, reasonRes, reason)

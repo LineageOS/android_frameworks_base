@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -60,14 +61,15 @@ fun LocationButton(
             rememberViewModel("LocationButton") { viewModelFactory.create(sessionId) }
         val viewModel = buttonViewModel.getButtonViewModel() ?: return
 
+        val systemConfiguration = LocalConfiguration.current
         val systemContext = LocalContext.current
         val clientLocales = viewModel.configuration.locales
 
         // Only use locales from client configuration. Using densityDpi, fontScale etc. from client
         // configuration isn't safe. Layout direction is derived from locales.
         val context =
-            remember(clientLocales, systemContext) {
-                val configuration = Configuration(systemContext.resources.configuration)
+            remember(clientLocales, systemConfiguration, systemContext) {
+                val configuration = Configuration(systemConfiguration)
                 configuration.setLocales(clientLocales)
                 systemContext.createConfigurationContext(configuration)
             }

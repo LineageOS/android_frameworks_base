@@ -23,6 +23,7 @@ import static com.android.compatibility.common.util.ShellUtils.runShellCommand;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -814,5 +815,50 @@ public class PackageManagerServiceTest {
             assertTrue("The invalidation cache integer should increment",
                     newVersion > initialVersion);
         }
+    }
+
+    /**
+     * Verifies that calling {@link IPackageManager#isQualifiedRegisteredAppStore}
+     * without holding the
+     * {@link Manifest.permission#GET_REGISTERED_APP_STORE_INFO}
+     * permission throws a {@link SecurityException}.
+     */
+    @Test
+    public void testIsQualifiedRegisteredAppStore_withoutPermission_throwsSecurityException() {
+        assertThrows(SecurityException.class, () -> {
+            mIPackageManager.isQualifiedRegisteredAppStore(PACKAGE_NAME, UserHandle.myUserId());
+        });
+    }
+
+    /**
+     * Verifies that querying {@link IPackageManager#isQualifiedRegisteredAppStore} for an
+     * installed package
+     * that is not a registered app store candidate returns {@code false}.
+     */
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testIsQualifiedRegisteredAppStore_installedPackageNotCandidate_returnsFalse()
+            throws Exception {
+        mUiAutomation.adoptShellPermissionIdentity(
+                Manifest.permission.GET_REGISTERED_APP_STORE_INFO);
+        boolean isQualified = mIPackageManager.isQualifiedRegisteredAppStore(
+                PACKAGE_NAME, UserHandle.myUserId());
+        assertFalse(isQualified);
+    }
+
+    /**
+     * Verifies that querying {@link IPackageManager#isQualifiedRegisteredAppStore} for a
+     * non-existent package name
+     * returns {@code false}.
+     */
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testIsQualifiedRegisteredAppStore_nonExistentPackage_returnsFalse()
+            throws Exception {
+        mUiAutomation.adoptShellPermissionIdentity(
+                Manifest.permission.GET_REGISTERED_APP_STORE_INFO);
+        boolean isQualified = mIPackageManager.isQualifiedRegisteredAppStore(
+                "com.android.nonexistent.package", UserHandle.myUserId());
+        assertFalse(isQualified);
     }
 }

@@ -26,7 +26,7 @@ class PhoneSizeSpecSource(
     private var context: Context,
     private val pipDisplayLayoutState: PipDisplayLayoutState,
 ) : SizeSpecSource, PipDisplayLayoutState.DisplayIdListener {
-    private var DEFAULT_OPTIMIZED_ASPECT_RATIO = 9f / 16
+    private val DEFAULT_OPTIMIZED_ASPECT_RATIO = 9f / 16
 
     private var mDefaultMinSize = 0
     /** The absolute minimum an overridden size's edge can be */

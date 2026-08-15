@@ -172,6 +172,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
     boolean callStart;      // last onStart() has asked to always be called on restart.
     int startCommandResult; // last result from onStartCommand(), only for dumpsys.
     int executeNesting;     // number of outstanding operations keeping foreground.
+    int mPendingBindCount;  // number of outstanding bind requests.
     boolean executeFg;      // should we be executing in the foreground?
     long executingStart;    // start time of last execute request.
     boolean createdFromFg;  // was this service last created due to a foreground process call?
@@ -1087,6 +1088,9 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
                     TimeUtils.formatDuration(executingStart, now, pw);
                     pw.println();
         }
+        if (mPendingBindCount != 0) {
+            pw.print(prefix); pw.print("mPendingBindCount="); pw.println(mPendingBindCount);
+        }
         if (destroying || destroyTime != 0) {
             pw.print(prefix); pw.print("destroying="); pw.print(destroying);
                     pw.print(" destroyTime=");
@@ -1136,7 +1140,8 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
 
     /** Used only for tests */
     private ServiceRecord(ActivityManagerService ams) {
-        super(null, false, ams == null ? null : ams.mProcessStateController.getOomConstants(), 0);
+        super(null, false, ams == null ? null : ams.mProcessStateController.getOomConstants(),
+                0, ams != null ? ams : new Object());
 
         this.ams = ams;
         name = null;
@@ -1177,7 +1182,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
             String sdkSandboxClientAppPackage, boolean inSharedIsolatedProcess) {
         super(instanceName, sdkSandboxClientAppUid != INVALID_UID,
                 ams.mProcessStateController.getOomConstants(),
-                SystemClock.uptimeMillis());
+                SystemClock.uptimeMillis(), ams);
 
         this.ams = ams;
         this.name = name;
@@ -2066,5 +2071,25 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
             }
         }
         return false;
+    }
+
+    int getPendingBindCount() {
+        return mPendingBindCount;
+    }
+
+    void incrementPendingBindCount() {
+        mPendingBindCount++;
+    }
+
+    void decrementPendingBindCount() {
+        mPendingBindCount--;
+        if (mPendingBindCount < 0) {
+            Slog.wtfStack(TAG, "mPendingBindCount leaked: " + mPendingBindCount);
+            mPendingBindCount = 0;
+        }
+    }
+
+    void resetPendingBindCount() {
+        mPendingBindCount = 0;
     }
 }

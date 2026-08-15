@@ -527,7 +527,7 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
                 mWiredChargingRippleController,
                 mDreamManager,
                 mCameraLauncherLazy,
-                mLightRevealScrim,
+                Optional.of(mLightRevealScrim),
                 mAlternateBouncerInteractor,
                 mUserTracker,
                 mActivityStarter,

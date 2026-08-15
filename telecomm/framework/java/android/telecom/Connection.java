@@ -192,7 +192,6 @@ public abstract class Connection extends Conferenceable {
      * being intercepted by an app on the local device. Telecom does not hold audio focus in this
      * state, and the call will be invisible to the user except for a persistent notification.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_ENABLE_AUDIO_PROCESSING_USE_CASE)
     public static final int STATE_AUDIO_PROCESSING = 8;
 
     /**
@@ -200,7 +199,6 @@ public abstract class Connection extends Conferenceable {
      * {@link #STATE_AUDIO_PROCESSING}. The call is still active with the network in this case, and
      * Telecom will hold audio focus and play a ringtone if appropriate.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_ENABLE_AUDIO_PROCESSING_USE_CASE)
     public static final int STATE_SIMULATED_RINGING = 9;
 
     /**
@@ -2221,8 +2219,7 @@ public abstract class Connection extends Conferenceable {
     // The PhoneAccountHandle associated with this connection.
     private PhoneAccountHandle mPhoneAccountHandle;
     private int mState = STATE_NEW;
-    private int mAudioProcessingUseCase =
-        android.telecom.flags.Flags.enableAudioProcessingUseCase() ? Call.AUDIO_PROCESSING_USE_CASE_UNKNOWN : 0;
+    private int mAudioProcessingUseCase = Call.AUDIO_PROCESSING_USE_CASE_UNKNOWN;
     private CallAudioState mCallAudioState;
     private CallEndpoint mCallEndpoint;
     private Uri mAddress;
@@ -2797,7 +2794,6 @@ public abstract class Connection extends Conferenceable {
      *     {@link #STATE_AUDIO_PROCESSING}
      * @throws IllegalStateException if called on a non-external call.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_ENABLE_AUDIO_PROCESSING_USE_CASE)
     public final void setAudioProcessing(@Call.AudioProcessingUseCase int useCase) {
         checkImmutable();
         if ((mConnectionProperties & PROPERTY_IS_EXTERNAL_CALL) != PROPERTY_IS_EXTERNAL_CALL) {
@@ -2811,7 +2807,6 @@ public abstract class Connection extends Conferenceable {
      * @return The audio processing use case of the call when the state is in
      *     {@link #STATE_AUDIO_PROCESSING}
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_ENABLE_AUDIO_PROCESSING_USE_CASE)
     public final @Call.AudioProcessingUseCase int getAudioProcessingUseCase() {
         return mAudioProcessingUseCase;
     }
@@ -2823,7 +2818,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @throws IllegalStateException if the call is non-external.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_ENABLE_AUDIO_PROCESSING_USE_CASE)
     public final void setSimulatedRinging() {
         checkImmutable();
         if ((mConnectionProperties & PROPERTY_IS_EXTERNAL_CALL) != PROPERTY_IS_EXTERNAL_CALL) {

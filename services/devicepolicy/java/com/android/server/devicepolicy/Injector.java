@@ -34,6 +34,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.SecurityLog;
+import android.app.admin.SecurityLog.SecurityEvent;
 import android.app.backup.IBackupManager;
 import android.app.compat.CompatChanges;
 import android.app.role.RoleManager;
@@ -98,6 +99,7 @@ import com.android.server.security.keychain.KeyChainManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.List;
 
 /** Unit test will subclass it to inject mocks. */
@@ -496,6 +498,15 @@ class Injector {
 
     boolean securityLogIsLoggingEnabled() {
         return SecurityLog.isLoggingEnabled();
+    }
+
+    void securityLogReadEvents(Collection<SecurityEvent> output) throws IOException {
+        SecurityLog.readEvents(output);
+    }
+
+    void securityLogReadEventsSince(long timestamp, Collection<SecurityEvent> output)
+            throws IOException {
+        SecurityLog.readEventsSince(timestamp, output);
     }
 
     KeyChainConnection keyChainBind() throws InterruptedException {

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -281,7 +282,7 @@ private fun StatusBarIcon(
     val colorTintList = ColorStateList.valueOf(colors.text(context))
 
     val iconSizePx =
-        context.resources.getDimensionPixelSize(
+        LocalResources.current.getDimensionPixelSize(
             R.dimen.ongoing_activity_chip_embedded_padding_icon_size
         )
     AndroidView(

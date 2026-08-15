@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -163,7 +162,6 @@ private fun InternalSceneContainer(
     val coroutineScope = rememberCoroutineScope()
 
     val view = LocalView.current
-    val localContext = LocalContext.current
     val sceneJankMonitor =
         rememberActivated(traceName = "sceneJankMonitor") { sceneJankMonitorFactory.create() }
 
@@ -396,7 +394,7 @@ private fun InternalSceneContainer(
                             // Ignore mouse-initiated swipe gestures as they are not expected in
                             // the desktop environment.
                             if (
-                                localContext.resources.getBoolean(
+                                resources.getBoolean(
                                     R.bool.config_ignoreMouseSwipeInSceneContainer
                                 ) &&
                                     change.type == PointerType.Mouse &&

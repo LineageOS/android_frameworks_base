@@ -16,16 +16,14 @@
 
 package com.android.server.am;
 
-import android.content.Context;
 import android.content.Intent;
-import java.util.concurrent.atomic.AtomicInteger;
 import android.os.Binder;
 import android.os.IBinder;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.proto.ProtoOutputStream;
 
 import java.io.PrintWriter;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A particular Intent that has been bound to a Service.
@@ -55,6 +53,10 @@ final class IntentBindRecord extends Binder {
     final AtomicInteger mAutoCreateCount = new AtomicInteger(0);
 
     String stringName;      // caching of toString
+
+    boolean hasPendingBind() {
+        return requested && !received;
+    }
 
     void dump(PrintWriter pw, String prefix) {
         pw.print(prefix); pw.print("service="); pw.println(service);

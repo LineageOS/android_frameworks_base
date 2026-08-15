@@ -23,9 +23,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
@@ -62,10 +62,10 @@ class HasProfileOfTypeTest {
         ): Boolean = isTypeMatch
 
         override fun buildDisallowed(context: Context, reason: String) =
-            Custom(reason, PreconditionStability.UNSTABLE)
+            Custom(reason, Stability.UNSTABLE)
 
         override fun buildDisallowed(context: Context, reasonRes: Int) =
-            Custom(reasonRes, PreconditionStability.UNSTABLE)
+            Custom(reasonRes, Stability.UNSTABLE)
     }
 
     @Test

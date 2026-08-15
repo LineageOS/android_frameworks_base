@@ -77,13 +77,12 @@ Defaults to `{DEFAULT_PATH}`.
     if args.path is None:
         args.path = [DEFAULT_PATH]
 
-    match args.log_level:
-        case "WARN":
-            log_level = logging.WARN
-        case "ERROR":
-            log_level = logging.ERROR
-        case _:
-            log_level = logging.INFO
+    if args.log_level == "WARN":
+        log_level = logging.WARN
+    elif args.log_level == "ERROR":
+        log_level = logging.ERROR
+    else:
+        log_level = logging.INFO
 
     logging.basicConfig(level=log_level, format="%(message)s", handlers=[StdLoggingHandler()])
 

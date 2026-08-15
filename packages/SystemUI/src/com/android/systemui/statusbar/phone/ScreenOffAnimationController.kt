@@ -42,7 +42,7 @@ constructor(
     fun initialize(
         centralSurfaces: CentralSurfaces,
         shadeViewController: ShadeViewController,
-        lightRevealScrim: LightRevealScrim,
+        lightRevealScrim: LightRevealScrim?,
     ) {
         animations.forEach { it.initialize(centralSurfaces, shadeViewController, lightRevealScrim) }
         wakefulnessLifecycle.addObserver(this)
@@ -57,8 +57,9 @@ constructor(
      * Called when opaqueness of the light reveal scrim has change When [isOpaque] is true then
      * scrim is visible and covers the screen
      */
-    fun onScrimOpaqueChanged(isOpaque: Boolean) =
-        animations.forEach { it.onScrimOpaqueChanged(isOpaque) }
+    fun onScrimOpaqueChanged(isOpaque: Boolean) = animations.forEach {
+        it.onScrimOpaqueChanged(isOpaque)
+    }
 
     /** Called when always on display setting changed */
     fun onAlwaysOnChanged(alwaysOn: Boolean) = animations.forEach { it.onAlwaysOnChanged(alwaysOn) }
@@ -96,15 +97,17 @@ constructor(
     fun shouldShowLightRevealScrim(): Boolean = animations.any { it.shouldPlayAnimation() }
 
     /** Return true to indicate that we should hide [LightRevealScrim] when waking up */
-    fun shouldHideLightRevealScrimOnWakeUp(): Boolean =
-        animations.any { it.shouldHideScrimOnWakeUp() }
+    fun shouldHideLightRevealScrimOnWakeUp(): Boolean = animations.any {
+        it.shouldHideScrimOnWakeUp()
+    }
 
     /**
      * Return true to override the dozing state of the notifications to fully dozing, so the
      * notifications are not visible when playing the animation
      */
-    fun overrideNotificationsFullyDozingOnKeyguard(): Boolean =
-        animations.any { it.overrideNotificationsDozeAmount() }
+    fun overrideNotificationsFullyDozingOnKeyguard(): Boolean = animations.any {
+        it.overrideNotificationsDozeAmount()
+    }
 
     /**
      * Return true to clamp screen brightness to 'dimmed' value when devices times out and goes to
@@ -125,15 +128,16 @@ constructor(
      * Returns true when moving display state to power save mode should be delayed for a few
      * seconds. This might be useful to play animations in full quality, without reducing FPS.
      */
-    fun shouldDelayDisplayDozeTransition(): Boolean =
-        animations.any { it.shouldDelayDisplayDozeTransition() }
+    fun shouldDelayDisplayDozeTransition(): Boolean = animations.any {
+        it.shouldDelayDisplayDozeTransition()
+    }
 }
 
 interface ScreenOffAnimation {
     fun initialize(
         centralSurfaces: CentralSurfaces,
         shadeViewController: ShadeViewController,
-        lightRevealScrim: LightRevealScrim,
+        lightRevealScrim: LightRevealScrim?,
     ) {}
 
     /** Called when started going to sleep, should return true if the animation will be played */

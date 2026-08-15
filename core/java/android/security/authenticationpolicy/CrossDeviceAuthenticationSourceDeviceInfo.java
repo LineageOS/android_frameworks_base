@@ -26,10 +26,12 @@ import android.annotation.SuppressLint;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import android.annotation.TestApi;
+import android.annotation.UserIdInt;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.UserHandle;
 import android.util.Log;
 
 import java.security.cert.CertificateException;
@@ -50,6 +52,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private static final String TAG = "CrossDeviceAuthenticationSourceDeviceInfo";
 
     private final byte[] mUuidBytes;
+    private final int mUserId;
     private final String mPackageName;
     private final List<Signature> mCurrentSignatures;
     private final List<Signature> mPastSignatures;
@@ -67,6 +70,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
 
     private CrossDeviceAuthenticationSourceDeviceInfo(
             @NonNull byte[] uuid,
+            @UserIdInt int userId,
             @NonNull String packageName,
             @NonNull List<Signature> currentSignatures,
             @NonNull List<Signature> pastSignatures,
@@ -82,6 +86,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             boolean isDeviceSecure,
             boolean isDeviceLocked) {
         mUuidBytes = Objects.requireNonNull(uuid).clone();
+        mUserId = userId;
         mPackageName = Objects.requireNonNull(packageName);
         mCurrentSignatures = List.copyOf(currentSignatures);
         mPastSignatures = List.copyOf(pastSignatures);
@@ -100,6 +105,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
 
     private CrossDeviceAuthenticationSourceDeviceInfo(Parcel in) {
         mUuidBytes = in.createByteArray();
+        mUserId = in.readInt();
         mPackageName = in.readString();
         mCurrentSignatures = in.createTypedArrayList(Signature.CREATOR);
         mPastSignatures = in.createTypedArrayList(Signature.CREATOR);
@@ -218,6 +224,12 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         return mIsDeviceLocked;
     }
 
+    @Hide
+    @UserIdInt
+    public int getUserId() {
+        return mUserId;
+    }
+
     @Override
     public int describeContents() {
         return 0;
@@ -226,6 +238,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeByteArray(mUuidBytes);
+        dest.writeInt(mUserId);
         dest.writeString(mPackageName);
         dest.writeTypedList(mCurrentSignatures);
         dest.writeTypedList(mPastSignatures);
@@ -259,6 +272,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     @TestApi
     public static final class Builder {
         private final byte[] mUuid;
+        private int mUserId = UserHandle.USER_NULL;
         private String mPackageName = "";
         private List<Signature> mCurrentSignatures = List.of();
         private List<Signature> mPastSignatures = List.of();
@@ -366,12 +380,20 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             return this;
         }
 
+        @Hide
+        @NonNull
+        public Builder setUserId(@UserIdInt int userId) {
+            mUserId = userId;
+            return this;
+        }
+
         @NonNull
         public CrossDeviceAuthenticationSourceDeviceInfo build() {
             Objects.requireNonNull(mPackageName, "packageName cannot be null");
             Objects.requireNonNull(mTimestamp, "timestamp cannot be null");
             return new CrossDeviceAuthenticationSourceDeviceInfo(
                     mUuid,
+                    mUserId,
                     mPackageName,
                     mCurrentSignatures,
                     mPastSignatures,

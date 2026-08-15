@@ -62,7 +62,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -392,7 +392,7 @@ constructor(
                 if (res == 0) {
                     return null
                 }
-                if (isAnimatedVectorDrawable(res, LocalContext.current.resources)) {
+                if (isAnimatedVectorDrawable(res, LocalResources.current)) {
                     rememberAnimatedVectorPainter(
                         AnimatedImageVector.animatedVectorResource(res),
                         !atEnd,

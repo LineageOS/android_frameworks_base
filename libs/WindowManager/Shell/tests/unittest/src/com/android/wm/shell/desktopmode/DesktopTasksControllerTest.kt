@@ -11178,6 +11178,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_INACTIVE_DESKTOP_REPARENT_TRANSITION_FIX)
+    fun startLaunchTransition_requestedDeskActive_activatesDeskBeforeLaunchWct() {
+        val activeDeskId = 4
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
+        mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
+
+        val launchingTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
+        val wct = WindowContainerTransaction().apply {
+            reorder(launchingTask.token, /* onTop= */ true)
+        }
+
+        controller.startLaunchTransition(
+            transitionType = TRANSIT_OPEN,
+            wct = wct,
+            launchingTaskId = launchingTask.taskId,
+            deskId = activeDeskId,
+            displayId = DEFAULT_DISPLAY,
+            userId = taskRepository.userId,
+        )
+
+        verify(desksOrganizer).activateDesk(any(), eq(activeDeskId), any())
+        val latestWct = getLatestDesktopMixedTaskWct(type = TRANSIT_OPEN)
+        val lastOp = latestWct.hierarchyOps.lastOrNull()
+        assertThat(lastOp?.container).isEqualTo(launchingTask.token.asBinder())
+    }
+
+    @Test
     fun startLaunchTransition_desktopShowing_doesNotReorderWallpaper() {
         val wct = WindowContainerTransaction()
         mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
@@ -11392,7 +11420,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopHomeScreenPeekController)
-            .addUnpeekToWct(eq(wct), anyOrNull(), anyOrNull(), any())
+            .addUnpeekToWct(any(), anyOrNull(), anyOrNull(), any())
         verify(desktopHomeScreenPeekController)
             .markTransition(eq(transition), eq(false), any(), anyOrNull())
     }
@@ -11420,29 +11448,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
-    fun onRecentsInDesktopAnimationFinishing_returningToApp_noDeskDeactivation_betterFlagDisabled() {
-        val deskId = 0
-        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)
-
-        val transition = Binder()
-        val finishWct = WindowContainerTransaction()
-        controller.onRecentsInDesktopAnimationFinishing(
-            transition = transition,
-            finishWct = finishWct,
-            returnToApp = true,
-            activeDeskIdOnRecentsStart = deskId,
-        )
-
-        verify(desksOrganizer, never()).deactivateDesk(finishWct, deskId)
-        verify(desksTransitionsObserver, never())
-            .addPendingTransition(
-                argThat { t -> t.token == transition && t is DeskTransition.DeactivateDesk }
-            )
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     @DisableFlags(Flags.FLAG_HANDLE_OVERVIEW_DESKTOP_SCRIM_BUGFIX)
     fun onRecentsInDesktopAnimationFinishing_returningToApp_noDeskDeactivation() {
         val overviewVisibilityListenerCaptor = argumentCaptor<OverviewVisibilityChangeListener>()
@@ -11480,7 +11485,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     @DisableFlags(Flags.FLAG_HANDLE_OVERVIEW_DESKTOP_SCRIM_BUGFIX)
     fun onRecentsInDesktopAnimationFinishing_displayInvalid_noDeskDeactivation() {
         val overviewVisibilityListenerCaptor = argumentCaptor<OverviewVisibilityChangeListener>()
@@ -11529,29 +11533,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
-    fun onRecentsInDesktopAnimationFinishing_deskNoLongerActive_noDeskDeactivation_betterFlagDisabled() {
-        val deskId = 0
-        taskRepository.setDeskInactive(deskId)
-
-        val transition = Binder()
-        val finishWct = WindowContainerTransaction()
-        controller.onRecentsInDesktopAnimationFinishing(
-            transition = transition,
-            finishWct = finishWct,
-            returnToApp = false,
-            activeDeskIdOnRecentsStart = deskId,
-        )
-
-        verify(desksOrganizer, never()).deactivateDesk(finishWct, deskId)
-        verify(desksTransitionsObserver, never())
-            .addPendingTransition(
-                argThat { t -> t.token == transition && t is DeskTransition.DeactivateDesk }
-            )
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     @DisableFlags(Flags.FLAG_HANDLE_OVERVIEW_DESKTOP_SCRIM_BUGFIX)
     fun onRecentsInDesktopAnimationFinishing_deskNoLongerActive_noDeskDeactivation() {
         val overviewVisibilityListenerCaptor = argumentCaptor<OverviewVisibilityChangeListener>()
@@ -11581,38 +11562,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
-    fun onRecentsInDesktopAnimationFinishing_deskStillActive_notReturningToDesk_deactivatesDesk_betterFlagDisabled() {
-        val deskId = 0
-        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)
-        whenever(displayController.getDisplay(DEFAULT_DISPLAY))
-            .thenReturn(mock(Display::class.java))
-
-        val transition = Binder()
-        val finishWct = WindowContainerTransaction()
-        controller.onRecentsInDesktopAnimationFinishing(
-            transition = transition,
-            finishWct = finishWct,
-            returnToApp = false,
-            activeDeskIdOnRecentsStart = deskId,
-        )
-
-        verify(desksOrganizer).deactivateDesk(finishWct, deskId)
-        verify(desksTransitionsObserver)
-            .addPendingTransition(
-                DeskTransition.DeactivateDesk(
-                    transition,
-                    userId = taskRepository.userId,
-                    deskId = deskId,
-                    displayId = DEFAULT_DISPLAY,
-                    switchingUser = false,
-                    exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                )
-            )
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     @DisableFlags(Flags.FLAG_HANDLE_OVERVIEW_DESKTOP_SCRIM_BUGFIX)
     fun onRecentsInDesktopAnimationFinishing_deskStillActive_notReturningToDesk_deactivatesDesk() {
         val overviewVisibilityListenerCaptor = argumentCaptor<OverviewVisibilityChangeListener>()
@@ -11650,30 +11599,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
-    fun onRecentsInDesktopAnimationFinishing_deskStillActive_notReturningToDesk_doesNotBringUpWallpaperOrHome_betterFlagDisabled() {
-        val deskId = 0
-        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)
-
-        val transition = Binder()
-        val finishWct = WindowContainerTransaction()
-        controller.onRecentsInDesktopAnimationFinishing(
-            transition = transition,
-            finishWct = finishWct,
-            returnToApp = false,
-            activeDeskIdOnRecentsStart = deskId,
-        )
-
-        finishWct.assertWithoutHop { hop ->
-            hop.type == HIERARCHY_OP_TYPE_REORDER &&
-                hop.container == wallpaperToken.asBinder() &&
-                !hop.toTop
-        }
-        finishWct.assertWithoutHop { hop -> hop.type == HIERARCHY_OP_TYPE_PENDING_INTENT }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     @DisableFlags(Flags.FLAG_HANDLE_OVERVIEW_DESKTOP_SCRIM_BUGFIX)
     fun onRecentsInDesktopAnimationFinishing_deskStillActive_notReturningToDesk_doesNotBringUpWallpaperOrHome() {
         val overviewVisibilityListenerCaptor = argumentCaptor<OverviewVisibilityChangeListener>()

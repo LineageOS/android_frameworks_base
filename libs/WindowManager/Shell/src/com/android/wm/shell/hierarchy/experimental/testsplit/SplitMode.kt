@@ -504,12 +504,12 @@ class SplitMode(
         }
 
         for (modeContainer in modeContainers) {
-            var enteringContainersInRoot = enteringContainers.filter { it.parent == splitRoot }
-            var changedContainersInRoot = changedContainers.filter { it.parent == splitRoot }
-            var enteringContainersInNodeRoot = enteringContainers.filter {
+            val enteringContainersInRoot = enteringContainers.filter { it.parent == splitRoot }
+            val changedContainersInRoot = changedContainers.filter { it.parent == splitRoot }
+            val enteringContainersInNodeRoot = enteringContainers.filter {
                 nodeRoots[splitRoot]?.contains(it.parent) == true
             }
-            var changedContainersInNodeRoot = changedContainers.filter {
+            val changedContainersInNodeRoot = changedContainers.filter {
                 nodeRoots[splitRoot]?.contains(it.parent) == true
             }
             if (

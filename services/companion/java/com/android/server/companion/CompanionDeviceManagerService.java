@@ -971,10 +971,17 @@ public class CompanionDeviceManagerService extends SystemService {
                     .setKey(generateRandom128BitKey())
                     .build()
                     : null;
+            UUID newAssociationToken = UUID.randomUUID();
+            final String tokenStr = newAssociationToken.toString();
+            final String tokenSuffix = tokenStr.length() >= 4
+                    ? tokenStr.substring(tokenStr.length() - 4) : tokenStr;
+            Slog.i(TAG, "Refreshed association token for associationId=" + associationId
+                    + ", tokenSuffix=..." + tokenSuffix);
+
             mAssociationStore.updateAssociation(associationId,
                     a -> (new AssociationInfo.Builder(a))
                             .setDeviceId(newDeviceId)
-                            .setAssociationToken(UUID.randomUUID())
+                            .setAssociationToken(newAssociationToken)
                             .build());
 
             return newDeviceId;
@@ -1002,7 +1009,14 @@ public class CompanionDeviceManagerService extends SystemService {
             getAssociationByAssociationToken_enforcePermission();
             enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
 
-            return mAssociationStore.getAssociationByAssociationToken(userId, associationToken.getUuid());
+            final String tokenStr = associationToken != null ? associationToken.toString() : "null";
+            final String tokenSuffix = tokenStr.length() >= 4
+                    ? tokenStr.substring(tokenStr.length() - 4) : tokenStr;
+            Slog.i(TAG, "getAssociationByAssociationToken: userId=" + userId
+                    + ", tokenSuffix=..." + tokenSuffix);
+
+            return mAssociationStore.getAssociationByAssociationToken(userId,
+                    associationToken != null ? associationToken.getUuid() : null);
         }
 
         @Override

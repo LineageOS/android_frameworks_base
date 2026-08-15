@@ -31,7 +31,7 @@ private const val CAPACITY = 16
 class BubbleVolatileRepository(private val launcherApps: LauncherApps) {
 
     /** Set of bubbles per user. Each set of bubbles is ordered by recency. */
-    private var entitiesByUser = SparseArray<MutableList<BubbleEntity>>()
+    private val entitiesByUser = SparseArray<MutableList<BubbleEntity>>()
 
     /** The capacity of the cache. */
     @VisibleForTesting var capacity = CAPACITY

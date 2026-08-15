@@ -301,7 +301,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -1244,10 +1243,6 @@ public final class ActivityThread extends ClientTransactionHandler
             return super.onTransact(code, data, reply, flags);
         }
 
-        private static final String DB_CONNECTION_INFO_HEADER = "  %8s %8s %14s %5s %5s %5s  %s";
-        private static final String DB_CONNECTION_INFO_FORMAT = "  %8s %8s %14s %5d %5d %5d  %s";
-        private static final String DB_POOL_INFO_HEADER = "  %13s %13s %13s  %s";
-        private static final String DB_POOL_INFO_FORMAT = "  %13d %13d %13d  %s";
 
         @Override
         public final void scheduleReceiver(Intent intent, ActivityInfo info,
@@ -1914,45 +1909,7 @@ public final class ActivityThread extends ClientTransactionHandler
             dumpMemInfoSharedBitmaps(pw, memInfo);
 
             // SQLite mem info
-            pw.println(" ");
-            pw.println(" SQL");
-            printOneCountColumn(pw, "MEMORY_USED:", stats.memoryUsed / 1024);
-            printTwoCountColumns(pw, "PAGECACHE_OVERFLOW:",
-                    stats.pageCacheOverflow / 1024, "MALLOC_SIZE:", stats.largestMemAlloc / 1024);
-            pw.println(" ");
-            int N = stats.dbStats.size();
-            if (N > 0) {
-                pw.println(" DATABASES");
-                printRow(pw, DB_CONNECTION_INFO_HEADER, "pgsz", "dbsz", "Lookaside(b)",
-                        "cache hits", "cache misses", "cache size", "Dbname");
-                pw.println("PER CONNECTION STATS");
-                for (int i = 0; i < N; i++) {
-                    DbStats dbStats = stats.dbStats.get(i);
-                    if (dbStats.arePoolStats) {
-                        // these will be printed after
-                        continue;
-                    }
-                    printRow(pw, DB_CONNECTION_INFO_FORMAT,
-                            (dbStats.pageSize > 0) ? String.valueOf(dbStats.pageSize) : " ",
-                            (dbStats.dbSize > 0) ? String.valueOf(dbStats.dbSize) : " ",
-                            (dbStats.lookaside > 0) ? String.valueOf(dbStats.lookaside) : " ",
-                            dbStats.cacheHits, dbStats.cacheMisses, dbStats.cacheSize,
-                            dbStats.dbName);
-                }
-                // Print stats accumulated through all the connections that have existed in the
-                // pool since it was opened.
-                pw.println("POOL STATS");
-                printRow(pw, DB_POOL_INFO_HEADER, "cache hits", "cache misses", "cache size",
-                        "Dbname");
-                for (int i = 0; i < N; i++) {
-                    DbStats dbStats = stats.dbStats.get(i);
-                    if (!dbStats.arePoolStats) {
-                        continue;
-                    }
-                    printRow(pw, DB_POOL_INFO_FORMAT, dbStats.cacheHits, dbStats.cacheMisses,
-                            dbStats.cacheSize, dbStats.dbName);
-                }
-            }
+            dumpDbStats(pw, stats);
 
             // Asset details.
             String assetAlloc = AssetManager.getAssetAllocations();
@@ -3773,11 +3730,97 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     /**
-     * Formats and prints a row using standard Locale.US formatting, appending a newline.
+     * Formats and prints SQLite database statistics.
      */
-    private static void printRow(@NonNull PrintWriter pw, @NonNull String format, Object... objs) {
-        pw.format(Locale.US, format, objs);
-        pw.println();
+    @VisibleForTesting
+    public static void dumpDbStats(@NonNull PrintWriter pw, @NonNull SQLiteDebug.PagerStats stats) {
+        pw.println(" ");
+        pw.println(" SQL");
+        printOneCountColumn(pw, "MEMORY_USED:", stats.memoryUsed / 1024);
+        printTwoCountColumns(pw, "PAGECACHE_OVERFLOW:",
+                stats.pageCacheOverflow / 1024, "MALLOC_SIZE:", stats.largestMemAlloc / 1024);
+        pw.println(" ");
+        if (stats.dbStats != null) {
+            int statSize = stats.dbStats.size();
+            if (statSize > 0) {
+                pw.println(" DATABASES");
+                printDbConnectionRow(pw, "pgsz", "dbsz", "Lookaside(b)",
+                        "cache hits", "cache misses", "cache size", "Dbname");
+                pw.println("PER CONNECTION STATS");
+                for (int i = 0; i < statSize; i++) {
+                    DbStats dbStats = stats.dbStats.get(i);
+                    if (dbStats.arePoolStats) {
+                        continue;
+                    }
+                    printDbConnectionColumns(pw, dbStats.pageSize, dbStats.dbSize,
+                            dbStats.lookaside, dbStats.cacheHits, dbStats.cacheMisses,
+                            dbStats.cacheSize, dbStats.dbName);
+                }
+                // Print stats accumulated through all the connections that have existed in the
+                // pool since it was opened.
+                pw.println("POOL STATS");
+                printDbPoolRow(pw, "cache hits", "cache misses", "cache size", "Dbname");
+                for (int i = 0; i < statSize; i++) {
+                    DbStats dbStats = stats.dbStats.get(i);
+                    if (!dbStats.arePoolStats) {
+                        continue;
+                    }
+                    printDbPoolColumns(pw, dbStats.cacheHits, dbStats.cacheMisses,
+                            dbStats.cacheSize, dbStats.dbName);
+                }
+            }
+        }
+    }
+
+    /**
+     * Prints integer column values for per-connection database statistics.
+     */
+    private static void printDbConnectionColumns(@NonNull PrintWriter pw, long pageSize,
+            long dbSize, long lookaside, int cacheHits, int cacheMisses,
+            int cacheSize, @NonNull String dbName) {
+        printDbConnectionRow(pw,
+                (pageSize > 0) ? Long.toString(pageSize) : " ",
+                (dbSize > 0) ? Long.toString(dbSize) : " ",
+                (lookaside > 0) ? Long.toString(lookaside) : " ",
+                Integer.toString(cacheHits), Integer.toString(cacheMisses),
+                Integer.toString(cacheSize), dbName);
+    }
+
+    /**
+     * Prints formatted string columns for per-connection database statistics.
+     */
+    private static void printDbConnectionRow(@NonNull PrintWriter pw, @NonNull String pageSize,
+            @NonNull String dbSize, @NonNull String lookaside, @NonNull String cacheHits,
+            @NonNull String cacheMisses, @NonNull String cacheSize, @NonNull String dbName) {
+        pw.print("  ");
+        printColumn(pw, pageSize, 8); pw.print(' ');
+        printColumn(pw, dbSize, 8); pw.print(' ');
+        printColumn(pw, lookaside, 14); pw.print(' ');
+        printColumn(pw, cacheHits, 5); pw.print(' ');
+        printColumn(pw, cacheMisses, 5); pw.print(' ');
+        printColumn(pw, cacheSize, 5); pw.print("  ");
+        pw.println(dbName);
+    }
+
+    /**
+     * Prints integer column values for database pool statistics.
+     */
+    private static void printDbPoolColumns(@NonNull PrintWriter pw, int cacheHits, int cacheMisses,
+            int cacheSize, @NonNull String dbName) {
+        printDbPoolRow(pw, Integer.toString(cacheHits), Integer.toString(cacheMisses),
+                Integer.toString(cacheSize), dbName);
+    }
+
+    /**
+     * Prints formatted string columns for database pool statistics.
+     */
+    private static void printDbPoolRow(@NonNull PrintWriter pw, @NonNull String cacheHits,
+            @NonNull String cacheMisses, @NonNull String cacheSize, @NonNull String dbName) {
+        pw.print("  ");
+        printColumn(pw, cacheHits, 13); pw.print(' ');
+        printColumn(pw, cacheMisses, 13); pw.print(' ');
+        printColumn(pw, cacheSize, 13); pw.print("  ");
+        pw.println(dbName);
     }
 
     /**

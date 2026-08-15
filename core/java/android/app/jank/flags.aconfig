@@ -40,3 +40,13 @@ flag {
     bug: "440646411"
   }
 
+ flag {
+    name: "flush_pending_stats"
+    namespace: "system_performance"
+    description: "when enabled janktracker will flush pending stats when activity is paused/stopped"
+    bug: "546193834"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+ }
+

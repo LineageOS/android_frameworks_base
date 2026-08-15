@@ -1818,7 +1818,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         mLockPatternUtils = injector.newLockPatternUtils();
         mLockSettingsInternal = injector.getLockSettingsInternal();
         // TODO: why does SecurityLogMonitor need to be created even when mHasFeature == false?
-        mSecurityLogMonitor = new SecurityLogMonitor(this, mHandler);
+        mSecurityLogMonitor = new SecurityLogMonitor(this, mHandler, injector);
         if (Flags.policyStreamliningNetworkLoggingEnabled()
                 && Flags.multiUserManagementReporting()) {
             mNetworkLogger = new NetworkLogger(this, mInjector.getPackageManagerInternal());
@@ -2039,20 +2039,27 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     parentAdmin.userRestrictions = null;
                 }
             }
-            mDeviceAdmins.getOwners().removeProfileOwner(userHandle);
-            mDeviceAdmins.getOwners().writeProfileOwner(userHandle);
-
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-                // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
-                // changes are landed.
-                mSecurityLogMonitor.setLoggingParams(
-                        userHandle,
-                        /* legacyLogEnabled= */ false,
-                        /* auditLogEnabled= */ false);
+                if (Flags.multiUserManagementReporting()) {
+                    mSecurityLogMonitor.setLoggingParams(
+                            getSecurityLoggingTargetUserId(userHandle),
+                            /* deviceWide */ false,
+                            /* batchLogEnabled= */ false,
+                            /* auditLogEnabled= */ false);
+                } else {
+                    mSecurityLogMonitor.setLoggingParams(
+                            userHandle,
+                            /* batchLogEnabled= */ false,
+                            /* auditLogEnabled= */ false);
+                }
             }
+
             if (Flags.policyStreamliningNetworkLoggingEnabled()) {
                 setNetworkLoggingActiveInternal(userHandle, false);
             }
+
+            mDeviceAdmins.getOwners().removeProfileOwner(userHandle);
+            mDeviceAdmins.getOwners().writeProfileOwner(userHandle);
 
             mDeviceAdmins.removeUserData(userHandle);
 
@@ -16224,16 +16231,21 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                                 Reporting.SECURITY_LOGGING_ENABLED);
                         setSecurityLoggingParams(
                                 user.id,
-                                /* legacyLogEnabled= */ userSecurityLoggingEnabled,
+                                /* deviceWide= */ false,
+                                /* batchLogEnabled= */ userSecurityLoggingEnabled,
                                 /* auditLogEnabled= */ enabled);
                     });
                 } else {
+                    // This flow is for callers like IntrusionDetectionManager that do not
+                    // configure a DPC. Instead, they invoke setAuditLogEnabled directly.
                     boolean deviceSecurityLoggingEnabled = isResolvedPolicy(
                             Reporting.DEVICE_SECURITY_LOGGING, UserHandle.USER_SYSTEM,
                             Reporting.SECURITY_LOGGING_ENABLED);
                     setSecurityLoggingParams(
                             UserHandle.USER_SYSTEM,
-                            /* legacyLogEnabled= */ deviceSecurityLoggingEnabled,
+                            /* transformUserId= */ false,
+                            /* deviceWide= */ true,
+                            /* batchLogEnabled= */ deviceSecurityLoggingEnabled,
                             /* auditLogEnabled= */ enabled);
                 }
             } else {
@@ -16243,12 +16255,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
         }
 
-
         private void maybeEnableLoggingAndPauseDeviceWide(
                 boolean securityLoggingEnabled, boolean auditLoggingEnabled) {
             if (securityLoggingEnabled || auditLoggingEnabled) {
-                // TODO(b/515300275): Remove when SecurityLogMonitor handles this.
-                mInjector.securityLogSetLoggingEnabledProperty(true);
+                if (!Flags.multiUserManagementReporting()) {
+                    mInjector.securityLogSetLoggingEnabledProperty(true);
+                }  // else do nothing as SecurityLogMonitor already handle it.
                 synchronized (getLockObject()) {
                     maybePauseDeviceWideLoggingLocked();
                 }
@@ -16256,12 +16268,38 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         private void setSecurityLoggingParams(
-                int userId, boolean legacyLogEnabled, boolean auditLogEnabled) {
-            // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
-            // changes are landed.
-            mSecurityLogMonitor.setLoggingParams(
-                    userId, legacyLogEnabled, auditLogEnabled);
-            maybeEnableLoggingAndPauseDeviceWide(legacyLogEnabled, auditLogEnabled);
+                int userId,
+                boolean deviceWide,
+                boolean batchLogEnabled,
+                boolean auditLogEnabled) {
+            setSecurityLoggingParams(
+                    userId,
+                    /* transformUserId= */ true,
+                    deviceWide,
+                    batchLogEnabled,
+                    auditLogEnabled);
+        }
+
+        private void setSecurityLoggingParams(
+                int userId,
+                boolean transformUserId,
+                boolean deviceWide,
+                boolean batchLogEnabled,
+                boolean auditLogEnabled) {
+            if (Flags.multiUserManagementReporting()) {
+                mSecurityLogMonitor.setLoggingParams(
+                        // By default, the input userId is transformed to a target user ID.
+                        // This can be skipped if the caller explicitly provides a resolved
+                        // target user ID intended for the SecurityLogMonitor.
+                        transformUserId ? getSecurityLoggingTargetUserId(userId) : userId,
+                        deviceWide,
+                        batchLogEnabled,
+                        auditLogEnabled);
+            } else {
+                mSecurityLogMonitor.setLoggingParams(
+                        userId, batchLogEnabled, auditLogEnabled);
+            }
+            maybeEnableLoggingAndPauseDeviceWide(batchLogEnabled, auditLogEnabled);
         }
 
         // Audit logging is only supported for Device Owner (DO) and Organization-Owned
@@ -16278,19 +16316,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
             setSecurityLoggingParams(
                     userId,
-                    /* legacyLogEnabled= */ enabled,
+                    /* deviceWide */ false,
+                    /* batchLogEnabled= */ enabled,
                     /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
-        }
-
-        private int getDeviceWideOwnerUserId() {
-            if (mDeviceAdmins.hasDeviceOwner()) {
-                return mDeviceAdmins.getDeviceOwnerUserId();
-            }
-            ActiveAdmin copePo = mDeviceAdmins.getProfileOwnerOfOrganizationOwnedDevice();
-            if (copePo != null) {
-                return copePo.getUserHandle().getIdentifier();
-            }
-            return UserHandle.USER_SYSTEM;
         }
 
         @Override
@@ -16298,8 +16326,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
             setSecurityLoggingParams(
-                    getDeviceWideOwnerUserId(),
-                    /* legacyLogEnabled= */ enabled,
+                    UserHandle.USER_ALL,
+                    /* deviceWide */ true,
+                    /* batchLogEnabled= */ enabled,
                     /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
         }
 
@@ -16397,6 +16426,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
             return enforcingUsers;
         }
+    }
+
+    /**
+     * Returns whether the targetUserId can access device-wide events.
+     * This is true for:
+     * - Device Owner (DO)
+     * - Organization-owned Managed Profile (COPE)
+     * - Device Controller (DC) on a multi-user managed device
+     */
+    private boolean isNonUserSpecificSecurityEventAccessible(int targetUserId) {
+        return targetUserId == UserHandle.USER_ALL
+                || targetUserId == getOrganizationOwnedProfileUserId()
+                || (targetUserId == UserHandle.USER_SYSTEM && isMultiUserManagedDevice());
     }
 
     private void enforceLoggingPolicy(
@@ -18598,6 +18640,56 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     /**
+     * Converts the {@code userId} to the target user ID used inside
+     * {@link SecurityLogMonitor}.
+     *
+     * <p>The {@code userId} comes from:
+     * <ul>
+     *   <li>a calling user when retrieving logs,</li>
+     *   <li>the user to remove,</li>
+     *   <li>the user who set the policy when enforcing USER_SECURITY_LOGGING,</li>
+     *   <li>{@link UserHandle#USER_ALL} when enforcing DEVICE_SECURITY_LOGGING.</li>
+     * </ul>
+     *
+     * <p>The mapping is as follows:
+     * <ul>
+     *   <li>Device Owner (DO) -> {@link UserHandle#USER_ALL}</li>
+     *   <li>Device Controller (DC) -> {@link UserHandle#USER_SYSTEM}</li>
+     *   <li>Organization-owned Managed Profile (COPE) -> the COPE profile user ID</li>
+     *   <li>User Controller (UC) on a multi-user managed device -> {@code callingUserId}</li>
+     *   <li>Otherwise -> {@link UserHandle#USER_NULL}</li>
+     * </ul>
+     *
+     * <p>Note: {@code userId} can be {@link UserHandle#USER_ALL} if it is passed from the
+     * DevicePolicyEngine (DPE) enforcer callback for a device-wide policy.
+     */
+    private @UserIdInt int getSecurityLoggingTargetUserId(int userId) {
+        if (!Flags.multiUserManagementReporting()) {
+            Slogf.wtf(LOG_TAG, "Multi-user management reporting is not enabled.");
+            return UserHandle.USER_NULL;
+        }
+        synchronized (getLockObject()) {
+            if (isMultiUserManagedDevice()) {
+                // Device events are stored in the same buffer as USER_SYSTEM's
+                // since reading them does not require disambiguation.
+                if (userId == UserHandle.USER_ALL || userId == UserHandle.USER_SYSTEM) {
+                    return UserHandle.USER_SYSTEM;
+                }
+                // User Controller logging on secondary user
+                if (mDeviceAdmins.hasProfileOwner(userId)) {
+                    return userId;
+                }
+                return UserHandle.USER_NULL;
+            }
+
+            if (mDeviceAdmins.hasDeviceOwner()) {
+                return UserHandle.USER_ALL;
+            }
+        }
+        return getOrganizationOwnedProfileUserId();
+    }
+
+    /**
      * Returns true if the caller has the authority to manage device-wide security logging under
      * the policy streamlining framework (when
      * {@link Flags#policyStreamliningSecurityLoggingEnabled()} is enabled).
@@ -18739,8 +18831,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         synchronized (getLockObject()) {
-            Preconditions.checkCallAuthorization(isOrganizationOwnedDeviceWithManagedProfile()
-                    || mDeviceAdmins.areAllUsersAffiliatedWithDevice());
+            Preconditions.checkCallAuthorization(
+                    isOrganizationOwnedDeviceWithManagedProfile()
+                            || isMultiUserManagedDevice()
+                            || mDeviceAdmins.areAllUsersAffiliatedWithDevice());
         }
 
         DevicePolicyEventLogger
@@ -18757,9 +18851,20 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         ArrayList<SecurityEvent> output = new ArrayList<SecurityEvent>();
         try {
             SecurityLog.readPreviousEvents(output);
-            int enabledUser = getSecurityLoggingEnabledUser();
-            if (enabledUser != UserHandle.USER_ALL) {
-                SecurityLog.redactEvents(output, enabledUser);
+            if (Flags.policyStreamliningSecurityLoggingEnabled()
+                    && Flags.multiUserManagementReporting()) {
+                int targetUserId = getSecurityLoggingTargetUserId(caller.getUserId());
+                if (targetUserId != UserHandle.USER_ALL) {
+                    SecurityLog.redactEvents(
+                            output,
+                            isNonUserSpecificSecurityEventAccessible(targetUserId),
+                            targetUserId);
+                }
+            } else {
+                int enabledUser = getSecurityLoggingEnabledUser();
+                if (enabledUser != UserHandle.USER_ALL) {
+                    SecurityLog.redactEvents(output, enabledUser);
+                }
             }
             return new ParceledListSlice<SecurityEvent>(output);
         } catch (IOException e) {
@@ -18789,8 +18894,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
 
         synchronized (getLockObject()) {
-            Preconditions.checkCallAuthorization(isOrganizationOwnedDeviceWithManagedProfile()
-                    || mDeviceAdmins.areAllUsersAffiliatedWithDevice());
+            Preconditions.checkCallAuthorization(
+                    isOrganizationOwnedDeviceWithManagedProfile()
+                            || isMultiUserManagedDevice()
+                            || mDeviceAdmins.areAllUsersAffiliatedWithDevice());
         }
 
         if (!isSecurityLoggingEnabledInternal(enforcingAdmin, caller)) {
@@ -18802,10 +18909,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         recordSecurityLogRetrievalTime();
 
         List<SecurityEvent> logs;
-        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-            // TODO(b/515300275): Use mSecurityLogMonitor.retrieveLogs(caller.getUserId()) once
-            // the isolated monitor is ready.
-            logs = mSecurityLogMonitor.retrieveLogs();
+        if (Flags.policyStreamliningSecurityLoggingEnabled()
+                && Flags.multiUserManagementReporting()) {
+            logs = mSecurityLogMonitor.retrieveLogs(
+                getSecurityLoggingTargetUserId(caller.getUserId()));
         } else {
             logs = mSecurityLogMonitor.retrieveLogs();
         }
@@ -19603,6 +19710,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     /** Pauses security and network logging if there are unaffiliated users on the device */
     @GuardedBy("getLockObject()")
     private void maybePauseDeviceWideLoggingLocked() {
+        if (isMultiUserManagedDevice()) {
+            return;
+        }
         if (!mDeviceAdmins.areAllUsersAffiliatedWithDevice()) {
             if (mDeviceAdmins.hasDeviceOwner()) {
                 Slogf.i(LOG_TAG, "There are unaffiliated users, network logging will be "
@@ -19624,6 +19734,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     /** Resumes security and network logging (if they are enabled) if all users are affiliated */
     @GuardedBy("getLockObject()")
     private void maybeResumeDeviceWideLoggingLocked() {
+        if (isMultiUserManagedDevice()) {
+            return;
+        }
         boolean allUsersAffiliated = mDeviceAdmins.areAllUsersAffiliatedWithDevice();
         boolean orgOwnedProfileDevice = isOrganizationOwnedDeviceWithManagedProfile();
         NetworkLogger networkLogger = mNetworkLogger;
@@ -19644,7 +19757,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     /** Deletes any security and network logs that might have been collected so far */
     @GuardedBy("getLockObject()")
     private void discardDeviceWideLogsLocked(int userId) {
-        // TODO(b/515300275): Pass targetUserId when SecurityLogMonitor supports MUM
         mSecurityLogMonitor.discardLogs();
         int targetUserId = getNetworkLoggingEnabledUser(userId);
         // Only discard logs if the target logger resolves to USER_ALL (DO device-wide logs which

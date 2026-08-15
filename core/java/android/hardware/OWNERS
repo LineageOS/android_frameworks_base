@@ -11,7 +11,7 @@ per-file *Camera*=file:platform/frameworks/av:/camera/OWNERS
 per-file *SensorPrivacy* = file:platform/frameworks/native:/libs/sensorprivacy/OWNERS
 
 # Sensors framework
-per-file *Sensor*,*Trigger* = file:platform/frameworks/native:/services/sensorservice/OWNERS
+per-file *Sensor*,*Trigger*,*GeomagneticField* = file:platform/frameworks/native:/services/sensorservice/OWNERS
 
 # Buffers
 per-file HardwareBuffer* = file:/graphics/java/android/graphics/OWNERS

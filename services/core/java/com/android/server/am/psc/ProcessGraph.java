@@ -346,16 +346,6 @@ final class ProcessGraph {
         private boolean mHasIntrinsicImplicitCpuTime;
 
         /**
-         * The cached flag that whether this process node has any services that have been requested
-         * to start.
-         *
-         * TODO: b/485393520 - Replace {@link ProcessRecordInternal#mHasStartedServices} field
-         *                     after rolling out ProcStateController.
-         */
-        @GuardedBy("mProcLock")
-        private boolean mHasStartedServices;
-
-        /**
          * Whether this process has a user interface.
          *
          * TODO: b/485393520 - Replace {@link ProcessRecordInternal#mSystemNoUi} field
@@ -621,20 +611,10 @@ final class ProcessGraph {
          * Updates the cached state of this process node by evaluating the state of its underlying
          * process record.
          *
-         * <p>Currently, this method updates the {@link #hasStartedServices()} and
-         * {@link #hasUi()} flags.</p>
+         * <p>Currently, this method updates the {@link #hasUi()} flag.</p>
          */
         @GuardedBy({"mServiceLock", "mProcLock"})
         void updateCachedFields(@NonNull GlobalArgs globalArgs) {
-            boolean hasStartedServices = false;
-            for (int index = getNumberOfRunningServices() - 1; index >= 0; index--) {
-                if (getRunningServiceAt(index).isStartRequested()) {
-                    hasStartedServices = true;
-                    break;
-                }
-            }
-            setHasStartedServices(hasStartedServices);
-
             // LINT.IfChange(ProcessNode_updateHasUi)
             setHasUi(this == globalArgs.getTopAppNode()
                     || getHasTopUi()
@@ -644,14 +624,10 @@ final class ProcessGraph {
             //     ProcStateController.java:ProcessEdge_evaluateSystemProcessPolicy)
         }
 
-        @GuardedBy("mProcLock")
+        /** Returns whether this process node has any started services. */
+        @GuardedBy("mServiceLock")
         boolean hasStartedServices() {
-            return mHasStartedServices;
-        }
-
-        @GuardedBy("mProcLock")
-        void setHasStartedServices(boolean hasStartedServices) {
-            mHasStartedServices = hasStartedServices;
+            return mProc.getServices().getNumStartedServices() > 0;
         }
 
         @GuardedBy("mProcLock")

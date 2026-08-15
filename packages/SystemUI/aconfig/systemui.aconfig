@@ -892,6 +892,16 @@ flag {
 }
 
 flag {
+  name: "fp_watchdog_move"
+  namespace: "systemui"
+  description: "Move fingerprint watchdog scheduling logic"
+  bug: "538475947"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "fullscreen_global_actions_lite"
   namespace: "systemui"
   description: "Make the global actions dialog fullscreen"
@@ -1527,6 +1537,13 @@ flag {
     metadata {
       purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+   name: "qs_camera_tile"
+   namespace: "systemui"
+   description: "Enables the Quick Settings Camera tile."
+   bug: "508318798"
 }
 
 flag {

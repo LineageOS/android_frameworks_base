@@ -715,7 +715,7 @@ public class InstallationFragment extends DialogFragment {
                 // more than once quickly
                 view.setClickable(false);
                 mInstallActionListener.sendUnknownAppsIntent(
-                        installStage.getUnknownSourcePackageName());
+                        installStage.getUnknownSourcePackageName(), true);
             });
         }
 
@@ -775,7 +775,7 @@ public class InstallationFragment extends DialogFragment {
                     Html.fromHtml(titleString, Html.FROM_HTML_MODE_LEGACY));
         }
 
-        String settings = getString(R.string.button_settings);
+        String settings = getString(R.string.button_settings_inline);
         String message = getString(R.string.message_three_button_unknown_source, settings);
         SpannableString spannable = new SpannableString(message);
         int start = message.indexOf(settings);
@@ -788,7 +788,7 @@ public class InstallationFragment extends DialogFragment {
                     // once quickly.
                     widget.setClickable(false);
                     mInstallActionListener.sendUnknownAppsIntent(
-                            installStage.getUnknownSourcePackageName());
+                            installStage.getUnknownSourcePackageName(), false);
                 }
             }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }

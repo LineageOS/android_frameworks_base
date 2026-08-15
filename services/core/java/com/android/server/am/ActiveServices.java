@@ -4832,8 +4832,20 @@ public final class ActiveServices {
                         .emit();
 
                 if (b != null && !b.received) {
+                    // TODO(b/543123484): Investigate skipping publish from a destroying service.
+                    if (Flags.trackOnBindForServiceAnr()) {
+                        if (b.hasPendingBind()) {
+                            r.decrementPendingBindCount();
+                        } else if (!r.destroying) {
+                            Slog.wtf(TAG, "Service attempted to publish service binder without it"
+                                    + " being requested: " + r + ", intentBindRecord: " + b
+                                    + ", requested=" + b.requested + ", received=" + b.received
+                                    + ", hasBound=" + b.hasBound + ", doRebind=" + b.doRebind);
+                        }
+                    } else {
+                        b.requested = true;
+                    }
                     b.binder = service;
-                    b.requested = true;
                     b.received = true;
                     ArrayMap<IBinder, ArrayList<ConnectionRecord>> connections = r.getConnections();
                     for (int conni = connections.size() - 1; conni >= 0; conni--) {
@@ -5865,7 +5877,14 @@ public final class ActiveServices {
                         rebind, r.getHostProcess().getReportedProcState(),
                         mBindServiceSeqCounter++);
                 if (!rebind) {
-                    b.requested = true;
+                    if (Flags.trackOnBindForServiceAnr()) {
+                        if (!b.requested) {
+                            b.requested = true;
+                            r.incrementPendingBindCount();
+                        }
+                    } else {
+                        b.requested = true;
+                    }
                 }
                 b.hasBound = true;
                 b.doRebind = false;
@@ -7706,8 +7725,13 @@ public final class ActiveServices {
                 + ", inDestroying=" + inDestroying + ", app=" + r.getHostProcess());
         else if (DEBUG_SERVICE_EXECUTING) Slog.v(TAG_SERVICE_EXECUTING,
                 "<<< DONE EXECUTING " + r.shortInstanceName);
+        if (Flags.trackOnBindForServiceAnr()
+                && r.executeNesting <= 1 && r.getPendingBindCount() > 0) {
+            Slog.wtf(TAG, "Service done executing but has pending binds: " + r.shortInstanceName);
+        }
         r.executeNesting--;
-        if (r.executeNesting <= 0) {
+        if (r.executeNesting <= 0
+                && (!Flags.trackOnBindForServiceAnr() || r.getPendingBindCount() <= 0)) {
             if (r.getHostProcess() != null) {
                 final ProcessServiceRecord psr = r.getHostProcess().mServices;
                 if (DEBUG_SERVICE) Slog.v(TAG_SERVICE,
@@ -8222,6 +8246,9 @@ public final class ActiveServices {
                 sr.setProcess(null, null, 0, null);
                 sr.isolationHostProc = null;
                 sr.executeNesting = 0;
+                if (Flags.trackOnBindForServiceAnr()) {
+                    sr.resetPendingBindCount();
+                }
                 synchronized (mAm.mProcessStats.mLock) {
                     sr.forceClearTracker();
                 }

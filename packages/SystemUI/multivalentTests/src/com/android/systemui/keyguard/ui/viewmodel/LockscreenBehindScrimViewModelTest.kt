@@ -25,7 +25,11 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.keyguard.data.repository.aodDimRepository
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -36,6 +40,7 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import org.junit.runner.RunWith
 
 @SmallTest
@@ -112,6 +117,33 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
             .isTrue()
 
         assertThat(underTest.isVisible).isFalse()
+    }
+
+    @Test
+    fun isVisible_whenTransitioningFromGoneToLockscreen_falseIfAsleep() = kosmos.runTest {
+        sceneInteractor.snapToScene(Scenes.Gone, "")
+
+        powerInteractor.setAsleepForTest()
+        runCurrent()
+        sceneInteractor.startTransitionImmediately(
+            MidwayTransition(fromScene = Scenes.Gone, toScene = Scenes.Lockscreen)
+        )
+        assertThat(underTest.isVisible).isFalse()
+    }
+
+    @Test
+    fun isVisible_whenTransitioningFromGoneToLockscreen_trueIfAwake() = kosmos.runTest {
+        sceneInteractor.snapToScene(Scenes.Gone, "")
+
+        // Simulate lockdown (Gone -> Lockscreen while awake).
+        powerInteractor.setAwakeForTest()
+        runCurrent()
+        sceneInteractor.startTransitionImmediately(
+            MidwayTransition(fromScene = Scenes.Gone, toScene = Scenes.Lockscreen)
+        )
+
+        // Scrim should be visible since unlocked screen off animation isn't playing.
+        assertThat(underTest.isVisible).isTrue()
     }
 
     @Test

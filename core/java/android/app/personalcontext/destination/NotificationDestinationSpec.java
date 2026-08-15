@@ -18,39 +18,25 @@ package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.app.personalcontext.insight.ActionableInsight;
 import android.app.personalcontext.insight.ContextInsight;
-import android.app.personalcontext.insight.DisplayInsight;
-import android.app.personalcontext.insight.ListInsight;
+import android.app.personalcontext.insight.NotificationInsight;
 
 /**
- * Destination spec for insights that will be rendererd as an adjustment to an existing
+ * Destination spec for insights that will be rendered as an adjustment to an existing
  * notification.
  *
- * Notification renderers expect any of
- * <ul>
- *     <li>{@link DisplayInsight}
- *     <li>{@link ActionableInsight}
- *     <li>{@link ListInsight} which contains a list of {@link DisplayInsight}s and/or
- *         {@link ActionableInsight}s
- * </ul>
+ * Notification renderers expect a {@link NotificationInsight}.
  */
 @Hide
 public final class NotificationDestinationSpec extends DestinationSpec {
-    // TODO(b/516534291): Make this public.
-
     public static final NotificationDestinationSpec INSTANCE = new NotificationDestinationSpec();
 
     private NotificationDestinationSpec() {
         super(DESTINATION_SPEC_TYPE_NOTIFICATION);
     }
 
-    private static final InsightRule VALIDATION_RULE = isAnyOf(
-            isClass(DisplayInsight.class),
-            isClass(ActionableInsight.class),
-            isListOfAnyOf(
-                    isClass(DisplayInsight.class),
-                    isClass(ActionableInsight.class)));
+    private static final InsightRule VALIDATION_RULE =
+            isClass(NotificationInsight.class);
 
     /**
      * Validates a {@link ContextInsight}.

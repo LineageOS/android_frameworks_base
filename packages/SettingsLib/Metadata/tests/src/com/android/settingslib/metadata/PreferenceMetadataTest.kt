@@ -26,6 +26,7 @@ import com.android.settingslib.metadata.preferencesapi.GetConfig
 import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.SetConfig
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.ValuePreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.WarningConfig
 import com.android.settingslib.metadata.preferencesapi.category.Category
@@ -342,6 +343,7 @@ class PreferenceMetadataTest {
     private class TestApiPreference(
         override val key: String = "key",
         override val purpose: Int = 0,
+        override val stability: Stability = Stability.UNSTABLE,
         override val introducedVersion: String = IntroducedVersion.API_BAKLAVA,
         override val type: ApiType<String, String> = AnyString,
         override val valueType: Class<String> = String::class.java,

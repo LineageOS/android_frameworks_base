@@ -16,6 +16,7 @@
 -->
 
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:color="?android:attr/colorControlHighlight">
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
@@ -23,5 +24,22 @@
             <solid android:color="@android:color/white" />
         </shape>
     </item>
-    <item android:drawable="@drawable/solid_button_rounded_background" />
+    <item android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
+        <com.google.android.material.focus.FocusRingDrawable
+            app:focusRingsEnabled="true"
+            app:focusRingsOuterStrokeColor="?android:attr/colorAccent"
+            app:focusRingsInnerStrokeColor="?android:attr/colorBackground"
+            app:focusRingsOuterStrokeWidth="@dimen/mtrl_focus_ring_outer_stroke_width"
+            app:focusRingsInnerStrokeWidth="@dimen/mtrl_focus_ring_inner_stroke_width"
+            app:focusRingsInset="2dp"
+            app:focusRingsInnerStrokeInset="3dp"
+            app:focusRingsRadius="28dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/materialColorPrimary" />
+                <corners android:radius="28dp" />
+            </shape>
+        </com.google.android.material.focus.FocusRingDrawable>
+    </item>
+    <item android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only"
+        android:drawable="@drawable/solid_button_rounded_background" />
 </ripple>

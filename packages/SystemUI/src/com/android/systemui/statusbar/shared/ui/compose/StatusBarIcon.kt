@@ -27,8 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -59,10 +59,10 @@ fun StatusBarIcon(
     val painter =
         when (icon) {
             is Icon.Loaded -> {
-                val context = LocalContext.current
+                val resources = LocalResources.current
                 val drawable =
                     remember(icon.drawable) {
-                        icon.drawable.constantState?.newDrawable(context.resources)?.mutate()
+                        icon.drawable.constantState?.newDrawable(resources)?.mutate()
                             ?: icon.drawable
                     }
                 rememberDrawablePainter(drawable)

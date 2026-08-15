@@ -18,7 +18,6 @@ package com.android.server.location.fudger;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.location.flags.Flags;
 import android.location.provider.IS2CellIdsCallback;
 import android.location.provider.IS2LevelCallback;
 import android.util.Log;

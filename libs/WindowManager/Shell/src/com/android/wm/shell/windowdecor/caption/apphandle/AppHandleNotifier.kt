@@ -42,7 +42,7 @@ class AppHandleNotifier(
     /** The key=callback must be invoked on its respective value=executor. */
     private val listeners = mutableMapOf<AppHandlePositionCallback, Executor>()
     /** Key should be taskId an app handle is associated with. */
-    private var currentHandles: MutableMap<Int, AppHandleIdentifier> = mutableMapOf()
+    private val currentHandles: MutableMap<Int, AppHandleIdentifier> = mutableMapOf()
 
     init {
         mainScope.launch {

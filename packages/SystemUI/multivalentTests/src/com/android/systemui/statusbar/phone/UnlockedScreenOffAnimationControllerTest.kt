@@ -18,18 +18,21 @@ package com.android.systemui.statusbar.phone
 
 import android.os.Handler
 import android.os.PowerManager
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.SceneKey
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.server.display.feature.flags.Flags as displayManagerFlags
 import com.android.systemui.DejankUtils
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.KeyguardViewMediator
 import com.android.systemui.keyguard.WakefulnessLifecycle
+import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeViewController
 import com.android.systemui.shade.domain.interactor.PanelExpansionInteractor
 import com.android.systemui.shade.domain.interactor.ShadeLockscreenInteractor
@@ -42,6 +45,7 @@ import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.util.settings.GlobalSettings
 import junit.framework.Assert.assertFalse
+import junit.framework.Assert.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
@@ -56,6 +60,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -79,13 +84,16 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
     @Mock private lateinit var powerManager: PowerManager
     @Mock private lateinit var displayStateInteractor: DisplayStateInteractor
     @Mock private lateinit var handler: Handler
+    @Mock private lateinit var sceneInteractor: SceneInteractor
 
     val kosmos = testKosmos()
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        `when`(lightRevealScrim.revealEffect).thenReturn(revealEffect)
+        whenever(lightRevealScrim.revealEffect).thenReturn(revealEffect)
+        whenever(sceneInteractor.transitionState).thenReturn(TransitionState.Idle(Scenes.Gone))
+        whenever(displayStateInteractor.isDefaultDisplayOff).thenReturn(MutableStateFlow(false))
         controller =
             UnlockedScreenOffAnimationController(
                 context,
@@ -99,6 +107,7 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
                 { shadeLockscreenInteractor },
                 { displayStateInteractor },
                 handler,
+                { sceneInteractor },
             )
         controller.initialize(centralSurfaces, shadeViewController, lightRevealScrim)
     }
@@ -261,5 +270,86 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
                 any<Boolean>(),
                 any<android.database.ContentObserver>(),
             )
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun testShouldPlayUnlockedScreenOffAnimation_sceneState() {
+        whenever(dozeParameters.canControlUnlockedScreenOff()).thenReturn(true)
+        whenever(sceneInteractor.transitionState).thenReturn(TransitionState.Idle(Scenes.Shade))
+
+        assertFalse(controller.shouldPlayUnlockedScreenOffAnimation())
+
+        whenever(sceneInteractor.transitionState).thenReturn(TransitionState.Idle(Scenes.Gone))
+
+        assertTrue(controller.shouldPlayUnlockedScreenOffAnimation())
+
+        whenever(sceneInteractor.transitionState)
+            .thenReturn(
+                object :
+                    TransitionState.Transition.ChangeScene(
+                        fromScene = Scenes.Gone,
+                        toScene = Scenes.Lockscreen,
+                    ) {
+                    override val progress: Float
+                        get() = TODO("Not yet implemented")
+
+                    override val progressVelocity: Float
+                        get() = TODO("Not yet implemented")
+
+                    override val isInitiatedByUserInput: Boolean
+                        get() = TODO("Not yet implemented")
+
+                    override val isUserInputOngoing: Boolean
+                        get() = TODO("Not yet implemented")
+
+                    override suspend fun run() {
+                        TODO("Not yet implemented")
+                    }
+
+                    override fun freezeAndAnimateToCurrentState() {
+                        TODO("Not yet implemented")
+                    }
+
+                    override val currentScene: SceneKey
+                        get() = TODO("Not yet implemented")
+                }
+            )
+
+        assertTrue(controller.shouldPlayUnlockedScreenOffAnimation())
+
+        whenever(sceneInteractor.transitionState)
+            .thenReturn(
+                object :
+                    TransitionState.Transition.ChangeScene(
+                        fromScene = Scenes.Lockscreen,
+                        toScene = Scenes.Gone,
+                    ) {
+                    override val progress: Float
+                        get() = TODO("Not yet implemented")
+
+                    override val progressVelocity: Float
+                        get() = TODO("Not yet implemented")
+
+                    override val isInitiatedByUserInput: Boolean
+                        get() = TODO("Not yet implemented")
+
+                    override val isUserInputOngoing: Boolean
+                        get() = TODO("Not yet implemented")
+
+                    override suspend fun run() {
+                        TODO("Not yet implemented")
+                    }
+
+                    override fun freezeAndAnimateToCurrentState() {
+                        TODO("Not yet implemented")
+                    }
+
+                    override val currentScene: SceneKey
+                        get() = TODO("Not yet implemented")
+                }
+            )
+
+        assertFalse(controller.shouldPlayUnlockedScreenOffAnimation())
     }
 }

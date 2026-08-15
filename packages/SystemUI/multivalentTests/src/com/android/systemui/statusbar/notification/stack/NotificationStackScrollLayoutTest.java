@@ -2843,7 +2843,10 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
     public void dispatchDraw_shelfVisibleInShade_setsCompositeShaderOnOverlay() {
         // Given: SectionOverlay returned by NotificationSectionsManager, shelf visible in expanded
         // shade
@@ -2865,7 +2868,10 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
     public void dispatchDraw_onKeyguard_clearsCompositeShaderOnOverlay() {
         // Given: SectionOverlay returned by NotificationSectionsManager, but on Keyguard lockscreen
         SectionOverlay sectionOverlay = setupSectionOverlayMock();
@@ -2886,7 +2892,10 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
     public void dispatchDraw_shelfGone_clearsCompositeShaderOnOverlay() {
         // Given: SectionOverlay returned by NotificationSectionsManager, but shelf is hidden/GONE
         SectionOverlay sectionOverlay = setupSectionOverlayMock();
@@ -2907,7 +2916,10 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
     public void dispatchDraw_highlightsSectionEmpty_hidesSectionOverlay() {
         // Given: SectionOverlay returned by NotificationSectionsManager, but section has no visible
         // items
@@ -2925,7 +2937,10 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
     public void dispatchDraw_highlightsSectionHasItems_showsSectionOverlay() {
         // Given: SectionOverlay returned by NotificationSectionsManager and section has visible
         // items
@@ -2942,11 +2957,79 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         verify(sectionOverlay, never()).hide(anyBoolean());
     }
 
+    @Test
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
+    public void dispatchDraw_expansionLessOrEq70_hidesSectionOverlayWithoutAnimation() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, section has visible items
+        // but expansion is less than or equal to 0.7f
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+        when(mAmbientState.getExpansionFraction()).thenReturn(0.7f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: hide(false) is called on the overlay, show is never called
+        verify(sectionOverlay, never()).show(anyBoolean());
+        verify(sectionOverlay).hide(/* animated= */ false);
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
+    public void dispatchDraw_expansionLess1_hidesSectionOverlayWithAnimation() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, section has visible items
+        // and expansion is greater than 0.7 but less than 1f
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+        when(mAmbientState.getExpansionFraction()).thenReturn(0.9f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: hide(true) is called on the overlay, show is never called
+        verify(sectionOverlay, never()).show(anyBoolean());
+        verify(sectionOverlay).hide(/* animated= */ true);
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
+    public void dispatchDraw_isDozing_hidesSectionOverlayWithAnimation() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, section has visible items
+        // and expansion is 1.0f but the device is dozing
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+        when(mAmbientState.isDozing()).thenReturn(true);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: hide(true) is called on the overlay, show is never called
+        verify(sectionOverlay, never()).show(anyBoolean());
+        verify(sectionOverlay).hide(/* animated= */ true);
+    }
+
     private void setupEmptyNotificationSectionMock() {
         NotificationSection section = mock(NotificationSection.class);
         when(section.getFirstVisibleChild()).thenReturn(null);
         when(section.getLastVisibleChild()).thenReturn(null);
+        when(section.isEmpty()).thenReturn(true);
+        when(section.isNotEmpty()).thenReturn(false);
         when(mNotificationSectionsManager.getSection(anyInt())).thenReturn(section);
+        mStackScroller.mOverlaySection = section;
+        mStackScrollerInternal.mOverlaySection = section;
     }
 
     private void setupNotificationSectionMock(float top, float bottom) {
@@ -2955,11 +3038,15 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         ExpandableNotificationRow lastChild = mock(ExpandableNotificationRow.class);
         when(section.getFirstVisibleChild()).thenReturn(firstChild);
         when(section.getLastVisibleChild()).thenReturn(lastChild);
+        when(section.isEmpty()).thenReturn(false);
+        when(section.isNotEmpty()).thenReturn(true);
         when(firstChild.getTranslationY()).thenReturn(top);
         float lastChildHeight = 100f;
         when(lastChild.getTranslationY()).thenReturn(bottom - lastChildHeight);
         when(lastChild.getActualHeight()).thenReturn((int) lastChildHeight);
         when(mNotificationSectionsManager.getSection(anyInt())).thenReturn(section);
+        mStackScroller.mOverlaySection = section;
+        mStackScrollerInternal.mOverlaySection = section;
     }
 
     private SectionOverlay setupSectionOverlayMock() {

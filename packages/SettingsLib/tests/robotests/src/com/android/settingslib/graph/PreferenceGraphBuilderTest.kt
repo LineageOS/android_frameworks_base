@@ -22,36 +22,37 @@ import android.provider.Settings
 import androidx.fragment.app.Fragment
 import androidx.test.core.app.ApplicationProvider
 import com.android.settingslib.datastore.Permissions
-import com.android.settingslib.metadata.PersistentPreference
-import com.android.settingslib.metadata.PreferenceHierarchy
-import com.android.settingslib.metadata.PreferenceScreenMetadata
-import com.android.settingslib.metadata.ReadWritePermit
-import com.android.settingslib.metadata.SensitivityLevel
-import com.android.settingslib.metadata.ValidatedKeyParameters
-import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
-import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
-import com.android.settingslib.metadata.preferencesapi.types.AnyInt
-import com.android.settingslib.metadata.preferenceHierarchy
-import com.android.settingslib.metadata.preferencesapi.category.Category
-import com.android.settingslib.metadata.preferencesapi.types.AnyString
-import com.android.settingslib.metadata.preferencesapi.types.ListType
-import com.google.common.truth.Truth.assertThat
 import com.android.settingslib.metadata.CatalystFlagProvider
 import com.android.settingslib.metadata.CatalystFlagProviderFactory
 import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.KeyParametersSchema
+import com.android.settingslib.metadata.PersistentPreference
+import com.android.settingslib.metadata.PreferenceHierarchy
+import com.android.settingslib.metadata.PreferenceScreenMetadata
+import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import com.android.settingslib.metadata.PreferenceSetWarningProvider
+import com.android.settingslib.metadata.ReadWritePermit
+import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.WarningInfo
+import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.GetConfig
 import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
+import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.SetConfig
+import com.android.settingslib.metadata.preferencesapi.Stability
+import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.types.AnyInt
+import com.android.settingslib.metadata.preferencesapi.types.AnyString
+import com.android.settingslib.metadata.preferencesapi.types.ListType
 import com.android.settingslib.robotests.R
 import com.android.settingslib.testutils.GraphTestUtils
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
-import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -130,6 +131,7 @@ class PreferenceGraphBuilderTest {
         override val preconditions: List<PreconditionConfig> = emptyList()
         override val set: SetConfig<List<String>>? = null
         override val sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+        override val stability = Stability.UNSTABLE
     }
 
     private open class TestApiPreference(
@@ -140,7 +142,8 @@ class PreferenceGraphBuilderTest {
         override val get: GetConfig<Int> = GetConfig(execute = { 42 }),
         override val set: SetConfig<Int>? = null,
         val parametersSchema: KeyParametersSchema? = null,
-        val parameters: ValidatedKeyParameters? = null
+        val parameters: ValidatedKeyParameters? = null,
+        override val stability: Stability = Stability.UNSTABLE,
     ) : ApiPreference<Int, Int>(null, PreferenceTarget.DEVICE) {
         override val type = AnyInt
         override val valueType = Int::class.javaObjectType

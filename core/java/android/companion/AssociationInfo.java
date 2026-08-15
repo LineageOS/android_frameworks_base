@@ -567,6 +567,9 @@ public final class AssociationInfo implements Parcelable {
 
     @Override
     public String toString() {
+        final String tokenStr = mAssociationToken != null ? mAssociationToken.toString() : "null";
+        final String tokenSuffix = tokenStr.length() >= 4
+                ? tokenStr.substring(tokenStr.length() - 4) : tokenStr;
         return "Association{"
                 + "mId=" + mId
                 + ", mUserId=" + mUserId
@@ -587,6 +590,7 @@ public final class AssociationInfo implements Parcelable {
                 + ", mSystemDataSyncFlags=" + mSystemDataSyncFlags
                 + ", mTransportFlags=" + mTransportFlags
                 + ", mDeviceId=" + mDeviceId
+                + ", mAssociationTokenSuffix=..." + tokenSuffix
                 + ", mPackagesToNotify=" + mPackagesToNotify
                 + ", mMetadata=" + mMetadata
                 + ", mTimeMetadataSentMs=" + new Date(mTimeMetadataSentMs)

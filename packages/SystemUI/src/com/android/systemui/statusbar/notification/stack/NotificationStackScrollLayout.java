@@ -233,6 +233,7 @@ public class NotificationStackScrollLayout
     private int mOutBoundsEventId = -1;
 
     @VisibleForTesting @Nullable SectionOverlay mSectionOverlay;
+    @VisibleForTesting @Nullable NotificationSection mOverlaySection;
     private final Matrix mSectionOverlayShaderMatrix = new Matrix();
     private LinearGradient mSectionOverlayFadeGradient;
 
@@ -704,6 +705,14 @@ public class NotificationStackScrollLayout
             mSectionOverlay = mSectionsManager.getSectionOverlay();
             if (mSectionOverlay != null) {
                 mSectionOverlay.getDrawable().setCallback(this);
+                mOverlaySection = mSectionsManager.getSection(mSectionOverlay.getBucket());
+                if (mOverlaySection == null) {
+                    Log.w(
+                            TAG,
+                            "Section associated with overlay was not found! Is the bucket "
+                                    + mSectionOverlay.getBucket()
+                                    + " valid?");
+                }
             }
         }
 
@@ -6819,9 +6828,9 @@ public class NotificationStackScrollLayout
 
     void onSwipeEnd() {
         if (HighlightsSectionUi.isEnabled() && mSectionOverlay != null) {
-            // This marks that the overlay can be shown again, but it won't actually be drawn
-            // unless the section it applies to is actually present.
-            mSectionOverlay.show(/* animated= */ true);
+            if (mOverlaySection != null && mOverlaySection.isNotEmpty()) {
+                mSectionOverlay.show(/* animated= */ true);
+            }
         }
         updateFirstAndLastBackgroundViews();
         // Round bottom corners for notification right before shelf.
@@ -7307,24 +7316,12 @@ public class NotificationStackScrollLayout
 
     private void applySectionOverlay(Canvas canvas) {
         if (HighlightsSectionUi.isEnabled()) {
-            if (mSectionOverlay == null) {
+            if (mSectionOverlay == null || mOverlaySection == null) {
                 return;
             }
 
-            NotificationSection section = mSectionsManager.getSection(mSectionOverlay.getBucket());
-            if (section == null) {
-                Log.w(
-                        TAG,
-                        "Section associated with overlay was not found! Is the bucket "
-                                + mSectionOverlay.getBucket()
-                                + " valid?");
-                mSectionOverlay.hide(/* animated= */ false);
-                return;
-            }
-
-            boolean hasVisibleItems = section.getFirstVisibleChild() != null;
             float expansion = mAmbientState.getExpansionFraction();
-            if (expansion <= 0.7f || !hasVisibleItems) {
+            if (expansion <= 0.7f || mOverlaySection.isEmpty()) {
                 // If the shade is more than a third collapsed or section has no visible items,
                 // the overlay should disappear if it hasn't already.
                 mSectionOverlay.hide(/* animated= */ false);
@@ -7341,16 +7338,16 @@ public class NotificationStackScrollLayout
                 return;
             }
 
-            if (drawSectionOverlay(canvas, section)) return;
+            if (drawSectionOverlay(canvas)) return;
 
             Log.w(
                     TAG,
                     "Overlay section should be shown, but it wasn't drawn: section="
-                            + section
+                            + mOverlaySection
                             + ", firstChild="
-                            + section.getFirstVisibleChild()
+                            + mOverlaySection.getFirstVisibleChild()
                             + ", lastChild="
-                            + section.getLastVisibleChild()
+                            + mOverlaySection.getLastVisibleChild()
                             + ", overlay="
                             + mSectionOverlay);
 
@@ -7358,13 +7355,15 @@ public class NotificationStackScrollLayout
         }
     }
 
-    private boolean drawSectionOverlay(Canvas canvas, NotificationSection section) {
-        if (!HighlightsSectionUi.isEnabled() || mSectionOverlay == null) {
+    private boolean drawSectionOverlay(Canvas canvas) {
+        if (!HighlightsSectionUi.isEnabled()
+                || mSectionOverlay == null
+                || mOverlaySection == null) {
             return false;
         }
 
-        ExpandableView firstChild = section.getFirstVisibleChild();
-        ExpandableView lastChild = section.getLastVisibleChild();
+        ExpandableView firstChild = mOverlaySection.getFirstVisibleChild();
+        ExpandableView lastChild = mOverlaySection.getLastVisibleChild();
         // The section is visible if the children are not null. The children might also be the
         // same if there's only one notification in the section.
         if (firstChild != null && lastChild != null) {

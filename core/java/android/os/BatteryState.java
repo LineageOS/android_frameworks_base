@@ -191,17 +191,18 @@ public final class BatteryState implements Parcelable {
         return 0;
     }
 
-    public static final @NonNull Creator<BatteryState> CREATOR = new Creator<BatteryState>() {
-        @Override
-        public BatteryState createFromParcel(Parcel in) {
-            return new BatteryState(in);
-        }
+    public static final @NonNull Parcelable.Creator<BatteryState> CREATOR =
+            new Parcelable.Creator<BatteryState>() {
+                @Override
+                public BatteryState createFromParcel(Parcel in) {
+                    return new BatteryState(in);
+                }
 
-        @Override
-        public BatteryState[] newArray(int size) {
-            return new BatteryState[size];
-        }
-    };
+                @Override
+                public BatteryState[] newArray(int size) {
+                    return new BatteryState[size];
+                }
+            };
 
     /**
      * Builder for {@link BatteryState}.

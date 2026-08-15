@@ -1927,6 +1927,27 @@ public final class SystemServiceRegistry {
                     });
         }
 
+        if (android.service.personalcontext.Flags.enablePersonalContextService()
+                && android.service.personalcontext.Flags.publicApis()) {
+            registerService(
+                    Context.APP_PERSONAL_CONTEXT_SERVICE,
+                    android.app.personalcontext.PersonalContextManager.class,
+                    new CachedServiceFetcher<>() {
+                        @Override
+                        public android.app.personalcontext.PersonalContextManager
+                                createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder iBinder = ServiceManager.getServiceOrThrow(
+                                    Context.APP_PERSONAL_CONTEXT_SERVICE);
+                            android.app.personalcontext.IPersonalContextManager service =
+                                    android.app.personalcontext.IPersonalContextManager.Stub
+                                            .asInterface(iBinder);
+                            return new android.app.personalcontext.PersonalContextManager(
+                                    ctx, service);
+                        }
+                    });
+        }
+
         registerService(Context.DEVICE_STATE_SERVICE, DeviceStateManager.class,
                 new CachedServiceFetcher<DeviceStateManager>() {
                     @Override

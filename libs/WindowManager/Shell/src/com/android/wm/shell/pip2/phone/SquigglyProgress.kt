@@ -38,7 +38,7 @@ class SquigglyProgress : Drawable() {
     private val wavePaint = Paint()
     private val linePaint = Paint()
     private val path = Path()
-    private var heightFraction = 1f
+    private val heightFraction = 1f
     private var phaseOffset = 0f
     private var lastFrameTime = -1L
 

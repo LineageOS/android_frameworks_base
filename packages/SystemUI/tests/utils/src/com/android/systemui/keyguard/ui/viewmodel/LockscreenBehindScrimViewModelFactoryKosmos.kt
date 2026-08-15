@@ -19,6 +19,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 import android.content.applicationContext
 import com.android.systemui.keyguard.domain.interactor.aodDimInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 
 val Kosmos.lockscreenBehindScrimViewModelFactory by Kosmos.Fixture {
@@ -28,6 +29,7 @@ val Kosmos.lockscreenBehindScrimViewModelFactory by Kosmos.Fixture {
                 context = applicationContext,
                 aodDimInteractor = aodDimInteractor,
                 sceneInteractor = sceneInteractor,
+                powerInteractor = powerInteractor,
             )
         }
     }

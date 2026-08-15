@@ -20,7 +20,7 @@ package com.android.wm.shell.repository
 class MemoryRepositoryImpl<Key, Item>(private val logger: (String) -> Unit = { _ -> }) :
     GenericRepository<Key, Item> {
 
-    private var memoryStore = mutableMapOf<Key, Item>()
+    private val memoryStore = mutableMapOf<Key, Item>()
 
     override fun find(key: Key): Item? = memoryStore[key]
 

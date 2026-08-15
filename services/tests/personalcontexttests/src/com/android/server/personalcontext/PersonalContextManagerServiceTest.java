@@ -43,6 +43,8 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.PendingIntent;
+import android.app.assist.ActivityId;
+import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -58,7 +60,9 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.database.ContentObserver;
+import android.os.Binder;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.os.ParcelableException;
@@ -80,7 +84,10 @@ import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.BundleHint;
+import android.service.personalcontext.hint.ContentCaptureConversationEvent;
+import android.service.personalcontext.hint.ContentCaptureConversationHint;
 import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ConversationData;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.insight.BundleInsight;
@@ -93,13 +100,16 @@ import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PromptResponse;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
+import android.view.autofill.AutofillId;
 
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
+import com.android.modules.utils.testing.TestableDeviceConfig.TestableDeviceConfigRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
 import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
@@ -114,11 +124,13 @@ import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatcher;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -145,6 +157,7 @@ public class PersonalContextManagerServiceTest {
 
     @Rule public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final TestableDeviceConfigRule mDeviceConfigRule = new TestableDeviceConfigRule();
 
     @Rule
     public final PersonalContextTestableContext mContext =
@@ -162,6 +175,7 @@ public class PersonalContextManagerServiceTest {
 
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
     @Mock private UnderstanderSettings mUnderstanderSettings;
+    @Mock private OperationGovernor mOperationGovernor;
 
     private final List<UnderstanderSettings.EnabledUnderstander> mEnabledUnderstanders =
             new ArrayList<>();
@@ -171,7 +185,7 @@ public class PersonalContextManagerServiceTest {
     private FakePermissionEnforcer mFakePermissionEnforcer;
 
     private PersonalContextManagerService mService;
-    private PersonalContextManagerService.BinderService mBinderService;
+    private BinderService mBinderService;
     private PersonalContextManagerInternal mLocalService;
     private SystemService.TargetUser mUser1;
     private SystemService.TargetUser mUser2;
@@ -216,6 +230,7 @@ public class PersonalContextManagerServiceTest {
         // By Default, allow all behavior through
         when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(true);
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
+        when(mOperationGovernor.checkHintLimitAndRecord(anyInt())).thenReturn(true);
 
         mContext.getTestablePermissions()
                 .setPermission(Manifest.permission.INTERACT_ACROSS_USERS, PERMISSION_GRANTED);
@@ -245,12 +260,15 @@ public class PersonalContextManagerServiceTest {
                                 (userContext, executor) -> mSurfaceEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
-                                userId -> mUnderstanderSettings));
+                                userId -> mUnderstanderSettings,
+                                mOperationGovernor));
 
         mLocalService = mService.new LocalService();
 
         mBinderService =
-                new PersonalContextManagerService.BinderService(mService, mPackageManagerInternal);
+                new BinderService(
+                        new BinderProxy(mService, mPackageManagerInternal),
+                        mFakePermissionEnforcer);
 
         mUser1 = new SystemService.TargetUser(USER_INFO_1);
         mUser2 = new SystemService.TargetUser(USER_INFO_2);
@@ -894,6 +912,61 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    public void testUpdateEmbeddedClientInfo_hostPermissionDenied_throwsSecurityException() {
+        mService.onUserStarting(mUser1);
+        doThrow(new SecurityException()).when(mAccessController).enforcePermissions(anyInt(),
+                anyInt(), eq(AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION));
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    public void testUpdateEmbeddedClientInfo_permissionFlagDisabled() {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE);
+
+        assertDoesNotThrow(
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
+    public void testUpdateEmbeddedClientInfo_accessDenied_throwsSecurityException() {
+        when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(false);
+        mService.onUserStarting(mUser1);
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
+    public void testUpdateEmbeddedClientInfo() {
+        mService.onUserStarting(mUser1);
+        assertDoesNotThrow(
+                () ->
+                        mBinderService.updateEmbeddedClientInfo(
+                                mMetadataUser1,
+                                mock(InsightSurfaceClientInfo.class),
+                                mock(InsightSurfaceClientInfo.class)));
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testPublishInsightSurfaceHints_accessDenied_throwsException() {
         when(mAccessController.isPackageAllowed(
@@ -1185,6 +1258,96 @@ public class PersonalContextManagerServiceTest {
                 any(),
                 any(),
                 any());
+    }
+
+    @Test
+    public void testPublishRemoteAutofillHint() throws Exception {
+        mockScreenWhisperBridgeService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final BundleHint hint = new BundleHint.Builder().build();
+        final android.app.personalcontext.hint.ContextHintWrapper hintWrapper =
+                new android.app.personalcontext.hint.ContextHintWrapper(
+                        HintConversionUtils.toApp(hint));
+        AutofillId autofillId = new AutofillId(123);
+        IBinder token = new Binder();
+
+        mBinderService.publishRemoteAutofillHint(
+                mMetadataUser1, hintWrapper, autofillId, token, 1);
+
+        verify(mService)
+                .startHintProcessingWorkflow(
+                        eq(USER_ID_1),
+                        anyInt(),
+                        eq(mMetadataUser1.getPackageName()),
+                        eq(Set.of(hint)),
+                        eq(Collections.emptySet()),
+                        argThat(surfaces -> surfaces.stream().anyMatch(
+                                s -> s instanceof RemoteAutofillSurface
+                                        && ((RemoteAutofillSurface) s)
+                                                .getAutofillId().equals(autofillId))),
+                        eq(Collections.emptySet()));
+    }
+
+    @Test
+    public void
+            testPublishTriggeringHint_conversationUpdateEvent_routesToRemoteAutofillDestination()
+                    throws Exception {
+        mockScreenWhisperBridgeService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getInterestedHintClusters(any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+        componentManager.register(mockUnderstander);
+
+        AutofillId autofillId = new AutofillId(123);
+        ActivityId activityId = new ActivityId(1, new Binder());
+        ConversationData conversationData =
+                new ConversationData.Builder()
+                        .setActivityId(activityId)
+                        .setProcessingStartTimestamp(Instant.now())
+                        .setProcessingEndTimestamp(Instant.now())
+                        .setComponentName(new ComponentName("test.pkg", "TestClass"))
+                        .setInputBoxAutofillId(autofillId)
+                        .setInputBoxText("text")
+                        .setConversationTitle("title")
+                        .setKeyboardShown(false)
+                        .setLastMessageFromTheUser(false)
+                        .setHasNewMessage(false)
+                        .setChatMessages(List.of())
+                        .build();
+        ContentCaptureConversationEvent.ConversationUpdateEvent event =
+                new ContentCaptureConversationEvent.ConversationUpdateEvent(
+                        "session_id", Instant.now(), Instant.now(), conversationData);
+        ContentCaptureConversationHint hint =
+                new ContentCaptureConversationHint.Builder(event).build();
+
+        final List<android.app.personalcontext.hint.ContextHintWrapper> hints =
+                List.of(
+                        new android.app.personalcontext.hint.ContextHintWrapper(
+                                HintConversionUtils.toApp(hint)));
+
+        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+
+        ArgumentCaptor<Set<ContextDestination>> destinationsCaptor =
+                ArgumentCaptor.forClass(Set.class);
+        verify(mockUnderstander)
+                .understand(any(), destinationsCaptor.capture(), any());
+
+        assertThat(
+                destinationsCaptor.getValue().stream()
+                        .anyMatch(d -> d.getDestinationType()
+                                == PersonalContextManager.DESTINATION_REMOTE_AUTOFILL))
+                .isTrue();
+        assertThat(
+                destinationsCaptor.getValue().stream()
+                        .anyMatch(d -> d.getDestinationType()
+                                == PersonalContextManager.DESTINATION_SCREEN_WHISPER))
+                .isFalse();
     }
 
     @Test
@@ -1821,6 +1984,24 @@ public class PersonalContextManagerServiceTest {
                 .thenReturn(List.of(resolveInfo));
     }
 
+    /** Mocks package manager returning a service for IScreenWhisperBridge. */
+    private void mockScreenWhisperBridgeService() throws Exception {
+        final ComponentName componentName =
+                ComponentName.unflattenFromString("test.whisper.package/test.whisper.service");
+
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+
+        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
+        when(context.getString(
+                        R.string.config_screenWhisperBridgeComponent))
+                .thenReturn(componentName.flattenToString());
+
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+    }
+
     private final class PersonalContextTestableContext extends TestableContext {
         private final ArrayMap<UserHandle, Context> mMockUserContexts = new ArrayMap<>();
         private final List<Intent> mBroadcastIntents = new ArrayList<>();
@@ -2013,5 +2194,67 @@ public class PersonalContextManagerServiceTest {
         assertThat(receivedInsights.get(0).getInsightId()).isEqualTo(chosenInsight.getInsightId());
         assertThat(((DisplayInsight) receivedInsights.get(0)).getDetails())
                 .isEqualTo(chosenInsight.getDetails());
+    }
+
+    @Test
+    public void testStartHintProcessingWorkflow_hintLimitAllowed_processesHints() {
+        when(mOperationGovernor.checkHintLimitAndRecord(1)).thenReturn(true);
+        mService.onUserStarting(mUser1);
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        mService.startHintProcessingWorkflow(
+                USER_ID_1,
+                Process.myUid(),
+                mContext.getPackageName(),
+                Set.of(hint),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                Collections.emptySet());
+
+        verify(mOperationGovernor).checkHintLimitAndRecord(1);
+        verify(mAccessController)
+                .isPackageAllowed(
+                        eq(mContext.getPackageName()),
+                        eq(
+                                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
+    }
+
+    @Test
+    public void testStartHintProcessingWorkflow_hintLimitExceeded_dropsHints() {
+        when(mOperationGovernor.checkHintLimitAndRecord(1)).thenReturn(false);
+        mService.onUserStarting(mUser1);
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        mService.startHintProcessingWorkflow(
+                USER_ID_1,
+                Process.myUid(),
+                mContext.getPackageName(),
+                Set.of(hint),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                Collections.emptySet());
+
+        verify(mOperationGovernor).checkHintLimitAndRecord(1);
+        verify(mAccessController, never())
+                .isPackageAllowed(any(), anyInt());
+    }
+
+    @Test
+    public void testStartHintProcessingWorkflow_userDisabled_hintLimitIgnored() {
+        mBinderService.setEnabled(mMetadataUser1, false);
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        mService.startHintProcessingWorkflow(
+                USER_ID_1,
+                Process.myUid(),
+                mContext.getPackageName(),
+                Set.of(hint),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                Collections.emptySet());
+
+        verify(mOperationGovernor, never()).checkHintLimitAndRecord(anyInt());
+        verify(mAccessController, never()).isPackageAllowed(any(), anyInt());
     }
 }

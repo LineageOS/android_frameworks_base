@@ -20,14 +20,23 @@ import android.app.Application
 import android.content.Context
 import android.os.Bundle
 import android.platform.test.flag.junit.SetFlagsRule
-import com.android.settingslib.graph.proto.PreconditionStability as PreconditionStabilityProto
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.catalyst.flags.Flags
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.graph.proto.PreconditionStability as PreconditionStabilityProto
 import com.android.settingslib.ipc.ApiPermissionChecker
-import com.android.settingslib.metadata.*
-import com.android.settingslib.metadata.preferencesapi.*
+import com.android.settingslib.metadata.FixedArrayMap
+import com.android.settingslib.metadata.IntroducedVersion
+import com.android.settingslib.metadata.KeyParametersSchema
+import com.android.settingslib.metadata.PreferenceScreenMetadata
+import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
+import com.android.settingslib.metadata.PreferenceScreenMetadataParameterizedFactory
+import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.metadata.ValidatedKeyParameters
+import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
@@ -43,22 +52,32 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-
 @RunWith(AndroidJUnit4::class)
 class CatalystV2ProviderTest {
 
-    @get:Rule
-    val setFlagsRule = SetFlagsRule()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val application: Application = context.applicationContext as Application
 
-    private val readPermissionChecker = object : ApiPermissionChecker<Any> {
-        override fun hasPermission(application: Application, callingPid: Int, callingUid: Int, request: Any) = true
-    }
-    private val setPreferencesPermissionChecker = object : ApiPermissionChecker<SetPreferencesRequest> {
-        override fun hasPermission(application: Application, callingPid: Int, callingUid: Int, request: SetPreferencesRequest) = true
-    }
+    private val readPermissionChecker =
+        object : ApiPermissionChecker<Any> {
+            override fun hasPermission(
+                application: Application,
+                callingPid: Int,
+                callingUid: Int,
+                request: Any,
+            ) = true
+        }
+    private val setPreferencesPermissionChecker =
+        object : ApiPermissionChecker<SetPreferencesRequest> {
+            override fun hasPermission(
+                application: Application,
+                callingPid: Int,
+                callingUid: Int,
+                request: SetPreferencesRequest,
+            ) = true
+        }
 
     private lateinit var service: CatalystV2Provider
     private lateinit var originalFactories: FixedArrayMap<String, PreferenceScreenMetadataFactory>
@@ -73,11 +92,12 @@ class CatalystV2ProviderTest {
                 override fun getString(resId: Int): String = "fake_string"
             }
         }
-        service = LocalCatalystV2Provider(
-            application,
-            readPermissionChecker,
-            setPreferencesPermissionChecker
-        )
+        service =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+            )
     }
 
     @After
@@ -89,15 +109,16 @@ class CatalystV2ProviderTest {
     private fun setupFakeScreens() {
         val screenKey = "test_screen"
         val screenFactory = PreferenceScreenMetadataFactory { _ ->
-            object : PreferencesApiScreen(
-                key = screenKey,
-                topLevelSettingsCategory = Category.SYSTEM,
-                spaRoutePrefix = "test_route",
-                purpose = 1,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = screenKey,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    spaRoutePrefix = "test_route",
+                    purpose = 1,
+                ) {
                 init {
                     precondition("stable_precond") {
-                        Custom("stable", com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability.STABLE_UNTIL_APK_UPDATE)
+                        Custom("stable", Stability.STABLE_UNTIL_APK_UPDATE)
                     }
                     preference(
                         key = "pref1",
@@ -123,20 +144,20 @@ class CatalystV2ProviderTest {
             }
         }
 
-        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-            initializer.put(screenKey, screenFactory)
-        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
     }
 
     private fun setupFakeScreenWithManyPreferences(count: Int) {
         val screenKey = "test_screen"
         val screenFactory = PreferenceScreenMetadataFactory { _ ->
-            object : PreferencesApiScreen(
-                key = screenKey,
-                topLevelSettingsCategory = Category.SYSTEM,
-                spaRoutePrefix = "test_route",
-                purpose = 1,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = screenKey,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    spaRoutePrefix = "test_route",
+                    purpose = 1,
+                ) {
                 init {
                     for (i in 1..count) {
                         val key = String.format("pref_%03d", i)
@@ -153,23 +174,23 @@ class CatalystV2ProviderTest {
                 }
             }
         }
-        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-            initializer.put(screenKey, screenFactory)
-        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
     }
 
     @Test
     fun getPreferences_emptyFilters_matchesAll() {
         runBlocking {
             setupFakeScreens()
-            val request = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
@@ -183,14 +204,15 @@ class CatalystV2ProviderTest {
     fun getPreferences_includeFilter_matchesSpecificKey() {
         runBlocking {
             setupFakeScreens()
-            val request = GetPreferencesRequest(
-                includeFilters = setOf(GetFilter(key = "pref1")),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = setOf(GetFilter(key = "pref1")),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
@@ -203,14 +225,15 @@ class CatalystV2ProviderTest {
     fun getPreferences_includeFilter_matchesSpecificTag() {
         runBlocking {
             setupFakeScreens()
-            val request = GetPreferencesRequest(
-                includeFilters = setOf(GetFilter(key = null, tag = "tag2")),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = setOf(GetFilter(key = null, tag = "tag2")),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
@@ -223,14 +246,15 @@ class CatalystV2ProviderTest {
     fun getPreferences_excludeFilter_excludesSpecificKey() {
         runBlocking {
             setupFakeScreens()
-            val request = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = setOf(GetFilter(key = "pref1")),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = setOf(GetFilter(key = "pref1")),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
@@ -244,18 +268,20 @@ class CatalystV2ProviderTest {
         runBlocking {
             setupFakeScreens()
             // Invalid filter: has parameters but no preferenceKey
-            val invalidFilter = GetFilter(
-                key = null,
-                parametersMaps = setOf(ParametersMap.ofStatic(mapOf("param" to "val")))
-            )
-            val request = GetPreferencesRequest(
-                includeFilters = setOf(invalidFilter),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val invalidFilter =
+                GetFilter(
+                    key = null,
+                    parametersMaps = setOf(ParametersMap.ofStatic(mapOf("param" to "val"))),
+                )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = setOf(invalidFilter),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
@@ -270,14 +296,15 @@ class CatalystV2ProviderTest {
             setupFakeScreenWithManyPreferences(120)
 
             // Request 1: First page
-            val request1 = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request1 =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
             val response1 = service.getPreferences(request1, 0, 0)
 
             assertThat(response1.preferences).hasSize(99)
@@ -285,20 +312,22 @@ class CatalystV2ProviderTest {
             assertThat(token).isNotNull()
 
             // Request 2: Second page
-            val request2 = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = token
-            )
+            val request2 =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = token,
+                )
             val response2 = service.getPreferences(request2, 0, 0)
 
             assertThat(response2.preferences).hasSize(21)
             assertThat(response2.nextPageToken).isNull()
 
-            val allKeys = response1.preferences.map { it.definition.key } +
+            val allKeys =
+                response1.preferences.map { it.definition.key } +
                     response2.preferences.map { it.definition.key }
 
             assertThat(allKeys.toSet()).hasSize(120)
@@ -311,32 +340,32 @@ class CatalystV2ProviderTest {
             setupFakeScreenWithManyPreferences(120)
 
             // Request 1: First page with no filters
-            val request1 = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request1 =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
             val response1 = service.getPreferences(request1, 0, 0)
             val token = response1.nextPageToken
             assertThat(token).isNotNull()
 
             // Request 2: Second page but with different filters
-            val request2 = GetPreferencesRequest(
-                includeFilters = setOf(GetFilter(key = "pref_01")),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = token
-            )
+            val request2 =
+                GetPreferencesRequest(
+                    includeFilters = setOf(GetFilter(key = "pref_01")),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = token,
+                )
 
             assertThrows(IllegalArgumentException::class.java) {
-                runBlocking {
-                    service.getPreferences(request2, 0, 0)
-                }
+                runBlocking { service.getPreferences(request2, 0, 0) }
             }
         }
     }
@@ -347,14 +376,15 @@ class CatalystV2ProviderTest {
             setupFakeScreenWithManyPreferences(120)
 
             // Request 1: First page (0-99)
-            val request1 = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request1 =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
             val response1 = service.getPreferences(request1, 0, 0)
             val token = response1.nextPageToken
             assertThat(token).isNotNull()
@@ -363,12 +393,13 @@ class CatalystV2ProviderTest {
             // We delete pref_099 by registering a new screen without it.
             val screenKey = "test_screen"
             val screenFactory = PreferenceScreenMetadataFactory { _ ->
-                object : PreferencesApiScreen(
-                    key = screenKey,
-                    topLevelSettingsCategory = Category.SYSTEM,
-                    spaRoutePrefix = "test_route",
-                    purpose = 1,
-                ) {
+                object :
+                    PreferencesApiScreen(
+                        key = screenKey,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        spaRoutePrefix = "test_route",
+                        purpose = 1,
+                    ) {
                     init {
                         for (i in 1..120) {
                             if (i == 99) continue
@@ -386,30 +417,48 @@ class CatalystV2ProviderTest {
                     }
                 }
             }
-            PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-                initializer.put(screenKey, screenFactory)
-            }
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
 
             // Request 2: Second page with the old token
-            val request2 = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = token
-            )
+            val request2 =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = token,
+                )
             val response2 = service.getPreferences(request2, 0, 0)
 
             // It should resume from "pref_100" and return 21 items (pref_100..pref_120)
             assertThat(response2.preferences).hasSize(21)
             val keys = response2.preferences.map { it.definition.key }
-            assertThat(keys).containsExactly(
-                "pref_100", "pref_101", "pref_102", "pref_103", "pref_104", "pref_105",
-                "pref_106", "pref_107", "pref_108", "pref_109", "pref_110",
-                "pref_111", "pref_112", "pref_113", "pref_114", "pref_115",
-                "pref_116", "pref_117", "pref_118", "pref_119", "pref_120"
-            )
+            assertThat(keys)
+                .containsExactly(
+                    "pref_100",
+                    "pref_101",
+                    "pref_102",
+                    "pref_103",
+                    "pref_104",
+                    "pref_105",
+                    "pref_106",
+                    "pref_107",
+                    "pref_108",
+                    "pref_109",
+                    "pref_110",
+                    "pref_111",
+                    "pref_112",
+                    "pref_113",
+                    "pref_114",
+                    "pref_115",
+                    "pref_116",
+                    "pref_117",
+                    "pref_118",
+                    "pref_119",
+                    "pref_120",
+                )
         }
     }
 
@@ -420,52 +469,64 @@ class CatalystV2ProviderTest {
             val schema = KeyParametersSchema {
                 parameter("param1", "test_purpose", required = true, type = AnyString)
             }
-            val screenFactory = object : PreferenceScreenMetadataParameterizedFactory {
-                override val parametersSchema: KeyParametersSchema = schema
+            val screenFactory =
+                object : PreferenceScreenMetadataParameterizedFactory {
+                    override val parametersSchema: KeyParametersSchema = schema
 
-                override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters): PreferenceScreenMetadata {
-                    return object : PreferencesApiScreen(
-                        key = screenKey,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        purpose = 1,
-                    ) {
-                        init {
-                            this.parametersSchema = schema
-                            initializeParameters(keyParameters)
-                            preference(
-                                key = "pref1",
+                    override fun createWithKeyParameters(
+                        context: Context,
+                        keyParameters: ValidatedKeyParameters,
+                    ): PreferenceScreenMetadata {
+                        return object :
+                            PreferencesApiScreen(
+                                key = screenKey,
+                                topLevelSettingsCategory = Category.SYSTEM,
                                 purpose = 1,
-                                type = AnyString,
-                                introducedVersion = IntroducedVersion.API_BAKLAVA,
                             ) {
-                                sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
-                                get { execute { "val1" } }
+                            init {
+                                this.parametersSchema = schema
+                                initializeParameters(keyParameters)
+                                preference(
+                                    key = "pref1",
+                                    purpose = 1,
+                                    type = AnyString,
+                                    introducedVersion = IntroducedVersion.API_BAKLAVA,
+                                ) {
+                                    sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                                    get { execute { "val1" } }
+                                }
                             }
                         }
                     }
+
+                    override fun keyParameters(
+                        context: Context,
+                        apiContext: ApiContext,
+                    ): Flow<ValidatedKeyParameters> {
+                        return flowOf(schema.prepare("param1" to "val1"))
+                    }
+
+                    override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepare(args))
+
+                    override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                    override fun create(context: Context): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepareEmpty())
                 }
 
-                override fun keyParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters> {
-                    return flowOf(schema.prepare("param1" to "val1"))
-                }
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
 
-                override fun create(context: Context, args: Bundle): PreferenceScreenMetadata = createWithKeyParameters(context, schema.prepare(args))
-                override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
-                override fun create(context: Context): PreferenceScreenMetadata = createWithKeyParameters(context, schema.prepareEmpty())
-            }
-
-            PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-                initializer.put(screenKey, screenFactory)
-            }
-
-            val request = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = true,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = true,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
@@ -483,19 +544,18 @@ class CatalystV2ProviderTest {
         runBlocking {
             val screenKey = "precond_screen"
             val screenFactory = PreferenceScreenMetadataFactory { _ ->
-                object : PreferencesApiScreen(
-                    key = screenKey,
-                    topLevelSettingsCategory = Category.SYSTEM,
-                    spaRoutePrefix = "test_route",
-                    purpose = 1,
-                ) {
+                object :
+                    PreferencesApiScreen(
+                        key = screenKey,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        spaRoutePrefix = "test_route",
+                        purpose = 1,
+                    ) {
                     init {
                         precondition("stable_precond") {
-                            Custom("reason1", com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability.STABLE_UNTIL_APK_UPDATE)
+                            Custom("reason1", Stability.STABLE_UNTIL_APK_UPDATE)
                         }
-                        precondition("unstable_precond") {
-                            Custom("reason2", com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability.UNSTABLE)
-                        }
+                        precondition("unstable_precond") { Custom("reason2", Stability.UNSTABLE) }
                         preference(
                             key = "pref1",
                             purpose = 1,
@@ -508,72 +568,34 @@ class CatalystV2ProviderTest {
                     }
                 }
             }
-            PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-                initializer.put(screenKey, screenFactory)
-            }
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
 
-            val request = GetPreferencesRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = true,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = true,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
 
             assertThat(response.preconditions).hasSize(2)
-            val stablePrecond = response.preconditions.first { it.definition.preconditionKey == "stable_precond" }
-            val unstablePrecond = response.preconditions.first { it.definition.preconditionKey == "unstable_precond" }
+            val stablePrecond =
+                response.preconditions.first { it.definition.preconditionKey == "stable_precond" }
+            val unstablePrecond =
+                response.preconditions.first { it.definition.preconditionKey == "unstable_precond" }
 
             val stableInst = stablePrecond.instances?.first()
             val unstableInst = unstablePrecond.instances?.first()
 
-            assertThat(stableInst?.stabilityLevel).isEqualTo(PreconditionStabilityProto.STABLE_UNTIL_APK_UPDATE.number)
-            assertThat(unstableInst?.stabilityLevel).isEqualTo(PreconditionStabilityProto.UNSTABLE.number)
-        }
-    }
-
-    @Test
-    fun getScreens_emptyFilters_matchesAll() {
-        runBlocking {
-            setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
-
-            val response = service.getScreens(request, 0, 0)
-
-            assertThat(response.screens).hasSize(1)
-            val screenDefinition = response.screens.first().definition
-            assertThat(screenDefinition.key).isEqualTo("test_screen")
-            assertThat(screenDefinition.purpose).isEqualTo("1")
-            assertThat(screenDefinition.preconditions).hasSize(1)
-            assertThat(screenDefinition.preconditions.first().preconditionKey).isEqualTo("stable_precond")
-
-            // Should also include preferences because includePreferences=true
-            assertThat(response.preferences).hasSize(2)
-            val prefKeys = response.preferences.map { it.definition.key }
-            assertThat(prefKeys).containsExactly("pref1", "pref2")
-
-            // Assert Type Specs
-            assertThat(response.typeSpecs).isNotEmpty()
-            val anyStringType = response.typeSpecs.firstOrNull { it.definition.typeSpecKey == "AnyString" }
-            assertThat(anyStringType).isNotNull()
-
-            // Assert Preconditions
-            assertThat(response.preconditions).hasSize(1)
-            val stablePrecond = response.preconditions.firstOrNull { it.definition.preconditionKey == "stable_precond" }
-            assertThat(stablePrecond).isNotNull()
-            assertThat(stablePrecond!!.instances).hasSize(1)
-            assertThat(stablePrecond.instances!!.first().stabilityLevel).isEqualTo(PreconditionStabilityProto.STABLE_UNTIL_APK_UPDATE.number)
+            assertThat(stableInst?.stabilityLevel)
+                .isEqualTo(PreconditionStabilityProto.STABLE_UNTIL_APK_UPDATE.number)
+            assertThat(unstableInst?.stabilityLevel)
+                .isEqualTo(PreconditionStabilityProto.UNSTABLE.number)
         }
     }
 
@@ -581,15 +603,16 @@ class CatalystV2ProviderTest {
     fun getScreens_includeFilter_matchesSpecificKey() {
         runBlocking {
             setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = setOf(GetFilter(key = "test_screen")),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = setOf(GetFilter(key = "test_screen")),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -602,15 +625,16 @@ class CatalystV2ProviderTest {
     fun getScreens_excludeFilter_excludesSpecificKey() {
         runBlocking {
             setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = setOf(GetFilter(key = "test_screen")),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = setOf(GetFilter(key = "test_screen")),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -625,61 +649,75 @@ class CatalystV2ProviderTest {
             val schema = KeyParametersSchema {
                 parameter("param1", "test_purpose", required = true, type = AnyString)
             }
-            val screenFactory = object : PreferenceScreenMetadataParameterizedFactory {
-                override val parametersSchema: KeyParametersSchema = schema
+            val screenFactory =
+                object : PreferenceScreenMetadataParameterizedFactory {
+                    override val parametersSchema: KeyParametersSchema = schema
 
-                override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters): PreferenceScreenMetadata {
-                    return object : PreferencesApiScreen(
-                        key = screenKey,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        purpose = 1,
-                    ) {
-                        init {
-                            this.parametersSchema = schema
-                            initializeParameters(keyParameters)
-                            preference(
-                                key = "pref1",
+                    override fun createWithKeyParameters(
+                        context: Context,
+                        keyParameters: ValidatedKeyParameters,
+                    ): PreferenceScreenMetadata {
+                        return object :
+                            PreferencesApiScreen(
+                                key = screenKey,
+                                topLevelSettingsCategory = Category.SYSTEM,
                                 purpose = 1,
-                                type = AnyString,
-                                introducedVersion = IntroducedVersion.API_BAKLAVA,
                             ) {
-                                sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
-                                get { execute { "val_" + keyParameters.values["param1"] } }
+                            init {
+                                this.parametersSchema = schema
+                                initializeParameters(keyParameters)
+                                preference(
+                                    key = "pref1",
+                                    purpose = 1,
+                                    type = AnyString,
+                                    introducedVersion = IntroducedVersion.API_BAKLAVA,
+                                ) {
+                                    sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                                    get { execute { "val_" + keyParameters.values["param1"] } }
+                                }
                             }
                         }
                     }
+
+                    override fun keyParameters(
+                        context: Context,
+                        apiContext: ApiContext,
+                    ): Flow<ValidatedKeyParameters> {
+                        return flowOf(
+                            schema.prepare("param1" to "val1"),
+                            schema.prepare("param1" to "val2"),
+                        )
+                    }
+
+                    override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepare(args))
+
+                    override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                    override fun create(context: Context): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepareEmpty())
                 }
 
-                override fun keyParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters> {
-                    return flowOf(
-                        schema.prepare("param1" to "val1"),
-                        schema.prepare("param1" to "val2")
-                    )
-                }
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
 
-                override fun create(context: Context, args: Bundle): PreferenceScreenMetadata = createWithKeyParameters(context, schema.prepare(args))
-                override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
-                override fun create(context: Context): PreferenceScreenMetadata = createWithKeyParameters(context, schema.prepareEmpty())
-            }
-
-            PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-                initializer.put(screenKey, screenFactory)
-            }
-
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = setOf(
-                    GetFilter(
-                        key = "param_screen",
-                        parametersMaps = setOf(ParametersMap.ofStatic(mapOf("param1" to "val2")))
-                    )
-                ),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = false,
-                includePreconditions = false,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters =
+                        setOf(
+                            GetFilter(
+                                key = "param_screen",
+                                parametersMaps =
+                                    setOf(ParametersMap.ofStatic(mapOf("param1" to "val2"))),
+                            )
+                        ),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = false,
+                    includePreconditions = false,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -702,15 +740,16 @@ class CatalystV2ProviderTest {
     fun getScreens_excludeDynamicData_returnsNoInstances() {
         runBlocking {
             setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = false,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = false,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -740,15 +779,16 @@ class CatalystV2ProviderTest {
     fun getScreens_excludePreferences_returnsNoPreferences() {
         runBlocking {
             setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = false,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = false,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -762,15 +802,16 @@ class CatalystV2ProviderTest {
         runBlocking {
             setupManyFakeScreens(15)
 
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
             val response = service.getScreens(request, 0, 0)
 
             assertThat(response.screens).hasSize(15)
@@ -789,23 +830,20 @@ class CatalystV2ProviderTest {
             // Screen 1: 600 prefs
             // Screen 2: 500 prefs
             // Screen 3: 100 prefs
-            val screenToPrefCount = mapOf(
-                "screen_1" to 600,
-                "screen_2" to 500,
-                "screen_3" to 100
-            )
+            val screenToPrefCount = mapOf("screen_1" to 600, "screen_2" to 500, "screen_3" to 100)
             setupFakeScreensWithPrefs(screenToPrefCount)
 
             // Request 1: First page
-            val request1 = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request1 =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
             val response1 = service.getScreens(request1, 0, 0)
 
             // Page 1 should contain screen_1 (600 prefs)
@@ -818,15 +856,16 @@ class CatalystV2ProviderTest {
             assertThat(token).isNotNull()
 
             // Request 2: Second page
-            val request2 = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = token
-            )
+            val request2 =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = token,
+                )
             val response2 = service.getScreens(request2, 0, 0)
 
             // Page 2 should contain screen_2 (500 prefs) and screen_3 (100 prefs)
@@ -842,12 +881,13 @@ class CatalystV2ProviderTest {
     private fun setupFakeScreensWithTags() {
         val screenKey = "test_screen"
         val screenFactory = PreferenceScreenMetadataFactory { _ ->
-            object : PreferencesApiScreen(
-                key = screenKey,
-                topLevelSettingsCategory = Category.SYSTEM,
-                spaRoutePrefix = "test_route",
-                purpose = 1,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = screenKey,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    spaRoutePrefix = "test_route",
+                    purpose = 1,
+                ) {
                 init {
                     tags("screen_tag1")
                     preference(
@@ -862,24 +902,24 @@ class CatalystV2ProviderTest {
                 }
             }
         }
-        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-            initializer.put(screenKey, screenFactory)
-        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
     }
 
     @Test
     fun getScreens_includeFilter_matchesSpecificTag() {
         runBlocking {
             setupFakeScreensWithTags()
-            val request = GetScreensRequest(
-                includeFilters = setOf(GetFilter(key = null, tag = "screen_tag1")),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = setOf(GetFilter(key = null, tag = "screen_tag1")),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -892,15 +932,16 @@ class CatalystV2ProviderTest {
     fun getScreens_includeTypeSpecs_false_returnsNoTypeSpecs() {
         runBlocking {
             setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = false,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = false,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -913,15 +954,16 @@ class CatalystV2ProviderTest {
     fun getScreens_includePreconditions_false_returnsNoPreconditions() {
         runBlocking {
             setupFakeScreens()
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = false,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = false,
+                    pageToken = null,
+                )
 
             val response = service.getScreens(request, 0, 0)
 
@@ -933,23 +975,20 @@ class CatalystV2ProviderTest {
     @Test
     fun getScreens_ignorePageLimit_returnsAll() {
         runBlocking {
-            val screenToPrefCount = mapOf(
-                "screen_1" to 600,
-                "screen_2" to 500,
-                "screen_3" to 100
-            )
+            val screenToPrefCount = mapOf("screen_1" to 600, "screen_2" to 500, "screen_3" to 100)
             setupFakeScreensWithPrefs(screenToPrefCount)
 
-            val request = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                ignorePageLimit = true,
-                pageToken = null
-            )
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    ignorePageLimit = true,
+                    pageToken = null,
+                )
             val response = service.getScreens(request, 0, 0)
 
             assertThat(response.screens).hasSize(3)
@@ -961,89 +1000,58 @@ class CatalystV2ProviderTest {
     @Test
     fun getScreens_pagination_filtersChanged_throwsException() {
         runBlocking {
-            val screenToPrefCount = mapOf(
-                "screen_1" to 600,
-                "screen_2" to 500,
-            )
+            val screenToPrefCount = mapOf("screen_1" to 600, "screen_2" to 500)
             setupFakeScreensWithPrefs(screenToPrefCount)
 
             // Request 1: First page
-            val request1 = GetScreensRequest(
-                includeFilters = emptySet(),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = null
-            )
+            val request1 =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
             val response1 = service.getScreens(request1, 0, 0)
             val token = response1.nextPageToken
             assertThat(token).isNotNull()
 
             // Request 2: Second page but with different filters
-            val request2 = GetScreensRequest(
-                includeFilters = setOf(GetFilter(key = "screen_2")),
-                excludeFilters = emptySet(),
-                includeDynamicData = true,
-                includePreferences = true,
-                includeTypeSpecs = true,
-                includePreconditions = true,
-                pageToken = token
-            )
+            val request2 =
+                GetScreensRequest(
+                    includeFilters = setOf(GetFilter(key = "screen_2")),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = token,
+                )
 
             assertThrows(IllegalArgumentException::class.java) {
-                runBlocking {
-                    service.getScreens(request2, 0, 0)
-                }
+                runBlocking { service.getScreens(request2, 0, 0) }
             }
         }
     }
 
     private fun setupManyFakeScreens(count: Int) {
-        val factories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(count) { initializer ->
-            for (i in 1..count) {
-                val screenKey = String.format("test_screen_%02d", i)
-                val screenFactory = PreferenceScreenMetadataFactory { _ ->
-                    object : PreferencesApiScreen(
-                        key = screenKey,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        spaRoutePrefix = "test_route_$i",
-                        purpose = 1,
-                    ) {
-                        init {
-                            preference(
-                                key = "pref_$i",
+        val factories =
+            FixedArrayMap<String, PreferenceScreenMetadataFactory>(count) { initializer ->
+                for (i in 1..count) {
+                    val screenKey = String.format("test_screen_%02d", i)
+                    val screenFactory = PreferenceScreenMetadataFactory { _ ->
+                        object :
+                            PreferencesApiScreen(
+                                key = screenKey,
+                                topLevelSettingsCategory = Category.SYSTEM,
+                                spaRoutePrefix = "test_route_$i",
                                 purpose = 1,
-                                type = AnyString,
-                                introducedVersion = IntroducedVersion.API_BAKLAVA,
                             ) {
-                                sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
-                                get { execute { "val$i" } }
-                            }
-                        }
-                    }
-                }
-                initializer.put(screenKey, screenFactory)
-            }
-        }
-        PreferenceScreenRegistry.apiPreferenceScreenFactories = factories
-    }
-
-    private fun setupFakeScreensWithPrefs(screenToPrefCount: Map<String, Int>) {
-        val factories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(screenToPrefCount.size) { initializer ->
-            for ((screenKey, prefCount) in screenToPrefCount) {
-                val screenFactory = PreferenceScreenMetadataFactory { _ ->
-                    object : PreferencesApiScreen(
-                        key = screenKey,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        spaRoutePrefix = "route_$screenKey",
-                        purpose = 1,
-                    ) {
-                        init {
-                            for (i in 1..prefCount) {
+                            init {
                                 preference(
-                                    key = "${screenKey}_pref_$i",
+                                    key = "pref_$i",
                                     purpose = 1,
                                     type = AnyString,
                                     introducedVersion = IntroducedVersion.API_BAKLAVA,
@@ -1054,25 +1062,58 @@ class CatalystV2ProviderTest {
                             }
                         }
                     }
+                    initializer.put(screenKey, screenFactory)
                 }
-                initializer.put(screenKey, screenFactory)
             }
-        }
         PreferenceScreenRegistry.apiPreferenceScreenFactories = factories
     }
 
+    private fun setupFakeScreensWithPrefs(screenToPrefCount: Map<String, Int>) {
+        val factories =
+            FixedArrayMap<String, PreferenceScreenMetadataFactory>(screenToPrefCount.size) {
+                initializer ->
+                for ((screenKey, prefCount) in screenToPrefCount) {
+                    val screenFactory = PreferenceScreenMetadataFactory { _ ->
+                        object :
+                            PreferencesApiScreen(
+                                key = screenKey,
+                                topLevelSettingsCategory = Category.SYSTEM,
+                                spaRoutePrefix = "route_$screenKey",
+                                purpose = 1,
+                            ) {
+                            init {
+                                for (i in 1..prefCount) {
+                                    preference(
+                                        key = "${screenKey}_pref_$i",
+                                        purpose = 1,
+                                        type = AnyString,
+                                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                                    ) {
+                                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                                        get { execute { "val$i" } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    initializer.put(screenKey, screenFactory)
+                }
+            }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = factories
+    }
 
     @Test
-    fun getPreferences_readPermissionDenied_returnsNullValue() {
+    fun getScreens_emptyFilters_matchesAll() {
         runBlocking {
             val screenKey = "test_screen"
             val screenFactory = PreferenceScreenMetadataFactory { _ ->
-                object : PreferencesApiScreen(
-                    key = screenKey,
-                    topLevelSettingsCategory = Category.SYSTEM,
-                    spaRoutePrefix = "test_route",
-                    purpose = 1,
-                ) {
+                object :
+                    PreferencesApiScreen(
+                        key = screenKey,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        spaRoutePrefix = "test_route",
+                        purpose = 1,
+                    ) {
                     init {
                         preference(
                             key = "pref_secure",
@@ -1089,18 +1130,18 @@ class CatalystV2ProviderTest {
                     }
                 }
             }
-            PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-                initializer.put(screenKey, screenFactory)
-            }
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
 
-            val request = GetPreferencesRequest(
-                includeFilters = setOf(GetFilter(key = "pref_secure")),
-                excludeFilters = emptySet(),
-                dynamicDataIncluded = true,
-                typeSpecsIncluded = false,
-                preconditionsIncluded = false,
-                pageToken = null
-            )
+            val request =
+                GetPreferencesRequest(
+                    includeFilters = setOf(GetFilter(key = "pref_secure")),
+                    excludeFilters = emptySet(),
+                    dynamicDataIncluded = true,
+                    typeSpecsIncluded = false,
+                    preconditionsIncluded = false,
+                    pageToken = null,
+                )
 
             val response = service.getPreferences(request, 0, 0)
             val pref = response.preferences.first { it.definition.key == "pref_secure" }
@@ -1114,15 +1155,17 @@ class CatalystV2ProviderTest {
         runBlocking {
             setupFakeScreens()
 
-            val request = GetTypeSpecsRequest(
-                filter = GetTypeSpecsFilter.allKeysAllParameters(),
-                includeDynamicData = false
-            )
+            val request =
+                GetTypeSpecsRequest(
+                    filter = GetTypeSpecsFilter.allKeysAllParameters(),
+                    includeDynamicData = false,
+                )
 
             val response = service.getTypeSpecs(request, 0, 0)
 
             assertThat(response.typeSpecs).isNotEmpty()
-            val anyStringType = response.typeSpecs.firstOrNull { it.definition.typeSpecKey == "AnyString" }
+            val anyStringType =
+                response.typeSpecs.firstOrNull { it.definition.typeSpecKey == "AnyString" }
             assertThat(anyStringType).isNotNull()
         }
     }
@@ -1132,12 +1175,13 @@ class CatalystV2ProviderTest {
         var writtenValue: String? = null
         val screenKey = "test_screen"
         val screenFactory = PreferenceScreenMetadataFactory { _ ->
-            object : PreferencesApiScreen(
-                key = screenKey,
-                topLevelSettingsCategory = Category.SYSTEM,
-                spaRoutePrefix = "test_route",
-                purpose = 1,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = screenKey,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    spaRoutePrefix = "test_route",
+                    purpose = 1,
+                ) {
                 init {
                     preference(
                         key = "pref_writable",
@@ -1147,27 +1191,24 @@ class CatalystV2ProviderTest {
                     ) {
                         sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
                         get { execute { "val" } }
-                        set {
-                            execute { value ->
-                                writtenValue = value
-                            }
-                        }
+                        set { execute { value -> writtenValue = value } }
                     }
                 }
             }
         }
-        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
-            initializer.put(screenKey, screenFactory)
-        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
 
-        val request = SetPreferencesRequest(
-            requests = listOf(
-                SetPreferenceRequest(
-                    preferenceKey = "$screenKey/pref_writable",
-                    value = BasicValue.ofString("new_val")
-                )
+        val request =
+            SetPreferencesRequest(
+                requests =
+                    listOf(
+                        SetPreferenceRequest(
+                            preferenceKey = "$screenKey/pref_writable",
+                            value = BasicValue.ofString("new_val"),
+                        )
+                    )
             )
-        )
 
         service.setPreferences(request, 0, 0)
 

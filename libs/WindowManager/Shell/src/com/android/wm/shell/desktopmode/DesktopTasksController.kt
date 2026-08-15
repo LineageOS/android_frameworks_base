@@ -794,12 +794,7 @@ class DesktopTasksController(
             return
         }
 
-        val displayId =
-            if (Flags.betterDeskDeactivationInRecentsTransition()) {
-                repository.getDisplayForDesk(activeDeskIdOnRecentsStart)
-            } else {
-                DEFAULT_DISPLAY
-            }
+        val displayId = repository.getDisplayForDesk(activeDeskIdOnRecentsStart)
         // If the display was disconnected, this Display will be null. In the event of a
         // disconnect, return here as we don't need to worry about handling desk
         // removal/deactivation.
@@ -807,10 +802,7 @@ class DesktopTasksController(
         // At this point the recents transition is either finishing to home, to another non-desktop
         // task or to a different desk than the one that was active when recents started. For all
         // of those the desk that was active needs to be deactivated.
-        if (
-            Flags.betterDeskDeactivationInRecentsTransition() &&
-                shellController.isOverviewVisible(displayId)
-        ) {
+        if (shellController.isOverviewVisible(displayId)) {
             // Recents finishing doesn't necessarily mean overview was hidden or is being hidden
             // yet, such as when it switches from live->screenshot. Schedule the deactivation for
             // when overview actually hides.
@@ -3284,7 +3276,7 @@ class DesktopTasksController(
         )
         val repository = userRepositories.getProfile(userId)
         // TODO: b/397619806 - Consolidate sharable logic with [handleFreeformTaskLaunch].
-        var launchTransaction = wct
+        val preLaunchWct = WindowContainerTransaction()
         val exitImmersiveResult =
             if (
                 !Flags.disableDesktopWindowingFullImmersive() &&
@@ -3293,7 +3285,7 @@ class DesktopTasksController(
                 desktopImmersiveController
                     .get()
                     .exitImmersiveIfApplicable(
-                        wct = launchTransaction,
+                        wct = preLaunchWct,
                         displayId = displayId,
                         excludeTaskId = launchingTaskId,
                         reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
@@ -3320,10 +3312,9 @@ class DesktopTasksController(
             isRequestedDeskActive && !Flags.inactiveDesktopReparentTransitionFix() -> {
                 // Even though the desk is already active, we still need to bring it to front in
                 // case it was previously sent to back due to it being empty.
-                desksOrganizer.activateDesk(launchTransaction, deskId)
+                desksOrganizer.activateDesk(preLaunchWct, deskId)
             }
             shouldActivateDesk -> {
-                val activateDeskWct = WindowContainerTransaction()
                 // TODO: b/391485148 - pass in the launching task here to apply task-limit policy,
                 //  but make sure to not do it twice since it is also done at the start of this
                 //  function.
@@ -3332,14 +3323,11 @@ class DesktopTasksController(
                         deskId = checkNotNull(deskId) {
                             "Desk id must be non-null when activating"
                         },
-                        wct = activateDeskWct,
+                        wct = preLaunchWct,
                         userId = userId,
                         enterReason = EnterReason.APP_FREEFORM_INTENT,
                         isDeskSwitch = repository.isAnyDeskActive(displayId),
                     )
-                // Desk activation must be handled before app launch-related transactions.
-                activateDeskWct.merge(launchTransaction, /* transfer= */ true)
-                launchTransaction = activateDeskWct
                 // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
                 if (!desktopState.enableMultipleDesktops) {
                     desktopRemoteListener.onEnterDesktopModeTransitionStarted(
@@ -3349,10 +3337,9 @@ class DesktopTasksController(
             }
             isNonDeskLaunch && activeDeskId != null &&
                 Flags.checkDesktopExemptionsBeforeLaunchIntent() -> {
-                val deactivationWct = WindowContainerTransaction()
                 deactivationRunOnTransitStart =
                     performDesktopExitCleanUp(
-                        wct = deactivationWct,
+                        wct = preLaunchWct,
                         deskId = activeDeskId,
                         displayId = displayId,
                         userId = userId,
@@ -3370,9 +3357,6 @@ class DesktopTasksController(
                         exitReason = ExitReason.FULLSCREEN_LAUNCH,
                         skipReorder = Flags.enablePreserveDesktopZOrderOnExit(),
                     )
-                // Apply desk deactivation before app launch-related transactions.
-                deactivationWct.merge(launchTransaction, /* transfer= */ true)
-                launchTransaction = deactivationWct
             }
         }
 
@@ -3400,7 +3384,7 @@ class DesktopTasksController(
         // Remove top transparent fullscreen task if needed.
         val closingTopTransparentTaskId = deskId?.let {
             closeTopTransparentFullscreenTask(
-                wct = launchTransaction,
+                wct = preLaunchWct,
                 deskId = it,
                 launchingTaskId = launchingTaskId,
                 userId = userId,
@@ -3412,8 +3396,13 @@ class DesktopTasksController(
                 WM_SHELL_DESKTOP_MODE,
                 "startLaunchTransition: is peeking home screen, adding unpeek to wct",
             )
-            desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction, displayId = displayId)
+            desktopHomeScreenPeekController.addUnpeekToWct(preLaunchWct, displayId = displayId)
         }
+
+        // Pre-launch operations (desk activation, deactivation, unpeek, etc.) must be handled
+        // before app launch-related transactions.
+        preLaunchWct.merge(wct, /* transfer= */ true)
+        val launchTransaction = preLaunchWct
         val t =
             // If a desk is active and we are activating a new desk, start switch desk transition.
             if (repository.isAnyDeskActive(displayId) && shouldActivateDesk) {
@@ -4411,48 +4400,6 @@ class DesktopTasksController(
         }
     }
 
-    @Deprecated(
-        "Use addDeskActivationChanges() instead.",
-        ReplaceWith("addDeskActivationChanges()"),
-    )
-    private fun bringDesktopAppsToFront(
-        displayId: Int,
-        userId: Int,
-        wct: WindowContainerTransaction,
-        newTaskIdInFront: Int? = null,
-    ) {
-        ProtoLog.v(
-            WM_SHELL_DESKTOP_MODE,
-            "bringDesktopAppsToFront, newTaskId=%d",
-            newTaskIdInFront ?: INVALID_TASK_ID,
-        )
-        val repository = userRepositories.getProfile(userId)
-        prepareForDeskActivation(displayId, wct)
-
-        val expandedTasksOrderedFrontToBack = repository.getExpandedTasksOrdered(displayId)
-        // If we're adding a new Task we might need to minimize an old one
-        // TODO(b/365725441): Handle non running task minimization
-
-        expandedTasksOrderedFrontToBack
-            .reversed() // Start from the back so the front task is brought forward last
-            .forEach { taskId ->
-                val runningTaskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
-                if (runningTaskInfo != null) {
-                    // Task is already running, reorder it to the front
-                    wct.reorder(runningTaskInfo.token, /* onTop= */ true)
-                } else {
-                    // Task is not running, start it
-                    val startDesk = repository.getDefaultDeskId(displayId) ?: INVALID_DESK_ID
-                    wct.startTask(
-                        taskId,
-                        createActivityOptionsForStartTask(startDesk, desksOrganizer).toBundle(),
-                    )
-                }
-            }
-
-        desktopScrimController.updateDesktopScrimIfNeeded(displayId, userId)
-    }
-
     private fun moveHomeTaskToTop(displayId: Int, wct: WindowContainerTransaction) {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveHomeTaskToTop in displayId=%d", displayId)
         getHomeTask(displayId)?.let { homeTask ->
@@ -4523,13 +4470,6 @@ class DesktopTasksController(
         desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
             ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveWallpaperActivityToBack")
             wct.reorder(token, /* onTop= */ false)
-        }
-    }
-
-    private fun removeWallpaperTask(wct: WindowContainerTransaction, displayId: Int) {
-        desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "removeWallpaperTask")
-            wct.removeTask(token)
         }
     }
 
@@ -8901,47 +8841,44 @@ class DesktopTasksController(
         private val displayIdToScheduledDeactivations = mutableMapOf<Int, MutableList<Request>>()
 
         init {
-            if (Flags.betterDeskDeactivationInRecentsTransition()) {
-                shellController.addOverviewVisibilityChangeListener(
-                    object : OverviewVisibilityChangeListener {
-                        override fun onOverviewHidden(displayId: Int) {
-                            if (displayController.getDisplay(displayId) == null) {
-                                // If request was the result of disconnect, disconnect will handle
-                                // desk removal/deactivation; just clear the request below.
-                                ProtoLog.i(
-                                    WM_SHELL_DESKTOP_MODE,
-                                    "onOverviewHidden: deactivation request for displayId=%d" +
-                                        "ignored because display does not exist",
-                                    displayId,
-                                )
-                                displayIdToScheduledDeactivations[displayId]?.clear()
-                                return
-                            }
-                            displayIdToScheduledDeactivations[displayId]?.forEach { request ->
-                                ProtoLog.v(
-                                    WM_SHELL_DESKTOP_MODE,
-                                    "onOverviewHidden: deactivating desk request=%s",
-                                    request,
-                                )
-                                controller.deactivateDesk(
-                                    deskId = request.deskId,
-                                    userId = request.userId,
-                                    // No need to clean up the wallpaper / home when coming
-                                    // from Overview.
-                                    skipWallpaperAndHomeOrdering = true,
-                                    exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                                )
-                            }
+            shellController.addOverviewVisibilityChangeListener(
+                object : OverviewVisibilityChangeListener {
+                    override fun onOverviewHidden(displayId: Int) {
+                        if (displayController.getDisplay(displayId) == null) {
+                            // If request was the result of disconnect, disconnect will handle
+                            // desk removal/deactivation; just clear the request below.
+                            ProtoLog.i(
+                                WM_SHELL_DESKTOP_MODE,
+                                "onOverviewHidden: deactivation request for displayId=%d" +
+                                    "ignored because display does not exist",
+                                displayId,
+                            )
                             displayIdToScheduledDeactivations[displayId]?.clear()
+                            return
                         }
+                        displayIdToScheduledDeactivations[displayId]?.forEach { request ->
+                            ProtoLog.v(
+                                WM_SHELL_DESKTOP_MODE,
+                                "onOverviewHidden: deactivating desk request=%s",
+                                request,
+                            )
+                            controller.deactivateDesk(
+                                deskId = request.deskId,
+                                userId = request.userId,
+                                // No need to clean up the wallpaper / home when coming
+                                // from Overview.
+                                skipWallpaperAndHomeOrdering = true,
+                                exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
+                            )
+                        }
+                        displayIdToScheduledDeactivations[displayId]?.clear()
                     }
-                )
-            }
+                }
+            )
         }
 
         /** Schedule a deactivation for [deskId]. */
         fun schedule(deskId: Int, displayId: Int, userId: Int) {
-            if (!Flags.betterDeskDeactivationInRecentsTransition()) return
             if (displayId !in displayIdToScheduledDeactivations) {
                 displayIdToScheduledDeactivations[displayId] = mutableListOf()
             }
@@ -8950,7 +8887,6 @@ class DesktopTasksController(
 
         /** Cancel any scheduled deactivations for [deskId]. */
         fun cancel(deskId: Int, displayId: Int, userId: Int) {
-            if (!Flags.betterDeskDeactivationInRecentsTransition()) return
             displayIdToScheduledDeactivations[displayId]?.removeIf { request ->
                 request.deskId == deskId && request.userId == userId
             }

@@ -47,6 +47,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -774,6 +775,21 @@ public class SecurityLog {
             mEvent = Event.fromBytes(data);
         }
 
+        private SecurityEvent(long id, Event event) {
+            mId = id;
+            mEvent = event;
+        }
+
+        /**
+         * Copies this {@link SecurityEvent}.
+         *
+         * @hide
+         */
+        @Hide
+        public SecurityEvent copy() {
+            return new SecurityEvent(mId, mEvent);
+        }
+
         /** Returns the timestamp in nano seconds when this event was logged. */
         public long getTimeNanos() {
             return mEvent.getTimeNanos();
@@ -956,17 +972,39 @@ public class SecurityLog {
          * null} if the entire event should not be accessed by the given user.
          *
          * @param accessingUser which user this security event is to be accessed, must be a concrete
-         *     user id.
+         *     user id. Can also be {@code UserHandle.USER_NULL}, which indicates that user-specific
+         *     events should not be returned.
          */
         @Hide
+        // TODO(b/489599556): cleanup this method after multi-user management reporting flag is
+        // launched.
         public SecurityEvent redact(int accessingUser) {
+            return redact(/* canAccessNonUserSpecificEvent= */ true, accessingUser);
+        }
+
+        /**
+         * Returns a copy of the security event suitable to be consumed by the provided user. This
+         * method will either return the original event itself if the event does not contain any
+         * sensitive data; or a copy of itself but with sensitive information redacted; or {@code
+         * null} if the entire event should not be accessed by the given user.
+         *
+         * @param canAccessNonUserSpecificEvent whether non-user-specific events can be accessed
+         * @param accessingUser which user this security event is to be accessed, must be a concrete
+         *     user id. Can also be {@code UserHandle.USER_NULL}, which indicates that user-specific
+         *     events should not be returned.
+         */
+        @Hide
+        public SecurityEvent redact(boolean canAccessNonUserSpecificEvent, int accessingUser) {
             // Which user the event is associated with, for the purpose of log redaction.
             final int userId;
             switch (getTag()) {
                 case SecurityLog.TAG_ADB_SHELL_CMD:
-                    return new SecurityEvent(getId(), mEvent.withNewData("").getBytes());
+                    return canAccessNonUserSpecificEvent
+                            ? new SecurityEvent(getId(), mEvent.withNewData("").getBytes())
+                            : null;
                 case SecurityLog.TAG_MEDIA_MOUNT:
                 case SecurityLog.TAG_MEDIA_UNMOUNT:
+                    if (!canAccessNonUserSpecificEvent) return null;
                     // Partial redaction
                     String mountPoint;
                     try {
@@ -1058,9 +1096,10 @@ public class SecurityLog {
                 default:
                     userId = UserHandle.USER_NULL;
             }
-            // If the event is not user-specific, or matches the accessing user, return it
-            // unmodified, else redact by returning null
-            if (userId == UserHandle.USER_NULL || accessingUser == userId) {
+            // If the event is not user-specific and canAccessNonUserSpecificEvent is true, or
+            // matches the accessing user, return it unmodified, else redact by returning null
+            if ((userId == UserHandle.USER_NULL && canAccessNonUserSpecificEvent)
+                    || (userId != UserHandle.USER_NULL && userId == accessingUser)) {
                 return this;
             } else {
                 return null;
@@ -1104,6 +1143,7 @@ public class SecurityLog {
             return Objects.hash(mEvent, mId);
         }
 
+        /** @hide */
         @Hide
         public boolean eventEquals(SecurityEvent other) {
             return other != null && mEvent.equals(other.mEvent);
@@ -1115,14 +1155,32 @@ public class SecurityLog {
      *
      * @param accessingUser which user will consume the redacted events, or UserHandle.USER_ALL if
      *     redaction should be skipped.
+     * @hide
      */
     @Hide
-    public static void redactEvents(ArrayList<SecurityEvent> logList, int accessingUser) {
+    public static void redactEvents(List<SecurityEvent> logList, int accessingUser) {
+        redactEvents(logList, /* canAccessNonUserSpecificEvent= */ true, accessingUser);
+    }
+
+    /**
+     * Redacts events in-place according to which user will consume the events and whether they have
+     * access to non-user-specific events.
+     *
+     * @param canAccessNonUserSpecificEvent whether non-user-specific events should be accessed
+     * @param accessingUser which user will consume the redacted events, or UserHandle.USER_ALL if
+     *     redaction should be skipped.
+     * @hide
+     */
+    @Hide
+    public static void redactEvents(
+            List<SecurityEvent> logList,
+            boolean canAccessNonUserSpecificEvent,
+            int accessingUser) {
         if (accessingUser == UserHandle.USER_ALL) return;
         int end = 0;
         for (int i = 0; i < logList.size(); i++) {
             SecurityEvent event = logList.get(i);
-            event = event.redact(accessingUser);
+            event = event.redact(canAccessNonUserSpecificEvent, accessingUser);
             if (event != null) {
                 logList.set(end, event);
                 end++;

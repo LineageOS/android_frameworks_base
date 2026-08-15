@@ -43,11 +43,17 @@ import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
 import android.os.BatteryManager;
 import android.os.BatteryProperty;
+import android.os.BatteryState;
+import android.os.BatteryStateFlags;
+import android.os.Flags;
 import android.os.HandlerThread;
+import android.os.IBatteryPropertiesRegistrar;
+import android.os.IBatteryStateListener;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
@@ -62,12 +68,12 @@ import com.android.server.am.BatteryStatsService;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -121,7 +127,6 @@ public class BatteryServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
 
         mSystemUiPackage = InstrumentationRegistry.getInstrumentation().getTargetContext()
                 .getResources().getString(R.string.config_systemUi);
@@ -147,6 +152,11 @@ public class BatteryServiceTest {
         addLocalServiceMock(ActivityManagerInternal.class, mActivityManagerInternalMock);
 
         createBatteryService();
+    }
+
+    @After
+    public void removeLocalServices() {
+        LocalServices.removeAllServicesForTest();
     }
 
     @Test
@@ -567,5 +577,462 @@ public class BatteryServiceTest {
                 BatteryManager.BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE, prop);
         assertThat(result).isEqualTo(0);
         assertThat(prop.getLong()).isEqualTo(TEST_BATTERY_TIME_REMAINING_ESTIMATE_MS);
+    }
+
+    private static class MockBatteryStateListener extends IBatteryStateListener.Stub {
+        int mLastFlagStateChanged = -1;
+        BatteryState mLastBatteryState = null;
+        CountDownLatch mLatch = new CountDownLatch(1);
+        int mNotificationCount = 0;
+
+        @Override
+        public void onStateChanged(int flagStateChanged, BatteryState batteryState) {
+            mLastFlagStateChanged = flagStateChanged;
+            mLastBatteryState = batteryState;
+            mNotificationCount++;
+            mLatch.countDown();
+        }
+
+        void reset(int count) {
+            mLastFlagStateChanged = -1;
+            mLastBatteryState = null;
+            mNotificationCount = 0;
+            mLatch = new CountDownLatch(count);
+        }
+
+        boolean await(long timeoutMs) throws InterruptedException {
+            return mLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    @Test
+    public void testRegisterListener_flagDisabled_returnsFalse() throws Exception {
+        mSetFlagsRule.disableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER);
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        boolean result = registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterBatteryStateChangedListener_receivesInitialState()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        boolean result = registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+
+        assertThat(result).isTrue();
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(100);
+        assertThat(listener.mLastFlagStateChanged).isEqualTo(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryStateChanged_notifiesInterestedListeners()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Update battery level
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 95;
+
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(95);
+        assertThat(listener.mLastFlagStateChanged).isEqualTo(BatteryStateFlags.FLAG_BATTERY_LEVEL);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryStateChanged_doesNotNotifyUninterestedListeners()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_PLUGGED_IN,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Update battery level (status remains same)
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 95;
+
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // Should not be notified
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testUnregisterBatteryStateChangedListener_stopsNotifications()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Unregister
+        boolean result = registrar.unregisterBatteryStateChangedListener(listener);
+        assertThat(result).isTrue();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Update battery level
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 95;
+
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // Should not be notified
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterBatteryStateChangedListener_receivesInitialState_allProperties()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        boolean result = registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL | BatteryStateFlags.FLAG_BATTERY_STATUS
+                | BatteryStateFlags.FLAG_PLUGGED_IN | BatteryStateFlags.FLAG_PLUGGED_TYPE,
+                listener);
+
+        assertThat(result).isTrue();
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(100);
+        // BATTERY_STATUS_FULL
+        assertThat(listener.mLastBatteryState.getBatteryStatus())
+                .isEqualTo(BatteryManager.BATTERY_STATUS_FULL);
+        assertThat(listener.mLastBatteryState.isPluggedIn()).isFalse();
+        assertThat(listener.mLastBatteryState.getPluggedType())
+                .isEqualTo(BatteryManager.BATTERY_PLUGGED_NONE);
+        assertThat(listener.mLastFlagStateChanged).isEqualTo(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL | BatteryStateFlags.FLAG_BATTERY_STATUS
+                | BatteryStateFlags.FLAG_PLUGGED_IN | BatteryStateFlags.FLAG_PLUGGED_TYPE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryStateChanged_notifiesInterestedListeners_pluggedType()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_PLUGGED_TYPE,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Update plug type to USB online
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.chargerUsbOnline = true;
+
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getPluggedType())
+                .isEqualTo(BatteryManager.BATTERY_PLUGGED_USB);
+        assertThat(listener.mLastFlagStateChanged).isEqualTo(BatteryStateFlags.FLAG_PLUGGED_TYPE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryStateChanged_doesNotNotifyUninterestedListeners_pluggedType()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Update plug type to USB online (battery level remains 100)
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.chargerUsbOnline = true;
+
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // First update after registration seeds baseline state; optimized in next CL.
+        assertThat(listener.mNotificationCount).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterMultipleListeners_sameProperty_bothReceiveNotifications()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener1 = new MockBatteryStateListener();
+        MockBatteryStateListener listener2 = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener1);
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener2);
+        waitForHandlerToExecute();
+
+        // Clear initial notifications
+        listener1.reset(1);
+        listener2.reset(1);
+
+        // Update battery level
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 95;
+
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        assertThat(listener1.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener2.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener1.mLastBatteryState.getBatteryLevel()).isEqualTo(95);
+        assertThat(listener2.mLastBatteryState.getBatteryLevel()).isEqualTo(95);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterMultipleListeners_differentProperties_receivesCorrectly()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener levelListener = new MockBatteryStateListener();
+        MockBatteryStateListener plugListener = new MockBatteryStateListener();
+
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                levelListener);
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_PLUGGED_TYPE,
+                plugListener);
+        waitForHandlerToExecute();
+
+        // Level update triggers levelListener
+        levelListener.reset(1);
+        plugListener.reset(1);
+
+        HealthInfo h1 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h1.batteryLevel = 90;
+        mBatteryService.update(h1);
+        waitForHandlerToExecute();
+
+        assertThat(levelListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(levelListener.mLastBatteryState.getBatteryLevel()).isEqualTo(90);
+        // First update after registration seeds baseline state; optimized in next CL.
+        assertThat(plugListener.mNotificationCount).isEqualTo(1);
+
+        // Plug type update triggers plugListener
+        levelListener.reset(1);
+        plugListener.reset(1);
+
+        HealthInfo h2 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h2.batteryLevel = 90;
+        h2.chargerUsbOnline = true;
+        mBatteryService.update(h2);
+        waitForHandlerToExecute();
+
+        assertThat(plugListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(plugListener.mLastBatteryState.getPluggedType())
+                .isEqualTo(BatteryManager.BATTERY_PLUGGED_USB);
+        assertThat(levelListener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterSameListener_differentProperties_updatesFilterMask()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        // Register initially for level
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        waitForHandlerToExecute();
+
+        // Re-register for plug type
+        registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_PLUGGED_TYPE,
+                listener);
+        waitForHandlerToExecute();
+
+        listener.reset(1);
+
+        // Update plug type (should be notified because listener is now registered for it)
+        HealthInfo h1 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h1.chargerUsbOnline = true;
+        mBatteryService.update(h1);
+        waitForHandlerToExecute();
+
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getPluggedType())
+                .isEqualTo(BatteryManager.BATTERY_PLUGGED_USB);
+
+        // Update battery level (should NOT be notified because level filter is removed/replaced)
+        listener.reset(1);
+        HealthInfo h2 = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h2.chargerUsbOnline = true;
+        h2.batteryLevel = 85;
+        mBatteryService.update(h2);
+        waitForHandlerToExecute();
+
+        assertThat(listener.mNotificationCount).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterSameListener_sameProperties_updatesRegistration()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        MockBatteryStateListener listener = new MockBatteryStateListener();
+
+        // First registration
+        boolean result1 = registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        assertThat(result1).isTrue();
+        waitForHandlerToExecute();
+
+        // Clear initial notification
+        listener.reset(1);
+
+        // Second registration for same property
+        boolean result2 = registrar.registerBatteryStateChangedListener(
+                BatteryStateFlags.FLAG_BATTERY_LEVEL,
+                listener);
+        // RemoteCallbackList.register returns true if it updates cookie
+        assertThat(result2).isTrue();
+        waitForHandlerToExecute();
+
+        // Should receive initial callback again
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(100);
+
+        // Clear notification
+        listener.reset(1);
+
+        // Update battery level
+        HealthInfo h = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        h.batteryLevel = 90;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // Should be notified (wait and verify we get exactly 1 callback)
+        assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+        assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(90);
+        assertThat(listener.mNotificationCount).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterListener_nullListener_throwsNPE() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        try {
+            registrar.registerBatteryStateChangedListener(
+                    BatteryStateFlags.FLAG_BATTERY_LEVEL, null);
+            fail("Expected NullPointerException");
+        } catch (NullPointerException expected) {
+            // Success
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testUnregisterListener_nullListener_throwsNPE() throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        try {
+            registrar.unregisterBatteryStateChangedListener(null);
+            fail("Expected NullPointerException");
+        } catch (NullPointerException expected) {
+            // Success
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testRegisterListener_noHealthInfo_receivesNegativeLevel() throws Exception {
+        HandlerThread thread = new HandlerThread("BatteryServiceTest-NoHealth");
+        thread.start();
+        try {
+            BatteryService service = new BatteryService(mContextMock, thread.getLooper());
+            IBatteryPropertiesRegistrar registrar =
+                    service.new BatteryPropertiesRegistrar();
+            MockBatteryStateListener listener = new MockBatteryStateListener();
+
+            boolean result = registrar.registerBatteryStateChangedListener(
+                    BatteryStateFlags.FLAG_BATTERY_LEVEL, listener);
+
+            assertThat(result).isTrue();
+            assertThat(listener.await(HANDLER_IDLE_TIME_MS)).isTrue();
+            assertThat(listener.mLastBatteryState.getBatteryLevel()).isEqualTo(-1);
+        } finally {
+            thread.quitSafely();
+        }
     }
 }

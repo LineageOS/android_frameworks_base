@@ -45,6 +45,13 @@ val Kosmos.iconSceneRepository by Kosmos.Fixture {
         )
         .also { it.start() }
 }
+val Kosmos.unstartedIconSceneRepository by Kosmos.Fixture {
+    IconSceneRepository(
+        applicationScope = applicationCoroutineScope,
+        mainDispatcher = testDispatcher,
+        logBuffer = agentIconLogger,
+    )
+}
 val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
 
 val Kosmos.agentEgressRepository by Kosmos.Fixture { AgentEgressRepository() }

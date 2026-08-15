@@ -482,6 +482,7 @@ public abstract class ContextHint {
         if (cls.equals(CallHint.class)) return HINT_TYPE_CALL;
         if (cls.equals(HintInvalidationHint.class)) return HINT_TYPE_HINT_INVALIDATION;
         if (cls.equals(MessagesHint.class)) return HINT_TYPE_MESSAGE;
+        if (cls.equals(AttributionHint.class)) return HINT_TYPE_ATTRIBUTION;
         return HINT_TYPE_ERROR;
     }
 
@@ -502,6 +503,7 @@ public abstract class ContextHint {
             case HINT_TYPE_CALL -> CallHint.class;
             case HINT_TYPE_HINT_INVALIDATION -> HintInvalidationHint.class;
             case HINT_TYPE_MESSAGE -> MessagesHint.class;
+            case HINT_TYPE_ATTRIBUTION -> AttributionHint.class;
             default -> null;
         };
     }

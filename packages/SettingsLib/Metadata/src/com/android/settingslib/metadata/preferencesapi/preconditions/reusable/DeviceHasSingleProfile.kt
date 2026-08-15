@@ -22,11 +22,11 @@ import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 
 /**
  * Precondition verifying that the device has only one profile active.
@@ -67,12 +67,9 @@ class DeviceHasSingleProfile private constructor(
             Allowed
         } else {
             if (reasonRes != null) {
-                Custom(reasonRes, PreconditionStability.UNSTABLE)
+                Custom(reasonRes, Stability.UNSTABLE)
             } else {
-                Custom(
-                    reasonString ?: getDescription(apiContext.context),
-                    PreconditionStability.UNSTABLE
-                )
+                Custom(reasonString ?: getDescription(apiContext.context), Stability.UNSTABLE)
             }
         }
     }

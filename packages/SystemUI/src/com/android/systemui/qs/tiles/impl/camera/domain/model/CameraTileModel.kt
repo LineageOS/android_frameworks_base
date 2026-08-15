@@ -14,18 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.systemui.qs.tiles.impl.camera.domain.model
 
-/**
- * Stability of the precondition state.
- *
- * This allows us to inform clients how frequently they should check
- * precondition state. It is acceptable (but suboptimal) to report a
- * precondition as being LESS stable than it actually is, but never more stable.
- */
-enum class PreconditionStability {
-    /** The precondition state will not change until the APK is updated. */
-    STABLE_UNTIL_APK_UPDATE,
-    /** The precondition state can change at any time. */
-    UNSTABLE
-}
+/** Data model for the camera tile. */
+data class CameraTileModel(val enabled: Boolean)

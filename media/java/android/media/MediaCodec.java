@@ -2455,7 +2455,7 @@ final public class MediaCodec {
         }
 
         // at the moment no codecs support detachable surface
-        boolean canDetach = GetFlag(() -> android.media.codec.Flags.nullOutputSurfaceSupport());
+        boolean canDetach = true;
         if (GetFlag(() -> android.media.codec.Flags.nullOutputSurface())) {
             // Detached surface flag is only meaningful if surface is null. Otherwise, it is
             // ignored.
@@ -2617,11 +2617,7 @@ final public class MediaCodec {
         // note: we still have a surface in detached mode, so keep mHasSurface
         // we also technically allow calling detachOutputSurface multiple times in a row
 
-        if (GetFlag(() -> android.media.codec.Flags.nullOutputSurfaceSupport())) {
-            native_detachOutputSurface();
-        } else {
-            throw new IllegalStateException("codec does not support detaching output surface");
-        }
+        native_detachOutputSurface();
     }
 
     private native void native_detachOutputSurface();

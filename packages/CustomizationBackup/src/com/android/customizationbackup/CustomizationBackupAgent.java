@@ -96,6 +96,7 @@ public class CustomizationBackupAgent extends BackupAgent {
             ClockInstance clockInstance = mClockManager.getClockInstance();
             if (clockInstance == null || clockInstance.getClockDescription() == null) {
                 Slog.w(TAG, "No active clock instance available to backup");
+                mEventLogger.onNoClockToBackup();
                 return;
             }
 
@@ -108,7 +109,7 @@ public class CustomizationBackupAgent extends BackupAgent {
             }
 
             backupClockDescriptionFile(isClockChanged, data);
-            backupClockAssetsFile(sharedPrefs, isClockChanged, data);
+            backupClockAssetsFile(clockInstance, sharedPrefs, isClockChanged, data);
         } catch (Exception e) {
             Slog.e(TAG, "Unable to back up clock", e);
             mEventLogger.onBackupException(e);
@@ -122,16 +123,15 @@ public class CustomizationBackupAgent extends BackupAgent {
         final File filesDir = getFilesDir();
         final File clockDescriptionStage = new File(filesDir, CLOCK_DESCRIPTION_STAGE);
 
+        Map<String, Bitmap> assets = new ArrayMap<>();
         try {
             ClockDescription clockDescription =
                     restoreClockDescriptionFromXml(clockDescriptionStage);
             if (clockDescription == null) {
-                Slog.e(TAG, "Failed to restore clock description");
-                return;
+                throw new IOException("Failed to restore clock description");
             }
 
             List<String> assetNames = clockDescription.getAssetNames();
-            Map<String, Bitmap> assets = new ArrayMap<>();
 
             if (assetNames != null && !assetNames.isEmpty()) {
                 for (String assetName : assetNames) {
@@ -139,31 +139,27 @@ public class CustomizationBackupAgent extends BackupAgent {
                     try {
                         assetStage = getVerifiedAssetFile(filesDir, assetName);
                     } catch (IllegalArgumentException | SecurityException e) {
-                        Slog.e(TAG, "Invalid asset name/path during restore: " + assetName);
-                        return;
+                        throw new SecurityException(
+                                "Invalid asset name/path during restore: " + assetName, e);
                     }
 
                     if (!assetStage.exists()) {
-                        Slog.e(TAG, "Failed to restore asset file missing: " + assetName);
-                        return;
+                        throw new IOException("Failed to restore asset file missing: " + assetName);
                     }
 
-                    // Decode bounds first to prevent OOM
                     BitmapFactory.Options options = new BitmapFactory.Options();
                     options.inJustDecodeBounds = true;
                     BitmapFactory.decodeFile(assetStage.getAbsolutePath(), options);
 
                     if (options.outWidth <= 0 || options.outHeight <= 0) {
-                        Slog.e(TAG, "Invalid bitmap dimensions for asset: " + assetName);
-                        return;
+                        throw new IllegalArgumentException(
+                                "Invalid bitmap dimensions for asset: " + assetName);
                     }
 
-                    // Decode full bitmap safely
                     options.inJustDecodeBounds = false;
                     Bitmap bitmap = BitmapFactory.decodeFile(assetStage.getAbsolutePath(), options);
                     if (bitmap == null) {
-                        Slog.e(TAG, "Failed to decode bitmap asset: " + assetName);
-                        return;
+                        throw new IOException("Failed to decode bitmap asset: " + assetName);
                     }
 
                     assets.put(assetName, bitmap);
@@ -173,9 +169,20 @@ public class CustomizationBackupAgent extends BackupAgent {
             Slog.d(TAG, "Restoring clock: " + clockDescription.getId());
             Slog.d(TAG, "Component name: " + clockDescription.getComponentName());
             mClockManager.setClock(clockDescription, assets, null);
+
+            mEventLogger.onRestoreSuccess();
+
         } catch (Exception e) {
             Slog.e(TAG, "Unable to restore clock: " + e.getMessage(), e);
             mEventLogger.onRestoreException(e);
+
+            // If any exception occurs, recycle all the bitmaps and clear the assets map.
+            for (Bitmap bitmap : assets.values()) {
+                if (bitmap != null && !bitmap.isRecycled()) {
+                    bitmap.recycle();
+                }
+            }
+            assets.clear();
         } finally {
             Slog.d(TAG, "Restore finished; clearing staging files");
             cleanupStageFiles(filesDir);
@@ -206,7 +213,7 @@ public class CustomizationBackupAgent extends BackupAgent {
 
         if (clockDescriptionFd == null) {
             Slog.w(TAG, "Clock description file doesn't exist");
-            // TODO: Log this event as error.
+            mEventLogger.onClockDescriptionMissing();
             return;
         }
 
@@ -220,7 +227,8 @@ public class CustomizationBackupAgent extends BackupAgent {
 
             Slog.d(TAG, "Backuping clock description");
             backupFile(clockDescriptionStage, data);
-            // TODO: Log success event.
+
+            mEventLogger.onClockDescriptionBackupSuccess();
         } finally {
             // Always close the PFD: guarantees the FD is closed whether it was
             // copied, skipped, or if an exception was thrown.
@@ -232,10 +240,11 @@ public class CustomizationBackupAgent extends BackupAgent {
     }
 
     private void backupClockAssetsFile(
-            SharedPreferences sharedPrefs, boolean isClockChanged, FullBackupDataOutput data)
+            ClockInstance clockInstance,
+            SharedPreferences sharedPrefs,
+            boolean isClockChanged,
+            FullBackupDataOutput data)
             throws IOException {
-
-        final ClockInstance clockInstance = mClockManager.getClockInstance();
         if (clockInstance == null) {
             Slog.w(TAG, "Clock instance is null");
             return;
@@ -249,6 +258,7 @@ public class CustomizationBackupAgent extends BackupAgent {
         final Map<String, ParcelFileDescriptor> assets = clockInstance.getAssets();
         if (assets == null) {
             Slog.w(TAG, "Assets map is null");
+            mEventLogger.onClockAssetsMapNull();
             return;
         }
 
@@ -258,7 +268,7 @@ public class CustomizationBackupAgent extends BackupAgent {
 
                 if (assetFd == null) {
                     Slog.w(TAG, "Asset " + assetName + " is null");
-                    // TODO: Log this event as error.
+                    mEventLogger.onClockAssetMissing(assetName);
                     return;
                 }
 
@@ -277,7 +287,8 @@ public class CustomizationBackupAgent extends BackupAgent {
                     .edit()
                     .putString(BACKUP_CLOCK_ID, clockInstance.getClockDescription().getId())
                     .apply();
-            // TODO: Log success event.
+
+            mEventLogger.onClockAssetsBackupSuccess();
         } finally {
             // Always close all ParcelFileDescriptors(PFDs) returned by ClockInstance. Because we
             // call copyFromPfdToFileAndClosePfd() conditionally, some PFDs might remain open.
@@ -300,10 +311,10 @@ public class CustomizationBackupAgent extends BackupAgent {
         }
     }
 
-    private static ClockDescription restoreClockDescriptionFromXml(File clockDescriptionFile) {
+    private static ClockDescription restoreClockDescriptionFromXml(File clockDescriptionFile)
+            throws Exception {
         if (!clockDescriptionFile.exists()) {
-            Slog.w(TAG, "Clock description file not found");
-            return null;
+            throw new FileNotFoundException("Clock description file not found");
         }
 
         try (FileInputStream fileInputStream = new FileInputStream(clockDescriptionFile)) {
@@ -315,16 +326,13 @@ public class CustomizationBackupAgent extends BackupAgent {
                     return ClockDescription.restoreFromXml(parser);
                 }
             } while (type != XmlPullParser.END_DOCUMENT);
-        } catch (FileNotFoundException e) {
-            Slog.w(TAG, "Clock description file not found", e);
-        } catch (NullPointerException
-                | NumberFormatException
-                | XmlPullParserException
-                | IOException
-                | IndexOutOfBoundsException e) {
+
+            throw new XmlPullParserException("No START_TAG found in XML");
+
+        } catch (Exception e) {
             Slog.w(TAG, "Failed parsing " + clockDescriptionFile.getName(), e);
+            throw e; // Rethrow to ensure the logger captures the real cause of failure
         }
-        return null;
     }
 
     private void cleanupStageFiles(File filesDir) {

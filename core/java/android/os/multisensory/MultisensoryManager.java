@@ -197,6 +197,31 @@ public class MultisensoryManager {
     @TestApi
     public static @Nullable String getSoundResourceForToken(
             @NonNull ContentResolver contentResolver, @Token int tokenConstant) {
+        if (Flags.integrateMissingUiSounds()) {
+            switch (tokenConstant) {
+                case TOKEN_TAP_LOW_EMPHASIS -> {
+                    return Settings.Global.getString(
+                            contentResolver, Settings.Global.TAP_LOW_EMPHASIS_SOUND);
+                }
+                case TOKEN_KEYPRESS_STANDARD -> {
+                    return Settings.Global.getString(
+                            contentResolver, Settings.Global.KEYPRESS_STANDARD_SOUND);
+                }
+                case TOKEN_KEYPRESS_SPACEBAR -> {
+                    return Settings.Global.getString(
+                            contentResolver, Settings.Global.KEYPRESS_SPACEBAR_SOUND);
+                }
+                case TOKEN_KEYPRESS_RETURN -> {
+                    return Settings.Global.getString(
+                            contentResolver, Settings.Global.KEYPRESS_RETURN_SOUND);
+                }
+                case TOKEN_KEYPRESS_DELETE -> {
+                    return Settings.Global.getString(
+                            contentResolver, Settings.Global.KEYPRESS_DELETE_SOUND);
+                }
+                default -> { }
+            }
+        }
         return switch (tokenConstant) {
             case TOKEN_UNLOCK ->
                     Settings.Global.getString(contentResolver, Settings.Global.UNLOCK_SOUND);

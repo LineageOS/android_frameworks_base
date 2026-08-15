@@ -35,11 +35,9 @@ import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
-import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -72,16 +70,6 @@ constructor(
      * a default state in order to support on-demand task states.
      */
     var defaultState: AgentDefaultStateModel? = null
-
-    /**
-     * An interruptable job that tracks the time for the currently enqueued contextual event, while
-     * task events are being processed.
-     *
-     * If this is cancelled, it means that the corresponding contextual event should not be shown.
-     *
-     * If this terminates with a Duration, it indicates how long that wait was.
-     */
-    var queuedContextualEventElapsedTimeJob: Deferred<Duration>? = null
 
     /**
      * Whether the feature is supported by this device and build. This is not expected to change

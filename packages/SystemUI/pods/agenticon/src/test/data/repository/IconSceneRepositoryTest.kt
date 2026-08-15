@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -321,6 +322,30 @@ class IconSceneRepositoryTest : SysuiTestCase() {
 
         jobs.joinAll()
         assertThat(cmeThrown.get()).isFalse()
+    }
+
+    @Test
+    fun setToTaskIcon_queueNeverProcessed_timesOutAfterConfiguredTimeout() = kosmos.runTest {
+        // Unstarted repository so queue is not consumed
+        val unstartedRepo = unstartedIconSceneRepository
+        val state = AgentTaskStateModel(icon, fakeClickAction)
+        val deferred = testScope.async { unstartedRepo.setToTaskIcon(state) }
+        runCurrent()
+        assertThat(deferred.isCompleted).isFalse()
+
+        // Advance time by timeout - 1s
+        advanceTimeBy(AgentIconConfig.Icon.timeout - 1.seconds)
+        runCurrent()
+        assertThat(deferred.isCompleted).isFalse()
+
+        // Advance remaining time
+        advanceTimeBy(1.seconds)
+        runCurrent()
+        assertThat(deferred.isCompleted).isTrue()
+
+        val result = deferred.await() as SetAgentTaskResultModel.Outcome
+        assertThat(result.wasStateChanged).isFalse()
+        assertThat(result.wasEventShown).isFalse()
     }
 
     companion object {

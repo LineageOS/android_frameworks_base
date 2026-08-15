@@ -3972,6 +3972,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     }
 
     public void goToFullscreenFromSplit() {
+        if (isDividerFlinging()) {
+            ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
+                    "goToFullscreenFromSplit cancelled due to divider flinging");
+            return;
+        }
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "goToFullscreenFromSplit");
         // If main stage is focused, toEnd = true if
         // mSideStagePosition = SPLIT_POSITION_BOTTOM_OR_RIGHT. Otherwise toEnd = false

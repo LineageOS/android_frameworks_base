@@ -20,6 +20,9 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.keyguard.WakefulnessLifecycle
+import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeViewController
 import com.android.systemui.shade.domain.interactor.ShadeLockscreenInteractor
 import com.android.systemui.statusbar.LiftReveal
@@ -64,6 +67,7 @@ constructor(
     private val shadeLockscreenInteractorLazy: Lazy<ShadeLockscreenInteractor>,
     private val displayStateInteractorLazy: Lazy<DisplayStateInteractor>,
     @Main private val handler: Handler,
+    private val sceneInteractor: Lazy<SceneInteractor>,
 ) : WakefulnessLifecycle.Observer, ScreenOffAnimation {
     private lateinit var centralSurfaces: CentralSurfaces
     /**
@@ -73,8 +77,8 @@ constructor(
      */
     private var initialized = false
 
-    private lateinit var lightRevealScrim: LightRevealScrim
-    private lateinit var revealEffect: LightRevealEffect
+    private var lightRevealScrim: LightRevealScrim? = null
+    private var revealEffect: LightRevealEffect? = null
 
     private var animatorDurationScale = 1f
     private var shouldAnimateInKeyguard = false
@@ -100,9 +104,9 @@ constructor(
 
                     override fun onAnimationStart(animation: Animator) {
                         if (dozeParameters.get().isMinModeActive()) {
-                            lightRevealScrim.revealEffect = LiftReveal
+                            lightRevealScrim?.revealEffect = LiftReveal
                         } else {
-                            lightRevealScrim.revealEffect = revealEffect
+                            lightRevealScrim?.revealEffect = revealEffect ?: LiftReveal
                         }
                         interactionJankMonitor.begin(
                             notifShadeWindowControllerLazy.get().windowRootView,
@@ -130,10 +134,10 @@ constructor(
     override fun initialize(
         centralSurfaces: CentralSurfaces,
         shadeViewController: ShadeViewController,
-        lightRevealScrim: LightRevealScrim,
+        lightRevealScrim: LightRevealScrim?,
     ) {
         this.lightRevealScrim = lightRevealScrim
-        this.revealEffect = lightRevealScrim.revealEffect
+        this.revealEffect = lightRevealScrim?.revealEffect
         this.centralSurfaces = centralSurfaces
 
         updateAnimatorDurationScale()
@@ -261,19 +265,34 @@ constructor(
 
         // We currently draw both the light reveal scrim, and the AOD UI, in the shade. If it's
         // already expanded and showing notifications/QS, the animation looks really messy. For now,
-        // disable it if the notification panel is expanded.
-        if (
-            (!this::centralSurfaces.isInitialized || statusBarStateControllerImpl.isExpanded) &&
-                // Status bar might be expanded because we have started
-                // playing the animation already
-                !isAnimationPlaying()
-        ) {
-            return false
+        // disable it if the notification panel is expanded. If scene container is enabled, this is
+        // checked in DozeParameters#updateControlScreenOff.
+        if (!SceneContainerFlag.isEnabled) {
+            if (
+                (!this::centralSurfaces.isInitialized || statusBarStateControllerImpl.isExpanded) &&
+                    // Status bar might be expanded because we have started
+                    // playing the animation already
+                    !isAnimationPlaying()
+            ) {
+                return false
+            }
         }
 
         // We only play the unlocked screen off animation if we are... unlocked.
-        if (statusBarStateControllerImpl.state != StatusBarState.SHADE) {
-            return false
+        if (!SceneContainerFlag.isEnabled) {
+            if (statusBarStateControllerImpl.state != StatusBarState.SHADE) {
+                return false
+            }
+        } else {
+            val transitionState = sceneInteractor.get().transitionState
+
+            // We're unlocked if we're Gone or recently transitioning from Gone.
+            if (
+                !(transitionState.isTransitioning(from = Scenes.Gone, to = Scenes.Lockscreen) ||
+                    transitionState.isIdle(Scenes.Gone))
+            ) {
+                return false
+            }
         }
 
         if (!this::centralSurfaces.isInitialized) {

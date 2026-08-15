@@ -258,6 +258,7 @@ class StageCoordinator2 : StageCoordinator {
     }
 
     override fun onTaskInfoChanged(taskInfo: RunningTaskInfo) {
+        super.onTaskInfoChanged(taskInfo)
         if (taskInfo.taskId == splitRootTaskInfo?.taskId) {
             recursiveSplitLayout?.onConfigurationChanged(taskInfo.configuration)
         }

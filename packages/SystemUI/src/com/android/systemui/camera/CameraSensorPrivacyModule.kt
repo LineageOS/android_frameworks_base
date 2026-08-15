@@ -16,6 +16,8 @@
 
 package com.android.systemui.camera
 
+import com.android.systemui.camera.data.repository.CameraAvailabilityRepository
+import com.android.systemui.camera.data.repository.CameraAvailabilityRepositoryImpl
 import com.android.systemui.camera.data.repository.CameraSensorPrivacyRepository
 import com.android.systemui.camera.data.repository.CameraSensorPrivacyRepositoryImpl
 import dagger.Binds
@@ -27,4 +29,9 @@ interface CameraSensorPrivacyModule {
 
     @Binds
     fun bindsPrivacyRepoImpl(impl: CameraSensorPrivacyRepositoryImpl): CameraSensorPrivacyRepository
+
+    @Binds
+    fun bindsAvailabilityRepoImpl(
+        impl: CameraAvailabilityRepositoryImpl
+    ): CameraAvailabilityRepository
 }

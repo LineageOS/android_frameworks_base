@@ -151,6 +151,13 @@ flag {
 }
 
 flag {
+    name: "battery_state_change_listener"
+    namespace: "backstage_power"
+    description: "Feature flag for adding BatteryState changed listener APIs."
+    bug: "489090096"
+}
+
+flag {
     name: "binder_frozen_state_change_callback"
     is_exported: true
     namespace: "system_performance"

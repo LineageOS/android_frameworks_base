@@ -46,6 +46,7 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STR
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_LOCKOUT;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE;
+import static com.android.systemui.Flags.fpWatchdogMove;
 import static com.android.systemui.Flags.glanceableHubV2;
 import static com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_OPENED;
 
@@ -4410,10 +4411,13 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
     }
 
     /**
-     * Schedules a watchdog for the face and fingerprint BiometricScheduler.
+     * Schedules a watchdog for the fingerprint BiometricScheduler.
      * Cancels all operations in the scheduler if it is hung for 10 seconds.
      */
     public void startBiometricWatchdog() {
+        if (fpWatchdogMove()) {
+            return;
+        }
         mBackgroundExecutor.execute(() -> {
             Trace.beginSection("#startBiometricWatchdog");
             if (mFpm != null) {

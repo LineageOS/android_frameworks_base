@@ -19,17 +19,21 @@ package com.android.test.silkfx.materials
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Bundle
-import android.view.SurfaceView
+import android.util.Log
 import android.view.BlurRegion
+import android.view.OutlineBlurRegion
 import android.view.RoundedRectBlurRegion
 import android.view.SurfaceHolder
-import androidx.appcompat.app.AppCompatActivity
+import android.view.SurfaceView
+import android.view.WindowManager
 import android.widget.RadioGroup
-import android.util.Log
+import androidx.appcompat.app.AppCompatActivity
 import com.android.test.silkfx.R
 import java.io.IOException
 
@@ -49,6 +53,10 @@ class SurfaceViewBlurActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.blur_test)
+        window.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT
+        )
         paint = Paint()
         surfaceView = findViewById(R.id.surfaceView)
         surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
@@ -134,10 +142,30 @@ class SurfaceViewBlurActivity : AppCompatActivity() {
             R.id.blur_partial -> {
                 surfaceView.setBlurRegions(regionsTwo)
             }
+            R.id.blur_outline -> {
+                val cx = surfaceView.width / 2.0f
+                val cy = surfaceView.height / 2.0f
+                val maxR = Math.min(surfaceView.width, surfaceView.height) * 0.4f
+                val trianglePath = createTrianglePath(cx, cy, maxR * 1.5f)
+                val outline = Outline()
+                outline.setPath(trianglePath)
+                val outlineBlurRegion = OutlineBlurRegion(outline, 1.0f, 10.0f)
+                surfaceView.setBlurRegions(listOf(outlineBlurRegion))
+            }
             R.id.disable_blur -> {
                 surfaceView.setBlurRegions(null)
             }
         }
+    }
+
+    private fun createTrianglePath(cx: Float, cy: Float, size: Float): Path {
+        val path = Path()
+        val halfSize = size / 2.0f
+        path.moveTo(cx, cy - halfSize)
+        path.lineTo(cx + halfSize, cy + halfSize)
+        path.lineTo(cx - halfSize, cy + halfSize)
+        path.close()
+        return path
     }
 
     private fun getCurrentBlur(): Int {

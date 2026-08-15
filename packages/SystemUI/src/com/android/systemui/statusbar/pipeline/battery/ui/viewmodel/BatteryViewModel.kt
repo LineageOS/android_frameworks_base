@@ -21,8 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.qualifiers.Application
@@ -254,7 +253,7 @@ sealed class BatteryViewModel(
         @Composable
         fun getStatusBarBatteryTextStyle(): TextStyle {
             val scaleFactor =
-                LocalContext.current.resources.getFloat(R.dimen.status_bar_icon_scale_factor)
+                LocalResources.current.getFloat(R.dimen.status_bar_icon_scale_factor)
             val baseStyle = MaterialTheme.typography.bodyMediumEmphasized
             return baseStyle.copy(fontSize = baseStyle.fontSize * scaleFactor)
         }

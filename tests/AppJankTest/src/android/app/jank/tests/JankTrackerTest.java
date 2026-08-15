@@ -20,13 +20,17 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
+import android.app.jank.AppJankStats;
 import android.app.jank.Flags;
 import android.app.jank.JankTracker;
 import android.app.jank.StateTracker;
 import android.content.Context;
+import android.os.Process;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Choreographer;
 import android.view.View;
 
@@ -53,6 +57,8 @@ public class JankTrackerTest {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     /**
      * Start an empty activity so decore view is not null when creating the JankTracker instance.
@@ -85,6 +91,7 @@ public class JankTrackerTest {
         mChoreographer = Choreographer.getInstance();
         mJankTracker = new JankTracker(mChoreographer, sActivityDecorView);
         mJankTracker.setActivityName(sActivityName);
+        mJankTracker.setAppUid(Process.myUid());
     }
 
     /**
@@ -121,6 +128,26 @@ public class JankTrackerTest {
         mJankTracker.getAllUiStates(stateData);
 
         assertEquals(0, stateData.size());
+    }
+
+    /** Pending stats should be flushed when jank tracking is disabled. */
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_PENDING_STATS)
+    @RequiresFlagsEnabled(Flags.FLAG_DETAILED_APP_JANK_METRICS_API)
+    public void jankTrackingDisabled_flushesPendingStats() {
+        mJankTracker.enableAppJankTracking();
+        mJankTracker.forceListenerRegistration();
+
+        AppJankStats jankStats = JankUtils.getAppJankStats();
+        mJankTracker.mergeAppJankStats(jankStats);
+
+        JankUtils.waitForResults(mJankTracker, 1000);
+        assertEquals(1, mJankTracker.getPendingJankStats().size());
+
+        mJankTracker.disableAppJankTracking();
+
+        JankUtils.waitForPendingStatsEmpty(mJankTracker, 1000);
+        assertEquals(0, mJankTracker.getPendingJankStats().size());
     }
 
     /**

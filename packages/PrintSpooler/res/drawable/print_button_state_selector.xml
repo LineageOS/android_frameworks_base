@@ -19,6 +19,12 @@
           android:drawable="@drawable/solid_button_disabled_background">
     </item>
 
+    <!-- Explicitly declares focused state to suppress default focus highlight. -->
+    <item android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only"
+          android:state_focused="true"
+          android:drawable="@drawable/print_button">
+    </item>
+
     <item android:drawable="@drawable/print_button">
     </item>
 </selector>

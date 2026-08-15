@@ -6153,7 +6153,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         if (timestampApplicationOnCreateNs > 0) {
             addStartInfoTimestampInternal(ApplicationStartInfo.START_TIMESTAMP_APPLICATION_ONCREATE,
-                    timestampApplicationOnCreateNs, UserHandle.getUserId(uid), uid, pid);
+                    timestampApplicationOnCreateNs, UserHandle.getUserId(uid), uid);
         }
     }
 
@@ -11395,35 +11395,31 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         final int callingUid = Binder.getCallingUid();
-        final int callingPid = Binder.getCallingPid();
-        mUserController.handleIncomingUser(callingPid, callingUid, userId, true,
+        mUserController.handleIncomingUser(Binder.getCallingPid(), callingUid, userId, true,
                 ALLOW_NON_FULL, "addStartInfoTimestamp", null);
 
-        addStartInfoTimestampInternal(key, timestampNs, userId, callingUid, callingPid);
+        addStartInfoTimestampInternal(key, timestampNs, userId, callingUid);
     }
 
     @Override
     public void reportStartInfoViewTimestamps(long renderThreadDrawStartTimeNs,
             long framePresentedTimeNs) {
-        final int callingUid = Binder.getCallingUid();
-        final int callingPid = Binder.getCallingPid();
-        final int userId = UserHandle.getUserId(callingUid);
+        int callingUid = Binder.getCallingUid();
+        int userId = UserHandle.getUserId(callingUid);
         addStartInfoTimestampInternal(
                 ApplicationStartInfo.START_TIMESTAMP_INITIAL_RENDERTHREAD_FRAME,
-                renderThreadDrawStartTimeNs, userId, callingUid, callingPid);
+                renderThreadDrawStartTimeNs, userId, callingUid);
         addStartInfoTimestampInternal(
                 ApplicationStartInfo.START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE,
-                framePresentedTimeNs, userId, callingUid, callingPid);
+                framePresentedTimeNs, userId, callingUid);
     }
 
-    private void addStartInfoTimestampInternal(
-            int key, long timestampNs, int userId, int uid, int pid) {
+    private void addStartInfoTimestampInternal(int key, long timestampNs, int userId, int uid) {
         mProcessList.getAppStartInfoTracker().addTimestampToStart(
                 Settings.getPackageNameForUid(mContext, uid),
                 UserHandle.getUid(userId, UserHandle.getAppId(uid)),
                 timestampNs,
-                key,
-                pid);
+                key);
     }
 
     @Override
@@ -19957,7 +19953,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         @Override
         public void addStartInfoTimestamp(int key, long timestampNs, int uid, int pid,
                 int userId) {
-            addStartInfoTimestampInternal(key, timestampNs, userId, uid, pid);
+            addStartInfoTimestampInternal(key, timestampNs, userId, uid);
         }
 
         @Override

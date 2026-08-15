@@ -62,7 +62,7 @@ class DesktopTasksTransitionObserver(
     data class CloseWallpaperTransition(val transition: IBinder, val displayId: Int)
 
     private var transitionToCloseWallpaper: CloseWallpaperTransition? = null
-    private var closingTransitionToTransitionInfo = HashMap<IBinder, TransitionInfo>()
+    private val closingTransitionToTransitionInfo = HashMap<IBinder, TransitionInfo>()
     // A map of pending transition to target taskId
     private val pendingUserBoundsChangeTransitions = mutableMapOf<IBinder, Int>()
 

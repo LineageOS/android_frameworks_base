@@ -146,49 +146,48 @@ def _create(pod_info, modules, logger):
     for m in modules:
         if _has_module(pod_info.name, m, android_bp):
             continue
-        match m:
-            case "api" | "api-manifest" | "api-res":
-                if not api_processed:
-                    create_api(
-                        pod_info,
-                        android_bp,
-                        with_manifest="api-manifest" in modules,
-                        with_res="api-res" in modules
-                    )
-                    api_processed = True
-            case "dagger":
-                create_dagger(pod_info, android_bp)
-            case "impl" | "manifest" | "res":
-                if not impl_processed:
-                    create_impl(
-                        pod_info,
-                        android_bp,
-                        with_manifest="manifest" in modules,
-                        with_res="res" in modules
-                    )
-                    impl_processed = True
-            case "preview" | "preview-manifest" | "preview-res":
-                if not preview_processed:
-                    create_preview(
-                        pod_info,
-                        android_bp,
-                        with_manifest="preview-manifest" in modules,
-                        with_res="preview-res" in modules
-                    )
-                    preview_processed = True
-            case "test" | "test-manifest" | "test-res":
-                if not test_processed:
-                    create_test(
-                        pod_info,
-                        android_bp,
-                        with_manifest="test-manifest" in modules,
-                        with_res="test-res" in modules
-                    )
-                    test_processed = True
-            case "test-fixtures":
-                create_test_fixtures(pod_info, android_bp)
-            case _:
-                print(f"Module type not yet implemented: {m}")
+        if m == "api" or m == "api-manifest" or m == "api-res":
+            if not api_processed:
+                create_api(
+                    pod_info,
+                    android_bp,
+                    with_manifest="api-manifest" in modules,
+                    with_res="api-res" in modules
+                )
+                api_processed = True
+        elif m == "dagger":
+            create_dagger(pod_info, android_bp)
+        elif m == "impl" or m ==  "manifest" or m == "res":
+            if not impl_processed:
+                create_impl(
+                    pod_info,
+                    android_bp,
+                    with_manifest="manifest" in modules,
+                    with_res="res" in modules
+                )
+                main_processed = True
+        elif m == "preview" or m == "preview-manifest" or m == "preview-res":
+            if not preview_processed:
+                create_preview(
+                    pod_info,
+                    android_bp,
+                    with_manifest="preview-manifest" in modules,
+                    with_res="preview-res" in modules
+                )
+                preview_processed = True
+        elif m == "test" or m == "test-manifest" or m == "test-res":
+            if not test_processed:
+                create_test(
+                    pod_info,
+                    android_bp,
+                    with_manifest="test-manifest" in modules,
+                    with_res="test-res" in modules
+                )
+                test_processed = True
+        elif m == "test-fixtures":
+            create_test_fixtures(pod_info, android_bp)
+        else:
+            print(f"Module type not yet implemented: {m}")
 
     # Run lint on the raw AST before it is written to disk, with fixes turned on.
     lint_collector = LintCollector(logger=logger)

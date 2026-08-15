@@ -86,7 +86,7 @@ public class CrossDeviceAuthenticatedMessageParser {
     }
 
     /** Constructs the full proto payload from injected system state and the calling package. */
-    public byte[] serializeDeviceState(@NonNull UUID uuid, @NonNull UserHandle userHandle,
+    public byte[] serializeDeviceState(@NonNull UUID uuid, @NonNull UserHandle userId,
             @NonNull String requestingPackageName) throws CrossDeviceAuthenticationException {
         try {
             // Gather calling package and lock state
@@ -131,7 +131,7 @@ public class CrossDeviceAuthenticatedMessageParser {
             final List<String> roles = new ArrayList<>();
             for (String role : CallingPackage.SUPPORTED_ROLES) {
                 try {
-                    List<String> holders = mRoleSupplier.getRoleHolders(role, userHandle);
+                    List<String> holders = mRoleSupplier.getRoleHolders(role, userId);
                     if (holders != null && holders.contains(requestingPackageName)) {
                         roles.add(role);
                     }
@@ -141,9 +141,8 @@ public class CrossDeviceAuthenticatedMessageParser {
                 }
             }
 
-            final int userId = userHandle.getIdentifier();
-            final boolean isSecure = mKeyguardManager.isDeviceSecure(userId);
-            final boolean isLocked = mKeyguardManager.isDeviceLocked(userId);
+            final boolean isSecure = mKeyguardManager.isDeviceSecure(userId.getIdentifier());
+            final boolean isLocked = mKeyguardManager.isDeviceLocked(userId.getIdentifier());
 
             final ByteArrayOutputStream baos = new ByteArrayOutputStream();
             final ProtoOutputStream proto = new ProtoOutputStream(baos);
@@ -174,6 +173,7 @@ public class CrossDeviceAuthenticatedMessageParser {
             for (String role : roles) {
                 proto.write(CallingPackageProto.ROLES, role);
             }
+            proto.write(CallingPackageProto.USER_ID, userId.getIdentifier());
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -255,6 +255,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                             role);
                 }
             }
+            proto.write(CallingPackageProto.USER_ID, deviceProps.getUserId());
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -307,6 +308,7 @@ public class CrossDeviceAuthenticatedMessageParser {
         boolean isWatch = false;
         boolean isAutomotive = false;
         boolean isXrPeripheral = false;
+        int userId = UserHandle.USER_NULL;
 
         try {
             final ProtoInputStream proto = new ProtoInputStream(new ByteArrayInputStream(payload));
@@ -353,6 +355,9 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 case (int) CallingPackageProto.ROLES:
                                     roles.add(proto.readString(
                                             CallingPackageProto.ROLES));
+                                    break;
+                                case (int) CallingPackageProto.USER_ID:
+                                    userId = proto.readInt(CallingPackageProto.USER_ID);
                                     break;
                             }
                         }
@@ -421,6 +426,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 .setDeviceXrPeripheral(isXrPeripheral)
                                 .setDeviceSecure(isDeviceSecure)
                                 .setDeviceLocked(isDeviceLocked)
+                                .setUserId(userId)
                                 .build();
                 }
             }
@@ -442,6 +448,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                 .setCallingPackage(new CrossDeviceAuthenticatedMessage.CallingPackage(
                         internalPayload.getPackageName(),
                         internalPayload.getSigningDetails(),
+                        UserHandle.of(internalPayload.getUserId()),
                         new ArraySet<>(internalPayload.getRoles())))
                 .setCallingPackageInForeground(internalPayload.isCallingPackageInForeground())
                 .build();

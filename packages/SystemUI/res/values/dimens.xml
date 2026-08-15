@@ -434,6 +434,7 @@
     <!-- Size of icon buttons in notification info. -->
     <!-- 24dp for the icon itself + 16dp * 2 for top and bottom padding -->
     <dimen name="notification_guts_button_size">56dp</dimen>
+    <dimen name="notification_guts_priority_button_radius_unselected">16dp</dimen>
 
     <dimen name="notification_min_tap_target_size">48dp</dimen>
 

@@ -4945,6 +4945,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
     public void testGetLastSecurityLogRetrievalTime() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
@@ -5027,6 +5028,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
+    @DisableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
     public void testSetSecurityLoggingEnabled_streamliningEnabled() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
@@ -5070,7 +5072,336 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
+    public void testSetPolicy_securityLogging_deviceController_streamliningEnabled_mumEnabled()
+            throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceController();
+        getServices().removeUser(CALLER_USER_HANDLE);
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(deviceControllerPackage), anyLong(), eq(UserHandle.USER_SYSTEM));
+
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
+
+        dpm.setSecurityLoggingEnabled(null, true);
+
+        assertTrue(dpm.isSecurityLoggingEnabled(null));
+
+        // Verify DPE policies are set
+        List<EnforcingAdmin> userEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.USER_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
+        assertThat(userEnforcingAdmins.size()).isEqualTo(1);
+        assertThat(userEnforcingAdmins.getFirst().getPackageName())
+                .isEqualTo(deviceControllerPackage);
+
+        List<EnforcingAdmin> deviceEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
+        assertThat(deviceEnforcingAdmins.size()).isEqualTo(1);
+        assertThat(deviceEnforcingAdmins.getFirst().getPackageName())
+                .isEqualTo(deviceControllerPackage);
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
+    public void testSetPolicy_securityLogging_userController_streamliningEnabled_mumEnabled()
+            throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceController();
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        setupProfileOwner();
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        doReturn(DpmMockContext.CALLER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(
+                        eq(admin1.getPackageName()),
+                        anyLong(),
+                        eq(DpmMockContext.CALLER_USER_HANDLE));
+
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
+
+        dpm.setSecurityLoggingEnabled(admin1, true);
+        assertTrue(dpm.isSecurityLoggingEnabled(admin1));
+        // Verify DPE user policy is set for CALLER_USER_HANDLE
+        List<EnforcingAdmin> userEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.USER_SECURITY_LOGGING.getId(),
+                                DpmMockContext.CALLER_USER_HANDLE)
+                        .getAllAdmins();
+        assertThat(userEnforcingAdmins.size()).isEqualTo(1);
+        assertThat(userEnforcingAdmins.getFirst().getPackageName())
+                .isEqualTo(admin1.getPackageName());
+
+        // Verify that User Controller is not allowed to set DEVICE_SECURITY_LOGGING
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        dpm.setPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                                Reporting.SECURITY_LOGGING_ENABLED));
+        // Verify global DEVICE_SECURITY_LOGGING policy is NOT set by User Controller
+        List<EnforcingAdmin> deviceEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
+        assertThat(deviceEnforcingAdmins.isEmpty()).isTrue();
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
+    public void testSetPolicy_securityLogging_copeProfileOwner_streamliningEnabled_mumEnabled()
+            throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        setupProfileOwner();
+        configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        doReturn(DpmMockContext.CALLER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(
+                        eq(admin1.getPackageName()),
+                        anyLong(),
+                        eq(DpmMockContext.CALLER_USER_HANDLE));
+
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
+
+        dpm.setSecurityLoggingEnabled(admin1, true);
+
+        assertTrue(dpm.isSecurityLoggingEnabled(admin1));
+
+        // Verify DPE policies are set
+        List<EnforcingAdmin> userEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.USER_SECURITY_LOGGING.getId(),
+                                DpmMockContext.CALLER_USER_HANDLE)
+                        .getAllAdmins();
+        assertThat(userEnforcingAdmins.size()).isEqualTo(1);
+        assertThat(userEnforcingAdmins.getFirst().getPackageName())
+                .isEqualTo(admin1.getPackageName());
+
+        List<EnforcingAdmin> deviceEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
+        assertThat(deviceEnforcingAdmins.size()).isEqualTo(1);
+        assertThat(deviceEnforcingAdmins.getFirst().getPackageName())
+                .isEqualTo(admin1.getPackageName());
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING
+    })
+    public void testRetrieveSecurityLogs_perUser_mumEnabled() throws Exception {
+        // 1. Setup Device Controller (DC) on User 0 (USER_SYSTEM)
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceController();
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(deviceControllerPackage), anyLong(), eq(UserHandle.USER_SYSTEM));
+
+        // 2. Setup User Controller (UC) on User 10 (CALLER_USER_HANDLE)
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        setupProfileOwner();
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        doReturn(DpmMockContext.CALLER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(
+                        eq(admin1.getPackageName()),
+                        anyLong(),
+                        eq(DpmMockContext.CALLER_USER_HANDLE));
+
+        // 3. Affiliate both users so log retrieval is authorized under MUM
+        dpms.mDeviceAdmins.getUserData(UserHandle.USER_SYSTEM).mAffiliationIds.add("some-id");
+        dpms.mDeviceAdmins
+                .getUserData(DpmMockContext.CALLER_USER_HANDLE)
+                .mAffiliationIds
+                .add("some-id");
+
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+
+        // 4. Enable USER_SECURITY_LOGGING & DEVICE_SECURITY_LOGGING as DC on User 0
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        dpm.setSecurityLoggingEnabled(null, true);
+
+        // 5. Enable USER_SECURITY_LOGGING as UC on User 10 (CALLER_USER_HANDLE)
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        dpm.setSecurityLoggingEnabled(admin1, true);
+
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        assertTrue(dpm.isSecurityLoggingEnabled(null));
+
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        assertTrue(dpm.isSecurityLoggingEnabled(admin1));
+
+        // 6. Verify per-user log retrieval for Device Controller (User 0)
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        forceSecurityLogsReadyForUser(UserHandle.USER_SYSTEM);
+        assertThat(dpm.retrieveSecurityLogs(null)).isNotNull();
+
+        // 7. Verify per-user log retrieval for User Controller (User 10)
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        forceSecurityLogsReadyForUser(DpmMockContext.CALLER_USER_HANDLE);
+        assertThat(dpm.retrieveSecurityLogs(admin1)).isNotNull();
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+    }
+
+    private void forceSecurityLogsReadyForUser(int userId) throws Exception {
+        java.lang.reflect.Field monitorField =
+                DevicePolicyManagerService.class.getDeclaredField("mSecurityLogMonitor");
+        monitorField.setAccessible(true);
+        Object monitor = monitorField.get(dpms);
+
+        java.lang.reflect.Field userLogStatesField =
+                monitor.getClass().getDeclaredField("mUserLogStates");
+        userLogStatesField.setAccessible(true);
+        android.util.SparseArray<?> userLogStates =
+                (android.util.SparseArray<?>) userLogStatesField.get(monitor);
+        Object state = userLogStates.get(userId);
+        if (state != null) {
+            java.lang.reflect.Field allowedField =
+                    state.getClass().getDeclaredField("mAllowedToRetrieve");
+            allowedField.setAccessible(true);
+            allowedField.setBoolean(state, true);
+
+            java.lang.reflect.Field pendingLogsField =
+                    state.getClass().getDeclaredField("mPendingLogs");
+            pendingLogsField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            ArrayList<android.app.admin.SecurityLog.SecurityEvent> pending =
+                    (ArrayList<android.app.admin.SecurityLog.SecurityEvent>)
+                            pendingLogsField.get(state);
+            pending.add(new android.app.admin.SecurityLog.SecurityEvent(0, new byte[0]));
+        }
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING
+    })
+    public void testRetrieveSecurityLogs_unaffiliatedUsers_mumEnabled() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceController();
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(deviceControllerPackage), anyLong(), eq(UserHandle.USER_SYSTEM));
+
+        // Setup unaffiliated User Controller on CALLER_USER_HANDLE
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        setupProfileOwner();
+        getServices().addTestPackageUid(admin1.getPackageName(), DpmMockContext.CALLER_UID);
+        doReturn(DpmMockContext.CALLER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(
+                        eq(admin1.getPackageName()),
+                        anyLong(),
+                        eq(DpmMockContext.CALLER_USER_HANDLE));
+
+        // Restore caller to Device Controller
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        getServices()
+                .addTestPackageUid(deviceControllerPackage, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        dpm.setSecurityLoggingEnabled(null, true);
+
+        assertTrue(dpm.isSecurityLoggingEnabled(null));
+
+        forceSecurityLogsReadyForUser(UserHandle.USER_SYSTEM);
+
+        // In MUM, even with an unaffiliated user (CALLER_USER_HANDLE),
+        // security logging is not paused and retrieveSecurityLogs does not throw.
+        assertThat(dpm.retrieveSecurityLogs(null)).isNotNull();
+        assertThat(isSecurityLoggingPaused()).isFalse();
+
+        // Remove the unaffiliated user, it should still not be paused.
+        getServices().removeUser(CALLER_USER_HANDLE);
+        sendBroadcastWithUser(dpms, Intent.ACTION_USER_REMOVED, CALLER_USER_HANDLE);
+
+        assertThat(isSecurityLoggingPaused()).isFalse();
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+    }
+
+    private boolean isSecurityLoggingPaused() throws Exception {
+        java.lang.reflect.Field monitorField =
+                DevicePolicyManagerService.class.getDeclaredField("mSecurityLogMonitor");
+        monitorField.setAccessible(true);
+        Object monitor = monitorField.get(dpms);
+
+        java.lang.reflect.Field pausedField = monitor.getClass().getDeclaredField("mPaused");
+        pausedField.setAccessible(true);
+        return (boolean) pausedField.get(monitor);
+    }
+
+    @Test
+    @DisableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testSetSecurityLoggingEnabled_streamliningDisabled() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
@@ -11649,6 +11980,53 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // Verify it is disabled
         assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
     }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+            Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
+    })
+    public void testGetSecurityLoggingTargetUserId_coverage() throws Exception {
+        java.lang.reflect.Method method =
+                DevicePolicyManagerService.class.getDeclaredMethod(
+                        "getSecurityLoggingTargetUserId", int.class);
+        method.setAccessible(true);
+
+        // Non-MUM with DO
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        int target = (int) method.invoke(dpms, UserHandle.USER_SYSTEM);
+        assertThat(target).isEqualTo(UserHandle.USER_ALL);
+        dpm.clearDeviceOwnerApp(admin1.getPackageName());
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+
+        getServices().removeUser(CALLER_USER_HANDLE);
+
+        // Non-MUM with PO on Org-owned device
+        final int MANAGED_PROFILE_USER_ID = 11;
+        final int MANAGED_PROFILE_ADMIN_UID =
+                UserHandle.getUid(MANAGED_PROFILE_USER_ID, DpmMockContext.SYSTEM_UID);
+        addManagedProfile(admin1, MANAGED_PROFILE_ADMIN_UID, admin1);
+        when(getServices().userManager.isManagedProfile(MANAGED_PROFILE_USER_ID)).thenReturn(true);
+        configureProfileOwnerOfOrgOwnedDevice(admin1, MANAGED_PROFILE_USER_ID);
+        target = (int) method.invoke(dpms, MANAGED_PROFILE_USER_ID);
+        assertThat(target).isEqualTo(MANAGED_PROFILE_USER_ID);
+
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        getServices().removeUser(MANAGED_PROFILE_USER_ID);
+
+        // MUM with DC
+        setupDeviceController();
+        target = (int) method.invoke(dpms, UserHandle.USER_ALL);
+        assertThat(target).isEqualTo(UserHandle.USER_SYSTEM);
+        target = (int) method.invoke(dpms, UserHandle.USER_SYSTEM);
+        assertThat(target).isEqualTo(UserHandle.USER_SYSTEM);
+
+        // MUM non-PO user
+        target = (int) method.invoke(dpms, 12345);
+        assertThat(target).isEqualTo(UserHandle.USER_NULL);
+    }
+
 
     private void mockMteNotSupported() {
         when(getServices()

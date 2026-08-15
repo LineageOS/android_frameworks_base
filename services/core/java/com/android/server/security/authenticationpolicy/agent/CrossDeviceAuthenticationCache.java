@@ -116,6 +116,8 @@ public class CrossDeviceAuthenticationCache {
                 .setPastSignatures(entry.mInfo.getPastSignatures())
                 .setSignatureSchemeVersion(entry.mInfo.getSignatureSchemeVersion())
                 .setCallingPackageAliases(entry.mInfo.getCallingPackageAliases())
+                .setUserId(entry.mInfo.getUserId())
+                .setRoles(entry.mInfo.getRoles())
                 .setCallingPackageInForeground(entry.mInfo.isCallingPackageInForeground())
                 .setTimestamp(Instant.ofEpochMilli(entry.mTimestamp))
                 .setDevicePc(entry.mInfo.isDevicePc())
