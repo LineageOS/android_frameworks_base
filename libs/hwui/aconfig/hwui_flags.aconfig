@@ -295,3 +295,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "image_decoder_fadvise_dontneed"
+  namespace: "system_performance"
+  description: "Advise POSIX_FADV_DONTNEED on file descriptors when closing ImageDecoder to avoid pagecache thrashing."
+  bug: "546510731"
+}
+
