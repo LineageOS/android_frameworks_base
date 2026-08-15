@@ -407,6 +407,54 @@ public class Signature implements Parcelable {
     static boolean areEffectiveArraysMatch(Signature[] a, Signature[] b)
             throws CertificateException {
         final CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        if (android.security.Flags.apkHybridCheckCapabilityRecovery()) {
+            if (ArrayUtils.size(a) != ArrayUtils.size(b)) {
+                return false;
+            }
+            if (a == null || b == null) {
+                return a == b;
+            }
+
+            final X509Certificate[] aCerts = new X509Certificate[a.length];
+            for (int i = 0; i < a.length; i++) {
+                aCerts[i] = (X509Certificate) cf.generateCertificate(
+                        new ByteArrayInputStream(a[i].mSignature));
+            }
+            final X509Certificate[] bCerts = new X509Certificate[b.length];
+            for (int i = 0; i < b.length; i++) {
+                bCerts[i] = (X509Certificate) cf.generateCertificate(
+                        new ByteArrayInputStream(b[i].mSignature));
+            }
+
+            // Since the security provider may no longer re-encode the certificate, maintain the
+            // previous behavior by iterating over both Signature arrays and verifying each of the
+            // certificates is an effective match for an element in the other Signature array.
+            for (X509Certificate aCert : aCerts) {
+                boolean match = false;
+                for (X509Certificate bCert : bCerts) {
+                    if (areEffectiveMatch(aCert, bCert)) {
+                        match = true;
+                        break;
+                    }
+                }
+                if (!match) {
+                    return false;
+                }
+            }
+            for (X509Certificate bCert : bCerts) {
+                boolean match = false;
+                for (X509Certificate aCert : aCerts) {
+                    if (areEffectiveMatch(aCert, bCert)) {
+                        match = true;
+                        break;
+                    }
+                }
+                if (!match) {
+                    return false;
+                }
+            }
+            return true;
+        }
 
         final Signature[] aPrime = new Signature[a.length];
         for (int i = 0; i < a.length; i++) {
@@ -428,6 +476,10 @@ public class Signature implements Parcelable {
      * To identify effective equality, we bounce the certificates through an
      * decode/encode pass before doing the exact-byte check. To reduce attack
      * surface area, we only allow a byte size delta of a few bytes.
+     * <p>
+     * Later versions of the platform will perform an equality check between the
+     * TBSCertificate and Signature portions of the certificate while allowing
+     * differences in encodings of the signature algorithm outside these portions.
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
@@ -436,11 +488,39 @@ public class Signature implements Parcelable {
     public static boolean areEffectiveMatch(Signature a, Signature b)
             throws CertificateException {
         final CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        if (android.security.Flags.apkHybridCheckCapabilityRecovery()) {
+            // The security provider no longer re-encodes the certificate, so to maintain the
+            // effective match behavior, the TBSCertificate and Signature portions of the
+            // certificates should be verified for equality. Previously the re-encoding would
+            // generally modify the signature algorithm outside the TBS portion, so it would not
+            // impact that nor the signature.
+            final X509Certificate aCert = (X509Certificate) cf.generateCertificate(
+                    new ByteArrayInputStream(a.mSignature));
+            final X509Certificate bCert = (X509Certificate) cf.generateCertificate(
+                    new ByteArrayInputStream(b.mSignature));
+            return areEffectiveMatch(aCert, bCert);
+        }
 
         final Signature aPrime = bounce(cf, a);
         final Signature bPrime = bounce(cf, b);
 
         return aPrime.equals(bPrime);
+    }
+
+    /**
+     * Test if given {@link X509Certificate} objects are effectively equal. In rare
+     * cases, certificates can have slightly malformed encodings which causes exact-byte
+     * checks to fail.
+     * <p>
+     * To identify effective equality, the certificates are checked for exact byte encodings
+     * in the TBSCertificate and Signature portions of the ASN.1 structure. This allows for
+     * differences in the encodings of the signature algorithm outside the signed data while
+     * ensuring the pertinent details of the certificates match.
+     */
+    private static boolean areEffectiveMatch(X509Certificate aCert, X509Certificate bCert)
+            throws CertificateEncodingException {
+        return Arrays.equals(aCert.getTBSCertificate(), bCert.getTBSCertificate())
+                && Arrays.equals(aCert.getSignature(), bCert.getSignature());
     }
 
     /**

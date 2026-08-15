@@ -187,6 +187,16 @@ flag {
 }
 
 flag {
+    name: "apk_hybrid_check_capability_recovery"
+    namespace: "hardware_backed_security"
+    description: "Enable support for hybrid signing in checkCapabilityRecover"
+    bug: "545596826"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "auto_sim_pin_management"
     namespace: "security"
     description: "Enables automatic management of SIM PIN"
