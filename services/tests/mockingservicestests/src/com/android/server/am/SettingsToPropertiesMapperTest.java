@@ -25,18 +25,17 @@ import static com.android.server.am.Flags.FLAG_ROLLOUT_PIXEL_FACEAUTH;
 import static org.mockito.Mockito.verify;
 
 import android.content.ContentResolver;
+import android.os.SystemProperties;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.os.SystemProperties;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.proto.ProtoOutputStream;
 
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
 
-import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
@@ -44,8 +43,6 @@ import org.junit.Test;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.MockitoSession;
-import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 
 import java.util.Arrays;
@@ -61,7 +58,12 @@ public class SettingsToPropertiesMapperTest {
     private static final String[] TEST_MAPPING =
             new String[] {Settings.Global.SQLITE_COMPATIBILITY_WAL_FLAGS};
 
-    private MockitoSession mSession;
+    @Rule
+    public final ExtendedMockitoRule mMockitoRule = new ExtendedMockitoRule.Builder(this)
+            .spyStatic(SystemProperties.class)
+            .spyStatic(Settings.Global.class)
+            .spyStatic(SettingsToPropertiesMapper.class)
+            .build();
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ContentResolver mMockContentResolver;
@@ -73,14 +75,6 @@ public class SettingsToPropertiesMapperTest {
 
     @Before
     public void setUp() throws Exception {
-        mSession =
-                ExtendedMockito.mockitoSession()
-                        .initMocks(this)
-                        .strictness(Strictness.LENIENT)
-                        .spyStatic(SystemProperties.class)
-                        .spyStatic(Settings.Global.class)
-                        .spyStatic(SettingsToPropertiesMapper.class)
-                        .startMocking();
         mSystemSettingsMap = new HashMap<>();
         mGlobalSettingsMap = new HashMap<>();
 
@@ -118,11 +112,6 @@ public class SettingsToPropertiesMapperTest {
 
         mTestMapper =
                 new SettingsToPropertiesMapper(mMockContentResolver, TEST_MAPPING, new String[] {});
-    }
-
-    @After
-    public void tearDown() throws Exception {
-        mSession.finishMocking();
     }
 
     @Test

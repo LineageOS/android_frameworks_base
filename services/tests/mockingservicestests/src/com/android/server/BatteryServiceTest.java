@@ -68,12 +68,12 @@ import com.android.server.am.BatteryStatsService;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -127,7 +127,6 @@ public class BatteryServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
 
         mSystemUiPackage = InstrumentationRegistry.getInstrumentation().getTargetContext()
                 .getResources().getString(R.string.config_systemUi);
@@ -153,6 +152,11 @@ public class BatteryServiceTest {
         addLocalServiceMock(ActivityManagerInternal.class, mActivityManagerInternalMock);
 
         createBatteryService();
+    }
+
+    @After
+    public void removeLocalServices() {
+        LocalServices.removeAllServicesForTest();
     }
 
     @Test
