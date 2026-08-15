@@ -43,6 +43,8 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.PendingIntent;
+import android.app.assist.ActivityId;
+import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -58,7 +60,9 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.database.ContentObserver;
+import android.os.Binder;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.os.ParcelableException;
@@ -80,7 +84,10 @@ import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.BundleHint;
+import android.service.personalcontext.hint.ContentCaptureConversationEvent;
+import android.service.personalcontext.hint.ContentCaptureConversationHint;
 import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ConversationData;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.insight.BundleInsight;
@@ -93,6 +100,7 @@ import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PromptResponse;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
+import android.view.autofill.AutofillId;
 
 import androidx.test.filters.SmallTest;
 
@@ -114,11 +122,13 @@ import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatcher;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -1188,6 +1198,96 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void testPublishRemoteAutofillHint() throws Exception {
+        mockScreenWhisperBridgeService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final BundleHint hint = new BundleHint.Builder().build();
+        final android.app.personalcontext.hint.ContextHintWrapper hintWrapper =
+                new android.app.personalcontext.hint.ContextHintWrapper(
+                        HintConversionUtils.toApp(hint));
+        AutofillId autofillId = new AutofillId(123);
+        IBinder token = new Binder();
+
+        mBinderService.publishRemoteAutofillHint(
+                mMetadataUser1, hintWrapper, autofillId, token, 1);
+
+        verify(mService)
+                .startHintProcessingWorkflow(
+                        eq(USER_ID_1),
+                        anyInt(),
+                        eq(mMetadataUser1.getPackageName()),
+                        eq(Set.of(hint)),
+                        eq(Collections.emptySet()),
+                        argThat(surfaces -> surfaces.stream().anyMatch(
+                                s -> s instanceof RemoteAutofillSurface
+                                        && ((RemoteAutofillSurface) s)
+                                                .getAutofillId().equals(autofillId))),
+                        eq(Collections.emptySet()));
+    }
+
+    @Test
+    public void
+            testPublishTriggeringHint_conversationUpdateEvent_routesToRemoteAutofillDestination()
+                    throws Exception {
+        mockScreenWhisperBridgeService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getInterestedHintClusters(any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+        componentManager.register(mockUnderstander);
+
+        AutofillId autofillId = new AutofillId(123);
+        ActivityId activityId = new ActivityId(1, new Binder());
+        ConversationData conversationData =
+                new ConversationData.Builder()
+                        .setActivityId(activityId)
+                        .setProcessingStartTimestamp(Instant.now())
+                        .setProcessingEndTimestamp(Instant.now())
+                        .setComponentName(new ComponentName("test.pkg", "TestClass"))
+                        .setInputBoxAutofillId(autofillId)
+                        .setInputBoxText("text")
+                        .setConversationTitle("title")
+                        .setKeyboardShown(false)
+                        .setLastMessageFromTheUser(false)
+                        .setHasNewMessage(false)
+                        .setChatMessages(List.of())
+                        .build();
+        ContentCaptureConversationEvent.ConversationUpdateEvent event =
+                new ContentCaptureConversationEvent.ConversationUpdateEvent(
+                        "session_id", Instant.now(), Instant.now(), conversationData);
+        ContentCaptureConversationHint hint =
+                new ContentCaptureConversationHint.Builder(event).build();
+
+        final List<android.app.personalcontext.hint.ContextHintWrapper> hints =
+                List.of(
+                        new android.app.personalcontext.hint.ContextHintWrapper(
+                                HintConversionUtils.toApp(hint)));
+
+        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+
+        ArgumentCaptor<Set<ContextDestination>> destinationsCaptor =
+                ArgumentCaptor.forClass(Set.class);
+        verify(mockUnderstander)
+                .understand(any(), destinationsCaptor.capture(), any());
+
+        assertThat(
+                destinationsCaptor.getValue().stream()
+                        .anyMatch(d -> d.getDestinationType()
+                                == PersonalContextManager.DESTINATION_REMOTE_AUTOFILL))
+                .isTrue();
+        assertThat(
+                destinationsCaptor.getValue().stream()
+                        .anyMatch(d -> d.getDestinationType()
+                                == PersonalContextManager.DESTINATION_SCREEN_WHISPER))
+                .isFalse();
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testPublishInsight_permissionDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
@@ -1819,6 +1919,24 @@ public class PersonalContextManagerServiceTest {
 
         when(mPackageManager.queryIntentServicesAsUser(argThat(intentMatcher), anyInt(), anyInt()))
                 .thenReturn(List.of(resolveInfo));
+    }
+
+    /** Mocks package manager returning a service for IScreenWhisperBridge. */
+    private void mockScreenWhisperBridgeService() throws Exception {
+        final ComponentName componentName =
+                ComponentName.unflattenFromString("test.whisper.package/test.whisper.service");
+
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+
+        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
+        when(context.getString(
+                        R.string.config_screenWhisperBridgeComponent))
+                .thenReturn(componentName.flattenToString());
+
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
     }
 
     private final class PersonalContextTestableContext extends TestableContext {
