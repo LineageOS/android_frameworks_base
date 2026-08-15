@@ -309,8 +309,7 @@ public class ApplicationStartInfoTest {
         mAppStartInfoTracker.onActivityLaunchFinished(appStartTimestampIntentStarted, COMPONENT,
                 appStartTimestampActivityLaunchFinished, ApplicationStartInfo.LAUNCH_MODE_STANDARD);
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                appStartTimestampFirstFrameDrawn,
-                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
+                appStartTimestampFirstFrameDrawn, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
         list.clear();
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
         verifyInProgressRecordsSize(1);
@@ -422,7 +421,7 @@ public class ApplicationStartInfoTest {
         assertEquals(list.size(), 0);
 
         list.clear();
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_USER_2, 0, list);
         assertEquals(list.size(), 2);
 
 
@@ -791,82 +790,6 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.START_TIMESTAMP_FORK));
     }
 
-    @Test
-    public void testPidRecycleWithinHistoryWindow() throws Exception {
-        // Use a different start timestamp for each record so we can identify which was added to.
-        final long startTimeRecord1 = 123L;
-        final long startTimeRecord2 = 456L;
-        final long forkTime = 789L;
-
-        // Create a process record to use with the first start.
-        ProcessRecord app1 = makeProcessRecord(
-                APP_1_PID_1,                     // pid
-                APP_1_UID,                       // uid
-                APP_1_UID,                       // packageUid
-                null,                            // definingUid
-                APP_1_PROCESS_NAME,              // processName
-                APP_1_PACKAGE_NAME,              // packageName
-                /* isNativeService = */ false);
-
-        // Trigger a start info record.
-        mAppStartInfoTracker.handleProcessBroadcastStart(startTimeRecord1, app1,
-                buildIntent(COMPONENT), false /* isAlarm */);
-
-        // Complete the first start record (transition state to FIRST_FRAME_DRAWN)
-        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                startTimeRecord1 + 1000, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME,
-                APP_1_PID_1);
-
-        // Verify the record was added and completed.
-        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
-        assertEquals(1, list.size());
-        assertEquals(ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN,
-                list.get(0).getStartupState());
-
-        // Now simulate PID recycling: create a new process record with the same PID and same UID,
-        // but representing a new process instance.
-        ProcessRecord app2 = makeProcessRecord(
-                APP_1_PID_1,                     // pid (recycled)
-                APP_1_UID,                       // uid
-                APP_1_UID,                       // packageUid
-                null,                            // definingUid
-                APP_1_PROCESS_NAME,              // processName
-                APP_1_PACKAGE_NAME,              // packageName
-                /* isNativeService = */ false);
-
-        // Wait at least 1 ms for monotonic time to increase.
-        sleep(1);
-
-        // Trigger another start info record for the recycled PID.
-        mAppStartInfoTracker.handleProcessBroadcastStart(startTimeRecord2, app2,
-                buildIntent(COMPONENT), false /* isAlarm */);
-
-        // Add a timestamp to the new process start.
-        mAppStartInfoTracker.addTimestampToStart(
-                app2, forkTime, ApplicationStartInfo.START_TIMESTAMP_FORK);
-
-        // Verify that we have 2 records now.
-        list.clear();
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
-        assertEquals(2, list.size());
-
-        // Verify that list is sorted newest to oldest.
-        // Index 0 should be the newest record (recycled PID start).
-        // Index 1 should be the oldest record.
-        assertEquals(startTimeRecord2, list.get(0).getStartupTimestamps().get(0).longValue());
-        assertEquals(startTimeRecord1, list.get(1).getStartupTimestamps().get(0).longValue());
-
-        // Verify that the new timestamp is set correctly on the newest record (index 0)
-        // and not on the oldest (index 1).
-        assertEquals(forkTime, list.get(0).getStartupTimestamps()
-                .get(ApplicationStartInfo.START_TIMESTAMP_FORK).longValue());
-        assertFalse(list.get(1).getStartupTimestamps().containsKey(
-                ApplicationStartInfo.START_TIMESTAMP_FORK));
-    }
-
-
-
     /**
      * Test that cleanup old records works as expected, removing records that are older than the max
      * retention length.
@@ -1152,7 +1075,7 @@ public class ApplicationStartInfoTest {
         mAppStartInfoTracker.handleProcessBroadcastStart(10000L, app,
                 buildIntent(COMPONENT), false /* isAlarm */);
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
 
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
@@ -1184,7 +1107,7 @@ public class ApplicationStartInfoTest {
 
         // Add a developer-defined custom timestamp (key 21) before the first frame is drawn.
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                20000L, 21, APP_1_PID_1);
+                20000L, 21);
 
         // Retrieve the start record and verify the custom timestamp was successfully added.
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
@@ -1208,13 +1131,13 @@ public class ApplicationStartInfoTest {
 
         // Add first frame drawn timestamp to transition startup state to FIRST_FRAME_DRAWN.
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
 
         // Add a developer custom timestamp at a point exactly halfway through the allowed window.
         long timestampNs = 10000L
                 + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS / 2;
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                timestampNs, 21, APP_1_PID_1);
+                timestampNs, 21);
 
         // Verify that the custom timestamp was successfully accepted and recorded.
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
@@ -1238,20 +1161,19 @@ public class ApplicationStartInfoTest {
 
         // Transition startup state to FIRST_FRAME_DRAWN.
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
 
         // Record fully drawn at 1/3rd of the allowed window.
         long fullyDrawnTimestampNs = 10000L
                 + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS / 3;
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                fullyDrawnTimestampNs,
-                ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN, APP_1_PID_1);
+                fullyDrawnTimestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN);
 
         // Attempt to add a custom timestamp at 2/3rds of the allowed window (after fully drawn).
         long timestampNs = 10000L
                 + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS * 2 / 3;
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                timestampNs, 21, APP_1_PID_1);
+                timestampNs, 21);
 
         // Verify that the custom timestamp added after fully drawn was rejected.
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
@@ -1276,7 +1198,7 @@ public class ApplicationStartInfoTest {
         long timestampNs = 10000L
                 + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS + 10000L;
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                timestampNs, 21, APP_1_PID_1);
+                timestampNs, 21);
 
         // Verify that the timestamp was rejected because it exceeded the cutoff window.
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
@@ -1299,13 +1221,13 @@ public class ApplicationStartInfoTest {
 
         // Transition startup state to FIRST_FRAME_DRAWN.
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
 
         // Record fully drawn exactly 10 microseconds before the allowed window cutoff.
         long timestampNs = 10000L
                 + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS - 10000L;
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                timestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN, APP_1_PID_1);
+                timestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN);
 
         // Verify that the fully drawn timestamp was successfully accepted.
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
@@ -1331,13 +1253,13 @@ public class ApplicationStartInfoTest {
 
         // Transition startup state to FIRST_FRAME_DRAWN.
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
 
         // Attempt to record fully drawn exactly 10 microseconds after the allowed window cutoff.
         long timestampNs = 10000L
                 + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS + 10000L;
         mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                timestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN, APP_1_PID_1);
+                timestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN);
 
         // Verify that the fully drawn timestamp was rejected.
         ArrayList<ApplicationStartInfo> list = new ArrayList<>();
@@ -1346,107 +1268,6 @@ public class ApplicationStartInfoTest {
         assertEquals(1, list.size());
         assertFalse(list.get(0).getStartupTimestamps()
                 .containsKey(ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN));
-    }
-
-    @Test
-    public void testConcurrentStartsPidMatching() throws Exception {
-        // Create two process records with same UID but different PIDs
-        ProcessRecord app1 = makeProcessRecord(
-                APP_1_PID_1,                 // pid
-                APP_1_UID,                   // uid
-                APP_1_UID,                   // packageUid
-                null,                        // definingUid
-                APP_1_PROCESS_NAME,          // processName
-                APP_1_PACKAGE_NAME,          // packageName
-                false);                      // isNativeService
-
-        ProcessRecord app2 = makeProcessRecord(
-                APP_1_PID_2,                 // pid
-                APP_1_UID,                   // uid
-                APP_1_UID,                   // packageUid
-                null,                        // definingUid
-                APP_1_PROCESS_NAME,          // processName
-                APP_1_PACKAGE_NAME,          // packageName
-                false);                      // isNativeService
-
-        // Start app1 (content provider start)
-        mAppStartInfoTracker.handleProcessContentProviderStart(10000L, app1);
-
-        // Start app2 (content provider start)
-        mAppStartInfoTracker.handleProcessContentProviderStart(20000L, app2);
-
-        // Add timestamp to app1 using its PID (12345)
-        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                15000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_1);
-
-        // Add timestamp to app2 using its PID (12346)
-        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
-                25000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, APP_1_PID_2);
-
-        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
-
-        // Verify app1 record
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
-        assertEquals(1, list.size());
-        verifyApplicationStartInfo(list.get(0),
-                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
-                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
-                ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN,
-                ApplicationStartInfo.START_TYPE_COLD,
-                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
-                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
-        assertEquals(15000L, list.get(0).getStartupTimestamps().get(
-                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
-
-        list.clear();
-
-        // Verify app2 record
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_2, 0, list);
-        assertEquals(1, list.size());
-        verifyApplicationStartInfo(list.get(0),
-                APP_1_PID_2, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
-                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
-                ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN,
-                ApplicationStartInfo.START_TYPE_COLD,
-                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
-                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
-        assertEquals(25000L, list.get(0).getStartupTimestamps().get(
-                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
-    }
-
-    @Test
-    @SuppressWarnings("GuardedBy")
-    public void testColdStartPidBinding() throws Exception {
-        mAppStartInfoTracker.clearProcessStartInfo(false);
-
-        // 1. Create process record with pid = 0 (simulating pre-fork cold start)
-        ProcessRecord app = makeProcessRecord(
-                0,                          // pid == 0
-                APP_1_UID,                  // uid
-                APP_1_UID,                  // packageUid
-                null,                       // definingUid
-                APP_1_PROCESS_NAME,         // processName
-                APP_1_PACKAGE_NAME,         // packageName
-                false);                     // isNativeService
-
-        // 2. Trigger process start
-        mAppStartInfoTracker.handleProcessContentProviderStart(10000L, app);
-
-        // 3. Verify record created with pid == 0
-        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
-        assertEquals(1, list.size());
-        assertEquals(0, list.get(0).getPid());
-
-        // 4. Zygote forks and returns PID
-        app.setPid(APP_1_PID_1);
-        mAppStartInfoTracker.onProcessStarted(app, APP_1_PID_1);
-
-        // 5. Verify PID updated to APP_1_PID_1
-        list.clear();
-        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
-        assertEquals(1, list.size());
-        assertEquals(APP_1_PID_1, list.get(0).getPid());
     }
 
     // TODO: [b/302724778] Remove manual JNI load
