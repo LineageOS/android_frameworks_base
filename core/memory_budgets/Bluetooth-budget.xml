@@ -14,17 +14,9 @@
   See the License for the specific language governing permissions and
   limitations under the License.
   -->
-<!-- Memory budget for Bluetooth Service (AOSP & Google).
-     - Telemetry (Dogfood): AOSP P99 = 59MB, Google P99 = 79MB.
-     - Proposed Budget: 70MB (Flat ceiling).
-     - Headroom: ~79% over estimated Google P99 cgroup footprint (~39MB).
-     - Note: Telemetry anon RSS includes shared zygote memory (typically ~40MB) which is not
-       charged to the app's cgroup. A 70MB limit is safe and allows active audio
-       streaming and scanning while containing background leaks during the field study. -->
+<!-- Placeholder for setting a <memory-budget> for Bluetooth Service. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.bluetooth">
     <application>
-        <memory-budget
-            android:maxMb="70" />
     </application>
 </manifest>

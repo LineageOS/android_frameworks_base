@@ -1,13 +1,6 @@
-<!-- Memory budget for CalendarProvider.
-     - Telemetry (Dogfood): P50 = 55MB, P99 = 75MB.
-     - Proposed Budget: 100MB (Flat).
-     - Headroom: ~33% over P99.
-     - Note: Telemetry anon RSS includes ~40MB of shared zygote memory which is not charged
-       to the app's cgroup. Thus, a 100MB cgroup limit provides ample private headroom. -->
+<!-- Placeholder for setting a <memory-budget> for CalendarProvider. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.providers.calendar">
     <application>
-        <memory-budget
-            android:maxMb="100" />
     </application>
 </manifest>
