@@ -251,6 +251,16 @@ public class JankTracker {
         mTrackingEnabled = false;
         removeActivityFromStateTracking();
         unregisterForJankData();
+
+        // Jank tracking is disabled when an activity is paused/stopped, any pending stats should
+        // be flushed.
+        if (Flags.flushPendingStats()) {
+            getHandler().post(() -> {
+                if (mJankDataProcessor != null) {
+                    mJankDataProcessor.logMetricCounts();
+                }
+            });
+        }
     }
 
     /**

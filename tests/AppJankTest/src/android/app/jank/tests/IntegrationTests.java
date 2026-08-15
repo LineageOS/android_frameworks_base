@@ -30,9 +30,11 @@ import android.app.jank.JankDataProcessor;
 import android.app.jank.JankTracker;
 import android.app.jank.StateTracker;
 import android.content.Intent;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.ScrollView;
@@ -74,6 +76,8 @@ public class IntegrationTests {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private Activity mEmptyActivity;
 
     public UiDevice mDevice;
@@ -216,6 +220,41 @@ public class IntegrationTests {
         mDevice.waitForIdle(WAIT_FOR_TIMEOUT_MS);
 
         assertFalse(jankTracker.shouldTrack());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_PENDING_STATS)
+    @RequiresFlagsEnabled(Flags.FLAG_DETAILED_APP_JANK_METRICS_API)
+    public void pendingMetricsFlushed_whenActivityNoLongerVisible() {
+        Activity jankTrackerActivity = mJankTrackerActivityRule.launchActivity(null);
+        mDevice.wait(
+                Until.findObject(By.text(jankTrackerActivity.getString(R.string.continue_test))),
+                WAIT_FOR_TIMEOUT_MS);
+
+        EditText editText = jankTrackerActivity.findViewById(R.id.edit_text);
+        JankTracker jankTracker = editText.getJankTracker();
+
+        HashMap<String, JankDataProcessor.PendingJankStat> pendingStats =
+                jankTracker.getPendingJankStats();
+        assertEquals(0, pendingStats.size());
+
+        AppJankStats jankStat = JankUtils.getAppJankStats();
+        editText.reportAppJankStats(jankStat);
+
+        // Wait until pending results are available.
+        JankUtils.waitForResults(jankTracker, WAIT_FOR_PENDING_JANKSTATS_MS);
+
+        pendingStats = jankTracker.getPendingJankStats();
+        assertEquals(1, pendingStats.size());
+
+        // Send jankTrackerActivity to the background (pauses/stops the activity)
+        mDevice.pressHome();
+        mDevice.waitForIdle(WAIT_FOR_TIMEOUT_MS);
+
+        // Verify that tracking is paused and pending metrics have been flushed
+        assertFalse(jankTracker.shouldTrack());
+        JankUtils.waitForPendingStatsEmpty(jankTracker, WAIT_FOR_PENDING_JANKSTATS_MS);
+        assertEquals(0, jankTracker.getPendingJankStats().size());
     }
 
     /**
