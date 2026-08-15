@@ -96,6 +96,7 @@ public class CustomizationBackupAgent extends BackupAgent {
             ClockInstance clockInstance = mClockManager.getClockInstance();
             if (clockInstance == null || clockInstance.getClockDescription() == null) {
                 Slog.w(TAG, "No active clock instance available to backup");
+                mEventLogger.onNoClockToBackup();
                 return;
             }
 
@@ -168,6 +169,9 @@ public class CustomizationBackupAgent extends BackupAgent {
             Slog.d(TAG, "Restoring clock: " + clockDescription.getId());
             Slog.d(TAG, "Component name: " + clockDescription.getComponentName());
             mClockManager.setClock(clockDescription, assets, null);
+
+            mEventLogger.onRestoreSuccess();
+
         } catch (Exception e) {
             Slog.e(TAG, "Unable to restore clock: " + e.getMessage(), e);
             mEventLogger.onRestoreException(e);
@@ -209,7 +213,7 @@ public class CustomizationBackupAgent extends BackupAgent {
 
         if (clockDescriptionFd == null) {
             Slog.w(TAG, "Clock description file doesn't exist");
-            // TODO: Log this event as error.
+            mEventLogger.onClockDescriptionMissing();
             return;
         }
 
@@ -223,7 +227,8 @@ public class CustomizationBackupAgent extends BackupAgent {
 
             Slog.d(TAG, "Backuping clock description");
             backupFile(clockDescriptionStage, data);
-            // TODO: Log success event.
+
+            mEventLogger.onClockDescriptionBackupSuccess();
         } finally {
             // Always close the PFD: guarantees the FD is closed whether it was
             // copied, skipped, or if an exception was thrown.
@@ -253,6 +258,7 @@ public class CustomizationBackupAgent extends BackupAgent {
         final Map<String, ParcelFileDescriptor> assets = clockInstance.getAssets();
         if (assets == null) {
             Slog.w(TAG, "Assets map is null");
+            mEventLogger.onClockAssetsMapNull();
             return;
         }
 
@@ -262,7 +268,7 @@ public class CustomizationBackupAgent extends BackupAgent {
 
                 if (assetFd == null) {
                     Slog.w(TAG, "Asset " + assetName + " is null");
-                    // TODO: Log this event as error.
+                    mEventLogger.onClockAssetMissing(assetName);
                     return;
                 }
 
@@ -281,7 +287,8 @@ public class CustomizationBackupAgent extends BackupAgent {
                     .edit()
                     .putString(BACKUP_CLOCK_ID, clockInstance.getClockDescription().getId())
                     .apply();
-            // TODO: Log success event.
+
+            mEventLogger.onClockAssetsBackupSuccess();
         } finally {
             // Always close all ParcelFileDescriptors(PFDs) returned by ClockInstance. Because we
             // call copyFromPfdToFileAndClosePfd() conditionally, some PFDs might remain open.
