@@ -35,8 +35,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -52,16 +52,12 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
-import android.app.ContentProviderHolder;
-import android.app.Flags;
-import android.app.IActivityManager;
-import android.content.IContentProvider;
-import android.content.pm.ProviderInfo;
-import android.os.IBinder;
-import android.util.Singleton;
 import android.app.ActivityThread.ActivityClientRecord;
 import android.app.ActivityThread.ReceiverData;
 import android.app.Application;
+import android.app.ContentProviderHolder;
+import android.app.Flags;
+import android.app.IActivityManager;
 import android.app.IApplicationThread;
 import android.app.PictureInPictureParams;
 import android.app.PictureInPictureUiState;
@@ -76,29 +72,34 @@ import android.app.servertransaction.NewIntentItem;
 import android.app.servertransaction.ResumeActivityItem;
 import android.app.servertransaction.StopActivityItem;
 import android.content.Context;
+import android.content.IContentProvider;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.ProviderInfo;
 import android.content.res.CameraCompatibilityInfo;
 import android.content.res.CompatibilityInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.database.sqlite.SQLiteDebug;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.os.Bundle;
 import android.os.Debug;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteCallback;
-import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.util.PollingCheck;
 import android.util.MergedConfiguration;
+import android.util.PollingCheck;
+import android.util.Singleton;
 import android.view.Display;
 import android.view.Surface;
 import android.view.View;
@@ -1896,6 +1897,139 @@ public class ActivityThreadTest {
 HardwareBuffer (malloced):        2                           1024
     Other (malloced):        5                              5
  Other (nonmalloced):        1                              2
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /** Verifies that {@link ActivityThread#dumpDbStats} correctly formats database statistics. */
+    @Test
+    public void testDumpDbStats() {
+        final SQLiteDebug.PagerStats stats = new SQLiteDebug.PagerStats();
+        stats.memoryUsed = 2048 * 1024;
+        stats.pageCacheOverflow = 512 * 1024;
+        stats.largestMemAlloc = 1024 * 1024;
+        stats.dbStats = new ArrayList<>();
+        stats.dbStats.add(new SQLiteDebug.DbStats(
+                "testConnDb", 100, 4096, /* lookaside= */ 10, /* hits= */ 5, /* misses= */ 2,
+                /* cacheSize= */ 20, /* arePoolStats= */ false));
+        stats.dbStats.add(new SQLiteDebug.DbStats(
+                "testPoolDb", 200, 4096, /* lookaside= */ 0, /* hits= */ 15, /* misses= */ 4,
+                /* cacheSize= */ 50, /* arePoolStats= */ true));
+
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpDbStats(pw, stats);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ SQL
+         MEMORY_USED:     2048
+  PAGECACHE_OVERFLOW:      512          MALLOC_SIZE:     1024
+\s
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      400             10     5     2    20  testConnDb
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             15             4            50  testPoolDb
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /** Verifies that {@link ActivityThread#dumpDbStats} handles empty dbStats gracefully. */
+    @Test
+    public void testDumpDbStats_emptyDbStats() {
+        final SQLiteDebug.PagerStats stats = new SQLiteDebug.PagerStats();
+        stats.memoryUsed = 1024 * 1024;
+        stats.pageCacheOverflow = 256 * 1024;
+        stats.largestMemAlloc = 512 * 1024;
+        stats.dbStats = new ArrayList<>();
+
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpDbStats(pw, stats);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ SQL
+         MEMORY_USED:     1024
+  PAGECACHE_OVERFLOW:      256          MALLOC_SIZE:      512
+\s
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /** Verifies that {@link ActivityThread#dumpDbStats} handles null dbStats gracefully. */
+    @Test
+    public void testDumpDbStats_nullDbStats() {
+        final SQLiteDebug.PagerStats stats = new SQLiteDebug.PagerStats();
+        stats.memoryUsed = 1024 * 1024;
+        stats.pageCacheOverflow = 256 * 1024;
+        stats.largestMemAlloc = 512 * 1024;
+        stats.dbStats = null;
+
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpDbStats(pw, stats);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ SQL
+         MEMORY_USED:     1024
+  PAGECACHE_OVERFLOW:      256          MALLOC_SIZE:      512
+\s
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpDbStats} renders blank padding for connection stats
+     * when pageSize, dbSize, or lookaside are <= 0.
+     */
+    @Test
+    public void testDumpDbStats_zeroConnectionStats() {
+        final SQLiteDebug.PagerStats stats = new SQLiteDebug.PagerStats();
+        stats.memoryUsed = 1024 * 1024;
+        stats.pageCacheOverflow = 256 * 1024;
+        stats.largestMemAlloc = 512 * 1024;
+        stats.dbStats = new ArrayList<>();
+        stats.dbStats.add(new SQLiteDebug.DbStats(
+                "testZeroDb", 0, 0, /* lookaside= */ 0, /* hits= */ 5, /* misses= */ 2,
+                /* cacheSize= */ 20, /* arePoolStats= */ false));
+
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpDbStats(pw, stats);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ SQL
+         MEMORY_USED:     1024
+  PAGECACHE_OVERFLOW:      256          MALLOC_SIZE:      512
+\s
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+                                       5     2    20  testZeroDb
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
                 """;
 
         assertThat(result).isEqualTo(expected);
