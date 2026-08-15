@@ -14,17 +14,9 @@
   See the License for the specific language governing permissions and
   limitations under the License.
   -->
-<!-- Memory budget for NetworkStack.
-     - Telemetry (Dogfood): P99 = 67MB.
-     - Proposed Budget: 60MB (Flat ceiling).
-     - Headroom: ~122% over estimated P99 cgroup footprint (~27MB).
-     - Note: Telemetry anon RSS includes shared zygote memory (typically ~40MB) which is not
-       charged to the app's cgroup. A 60MB limit is safe and contains background leaks
-       early during the field study. -->
+<!-- Placeholder for setting a <memory-budget> for NetworkStack. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.networkstack">
     <application>
-        <memory-budget
-            android:maxMb="60" />
     </application>
 </manifest>

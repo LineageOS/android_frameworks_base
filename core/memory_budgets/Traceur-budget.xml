@@ -14,17 +14,9 @@
   See the License for the specific language governing permissions and
   limitations under the License.
   -->
-<!-- Memory budget for Traceur (System Tracing).
-     - Telemetry (Dogfood): P50 = 48MB, P99 = 60MB.
-     - Proposed Budget: 50MB (Flat ceiling).
-     - Headroom: ~150% over estimated P99 cgroup footprint (~20MB).
-     - Note: Telemetry anon RSS includes shared zygote memory (typically ~40MB) which is not
-       charged to the app's cgroup. Since Perfetto trace buffers are held by the
-       perfetto daemon, a 50MB limit for the UI controller is safe. -->
+<!-- Placeholder for setting a <memory-budget> for Traceur (System Tracing). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.traceur">
     <application>
-        <memory-budget
-            android:maxMb="50" />
     </application>
 </manifest>

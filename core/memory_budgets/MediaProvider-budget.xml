@@ -14,17 +14,9 @@
   See the License for the specific language governing permissions and
   limitations under the License.
   -->
-<!-- Memory budget for MediaProvider.
-     - Telemetry (Dogfood): P50 = 44MB, P99 = 58MB.
-     - Proposed Budget: 80MB (Flat ceiling).
-     - Headroom: ~340% over estimated P99 cgroup baseline (~18MB).
-     - Note: Telemetry anon RSS excludes Zygote (~40MB) but also misses SQLite private file
-       mappings (mmap) which are charged to cgroup. Kept at 80MB to provide safety margin
-       against SQLite page cache thrashing during heavy media scans. -->
+<!-- Placeholder for setting a <memory-budget> for MediaProvider. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.providers.media.module">
     <application>
-        <memory-budget
-            android:maxMb="80" />
     </application>
 </manifest>
