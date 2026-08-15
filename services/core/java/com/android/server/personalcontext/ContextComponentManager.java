@@ -206,9 +206,7 @@ public class ContextComponentManager
                         componentName, PackageManager.GET_META_DATA);
 
                 @AccessController.Access int accessFlags =
-                        enabled.getType() == PersonalContextManager.UNDERSTANDER_TYPE_AGENT
-                                ? AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
-                                : AccessController.ACCESS_SYSTEM_PACKAGE;
+                        AccessController.getUnderstanderAccessFlags(enabled.getType());
 
                 if (registerUnderstanderComponent(
                         serviceInfo, /* allowLegacyUnderstand= */ false, accessFlags)) {
