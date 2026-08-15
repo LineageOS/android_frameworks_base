@@ -18,6 +18,8 @@ package com.android.server.personalcontext;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.app.personalcontext.PersonalContextManager;
+import android.app.personalcontext.destination.ContextDestination;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
@@ -68,7 +70,10 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public void onHintProcessingWorkflowStarted(long flowId, Collection<ContextHint> hints) {
+    public void onHintProcessingWorkflowStarted(
+            long flowId,
+            Collection<ContextHint> hints,
+            Collection<ContextDestination> destinations) {
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
@@ -84,6 +89,7 @@ public class ContextLogger implements
 
             flowTimeline.addHintListDetail(hints);
             flowTimeline.addRenderTokenListDetail(hints);
+            flowTimeline.addDestinationListDetail(destinations);
 
             mActiveRefinerTimelines.put(flowId, flowTimeline);
         });
@@ -374,6 +380,19 @@ public class ContextLogger implements
 
             addHintListDetail(PublishedContextHint.unwrapList(insight.getOriginHints()));
             addRenderTokenListDetailFromPublishedHints(insight.getOriginHints());
+        }
+
+        public void addDestinationListDetail(Collection<ContextDestination> destinations) {
+            if (destinations == null || destinations.isEmpty()) {
+                return;
+            }
+            final List<String> names = new ArrayList<>();
+            for (ContextDestination destination : destinations) {
+                names.add(
+                        PersonalContextManager.destinationToString(
+                                destination.getDestinationType()));
+            }
+            addStringDetail("  Destinations: %s", String.join(", ", names));
         }
 
         public void dump(PrintWriter fout) {
