@@ -73,25 +73,25 @@
         34.243755,
         44.40462,
         47.430576,
-        46.80408,
-        43.61143,
-        39.052338,
-        33.937416,
-        28.792303,
-        23.938002,
-        19.551962,
-        15.713804,
-        12.438958,
-        9.702946,
-        7.458529,
-        5.6474833,
-        4.208415,
-        3.0816925,
-        2.2123382,
-        1.551503,
-        1.0569953,
-        0.6932009,
-        0.43063933,
+        46.74297,
+        43.51688,
+        38.94316,
+        33.82592,
+        28.686098,
+        23.841389,
+        19.46698,
+        15.640991,
+        12.37791,
+        9.652709,
+        7.417876,
+        5.6150928,
+        4.1829877,
+        3.0620215,
+        2.1973445,
+        1.5402505,
+        1.0486908,
+        0.68718535,
+        0.42637527,
         0
       ]
     },
@@ -174,7 +174,7 @@
         67,
         66,
         63,
-        59,
+        58,
         53,
         48,
         43,
@@ -194,5 +194,13 @@
         20
       ]
     }
-  ]
+  ],
+  "\/\/metadata": {
+    "goldenRepoPath": "frameworks\/base\/packages\/SystemUI\/compose\/core\/tests\/goldens\/fling_whileMassivelyOverscrolling_animatesOvershootBack_doesNotPerformFling.motion.json",
+    "goldenIdentifier": "fling_whileMassivelyOverscrolling_animatesOvershootBack_doesNotPerformFling",
+    "testClassName": "OffsetOverscrollEffectMotionTest",
+    "testMethodName": "fling_whileMassivelyOverscrolling_animatesOvershootBack_doesNotPerformFling",
+    "deviceLocalPath": "\/data\/user\/0\/com.android.compose.core.tests\/files\/goldens",
+    "result": "FAILED"
+  }
 }
