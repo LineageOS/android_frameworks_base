@@ -308,6 +308,8 @@ public class PersonalContextManagerService extends SystemService {
 
     private final SparseArray<OperatingModeProvider> mOperatingModeProviders = new SparseArray<>();
 
+    private final OperationGovernor mOperationGovernor;
+
     public PersonalContextManagerService(Context context) {
         this(
                 context,
@@ -318,7 +320,8 @@ public class PersonalContextManagerService extends SystemService {
                 AccessController::new,
                 new PackageMonitorProxy(context),
                 userId -> new UnderstanderSettings(
-                        context.createContextAsUser(UserHandle.of(userId), 0)));
+                        context.createContextAsUser(UserHandle.of(userId), 0)),
+                new OperationGovernorImpl());
     }
 
     protected PersonalContextManagerService(
@@ -329,8 +332,30 @@ public class PersonalContextManagerService extends SystemService {
             AccessControllerFactory accessControllerFactory,
             PackageMonitorProxy packageMonitorProxy,
             UnderstanderSettingsFactory understanderSettingsFactory) {
+        this(
+                context,
+                executor,
+                embeddedInsightRendererFactory,
+                surfaceEmbeddedInsightRendererFactory,
+                accessControllerFactory,
+                packageMonitorProxy,
+                understanderSettingsFactory,
+                new OperationGovernorImpl());
+    }
+
+    @VisibleForTesting
+    protected PersonalContextManagerService(
+            Context context,
+            ScheduledExecutorService executor,
+            EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
+            SurfaceEmbeddedInsightRendererFactory surfaceEmbeddedInsightRendererFactory,
+            AccessControllerFactory accessControllerFactory,
+            PackageMonitorProxy packageMonitorProxy,
+            UnderstanderSettingsFactory understanderSettingsFactory,
+            OperationGovernor operationGovernor) {
         super(context);
 
+        mOperationGovernor = operationGovernor;
         mExecutor = executor;
         mLogger = new ContextLogger(mExecutor);
         mRoleManager = context.getSystemService(RoleManager.class);
@@ -376,6 +401,7 @@ public class PersonalContextManagerService extends SystemService {
         Slog.i(TAG, "Personal Context Service started");
         mPackageMonitorProxy.addProvider(mPackageMonitorProxyProvider);
         registerRoleHolderListener();
+        mOperationGovernor.start();
     }
 
     private void registerRoleHolderListener() {
@@ -737,6 +763,14 @@ public class PersonalContextManagerService extends SystemService {
         if (!isEnabledForUser(userId)) {
             Slog.w(TAG, "Can't start refiner workflow because personal context is not enabled.");
             return;
+        }
+
+        if (Flags.surfaceBasedWorkflows()) {
+            final int hintCount = (hints != null) ? hints.size() : 0;
+            if (!mOperationGovernor.checkHintLimitAndRecord(hintCount)) {
+                Slog.w(TAG, "Dropping hints because rate limit was exceeded.");
+                return;
+            }
         }
 
         if (!isPersonalContextModeEnabled(originatingPackageName, callingUid, userId)) {
