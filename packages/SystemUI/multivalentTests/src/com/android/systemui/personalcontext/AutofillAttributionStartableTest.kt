@@ -56,34 +56,57 @@ class AutofillAttributionStartableTest : SysuiTestCase() {
     }
 
     @Test
-    fun testSendAttributionIntent_reportsEvent() =
-        kosmos.runTest {
-            underTest.start()
+    fun testSendAttributionIntent_reportsEvent() = kosmos.runTest {
+        underTest.start()
 
-            assertThat(broadcastDispatcher.numReceiversRegistered).isEqualTo(1)
+        assertThat(broadcastDispatcher.numReceiversRegistered).isEqualTo(1)
 
-            val title = "test title"
-            val publishedContextInsight =
-                DisplayInsight.Builder(InsightDisplayDetails.Builder(title).build())
-                    .build()
-                    .fakePublish()
-            val renderToken = RenderToken(UUID.randomUUID(), null)
+        val title = "test title"
+        val publishedContextInsight =
+            DisplayInsight(InsightDisplayDetails.Builder(title).build(), null).fakePublish()
+        val renderToken = RenderToken(UUID.randomUUID(), null)
 
-            val attributionIntent =
-                AutofillAttributionStartable.getAttributionIntent(
-                    context,
-                    publishedContextInsight,
-                    renderToken,
-                    /*index=*/ 0,
+        val attributionIntent =
+            AutofillAttributionStartable.getAttributionIntent(
+                context,
+                publishedContextInsight,
+                renderToken,
+                /*index=*/ 0,
+            )
+
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, attributionIntent, null)
+
+        verify(personalContextManager)
+            .reportInsightEvent(
+                publishedContextInsight,
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                renderToken,
+            )
+    }
+
+    // Tests attribution for the surface-based flow which uses android.app Insights.
+    @Test
+    fun testSendAttributionIntent_appInsight_reportsEvent() = kosmos.runTest {
+        underTest.start()
+
+        assertThat(broadcastDispatcher.numReceiversRegistered).isEqualTo(1)
+
+        val title = "test title"
+        val appInsight =
+            android.app.personalcontext.insight.DisplayInsight.Builder(
+                    android.app.personalcontext.insight.InsightDisplayDetails.Builder(title).build()
                 )
+                .build()
 
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, attributionIntent, null)
+        val attributionIntent =
+            AutofillAttributionStartable.getAttributionIntent(context, appInsight)
 
-            verify(personalContextManager)
-                .reportInsightEvent(
-                    publishedContextInsight,
-                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
-                    renderToken,
-                )
-        }
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, attributionIntent, null)
+
+        val serviceInsight =
+            android.service.personalcontext.hint.HintConversionUtils.toService(appInsight)!!
+
+        verify(personalContextManager)
+            .reportInsightEvent(serviceInsight, InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED)
+    }
 }

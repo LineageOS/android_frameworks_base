@@ -18,84 +18,34 @@ package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.app.personalcontext.insight.BundleInsight;
+import android.app.personalcontext.insight.AugmentedAutofillInsight;
+import android.app.personalcontext.insight.AugmentedAutofillOptionInsight;
 import android.app.personalcontext.insight.ContextInsight;
-import android.app.personalcontext.insight.InsightDisplayDetails;
-import android.app.personalcontext.insight.ListInsight;
-import android.service.autofill.Dataset;
-import android.text.TextUtils;
 
 /**
  * Destination spec for augmented autofill insights.
  *
- * <p>This destination expects a single {@link ListInsight} that contains {@link BundleInsight}s.
- * Each {@link BundleInsight} represents a single autofill suggestion and must contain a {@link
- * #KEY_DISPLAY_DETAILS} with a non-empty title. Other keys are optional.
+ * <p>This destination expects a single {@link AugmentedAutofillInsight} containing {@link
+ * AugmentedAutofillOptionInsight} children. Each option represents a single autofill suggestion
+ * chip.
  */
 @Hide
 public final class AugmentedAutofillDestinationSpec extends DestinationSpec {
     public static final AugmentedAutofillDestinationSpec INSTANCE =
             new AugmentedAutofillDestinationSpec();
 
-    /**
-     * Required {@link InsightDisplayDetails} key for the suggestion. This contains the visual
-     * elements of the suggestion (title, subtitle, icon, content description). If this key is
-     * missing, or if it doesn't contain a title, the suggestion will be ignored by the renderer.
-     */
-    public static final String KEY_DISPLAY_DETAILS = "displayDetails";
-
-    /**
-     * Optional string array key containing hints to be passed into the inline suggestions UI. These
-     * hints are read by the keyboard and used to customize the presentation of the suggestion.
-     */
-    public static final String KEY_INLINE_SUGGESTIONS_HINTS = "inlineSuggestionHints";
-
-    /**
-     * Optional string key to set a custom ID on the {@link Dataset} generated from the insight. If
-     * not specified, the {@link ContextInsight#getInsightId()} will be used as the dataset ID.
-     */
-    public static final String KEY_DATASET_ID = "datasetId";
-
-    /**
-     * Optional {@link android.app.PendingIntent} key for authentication. If provided, clicking the
-     * suggestion will trigger this intent to authenticate the user before filling.
-     */
-    public static final String KEY_AUTHENTICATION = "authentication";
-
     private AugmentedAutofillDestinationSpec() {
         super(DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL);
     }
 
     /**
-     * Validates that the given insight has the expected format for this destination.
+     * Validates that the given insight is an {@link AugmentedAutofillInsight}.
      *
-     * @return {@code true} if the insight is valid for this of destination
+     * @return {@code true} if the insight complies with the augmented autofill specification
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // Verify that the top-level insight is a ListInsight.
-        if (!(insight instanceof ListInsight)) {
-            return false;
-        }
-
-        // Verify that each child insight is a BundleInsight with the required keys.
-        for (ContextInsight child : ((ListInsight) insight).getInsights()) {
-            if (!(child instanceof BundleInsight bundleInsight)) {
-                return false;
-            }
-            InsightDisplayDetails displayDetails =
-                    bundleInsight
-                            .getDataBundle()
-                            .getParcelable(KEY_DISPLAY_DETAILS, InsightDisplayDetails.class);
-            if (displayDetails == null) {
-                return false;
-            }
-            if (TextUtils.isEmpty(displayDetails.getTitle())) {
-                // Title is required for autofill suggestions.
-                return false;
-            }
-        }
-
-        return true;
+        // Top-level insight must be an AugmentedAutofillInsight.
+        return insight instanceof AugmentedAutofillInsight;
     }
 }
