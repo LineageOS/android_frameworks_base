@@ -158,7 +158,7 @@ HSPLandroid/animation/Animator$AnimatorConstantState;-><init>(Landroid/animation
 HSPLandroid/animation/Animator$AnimatorConstantState;->getChangingConfigurations()I
 HSPLandroid/animation/Animator$AnimatorConstantState;->newInstance()Landroid/animation/Animator;
 HSPLandroid/animation/Animator$AnimatorConstantState;->newInstance()Ljava/lang/Object;
-HSPLandroid/animation/Animator$AnimatorListener;->onAnimationEnd(Landroid/animation/Animator;Z)V+]Landroid/animation/Animator$AnimatorListener;missing_types
+HSPLandroid/animation/Animator$AnimatorListener;->onAnimationEnd(Landroid/animation/Animator;Z)V+]Landroid/animation/Animator$AnimatorListener;megamorphic_types
 HSPLandroid/animation/Animator$AnimatorListener;->onAnimationStart(Landroid/animation/Animator;Z)V+]Landroid/animation/Animator$AnimatorListener;megamorphic_types
 HSPLandroid/animation/Animator;-><init>()V
 HSPLandroid/animation/Animator;->addListener(Landroid/animation/Animator$AnimatorListener;)V
@@ -920,7 +920,6 @@ HSPLandroid/app/ActivityThread;->-$$Nest$mhandleStopService(Landroid/app/Activit
 HSPLandroid/app/ActivityThread;->-$$Nest$mhandleUnbindService(Landroid/app/ActivityThread;Landroid/app/ActivityThread$BindServiceData;)V
 HSPLandroid/app/ActivityThread;->-$$Nest$mpurgePendingResources(Landroid/app/ActivityThread;)V
 HSPLandroid/app/ActivityThread;->-$$Nest$msendMessage(Landroid/app/ActivityThread;ILjava/lang/Object;IIZ)V
-HSPLandroid/app/ActivityThread;->-$$Nest$sfgetDEBUG_STORE_ENABLED()Z
 HSPLandroid/app/ActivityThread;->-$$Nest$sfgetLONG_MESSAGE_THRESHOLD_MS()J
 HSPLandroid/app/ActivityThread;-><init>()V
 HSPLandroid/app/ActivityThread;->acquireExistingProvider(Landroid/content/Context;Ljava/lang/String;IZ)Landroid/content/IContentProvider;
@@ -971,7 +970,7 @@ HSPLandroid/app/ActivityThread;->getPackageInfoNoCheck(Landroid/content/pm/Appli
 HSPLandroid/app/ActivityThread;->getPackageInfoNoCheck(Landroid/content/pm/ApplicationInfo;Landroid/content/res/CompatibilityInfo;)Landroid/app/LoadedApk;
 HSPLandroid/app/ActivityThread;->getPackageManager()Landroid/content/pm/IPackageManager;
 HSPLandroid/app/ActivityThread;->getPermissionManager()Landroid/permission/IPermissionManager;
-HSPLandroid/app/ActivityThread;->getProcessState()I+]Landroid/app/ActivityThread$ApplicationThread;Landroid/app/ActivityThread$ApplicationThread;
+HSPLandroid/app/ActivityThread;->getProcessState()I
 HSPLandroid/app/ActivityThread;->getStringCoreSetting(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 HSPLandroid/app/ActivityThread;->getSystemContext()Landroid/app/ContextImpl;
 HSPLandroid/app/ActivityThread;->getSystemUiContextNoCreate()Landroid/content/Context;
@@ -1044,6 +1043,7 @@ HSPLandroid/app/ActivityThread;->reportStop(Landroid/app/servertransaction/Pendi
 HSPLandroid/app/ActivityThread;->reportTopResumedActivityChanged(Landroid/app/ActivityThread$ActivityClientRecord;ZLjava/lang/String;)V
 HSPLandroid/app/ActivityThread;->scheduleContextCleanup(Landroid/app/ContextImpl;Ljava/lang/String;Ljava/lang/String;)V
 HSPLandroid/app/ActivityThread;->schedulePurgeIdler()V
+HSPLandroid/app/ActivityThread;->scheduleReceiver(Landroid/content/Intent;Landroid/content/pm/ActivityInfo;Landroid/content/res/CompatibilityInfo;ILjava/lang/String;Landroid/os/Bundle;ZZIIILjava/lang/String;Landroid/content/ReceiverFinishController;)V+]Landroid/app/ActivityThread$ApplicationThread;Landroid/app/ActivityThread$ApplicationThread;
 HSPLandroid/app/ActivityThread;->sendMessage(ILjava/lang/Object;)V
 HSPLandroid/app/ActivityThread;->sendMessage(ILjava/lang/Object;I)V
 HSPLandroid/app/ActivityThread;->sendMessage(ILjava/lang/Object;IIZ)V
@@ -1294,6 +1294,7 @@ HSPLandroid/app/ApplicationPackageManager$3;->recompute(Ljava/lang/Object;)Ljava
 HSPLandroid/app/ApplicationPackageManager$GetPackagesForUidResult;-><init>([Ljava/lang/String;)V
 HSPLandroid/app/ApplicationPackageManager$GetPackagesForUidResult;->value()[Ljava/lang/String;
 HSPLandroid/app/ApplicationPackageManager$HasSystemFeatureQuery;-><init>(Ljava/lang/String;I)V
+HSPLandroid/app/ApplicationPackageManager$HasSystemFeatureQuery;-><init>(Ljava/lang/String;ILandroid/app/ApplicationPackageManager-IA;)V
 HSPLandroid/app/ApplicationPackageManager$HasSystemFeatureQuery;->equals(Ljava/lang/Object;)Z
 HSPLandroid/app/ApplicationPackageManager$HasSystemFeatureQuery;->hashCode()I
 HSPLandroid/app/ApplicationPackageManager$ResourceName;-><init>(Ljava/lang/String;I)V
@@ -1371,6 +1372,7 @@ HSPLandroid/app/ApplicationPackageManager;->getXml(Ljava/lang/String;ILandroid/c
 HSPLandroid/app/ApplicationPackageManager;->handlePackageBroadcast(I[Ljava/lang/String;Z)V
 HSPLandroid/app/ApplicationPackageManager;->hasSystemFeature(Ljava/lang/String;)Z
 HSPLandroid/app/ApplicationPackageManager;->hasSystemFeature(Ljava/lang/String;I)Z
+HSPLandroid/app/ApplicationPackageManager;->hasSystemFeatureInternal(Ljava/lang/String;I)Z+]Landroid/app/PropertyInvalidatedCache;Landroid/app/ApplicationPackageManager$1;
 HSPLandroid/app/ApplicationPackageManager;->hasUserBadge(I)Z
 HSPLandroid/app/ApplicationPackageManager;->isInstantApp()Z
 HSPLandroid/app/ApplicationPackageManager;->isInstantApp(Ljava/lang/String;)Z
@@ -1533,7 +1535,7 @@ HSPLandroid/app/ContextImpl;->createWindowContext(Landroid/view/Display;ILandroi
 HSPLandroid/app/ContextImpl;->createWindowContextBase(Landroid/os/IBinder;I)Landroid/app/ContextImpl;
 HSPLandroid/app/ContextImpl;->createWindowContextInternal(Landroid/view/Display;ILandroid/os/Bundle;)Landroid/window/WindowContext;
 HSPLandroid/app/ContextImpl;->createWindowContextResources(Landroid/app/ContextImpl;)Landroid/content/res/Resources;
-SPLandroid/app/ContextImpl;->credentialProtectedSharedPrefsCheck()V
+HSPLandroid/app/ContextImpl;->credentialProtectedSharedPrefsCheck()V
 HSPLandroid/app/ContextImpl;->databaseList()[Ljava/lang/String;
 HSPLandroid/app/ContextImpl;->deleteDatabase(Ljava/lang/String;)Z
 HSPLandroid/app/ContextImpl;->deleteFile(Ljava/lang/String;)Z
@@ -2122,10 +2124,8 @@ HSPLandroid/app/LoadedApk$ReceiverDispatcher$Args;->getRunnable()Ljava/lang/Runn
 HSPLandroid/app/LoadedApk$ReceiverDispatcher$Args;->lambda$getRunnable$0()V
 HSPLandroid/app/LoadedApk$ReceiverDispatcher$InnerReceiver;-><init>(Landroid/app/IApplicationThread;Landroid/app/LoadedApk$ReceiverDispatcher;Z)V
 HSPLandroid/app/LoadedApk$ReceiverDispatcher$InnerReceiver;->performReceive(Landroid/content/Intent;ILjava/lang/String;Landroid/os/Bundle;ZZI)V
-HSPLandroid/app/LoadedApk$ReceiverDispatcher$InnerReceiver;->performReceive(Landroid/content/Intent;ILjava/lang/String;Landroid/os/Bundle;ZZZIILjava/lang/String;)V
 HSPLandroid/app/LoadedApk$ReceiverDispatcher;-><init>(Landroid/app/IApplicationThread;Landroid/content/BroadcastReceiver;Landroid/content/Context;Landroid/os/Handler;Landroid/app/Instrumentation;Z)V
 HSPLandroid/app/LoadedApk$ReceiverDispatcher;->getIIntentReceiver()Landroid/content/IIntentReceiver;
-HSPLandroid/app/LoadedApk$ReceiverDispatcher;->performReceive(Landroid/content/Intent;ILjava/lang/String;Landroid/os/Bundle;ZZZIILjava/lang/String;)V
 HSPLandroid/app/LoadedApk$ReceiverDispatcher;->validate(Landroid/content/Context;Landroid/os/Handler;)V
 HSPLandroid/app/LoadedApk$ServiceDispatcher$ConnectionInfo;-><init>()V
 HSPLandroid/app/LoadedApk$ServiceDispatcher$ConnectionInfo;-><init>(Landroid/app/LoadedApk-IA;)V
@@ -2746,7 +2746,6 @@ HSPLandroid/app/ResourcesManager;->getOrCreateActivityResourcesStructLocked(Land
 HSPLandroid/app/ResourcesManager;->getResources(Landroid/os/IBinder;Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;Ljava/lang/Integer;Landroid/content/res/Configuration;Landroid/content/res/CompatibilityInfo;Ljava/lang/ClassLoader;Ljava/util/List;)Landroid/content/res/Resources;
 HSPLandroid/app/ResourcesManager;->initializeApplicationPaths(Ljava/lang/String;[Ljava/lang/String;)V
 HSPLandroid/app/ResourcesManager;->isSameResourcesOverrideConfig(Landroid/os/IBinder;Landroid/content/res/Configuration;)Z
-HSPLandroid/app/ResourcesManager;->lambda$cleanupReferences$1(Ljava/util/function/Function;Ljava/util/HashSet;Ljava/lang/Object;)Z
 HSPLandroid/app/ResourcesManager;->lambda$createResourcesForActivityLocked$0(Landroid/app/ResourcesManager$ActivityResource;)Ljava/lang/ref/WeakReference;
 HSPLandroid/app/ResourcesManager;->loadApkAssets(Landroid/app/ResourcesManager$ApkKey;)Landroid/content/res/ApkAssets;
 HSPLandroid/app/ResourcesManager;->loadApkAssetsRaw(Landroid/app/ResourcesManager$ApkKey;I)Landroid/content/res/ApkAssets;
@@ -2902,9 +2901,8 @@ HSPLandroid/app/SystemServiceRegistry$140;->createService(Landroid/app/ContextIm
 HSPLandroid/app/SystemServiceRegistry$14;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$158;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$15;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
-HSPLandroid/app/SystemServiceRegistry$163;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
-HSPLandroid/app/SystemServiceRegistry$171;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;+]Landroid/app/SystemServiceRegistry$ContextAwareServiceProducerWithBinder;megamorphic_types
-HSPLandroid/app/SystemServiceRegistry$172;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;+]Landroid/app/SystemServiceRegistry$ContextAwareServiceProducerWithoutBinder;megamorphic_types
+HSPLandroid/app/SystemServiceRegistry$173;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;+]Landroid/app/SystemServiceRegistry$ContextAwareServiceProducerWithBinder;megamorphic_types
+HSPLandroid/app/SystemServiceRegistry$174;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;+]Landroid/app/SystemServiceRegistry$ContextAwareServiceProducerWithoutBinder;Landroid/telecom/TelecomFrameworkInitializer$$ExternalSyntheticLambda0;,Landroid/telephony/TelephonyFrameworkInitializer$$ExternalSyntheticLambda0;,Landroid/telephony/TelephonyFrameworkInitializer$$ExternalSyntheticLambda1;
 HSPLandroid/app/SystemServiceRegistry$1;->createService(Landroid/app/ContextImpl;)Landroid/view/accessibility/AccessibilityManager;
 HSPLandroid/app/SystemServiceRegistry$1;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$22;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
@@ -2921,7 +2919,7 @@ HSPLandroid/app/SystemServiceRegistry$33;->createService(Landroid/app/ContextImp
 HSPLandroid/app/SystemServiceRegistry$34;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$35;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$36;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
-HSPLandroid/app/SystemServiceRegistry$37;->createService(Landroid/app/ContextImpl;)Landroid/app/NotificationManager;+]Landroid/content/Context;Landroid/app/ContextImpl;
+HSPLandroid/app/SystemServiceRegistry$37;->createService(Landroid/app/ContextImpl;)Landroid/app/NotificationManager;
 HSPLandroid/app/SystemServiceRegistry$37;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$38;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$39;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
@@ -2962,7 +2960,7 @@ HSPLandroid/app/SystemServiceRegistry$68;->createService(Landroid/app/ContextImp
 HSPLandroid/app/SystemServiceRegistry$69;->createService(Landroid/app/ContextImpl;)Landroid/os/UserManager;
 HSPLandroid/app/SystemServiceRegistry$69;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$70;->createService(Landroid/app/ContextImpl;)Landroid/app/AppOpsManager;
-SPLandroid/app/SystemServiceRegistry$70;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
+HSPLandroid/app/SystemServiceRegistry$70;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$75;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;
 HSPLandroid/app/SystemServiceRegistry$76;->createService(Landroid/app/ContextImpl;)Landroid/app/appfunctions/AppFunctionManager;
 HSPLandroid/app/SystemServiceRegistry$76;->createService(Landroid/app/ContextImpl;)Ljava/lang/Object;+]Landroid/app/SystemServiceRegistry$76;Landroid/app/SystemServiceRegistry$76;
@@ -3134,8 +3132,8 @@ HSPLandroid/app/admin/IDevicePolicyManager$Stub;->asInterface(Landroid/os/IBinde
 HSPLandroid/app/admin/ParcelableResource$1;-><init>()V
 HSPLandroid/app/admin/ParcelableResource;->loadDefaultDrawable(Ljava/util/function/Supplier;)Landroid/graphics/drawable/Drawable;
 HSPLandroid/app/appfunctions/AppFunctionManager;-><init>(Landroid/app/appfunctions/IAppFunctionManager;Landroid/content/Context;)V
-SPLandroid/app/appfunctions/AppFunctionManagerConfiguration;-><init>(Landroid/content/Context;)V
-SPLandroid/app/appfunctions/AppFunctionManagerConfiguration;->isSupported()Z
+HSPLandroid/app/appfunctions/AppFunctionManagerConfiguration;-><init>(Landroid/content/Context;)V
+HSPLandroid/app/appfunctions/AppFunctionManagerConfiguration;->isSupported()Z
 HSPLandroid/app/appfunctions/AppFunctionManagerConfiguration;->isSupported(Landroid/content/Context;)Z
 HSPLandroid/app/appfunctions/IAppFunctionManager$Stub$Proxy;-><init>(Landroid/os/IBinder;)V
 HSPLandroid/app/appfunctions/IAppFunctionManager$Stub;->asInterface(Landroid/os/IBinder;)Landroid/app/appfunctions/IAppFunctionManager;+]Landroid/os/IBinder;Landroid/os/BinderProxy;
@@ -3370,6 +3368,7 @@ HSPLandroid/app/job/JobInfo;->isPeriodic()Z
 HSPLandroid/app/job/JobInfo;->isPersisted()Z
 HSPLandroid/app/job/JobInfo;->isRequireCharging()Z
 HSPLandroid/app/job/JobInfo;->isRequireDeviceIdle()Z
+HSPLandroid/app/job/JobInfo;->isUserInitiated()Z
 HSPLandroid/app/job/JobInfo;->validateTraceTag(Ljava/lang/String;)Ljava/lang/String;
 HSPLandroid/app/job/JobInfo;->writeToParcel(Landroid/os/Parcel;I)V
 HSPLandroid/app/job/JobParameters$1;->createFromParcel(Landroid/os/Parcel;)Landroid/app/job/JobParameters;
@@ -3667,24 +3666,13 @@ HSPLandroid/app/usage/UsageStatsManager;-><init>(Landroid/content/Context;Landro
 HSPLandroid/app/usage/UsageStatsManager;->queryEvents(JJ)Landroid/app/usage/UsageEvents;
 HSPLandroid/app/usage/UsageStatsManager;->queryUsageStats(IJJ)Ljava/util/List;
 HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda3;-><init>()V
-HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda4;->test(Ljava/lang/Object;)Z
-HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda5;-><init>()V
-HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda5;->apply(Ljava/lang/Object;)Ljava/lang/Object;
-HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda6;->test(Ljava/lang/Object;)Z
-HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda7;->apply(I)Ljava/lang/Object;
-HSPLandroid/appwidget/AppWidgetManager$$ExternalSyntheticLambda9;->run()V
 HSPLandroid/appwidget/AppWidgetManager$ServiceCollectionCache;-><init>(Landroid/content/Context;J)V
-HSPLandroid/appwidget/AppWidgetManager;->$r8$lambda$WKLPyaeqLNLNb3560d7QJuq2DwQ(Landroid/appwidget/AppWidgetManager;)V
 HSPLandroid/appwidget/AppWidgetManager;-><init>(Landroid/content/Context;Lcom/android/internal/appwidget/IAppWidgetService;)V
 HSPLandroid/appwidget/AppWidgetManager;->getAppWidgetIds(Landroid/content/ComponentName;)[I
 HSPLandroid/appwidget/AppWidgetManager;->getInstalledProvidersForPackage(Ljava/lang/String;Landroid/os/UserHandle;)Ljava/util/List;
 HSPLandroid/appwidget/AppWidgetManager;->getInstalledProvidersForProfile(ILandroid/os/UserHandle;Ljava/lang/String;)Ljava/util/List;
 HSPLandroid/appwidget/AppWidgetManager;->getInstance(Landroid/content/Context;)Landroid/appwidget/AppWidgetManager;
 HSPLandroid/appwidget/AppWidgetManager;->isBoundWidgetPackage(Ljava/lang/String;I)Z
-HSPLandroid/appwidget/AppWidgetManager;->lambda$new$0(Landroid/appwidget/AppWidgetProviderInfo;)Landroid/content/ComponentName;
-HSPLandroid/appwidget/AppWidgetManager;->lambda$new$1(Landroid/content/ComponentName;)Z
-HSPLandroid/appwidget/AppWidgetManager;->lambda$new$2(I)[Landroid/content/ComponentName;
-HSPLandroid/appwidget/AppWidgetManager;->lambda$new$3()V
 HSPLandroid/appwidget/AppWidgetProvider;-><init>()V
 HSPLandroid/appwidget/AppWidgetProvider;->onReceive(Landroid/content/Context;Landroid/content/Intent;)V
 HSPLandroid/appwidget/AppWidgetProviderInfo$1;->createFromParcel(Landroid/os/Parcel;)Landroid/appwidget/AppWidgetProviderInfo;
@@ -3758,14 +3746,13 @@ HSPLandroid/content/AutofillOptions$1;->createFromParcel(Landroid/os/Parcel;)Lan
 HSPLandroid/content/AutofillOptions$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/content/AutofillOptions;-><init>(IZ)V
 HSPLandroid/content/AutofillOptions;->isAutofillDisabledLocked(Landroid/content/ComponentName;)Z
-HSPLandroid/content/BroadcastReceiver$PendingResult$1;-><init>(Landroid/content/BroadcastReceiver$PendingResult;Landroid/app/IActivityManager;)V
-HSPLandroid/content/BroadcastReceiver$PendingResult$1;->run()V
 HSPLandroid/content/BroadcastReceiver$PendingResult;-><init>(ILjava/lang/String;Landroid/os/Bundle;IZZLandroid/os/IBinder;II)V
 HSPLandroid/content/BroadcastReceiver$PendingResult;-><init>(ILjava/lang/String;Landroid/os/Bundle;IZZZLandroid/os/IBinder;IIILjava/lang/String;)V
 HSPLandroid/content/BroadcastReceiver$PendingResult;->checkSynchronousHint()V
 HSPLandroid/content/BroadcastReceiver$PendingResult;->finish()V
 HSPLandroid/content/BroadcastReceiver$PendingResult;->sendFinished(Landroid/app/IActivityManager;)V
 HSPLandroid/content/BroadcastReceiver$PendingResult;->setExtrasClassLoader(Ljava/lang/ClassLoader;)V
+SPLandroid/content/BroadcastReceiver$PendingResult;->setFinishController(Landroid/content/ReceiverFinishController;)V
 HSPLandroid/content/BroadcastReceiver$PendingResult;->setResultCode(I)V
 HSPLandroid/content/BroadcastReceiver;-><init>()V
 HSPLandroid/content/BroadcastReceiver;->checkSynchronousHint()V
@@ -3813,7 +3800,6 @@ HSPLandroid/content/ComponentCallbacksController;->dispatchLowMemory()V
 HSPLandroid/content/ComponentCallbacksController;->dispatchTrimMemory(I)V
 HSPLandroid/content/ComponentCallbacksController;->forAllComponentCallbacks(Ljava/util/function/Consumer;)V
 HSPLandroid/content/ComponentCallbacksController;->lambda$dispatchConfigurationChanged$0(Landroid/content/res/Configuration;Landroid/content/ComponentCallbacks;)V
-HSPLandroid/content/ComponentCallbacksController;->lambda$dispatchTrimMemory$1(ILandroid/content/ComponentCallbacks;)V
 HSPLandroid/content/ComponentCallbacksController;->registerCallbacks(Landroid/content/ComponentCallbacks;)V
 HSPLandroid/content/ComponentCallbacksController;->unregisterCallbacks(Landroid/content/ComponentCallbacks;)V
 HSPLandroid/content/ComponentName$1;->createFromParcel(Landroid/os/Parcel;)Landroid/content/ComponentName;
@@ -3929,7 +3915,6 @@ HSPLandroid/content/ContentProviderClient$$ExternalSyntheticLambda5;->apply(Land
 HSPLandroid/content/ContentProviderClient$CursorWrapperInner;-><init>(Landroid/database/Cursor;)V
 HSPLandroid/content/ContentProviderClient$CursorWrapperInner;->close()V
 HSPLandroid/content/ContentProviderClient$CursorWrapperInner;->finalize()V
-HSPLandroid/content/ContentProviderClient;->$r8$lambda$30ruSb8khJgOcMU3BAg6NHb0qXI(Landroid/content/ContentProviderClient;Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/ICancellationSignal;)Landroid/content/ContentProviderClient$CursorWrapperInner;
 HSPLandroid/content/ContentProviderClient;-><init>(Landroid/content/ContentResolver;Landroid/content/IContentProvider;Ljava/lang/String;Z)V
 HSPLandroid/content/ContentProviderClient;->afterRemote()V
 HSPLandroid/content/ContentProviderClient;->applyBatch(Ljava/lang/String;Ljava/util/ArrayList;)[Landroid/content/ContentProviderResult;
@@ -3943,7 +3928,6 @@ HSPLandroid/content/ContentProviderClient;->closeInternal()Z
 HSPLandroid/content/ContentProviderClient;->execute(Landroid/os/CancellationSignal;Landroid/content/ContentProviderClient$CancellableRemoteCall;)Ljava/lang/Object;
 HSPLandroid/content/ContentProviderClient;->finalize()V
 HSPLandroid/content/ContentProviderClient;->getLocalContentProvider()Landroid/content/ContentProvider;
-HSPLandroid/content/ContentProviderClient;->lambda$query$1(Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/ICancellationSignal;)Landroid/content/ContentProviderClient$CursorWrapperInner;
 HSPLandroid/content/ContentProviderClient;->openFile(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;
 HSPLandroid/content/ContentProviderClient;->openFile(Landroid/net/Uri;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/os/ParcelFileDescriptor;
 HSPLandroid/content/ContentProviderClient;->prepareRemoteCancellationSignal(Landroid/os/CancellationSignal;)Landroid/os/ICancellationSignal;
@@ -4321,6 +4305,7 @@ HSPLandroid/content/Intent;->collectNestedIntentKeysRecur(Ljava/util/Set;Z)V
 HSPLandroid/content/Intent;->filterEquals(Landroid/content/Intent;)Z
 HSPLandroid/content/Intent;->filterHashCode()I
 HSPLandroid/content/Intent;->forEachNestedCreatorToken(Ljava/util/function/Consumer;Ljava/util/function/Consumer;)V
+HSPLandroid/content/Intent;->forEachNestedCreatorToken(Ljava/util/function/Consumer;Ljava/util/function/Consumer;Ljava/util/Set;)V+]Ljava/util/Set;Landroid/util/ArraySet;]Ljava/util/function/Consumer;missing_types
 HSPLandroid/content/Intent;->getAction()Ljava/lang/String;
 HSPLandroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
 HSPLandroid/content/Intent;->getBundleExtra(Ljava/lang/String;)Landroid/os/Bundle;
@@ -4493,6 +4478,9 @@ HSPLandroid/content/PeriodicSync$1;->createFromParcel(Landroid/os/Parcel;)Ljava/
 HSPLandroid/content/PeriodicSync;-><init>(Landroid/os/Parcel;)V
 HSPLandroid/content/PermissionChecker;->checkPermissionForDataDeliveryCommon(Landroid/content/Context;Ljava/lang/String;Landroid/content/AttributionSource;Ljava/lang/String;ZZ)I
 HSPLandroid/content/PermissionChecker;->checkPermissionForDataDeliveryFromDataSource(Landroid/content/Context;Ljava/lang/String;ILandroid/content/AttributionSource;Ljava/lang/String;)I
+SPLandroid/content/RemoteReceiverFinishController;-><init>()V
+HSPLandroid/content/RemoteReceiverFinishController;->finishReceiver(Landroid/content/BroadcastReceiver$PendingResult;)V+]Landroid/content/BroadcastReceiver$PendingResult;Landroid/app/ActivityThread$ReceiverData;,Landroid/app/LoadedApk$ReceiverDispatcher$Args;,Landroid/content/BroadcastReceiver$PendingResult;
+HSPLandroid/content/RemoteReceiverFinishController;->getInstance()Landroid/content/RemoteReceiverFinishController;
 HSPLandroid/content/RestrictionsManager;-><init>(Landroid/content/Context;Landroid/content/IRestrictionsManager;)V
 HSPLandroid/content/RestrictionsManager;->getApplicationRestrictions()Landroid/os/Bundle;
 HSPLandroid/content/SearchRecentSuggestionsProvider$DatabaseHelper;-><init>(Landroid/content/Context;I)V
@@ -4703,9 +4691,7 @@ HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->hasSystemFeature(Ljava/lang/
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->isInstantApp(Ljava/lang/String;I)Z
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->isPackageSuspendedForUser(Ljava/lang/String;I)Z
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->isProtectedBroadcast(Ljava/lang/String;)Z
-HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->lambda$notifyDexLoad$1(Landroid/os/Parcel;Ljava/lang/String;Ljava/lang/String;)V
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->notifyDexLoad(Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;)V
-HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->notifyPackageUse(Ljava/lang/String;I)V
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->notifyPackagesReplacedReceived([Ljava/lang/String;)V
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->queryIntentActivities(Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ParceledListSlice;
 HSPLandroid/content/pm/IPackageManager$Stub$Proxy;->queryIntentContentProviders(Landroid/content/Intent;Ljava/lang/String;JI)Landroid/content/pm/ParceledListSlice;
@@ -4750,7 +4736,7 @@ HSPLandroid/content/pm/LauncherApps;->logErrorForInvalidProfileAccess(Landroid/o
 HSPLandroid/content/pm/LauncherApps;->maybeUpdateDisabledMessage(Ljava/util/List;)Ljava/util/List;
 HSPLandroid/content/pm/LauncherApps;->registerCallback(Landroid/content/pm/LauncherApps$Callback;)V
 HSPLandroid/content/pm/LauncherApps;->registerCallback(Landroid/content/pm/LauncherApps$Callback;Landroid/os/Handler;)V
-SPLandroid/content/pm/MemoryBudgetInfo$1;-><init>()V
+HSPLandroid/content/pm/MemoryBudget$1;-><init>()V
 HSPLandroid/content/pm/ModuleInfo$1;->createFromParcel(Landroid/os/Parcel;)Landroid/content/pm/ModuleInfo;
 HSPLandroid/content/pm/ModuleInfo$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/content/pm/ModuleInfo;-><init>(Landroid/os/Parcel;)V
@@ -5054,6 +5040,7 @@ HSPLandroid/content/pm/StringParceledListSlice$1;->createFromParcel(Landroid/os/
 HSPLandroid/content/pm/StringParceledListSlice$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/content/pm/StringParceledListSlice;->getList()Ljava/util/List;
 HSPLandroid/content/pm/SystemFeaturesCache;-><init>([I)V
+SPLandroid/content/pm/SystemFeaturesCache;->getInstance()Landroid/content/pm/SystemFeaturesCache;
 HSPLandroid/content/pm/SystemFeaturesCache;->maybeHasFeature(Ljava/lang/String;I)Ljava/lang/Boolean;
 HSPLandroid/content/pm/SystemFeaturesCache;->setInstance(Landroid/content/pm/SystemFeaturesCache;)V
 HSPLandroid/content/pm/UserInfo$1;->createFromParcel(Landroid/os/Parcel;)Landroid/content/pm/UserInfo;
@@ -5138,11 +5125,12 @@ HSPLandroid/content/res/AssetFileDescriptor;->getLength()J
 HSPLandroid/content/res/AssetFileDescriptor;->getParcelFileDescriptor()Landroid/os/ParcelFileDescriptor;
 HSPLandroid/content/res/AssetFileDescriptor;->getStartOffset()J
 HSPLandroid/content/res/AssetFileDescriptor;->writeToParcel(Landroid/os/Parcel;I)V
+HSPLandroid/content/res/AssetManager$AssetInputStream$InputStreamDestroyer;-><init>(JLandroid/content/res/AssetManager;I)V
+HSPLandroid/content/res/AssetManager$AssetInputStream$InputStreamDestroyer;->run()V
 HSPLandroid/content/res/AssetManager$AssetInputStream;-><init>(Landroid/content/res/AssetManager;J)V
 HSPLandroid/content/res/AssetManager$AssetInputStream;->available()I
 HSPLandroid/content/res/AssetManager$AssetInputStream;->close()V
 HSPLandroid/content/res/AssetManager$AssetInputStream;->ensureOpen()V
-HSPLandroid/content/res/AssetManager$AssetInputStream;->finalize()V
 HSPLandroid/content/res/AssetManager$AssetInputStream;->getNativeAsset()J
 HSPLandroid/content/res/AssetManager$AssetInputStream;->mark(I)V
 HSPLandroid/content/res/AssetManager$AssetInputStream;->markSupported()Z
@@ -5155,6 +5143,7 @@ HSPLandroid/content/res/AssetManager$Builder;->build()Landroid/content/res/Asset
 HSPLandroid/content/res/AssetManager;->-$$Nest$fgetmObject(Landroid/content/res/AssetManager;)J
 HSPLandroid/content/res/AssetManager;->-$$Nest$fputmApkAssets(Landroid/content/res/AssetManager;[Landroid/content/res/ApkAssets;)V
 HSPLandroid/content/res/AssetManager;->-$$Nest$fputmLoaders(Landroid/content/res/AssetManager;[Landroid/content/res/loader/ResourcesLoader;)V
+HSPLandroid/content/res/AssetManager;->-$$Nest$mdecRefs(Landroid/content/res/AssetManager;J)V
 HSPLandroid/content/res/AssetManager;->-$$Nest$smnativeAssetDestroy(J)V
 HSPLandroid/content/res/AssetManager;->-$$Nest$smnativeAssetGetLength(J)J
 HSPLandroid/content/res/AssetManager;->-$$Nest$smnativeAssetGetRemainingLength(J)J
@@ -5173,7 +5162,6 @@ HSPLandroid/content/res/AssetManager;->decRefs(J)V
 HSPLandroid/content/res/AssetManager;->dump(Ljava/io/PrintWriter;Ljava/lang/String;)V
 HSPLandroid/content/res/AssetManager;->ensureOpenLocked()V
 HSPLandroid/content/res/AssetManager;->ensureValidLocked()V
-HSPLandroid/content/res/AssetManager;->finalize()V
 HSPLandroid/content/res/AssetManager;->findCookieForPath(Ljava/lang/String;)I
 HSPLandroid/content/res/AssetManager;->getApkAssets()[Landroid/content/res/ApkAssets;
 HSPLandroid/content/res/AssetManager;->getAssignedPackageIdentifiers()Landroid/util/SparseArray;
@@ -5475,11 +5463,9 @@ HSPLandroid/content/res/Resources;->startPreloading()V
 HSPLandroid/content/res/Resources;->updateConfiguration(Landroid/content/res/Configuration;Landroid/util/DisplayMetrics;)V
 HSPLandroid/content/res/Resources;->updateConfiguration(Landroid/content/res/Configuration;Landroid/util/DisplayMetrics;Landroid/content/res/CompatibilityInfo;)V
 HSPLandroid/content/res/Resources;->updateSystemConfiguration(Landroid/content/res/Configuration;Landroid/util/DisplayMetrics;Landroid/content/res/CompatibilityInfo;)V
-HSPLandroid/content/res/ResourcesImpl$$ExternalSyntheticLambda0;-><init>()V
 HSPLandroid/content/res/ResourcesImpl$$ExternalSyntheticLambda0;->onHeaderDecoded(Landroid/graphics/ImageDecoder;Landroid/graphics/ImageDecoder$ImageInfo;Landroid/graphics/ImageDecoder$Source;)V
 HSPLandroid/content/res/ResourcesImpl$$ExternalSyntheticLambda1;-><init>()V
 HSPLandroid/content/res/ResourcesImpl$$ExternalSyntheticLambda1;->get()Ljava/lang/Object;
-HSPLandroid/content/res/ResourcesImpl$$ExternalSyntheticLambda2;-><init>()V
 HSPLandroid/content/res/ResourcesImpl$$ExternalSyntheticLambda2;->onHeaderDecoded(Landroid/graphics/ImageDecoder;Landroid/graphics/ImageDecoder$ImageInfo;Landroid/graphics/ImageDecoder$Source;)V
 HSPLandroid/content/res/ResourcesImpl$LookupStack;-><init>()V
 HSPLandroid/content/res/ResourcesImpl$LookupStack;-><init>(Landroid/content/res/ResourcesImpl-IA;)V
@@ -5507,7 +5493,7 @@ HSPLandroid/content/res/ResourcesImpl;->adjustLanguageTag(Ljava/lang/String;)Lja
 HSPLandroid/content/res/ResourcesImpl;->applyConfigChanges(Landroid/content/res/Configuration;)I
 HSPLandroid/content/res/ResourcesImpl;->attrForQuantityCode(Ljava/lang/String;)I
 HSPLandroid/content/res/ResourcesImpl;->cacheDrawable(Landroid/util/TypedValue;ZLandroid/content/res/DrawableCache;Landroid/content/res/Resources$Theme;ZJLandroid/graphics/drawable/Drawable;I)V
-HSPLandroid/content/res/ResourcesImpl;->decodeImageDrawable(Landroid/content/res/AssetManager$AssetInputStream;Landroid/content/res/Resources;Landroid/util/TypedValue;)Landroid/graphics/drawable/Drawable;
+SPLandroid/content/res/ResourcesImpl;->cacheKeyForCookieAsset(IIZ)J
 HSPLandroid/content/res/ResourcesImpl;->dump(Ljava/io/PrintWriter;Ljava/lang/String;)V
 HSPLandroid/content/res/ResourcesImpl;->finishPreloading()V
 HSPLandroid/content/res/ResourcesImpl;->flushLayoutCache()V
@@ -5533,14 +5519,14 @@ HSPLandroid/content/res/ResourcesImpl;->getStateListAnimatorCache()Landroid/cont
 HSPLandroid/content/res/ResourcesImpl;->getValue(ILandroid/util/TypedValue;Z)V
 HSPLandroid/content/res/ResourcesImpl;->getValueForDensity(IILandroid/util/TypedValue;Z)V
 HSPLandroid/content/res/ResourcesImpl;->isIntLike(Ljava/lang/String;)Z
-HSPLandroid/content/res/ResourcesImpl;->lambda$decodeImageDrawable$1(Landroid/graphics/ImageDecoder;Landroid/graphics/ImageDecoder$ImageInfo;Landroid/graphics/ImageDecoder$Source;)V
 HSPLandroid/content/res/ResourcesImpl;->lambda$new$0()Landroid/content/res/ResourcesImpl$LookupStack;
 HSPLandroid/content/res/ResourcesImpl;->loadColorStateList(Landroid/content/res/Resources;Landroid/util/TypedValue;ILandroid/content/res/Resources$Theme;)Landroid/content/res/ColorStateList;
 HSPLandroid/content/res/ResourcesImpl;->loadComplexColor(Landroid/content/res/Resources;Landroid/util/TypedValue;ILandroid/content/res/Resources$Theme;)Landroid/content/res/ComplexColor;
 HSPLandroid/content/res/ResourcesImpl;->loadComplexColorForCookie(Landroid/content/res/Resources;Landroid/util/TypedValue;ILandroid/content/res/Resources$Theme;)Landroid/content/res/ComplexColor;
 HSPLandroid/content/res/ResourcesImpl;->loadComplexColorFromName(Landroid/content/res/Resources;Landroid/content/res/Resources$Theme;Landroid/util/TypedValue;I)Landroid/content/res/ComplexColor;
 HSPLandroid/content/res/ResourcesImpl;->loadDrawable(Landroid/content/res/Resources;Landroid/util/TypedValue;IILandroid/content/res/Resources$Theme;)Landroid/graphics/drawable/Drawable;
-HSPLandroid/content/res/ResourcesImpl;->loadDrawableForCookie(Landroid/content/res/Resources;Landroid/util/TypedValue;II)Landroid/graphics/drawable/Drawable;
+HSPLandroid/content/res/ResourcesImpl;->loadDrawable(Landroid/content/res/Resources;Landroid/util/TypedValue;IILandroid/content/res/Resources$Theme;Z)Landroid/graphics/drawable/Drawable;+]Landroid/content/res/DrawableCache;Landroid/content/res/DrawableCache;]Landroid/content/res/ResourcesImpl;Landroid/content/res/ResourcesImpl;]Landroid/graphics/drawable/Drawable$ConstantState;megamorphic_types]Landroid/graphics/drawable/Drawable;megamorphic_types]Landroid/util/LongSparseArray;Landroid/util/LongSparseArray;
+HSPLandroid/content/res/ResourcesImpl;->loadDrawableForCookie(Landroid/content/res/Resources;Landroid/util/TypedValue;IIZ)Landroid/graphics/drawable/Drawable;+]Landroid/content/res/ResourcesImpl$LookupStack;Landroid/content/res/ResourcesImpl$LookupStack;]Landroid/content/res/ResourcesImpl;Landroid/content/res/ResourcesImpl;]Ljava/lang/CharSequence;Ljava/lang/String;]Ljava/lang/ThreadLocal;Ljava/lang/ThreadLocal$SuppliedThreadLocal;
 HSPLandroid/content/res/ResourcesImpl;->loadFont(Landroid/content/res/Resources;Landroid/util/TypedValue;I)Landroid/graphics/Typeface;
 HSPLandroid/content/res/ResourcesImpl;->loadXmlDrawable(Landroid/content/res/Resources;Landroid/util/TypedValue;IILjava/lang/String;)Landroid/graphics/drawable/Drawable;
 HSPLandroid/content/res/ResourcesImpl;->loadXmlResourceParser(Ljava/lang/String;IILjava/lang/String;Z)Landroid/content/res/XmlResourceParser;
@@ -6306,7 +6292,6 @@ HSPLandroid/graphics/Bitmap$1;->createFromParcel(Landroid/os/Parcel;)Landroid/gr
 HSPLandroid/graphics/Bitmap$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/graphics/Bitmap$Config;->nativeToConfig(I)Landroid/graphics/Bitmap$Config;
 HSPLandroid/graphics/Bitmap$Config;->values()[Landroid/graphics/Bitmap$Config;
-HSPLandroid/graphics/Bitmap;-><init>(JJIIIZ[BLandroid/graphics/NinePatch$InsetStruct;Z)V
 HSPLandroid/graphics/Bitmap;->asShared()Landroid/graphics/Bitmap;
 HSPLandroid/graphics/Bitmap;->checkHardware(Ljava/lang/String;)V
 HSPLandroid/graphics/Bitmap;->checkPixelAccess(II)V
@@ -7119,6 +7104,7 @@ HSPLandroid/graphics/Typeface$Builder;->createAssetUid(Landroid/content/res/Asse
 HSPLandroid/graphics/Typeface$CustomFallbackBuilder;-><init>(Landroid/graphics/fonts/FontFamily;)V
 HSPLandroid/graphics/Typeface$CustomFallbackBuilder;->build()Landroid/graphics/Typeface;
 HSPLandroid/graphics/Typeface$CustomFallbackBuilder;->setStyle(Landroid/graphics/fonts/FontStyle;)Landroid/graphics/Typeface$CustomFallbackBuilder;
+SPLandroid/graphics/Typeface$FrozenTextFlags;->defaultFontCustomization()Z
 HSPLandroid/graphics/Typeface;->-$$Nest$smnativeGetReleaseFunc()J
 HSPLandroid/graphics/Typeface;-><init>(J)V
 HSPLandroid/graphics/Typeface;-><init>(JLjava/lang/String;)V
@@ -7131,6 +7117,7 @@ HSPLandroid/graphics/Typeface;->createFromResources(Landroid/content/res/FontRes
 HSPLandroid/graphics/Typeface;->createWeightStyle(Landroid/graphics/Typeface;IZ)Landroid/graphics/Typeface;
 HSPLandroid/graphics/Typeface;->defaultFromStyle(I)Landroid/graphics/Typeface;
 HSPLandroid/graphics/Typeface;->deserializeFontMap(Ljava/nio/ByteBuffer;Ljava/util/Map;)[J
+SPLandroid/graphics/Typeface;->deserializeFontMap(Ljava/nio/ByteBuffer;Ljava/util/Map;Ljava/util/List;)[J
 HSPLandroid/graphics/Typeface;->equals(Ljava/lang/Object;)Z
 HSPLandroid/graphics/Typeface;->findFromCache(Landroid/content/res/AssetManager;Ljava/lang/String;)Landroid/graphics/Typeface;
 HSPLandroid/graphics/Typeface;->getNativeInstance()J
@@ -7143,7 +7130,7 @@ HSPLandroid/graphics/Typeface;->readString(Ljava/nio/ByteBuffer;)Ljava/lang/Stri
 HSPLandroid/graphics/Typeface;->registerGenericFamilyNative(Ljava/lang/String;Landroid/graphics/Typeface;)V
 HSPLandroid/graphics/Typeface;->setDefault(Landroid/graphics/Typeface;)V
 HSPLandroid/graphics/Typeface;->setSystemFontMap(Landroid/os/SharedMemory;)V
-HSPLandroid/graphics/Typeface;->setSystemFontMap(Ljava/util/Map;)V
+SPLandroid/graphics/Typeface;->setSystemFontMap(Ljava/util/Map;Ljava/util/List;)V
 HSPLandroid/graphics/Xfermode;-><init>()V
 HSPLandroid/graphics/animation/RenderNodeAnimator$$ExternalSyntheticLambda0;-><init>(Landroid/graphics/animation/RenderNodeAnimator;)V
 HSPLandroid/graphics/animation/RenderNodeAnimator$$ExternalSyntheticLambda0;->run()V
@@ -7359,7 +7346,6 @@ HSPLandroid/graphics/drawable/BitmapDrawable;->inflate(Landroid/content/res/Reso
 HSPLandroid/graphics/drawable/BitmapDrawable;->init(Landroid/graphics/drawable/BitmapDrawable$BitmapState;Landroid/content/res/Resources;)V
 HSPLandroid/graphics/drawable/BitmapDrawable;->isAutoMirrored()Z
 HSPLandroid/graphics/drawable/BitmapDrawable;->isStateful()Z
-HSPLandroid/graphics/drawable/BitmapDrawable;->lambda$updateStateFromTypedArray$2(Landroid/graphics/ImageDecoder;Landroid/graphics/ImageDecoder$ImageInfo;Landroid/graphics/ImageDecoder$Source;)V
 HSPLandroid/graphics/drawable/BitmapDrawable;->mutate()Landroid/graphics/drawable/Drawable;
 HSPLandroid/graphics/drawable/BitmapDrawable;->needMirroring()Z
 HSPLandroid/graphics/drawable/BitmapDrawable;->onBoundsChange(Landroid/graphics/Rect;)V
@@ -7414,7 +7400,7 @@ HSPLandroid/graphics/drawable/ColorDrawable;->setAlpha(I)V
 HSPLandroid/graphics/drawable/ColorDrawable;->setColor(I)V
 HSPLandroid/graphics/drawable/ColorDrawable;->setColorFilter(Landroid/graphics/ColorFilter;)V
 HSPLandroid/graphics/drawable/ColorDrawable;->setTintList(Landroid/content/res/ColorStateList;)V
-HSPLandroid/graphics/drawable/ColorDrawable;->updateLocalState(Landroid/content/res/Resources;)V
+SPLandroid/graphics/drawable/ColorDrawable;->updateLocalState()V
 HSPLandroid/graphics/drawable/ColorDrawable;->updateStateFromTypedArray(Landroid/content/res/TypedArray;)V
 HSPLandroid/graphics/drawable/Drawable$ConstantState;-><init>()V
 HSPLandroid/graphics/drawable/Drawable$ConstantState;->canApplyTheme()Z
@@ -7660,7 +7646,7 @@ HSPLandroid/graphics/drawable/GradientDrawable;->updateGradientDrawablePadding(L
 HSPLandroid/graphics/drawable/GradientDrawable;->updateGradientDrawableSize(Landroid/content/res/TypedArray;)V
 HSPLandroid/graphics/drawable/GradientDrawable;->updateGradientDrawableSolid(Landroid/content/res/TypedArray;)V
 HSPLandroid/graphics/drawable/GradientDrawable;->updateGradientDrawableStroke(Landroid/content/res/TypedArray;)V
-HSPLandroid/graphics/drawable/GradientDrawable;->updateLocalState(Landroid/content/res/Resources;)V
+HSPLandroid/graphics/drawable/GradientDrawable;->updateLocalState()V+]Landroid/content/res/ColorStateList;Landroid/content/res/ColorStateList;]Landroid/graphics/Paint;Landroid/graphics/Paint;]Landroid/graphics/drawable/GradientDrawable;missing_types
 HSPLandroid/graphics/drawable/GradientDrawable;->updateStateFromTypedArray(Landroid/content/res/TypedArray;)V
 HSPLandroid/graphics/drawable/Icon$1;->createFromParcel(Landroid/os/Parcel;)Landroid/graphics/drawable/Icon;
 HSPLandroid/graphics/drawable/Icon$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
@@ -7996,7 +7982,6 @@ HSPLandroid/graphics/drawable/ScaleDrawable;->updateStateFromTypedArray(Landroid
 HSPLandroid/graphics/drawable/ScaleDrawable;->verifyRequiredAttributes(Landroid/content/res/TypedArray;)V
 HSPLandroid/graphics/drawable/ShapeDrawable$ShapeState;-><init>(Landroid/graphics/drawable/ShapeDrawable$ShapeState;)V
 HSPLandroid/graphics/drawable/ShapeDrawable;-><init>()V
-HSPLandroid/graphics/drawable/ShapeDrawable;-><init>(Landroid/graphics/drawable/ShapeDrawable$ShapeState;Landroid/content/res/Resources;)V
 HSPLandroid/graphics/drawable/ShapeDrawable;-><init>(Landroid/graphics/drawable/shapes/Shape;)V
 HSPLandroid/graphics/drawable/ShapeDrawable;->draw(Landroid/graphics/Canvas;)V
 HSPLandroid/graphics/drawable/ShapeDrawable;->getAlpha()I
@@ -8564,6 +8549,7 @@ HSPLandroid/hardware/display/DisplayManagerGlobal;->initExtraLogging()Z
 HSPLandroid/hardware/display/DisplayManagerGlobal;->mapPrivateEventFlags(J)J
 HSPLandroid/hardware/display/DisplayManagerGlobal;->mapPublicEventFlags(J)J
 HSPLandroid/hardware/display/DisplayManagerGlobal;->maybeLogAllDisplayListeners()V
+SPLandroid/hardware/display/DisplayManagerGlobal;->registerCallbackIfNeeded()V
 HSPLandroid/hardware/display/DisplayManagerGlobal;->registerDisplayListener(Landroid/hardware/display/DisplayManager$DisplayListener;Ljava/util/concurrent/Executor;JLjava/lang/String;Z)V
 HSPLandroid/hardware/display/DisplayManagerGlobal;->registerForRefreshRateChanges()V
 HSPLandroid/hardware/display/DisplayManagerGlobal;->registerNativeChoreographerForRefreshRateCallbacks()V
@@ -8908,7 +8894,6 @@ HSPLandroid/icu/impl/ICUResourceBundle$1;->createInstance(Ljava/lang/Object;Ljav
 HSPLandroid/icu/impl/ICUResourceBundle$1;->createInstance(Ljava/lang/String;Landroid/icu/impl/ICUResourceBundle$Loader;)Landroid/icu/impl/ICUResourceBundle;
 HSPLandroid/icu/impl/ICUResourceBundle$1AllChildrenSink;-><init>(Landroid/icu/impl/ICUResourceBundle;Landroid/icu/impl/UResource$Sink;)V
 HSPLandroid/icu/impl/ICUResourceBundle$1AllChildrenSink;->put(Landroid/icu/impl/UResource$Key;Landroid/icu/impl/UResource$Value;Z)V
-HSPLandroid/icu/impl/ICUResourceBundle$2$1;-><init>(Landroid/icu/impl/ICUResourceBundle$2;)V
 HSPLandroid/icu/impl/ICUResourceBundle$2;-><init>(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/util/Set;)V
 HSPLandroid/icu/impl/ICUResourceBundle$2;->run()Ljava/lang/Object;
 HSPLandroid/icu/impl/ICUResourceBundle$2;->run()Ljava/lang/Void;
@@ -9025,6 +9010,7 @@ HSPLandroid/icu/impl/ICUResourceBundleReader$ReaderValue;->getStringArray()[Ljav
 HSPLandroid/icu/impl/ICUResourceBundleReader$ReaderValue;->getStringArray(Landroid/icu/impl/ICUResourceBundleReader$Array;)[Ljava/lang/String;
 HSPLandroid/icu/impl/ICUResourceBundleReader$ReaderValue;->getTable()Landroid/icu/impl/UResource$Table;
 HSPLandroid/icu/impl/ICUResourceBundleReader$ReaderValue;->getType()I
+HSPLandroid/icu/impl/ICUResourceBundleReader$ResourceCache$$ExternalSyntheticLambda0;-><init>([Ljava/lang/Object;Ljava/lang/Object;I)V
 HSPLandroid/icu/impl/ICUResourceBundleReader$ResourceCache$$ExternalSyntheticLambda0;->apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 HSPLandroid/icu/impl/ICUResourceBundleReader$ResourceCache;->deduplicateItem(Ljava/lang/Object;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Ljava/lang/Object;
 HSPLandroid/icu/impl/ICUResourceBundleReader$ResourceCache;->deduplicateTableArraysAndFreezeStrongResources()V
@@ -9062,7 +9048,7 @@ HSPLandroid/icu/impl/ICUResourceBundleReader;->RES_GET_TYPE(I)I
 HSPLandroid/icu/impl/ICUResourceBundleReader;->URES_IS_ARRAY(I)Z
 HSPLandroid/icu/impl/ICUResourceBundleReader;->URES_IS_TABLE(I)Z
 HSPLandroid/icu/impl/ICUResourceBundleReader;->compareKeys(Ljava/lang/CharSequence;C)I
-SPLandroid/icu/impl/ICUResourceBundleReader;->deduplicateTableArrays()V
+HSPLandroid/icu/impl/ICUResourceBundleReader;->deduplicateTableArrays()V
 HSPLandroid/icu/impl/ICUResourceBundleReader;->getAlias(I)Ljava/lang/String;
 HSPLandroid/icu/impl/ICUResourceBundleReader;->getArray(I)Landroid/icu/impl/ICUResourceBundleReader$Array;
 HSPLandroid/icu/impl/ICUResourceBundleReader;->getBinary(I[B)[B
@@ -9236,7 +9222,7 @@ HSPLandroid/icu/impl/SimpleFormatterImpl;->formatPrefixSuffix(Ljava/lang/String;
 HSPLandroid/icu/impl/SimpleFormatterImpl;->formatRawPattern(Ljava/lang/String;II[Ljava/lang/CharSequence;)Ljava/lang/String;
 HSPLandroid/icu/impl/SimpleFormatterImpl;->getArgumentLimit(Ljava/lang/String;)I
 HSPLandroid/icu/impl/SoftCache;->getInstance(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-SPLandroid/icu/impl/SoftCache;->getMap()Ljava/util/concurrent/ConcurrentHashMap;
+HSPLandroid/icu/impl/SoftCache;->getMap()Ljava/util/concurrent/ConcurrentHashMap;
 HSPLandroid/icu/impl/StandardPlural;->fromString(Ljava/lang/CharSequence;)Landroid/icu/impl/StandardPlural;
 HSPLandroid/icu/impl/StandardPlural;->orNullFromString(Ljava/lang/CharSequence;)Landroid/icu/impl/StandardPlural;
 HSPLandroid/icu/impl/StandardPlural;->orOtherFromString(Ljava/lang/CharSequence;)Landroid/icu/impl/StandardPlural;
@@ -9349,6 +9335,7 @@ HSPLandroid/icu/impl/UResource$Key;->toString()Ljava/lang/String;
 HSPLandroid/icu/impl/UResource$Sink;-><init>()V
 HSPLandroid/icu/impl/UResource$Value;-><init>()V
 HSPLandroid/icu/impl/UResource$Value;->toString()Ljava/lang/String;
+SPLandroid/icu/impl/UTS46;-><init>(I)V
 HSPLandroid/icu/impl/Utility;->addExact(II)I
 HSPLandroid/icu/impl/Utility;->appendTo(Ljava/lang/CharSequence;Ljava/lang/Appendable;)Ljava/lang/Appendable;
 HSPLandroid/icu/impl/Utility;->arrayEquals([BLjava/lang/Object;)Z
@@ -9823,7 +9810,7 @@ HSPLandroid/icu/impl/number/range/StandardPluralRanges;->getPluralRangesData(Lja
 HSPLandroid/icu/impl/number/range/StandardPluralRanges;->getSetForLocale(Landroid/icu/util/ULocale;)Ljava/lang/String;
 HSPLandroid/icu/impl/number/range/StandardPluralRanges;->setCapacity(I)V
 HSPLandroid/icu/lang/CharSequences;->codePoints(Ljava/lang/CharSequence;)[I
-HSPLandroid/icu/lang/CharacterProperties;->makeSet(I)Landroid/icu/text/UnicodeSet;+]Landroid/icu/text/UnicodeSet;Landroid/icu/text/UnicodeSet;
+HSPLandroid/icu/lang/CharacterProperties;->makeSet(I)Landroid/icu/text/UnicodeSet;
 HSPLandroid/icu/lang/UCharacter;->codePointAt(Ljava/lang/CharSequence;I)I
 HSPLandroid/icu/lang/UCharacter;->digit(I)I
 HSPLandroid/icu/lang/UCharacter;->foldCase(II)I
@@ -10253,7 +10240,9 @@ HSPLandroid/icu/text/Edits;->getCoarseIterator()Landroid/icu/text/Edits$Iterator
 HSPLandroid/icu/text/Edits;->hasChanges()Z
 HSPLandroid/icu/text/Edits;->lastUnit()I
 HSPLandroid/icu/text/Edits;->reset()V
+SPLandroid/icu/text/IDNA;-><init>()V
 HSPLandroid/icu/text/IDNA;->convertIDNToASCII(Ljava/lang/String;I)Ljava/lang/StringBuffer;
+SPLandroid/icu/text/IDNA;->getUTS46Instance(I)Landroid/icu/text/IDNA;
 HSPLandroid/icu/text/MeasureFormat;-><init>(Landroid/icu/util/ULocale;Landroid/icu/text/MeasureFormat$FormatWidth;Landroid/icu/text/NumberFormat;Landroid/icu/text/PluralRules;Landroid/icu/text/MeasureFormat$NumericFormatters;)V
 HSPLandroid/icu/text/MeasureFormat;->getNumberFormatter()Landroid/icu/number/LocalizedNumberFormatter;
 HSPLandroid/icu/text/MeasureFormat;->getUnitFormatterFromCache(ILandroid/icu/util/MeasureUnit;Landroid/icu/util/MeasureUnit;)Landroid/icu/number/LocalizedNumberFormatter;
@@ -10457,8 +10446,10 @@ HSPLandroid/icu/text/TimeZoneNames;->getInstance(Ljava/util/Locale;)Landroid/icu
 HSPLandroid/icu/text/TransliteratorIDParser;->IDtoSTV(Ljava/lang/String;)[Ljava/lang/String;
 HSPLandroid/icu/text/TransliteratorIDParser;->STVtoID(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 HSPLandroid/icu/text/TransliteratorRegistry;->getAvailableVariants(Ljava/lang/String;Ljava/lang/String;)Ljava/util/Enumeration;
+HSPLandroid/icu/text/TransliteratorRegistry;->lambda$toInternedSTVString$0(Ljava/util/concurrent/atomic/AtomicReference;Ljava/lang/String;Ljava/lang/ref/WeakReference;)Ljava/lang/ref/WeakReference;
 HSPLandroid/icu/text/TransliteratorRegistry;->registerEntry(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Z)V
 HSPLandroid/icu/text/TransliteratorRegistry;->registerSTV(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+HSPLandroid/icu/text/TransliteratorRegistry;->toInternedSTVString(Ljava/lang/String;)Landroid/icu/util/CaseInsensitiveString;
 HSPLandroid/icu/text/UCharacterIterator;-><init>()V
 HSPLandroid/icu/text/UCharacterIterator;->getInstance(Ljava/lang/String;)Landroid/icu/text/UCharacterIterator;
 HSPLandroid/icu/text/UCharacterIterator;->getText()Ljava/lang/String;
@@ -11029,7 +11020,6 @@ HSPLandroid/media/AudioManager$AudioPlaybackCallback;-><init>()V
 HSPLandroid/media/AudioManager$AudioPlaybackCallbackInfo;-><init>(Landroid/media/AudioManager$AudioPlaybackCallback;Landroid/os/Handler;)V
 HSPLandroid/media/AudioManager$AudioRecordingCallback;-><init>()V
 HSPLandroid/media/AudioManager$DevRoleListeners;-><init>(Landroid/media/AudioManager;)V
-HSPLandroid/media/AudioManager$NativeEventHandlerDelegate$1;-><init>(Landroid/media/AudioManager$NativeEventHandlerDelegate;Landroid/os/Looper;Landroid/media/AudioManager;Landroid/media/AudioDeviceCallback;)V
 HSPLandroid/media/AudioManager$NativeEventHandlerDelegate$1;->handleMessage(Landroid/os/Message;)V
 HSPLandroid/media/AudioManager$NativeEventHandlerDelegate;-><init>(Landroid/media/AudioManager;Landroid/media/AudioDeviceCallback;Landroid/os/Handler;)V
 HSPLandroid/media/AudioManager$NativeEventHandlerDelegate;->getHandler()Landroid/os/Handler;
@@ -11037,7 +11027,6 @@ HSPLandroid/media/AudioManager$OnAmPortUpdateListener;-><init>(Landroid/media/Au
 HSPLandroid/media/AudioManager$OnAmPortUpdateListener;->onAudioPatchListUpdate([Landroid/media/AudioPatch;)V
 HSPLandroid/media/AudioManager$OnAmPortUpdateListener;->onAudioPortListUpdate([Landroid/media/AudioPort;)V
 HSPLandroid/media/AudioManager$PlaybackConfigChangeCallbackData;-><init>(Landroid/media/AudioManager$AudioPlaybackCallback;Ljava/util/List;)V
-HSPLandroid/media/AudioManager$ServiceEventHandlerDelegate$1;-><init>(Landroid/media/AudioManager$ServiceEventHandlerDelegate;Landroid/os/Looper;Landroid/media/AudioManager;)V
 HSPLandroid/media/AudioManager$ServiceEventHandlerDelegate$1;->handleMessage(Landroid/os/Message;)V
 HSPLandroid/media/AudioManager$ServiceEventHandlerDelegate;-><init>(Landroid/media/AudioManager;Landroid/os/Handler;)V
 HSPLandroid/media/AudioManager$ServiceEventHandlerDelegate;->getHandler()Landroid/os/Handler;
@@ -12039,6 +12028,7 @@ HSPLandroid/os/BaseBundle;->getValue(Ljava/lang/String;)Ljava/lang/Object;
 HSPLandroid/os/BaseBundle;->getValue(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
 HSPLandroid/os/BaseBundle;->getValue(Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Class;)Ljava/lang/Object;
 HSPLandroid/os/BaseBundle;->getValueAt(ILjava/lang/Class;[Ljava/lang/Class;)Ljava/lang/Object;
+HSPLandroid/os/BaseBundle;->hasIntent()Z
 HSPLandroid/os/BaseBundle;->initializeFromParcelLocked(Landroid/os/Parcel;ZZ)V
 HSPLandroid/os/BaseBundle;->isEmpty()Z
 HSPLandroid/os/BaseBundle;->isEmptyParcel()Z
@@ -12067,6 +12057,8 @@ HSPLandroid/os/BaseBundle;->readFromParcelInner(Landroid/os/Parcel;)V
 HSPLandroid/os/BaseBundle;->readFromParcelInner(Landroid/os/Parcel;I)V
 HSPLandroid/os/BaseBundle;->remove(Ljava/lang/String;)V
 HSPLandroid/os/BaseBundle;->setClassLoader(Ljava/lang/ClassLoader;)V
+HSPLandroid/os/BaseBundle;->setFlags(II)V
+HSPLandroid/os/BaseBundle;->setHasIntent(Z)V
 HSPLandroid/os/BaseBundle;->setShouldDefuse(Z)V
 HSPLandroid/os/BaseBundle;->size()I
 HSPLandroid/os/BaseBundle;->unparcel()V
@@ -12118,7 +12110,7 @@ HSPLandroid/os/Binder;->defaultBlocking(Landroid/os/IBinder;)Landroid/os/IBinder
 HSPLandroid/os/Binder;->doDump(Ljava/io/FileDescriptor;Ljava/io/PrintWriter;[Ljava/lang/String;)V
 HSPLandroid/os/Binder;->dump(Ljava/io/FileDescriptor;[Ljava/lang/String;)V
 HSPLandroid/os/Binder;->execTransact(IJJI)Z
-HSPLandroid/os/Binder;->execTransactInternal(ILandroid/os/Parcel;Landroid/os/Parcel;II)Z
+HSPLandroid/os/Binder;->execTransactInternal(ILandroid/os/Parcel;Landroid/os/Parcel;II)Z+]Landroid/os/Binder;missing_types]Lcom/android/internal/os/BinderInternal$Observer;Lcom/android/internal/os/BinderCallsStats;
 HSPLandroid/os/Binder;->getCallingUserHandle()Landroid/os/UserHandle;
 HSPLandroid/os/Binder;->getInterfaceDescriptor()Ljava/lang/String;
 HSPLandroid/os/Binder;->getMaxTransactionId()I
@@ -12141,7 +12133,7 @@ HSPLandroid/os/BinderProxy$$ExternalSyntheticLambda0;->get()Ljava/lang/Object;
 HSPLandroid/os/BinderProxy$ProxyMap;->get(J)Landroid/os/BinderProxy;
 HSPLandroid/os/BinderProxy$ProxyMap;->hash(J)I
 HSPLandroid/os/BinderProxy$ProxyMap;->remove(II)V
-HSPLandroid/os/BinderProxy$ProxyMap;->set(JLandroid/os/BinderProxy;)V
+HSPLandroid/os/BinderProxy$ProxyMap;->set(JLandroid/os/BinderProxy;)Landroid/os/BinderProxy$CrashInfo;+]Ljava/util/ArrayList;Ljava/util/ArrayList;
 HSPLandroid/os/BinderProxy;-><init>(J)V
 HSPLandroid/os/BinderProxy;->getInstance(JJ)Landroid/os/BinderProxy;
 HSPLandroid/os/BinderProxy;->lambda$static$0()Ljava/lang/Boolean;
@@ -12196,6 +12188,7 @@ HSPLandroid/os/Bundle;->getSerializable(Ljava/lang/String;Ljava/lang/Class;)Ljav
 HSPLandroid/os/Bundle;->getSparseParcelableArray(Ljava/lang/String;)Landroid/util/SparseArray;
 HSPLandroid/os/Bundle;->getStringArrayList(Ljava/lang/String;)Ljava/util/ArrayList;
 HSPLandroid/os/Bundle;->hasFileDescriptors()Z
+HSPLandroid/os/Bundle;->hasIntent()Z
 HSPLandroid/os/Bundle;->maybePrefillHasFds()V
 HSPLandroid/os/Bundle;->putAll(Landroid/os/Bundle;)V
 HSPLandroid/os/Bundle;->putBinder(Ljava/lang/String;Landroid/os/IBinder;)V
@@ -12628,7 +12621,6 @@ HSPLandroid/os/Looper;->getQueue()Landroid/os/MessageQueue;
 HSPLandroid/os/Looper;->getThread()Ljava/lang/Thread;
 HSPLandroid/os/Looper;->getThresholdOverride()I
 HSPLandroid/os/Looper;->isCurrentThread()Z
-HSPLandroid/os/Looper;->isLooperClearsThreadInterruptedEnabled()Z
 HSPLandroid/os/Looper;->loop()V
 HSPLandroid/os/Looper;->loopOnce(Landroid/os/Looper;JI)Z
 HSPLandroid/os/Looper;->myLooper()Landroid/os/Looper;
@@ -12645,20 +12637,24 @@ HSPLandroid/os/Looper;->toString()Ljava/lang/String;
 HSPLandroid/os/LooperDoctor$Builder;->-$$Nest$fgetmLateMessageThresholdMs(Landroid/os/LooperDoctor$Builder;)J
 HSPLandroid/os/LooperDoctor$Builder;->-$$Nest$fgetmMaxHandlerRuntimeMs(Landroid/os/LooperDoctor$Builder;)J
 HSPLandroid/os/LooperDoctor$Builder;->-$$Nest$fgetmMaxQueueLength(Landroid/os/LooperDoctor$Builder;)J
+HSPLandroid/os/LooperDoctor$Builder;->-$$Nest$fgetmMinTriggerIntervalMs(Landroid/os/LooperDoctor$Builder;)J
 HSPLandroid/os/LooperDoctor$Builder;-><init>()V
 HSPLandroid/os/LooperDoctor$Builder;->build()Landroid/os/LooperDoctor;
 HSPLandroid/os/LooperDoctor$Builder;->setLateMessageThresholdMs(J)Landroid/os/LooperDoctor$Builder;
 HSPLandroid/os/LooperDoctor$Builder;->setMaxHandlerRuntimeMs(J)Landroid/os/LooperDoctor$Builder;
 HSPLandroid/os/LooperDoctor$Builder;->setMaxQueueLength(J)Landroid/os/LooperDoctor$Builder;
-HSPLandroid/os/LooperDoctor$LooperDoctorThread;->-$$Nest$smaddAlarm(Ljava/lang/Thread;)Landroid/os/LooperDoctor$LooperDoctorAlarm;
+HSPLandroid/os/LooperDoctor$Builder;->setMinTriggerIntervalMs(J)Landroid/os/LooperDoctor$Builder;
+HSPLandroid/os/LooperDoctor$LooperDoctorThread;->-$$Nest$smaddAlarm(Landroid/os/LooperDoctor;Ljava/lang/Thread;)Landroid/os/LooperDoctor$LooperDoctorAlarm;
 HSPLandroid/os/LooperDoctor$LooperDoctorThread;->-$$Nest$smremoveAlarm(Landroid/os/LooperDoctor$LooperDoctorAlarm;)V
 HSPLandroid/os/LooperDoctor$LooperDoctorThread;-><init>()V
-HSPLandroid/os/LooperDoctor$LooperDoctorThread;->addAlarm(Ljava/lang/Thread;)Landroid/os/LooperDoctor$LooperDoctorAlarm;
+HSPLandroid/os/LooperDoctor$LooperDoctorThread;->addAlarm(Landroid/os/LooperDoctor;Ljava/lang/Thread;)Landroid/os/LooperDoctor$LooperDoctorAlarm;
 HSPLandroid/os/LooperDoctor$LooperDoctorThread;->removeAlarm(Landroid/os/LooperDoctor$LooperDoctorAlarm;)V
 HSPLandroid/os/LooperDoctor$LooperDoctorThread;->run()V
+HSPLandroid/os/LooperDoctor;->-$$Nest$mcheckAndSetTriggerTime(Landroid/os/LooperDoctor;J)Z
 HSPLandroid/os/LooperDoctor;->-$$Nest$smisMqTracingEnabled()Z
 HSPLandroid/os/LooperDoctor;-><init>(Landroid/os/LooperDoctor$Builder;)V
 HSPLandroid/os/LooperDoctor;-><init>(Landroid/os/LooperDoctor$Builder;Landroid/os/LooperDoctor-IA;)V
+HSPLandroid/os/LooperDoctor;->checkAndSetTriggerTime(J)Z
 HSPLandroid/os/LooperDoctor;->checkMessageQueueLength(J)V
 HSPLandroid/os/LooperDoctor;->getLateMessageThresholdMs()J
 HSPLandroid/os/LooperDoctor;->getMaxHandlerRuntimeMs()J
@@ -12811,6 +12807,7 @@ HSPLandroid/os/MessageQueue;->nextMessage(ZZ)Landroid/os/Message;
 HSPLandroid/os/MessageQueue;->onResetForTestCalled()V
 HSPLandroid/os/MessageQueue;->onSyncBarrierPosted(I)I
 HSPLandroid/os/MessageQueue;->onSyncBarrierRemoved(I)V
+HSPLandroid/os/MessageQueue;->onUnknownSyncBarrierUsed(I)Z
 HSPLandroid/os/MessageQueue;->peekLastMessageDeliQueue()Landroid/os/Message;
 HSPLandroid/os/MessageQueue;->peekLastMessageForTest()Landroid/os/Message;
 HSPLandroid/os/MessageQueue;->peekLastMessageLegacy()Landroid/os/Message;
@@ -13237,6 +13234,7 @@ HSPLandroid/os/Process;->is64Bit()Z
 HSPLandroid/os/Process;->isApplicationUid(I)Z
 HSPLandroid/os/Process;->isIsolated()Z
 HSPLandroid/os/Process;->isIsolated(I)Z
+HSPLandroid/os/Process;->isPrivateComputeCoreUid(I)Z
 HSPLandroid/os/Process;->isSdkSandbox()Z
 HSPLandroid/os/Process;->isSdkSandboxUid(I)Z
 HSPLandroid/os/Process;->myPid()I
@@ -13461,7 +13459,6 @@ HSPLandroid/os/StrictMode;->incrementExpectedActivityCount(Ljava/lang/Class;)V
 HSPLandroid/os/StrictMode;->initThreadDefaults(Landroid/content/pm/ApplicationInfo;)V
 HSPLandroid/os/StrictMode;->initVmDefaults(Landroid/content/pm/ApplicationInfo;)V
 HSPLandroid/os/StrictMode;->isBundledSystemApp(Landroid/content/pm/ApplicationInfo;)Z
-HSPLandroid/os/StrictMode;->lambda$dropboxViolationAsync$2(ILandroid/os/StrictMode$ViolationInfo;)V
 HSPLandroid/os/StrictMode;->lambda$static$0(Landroid/os/StrictMode$ViolationInfo;)V
 HSPLandroid/os/StrictMode;->noteSlowCall(Ljava/lang/String;)V
 HSPLandroid/os/StrictMode;->noteUntaggedSocket()V
@@ -13514,7 +13511,6 @@ HSPLandroid/os/SystemProperties;->native_get(Ljava/lang/String;)Ljava/lang/Strin
 HSPLandroid/os/SystemProperties;->set(Ljava/lang/String;Ljava/lang/String;)V
 HSPLandroid/os/SystemVibrator;-><init>(Landroid/content/Context;)V
 HSPLandroid/os/SystemVibrator;->getInfo()Landroid/os/VibratorInfo;
-HSPLandroid/os/SystemVibrator;->getVibratorIds()[I
 HSPLandroid/os/SystemVibrator;->hasVibrator()Z
 HSPLandroid/os/SystemVibrator;->vibrate(ILjava/lang/String;Landroid/os/VibrationEffect;Ljava/lang/String;Landroid/os/VibrationAttributes;)V
 HSPLandroid/os/SystemVibratorManager$SingleVibrator;-><init>(Landroid/os/SystemVibratorManager;Landroid/os/VibratorInfo;)V
@@ -13536,7 +13532,6 @@ HSPLandroid/os/Temperature;-><init>(FILjava/lang/String;I)V
 HSPLandroid/os/Temperature;->getStatus()I
 HSPLandroid/os/Temperature;->isValidStatus(I)Z
 HSPLandroid/os/ThreadLocalWorkSource$$ExternalSyntheticLambda0;->get()Ljava/lang/Object;
-HSPLandroid/os/ThreadLocalWorkSource;->getToken()J
 HSPLandroid/os/ThreadLocalWorkSource;->getUid()I
 HSPLandroid/os/ThreadLocalWorkSource;->lambda$static$0()[I
 HSPLandroid/os/ThreadLocalWorkSource;->parseUidFromToken(J)I
@@ -13836,6 +13831,8 @@ HSPLandroid/permission/LegacyPermissionManager;->checkDeviceIdentifierAccess(Lja
 HSPLandroid/permission/PermissionCheckerManager;-><init>(Landroid/content/Context;)V
 HSPLandroid/permission/PermissionCheckerManager;->checkPermission(Ljava/lang/String;Landroid/content/AttributionSourceState;Ljava/lang/String;ZZZI)I
 HSPLandroid/permission/PermissionManager$1;-><init>(ILjava/lang/String;Ljava/lang/String;)V
+HSPLandroid/permission/PermissionManager$1;->bypass(Landroid/permission/PermissionManager$PermissionQuery;)Z
+HSPLandroid/permission/PermissionManager$1;->bypass(Ljava/lang/Object;)Z+]Landroid/permission/PermissionManager$1;Landroid/permission/PermissionManager$1;
 HSPLandroid/permission/PermissionManager$1;->recompute(Landroid/permission/PermissionManager$PermissionQuery;)Ljava/lang/Integer;
 HSPLandroid/permission/PermissionManager$1;->recompute(Ljava/lang/Object;)Ljava/lang/Object;
 HSPLandroid/permission/PermissionManager$2;-><init>(ILjava/lang/String;Ljava/lang/String;)V
@@ -13966,7 +13963,7 @@ HSPLandroid/provider/Settings$System;->putStringForUser(Landroid/content/Content
 HSPLandroid/provider/Settings;->-$$Nest$smparseIntSetting(Ljava/lang/String;Ljava/lang/String;)I
 HSPLandroid/provider/Settings;->-$$Nest$smparseIntSettingWithDefault(Ljava/lang/String;I)I
 HSPLandroid/provider/Settings;->canDrawOverlays(Landroid/content/Context;)Z
-HSPLandroid/provider/Settings;->getPublicSettingsForClass(Ljava/lang/Class;Ljava/util/Set;Ljava/util/Set;Landroid/util/ArrayMap;Landroid/util/ArrayMap;)V+]Ljava/util/Set;Landroid/util/ArraySet;
+HSPLandroid/provider/Settings;->getPublicSettingsForClass(Ljava/lang/Class;Ljava/util/Set;Ljava/util/Set;Landroid/util/ArrayMap;Landroid/util/ArrayMap;)V
 HSPLandroid/provider/Settings;->isCallingPackageAllowedToDrawOverlays(Landroid/content/Context;ILjava/lang/String;Z)Z
 HSPLandroid/provider/Settings;->isCallingPackageAllowedToPerformAppOpsProtectedOperation(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;ZI[Ljava/lang/String;Z)Z
 HSPLandroid/provider/Settings;->isInSystemServer()Z
@@ -14350,12 +14347,6 @@ HSPLandroid/sysprop/TelephonyProperties;->icc_operator_alpha()Ljava/util/List;
 HSPLandroid/sysprop/TelephonyProperties;->icc_operator_iso_country()Ljava/util/List;
 HSPLandroid/sysprop/TelephonyProperties;->icc_operator_numeric()Ljava/util/List;
 HSPLandroid/sysprop/TelephonyProperties;->lambda$baseband_version$0(Ljava/lang/String;)Ljava/lang/String;
-HSPLandroid/sysprop/TelephonyProperties;->lambda$icc_operator_alpha$8(Ljava/lang/String;)Ljava/lang/String;
-HSPLandroid/sysprop/TelephonyProperties;->lambda$icc_operator_iso_country$9(Ljava/lang/String;)Ljava/lang/String;
-HSPLandroid/sysprop/TelephonyProperties;->lambda$icc_operator_numeric$7(Ljava/lang/String;)Ljava/lang/String;
-HSPLandroid/sysprop/TelephonyProperties;->lambda$operator_alpha$1(Ljava/lang/String;)Ljava/lang/String;
-HSPLandroid/sysprop/TelephonyProperties;->lambda$operator_is_roaming$3(Ljava/lang/String;)Ljava/lang/Boolean;
-HSPLandroid/sysprop/TelephonyProperties;->lambda$operator_numeric$2(Ljava/lang/String;)Ljava/lang/String;
 HSPLandroid/sysprop/TelephonyProperties;->max_active_modems()Ljava/util/Optional;
 HSPLandroid/sysprop/TelephonyProperties;->multi_sim_config()Ljava/util/Optional;
 HSPLandroid/sysprop/TelephonyProperties;->operator_alpha()Ljava/util/List;
@@ -14566,18 +14557,10 @@ HSPLandroid/telephony/PhoneNumberUtils;->isNonSeparator(C)Z
 HSPLandroid/telephony/PhoneNumberUtils;->normalizeNumber(Ljava/lang/String;)Ljava/lang/String;
 HSPLandroid/telephony/PhoneNumberUtils;->stripSeparators(Ljava/lang/String;)Ljava/lang/String;
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda10;->runOrThrow()V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda19;->runOrThrow()V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda27;->run()V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda51;->run()V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;-><init>(Landroid/telephony/PhoneStateListener;Ljava/util/concurrent/Executor;)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onActiveDataSubIdChanged$56(Landroid/telephony/PhoneStateListener;I)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onDataActivity$16(Landroid/telephony/PhoneStateListener;I)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onDataConnectionStateChanged$14(Landroid/telephony/PhoneStateListener;II)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onDisplayInfoChanged$38(Landroid/telephony/PhoneStateListener;Landroid/telephony/TelephonyDisplayInfo;)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onDisplayInfoChanged$39(Landroid/telephony/PhoneStateListener;Landroid/telephony/TelephonyDisplayInfo;)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onLegacyCallStateChanged$10(Landroid/telephony/PhoneStateListener;ILjava/lang/String;)V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onServiceStateChanged$0(Landroid/telephony/PhoneStateListener;Landroid/telephony/ServiceState;)V
-HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->lambda$onSignalStrengthsChanged$18(Landroid/telephony/PhoneStateListener;Landroid/telephony/SignalStrength;)V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->onActiveDataSubIdChanged(I)V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->onDataActivity(I)V
 HSPLandroid/telephony/PhoneStateListener$IPhoneStateListenerStub;->onDataConnectionStateChanged(II)V
@@ -14716,7 +14699,6 @@ HSPLandroid/telephony/SubscriptionInfo;->getSubscriptionId()I
 HSPLandroid/telephony/SubscriptionInfo;->isEmbedded()Z
 HSPLandroid/telephony/SubscriptionInfo;->isOpportunistic()Z
 HSPLandroid/telephony/SubscriptionInfo;->toString()Ljava/lang/String;
-HSPLandroid/telephony/SubscriptionManager$$ExternalSyntheticLambda15;->applyOrThrow(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 HSPLandroid/telephony/SubscriptionManager$IntegerPropertyInvalidatedCache;->query(Ljava/lang/Integer;)Ljava/lang/Object;
 HSPLandroid/telephony/SubscriptionManager$IntegerPropertyInvalidatedCache;->recompute(Ljava/lang/Integer;)Ljava/lang/Object;
 HSPLandroid/telephony/SubscriptionManager$IntegerPropertyInvalidatedCache;->recompute(Ljava/lang/Object;)Ljava/lang/Object;
@@ -14777,7 +14759,6 @@ HSPLandroid/telephony/TelephonyFrameworkInitializer;->lambda$registerServiceWrap
 HSPLandroid/telephony/TelephonyFrameworkInitializer;->lambda$registerServiceWrappers$2(Landroid/content/Context;)Landroid/telephony/CarrierConfigManager;
 HSPLandroid/telephony/TelephonyFrameworkInitializer;->lambda$registerServiceWrappers$3(Landroid/content/Context;)Landroid/telephony/euicc/EuiccManager;
 HSPLandroid/telephony/TelephonyFrameworkInitializer;->setTelephonyServiceManager(Landroid/os/TelephonyServiceManager;)V
-HSPLandroid/telephony/TelephonyManager$1;-><init>(Landroid/telephony/TelephonyManager;ILjava/lang/String;)V
 HSPLandroid/telephony/TelephonyManager;-><init>(Landroid/content/Context;)V
 HSPLandroid/telephony/TelephonyManager;-><init>(Landroid/content/Context;I)V
 HSPLandroid/telephony/TelephonyManager;->checkCarrierPrivilegesForPackageAnyPhone(Ljava/lang/String;)I
@@ -14869,8 +14850,6 @@ HSPLandroid/telephony/TelephonyManager;->listen(Landroid/telephony/PhoneStateLis
 HSPLandroid/telephony/TelephonyManager;->mergeAttributionAndRenouncedPermissions(Landroid/content/Context;Landroid/content/Context;)Landroid/content/Context;
 HSPLandroid/telephony/TelephonyManager;->registerTelephonyCallback(ILjava/util/concurrent/Executor;Landroid/telephony/TelephonyCallback;)V
 HSPLandroid/telephony/TelephonyManager;->registerTelephonyCallback(Ljava/util/concurrent/Executor;Landroid/telephony/TelephonyCallback;)V
-HSPLandroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda0;-><init>()V
-HSPLandroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda0;->applyAsInt(Ljava/lang/Object;)I
 HSPLandroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda1;-><init>()V
 HSPLandroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda1;->applyAsInt(Ljava/lang/Object;)I
 HSPLandroid/telephony/TelephonyRegistryManager$1$$ExternalSyntheticLambda0;-><init>(Landroid/telephony/SubscriptionManager$OnSubscriptionsChangedListener;)V
@@ -15814,12 +15793,14 @@ HSPLandroid/util/ArrayMap;->equals(Ljava/lang/Object;)Z
 HSPLandroid/util/ArrayMap;->freeArrays([I[Ljava/lang/Object;I)V
 HSPLandroid/util/ArrayMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
 HSPLandroid/util/ArrayMap;->getCollection()Landroid/util/MapCollections;
+HSPLandroid/util/ArrayMap;->getHashCode(Ljava/lang/Object;)I+]Ljava/lang/Object;megamorphic_types
 HSPLandroid/util/ArrayMap;->hashCode()I
 HSPLandroid/util/ArrayMap;->indexOf(Ljava/lang/Object;I)I
 HSPLandroid/util/ArrayMap;->indexOfKey(Ljava/lang/Object;)I
 HSPLandroid/util/ArrayMap;->indexOfNull()I
 HSPLandroid/util/ArrayMap;->indexOfValue(Ljava/lang/Object;)I
 HSPLandroid/util/ArrayMap;->isEmpty()Z
+HSPLandroid/util/ArrayMap;->isIdentity()Z
 HSPLandroid/util/ArrayMap;->keyAt(I)Ljava/lang/Object;
 HSPLandroid/util/ArrayMap;->keySet()Ljava/util/Set;
 HSPLandroid/util/ArrayMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
@@ -15849,7 +15830,6 @@ HSPLandroid/util/ArraySet;->addAll(Landroid/util/ArraySet;)V
 HSPLandroid/util/ArraySet;->addAll(Ljava/util/Collection;)Z
 HSPLandroid/util/ArraySet;->allocArrays(I)V
 HSPLandroid/util/ArraySet;->append(Ljava/lang/Object;)V
-HSPLandroid/util/ArraySet;->binarySearch([II)I
 HSPLandroid/util/ArraySet;->clear()V
 HSPLandroid/util/ArraySet;->contains(Ljava/lang/Object;)Z
 HSPLandroid/util/ArraySet;->ensureCapacity(I)V
@@ -16007,10 +15987,8 @@ HSPLandroid/util/KeyValueListParser;->getLong(Ljava/lang/String;J)J
 HSPLandroid/util/KeyValueListParser;->setString(Ljava/lang/String;)V
 HSPLandroid/util/ListenerGroup$$ExternalSyntheticLambda4;-><init>(Landroid/util/ListenerGroup;Ljava/lang/Object;)V
 HSPLandroid/util/ListenerGroup$$ExternalSyntheticLambda4;->run()V
-HSPLandroid/util/ListenerGroup;->$r8$lambda$t84B4x6vpxT6QcilDnzzqJM7oQc(Landroid/util/ListenerGroup;Ljava/lang/Object;)V
 HSPLandroid/util/ListenerGroup;-><init>(Ljava/lang/Object;Landroid/os/Handler;)V
 HSPLandroid/util/ListenerGroup;->accept(Ljava/lang/Object;)V
-HSPLandroid/util/ListenerGroup;->lambda$accept$1(Ljava/lang/Object;)V
 HSPLandroid/util/LocalLog;-><init>(I)V
 HSPLandroid/util/LocalLog;-><init>(IZ)V
 HSPLandroid/util/LocalLog;->append(Ljava/lang/String;)V
@@ -16323,7 +16301,7 @@ HSPLandroid/util/Xml;->newFastSerializer()Lcom/android/modules/utils/TypedXmlSer
 HSPLandroid/util/Xml;->newPullParser()Lorg/xmlpull/v1/XmlPullParser;
 HSPLandroid/util/Xml;->newSerializer()Lorg/xmlpull/v1/XmlSerializer;
 HSPLandroid/util/Xml;->newXmlPullParser()Lorg/xmlpull/v1/XmlPullParser;
-HSPLandroid/util/Xml;->resolvePullParser(Ljava/io/InputStream;)Lcom/android/modules/utils/TypedXmlPullParser;+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;]Ljava/io/InputStream;Ljava/io/BufferedInputStream;,Ljava/io/ByteArrayInputStream;,Ljava/io/ObjectInputStream;
+HSPLandroid/util/Xml;->resolvePullParser(Ljava/io/InputStream;)Lcom/android/modules/utils/TypedXmlPullParser;+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;]Ljava/io/InputStream;Ljava/io/BufferedInputStream;,Ljava/io/ObjectInputStream;
 HSPLandroid/util/proto/EncodedBuffer;-><init>(I)V
 HSPLandroid/util/proto/EncodedBuffer;->editRawFixed32(II)V
 HSPLandroid/util/proto/EncodedBuffer;->getBytes(I)[B
@@ -16414,7 +16392,6 @@ HSPLandroid/view/Choreographer$CallbackQueue;->removeCallbacksLocked(Ljava/lang/
 HSPLandroid/view/Choreographer$CallbackRecord;-><init>()V
 HSPLandroid/view/Choreographer$CallbackRecord;->run(J)V
 HSPLandroid/view/Choreographer$CallbackRecord;->run(Landroid/view/Choreographer$FrameData;)V
-HSPLandroid/view/Choreographer$FrameData;->-$$Nest$fgetmFrameTimeNanos(Landroid/view/Choreographer$FrameData;)J
 HSPLandroid/view/Choreographer$FrameData;-><init>()V
 HSPLandroid/view/Choreographer$FrameData;->allocateFrameTimelines(I)V
 HSPLandroid/view/Choreographer$FrameData;->checkInCallback()V
@@ -16741,13 +16718,10 @@ HSPLandroid/view/IWindowManager$Stub$Proxy;->isKeyguardSecure(I)Z
 HSPLandroid/view/IWindowManager$Stub$Proxy;->openSession(Landroid/view/IWindowSessionCallback;)Landroid/view/IWindowSession;
 HSPLandroid/view/IWindowManager$Stub;->asInterface(Landroid/os/IBinder;)Landroid/view/IWindowManager;
 HSPLandroid/view/IWindowSession$Stub$Proxy;-><init>(Landroid/os/IBinder;)V
-HSPLandroid/view/IWindowSession$Stub$Proxy;->addToDisplayAsUser(Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIIILandroid/view/InputChannel;Landroid/view/WindowRelayoutResult;)I
 HSPLandroid/view/IWindowSession$Stub$Proxy;->asBinder()Landroid/os/IBinder;
 HSPLandroid/view/IWindowSession$Stub$Proxy;->finishDrawing(Landroid/view/IWindow;Landroid/view/SurfaceControl$Transaction;I)V
 HSPLandroid/view/IWindowSession$Stub$Proxy;->getWindowId(Landroid/os/IBinder;)Landroid/view/IWindowId;
 HSPLandroid/view/IWindowSession$Stub$Proxy;->pokeDrawLock(Landroid/os/IBinder;)V
-HSPLandroid/view/IWindowSession$Stub$Proxy;->relayout(Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIIIIILandroid/view/WindowRelayoutResult;Landroid/view/SurfaceControl;)I
-HSPLandroid/view/IWindowSession$Stub$Proxy;->relayoutAsync(Landroid/view/IWindow;Landroid/view/WindowManager$LayoutParams;IIIIII)V
 HSPLandroid/view/IWindowSession$Stub$Proxy;->reportSystemGestureExclusionChanged(Landroid/view/IWindow;Ljava/util/List;)V
 HSPLandroid/view/IWindowSession$Stub$Proxy;->setInsets(Landroid/view/IWindow;ILandroid/graphics/Rect;Landroid/graphics/Rect;Landroid/graphics/Region;)V
 HSPLandroid/view/IWindowSession$Stub$Proxy;->setOnBackInvokedCallbackInfo(Landroid/view/IWindow;Landroid/window/OnBackInvokedCallbackInfo;)V
@@ -16772,11 +16746,8 @@ HSPLandroid/view/InputChannel$1;->createFromParcel(Landroid/os/Parcel;)Landroid/
 HSPLandroid/view/InputChannel$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/view/InputChannel$RegistryHolder;->-$$Nest$sfgetsRegistry()Llibcore/util/NativeAllocationRegistry;
 HSPLandroid/view/InputChannel;->-$$Nest$smnativeGetFinalizer()J
-HSPLandroid/view/InputChannel;-><init>()V
 HSPLandroid/view/InputChannel;->dispose()V
 HSPLandroid/view/InputChannel;->getToken()Landroid/os/IBinder;
-HSPLandroid/view/InputChannel;->readFromParcel(Landroid/os/Parcel;)V
-HSPLandroid/view/InputChannel;->setNativeInputChannel(J)V
 HSPLandroid/view/InputDevice$1;->createFromParcel(Landroid/os/Parcel;)Landroid/view/InputDevice;
 HSPLandroid/view/InputDevice$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/view/InputDevice$MotionRange;-><init>(IIFFFFF)V
@@ -16876,8 +16847,6 @@ HSPLandroid/view/InsetsController$InternalAnimationControlListener$$ExternalSynt
 HSPLandroid/view/InsetsController$InternalAnimationControlListener$$ExternalSyntheticLambda4;->getInterpolation(F)F
 HSPLandroid/view/InsetsController$InternalAnimationControlListener;->getAlphaInterpolator()Landroid/view/animation/Interpolator;
 HSPLandroid/view/InsetsController$InternalAnimationControlListener;->lambda$getAlphaInterpolator$2(F)F
-HSPLandroid/view/InsetsController$InternalAnimationControlListener;->lambda$getAlphaInterpolator$3(F)F
-HSPLandroid/view/InsetsController$InternalAnimationControlListener;->lambda$getAlphaInterpolator$4(F)F
 HSPLandroid/view/InsetsController$InternalAnimationControlListener;->onAnimationFinish()V
 HSPLandroid/view/InsetsController$InternalAnimationControlListener;->onCancelled(Landroid/view/WindowInsetsAnimationController;)V
 HSPLandroid/view/InsetsController$InternalAnimationControlListener;->onFinished(Landroid/view/WindowInsetsAnimationController;)V
@@ -17251,11 +17220,12 @@ HSPLandroid/view/SurfaceControl$Builder;->setName(Ljava/lang/String;)Landroid/vi
 HSPLandroid/view/SurfaceControl$Builder;->setOpaque(Z)Landroid/view/SurfaceControl$Builder;
 HSPLandroid/view/SurfaceControl$Builder;->setParent(Landroid/view/SurfaceControl;)Landroid/view/SurfaceControl$Builder;
 HSPLandroid/view/SurfaceControl$Builder;->unsetBufferSize()V
+HSPLandroid/view/SurfaceControl$RefreshRateRange$1;->createFromParcel(Landroid/os/Parcel;)Landroid/view/SurfaceControl$RefreshRateRange;
+HSPLandroid/view/SurfaceControl$RefreshRateRange$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;+]Landroid/view/SurfaceControl$RefreshRateRange$1;Landroid/view/SurfaceControl$RefreshRateRange$1;
+HSPLandroid/view/SurfaceControl$RefreshRateRange;-><init>(FF)V
 HSPLandroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda0;-><init>()V
 HSPLandroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda0;->accept(Ljava/lang/Object;)V
 HSPLandroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda1;->accept(Ljava/lang/Object;)V
-HSPLandroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda3;-><init>(Ljava/util/function/Consumer;Landroid/view/SurfaceControl$TransactionStats;)V
-HSPLandroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda3;->run()V
 HSPLandroid/view/SurfaceControl$Transaction;-><init>()V
 HSPLandroid/view/SurfaceControl$Transaction;-><init>(J)V
 HSPLandroid/view/SurfaceControl$Transaction;->apply()V
@@ -17269,7 +17239,6 @@ HSPLandroid/view/SurfaceControl$Transaction;->clearFrameRate(Landroid/view/Surfa
 HSPLandroid/view/SurfaceControl$Transaction;->close()V
 HSPLandroid/view/SurfaceControl$Transaction;->hide(Landroid/view/SurfaceControl;)Landroid/view/SurfaceControl$Transaction;
 HSPLandroid/view/SurfaceControl$Transaction;->lambda$addTransactionCompletedListener$1(Ljava/util/function/Consumer;Landroid/view/SurfaceControl$TransactionStats;)V
-HSPLandroid/view/SurfaceControl$Transaction;->lambda$addTransactionCompletedListener$2(Ljava/util/concurrent/Executor;Ljava/util/function/Consumer;Landroid/view/SurfaceControl$TransactionStats;)V
 HSPLandroid/view/SurfaceControl$Transaction;->merge(Landroid/view/SurfaceControl$Transaction;)Landroid/view/SurfaceControl$Transaction;
 HSPLandroid/view/SurfaceControl$Transaction;->notifyReparentedSurfaces()V
 HSPLandroid/view/SurfaceControl$Transaction;->onMergeWithNextTransaction(Ljava/lang/CharSequence;)V
@@ -17988,6 +17957,7 @@ HSPLandroid/view/View;->postUpdate(Ljava/lang/Runnable;)V
 HSPLandroid/view/View;->rebuildOutline()V
 HSPLandroid/view/View;->recomputePadding()V
 HSPLandroid/view/View;->refreshDrawableState()V
+SPLandroid/view/View;->registerCalledFromWrongThreadListener(Landroid/view/View$CalledFromWrongThreadListener;)V
 HSPLandroid/view/View;->registerPendingFrameMetricsObservers()V
 HSPLandroid/view/View;->removeCallbacks(Ljava/lang/Runnable;)Z
 HSPLandroid/view/View;->removeFrameMetricsListener(Landroid/view/Window$OnFrameMetricsAvailableListener;)V
@@ -18238,7 +18208,6 @@ HSPLandroid/view/ViewFrameInfo;->setInputEvent(I)V
 HSPLandroid/view/ViewGroup$4;-><init>(Landroid/view/ViewGroup;)V
 HSPLandroid/view/ViewGroup$4;->endTransition(Landroid/animation/LayoutTransition;Landroid/view/ViewGroup;Landroid/view/View;I)V
 HSPLandroid/view/ViewGroup$4;->startTransition(Landroid/animation/LayoutTransition;Landroid/view/ViewGroup;Landroid/view/View;I)V
-HSPLandroid/view/ViewGroup$ChildListForAccessibility;->init(Landroid/view/ViewGroup;Z)V
 HSPLandroid/view/ViewGroup$ChildListForAutoFillOrContentCapture;-><init>()V
 HSPLandroid/view/ViewGroup$ChildListForAutoFillOrContentCapture;->obtain()Landroid/view/ViewGroup$ChildListForAutoFillOrContentCapture;
 HSPLandroid/view/ViewGroup$ChildListForAutoFillOrContentCapture;->recycle()V
@@ -18531,11 +18500,7 @@ HSPLandroid/view/ViewPropertyAnimator;->withLayer()Landroid/view/ViewPropertyAni
 HSPLandroid/view/ViewPropertyAnimator;->withStartAction(Ljava/lang/Runnable;)Landroid/view/ViewPropertyAnimator;
 HSPLandroid/view/ViewRootImpl$$ExternalSyntheticLambda3;->run()V
 HSPLandroid/view/ViewRootImpl$10;->run()V
-HSPLandroid/view/ViewRootImpl$11$$ExternalSyntheticLambda3;-><init>(Landroid/view/ViewRootImpl$11;JLandroid/window/SurfaceSyncGroup;Z)V
-HSPLandroid/view/ViewRootImpl$11$$ExternalSyntheticLambda3;->onFrameCommit(Z)V
-HSPLandroid/view/ViewRootImpl$11;->$r8$lambda$lOIKKNnrcWn9ZndeJebfX4H5mOg(Landroid/view/ViewRootImpl$11;JLandroid/window/SurfaceSyncGroup;ZZ)V
 HSPLandroid/view/ViewRootImpl$11;-><init>(Landroid/view/ViewRootImpl;Landroid/view/SurfaceControl$Transaction;Landroid/window/SurfaceSyncGroup;Z)V
-HSPLandroid/view/ViewRootImpl$11;->lambda$onFrameDraw$3(JLandroid/window/SurfaceSyncGroup;ZZ)V
 HSPLandroid/view/ViewRootImpl$11;->onFrameDraw(IJ)Landroid/graphics/HardwareRenderer$FrameCommitCallback;
 HSPLandroid/view/ViewRootImpl$2;-><init>(Landroid/view/ViewRootImpl;)V
 HSPLandroid/view/ViewRootImpl$2;->onCornerRadiiChanged([F)V
@@ -18622,10 +18587,7 @@ HSPLandroid/view/ViewRootImpl$W;->onExecutingWindowStateTransactionItem()V
 HSPLandroid/view/ViewRootImpl$WindowInputEventReceiver;-><init>(Landroid/view/ViewRootImpl;Landroid/view/InputChannel;Landroid/os/Looper;Landroid/graphics/HardwareRenderer;)V
 HSPLandroid/view/ViewRootImpl$WindowInputEventReceiver;->dispose()V
 HSPLandroid/view/ViewRootImpl$WindowInputEventReceiver;->onBatchedInputEventPending(I)V
-HSPLandroid/view/ViewRootImpl$WindowInputEventReceiver;->onFocusEvent(Z)V
 HSPLandroid/view/ViewRootImpl$WindowInputEventReceiver;->onInputEvent(Landroid/view/InputEvent;)V
-HSPLandroid/view/ViewRootImpl;->$r8$lambda$OLwsllofmJ2v5VbCrmXTyJvGGH8(Landroid/view/ViewRootImpl;Ljava/lang/Runnable;)V
-HSPLandroid/view/ViewRootImpl;->$r8$lambda$YmKtbQaD05xwFJZAtKddUj4SELs(Landroid/view/ViewRootImpl;ILandroid/view/SurfaceControl$Transaction;)V
 HSPLandroid/view/ViewRootImpl;->-$$Nest$fgetmAppStartTimestampsSent(Landroid/view/ViewRootImpl;)Ljava/util/concurrent/atomic/AtomicBoolean;
 HSPLandroid/view/ViewRootImpl;->-$$Nest$fgetmDrawnThisFrame(Landroid/view/ViewRootImpl;)Z
 HSPLandroid/view/ViewRootImpl;->-$$Nest$fgetmFirstFramePresentedTimeNs(Landroid/view/ViewRootImpl;)J
@@ -18674,7 +18636,6 @@ HSPLandroid/view/ViewRootImpl;->dispatchApplyInsets(Landroid/view/View;)V
 HSPLandroid/view/ViewRootImpl;->dispatchCheckFocus()V
 HSPLandroid/view/ViewRootImpl;->dispatchDetachedFromWindow()V
 HSPLandroid/view/ViewRootImpl;->dispatchDispatchSystemUiVisibilityChanged()V
-HSPLandroid/view/ViewRootImpl;->dispatchFocusEvent(ZZ)V
 HSPLandroid/view/ViewRootImpl;->dispatchInvalidateDelayed(Landroid/view/View;J)V
 HSPLandroid/view/ViewRootImpl;->dispatchInvalidateOnAnimation(Landroid/view/View;)V
 HSPLandroid/view/ViewRootImpl;->dispatchMoved(II)V
@@ -18753,10 +18714,8 @@ HSPLandroid/view/ViewRootImpl;->isLayoutRequested()Z
 HSPLandroid/view/ViewRootImpl;->isNavigationKey(Landroid/view/KeyEvent;)Z
 HSPLandroid/view/ViewRootImpl;->isTextDirectionResolved()Z
 HSPLandroid/view/ViewRootImpl;->keepClearRectsChanged(Z)V
-HSPLandroid/view/ViewRootImpl;->lambda$createSyncIfNeeded$5(ILandroid/view/SurfaceControl$Transaction;)V
 HSPLandroid/view/ViewRootImpl;->lambda$new$0(Landroid/view/View;)Ljava/util/List;
 HSPLandroid/view/ViewRootImpl;->lambda$new$1(Landroid/view/View;)Ljava/util/List;
-HSPLandroid/view/ViewRootImpl;->lambda$new$10(Ljava/lang/Runnable;)V
 HSPLandroid/view/ViewRootImpl;->lambda$new$2(Landroid/view/View;)Ljava/util/List;
 HSPLandroid/view/ViewRootImpl;->loadSystemProperties()V
 HSPLandroid/view/ViewRootImpl;->logAndTrace(Ljava/lang/String;)V
@@ -19075,7 +19034,6 @@ HSPLandroid/view/WindowManager$LayoutParams;->setSurfaceInsets(Landroid/view/Vie
 HSPLandroid/view/WindowManager$LayoutParams;->setTitle(Ljava/lang/CharSequence;)V
 HSPLandroid/view/WindowManager$LayoutParams;->writeToParcel(Landroid/os/Parcel;I)V
 HSPLandroid/view/WindowManager;->hasWindowExtensionsEnabled()Z
-HSPLandroid/view/WindowManager;->useClientSurface()Z
 HSPLandroid/view/WindowManagerGlobal$1;-><init>()V
 HSPLandroid/view/WindowManagerGlobal$2;-><init>(Landroid/view/WindowManagerGlobal;)V
 HSPLandroid/view/WindowManagerGlobal$TrustedPresentationListener;-><init>(Landroid/view/WindowManagerGlobal;)V
@@ -19619,10 +19577,6 @@ HSPLandroid/view/inputmethod/IInputMethodSessionInvoker;->finishInput()V
 HSPLandroid/view/inputmethod/IInputMethodSessionInvoker;->finishInputInternal()V
 HSPLandroid/view/inputmethod/IInputMethodSessionInvoker;->updateSelection(IIIIII)V
 HSPLandroid/view/inputmethod/IInputMethodSessionInvoker;->updateSelectionInternal(IIIIII)V
-HSPLandroid/view/inputmethod/ImeTracker$1$$ExternalSyntheticLambda0;-><init>(Landroid/view/inputmethod/ImeTracker$1;)V
-HSPLandroid/view/inputmethod/ImeTracker$1;-><init>()V
-HSPLandroid/view/inputmethod/ImeTracker$1;->onCancelled(Landroid/view/inputmethod/ImeTracker$Token;I)V
-HSPLandroid/view/inputmethod/ImeTracker$1;->onProgress(Landroid/view/inputmethod/ImeTracker$Token;I)V
 HSPLandroid/view/inputmethod/ImeTracker$Debug$$ExternalSyntheticLambda0;-><init>(Ljava/lang/String;)V
 HSPLandroid/view/inputmethod/ImeTracker$Debug$$ExternalSyntheticLambda0;->test(Ljava/lang/Object;)Z
 HSPLandroid/view/inputmethod/ImeTracker$Debug$$ExternalSyntheticLambda1;-><init>()V
@@ -19639,7 +19593,6 @@ HSPLandroid/view/inputmethod/ImeTracker$Token$1;->createFromParcel(Landroid/os/P
 HSPLandroid/view/inputmethod/ImeTracker$Token;->-$$Nest$fgetmTag(Landroid/view/inputmethod/ImeTracker$Token;)Ljava/lang/String;
 HSPLandroid/view/inputmethod/ImeTracker$Token;-><init>(Landroid/os/Parcel;)V
 HSPLandroid/view/inputmethod/ImeTracker$Token;->writeToParcel(Landroid/os/Parcel;I)V
-HSPLandroid/view/inputmethod/ImeTracker;->forLogging()Landroid/view/inputmethod/ImeTracker;
 HSPLandroid/view/inputmethod/InlineSuggestionsRequest$1;->createFromParcel(Landroid/os/Parcel;)Landroid/view/inputmethod/InlineSuggestionsRequest;
 HSPLandroid/view/inputmethod/InlineSuggestionsRequest$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
 HSPLandroid/view/inputmethod/InlineSuggestionsRequest;-><init>(Landroid/os/Parcel;)V
@@ -19669,7 +19622,6 @@ HSPLandroid/view/inputmethod/InputMethodInfo;->getServiceInfo()Landroid/content/
 HSPLandroid/view/inputmethod/InputMethodInfo;->getSubtypeAt(I)Landroid/view/inputmethod/InputMethodSubtype;
 HSPLandroid/view/inputmethod/InputMethodManager$1;->getReceivingDispatcher()Landroid/window/WindowOnBackInvokedDispatcher;
 HSPLandroid/view/inputmethod/InputMethodManager$2;-><init>(Landroid/view/inputmethod/InputMethodManager;)V
-HSPLandroid/view/inputmethod/InputMethodManager$2;->onBindMethod(Lcom/android/internal/inputmethod/InputBindResult;)V
 HSPLandroid/view/inputmethod/InputMethodManager$2;->onStartInputResult(Lcom/android/internal/inputmethod/InputBindResult;I)V
 HSPLandroid/view/inputmethod/InputMethodManager$2;->onUnbindMethod(II)V
 HSPLandroid/view/inputmethod/InputMethodManager$2;->reportFullscreenMode(Z)V
@@ -19734,7 +19686,6 @@ HSPLandroid/view/inputmethod/InputMethodManager;->hideSoftInputFromWindow(Landro
 HSPLandroid/view/inputmethod/InputMethodManager;->invalidateInput(Landroid/view/View;)V
 HSPLandroid/view/inputmethod/InputMethodManager;->isActive()Z
 HSPLandroid/view/inputmethod/InputMethodManager;->isActive(Landroid/view/View;)Z
-HSPLandroid/view/inputmethod/InputMethodManager;->isCursorAnchorInfoEnabled()Z
 HSPLandroid/view/inputmethod/InputMethodManager;->isFullscreenMode()Z
 HSPLandroid/view/inputmethod/InputMethodManager;->isImeSessionAvailableLocked()Z
 HSPLandroid/view/inputmethod/InputMethodManager;->isInEditMode()Z
@@ -21211,7 +21162,6 @@ HSPLandroid/widget/TextView;->onVisibilityAggregated(Z)V
 HSPLandroid/widget/TextView;->onVisibilityChanged(Landroid/view/View;I)V
 HSPLandroid/widget/TextView;->onWindowFocusChanged(Z)V
 HSPLandroid/widget/TextView;->originalToTransformed(II)I
-HSPLandroid/widget/TextView;->preloadFontCache()V
 HSPLandroid/widget/TextView;->readTextAppearance(Landroid/content/Context;Landroid/content/res/TypedArray;Landroid/widget/TextView$TextAppearanceAttributes;Z)V
 HSPLandroid/widget/TextView;->registerForPreDraw()V
 HSPLandroid/widget/TextView;->removeAdjacentSuggestionSpans(I)V
@@ -21404,9 +21354,7 @@ HSPLandroid/window/ConfigurationHelper;->isDifferentDisplay(II)Z
 HSPLandroid/window/ConfigurationHelper;->isDisplayRotationChanged(Landroid/content/res/Configuration;Landroid/content/res/Configuration;)Z
 HSPLandroid/window/ConfigurationHelper;->shouldUpdateResources(Landroid/os/IBinder;Landroid/content/res/Configuration;Landroid/content/res/Configuration;Landroid/content/res/Configuration;ZLjava/lang/Boolean;)Z
 HSPLandroid/window/ConfigurationHelper;->shouldUpdateWindowMetricsBounds(Landroid/content/res/Configuration;Landroid/content/res/Configuration;)Z
-HSPLandroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda29;->getAsBoolean()Z
 HSPLandroid/window/DesktopExperienceFlags;->getToggleOverride()Z
-HSPLandroid/window/DesktopExperienceFlags;->isFlagTrue(Ljava/util/function/BooleanSupplier;Z)Z
 HSPLandroid/window/DesktopExperienceFlags;->isToggleOverriddenBySystem()Z
 HSPLandroid/window/DesktopExperienceFlags;->isTrue()Z
 HSPLandroid/window/DesktopModeFlags$$ExternalSyntheticLambda0;-><init>()V
@@ -21423,7 +21371,6 @@ HSPLandroid/window/DesktopModeFlags$ToggleOverride;->getSetting()I
 HSPLandroid/window/DesktopModeFlags;->$values()[Landroid/window/DesktopModeFlags;
 HSPLandroid/window/DesktopModeFlags;->getToggleOverride()Landroid/window/DesktopModeFlags$ToggleOverride;
 HSPLandroid/window/DesktopModeFlags;->getToggleOverrideFromSystem()Landroid/window/DesktopModeFlags$ToggleOverride;
-HSPLandroid/window/DesktopModeFlags;->isFlagTrue(Ljava/util/function/BooleanSupplier;Z)Z
 HSPLandroid/window/DesktopModeFlags;->isTrue()Z
 HSPLandroid/window/IOnBackInvokedCallback$Stub$Proxy;-><init>(Landroid/os/IBinder;)V
 HSPLandroid/window/IOnBackInvokedCallback$Stub$Proxy;->asBinder()Landroid/os/IBinder;
@@ -21457,7 +21404,6 @@ HSPLandroid/window/SizeConfigurationBuckets$1;-><init>()V
 HSPLandroid/window/SizeConfigurationBuckets;-><init>([Landroid/content/res/Configuration;)V
 HSPLandroid/window/SizeConfigurationBuckets;->writeToParcel(Landroid/os/Parcel;I)V
 HSPLandroid/window/SurfaceSyncGroup$$ExternalSyntheticLambda1;->get()Ljava/lang/Object;
-HSPLandroid/window/SurfaceSyncGroup$$ExternalSyntheticLambda4;->accept(Ljava/lang/Object;)V
 HSPLandroid/window/SurfaceSyncGroup$$ExternalSyntheticLambda5;->accept(Ljava/lang/Object;)V
 HSPLandroid/window/SurfaceSyncGroup$$ExternalSyntheticLambda7;->accept(Ljava/lang/Object;)V
 HSPLandroid/window/SurfaceSyncGroup$2;-><init>(Landroid/window/SurfaceSyncGroup;Z)V
@@ -21479,10 +21425,8 @@ HSPLandroid/window/SurfaceSyncGroup;->createTransactionReadyCallback(Z)Landroid/
 HSPLandroid/window/SurfaceSyncGroup;->getSurfaceSyncGroup(Landroid/window/ISurfaceSyncGroup;)Landroid/window/SurfaceSyncGroup;
 HSPLandroid/window/SurfaceSyncGroup;->invokeSyncCompleteCallbacks()V
 HSPLandroid/window/SurfaceSyncGroup;->isLocalBinder(Landroid/os/IBinder;)Z
-HSPLandroid/window/SurfaceSyncGroup;->lambda$invokeSyncCompleteCallbacks$2(Landroid/util/Pair;)V
 HSPLandroid/window/SurfaceSyncGroup;->lambda$new$0(Landroid/view/SurfaceControl$Transaction;)V
 HSPLandroid/window/SurfaceSyncGroup;->lambda$new$1(Ljava/util/function/Consumer;Landroid/view/SurfaceControl$Transaction;)V
-HSPLandroid/window/SurfaceSyncGroup;->lambda$setTransactionCallbackFromParent$5(Landroid/window/ITransactionReadyCallback;Ljava/util/function/Consumer;Landroid/view/SurfaceControl$Transaction;)V
 HSPLandroid/window/SurfaceSyncGroup;->markSyncReady()V
 HSPLandroid/window/SurfaceSyncGroup;->setTransactionCallbackFromParent(Landroid/window/ISurfaceSyncGroup;Landroid/window/ITransactionReadyCallback;)V
 HSPLandroid/window/TaskAppearedInfo;-><init>(Landroid/app/ActivityManager$RunningTaskInfo;Landroid/view/SurfaceControl;)V
@@ -21781,6 +21725,7 @@ HSPLcom/android/icu/charset/CharsetFactory;->create(Ljava/lang/String;)Ljava/nio
 HSPLcom/android/icu/charset/CharsetICU;-><init>(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V
 HSPLcom/android/icu/charset/CharsetICU;->newDecoder()Ljava/nio/charset/CharsetDecoder;
 HSPLcom/android/icu/charset/CharsetICU;->newEncoder()Ljava/nio/charset/CharsetEncoder;
+HSPLcom/android/icu/charset/NativeConverter$RegistryHolder;->-$$Nest$sfgetregistry()Llibcore/util/NativeAllocationRegistry;
 HSPLcom/android/icu/charset/NativeConverter;->U_FAILURE(I)Z
 HSPLcom/android/icu/charset/NativeConverter;->registerConverter(Ljava/lang/Object;J)V
 HSPLcom/android/icu/charset/NativeConverter;->setCallbackDecode(JLjava/nio/charset/CharsetDecoder;)V
@@ -21825,6 +21770,7 @@ HSPLcom/android/icu/util/regex/MatcherNative;->requireEnd()Z
 HSPLcom/android/icu/util/regex/MatcherNative;->setInput(Ljava/lang/String;II)V
 HSPLcom/android/icu/util/regex/MatcherNative;->useAnchoringBounds(Z)V
 HSPLcom/android/icu/util/regex/MatcherNative;->useTransparentBounds(Z)V
+SPLcom/android/icu/util/regex/PatternNative$RegistryHolder;->-$$Nest$sfgetREGISTRY()Llibcore/util/NativeAllocationRegistry;
 HSPLcom/android/icu/util/regex/PatternNative;-><init>(Ljava/lang/String;I)V
 HSPLcom/android/icu/util/regex/PatternNative;->create(Ljava/lang/String;I)Lcom/android/icu/util/regex/PatternNative;
 HSPLcom/android/icu/util/regex/PatternNative;->openMatcher()J
@@ -21978,8 +21924,11 @@ HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrace;->instant(Lcom/android/i
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrace;->native_stop_session$ravenwood(J)[B
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrace;->register(Z)V
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrace;->registerWithDebugChecks(Z)V
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrace;->state(Lcom/android/internal/dev/perfetto/sdk/PerfettoTrace$Category;Ljava/lang/String;Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrace;->stateWithDynamicName(Lcom/android/internal/dev/perfetto/sdk/PerfettoTrace$Category;Ljava/lang/String;Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$LazyInitObjects;-><init>(Lcom/android/internal/dev/perfetto/sdk/PerfettoNativeMemoryCleaner;)V
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$LazyInitObjects;-><init>(Lcom/android/internal/dev/perfetto/sdk/PerfettoNativeMemoryCleaner;Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder-IA;)V
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$LazyInitObjects;->getCorrelationId()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$CorrelationId;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$LazyInitObjects;->getCounter()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Counter;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$ObjectsCache;-><init>(I)V
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$ObjectsPool;-><init>(I)V
@@ -22003,6 +21952,7 @@ HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addArg(Lja
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addField(JD)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addField(JJ)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addField(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addField(JZ)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addFieldToContainer(Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$PerfettoPointer;)V
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addFieldWithInterning(JLjava/lang/String;J)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->addFlow(J)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
@@ -22030,9 +21980,11 @@ HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->lambda$new
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->lambda$new$2()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Proto;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->lambda$new$3()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Field;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->lambda$new$4()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Flow;
-HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->lambda$static$5()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->lambda$static$0()Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->newEvent(ILcom/android/internal/dev/perfetto/sdk/PerfettoTrace$Category;Z)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->readAllCacheFieldsFromParent(Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;)V
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->setCorrelationId(J)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->setCorrelationId(Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->setCounter(D)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->setCounter(J)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->setEventName(Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
@@ -22054,6 +22006,11 @@ HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingProce
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingProcessCounterTrackWithDynamicName(Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingProcessNamedTrack(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingProcessNamedTrackWithDynamicName(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingProcessStateTrack(Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingProcessStateTrackWithDynamicName(Ljava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingStateTrack(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingStateTrack(JLjava/lang/String;Z)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
+HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingStateTrackWithDynamicName(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingThreadCounterTrack(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingThreadCounterTrackWithDynamicName(JLjava/lang/String;)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;->usingThreadNamedTrack(JLjava/lang/String;J)Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
@@ -22132,13 +22089,11 @@ HSPLcom/android/internal/graphics/drawable/BackgroundBlurDrawable$Aggregator;-><
 HSPLcom/android/internal/graphics/drawable/BackgroundBlurDrawable$Aggregator;->hasRegions()Z
 HSPLcom/android/internal/graphics/drawable/BackgroundBlurDrawable$Aggregator;->hasUpdates()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/adpf/Flags;->adpfViewrootimplActionDownBoost()Z
-SPLcom/android/internal/hidden_from_bootclasspath/android/app/Flags;->fixUserIdUsageOnContextImpl()Z
+HSPLcom/android/internal/hidden_from_bootclasspath/android/app/Flags;->fixUserIdUsageOnContextImpl()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/app/Flags;->notificationChannelVibrationEffectApi()Z
-SPLcom/android/internal/hidden_from_bootclasspath/android/app/appfunctions/flags/Flags;->enableAppFunctionManager()Z
+HSPLcom/android/internal/hidden_from_bootclasspath/android/app/appfunctions/flags/Flags;->enableAppFunctionManager()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/app/jank/Flags;->detailedAppJankMetricsLoggingEnabled()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/android/app/jank/Flags;->disableUserBuildJankMetrics()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/app/job/Flags;->handleAbandonedJobs()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/android/app/privatecompute/flags/Flags;->enablePccFrameworkSupport()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/content/flags/Flags;->enableContentProviderClientAnrOnCancel()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/content/pm/Flags;->relativeReferenceIntentFilters()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/content/res/Flags;->applyFontWeightAdjustmentOnCachedStrings()Z
@@ -22146,11 +22101,10 @@ HSPLcom/android/internal/hidden_from_bootclasspath/android/content/res/Flags;->d
 HSPLcom/android/internal/hidden_from_bootclasspath/android/content/res/Flags;->layoutReadwriteFlags()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/content/res/Flags;->resourcesManagerCacheLeakCleanup()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/content/res/Flags;->resourcesMinorVersionSupport()Z
+SPLcom/android/internal/hidden_from_bootclasspath/android/multiuser/Flags;->singletonProcessPermissionFeature()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/net/http/Flags;->preloadHttpengineInZygote()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->messageQueueMonitoringEnabled()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->nativeLooperSkipEpollWaitForZeroTimeout()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->perfettoSdkTracingEnableAppRegistration()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->perfettoSdkTracingV3()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->useQueryAngleChoice()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/permission/flags/Flags;->appopModeCachingEnabled()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/permission/flags/Flags;->checkPackageCachingEnabled()Z
@@ -22159,31 +22113,25 @@ HSPLcom/android/internal/hidden_from_bootclasspath/android/security/Flags;->prev
 HSPLcom/android/internal/hidden_from_bootclasspath/android/security/keystore2/Flags;->mldsaSupport()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/service/autofill/Flags;->autofillCredmanIntegration()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/service/autofill/Flags;->improveFillDialogAconfig()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/android/tracing/Flags;->imetrackerProtolog()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/view/accessibility/Flags;->supplementalDescription()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/view/flags/Flags;->disableDrawWakeLock()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/android/view/flags/Flags;->sensitiveContentAppProtection()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/android/view/inputmethod/Flags;->unifySkipAnimationOnceWithInitiallyVisible()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/com/android/graphics/flags/Flags;->useResourcesFromContextToCreateDrawableIcons()Z
-SPLcom/android/internal/hidden_from_bootclasspath/com/android/graphics/libgui/flags/Flags;->outOfProcessRendering()Z
+HSPLcom/android/internal/hidden_from_bootclasspath/com/android/graphics/libgui/flags/Flags;->outOfProcessRendering()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/graphics/surfaceflinger/flags/Flags;->setClientDrawnCornerRadii()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/internal/compat/flags/Flags;->skipOldAndDisabledCompatLogging()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/libcore/Flags;->nicenessApis()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/libcore/readonly/Flags;->nativeMetrics()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/org/conscrypt/net/flags/FeatureFlagsImpl;-><init>()V
-HSPLcom/android/internal/hidden_from_bootclasspath/com/android/org/conscrypt/net/flags/FeatureFlagsImpl;->certificateTransparencyDefaultEnabled()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/org/conscrypt/net/flags/FeatureFlagsImpl;->init()V
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/org/conscrypt/net/flags/FeatureFlagsImpl;->networkSecurityConfigLocalhost()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/com/android/org/conscrypt/net/flags/Flags;->certificateTransparencyDefaultEnabled()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/org/conscrypt/net/flags/Flags;->networkSecurityConfigLocalhost()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/server/display/feature/flags/Flags;->enableDisplayContentModeManagement()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/com/android/text/flags/Flags;->fixShiftDrawingAmount()Z
+SPLcom/android/internal/hidden_from_bootclasspath/com/android/text/flags/Flags;->defaultFontCustomization()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/window/flags/Flags;->alwaysSeqIdLayout()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/window/flags/Flags;->deferResumeFocusInNonFocusedWindow()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/window/flags/Flags;->enableDesktopWindowingMode()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/window/flags/Flags;->scrollingFromLetterbox()Z
 HSPLcom/android/internal/hidden_from_bootclasspath/com/android/window/flags/Flags;->showDesktopExperienceDevOption()Z
-HSPLcom/android/internal/hidden_from_bootclasspath/com/android/window/flags/Flags;->useClientSurface()Z
 HSPLcom/android/internal/infra/AndroidFuture$1;->complete(Lcom/android/internal/infra/AndroidFuture;)V
 HSPLcom/android/internal/infra/AndroidFuture$2;->createFromParcel(Landroid/os/Parcel;)Lcom/android/internal/infra/AndroidFuture;
 HSPLcom/android/internal/infra/AndroidFuture$2;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
@@ -22353,6 +22301,7 @@ HSPLcom/android/internal/os/BinderLatencyObserver;->shouldCollect(Lcom/android/i
 HSPLcom/android/internal/os/BinderLatencyObserver;->shouldKeepSample()Z
 HSPLcom/android/internal/os/CachedDeviceState$Readonly;->isCharging()Z
 HSPLcom/android/internal/os/ClassLoaderFactory;->createClassLoader(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/lang/ClassLoader;
+SPLcom/android/internal/os/ClassLoaderFactory;->createClassLoader(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Z)Ljava/lang/ClassLoader;
 HSPLcom/android/internal/os/ClassLoaderFactory;->createClassLoader(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;IZLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ljava/lang/ClassLoader;
 HSPLcom/android/internal/os/ClassLoaderFactory;->isPathClassLoaderName(Ljava/lang/String;)Z
 HSPLcom/android/internal/os/DebugStore$DebugStoreNativeImpl;->beginEvent(Ljava/lang/String;Ljava/util/List;)J
@@ -22458,7 +22407,7 @@ HSPLcom/android/internal/os/Zygote;->applyUidSecurityPolicy(Lcom/android/interna
 HSPLcom/android/internal/os/Zygote;->callPostForkChildHooks(IZZLjava/lang/String;)V
 HSPLcom/android/internal/os/Zygote;->containsInetGid([I)Z
 HSPLcom/android/internal/os/Zygote;->createManagedSocketFromInitSocket(Ljava/lang/String;)Landroid/net/LocalServerSocket;
-HSPLcom/android/internal/os/Zygote;->forkAndSpecialize(II[II[[IILjava/lang/String;Ljava/lang/String;[I[IZLjava/lang/String;Ljava/lang/String;Z[Ljava/lang/String;[Ljava/lang/String;ZZZ)I
+HSPLcom/android/internal/os/Zygote;->forkAndSpecialize(III[II[[IILjava/lang/String;Ljava/lang/String;[I[IZLjava/lang/String;Ljava/lang/String;Z[Ljava/lang/String;[Ljava/lang/String;ZZZ)I
 HSPLcom/android/internal/os/Zygote;->forkSystemServer(II[II[[IJJ)I
 HSPLcom/android/internal/os/Zygote;->getConfigurationProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 HSPLcom/android/internal/os/Zygote;->getUsapPoolEventFD()Ljava/io/FileDescriptor;
@@ -22495,7 +22444,7 @@ HSPLcom/android/internal/os/ZygoteConnection;->handleHiddenApiAccessLogSampleRat
 HSPLcom/android/internal/os/ZygoteConnection;->handleParentProc(ILjava/io/FileDescriptor;)V
 HSPLcom/android/internal/os/ZygoteConnection;->isClosedByPeer()Z
 HSPLcom/android/internal/os/ZygoteConnection;->lambda$handleApiDenylistExemptions$0([Ljava/lang/String;)V
-HSPLcom/android/internal/os/ZygoteConnection;->lambda$handleHiddenApiAccessLogSampleRate$1(II)V
+SPLcom/android/internal/os/ZygoteConnection;->lambda$handleHiddenApiAccessLogSampleRate$0(II)V
 HSPLcom/android/internal/os/ZygoteConnection;->processCommand(Lcom/android/internal/os/ZygoteServer;Z)Ljava/lang/Runnable;
 HSPLcom/android/internal/os/ZygoteConnection;->setChildPgid(I)V
 HSPLcom/android/internal/os/ZygoteConnection;->stateChangeWithUsapPoolReset(Lcom/android/internal/os/ZygoteServer;Ljava/lang/Runnable;)Ljava/lang/Runnable;
@@ -22695,14 +22644,10 @@ HSPLcom/android/internal/protolog/IProtoLogConfigurationService$Stub$Proxy;->reg
 HSPLcom/android/internal/protolog/IProtoLogConfigurationService$Stub;->asInterface(Landroid/os/IBinder;)Lcom/android/internal/protolog/IProtoLogConfigurationService;
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$$ExternalSyntheticLambda0;-><init>()V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$$ExternalSyntheticLambda0;->apply(I)Ljava/lang/Object;
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$$ExternalSyntheticLambda2;->run()V
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$$ExternalSyntheticLambda3;-><init>(Lcom/android/internal/protolog/PerfettoProtoLogImpl;Lcom/android/internal/protolog/common/LogLevel;Lcom/android/internal/protolog/common/IProtoLogGroup;Lcom/android/internal/protolog/PerfettoProtoLogImpl$Message;[Ljava/lang/Object;JLjava/lang/String;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$$ExternalSyntheticLambda3;->run()V
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$$ExternalSyntheticLambda4;->run()V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$Message;-><init>(Ljava/lang/String;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$Message;-><init>(Ljava/lang/String;Lcom/android/internal/protolog/PerfettoProtoLogImpl-IA;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl$Message;->getMessage()Ljava/lang/String;
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;-><init>(Lcom/android/internal/protolog/ProtoLogDataSource;Lcom/android/internal/protolog/ProtoLogCacheUpdater;[Lcom/android/internal/protolog/common/IProtoLogGroup;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->enable()V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->enable(Z)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->enable(ZLcom/android/internal/protolog/IProtoLogConfigurationService;)V
@@ -22712,15 +22657,9 @@ HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->internProtoMessage(Land
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->internString(Landroid/tracing/perfetto/TracingContext;Ljava/util/Map;JLjava/lang/String;)I
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->isEnabled(Lcom/android/internal/protolog/common/IProtoLogGroup;Lcom/android/internal/protolog/common/LogLevel;)Z
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->isProtoEnabled()Z
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->lambda$new$0(Ljava/lang/Runnable;)Ljava/lang/Thread;
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->log(Lcom/android/internal/protolog/common/LogLevel;Lcom/android/internal/protolog/common/IProtoLogGroup;Lcom/android/internal/protolog/PerfettoProtoLogImpl$Message;[Ljava/lang/Object;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->log(Lcom/android/internal/protolog/common/LogLevel;Lcom/android/internal/protolog/common/IProtoLogGroup;Ljava/lang/String;[Ljava/lang/Object;)V
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->logToLogcat(Ljava/lang/String;Lcom/android/internal/protolog/common/LogLevel;Lcom/android/internal/protolog/PerfettoProtoLogImpl$Message;[Ljava/lang/Object;)V
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->logToLogcat(Ljava/lang/String;Lcom/android/internal/protolog/common/LogLevel;Ljava/lang/String;[Ljava/lang/Object;)V
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->logToProto(Lcom/android/internal/protolog/common/LogLevel;Lcom/android/internal/protolog/common/IProtoLogGroup;Lcom/android/internal/protolog/PerfettoProtoLogImpl$Message;[Ljava/lang/Object;JLjava/lang/String;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->onTracingInstanceStart(ILcom/android/internal/protolog/ProtoLogDataSource$ProtoLogConfig;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->onTracingInstanceStartLocked(Lcom/android/internal/protolog/ProtoLogDataSource$ProtoLogConfig;)V
-HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->passToLogcat(Ljava/lang/String;Lcom/android/internal/protolog/common/LogLevel;Ljava/lang/String;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->readyToLogToLogcat()V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->registerGroupsLocally([Lcom/android/internal/protolog/common/IProtoLogGroup;)V
 HSPLcom/android/internal/protolog/PerfettoProtoLogImpl;->snapshotMutableArgsToStringInPlace([Ljava/lang/Object;)V
@@ -22730,7 +22669,6 @@ HSPLcom/android/internal/protolog/ProtoLog;->getSharedSingleInstanceDataSource()
 HSPLcom/android/internal/protolog/ProtoLog;->getSharedSingleInstanceDataSource(Z)Lcom/android/internal/protolog/ProtoLogDataSource;
 HSPLcom/android/internal/protolog/ProtoLog;->init([Lcom/android/internal/protolog/common/IProtoLogGroup;)V
 HSPLcom/android/internal/protolog/ProtoLog;->logOnlyToLogcat()Z
-HSPLcom/android/internal/protolog/ProtoLog;->logStringMessage(Lcom/android/internal/protolog/common/LogLevel;Lcom/android/internal/protolog/common/IProtoLogGroup;Ljava/lang/String;[Ljava/lang/Object;)V
 HSPLcom/android/internal/protolog/ProtoLogController$$ExternalSyntheticLambda0;-><init>()V
 HSPLcom/android/internal/protolog/ProtoLogController$$ExternalSyntheticLambda0;->test(Ljava/lang/Object;)Z
 HSPLcom/android/internal/protolog/ProtoLogController$$ExternalSyntheticLambda1;-><init>(Lcom/android/internal/protolog/ProtoLogController;)V
@@ -22784,7 +22722,6 @@ HSPLcom/android/internal/protolog/UnprocessedPerfettoProtoLogImpl;->getLogcatMes
 HSPLcom/android/internal/protolog/UnprocessedPerfettoProtoLogImpl;->lambda$new$0(Lcom/android/internal/protolog/common/IProtoLog;)V
 HSPLcom/android/internal/protolog/common/LogDataType;->parseFormatString(Ljava/lang/String;)Ljava/util/List;
 HSPLcom/android/internal/protolog/common/LogLevel;->$values()[Lcom/android/internal/protolog/common/LogLevel;
-HSPLcom/android/internal/protolog/common/LogLevel;-><init>(Ljava/lang/String;ILjava/lang/String;I)V
 HSPLcom/android/internal/protolog/common/LogLevel;->values()[Lcom/android/internal/protolog/common/LogLevel;
 HSPLcom/android/internal/statusbar/IStatusBarService$Stub;->asInterface(Landroid/os/IBinder;)Lcom/android/internal/statusbar/IStatusBarService;
 HSPLcom/android/internal/statusbar/NotificationVisibility;->recycle()V
@@ -23152,7 +23089,7 @@ HSPLcom/android/internal/util/XmlUtils;->readLongAttribute(Lorg/xmlpull/v1/XmlPu
 HSPLcom/android/internal/util/XmlUtils;->readStringAttribute(Lorg/xmlpull/v1/XmlPullParser;Ljava/lang/String;)Ljava/lang/String;
 HSPLcom/android/internal/util/XmlUtils;->readThisMapXml(Lcom/android/modules/utils/TypedXmlPullParser;Ljava/lang/String;[Ljava/lang/String;Lcom/android/internal/util/XmlUtils$ReadMapCallback;)Ljava/util/Map;
 HSPLcom/android/internal/util/XmlUtils;->readThisPrimitiveValueXml(Lcom/android/modules/utils/TypedXmlPullParser;Ljava/lang/String;)Ljava/lang/Object;
-HSPLcom/android/internal/util/XmlUtils;->readThisSetXml(Lcom/android/modules/utils/TypedXmlPullParser;Ljava/lang/String;[Ljava/lang/String;Lcom/android/internal/util/XmlUtils$ReadMapCallback;Z)Ljava/util/Set;+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;
+HSPLcom/android/internal/util/XmlUtils;->readThisSetXml(Lcom/android/modules/utils/TypedXmlPullParser;Ljava/lang/String;[Ljava/lang/String;Lcom/android/internal/util/XmlUtils$ReadMapCallback;Z)Ljava/util/Set;
 HSPLcom/android/internal/util/XmlUtils;->readThisValueXml(Lcom/android/modules/utils/TypedXmlPullParser;[Ljava/lang/String;Lcom/android/internal/util/XmlUtils$ReadMapCallback;Z)Ljava/lang/Object;
 HSPLcom/android/internal/util/XmlUtils;->readValueXml(Lcom/android/modules/utils/TypedXmlPullParser;[Ljava/lang/String;)Ljava/lang/Object;
 HSPLcom/android/internal/util/XmlUtils;->skipCurrentTag(Lorg/xmlpull/v1/XmlPullParser;)V
@@ -23282,10 +23219,10 @@ HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeBoolean(Ljava/lan
 HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeBoolean(Ljava/lang/String;Ljava/lang/String;Z)Z+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;
 HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeFloat(Ljava/lang/String;Ljava/lang/String;)F
 HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeIndex(Ljava/lang/String;Ljava/lang/String;)I+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;
-HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeIndexOrThrow(Ljava/lang/String;Ljava/lang/String;)I+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;
-HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeInt(Ljava/lang/String;Ljava/lang/String;)I+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;
+HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeIndexOrThrow(Ljava/lang/String;Ljava/lang/String;)I+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;,Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;,Lcom/android/modules/utils/BinaryXmlPullParser;
+HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeInt(Ljava/lang/String;Ljava/lang/String;)I+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;,Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;,Lcom/android/modules/utils/BinaryXmlPullParser;
 HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeInt(Ljava/lang/String;Ljava/lang/String;I)I+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;
-HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeLong(Ljava/lang/String;Ljava/lang/String;)J+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;
+HSPLcom/android/modules/utils/TypedXmlPullParser;->getAttributeLong(Ljava/lang/String;Ljava/lang/String;)J+]Lcom/android/modules/utils/TypedXmlPullParser;Lcom/android/internal/util/ArtBinaryXmlPullParser;,Lcom/android/internal/util/XmlUtils$ForcedTypedXmlPullParser;
 HSPLcom/android/net/module/util/LinkPropertiesUtils;->isIdenticalAddresses(Landroid/net/LinkProperties;Landroid/net/LinkProperties;)Z
 HSPLcom/android/net/module/util/LinkPropertiesUtils;->isIdenticalDnses(Landroid/net/LinkProperties;Landroid/net/LinkProperties;)Z
 HSPLcom/android/net/module/util/LinkPropertiesUtils;->isIdenticalHttpProxy(Landroid/net/LinkProperties;Landroid/net/LinkProperties;)Z
@@ -23471,6 +23408,7 @@ Landroid/aconfig/nano/Aconfig$flag_declaration;
 Landroid/aconfig/nano/Aconfig$flag_declarations;
 Landroid/aconfig/nano/Aconfig$flag_value;
 Landroid/aconfig/nano/Aconfig$flag_values;
+Landroid/aconfig/nano/Aconfig$group_info;
 Landroid/aconfig/nano/Aconfig$parsed_flag;
 Landroid/aconfig/nano/Aconfig$parsed_flags;
 Landroid/aconfig/nano/Aconfig$tracepoint;
@@ -23635,9 +23573,11 @@ Landroid/app/ActivityManager;
 Landroid/app/ActivityManagerInternal;
 Landroid/app/ActivityOptions$1;
 Landroid/app/ActivityOptions$2;
+Landroid/app/ActivityOptions$LaunchCookie;
 Landroid/app/ActivityOptions$OnAnimationStartedListener;
 Landroid/app/ActivityOptions$SceneTransitionInfo$1;
 Landroid/app/ActivityOptions$SceneTransitionInfo;
+Landroid/app/ActivityOptions$SharedSurfaceAnimationInfo$1;
 Landroid/app/ActivityOptions$SharedSurfaceAnimationInfo;
 Landroid/app/ActivityOptions$SourceInfo$1;
 Landroid/app/ActivityOptions$SourceInfo;
@@ -24105,6 +24045,7 @@ Landroid/app/NotificationManager$Policy;
 Landroid/app/NotificationManager$RateLimiter;
 Landroid/app/NotificationManager-IA;
 Landroid/app/NotificationManager;
+Landroid/app/NotificationRule$1;
 Landroid/app/NotificationRule;
 Landroid/app/OnActivityPausedListener;
 Landroid/app/PackageInstallObserver$1;
@@ -24191,6 +24132,7 @@ Landroid/app/SearchableInfo$1;
 Landroid/app/SearchableInfo$ActionKeyInfo$1;
 Landroid/app/SearchableInfo$ActionKeyInfo;
 Landroid/app/SearchableInfo;
+Landroid/app/SelfBroadcastData;
 Landroid/app/Service;
 Landroid/app/ServiceConnectionLeaked;
 Landroid/app/ServiceStartArgs$1;
@@ -24293,6 +24235,8 @@ Landroid/app/SystemServiceRegistry$16;
 Landroid/app/SystemServiceRegistry$170;
 Landroid/app/SystemServiceRegistry$171;
 Landroid/app/SystemServiceRegistry$172;
+Landroid/app/SystemServiceRegistry$173;
+Landroid/app/SystemServiceRegistry$174;
 Landroid/app/SystemServiceRegistry$17;
 Landroid/app/SystemServiceRegistry$18;
 Landroid/app/SystemServiceRegistry$19;
@@ -24491,6 +24435,27 @@ Landroid/app/admin/SystemUpdatePolicy$1;
 Landroid/app/admin/SystemUpdatePolicy;
 Landroid/app/admin/WifiSsidPolicy$1;
 Landroid/app/admin/WifiSsidPolicy;
+Landroid/app/admin/metadata/AdvancedSecurityOverridesPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/AdvancedSecurityOverridesPolicies;
+Landroid/app/admin/metadata/ApplicationManagementPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/ApplicationManagementPolicies;
+Landroid/app/admin/metadata/BrandingPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/BrandingPolicies;
+Landroid/app/admin/metadata/DataLeakPreventionPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/DataLeakPreventionPolicies;
+Landroid/app/admin/metadata/DateTimePolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/DateTimePolicies;
+Landroid/app/admin/metadata/DeviceConnectivityManagementPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/DeviceConnectivityManagementPolicies;
+Landroid/app/admin/metadata/DeviceRadioStatePolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/DeviceRadioStatePolicies;
+Landroid/app/admin/metadata/GeneratedPolicyMetadata;
+Landroid/app/admin/metadata/ReportingPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/ReportingPolicies;
+Landroid/app/admin/metadata/SecurityPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/SecurityPolicies;
+Landroid/app/admin/metadata/SystemPoliciesPolicies$$ExternalSyntheticLambda0;
+Landroid/app/admin/metadata/SystemPoliciesPolicies;
 Landroid/app/ambientcontext/AmbientContextManager;
 Landroid/app/ambientcontext/IAmbientContextManager$Stub$Proxy;
 Landroid/app/ambientcontext/IAmbientContextManager$Stub;
@@ -24610,6 +24575,7 @@ Landroid/app/contentsuggestions/SelectionsRequest$Builder;
 Landroid/app/contentsuggestions/SelectionsRequest-IA;
 Landroid/app/contentsuggestions/SelectionsRequest;
 Landroid/app/contextualsearch/ContextualSearchManager;
+Landroid/app/customization/clock/ClockManager;
 Landroid/app/jank/JankTracker;
 Landroid/app/job/IJobCallback$Stub$Proxy;
 Landroid/app/job/IJobCallback$Stub;
@@ -25073,6 +25039,8 @@ Landroid/content/PeriodicSync-IA;
 Landroid/content/PeriodicSync;
 Landroid/content/PermissionChecker;
 Landroid/content/ReceiverCallNotAllowedException;
+Landroid/content/ReceiverFinishController;
+Landroid/content/RemoteReceiverFinishController;
 Landroid/content/RestrictionEntry$1;
 Landroid/content/RestrictionEntry;
 Landroid/content/RestrictionsManager;
@@ -25272,8 +25240,8 @@ Landroid/content/pm/LauncherApps-IA;
 Landroid/content/pm/LauncherApps;
 Landroid/content/pm/LauncherUserInfo$1;
 Landroid/content/pm/LauncherUserInfo;
-Landroid/content/pm/MemoryBudgetInfo$1;
-Landroid/content/pm/MemoryBudgetInfo;
+Landroid/content/pm/MemoryBudget$1;
+Landroid/content/pm/MemoryBudget;
 Landroid/content/pm/ModuleInfo$1;
 Landroid/content/pm/ModuleInfo-IA;
 Landroid/content/pm/ModuleInfo;
@@ -25485,8 +25453,10 @@ Landroid/content/res/ApkAssets;
 Landroid/content/res/AssetFileDescriptor$1;
 Landroid/content/res/AssetFileDescriptor$AutoCloseInputStream;
 Landroid/content/res/AssetFileDescriptor;
+Landroid/content/res/AssetManager$AssetInputStream$InputStreamDestroyer;
 Landroid/content/res/AssetManager$AssetInputStream;
 Landroid/content/res/AssetManager$Builder;
+Landroid/content/res/AssetManager$Destroyer;
 Landroid/content/res/AssetManager-IA;
 Landroid/content/res/AssetManager;
 Landroid/content/res/CameraCompatibilityInfo$1;
@@ -25708,10 +25678,18 @@ Landroid/graphics/BLASTBufferQueue$WaitForBufferReleaseCallback;
 Landroid/graphics/BLASTBufferQueue;
 Landroid/graphics/BaseCanvas;
 Landroid/graphics/BaseRecordingCanvas;
+Landroid/graphics/Bitmap$$ExternalSyntheticLambda0;
+Landroid/graphics/Bitmap$$ExternalSyntheticLambda1;
+Landroid/graphics/Bitmap$$ExternalSyntheticLambda2;
 Landroid/graphics/Bitmap$1;
 Landroid/graphics/Bitmap$CompressFormat;
 Landroid/graphics/Bitmap$Config;
+Landroid/graphics/Bitmap$SharedAllocationHolder;
+Landroid/graphics/Bitmap$SharedAllocationReference;
 Landroid/graphics/Bitmap;
+Landroid/graphics/BitmapCache$$ExternalSyntheticLambda0;
+Landroid/graphics/BitmapCache$$ExternalSyntheticLambda1;
+Landroid/graphics/BitmapCache$Key;
 Landroid/graphics/BitmapCache;
 Landroid/graphics/BitmapFactory$Options;
 Landroid/graphics/BitmapFactory;
@@ -25906,6 +25884,7 @@ Landroid/graphics/TextureLayer;
 Landroid/graphics/Typeface$$ExternalSyntheticLambda1;
 Landroid/graphics/Typeface$Builder;
 Landroid/graphics/Typeface$CustomFallbackBuilder;
+Landroid/graphics/Typeface$FrozenTextFlags;
 Landroid/graphics/Typeface$NoImagePreloadHolder;
 Landroid/graphics/Typeface-IA;
 Landroid/graphics/Typeface;
@@ -26170,6 +26149,7 @@ Landroid/hardware/SystemSensorManager$InjectEventQueue;
 Landroid/hardware/SystemSensorManager$SensorEventQueue;
 Landroid/hardware/SystemSensorManager$TriggerEventQueue;
 Landroid/hardware/SystemSensorManager;
+Landroid/hardware/TorchStatus$1;
 Landroid/hardware/TorchStatus;
 Landroid/hardware/TriggerEvent;
 Landroid/hardware/TriggerEventListener;
@@ -26240,6 +26220,7 @@ Landroid/hardware/camera2/CameraManager$AvailabilityCallback;
 Landroid/hardware/camera2/CameraManager$CameraManagerGlobal$$ExternalSyntheticLambda0;
 Landroid/hardware/camera2/CameraManager$CameraManagerGlobal$$ExternalSyntheticLambda2;
 Landroid/hardware/camera2/CameraManager$CameraManagerGlobal$1;
+Landroid/hardware/camera2/CameraManager$CameraManagerGlobal$CameraInjectionToken;
 Landroid/hardware/camera2/CameraManager$CameraManagerGlobal$DeviceCameraInfo;
 Landroid/hardware/camera2/CameraManager$CameraManagerGlobal;
 Landroid/hardware/camera2/CameraManager$DeviceStateListener;
@@ -26259,6 +26240,8 @@ Landroid/hardware/camera2/CaptureResult$3;
 Landroid/hardware/camera2/CaptureResult$Key;
 Landroid/hardware/camera2/CaptureResult;
 Landroid/hardware/camera2/DngCreator;
+Landroid/hardware/camera2/ICameraInjectionToken$Stub;
+Landroid/hardware/camera2/ICameraInjectionToken;
 Landroid/hardware/camera2/TotalCaptureResult;
 Landroid/hardware/camera2/extension/ICaptureProcessorImpl;
 Landroid/hardware/camera2/impl/CameraDeviceImpl$1;
@@ -26299,6 +26282,8 @@ Landroid/hardware/camera2/impl/CameraMetadataNative$38;
 Landroid/hardware/camera2/impl/CameraMetadataNative$39;
 Landroid/hardware/camera2/impl/CameraMetadataNative$3;
 Landroid/hardware/camera2/impl/CameraMetadataNative$40;
+Landroid/hardware/camera2/impl/CameraMetadataNative$41;
+Landroid/hardware/camera2/impl/CameraMetadataNative$42;
 Landroid/hardware/camera2/impl/CameraMetadataNative$4;
 Landroid/hardware/camera2/impl/CameraMetadataNative$5;
 Landroid/hardware/camera2/impl/CameraMetadataNative$6;
@@ -26438,6 +26423,7 @@ Landroid/hardware/display/BrightnessCorrection$ScaleAndTranslateLog;
 Landroid/hardware/display/BrightnessCorrection;
 Landroid/hardware/display/BrightnessInfo$1;
 Landroid/hardware/display/BrightnessInfo;
+Landroid/hardware/display/BrightnessRangeOverrideRequest;
 Landroid/hardware/display/ColorDisplayManager$ColorDisplayManagerInternal;
 Landroid/hardware/display/ColorDisplayManager;
 Landroid/hardware/display/Curve$1;
@@ -27060,6 +27046,7 @@ Landroid/icu/impl/CurrencyData$CurrencySpacingInfo;
 Landroid/icu/impl/CurrencyData$DefaultInfo;
 Landroid/icu/impl/CurrencyData;
 Landroid/icu/impl/DateNumberFormat;
+Landroid/icu/impl/DayPeriodRules$$ExternalSyntheticLambda0;
 Landroid/icu/impl/DayPeriodRules$CutoffType;
 Landroid/icu/impl/DayPeriodRules$DayPeriod;
 Landroid/icu/impl/DayPeriodRules$DayPeriodRulesCountSink;
@@ -29568,6 +29555,7 @@ Landroid/os/Binder$ProxyTransactListener;
 Landroid/os/Binder;
 Landroid/os/BinderProxy$$ExternalSyntheticLambda0;
 Landroid/os/BinderProxy$BinderProxyMapSizeException;
+Landroid/os/BinderProxy$CrashInfo;
 Landroid/os/BinderProxy$NoImagePreloadHolder;
 Landroid/os/BinderProxy$ProxyMap;
 Landroid/os/BinderProxy;
@@ -30060,6 +30048,7 @@ Landroid/os/VibrationAttributes$Builder;
 Landroid/os/VibrationAttributes-IA;
 Landroid/os/VibrationAttributes;
 Landroid/os/VibrationEffect$1;
+Landroid/os/VibrationEffect$Composed$$ExternalSyntheticLambda2;
 Landroid/os/VibrationEffect$Composed$1;
 Landroid/os/VibrationEffect$Composed;
 Landroid/os/VibrationEffect$Composition;
@@ -30194,6 +30183,7 @@ Landroid/os/vibrator/StepSegment;
 Landroid/os/vibrator/VibrationEffectSegment$1;
 Landroid/os/vibrator/VibrationEffectSegment;
 Landroid/os/vibrator/VibratorInfoFactory;
+Landroid/os/vibrator/persistence/VibrationXmlParser$ParseFailedException;
 Landroid/ota/nano/OtaPackageMetadata$ApexInfo;
 Landroid/ota/nano/OtaPackageMetadata$ApexMetadata;
 Landroid/ota/nano/OtaPackageMetadata$DeviceState;
@@ -30368,6 +30358,8 @@ Landroid/provider/FontsContract$1;
 Landroid/provider/FontsContract$FontFamilyResult;
 Landroid/provider/FontsContract$FontInfo;
 Landroid/provider/FontsContract;
+Landroid/provider/GenerationCache$CacheEntry;
+Landroid/provider/GenerationCache;
 Landroid/provider/OpenableColumns;
 Landroid/provider/ProviderFrameworkInitializer$$ExternalSyntheticLambda0;
 Landroid/provider/ProviderFrameworkInitializer;
@@ -30382,11 +30374,13 @@ Landroid/provider/Settings$GenerationTracker$Key;
 Landroid/provider/Settings$GenerationTracker;
 Landroid/provider/Settings$Global;
 Landroid/provider/Settings$NameValueCache$$ExternalSyntheticLambda0;
+Landroid/provider/Settings$NameValueCache$$ExternalSyntheticLambda1;
 Landroid/provider/Settings$NameValueCache;
 Landroid/provider/Settings$NameValueTable;
 Landroid/provider/Settings$Readable;
 Landroid/provider/Settings$Secure;
 Landroid/provider/Settings$SettingNotFoundException;
+Landroid/provider/Settings$SettingsKey;
 Landroid/provider/Settings$System;
 Landroid/provider/Settings;
 Landroid/provider/SyncStateContract$Columns;
@@ -30471,6 +30465,7 @@ Landroid/security/Scrypt;
 Landroid/security/advancedprotection/AdvancedProtectionFeature$1;
 Landroid/security/advancedprotection/AdvancedProtectionFeature;
 Landroid/security/advancedprotection/AdvancedProtectionManager;
+Landroid/security/applock/AppLockManager;
 Landroid/security/attestationverification/AttestationVerificationManager;
 Landroid/security/authenticationpolicy/AuthenticationPolicyManager;
 Landroid/security/intrusiondetection/IntrusionDetectionManager;
@@ -30899,8 +30894,6 @@ Landroid/speech/tts/UtteranceProgressListener;
 Landroid/stats/devicepolicy/nano/StringList;
 Landroid/sysprop/AdbProperties;
 Landroid/sysprop/ContactsProperties;
-Landroid/sysprop/CryptoProperties$$ExternalSyntheticLambda0;
-Landroid/sysprop/CryptoProperties$$ExternalSyntheticLambda1;
 Landroid/sysprop/CryptoProperties$state_values;
 Landroid/sysprop/CryptoProperties$type_values;
 Landroid/sysprop/CryptoProperties;
@@ -31132,6 +31125,7 @@ Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSynthetic
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda10;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda11;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda13;
+Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda14;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda15;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda19;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda1;
@@ -31139,6 +31133,7 @@ Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSynthetic
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda21;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda23;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda24;
+Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda26;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda27;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda28;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda2;
@@ -31162,6 +31157,7 @@ Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSynthetic
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda58;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda59;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda5;
+Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda60;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda61;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda62;
 Landroid/telephony/PhoneStateListener$IPhoneStateListenerStub$$ExternalSyntheticLambda6;
@@ -31230,6 +31226,7 @@ Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda15;
 Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda16;
 Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda17;
 Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda18;
+Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda20;
 Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda2;
 Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda3;
 Landroid/telephony/SubscriptionManager$$ExternalSyntheticLambda4;
@@ -31289,6 +31286,7 @@ Landroid/telephony/TelephonyCallback$PreciseCallStateListener;
 Landroid/telephony/TelephonyCallback$PreciseDataConnectionStateListener;
 Landroid/telephony/TelephonyCallback$RadioPowerStateListener;
 Landroid/telephony/TelephonyCallback$RegistrationFailedListener;
+Landroid/telephony/TelephonyCallback$SatelliteEntitlementStatusListener;
 Landroid/telephony/TelephonyCallback$SatellitePurchaseModeListener;
 Landroid/telephony/TelephonyCallback$SecurityAlgorithmsListener;
 Landroid/telephony/TelephonyCallback$ServiceStateListener;
@@ -31332,11 +31330,13 @@ Landroid/telephony/TelephonyManager$CarrierPrivilegesCallback;
 Landroid/telephony/TelephonyManager$CellInfoCallback;
 Landroid/telephony/TelephonyManager$DeathRecipient;
 Landroid/telephony/TelephonyManager$ModemActivityInfoException;
+Landroid/telephony/TelephonyManager$PhoneAccountHandleCacheQuery;
 Landroid/telephony/TelephonyManager$UssdResponseCallback;
 Landroid/telephony/TelephonyManager;
 Landroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda0;
 Landroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda1;
 Landroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda2;
+Landroid/telephony/TelephonyRegistryManager$$ExternalSyntheticLambda3;
 Landroid/telephony/TelephonyRegistryManager$1$$ExternalSyntheticLambda0;
 Landroid/telephony/TelephonyRegistryManager$1;
 Landroid/telephony/TelephonyRegistryManager$2;
@@ -31624,6 +31624,7 @@ Landroid/telephony/ims/stub/ImsUtImplBase$1;
 Landroid/telephony/ims/stub/ImsUtImplBase;
 Landroid/telephony/satellite/NtnSignalStrength$1;
 Landroid/telephony/satellite/NtnSignalStrength;
+Landroid/telephony/satellite/SatelliteEntitlementStatus;
 Landroid/telephony/satellite/SatelliteManager;
 Landroid/text/AndroidBidi;
 Landroid/text/AndroidCharacter;
@@ -32184,6 +32185,7 @@ Landroid/view/ActionMode$Callback;
 Landroid/view/ActionMode;
 Landroid/view/ActionProvider$SubUiVisibilityListener;
 Landroid/view/ActionProvider;
+Landroid/view/AddWindowResult;
 Landroid/view/AppTransitionAnimationSpec$1;
 Landroid/view/AppTransitionAnimationSpec;
 Landroid/view/AttachedSurfaceControl$OnBufferTransformHintChangedListener;
@@ -32368,6 +32370,7 @@ Landroid/view/InputApplicationHandle;
 Landroid/view/InputChannel$1;
 Landroid/view/InputChannel$RegistryHolder;
 Landroid/view/InputChannel$UninitializedException;
+Landroid/view/InputChannel-IA;
 Landroid/view/InputChannel;
 Landroid/view/InputDevice$1;
 Landroid/view/InputDevice$MotionRange;
@@ -32379,6 +32382,7 @@ Landroid/view/InputEvent;
 Landroid/view/InputEventAssigner;
 Landroid/view/InputEventCompatProcessor;
 Landroid/view/InputEventConsistencyVerifier;
+Landroid/view/InputEventReceiver$$ExternalSyntheticLambda0;
 Landroid/view/InputEventReceiver;
 Landroid/view/InputEventSender$1;
 Landroid/view/InputEventSender;
@@ -32547,6 +32551,7 @@ Landroid/view/SurfaceControl$RefreshRateRanges;
 Landroid/view/SurfaceControl$StaticDisplayInfo;
 Landroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda0;
 Landroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda1;
+Landroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda2;
 Landroid/view/SurfaceControl$Transaction$$ExternalSyntheticLambda3;
 Landroid/view/SurfaceControl$Transaction$1;
 Landroid/view/SurfaceControl$Transaction$2;
@@ -32638,6 +32643,7 @@ Landroid/view/View$AttachInfo$InvalidateInfo;
 Landroid/view/View$AttachInfo;
 Landroid/view/View$BaseSavedState$1;
 Landroid/view/View$BaseSavedState;
+Landroid/view/View$CalledFromWrongThreadListener;
 Landroid/view/View$CheckForLongPress;
 Landroid/view/View$CheckForTap;
 Landroid/view/View$DeclaredOnClickListener;
@@ -32737,6 +32743,7 @@ Landroid/view/ViewRootImpl$$ExternalSyntheticLambda23;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda24;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda25;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda26;
+Landroid/view/ViewRootImpl$$ExternalSyntheticLambda27;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda2;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda3;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda4;
@@ -32746,6 +32753,8 @@ Landroid/view/ViewRootImpl$$ExternalSyntheticLambda7;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda8;
 Landroid/view/ViewRootImpl$$ExternalSyntheticLambda9;
 Landroid/view/ViewRootImpl$10;
+Landroid/view/ViewRootImpl$11$$ExternalSyntheticLambda0;
+Landroid/view/ViewRootImpl$11$$ExternalSyntheticLambda1;
 Landroid/view/ViewRootImpl$11$$ExternalSyntheticLambda2;
 Landroid/view/ViewRootImpl$11$$ExternalSyntheticLambda3;
 Landroid/view/ViewRootImpl$11;
@@ -32944,6 +32953,7 @@ Landroid/view/animation/AnimationSet;
 Landroid/view/animation/AnimationUtils$1;
 Landroid/view/animation/AnimationUtils$2;
 Landroid/view/animation/AnimationUtils$AnimationState;
+Landroid/view/animation/AnimationUtils$AnimationTime$JankHistory;
 Landroid/view/animation/AnimationUtils$AnimationTime;
 Landroid/view/animation/AnimationUtils-IA;
 Landroid/view/animation/AnimationUtils;
@@ -33017,6 +33027,7 @@ Landroid/view/autofill/IAutofillWindowPresenter$Stub;
 Landroid/view/autofill/IAutofillWindowPresenter;
 Landroid/view/autofill/ParcelableMap$1;
 Landroid/view/autofill/ParcelableMap;
+Landroid/view/contentcapture/ChoreographerFrameScheduler;
 Landroid/view/contentcapture/ContentCaptureCondition$1;
 Landroid/view/contentcapture/ContentCaptureCondition;
 Landroid/view/contentcapture/ContentCaptureContext$1;
@@ -33024,6 +33035,7 @@ Landroid/view/contentcapture/ContentCaptureContext$Builder;
 Landroid/view/contentcapture/ContentCaptureContext;
 Landroid/view/contentcapture/ContentCaptureEvent$1;
 Landroid/view/contentcapture/ContentCaptureEvent;
+Landroid/view/contentcapture/ContentCaptureFrameScheduler;
 Landroid/view/contentcapture/ContentCaptureHelper;
 Landroid/view/contentcapture/ContentCaptureManager$ContentCaptureClient;
 Landroid/view/contentcapture/ContentCaptureManager$LocalDataShareAdapterResourceManager;
@@ -33031,9 +33043,11 @@ Landroid/view/contentcapture/ContentCaptureManager$StrippedContext;
 Landroid/view/contentcapture/ContentCaptureManager-IA;
 Landroid/view/contentcapture/ContentCaptureManager;
 Landroid/view/contentcapture/ContentCaptureNativeHelpers;
+Landroid/view/contentcapture/ContentCaptureNodeProperties;
 Landroid/view/contentcapture/ContentCaptureSession;
 Landroid/view/contentcapture/ContentCaptureSessionId$1;
 Landroid/view/contentcapture/ContentCaptureSessionId;
+Landroid/view/contentcapture/ContentCaptureSingleBuffer$ContentCaptureOutOfMemory;
 Landroid/view/contentcapture/DataRemovalRequest$1;
 Landroid/view/contentcapture/DataRemovalRequest$LocusIdRequest;
 Landroid/view/contentcapture/DataRemovalRequest;
@@ -33051,6 +33065,8 @@ Landroid/view/contentcapture/IDataShareWriteAdapter$Stub;
 Landroid/view/contentcapture/IDataShareWriteAdapter;
 Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda0;
 Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda10;
+Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda12;
+Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda13;
 Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda1;
 Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda2;
 Landroid/view/contentcapture/MainContentCaptureSession$$ExternalSyntheticLambda3;
@@ -33118,6 +33134,8 @@ Landroid/view/inputmethod/ImeTracker$Debug$$ExternalSyntheticLambda2;
 Landroid/view/inputmethod/ImeTracker$Debug;
 Landroid/view/inputmethod/ImeTracker$ImeJankTracker;
 Landroid/view/inputmethod/ImeTracker$ImeLatencyTracker;
+Landroid/view/inputmethod/ImeTracker$ImeShowTracker$$ExternalSyntheticLambda0;
+Landroid/view/inputmethod/ImeTracker$ImeShowTracker;
 Landroid/view/inputmethod/ImeTracker$InputMethodJankContext;
 Landroid/view/inputmethod/ImeTracker$InputMethodLatencyContext;
 Landroid/view/inputmethod/ImeTracker$Token$1;
@@ -33496,7 +33514,6 @@ Landroid/widget/CompoundButton$SavedState$1;
 Landroid/widget/CompoundButton$SavedState;
 Landroid/widget/CompoundButton;
 Landroid/widget/DateTimeView$ReceiverInfo$1;
-Landroid/widget/DateTimeView$ReceiverInfo$2;
 Landroid/widget/DateTimeView$ReceiverInfo;
 Landroid/widget/DateTimeView;
 Landroid/widget/DifferentialMotionFlingHelper$DifferentialMotionFlingTarget;
@@ -33662,6 +33679,10 @@ Landroid/widget/RelativeLayout$TopToBottomLeftToRightComparator;
 Landroid/widget/RelativeLayout-IA;
 Landroid/widget/RelativeLayout;
 Landroid/widget/RemoteViews$$ExternalSyntheticLambda0;
+Landroid/widget/RemoteViews$$ExternalSyntheticLambda10;
+Landroid/widget/RemoteViews$$ExternalSyntheticLambda11;
+Landroid/widget/RemoteViews$$ExternalSyntheticLambda13;
+Landroid/widget/RemoteViews$$ExternalSyntheticLambda14;
 Landroid/widget/RemoteViews$$ExternalSyntheticLambda1;
 Landroid/widget/RemoteViews$$ExternalSyntheticLambda2;
 Landroid/widget/RemoteViews$$ExternalSyntheticLambda4;
@@ -33685,6 +33706,7 @@ Landroid/widget/RemoteViews$ImageCache;
 Landroid/widget/RemoteViews$ImageReflectionAction;
 Landroid/widget/RemoteViews$InteractionHandler;
 Landroid/widget/RemoteViews$LayoutParamAction;
+Landroid/widget/RemoteViews$LocalImage;
 Landroid/widget/RemoteViews$MethodArgs;
 Landroid/widget/RemoteViews$MethodKey;
 Landroid/widget/RemoteViews$NightModeReflectionAction;
@@ -33881,10 +33903,6 @@ Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda21;
 Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda22;
 Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda23;
 Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda24;
-Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda25;
-Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda26;
-Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda27;
-Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda28;
 Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda2;
 Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda3;
 Landroid/window/DesktopExperienceFlags$$ExternalSyntheticLambda4;
@@ -34264,6 +34282,7 @@ Lcom/android/icu/charset/CharsetDecoderICU;
 Lcom/android/icu/charset/CharsetEncoderICU;
 Lcom/android/icu/charset/CharsetFactory;
 Lcom/android/icu/charset/CharsetICU;
+Lcom/android/icu/charset/NativeConverter$RegistryHolder;
 Lcom/android/icu/charset/NativeConverter;
 Lcom/android/icu/text/CompatibleDecimalFormatFactory;
 Lcom/android/icu/text/DateSorterBridge;
@@ -34279,7 +34298,9 @@ Lcom/android/icu/util/ExtendedTimeZone;
 Lcom/android/icu/util/Icu4cMetadata;
 Lcom/android/icu/util/LocaleNative;
 Lcom/android/icu/util/UResourceBundleNative;
+Lcom/android/icu/util/regex/MatcherNative$RegistryHolder;
 Lcom/android/icu/util/regex/MatcherNative;
+Lcom/android/icu/util/regex/PatternNative$RegistryHolder;
 Lcom/android/icu/util/regex/PatternNative;
 Lcom/android/ims/FeatureConnection$$ExternalSyntheticLambda0;
 Lcom/android/ims/FeatureConnection$$ExternalSyntheticLambda1;
@@ -34847,6 +34868,7 @@ Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder$RingBuffer;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder-IA;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventBuilder;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Arg;
+Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$CorrelationId;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Counter;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$CounterTrack;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Field;
@@ -34857,6 +34879,7 @@ Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$NamedTrack;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$NestedTracks;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$PerfettoPointer;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$Proto;
+Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra$StateTrack;
 Lcom/android/internal/dev/perfetto/sdk/PerfettoTrackEventExtra;
 Lcom/android/internal/display/BrightnessSynchronizer;
 Lcom/android/internal/dynamicanimation/animation/DynamicAnimation$10;
@@ -34947,8 +34970,6 @@ Lcom/android/internal/hidden_from_bootclasspath/android/telecom/flags/Flags;
 Lcom/android/internal/hidden_from_bootclasspath/android/tracing/Flags;
 Lcom/android/internal/hidden_from_bootclasspath/android/view/accessibility/Flags;
 Lcom/android/internal/hidden_from_bootclasspath/android/view/contentcapture/flags/Flags;
-Lcom/android/internal/hidden_from_bootclasspath/android/view/flags/FeatureFlags;
-Lcom/android/internal/hidden_from_bootclasspath/android/view/flags/FeatureFlagsImpl;
 Lcom/android/internal/hidden_from_bootclasspath/android/view/flags/Flags;
 Lcom/android/internal/hidden_from_bootclasspath/android/view/inputmethod/Flags;
 Lcom/android/internal/hidden_from_bootclasspath/android/webkit/Flags;
@@ -35048,6 +35069,7 @@ Lcom/android/internal/inputmethod/ImeTracingPerfettoImpl$$ExternalSyntheticLambd
 Lcom/android/internal/inputmethod/ImeTracingPerfettoImpl$$ExternalSyntheticLambda3;
 Lcom/android/internal/inputmethod/ImeTracingPerfettoImpl$$ExternalSyntheticLambda4;
 Lcom/android/internal/inputmethod/ImeTracingPerfettoImpl;
+Lcom/android/internal/inputmethod/ImeTrackerServiceWrapper;
 Lcom/android/internal/inputmethod/InputBindResult$1;
 Lcom/android/internal/inputmethod/InputBindResult-IA;
 Lcom/android/internal/inputmethod/InputBindResult;
@@ -36684,6 +36706,7 @@ Lcom/android/internal/telephony/satellite/SatelliteSessionController;
 Lcom/android/internal/telephony/satellite/UpsellNotificationController$1;
 Lcom/android/internal/telephony/satellite/UpsellNotificationController$2;
 Lcom/android/internal/telephony/satellite/UpsellNotificationController$3;
+Lcom/android/internal/telephony/satellite/UpsellNotificationController$SatelliteNetworkScanCallback;
 Lcom/android/internal/telephony/satellite/UpsellNotificationController$SatelliteUpsellNotificationEligibility;
 Lcom/android/internal/telephony/satellite/UpsellNotificationController;
 Lcom/android/internal/telephony/security/NullCipherNotifier;
@@ -37194,6 +37217,7 @@ Lcom/android/modules/utils/ParceledListSlice$1;
 Lcom/android/modules/utils/ParceledListSlice;
 Lcom/android/modules/utils/TypedXmlPullParser;
 Lcom/android/modules/utils/TypedXmlSerializer;
+Lcom/android/modules/utils/ravenwood/RavenwoodHelper;
 Lcom/android/net/module/util/BitUtils;
 Lcom/android/net/module/util/Inet4AddressUtils;
 Lcom/android/net/module/util/InetAddressUtils;
@@ -38404,6 +38428,7 @@ Lorg/ccil/cowan/tagsoup/jaxp/SAXParserImpl;
 [Lcom/android/internal/telephony/phonenumbers/PhoneNumberUtil$ValidationResult;
 [Lcom/android/internal/telephony/phonenumbers/Phonenumber$PhoneNumber$CountryCodeSource;
 [Lcom/android/internal/telephony/phonenumbers/ShortNumberInfo$ShortNumberCost;
+[Lcom/android/internal/telephony/satellite/UpsellNotificationController$SatelliteUpsellNotificationEligibility;
 [Lcom/android/internal/telephony/uicc/IccCardApplicationStatus$AppState;
 [Lcom/android/internal/telephony/uicc/IccCardApplicationStatus$AppType;
 [Lcom/android/internal/telephony/uicc/IccCardApplicationStatus$PersoSubState;
