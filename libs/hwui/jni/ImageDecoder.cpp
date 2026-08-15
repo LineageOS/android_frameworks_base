@@ -32,6 +32,7 @@
 #include <SkStream.h>
 #include <SkString.h>
 #include <androidfw/Asset.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <fcntl.h>
 #include <gui/TraceUtils.h>
 #include <hwui/Bitmap.h>
@@ -56,6 +57,7 @@
 #include <mutex>
 
 using namespace android;
+namespace hwui_flags = com::android::graphics::hwui::flags;
 
 jclass gImageDecoder_class;
 
@@ -181,6 +183,30 @@ static jlong jniGetHandleFromFileDescriptor(JNIEnv* env, jobject fileDescriptor)
 }
 #endif
 
+// When reading the entirety of a large standalone image file, we want to evict
+// the file from the pagecache after the decode is finished to prevent pagecache
+// thrashing due to pollution with stale entries that won't be read back.
+constexpr off64_t kFadviseThresholdBytes = 1024 * 1024; // 1 MB
+
+class FadviseFILEStream : public SkFILEStream {
+public:
+    FadviseFILEStream(FILE* file, int fd, off64_t offset, off64_t length)
+        : SkFILEStream(file), mFd(fd), mOffset(offset), mLength(length) {}
+
+    ~FadviseFILEStream() override {
+#if defined(__linux__) || defined(__ANDROID__)
+        if (mFd >= 0) {
+            posix_fadvise(mFd, mOffset, mLength, POSIX_FADV_DONTNEED);
+        }
+#endif
+    }
+
+private:
+    int mFd;
+    off64_t mOffset;
+    off64_t mLength;
+};
+
 static jobject ImageDecoder_nCreateFd(JNIEnv* env, jobject /*clazz*/,
         jobject fileDescriptor, jlong length, jboolean preferAnimation, jobject source) {
 #ifdef _WIN32
@@ -214,6 +240,15 @@ static jobject ImageDecoder_nCreateFd(JNIEnv* env, jobject /*clazz*/,
     }
 
     std::unique_ptr<SkFILEStream> fileStream;
+#ifndef _WIN32
+    // Advise POSIX_FADV_DONTNEED on file descriptors when reading large standalone
+    // image files (length == UNKNOWN_LENGTH and size >= 1MB) to prevent pagecache
+    // thrashing, while keeping APK resources, assets, and small UI drawables cached.
+    if (hwui_flags::image_decoder_fadvise_dontneed() && length == -1 &&
+        fdStat.st_size >= kFadviseThresholdBytes) {
+        fileStream = std::make_unique<FadviseFILEStream>(file, dupDescriptor, 0, fdStat.st_size);
+    } else
+#endif
     if (length == -1) {
         // -1 corresponds to AssetFileDescriptor.UNKNOWN_LENGTH. Pass no length
         // so SkFILEStream will figure out the size of the file on its own.
