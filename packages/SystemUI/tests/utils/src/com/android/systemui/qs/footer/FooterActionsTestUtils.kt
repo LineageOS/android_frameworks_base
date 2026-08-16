@@ -71,8 +71,10 @@ import com.android.systemui.user.domain.interactor.UserSwitcherInteractor
 import com.android.systemui.util.settings.FakeGlobalSettings
 import com.android.systemui.util.settings.GlobalSettings
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 /**
@@ -103,7 +105,9 @@ class FooterActionsTestUtils(
         falsingManager: FalsingManager = FalsingManagerFake(),
         globalActionsDialogLite: GlobalActionsDialogLite = mock(),
         showPowerButton: Boolean = true,
-        selectedUserInteractor: SelectedUserInteractor = mock(),
+        selectedUserInteractor: SelectedUserInteractor = mock {
+            on { isCurrentUserHeadlessSystemUser } doReturn MutableStateFlow(false)
+        },
     ): FooterActionsViewModel {
         return createFooterActionsViewModel(
             context,

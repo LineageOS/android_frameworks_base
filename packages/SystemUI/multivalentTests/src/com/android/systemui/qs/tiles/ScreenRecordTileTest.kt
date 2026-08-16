@@ -477,7 +477,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
             serviceConnection =
                 (it.arguments[1] as ServiceConnection).apply {
                     onServiceConnected(
-                        _root_ide_package_.android.content.ComponentName(
+                        android.content.ComponentName(
                             "com.android.systemui",
                             "test",
                         ),
