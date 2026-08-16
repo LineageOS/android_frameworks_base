@@ -141,6 +141,10 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Ierakstīt ekrānu %s"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> pieprasa atļauju ierakstīt jūsu ekrānu. Ierakstot visu ekrānu, viss, kas redzams ekrānā, tiek ierakstīts. Tāpēc piesardzīgi apejieties ar parolēm, maksājumu informāciju, ziņojumiem, fotoattēliem un audio un video saturu."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> pieprasa atļauju ierakstīt jūsu ekrānu. Ierakstot lietotni, tiek ierakstīts viss attiecīgajā lietotnē rādītais vai atskaņotais. Tāpēc piesardzīgi apejieties ar parolēm, maksājumu informāciju, ziņojumiem, fotoattēliem un audio un video saturu."</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Ierakstot visu ekrānu, viss, kas redzams ekrānā, tiek ierakstīts. Tāpēc piesardzīgi apejieties ar parolēm, maksājumu informāciju, ziņojumiem, fotoattēliem un audio un video saturu."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Ierakstot lietotni, tiek ierakstīts viss attiecīgajā lietotnē rādītais vai atskaņotais. Tāpēc piesardzīgi apejieties ar parolēm, maksājumu informāciju, ziņojumiem, fotoattēliem un audio un video saturu."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Ierakstīt ekrānu"</string>
@@ -316,6 +320,8 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Apstiprināt"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Apstipriniet, lai maksātu"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Apstipriniet, lai pierakstītos"</string>
+    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Mēģināt vēlreiz"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Pieskarieties, lai atceltu autentifikāciju."</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Lūdzu, mēģiniet vēlreiz."</string>
@@ -501,6 +507,8 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Automātiska ekrāna pagriešana"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Atrašanās vieta"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Kamera"</string>
+    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
+    <skip />
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"Mikrofons"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"Piekļuve atļauta"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"Piekļuve bloķēta"</string>
@@ -619,7 +627,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Rīki"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Subtitri reāllaikā"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Iestatījumi"</string>
-    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Piezīmju pierakstīšana"</string>
+    <string name="quick_settings_notes_label" msgid="8459086971777442403">"Piezīmes"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Tastatūra"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Vai atbloķēt ierīces mikrofonu?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Vai vēlaties atbloķēt ierīces kameru?"</string>
@@ -1026,8 +1034,10 @@
     <string name="inline_ok_button" msgid="603075490581280343">"Lietot"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Izslēgt"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"Sinhronizēja <xliff:g id="BRIDGING_APP">%1$s</xliff:g>"</string>
-    <string name="bridged_source_device" msgid="3547318634370157430">"Tālrunis"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>: iestatījumi"</string>
+    <!-- no translation found for bridged_source_device (5874764742374714062) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"Klusums"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Noklusējums"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automātiski"</string>
@@ -1038,7 +1048,8 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Atkarībā no ierīces iestatījumiem var zvanīt vai vibrēt. Sarunas no lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g> pēc noklusējuma tiek parādītas burbulī."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Iestatiet, lai sistēma noteiktu, vai šim paziņojumam būs skaņa vai vibrācija"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Statuss:&lt;/b&gt; svarīgums paaugstināts līdz noklusējumam"</string>
-    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"Varat pielāgot iestatījumus savā ierīcē <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Statuss:&lt;/b&gt; svarīgums pazemināts, un paziņojums tiks rādīts bez skaņas"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Statuss:&lt;/b&gt; rangs paaugstināts"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Statuss:&lt;/b&gt; rangs pazemināts"</string>
@@ -1081,6 +1092,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Atlikts: <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# stunda}=2{# stundas}zero{# stundu}one{# stunda}other{# stundas}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minūte}zero{# minūšu}one{# minūte}other{# minūtes}}"</string>
+    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
+    <skip />
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"atvērt pazemināšanas izvēlni"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Izcelt konkrētā laikā rādāmus paziņojumus no lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Akumulatora enerģijas taupīšanas režīms"</string>
@@ -1626,10 +1639,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"Aktīva darbība"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"izvērst paziņojumu"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"sakļaut paziņojumu"</string>
-    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
     <skip />
-    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
-    <skip />
+    <string name="headline_previous_content_description" msgid="2518528055715555507">"Iepriekšējais žetons"</string>
+    <string name="headline_next_content_description" msgid="6355168597466861298">"Nākamais žetons"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"Mobilie dati"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"Ir izveidots savienojums"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"Īslaicīgi izveidots savienojums"</string>
@@ -1688,8 +1701,8 @@
     <string name="dream_overlay_status_bar_mic_off" msgid="8366534415013819396">"Mikrofons ir izslēgts"</string>
     <string name="dream_overlay_status_bar_notification_indicator" msgid="8091389255691081711">"{count,plural, =1{# paziņojums}zero{# paziņojumu}one{# paziņojums}other{# paziņojumi}}"</string>
     <string name="dream_overlay_weather_complication_desc" msgid="824503662089783824">"<xliff:g id="WEATHER_CONDITION">%1$s</xliff:g>, <xliff:g id="TEMPERATURE">%2$s</xliff:g>"</string>
-    <string name="note_task_button_label" msgid="230135078402003532">"Piezīmju pierakstīšana"</string>
-    <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"Piezīmju pierakstīšana, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
+    <string name="note_task_button_label" msgid="875414117783880108">"Piezīmes"</string>
+    <string name="note_task_shortcut_long_label" msgid="843921002869139313">"Piezīmes, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"Notiek audio kopīgošana"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"Vai atļaujat lietotnei <xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g> piekļūt visiem ierīces žurnāliem?"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"Atļaut vienreizēju piekļuvi"</string>
@@ -1705,11 +1718,12 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Atlasiet noklusējuma piezīmju lietotni, lai izmantotu piezīmju pierakstīšanas saīsni."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Atlasīt lietotni"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"%1$d. lietotnes saīsne"</string>
-    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Lietotnes palaišana"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Lietotnes palaišanas saīsnes izveide"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Varat izveidot līdz %1$d lietotņu palaišanas saīsnēm. Varat izveidot vēl %2$d saīsni(-es).\nLai konfigurētu vai noņemtu esošu lietotnes palaišanas saīsni, nospiediet un turiet to."</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Ir sasniegts maksimālais lietotņu palaišanas saīšņu skaits (%1$d). Vispirms izdzēsiet kādu no esošajām lietotņu palaišanas saīsnēm.\nLai konfigurētu vai noņemtu esošu lietotnes palaišanas saīsni, nospiediet un turiet to."</string>
-    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Atlasīt lietotni"</string>
+    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
+    <skip />
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"Vai dzēst saīsni?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"Vai tiešām vēlaties dzēst “%1$s”?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"Vai tiešām vēlaties dzēst šo saīsni?"</string>

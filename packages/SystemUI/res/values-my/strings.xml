@@ -141,6 +141,10 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s ကို ရိုက်ကူးရန်"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> သည် သင့်စခရင်ကို ရိုက်ကူးရန် တောင်းဆိုနေသည်။ စခရင်တစ်ခုလုံးကို ရိုက်ကူးနေချိန်တွင် သင်၏စခရင်၌ ပြထားသည့် အရာအားလုံးကို ရိုက်ကူးပါသည်။ ထို့ကြောင့် စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့သော အရာများကို သတိပြုပါ။"</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> သည် သင့်စခရင်ကို ရိုက်ကူးရန် တောင်းဆိုနေသည်။ အက်ပ်ကို ရိုက်ကူးနေချိန်တွင် ယင်းအက်ပ်၌ ပြထားသည့်၊ ဖွင့်ထားသည့် အရာအားလုံးကို ရိုက်ကူးပါသည်။ ထို့ကြောင့် စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့သော အရာများကို သတိပြုပါ။"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"သင့်ဖန်သားပြင်တစ်ခုလုံး ရိုက်ကူးနေချိန်တွင် ဖန်သားပြင်တွင် ပြထားသည့် အရာအားလုံးကို ရိုက်ကူးသည်။ စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့ အရာများကို ဂရုစိုက်ပါ။"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"အက်ပ်ကို ရိုက်ကူးနေချိန်တွင် ယင်းအက်ပ်တွင် ပြထားသော (သို့) ဖွင့်ထားသော အရာအားလုံးကို ရိုက်ကူးသည်။ စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့ အရာများကို ဂရုစိုက်ပါ။"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"ဖန်သားပြင်ကို ရိုက်ကူးရန်"</string>
@@ -316,6 +320,8 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"အတည်ပြုရန်"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"ငွေပေးချေရန် အတည်ပြုပါ"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"လက်မှတ်ထိုးဝင်ရန် အတည်ပြုပါ"</string>
+    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"ထပ်စမ်းကြည့်ရန်"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"အထောက်အထားစိစစ်ခြင်းကို ပယ်ဖျက်ရန် တို့ပါ"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"ထပ်စမ်းကြည့်ပါ"</string>
@@ -501,6 +507,8 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"ဖန်သားပြင် အော်တိုလှည့်ရန်"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"တည်နေရာ"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"ကင်မရာသုံးခွင့်"</string>
+    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
+    <skip />
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"မိုက်သုံးခွင့်"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"ရနိုင်သည်"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"ပိတ်ထားသည်"</string>
@@ -619,7 +627,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"တူးလ်များ"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"တိုက်ရိုက်စာတန်း"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"ဆက်တင်များ"</string>
-    <string name="quick_settings_notes_label" msgid="7813807932395565827">"မှတ်စုလိုက်ခြင်း"</string>
+    <string name="quick_settings_notes_label" msgid="8459086971777442403">"မှတ်စုများ"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"ကီးဘုတ်"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"စက်၏မိုက်ခရိုဖုန်းကို ပြန်ဖွင့်မလား"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"စက်၏ကင်မရာကို ပြန်ဖွင့်မလား"</string>
@@ -1026,8 +1034,10 @@
     <string name="inline_ok_button" msgid="603075490581280343">"အသုံးပြုရန်"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ပိတ်ရန်"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g> က စင့်ခ်လုပ်ထားသည်"</string>
-    <string name="bridged_source_device" msgid="3547318634370157430">"ဖုန်း"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> ဆက်တင်များ"</string>
+    <!-- no translation found for bridged_source_device (5874764742374714062) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"အသံပိတ်ရန်"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"မူလ"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"အလိုအလျောက်"</string>
@@ -1038,7 +1048,8 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"စက်ပစ္စည်းဆက်တင်များပေါ် အခြေခံပြီး အသံမြည်နိုင်သည် (သို့) တုန်ခါနိုင်သည်။ မူရင်းသတ်မှတ်ချက်အဖြစ် <xliff:g id="APP_NAME">%1$s</xliff:g> မှ စကားဝိုင်းများကို ပူဖောင်းကွက်ဖြင့် ပြသည်။"</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"ဤအကြောင်းကြားချက်က အသံ သို့မဟုတ် တုန်ခါမှု ပေးရန် သင့်/မသင့်ကို စနစ်က ဆုံးဖြတ်ပါစေ"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;အခြေအနေ-&lt;/b&gt; မူရင်းသို့ ချိန်ညှိထားသည်"</string>
-    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"သင်၏ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> တွင် ဆက်တင်များကို ချိန်ညှိနိုင်သည်"</string>
+    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;အခြေအနေ-&lt;/b&gt; အသံတိတ်ခြင်းသို့ ပြန်ချိန်ညှိထားသည်"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;အခြေအနေ-&lt;/b&gt; အဆင့်တိုးထားသည်"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;အခြေအနေ-&lt;/b&gt; အဆင့်လျှော့ထားသည်"</string>
@@ -1081,6 +1092,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> ဆိုင်းငံ့ရန်"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# နာရီ}=2{# နာရီ}other{# နာရီ}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# မိနစ်}other{# မိနစ်}}"</string>
+    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
+    <skip />
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"အဆင့်ချမီနူး ဖွင့်ရန်"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> ထံမှ အချိန်နှင့်အမျှ အရေးပါသော အကြောင်းကြားချက်များကို မြင်သာအောင်လုပ်သည်"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ဘက်ထရီ အားထိန်း"</string>
@@ -1626,10 +1639,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"လုပ်ဆောင်နေဆဲ"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"အကြောင်းကြားချက်ကို ချဲ့မည်"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"အကြောင်းကြားချက်ကို ချုံ့မည်"</string>
-    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
     <skip />
-    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
-    <skip />
+    <string name="headline_previous_content_description" msgid="2518528055715555507">"ယခင်ချစ်ပ်"</string>
+    <string name="headline_next_content_description" msgid="6355168597466861298">"နောက်ချစ်ပ်"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"မိုဘိုင်းဒေတာ"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"ချိတ်ဆက်ထားသည်"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"ယာယီချိတ်ဆက်ထားသည်"</string>
@@ -1688,8 +1701,8 @@
     <string name="dream_overlay_status_bar_mic_off" msgid="8366534415013819396">"မိုက်ပိတ်ထားသည်"</string>
     <string name="dream_overlay_status_bar_notification_indicator" msgid="8091389255691081711">"{count,plural, =1{အကြောင်းကြားချက် # ခု}other{အကြောင်းကြားချက် # ခု}}"</string>
     <string name="dream_overlay_weather_complication_desc" msgid="824503662089783824">"<xliff:g id="WEATHER_CONDITION">%1$s</xliff:g>၊ <xliff:g id="TEMPERATURE">%2$s</xliff:g>"</string>
-    <string name="note_task_button_label" msgid="230135078402003532">"မှတ်စုလိုက်ခြင်း"</string>
-    <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"မှတ်စုလိုက်ခြင်း၊ <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
+    <string name="note_task_button_label" msgid="875414117783880108">"မှတ်စုများ"</string>
+    <string name="note_task_shortcut_long_label" msgid="843921002869139313">"မှတ်စုများ၊ <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"အသံမျှဝေခြင်း"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"<xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g> ကို စက်မှတ်တမ်းအားလုံး သုံးခွင့်ပြုမလား။"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"တစ်ခါသုံး ဝင်ခွင့်ပေးရန်"</string>
@@ -1705,11 +1718,12 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"မှတ်စုရေးသည့် ဖြတ်လမ်းလင့်ခ်သုံးရန်အတွက် မူရင်းမှတ်စုများအက်ပ် ရွေးရန်"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"အက်ပ်ရွေးရန်"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"အက်ပ်ဖြတ်လမ်းလင့်ခ် %1$d"</string>
-    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"အက်ပ်စတင်ခြင်း"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် ပြုလုပ်ရန်"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် %1$d ခုအထိ ပြုလုပ်နိုင်သည်။ နောက်ထပ် ဖြတ်လမ်းလင့်ခ် %2$d ခု ပြုလုပ်နိုင်သည်။\nစီစဉ်သတ်မှတ်ရန် (သို့) ဖယ်ရှားရန် ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ကြာကြာနှိပ်ပါ။"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် အများဆုံးကန့်သတ်ချက် %1$d ခု ပြည့်သွားပါပြီ။ ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ဦးစွာဖျက်ပါ။\nစီစဉ်သတ်မှတ်ရန် (သို့) ဖယ်ရှားရန် ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ကြာကြာနှိပ်ပါ။"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"အက်ပ်ရွေးရန်"</string>
+    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
+    <skip />
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"ဖြတ်လမ်းကို ဖျက်မလား"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"“%1$s” ကို ဖျက်လိုသည်မှာ သေချာပါသလား"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ဤဖြတ်လမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား"</string>

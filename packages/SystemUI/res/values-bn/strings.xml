@@ -141,6 +141,10 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s রেকর্ড করুন"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> আপনার স্ক্রিন রেকর্ড করার অনুমতি চাইছে। আপনি সম্পূর্ণ স্ক্রিন রেকর্ড করার সময়, আপনার স্ক্রিনে দেখানো সব কিছু রেকর্ড করা হয়। তাই পাসওয়ার্ড, পেমেন্টের বিবরণ, মেসেজ, ফটো এবং অডিও ও ভিডিওর মতো বিষয়ের ক্ষেত্রে সতর্ক থাকুন।"</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> আপনার স্ক্রিন রেকর্ড করার অনুমতি চাইছে। আপনি কোনও অ্যাপ রেকর্ড করার সময়, সেই অ্যাপে দেখানো বা চালানো সব কিছু রেকর্ড করা হয়। তাই পাসওয়ার্ড, পেমেন্টের বিবরণ, মেসেজ, ফটো এবং অডিও ও ভিডিওর মতো বিষয়ের ক্ষেত্রে সতর্ক থাকুন।"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"আপনার সম্পূর্ণ স্ক্রিন রেকর্ড করার সময়, আপনার স্ক্রিনে দেখানো সব কিছু রেকর্ড করা হয়। তাই পাসওয়ার্ড, পেমেন্টের বিবরণ, মেসেজ, ফটো এবং অডিও ও ভিডিওর মতো বিষয়ের ক্ষেত্রে সতর্ক থাকুন।"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"আপনি কোনও অ্যাপ রেকর্ড করার সময়, সেই অ্যাপে দেখানো বা চালানো সব কিছু রেকর্ড করা হয়। তাই পাসওয়ার্ড, পেমেন্টের বিবরণ, মেসেজ, ফটো এবং অডিও ও ভিডিওর মতো বিষয়ের ক্ষেত্রে সতর্ক থাকুন।"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"স্ক্রিন রেকর্ড করুন"</string>
@@ -316,6 +320,8 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"কনফার্ম করুন"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"পেমেন্ট করতে কনফার্ম করুন"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"সাইন-ইন করতে কনফার্ম করুন"</string>
+    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"আবার চেষ্টা করুন"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"যাচাইকরণ বাতিল করতে ট্যাপ করুন"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"আবার চেষ্টা করুন"</string>
@@ -501,6 +507,8 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"অটো-রোটেট স্ক্রিন"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"লোকেশন"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"ক্যামেরা অ্যাক্সেস"</string>
+    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
+    <skip />
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"মাইক্রোফোন অ্যাক্সেস"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"উপলভ্য"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"ব্লক করা হয়েছে"</string>
@@ -619,7 +627,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"টুল"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"লাইভ ক্যাপশন"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"সেটিংস"</string>
-    <string name="quick_settings_notes_label" msgid="7813807932395565827">"নোট-নেওয়া"</string>
+    <string name="quick_settings_notes_label" msgid="8459086971777442403">"নোট"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"কীবোর্ড"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"ডিভাইসের মাইক্রোফোন আনব্লক করতে চান?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"ডিভাইসের ক্যামেরা আনব্লক করতে চান?"</string>
@@ -1026,8 +1034,10 @@
     <string name="inline_ok_button" msgid="603075490581280343">"প্রয়োগ করুন"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"বন্ধ করুন"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g>-এর মাধ্যমে সিঙ্ক করা হয়েছে"</string>
-    <string name="bridged_source_device" msgid="3547318634370157430">"ফোন"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> সেটিংস"</string>
+    <!-- no translation found for bridged_source_device (5874764742374714062) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"সাইলেন্ট"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ডিফল্ট"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"অটোমেটিক"</string>
@@ -1038,7 +1048,8 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"ডিভাইসের সেটিংস অনুযায়ী রিং বা ভাইব্রেট হতে পারে। <xliff:g id="APP_NAME">%1$s</xliff:g>-এর কথোপকথন সাধারণত বাবলের মতো দেখাবে।"</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"এই বিজ্ঞপ্তি এলে ডিভাইস আওয়াজ করবে না ভাইব্রেট করবে তা সিস্টেমকে সেট করতে দিন"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;স্ট্যাটাস:&lt;/b&gt; লেভেল বাড়িয়ে ডিফল্ট করা হয়েছে"</string>
-    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"আপনি নিজের <xliff:g id="DEVICE_NAME">%1$s</xliff:g>-এ সেটিংস অ্যাডজাস্ট করতে পারবেন"</string>
+    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;স্ট্যাটাস:&lt;/b&gt; লেভেল কমিয়ে সাইলেন্ করা হয়েছে"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;স্ট্যাটাস:&lt;/b&gt; র‍্যাঙ্ক বেড়ে গেছে"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;স্ট্যাটাস:&lt;/b&gt; র‍্যাঙ্ক কমে গেছে"</string>
@@ -1081,6 +1092,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> পরে আবার মনে করানো হবে"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ঘণ্টা}=2{# ঘণ্টা}one{# ঘণ্টা}other{# ঘণ্টা}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# মিনিট}one{# মিনিট}other{# মিনিট}}"</string>
+    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
+    <skip />
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"ডিমোশন মেনু খুলুন"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> থেকে আসা অবিলম্বে পদক্ষেপ নেওয়ার মতো বিজ্ঞপ্তি হাইলাইট করুন"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ব্যাটারি সেভার"</string>
@@ -1626,10 +1639,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"চলছে"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"বিজ্ঞপ্তি বড় করুন"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"বিজ্ঞপ্তি আড়াল করুন"</string>
-    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
     <skip />
-    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
-    <skip />
+    <string name="headline_previous_content_description" msgid="2518528055715555507">"আগের চিপ"</string>
+    <string name="headline_next_content_description" msgid="6355168597466861298">"পরবর্তী চিপ"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"মোবাইল ডেটা"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"কানেক্ট করা আছে"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"সাময়িকভাবে কানেক্ট করা হয়েছে"</string>
@@ -1688,8 +1701,8 @@
     <string name="dream_overlay_status_bar_mic_off" msgid="8366534415013819396">"মাইক্রোফোন বন্ধ করা আছে"</string>
     <string name="dream_overlay_status_bar_notification_indicator" msgid="8091389255691081711">"{count,plural, =1{#টি বিজ্ঞপ্তি}one{#টি বিজ্ঞপ্তি}other{#টি বিজ্ঞপ্তি}}"</string>
     <string name="dream_overlay_weather_complication_desc" msgid="824503662089783824">"<xliff:g id="WEATHER_CONDITION">%1$s</xliff:g>, <xliff:g id="TEMPERATURE">%2$s</xliff:g>"</string>
-    <string name="note_task_button_label" msgid="230135078402003532">"নোট নেওয়া"</string>
-    <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"নোট নেওয়া, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
+    <string name="note_task_button_label" msgid="875414117783880108">"নোট"</string>
+    <string name="note_task_shortcut_long_label" msgid="843921002869139313">"নোট, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"অডিও শেয়ার করা হচ্ছে"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"<xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g>-কে ডিভাইসের সব লগ অ্যাক্সেসের অনুমতি দিতে চান?"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"এককালীন অ্যাক্সেসের অনুমতি দিন"</string>
@@ -1705,11 +1718,12 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"নোট নেওয়ার শর্টকাট ব্যবহার করতে, ডিফল্ট কোনও নোট অ্যাপ বেছে নিন"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"অ্যাপ বেছে নিন"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"অ্যাপ শর্টকাট %1$d"</string>
-    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"অ্যাপ লঞ্চ"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"অ্যাপ লঞ্চ করার শর্টকাট তৈরি করুন"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"আপনি অ্যাপ লঞ্চ করার সর্বাধিক %1$dটি শর্টকাট তৈরি করতে পারবেন। আপনি আরও %2$dটি শর্টকাট তৈরি করতে পারবেন।\nআগে থেকে থাকা অ্যাপ লঞ্চ করার শর্টকাট কনফিগার করতে বা সরাতে, সেটির উপর বেশিক্ষণ প্রেস করে রাখুন।"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"আপনি অ্যাপ লঞ্চ করার শর্টকাটের সর্বাধিক সীমা %1$d-এ পৌঁছে গেছেন। প্রথমে, আগে থেকে থাকা অ্যাপ লঞ্চ করার শর্টকাট মুছুন।\nকনফিগার করতে বা সরাতে, আগে থেকে থাকা অ্যাপ লঞ্চ করার শর্টকাটের উপর বেশিক্ষণ প্রেস করে রাখুন।"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"অ্যাপ বেছে নিন"</string>
+    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
+    <skip />
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"শর্টকাট মুছবেন?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"আপনি কি সত্যিই “%1$s” মুছে ফেলতে চান?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"আপনি কি সত্যিই এই শর্টকাট মুছে ফেলতে চান?"</string>
