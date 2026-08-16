@@ -306,6 +306,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -980,6 +981,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     // Stores a list of users whose package restrictions file needs to be updated
     final ArraySet<Integer> mDirtyUsers = new ArraySet<>();
 
+    // Atomic flags for lock-free scheduling and coalescing of background writes
+    private final AtomicBoolean mSettingsWriteScheduled = new AtomicBoolean(false);
+    private final AtomicBoolean mPackageListWriteScheduled = new AtomicBoolean(false);
+    private final AtomicBoolean mPackageRestrictionsWriteScheduled = new AtomicBoolean(false);
+
     @GuardedBy("mRunningInstalls")
     final SparseArray<InstallRequest> mRunningInstalls = new SparseArray<>();
     int mNextInstallToken = 1;  // nonzero; will be wrapped back to 1 when ++ overflows
@@ -1653,7 +1659,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_SETTINGS);
         ApplicationPackageManager.invalidateQueryIntentActivitiesCache();
         if (Flags.offloadSettingsWrite()) {
-            if (!mBackgroundHandler.hasMessages(WRITE_SETTINGS)) {
+            if (mSettingsWriteScheduled.compareAndSet(false, true)) {
                 Message msg = mBackgroundHandler.obtainMessage(WRITE_SETTINGS, this);
                 mBackgroundHandler.sendMessageDelayed(msg, WRITE_SETTINGS_DELAY);
             }
@@ -1669,7 +1675,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_PACKAGE_LIST);
         ApplicationPackageManager.invalidateQueryIntentActivitiesCache();
         if (Flags.offloadSettingsWrite()) {
-            if (!mBackgroundHandler.hasMessages(WRITE_PACKAGE_LIST)) {
+            if (mPackageListWriteScheduled.compareAndSet(false, true)) {
                 Message msg = mBackgroundHandler.obtainMessage(WRITE_PACKAGE_LIST, this);
                 msg.arg1 = userId;
                 mBackgroundHandler.sendMessageDelayed(msg, WRITE_SETTINGS_DELAY);
@@ -1705,52 +1711,102 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 mDirtyUsers.add(userId);
             }
         }
-        if (!mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)) {
-            mBackgroundHandler.sendMessageDelayed(
-                    mBackgroundHandler.obtainMessage(WRITE_DIRTY_PACKAGE_RESTRICTIONS, this),
-                    WRITE_SETTINGS_DELAY);
+        if (Flags.offloadSettingsWrite()) {
+            if (mPackageRestrictionsWriteScheduled.compareAndSet(false, true)) {
+                mBackgroundHandler.sendMessageDelayed(
+                        mBackgroundHandler.obtainMessage(WRITE_DIRTY_PACKAGE_RESTRICTIONS, this),
+                        WRITE_SETTINGS_DELAY);
+            }
+        } else {
+            if (!mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)) {
+                mBackgroundHandler.sendMessageDelayed(
+                        mBackgroundHandler.obtainMessage(WRITE_DIRTY_PACKAGE_RESTRICTIONS, this),
+                        WRITE_SETTINGS_DELAY);
+            }
         }
     }
 
     void writePendingRestrictions() {
         final Integer[] dirtyUsers;
-        synchronized (mLock) {
-            mBackgroundHandler.removeMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS);
-            synchronized (mDirtyUsers) {
-                if (mDirtyUsers.isEmpty()) {
-                    return;
+        if (Flags.offloadSettingsWrite()) {
+            mPackageRestrictionsWriteScheduled.set(false);
+            synchronized (mLock) {
+                synchronized (mDirtyUsers) {
+                    if (mDirtyUsers.isEmpty()) {
+                        return;
+                    }
+                    dirtyUsers = mDirtyUsers.toArray(Integer[]::new);
+                    mDirtyUsers.clear();
                 }
-                dirtyUsers = mDirtyUsers.toArray(Integer[]::new);
-                mDirtyUsers.clear();
+            }
+        } else {
+            synchronized (mLock) {
+                mBackgroundHandler.removeMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS);
+                synchronized (mDirtyUsers) {
+                    if (mDirtyUsers.isEmpty()) {
+                        return;
+                    }
+                    dirtyUsers = mDirtyUsers.toArray(Integer[]::new);
+                    mDirtyUsers.clear();
+                }
             }
         }
         mSettings.writePackageRestrictions(dirtyUsers);
     }
 
     void writeSettings(boolean sync) {
-        synchronized (mLock) {
-            if (Flags.offloadSettingsWrite()) {
-                mBackgroundHandler.removeMessages(WRITE_SETTINGS);
+        if (Flags.offloadSettingsWrite()) {
+            if (!sync) {
+                // Delayed callback from handler: proceed only if a write was pending.
+                if (!mSettingsWriteScheduled.getAndSet(false)) {
+                    return;
+                }
             } else {
-                mHandler.removeMessages(WRITE_SETTINGS);
+                // Synchronous write: clear scheduled flag so pending delayed message becomes
+                // a no-op.
+                mSettingsWriteScheduled.set(false);
             }
-            mBackgroundHandler.removeMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS);
+            mPackageListWriteScheduled.set(false);
+            synchronized (mLock) {
+                mPackageRestrictionsWriteScheduled.set(false);
+                synchronized (mDirtyUsers) {
+                    mDirtyUsers.clear();
+                }
+            }
             writeSettingsLPrTEMP(sync);
-            synchronized (mDirtyUsers) {
-                mDirtyUsers.clear();
+        } else {
+            synchronized (mLock) {
+                mHandler.removeMessages(WRITE_SETTINGS);
+                mBackgroundHandler.removeMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS);
+                synchronized (mDirtyUsers) {
+                    mDirtyUsers.clear();
+                }
+                writeSettingsLPrTEMP(sync);
+            }
+        }
+    }
+
+    @SuppressWarnings("GuardedBy")
+    void writePackageList(int userId, boolean sync) {
+        if (Flags.offloadSettingsWrite()) {
+            if (!sync) {
+                if (!mPackageListWriteScheduled.getAndSet(false)) {
+                    return;
+                }
+            } else {
+                mPackageListWriteScheduled.set(false);
+            }
+            mSettings.writePackageListLPr(userId);
+        } else {
+            synchronized (mLock) {
+                mHandler.removeMessages(WRITE_PACKAGE_LIST);
+                mSettings.writePackageListLPr(userId);
             }
         }
     }
 
     void writePackageList(int userId) {
-        synchronized (mLock) {
-            if (Flags.offloadSettingsWrite()) {
-                mBackgroundHandler.removeMessages(WRITE_PACKAGE_LIST);
-            } else {
-                mHandler.removeMessages(WRITE_PACKAGE_LIST);
-            }
-            mSettings.writePackageListLPr(userId);
-        }
+        writePackageList(userId, /*sync=*/false);
     }
 
     private static final Handler.Callback BACKGROUND_HANDLER_CALLBACK = new Handler.Callback() {
@@ -1792,8 +1848,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         final PackageManagerTracedLock lock = new PackageManagerTracedLock("mLock");
         final PackageManagerTracedLock installLock = new PackageManagerTracedLock("mInstallLock");
 
+        // Increase priority from THREAD_PRIORITY_BACKGROUND (nice 10) to nice 9 to prevent this
+        // thread from being locked to little cores (e.g. background cpuset) and artificially
+        // inflating priority inversions when holding internal locks or synchronizing state.
         HandlerThread backgroundThread = new ServiceThread("PackageManagerBg",
-                Process.THREAD_PRIORITY_BACKGROUND, true /*allowIo*/);
+                Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE,
+                true /*allowIo*/);
         backgroundThread.start();
         Handler backgroundHandler = new Handler(backgroundThread.getLooper(),
                 BACKGROUND_HANDLER_CALLBACK);
@@ -3170,18 +3230,18 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     }
 
     public void shutdown() {
-        synchronized (mLock) {
-            boolean hasPendingWrites;
-            if (Flags.offloadSettingsWrite()) {
-                hasPendingWrites = mBackgroundHandler.hasMessages(WRITE_SETTINGS)
-                        || mBackgroundHandler.hasMessages(WRITE_PACKAGE_LIST);
-            } else {
-                hasPendingWrites = mHandler.hasMessages(WRITE_SETTINGS)
+        if (Flags.offloadSettingsWrite()) {
+            // Unconditionally flush synchronously to ensure any in-flight background writes
+            // complete before shutdown.
+            writeSettings(/*sync=*/true);
+        } else {
+            synchronized (mLock) {
+                boolean hasPendingWrites = mHandler.hasMessages(WRITE_SETTINGS)
                         || mHandler.hasMessages(WRITE_PACKAGE_LIST);
-            }
-            if (hasPendingWrites
-                    || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)) {
-                writeSettings(/*sync=*/true);
+                if (hasPendingWrites
+                        || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)) {
+                    writeSettings(/*sync=*/true);
+                }
             }
         }
     }
@@ -8603,9 +8663,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
      */
     @SuppressWarnings("GuardedBy")
     void writeSettingsLPrTEMP(boolean sync) {
-        snapshotComputer(false);
-        mPermissionManager.writeLegacyPermissionsTEMP(mSettings.mPermissions);
-        mSettings.writeLPr(mLiveComputer, sync);
+        if (Flags.offloadSettingsWrite()) {
+            mSettings.writeLPr(() -> mLiveComputer, sync, () -> {
+                snapshotComputer(false);
+                mPermissionManager.writeLegacyPermissionsTEMP(mSettings.mPermissions);
+            });
+        } else {
+            snapshotComputer(false);
+            mPermissionManager.writeLegacyPermissionsTEMP(mSettings.mPermissions);
+            mSettings.writeLPr(mLiveComputer, sync);
+        }
     }
 
     // Default async version.

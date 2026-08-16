@@ -115,8 +115,10 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -129,6 +131,10 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -2858,10 +2864,15 @@ public class PackageManagerSettingsTests {
     }
 
     private Settings makeSettings() {
-        return new Settings(InstrumentationRegistry.getInstrumentation().getContext().getFilesDir(),
+        return makeSettings(new PackageManagerTracedLock());
+    }
+
+    private Settings makeSettings(PackageManagerTracedLock lock) {
+        return new Settings(
+                InstrumentationRegistry.getInstrumentation().getContext().getFilesDir(),
                 mRuntimePermissionsPersistence, mPermissionDataProvider,
                 mDomainVerificationManager, mHandler,
-                new PackageManagerTracedLock());
+                lock);
     }
 
     static void verifyKeySetMetaData(Settings settings)
@@ -2936,5 +2947,153 @@ public class PackageManagerSettingsTests {
             return false;
         }
         return true;
+    }
+
+    @Test
+    public void testWritePackageList_decoupledLocking() throws Exception {
+        final Settings settings = makeSettings();
+        final PackageSetting ps1 = createPackageSetting(PACKAGE_NAME_1);
+        ps1.setAppId(Process.FIRST_APPLICATION_UID);
+        ps1.setPkg(PackageImpl.forTesting(PACKAGE_NAME_1).hideAsParsed()
+                .setUid(ps1.getAppId())
+                .hideAsFinal());
+        final PackageSetting ps2 = createPackageSetting(PACKAGE_NAME_2);
+        ps2.setAppId(Process.FIRST_APPLICATION_UID + 1);
+        ps2.setPkg(PackageImpl.forTesting(PACKAGE_NAME_2).hideAsParsed()
+                .setUid(ps2.getAppId())
+                .hideAsFinal());
+        settings.mPackages.put(PACKAGE_NAME_1, ps1);
+        settings.mPackages.put(PACKAGE_NAME_2, ps2);
+
+        // Invoke writePackageListLPr to ensure it executes correctly with decoupled locking
+        settings.writePackageListLPr();
+
+        File packageListFile = new File(
+                InstrumentationRegistry.getInstrumentation().getContext().getFilesDir(),
+                "system/packages.list");
+        assertTrue(packageListFile.exists());
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(packageListFile))) {
+            List<String> lines = new ArrayList<>();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(line);
+            }
+            assertTrue(lines.size() >= 2);
+            boolean foundPkg1 = false;
+            boolean foundPkg2 = false;
+            for (String l : lines) {
+                if (l.startsWith(PACKAGE_NAME_1 + " ")) {
+                    foundPkg1 = true;
+                }
+                if (l.startsWith(PACKAGE_NAME_2 + " ")) {
+                    foundPkg2 = true;
+                }
+            }
+            assertTrue(foundPkg1);
+            assertTrue(foundPkg2);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OFFLOAD_SETTINGS_WRITE)
+    public void testWritePackageList_concurrencyStress() throws Exception {
+        final PackageManagerTracedLock lock = new PackageManagerTracedLock();
+        final Settings settings = makeSettings(lock);
+        for (int i = 0; i < 50; i++) {
+            settings.mPackages.put("com.android.testpkg" + i,
+                    createPackageSetting("com.android.testpkg" + i));
+        }
+
+        final int numThreads = 4;
+        final int iterationsPerThread = 20;
+        final ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+        final CountDownLatch latch = new CountDownLatch(numThreads);
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+
+        for (int t = 0; t < numThreads; t++) {
+            final int threadId = t;
+            executor.execute(() -> {
+                try {
+                    for (int iter = 0; iter < iterationsPerThread; iter++) {
+                        if (threadId % 2 == 0) {
+                            settings.writePackageListLPr();
+                        } else {
+                            synchronized (lock) {
+                                String pkgName = "com.android.dynpkg_" + threadId + "_" + iter;
+                                settings.mPackages.put(pkgName, createPackageSetting(pkgName));
+                            }
+                        }
+                    }
+                } catch (Throwable th) {
+                    failure.compareAndSet(null, th);
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+
+        try {
+            assertTrue("Timed out waiting for concurrency test",
+                    latch.await(10, TimeUnit.SECONDS));
+            if (failure.get() != null) {
+                fail("Concurrency stress test failed with: " + failure.get().getMessage());
+            }
+        } finally {
+            executor.shutdownNow();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OFFLOAD_SETTINGS_WRITE)
+    public void testWriteSettings_concurrencyStress() throws Exception {
+        final PackageManagerTracedLock lock = new PackageManagerTracedLock();
+        final Settings settings = makeSettings(lock);
+        final Computer computer = Mockito.mock(Computer.class);
+        for (int i = 0; i < 30; i++) {
+            settings.mPackages.put("com.android.testpkg" + i,
+                    createPackageSetting("com.android.testpkg" + i));
+        }
+
+        final int numThreads = 4;
+        final int iterationsPerThread = 10;
+        final ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+        final CountDownLatch latch = new CountDownLatch(numThreads);
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+
+        for (int t = 0; t < numThreads; t++) {
+            final int threadId = t;
+            executor.execute(() -> {
+                try {
+                    for (int iter = 0; iter < iterationsPerThread; iter++) {
+                        if (threadId % 2 == 0) {
+                            settings.writeLPr(computer, /*sync=*/true);
+                        } else {
+                            synchronized (lock) {
+                                String pkgName = "com.android.dynpkg_s_" + threadId + "_" + iter;
+                                settings.mPackages.put(pkgName, createPackageSetting(pkgName));
+                            }
+                        }
+                    }
+                } catch (Throwable th) {
+                    failure.compareAndSet(null, th);
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+
+        try {
+            assertTrue("Timed out waiting for writeSettings concurrency test",
+                    latch.await(10, TimeUnit.SECONDS));
+            if (failure.get() != null) {
+                fail("WriteSettings concurrency stress test failed with: "
+                        + failure.get().getMessage());
+            }
+        } finally {
+            executor.shutdownNow();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+        }
     }
 }
