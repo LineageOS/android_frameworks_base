@@ -20,12 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"อนุญาตให้แอป &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; เข้าถึง &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ใช่ไหม"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"ตรวจสอบว่า<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>เครื่องนี้เปิด<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>อยู่ และให้อยู่ใกล้กับ<xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"ไม่พบอุปกรณ์ โปรดลองอีกครั้งในภายหลัง"</string>
-    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
-    <skip />
-    <!-- no translation found for discovery_wifi (203079717036368373) -->
-    <skip />
-    <!-- no translation found for discovery_mixed (5090043863840050277) -->
-    <skip />
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"บลูทูธและตำแหน่ง"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"Wi-Fi และตำแหน่ง"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"บลูทูธ, Wi-Fi และตำแหน่ง"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"นาฬิกา"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"นาฬิกาของคุณ"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"เลือกอุปกรณ์ที่จะให้มีการจัดการโดย &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
