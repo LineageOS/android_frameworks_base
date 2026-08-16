@@ -58,6 +58,11 @@ public abstract class DestinationSpec {
     static final int DESTINATION_SPEC_TYPE_EMBEDDED =
             PersonalContextManager.DESTINATION_EMBEDDED;
 
+    // TODO(b/545243718): Add a flag for text classification.
+    static final int DESTINATION_SPEC_TYPE_TEXT_CLASSIFICATION =
+            PersonalContextManager.DESTINATION_UNIVERSAL;
+
+
     private final int mType;
 
     /** Constructor for use by subclasses. */

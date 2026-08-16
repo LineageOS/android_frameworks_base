@@ -2584,8 +2584,9 @@ public class PersonalContextManagerService extends SystemService {
                         Process.myUid(),
                         SYSTEM_PACKAGE,
                         Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
-                        Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
                         Collections.emptySet(),
+                        Set.of(userState.textClassificationActionRenderer().mintSurface(
+                                sessionId, request)),
                         Collections.emptySet());
             } else {
                 startLegacyRefinerWorkflow(
