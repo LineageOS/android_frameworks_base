@@ -692,7 +692,8 @@ public class CachedAppOptimizer {
     @VisibleForTesting
     CompactionStatsManager mCompactStatsManager;
 
-    private Handler mFreezeHandler;
+    @VisibleForTesting
+    Handler mFreezeHandler;
     @GuardedBy("mProcLock")
     private boolean mFreezerOverride = false;
     private long mFreezerBinderCallbackLast = -1;
@@ -1531,7 +1532,7 @@ public class CachedAppOptimizer {
                 // post a new message without a delay.
                 mFreezeHandler.removeMessages(SET_FROZEN_PROCESS_MSG, app);
                 mFreezeHandler.sendMessage(mFreezeHandler.obtainMessage(
-                        SET_FROZEN_PROCESS_MSG, DO_FREEZE, 0, app));
+                        SET_FROZEN_PROCESS_MSG, DO_FREEZE, force ? 1 : 0, app));
             }
             // Skip redundant DO_FREEZE message
             return;
@@ -1559,7 +1560,7 @@ public class CachedAppOptimizer {
         reportProcessFreezableChangedLocked(app);
         app.mOptRecord.setLastUsedTimeout(delayMillis);
         mFreezeHandler.sendMessageDelayed(
-                mFreezeHandler.obtainMessage(SET_FROZEN_PROCESS_MSG, DO_FREEZE, 0, app),
+                mFreezeHandler.obtainMessage(SET_FROZEN_PROCESS_MSG, DO_FREEZE, force ? 1 : 0, app),
                 delayMillis);
         opt.setPendingFreeze(true);
         if (DEBUG_FREEZER) {
@@ -1608,7 +1609,28 @@ public class CachedAppOptimizer {
         }
 
         opt.setFreezerOverride(false);
-        if (pid == 0 || !opt.isFrozen()) {
+        // If the process has no valid PID, it cannot be frozen or freezing. Return false.
+        if (pid == 0) {
+            return false;
+        }
+
+        if (Flags.freezerReleaseLockDuringJni()) {
+            // If the process is currently freezing (unlocked JNI in progress), we cannot
+            // unfreeze it immediately. Mark it as pending unfreeze; the freezer thread
+            // will execute the unfreeze once it finishes JNI and re-acquires the locks.
+            if (opt.getFreezeState() == ProcessCachedOptimizerRecord.FREEZE_STATE_FREEZING) {
+                opt.setPendingUnfreeze(true);
+                opt.setPendingUnfreezeReason(reason);
+                if (DEBUG_FREEZER) {
+                    Slog.d(TAG_AM, "Pending unfreeze set for " + pid + " " + app.processName
+                            + " reason=" + reason);
+                }
+                return false;
+            }
+        }
+        // Only proceed with OS-level unfreeze operations if the process is currently frozen.
+        // Note: Processes in FREEZE_STATE_FREEZING are handled above by setting pendingUnfreeze.
+        if (!opt.isFrozen()) {
             return false;
         }
 
@@ -2737,18 +2759,30 @@ public class CachedAppOptimizer {
             switch (msg.what) {
                 case SET_FROZEN_PROCESS_MSG: {
                     ProcessRecord proc = (ProcessRecord) msg.obj;
-                    synchronized (mAm) {
-                        if (!proc.mOptRecord.isPendingFreeze()) {
-                            return;
-                        }
-                        freezeProcess(proc);
-                    }
-                    if (proc.mOptRecord.isFrozen()) {
-                        onProcessFrozen(proc);
-                        removeMessages(DEADLOCK_WATCHDOG_MSG);
-                        sendEmptyMessageDelayed(DEADLOCK_WATCHDOG_MSG, FREEZE_DEADLOCK_TIMEOUT_MS);
+                    // msg.arg2 != 0 indicates the freeze was explicitly forced (e.g. via shell
+                    // or test).
+                    boolean force = (msg.arg2 != 0);
+                    // If the flag is enabled, call the new deadlock-free freeze path which
+                    // handles locks internally.
+                    if (Flags.freezerReleaseLockDuringJni()) {
+                        freezeProcess(proc, force);
                     } else {
-                        onProcessFrozenCancelled(proc);
+                        // Otherwise, fall back to the legacy path where AMS and Proc locks are
+                        // held during JNI calls.
+                        synchronized (mAm) {
+                            if (!proc.mOptRecord.isPendingFreeze()) {
+                                return;
+                            }
+                            freezeProcessLegacy(proc, force);
+                        }
+                        if (proc.mOptRecord.isFrozen()) {
+                            onProcessFrozen(proc);
+                            removeMessages(DEADLOCK_WATCHDOG_MSG);
+                            sendEmptyMessageDelayed(DEADLOCK_WATCHDOG_MSG,
+                                    FREEZE_DEADLOCK_TIMEOUT_MS);
+                        } else {
+                            onProcessFrozenCancelled(proc);
+                        }
                     }
                 } break;
                 case REPORT_UNFREEZE_MSG: {
@@ -2796,204 +2830,239 @@ public class CachedAppOptimizer {
             }
         }
 
-        @GuardedBy({"mAm", "mProcLock"})
-        @SuppressWarnings("GuardedBy")
-        private void handleBinderFreezerFailure(final ProcessRecord proc, final String reason) {
-            if (!mFreezerBinderEnabled) {
-                // Just reschedule indefinitely.
-                unfreezeAppLSP(proc, UNFREEZE_REASON_BINDER_TXNS);
-                freezeAppAsyncLSP(proc);
-                return;
-            }
-            /*
-             * This handles the case where a process couldn't be frozen due to pending binder
-             * transactions. In order to prevent apps from avoiding the freezer by spamming binder
-             * transactions, there is an exponential decrease in freezer retry times plus a random
-             * offset per attempt to avoid phase issues. Once the last-attempted timeout is below a
-             * threshold, we assume that the app is spamming binder calls and can never be frozen,
-             * and we will then crash the app.
-             */
-            if (proc.mOptRecord.getLastUsedTimeout() <= mFreezerBinderThreshold) {
-                // We've given the app plenty of chances, assume broken. Time to die.
-                Slog.d(TAG_AM, "Kill app due to repeated failure to freeze binder: "
-                        + proc.getPid() + " " + proc.processName);
-                // Access app fields here because mProcLock is held.
-                final int uid = proc.uid;
-                final String packageName = proc.info != null ? proc.info.packageName : null;
-
-                mAm.mHandler.post(() -> {
-                    synchronized (mAm) {
-                        // Crash regardless of procstate in case the app has found another way
-                        // to abuse oom_adj
-                        if (proc.getThread() == null) {
-                            return;
-                        }
-                        proc.killLocked("excessive binder traffic during cached",
-                                ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
-                                ApplicationExitInfo.SUBREASON_EXCESSIVE_CPU,
-                                true);
-                    }
-                    if (packageName != null) {
-                        mAm.sendKillExcessiveCpuProfilingTrigger(uid, packageName);
-                    }
-                });
-                return;
-            }
-
-            long timeout = proc.mOptRecord.getLastUsedTimeout() / mFreezerBinderDivisor;
-            // range is [-mFreezerBinderOffset, +mFreezerBinderOffset]
-            int offset = mRandom.nextInt(mFreezerBinderOffset * 2) - mFreezerBinderOffset;
-            timeout = Math.max(timeout + offset, mFreezerBinderThreshold);
-
-            Slog.d(TAG_AM, "Reschedule freeze for process " + proc.getPid()
-                    + " " + proc.processName + " (" + reason  + "), timeout=" + timeout);
-            Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER, ATRACE_FREEZER_TRACK,
-                    "Reschedule freeze " + proc.processName + ":" + proc.getPid()
-                    + " timeout=" + timeout + ", reason=" + reason);
-
-            unfreezeAppLSP(proc, UNFREEZE_REASON_BINDER_TXNS);
-            freezeAppAsyncLSP(proc, timeout);
-        }
 
         /**
-         * Freeze a process.
-         * @param proc process to be frozen
+         * Freezes a process without holding ActivityManagerService lock during JNI calls.
+         *
+         * <p>This method implements the deadlock-free freeze path. It performs setup under locks,
+         * releases locks to execute JNI calls, and then re-acquires locks to update state and
+         * check for pending binder transactions.
+         *
+         * @param proc the process record to freeze
+         * @param force true if freeze was explicitly forced (e.g. via shell or test command)
          */
         @GuardedBy({"mAm"})
         @SuppressWarnings("GuardedBy")
-        private void freezeProcess(final ProcessRecord proc) {
+        private void freezeProcess(final ProcessRecord proc, boolean force) {
             final int pid;
+            final String name = proc.processName;
+            final ProcessCachedOptimizerRecord opt = proc.mOptRecord;
+            final long unfreezeTime;
+            final int cgroupUid;
+
+            // Step 1: Perform initial checks and set state to FREEZING under locks.
+            // We capture pid and cgroupUid here while holding locks to satisfy GuardedBy
+            // annotations and ensure we use consistent values throughout the freeze lifecycle.
+            synchronized (mAm) {
+                synchronized (mProcLock) {
+                    unfreezeTime = checkFreezeSetupLSP(proc, name, true, force);
+                    if (unfreezeTime == -1) {
+                        return;
+                    }
+                    pid = proc.getPid();
+                    cgroupUid = proc.getCgroupUid();
+                }
+            }
+
+            // Step 2: Release locks and execute JNI calls. This prevents deadlocks if JNI blocks.
+            FreezeJniResult jniResult = performFreezeJni(pid, cgroupUid, name);
+
+            boolean success = false;
+            boolean callCancel = false;
+            boolean pendingUnfreeze = false;
+            int pendingUnfreezeReason = UNFREEZE_REASON_NONE;
+            long unfrozenDuration = 0;
+
+            // Step 3: Re-acquire locks to update state based on JNI outcome and handle
+            // pending unfreeze.
+            synchronized (mAm) {
+                synchronized (mProcLock) {
+                    // Capture any unfreeze requests that arrived while we were JNI-blocked.
+                    pendingUnfreeze = opt.isPendingUnfreeze();
+                    pendingUnfreezeReason = opt.getPendingUnfreezeReason();
+                    opt.setPendingUnfreeze(false);
+
+                    // Since locks were released during the JNI call, the process could have died
+                    // and been cleaned up concurrently. Validate that the process is still alive
+                    // and matches the expected PID before proceeding, to prevent adding a dead
+                    // process to mFrozenProcesses and causing a memory leak.
+                    if (proc.getPid() != pid || proc.getThread() == null || proc.isKilled()) {
+                        Slog.w(TAG_AM, "Process " + pid + " " + name
+                                + " died while freezing; aborting freeze");
+                        opt.setFreezeState(ProcessCachedOptimizerRecord.FREEZE_STATE_UNFROZEN);
+                        // If the process record was not recycled (PID still matches), call cancel
+                        // callback to clean up service state.
+                        if (proc.getPid() == pid) {
+                            callCancel = true;
+                        }
+                    } else {
+                        // JNI freeze succeeded; update process record state and add to
+                        // frozen processes list.
+                        if (jniResult.processFrozen) {
+                            opt.setFreezeUnfreezeTime(SystemClock.uptimeMillis());
+                            opt.setUnfreezeReason(UNFREEZE_REASON_NONE);
+                            opt.setFreezeState(ProcessCachedOptimizerRecord.FREEZE_STATE_FROZEN);
+                            opt.setHasCollectedFrozenPSS(false);
+                            synchronized (mFreezerLock) {
+                                mFrozenProcesses.put(pid, proc);
+                                mAm.mProcessStateController
+                                    .setFrozenProcessCount(mFrozenProcesses.size());
+                            }
+                            unfrozenDuration = opt.getFreezeUnfreezeTime() - unfreezeTime;
+                            success = true;
+                        } else {
+                            // JNI freeze failed; reset state and kill the app or
+                            // handle binder retry.
+                            opt.setFreezeState(ProcessCachedOptimizerRecord.FREEZE_STATE_UNFROZEN);
+                            if (jniResult.shouldKill) {
+                                proc.killLocked(jniResult.killReason,
+                                        ApplicationExitInfo.REASON_FREEZER,
+                                        ApplicationExitInfo.SUBREASON_FREEZER_BINDER_IOCTL, true);
+                            } else if (jniResult.binderTxnPending) {
+                                // Do not retry freeze if there is a pending unfreeze request
+                                // (e.g., the app transitioned to the foreground during JNI).
+                                // Retrying would incorrectly reschedule a freeze on an active app.
+                                if (!pendingUnfreeze) {
+                                    handleBinderFreezerFailure(proc, "outstanding txns");
+                                }
+                            }
+                            callCancel = true;
+                        }
+                    }
+                }
+
+                // If JNI succeeded, finalize the freeze (logs, stats, binder check)
+                // and execute pending unfreeze if needed.
+                if (success) {
+                    logAppFreeze(proc, unfrozenDuration);
+                    updateUidFrozenState(proc);
+
+                    if (pendingUnfreeze) {
+                        // An unfreeze request arrived while we were JNI-blocked.
+                        // Since we just froze the app, we must unfreeze it immediately.
+                        // We skip post-freeze binder checks and notifications because
+                        // the app is moving out of the frozen state anyway.
+                        synchronized (mProcLock) {
+                            unfreezeAppLSP(proc, pendingUnfreezeReason, true);
+                        }
+                        success = false;
+                        callCancel = true;
+                    } else {
+                        success = checkBinderFreezeInfo(proc, pid, name);
+                        // If binder check failed (e.g., pending transactions arrived
+                        // during freeze), we must cancel the freeze. checkBinderFreezeInfo
+                        // has already handled unfreezing or killing the app, so we just
+                        // trigger the cancel callback.
+                        if (!success) {
+                            callCancel = true;
+                        }
+                    }
+                }
+            }
+
+            // Post-lock execution of callbacks to avoid deadlocks. Calling these callbacks
+            // while holding the AMS lock can lead to deadlock cycles if the callbacks
+            // block or call back into AMS.
+            if (success) {
+                onProcessFrozen(proc);
+                removeMessages(DEADLOCK_WATCHDOG_MSG);
+                sendEmptyMessageDelayed(DEADLOCK_WATCHDOG_MSG,
+                        FREEZE_DEADLOCK_TIMEOUT_MS);
+                opt.dispatchFrozenEvent();
+            } else if (callCancel) {
+                // Call cancel callback to clean up state if the freeze failed, was cancelled
+                // due to pending unfreeze, or if the process died during the freeze attempt.
+                onProcessFrozenCancelled(proc);
+            }
+        }
+
+        /**
+         * Freezes a process while holding ActivityManagerService and ProcessLock during JNI calls.
+         *
+         * <p>This method implements the legacy freeze path where locks are held throughout the
+         * entire operation, including JNI calls.
+         *
+         * @param proc the process record to freeze
+         * @param force true if freeze was explicitly forced (e.g. via shell or test command)
+         */
+        @GuardedBy({"mAm"})
+        private void freezeProcessLegacy(final ProcessRecord proc, boolean force) {
+            final int pid = proc.getPid();
             final String name = proc.processName;
             final long unfrozenDuration;
             final boolean frozen;
             final ProcessCachedOptimizerRecord opt = proc.mOptRecord;
+            final long unfreezeTime;
 
+            // In the legacy path, all operations including JNI are executed while holding
+            // mProcLock.
             synchronized (mProcLock) {
-                // someone has canceled this freeze
-                if (!opt.isPendingFreeze()) {
-                    return;
-                }
-                opt.setPendingFreeze(false);
-                pid = proc.getPid();
-
-                if (mFreezerOverride) {
-                    opt.setFreezerOverride(true);
-                    Slog.d(TAG_AM, "Skipping freeze for process " + pid
-                            + " " + name + " oomAdj = " + proc.getOomAdj()
-                            + "(override)");
+                unfreezeTime = checkFreezeSetupLSP(proc, name, false, force);
+                if (unfreezeTime == -1) {
                     return;
                 }
 
-                if (pid == 0 || opt.isFrozen()) {
-                    // Already frozen or not a real process, either one being
-                    // launched or one being killed
-                    if (DEBUG_FREEZER) {
-                        Slog.d(TAG_AM, "Skipping freeze for process " + pid
-                                + " " + name + ". Already frozen or not a real process");
-                    }
-                    return;
-                }
+                // Execute JNI calls while holding the lock. This is the legacy behavior.
+                FreezeJniResult jniResult = performFreezeJni(pid, proc.getCgroupUid(), name);
 
-                Slog.d(TAG_AM, "freezing " + pid + " " + name);
-
-                // Freeze binder interface before the process, to flush any
-                // transactions that might be pending.
-                try {
-                    if (mFreezer.freezeBinder(pid, true, FREEZE_BINDER_TIMEOUT_MS) != 0) {
-                        handleBinderFreezerFailure(proc, "outstanding txns");
-                        return;
-                    }
-                } catch (RuntimeException e) {
-                    Slog.e(TAG_AM, "Unable to freeze binder for " + pid + " " + name);
-                    mFreezeHandler.post(() -> {
-                        synchronized (mAm) {
-                            proc.killLocked("Unable to freeze binder interface",
-                                    ApplicationExitInfo.REASON_FREEZER,
-                                    ApplicationExitInfo.SUBREASON_FREEZER_BINDER_IOCTL, true);
-                        }
-                    });
-                }
-
-                long unfreezeTime = opt.getFreezeUnfreezeTime();
-
-                try {
-                    traceAppFreeze(proc.processName, pid, -1);
-                    mFreezer.setProcessFrozen(pid, proc.getCgroupUid(), true);
+                if (jniResult.processFrozen) {
                     opt.setFreezeUnfreezeTime(SystemClock.uptimeMillis());
                     opt.setUnfreezeReason(UNFREEZE_REASON_NONE);
                     opt.setFrozen(true);
                     opt.setHasCollectedFrozenPSS(false);
                     mFrozenProcesses.put(pid, proc);
                     mAm.mProcessStateController.setFrozenProcessCount(mFrozenProcesses.size());
-                } catch (Exception e) {
-                    Slog.w(TAG_AM, "Unable to freeze " + pid + " " + name);
+                } else {
+                    if (jniResult.shouldKill) {
+                        // Since we hold mProcLock, we must post the kill to the handler
+                        // to avoid deadlocks when calling killLocked.
+                        mFreezeHandler.post(() -> {
+                            synchronized (mAm) {
+                                // Synchronizing on mAm acquires the ActivityManagerService
+                                // instance (proc.mService) lock required by proc.killLocked.
+                                proc.killLocked(jniResult.killReason,
+                                        ApplicationExitInfo.REASON_FREEZER,
+                                        ApplicationExitInfo.SUBREASON_FREEZER_BINDER_IOCTL, true);
+                            }
+                        });
+                    } else if (jniResult.binderTxnPending) {
+                        handleBinderFreezerFailure(proc, "outstanding txns");
+                    }
                 }
 
                 unfrozenDuration = opt.getFreezeUnfreezeTime() - unfreezeTime;
                 frozen = opt.isFrozen();
-
-                if (frozen) {
-                    PerfettoTrace.instant(FREEZER_CATEGORY, "freeze")
-                            .usingProcessNamedTrack(
-                                    FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
-                            .beginProto()
-                            .beginNested(FREEZER_EVENT)
-                            .addField(UID, proc.uid)
-                            .addField(PID, proc.getPid())
-                            .addField(UNFROZEN_DUR_MS, unfrozenDuration)
-                            .endNested()
-                            .endProto()
-                            .emit();
-                }
-
-                final UidRecord uidRec = proc.getUidRecord();
-                if (frozen && uidRec != null && uidRec.areAllProcessesFrozen()) {
-                    uidRec.setFrozen(true);
-
-                    postUidFrozenMessage(uidRec.getUid(), true);
-                }
             }
 
+            // If freeze failed, return early. Otherwise, proceed with post-freeze logging
+            // and checks.
             if (!frozen) {
                 return;
             }
 
-            EventLog.writeEvent(EventLogTags.AM_FREEZE, pid, name);
+            // Perform post-freeze tasks: log the event, update UID state, and run a
+            // post-freeze binder transaction check to prevent races.
+            logAppFreeze(proc, unfrozenDuration);
+            updateUidFrozenState(proc);
 
-            // See above for why we're not taking mPhenotypeFlagLock here
-            ApplicationInfo appInfo = proc.info;
-            FrameworkStatsLog.write(FrameworkStatsLog.APP_FREEZE_CHANGED,
-                    FrameworkStatsLog.APP_FREEZE_CHANGED__ACTION__FREEZE_APP,
-                    pid,
-                    name,
-                    unfrozenDuration,
-                    FrameworkStatsLog.APP_FREEZE_CHANGED__UNFREEZE_REASON__NONE,
-                    UNFREEZE_REASON_NONE,
-                    appInfo != null ? appInfo.uid : -1);
-
-            try {
-                // post-check to prevent races
-                int freezeInfo = mFreezer.getBinderFreezeInfo(pid);
-
-                if ((freezeInfo & TXNS_PENDING_WHILE_FROZEN) != 0) {
-                    synchronized (mProcLock) {
-                        handleBinderFreezerFailure(proc, "new pending txns");
-                    }
-                    return;
-                }
-            } catch (RuntimeException e) {
-                Slog.e(TAG_AM, "Unable to freeze binder for " + pid + " " + name);
-                mFreezeHandler.post(() -> {
-                    synchronized (mAm) {
-                        proc.killLocked("Unable to freeze binder interface",
-                                ApplicationExitInfo.REASON_FREEZER,
-                                ApplicationExitInfo.SUBREASON_FREEZER_BINDER_IOCTL, true);
-                    }
-                });
+            if (!checkBinderFreezeInfo(proc, pid, name)) {
+                return;
             }
             opt.dispatchFrozenEvent();
         }
 
+        /**
+         * Reports that a process has been unfrozen.
+         *
+         * <p>Logs the unfreeze event to EventLog, Perfetto, and FrameworkStatsLog,
+         * and notifies the process record.
+         *
+         * @param app the process record
+         * @param pid the process ID
+         * @param frozenDuration the duration the process was frozen in milliseconds
+         * @param processName the name of the process
+         * @param reason the reason for unfreezing
+         */
         private void reportUnfreeze(ProcessRecord app, int pid, int frozenDuration,
                 String processName, @UnfreezeReason int reason) {
 
@@ -3025,6 +3094,15 @@ public class CachedAppOptimizer {
                     appInfo != null ? appInfo.uid : -1);
         }
 
+        /**
+         * Called when a blocking file lock is detected.
+         *
+         * <p>This method is invoked when a frozen process is holding a file lock that is blocking
+         * other processes. It identifies the frozen process and unfreezes it to resolve the block.
+         *
+         * @param pids an array of PIDs, where the first PID is the blocker (frozen) and subsequent
+         *             PIDs are the blocked processes
+         */
         @GuardedBy({"mAm"})
         @Override
         public void onBlockingFileLock(IntArray pids) {
@@ -3054,6 +3132,292 @@ public class CachedAppOptimizer {
                 }
             }
         }
+    }
+
+    /**
+     * Logs the freeze event to EventLog, Perfetto, and FrameworkStatsLog.
+     *
+     * @param proc the process record
+     * @param unfrozenDuration the duration the process was unfrozen before this freeze
+     */
+    private void logAppFreeze(ProcessRecord proc, long unfrozenDuration) {
+        final int pid = proc.getPid();
+        final String name = proc.processName;
+        EventLog.writeEvent(EventLogTags.AM_FREEZE, pid, name);
+
+        PerfettoTrace.instant(FREEZER_CATEGORY, "freeze")
+                .usingProcessNamedTrack(
+                        FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
+                .beginProto()
+                .beginNested(FREEZER_EVENT)
+                .addField(UID, proc.uid)
+                .addField(PID, pid)
+                .addField(UNFROZEN_DUR_MS, unfrozenDuration)
+                .endNested()
+                .endProto()
+                .emit();
+
+        ApplicationInfo appInfo = proc.info;
+        FrameworkStatsLog.write(FrameworkStatsLog.APP_FREEZE_CHANGED,
+                FrameworkStatsLog.APP_FREEZE_CHANGED__ACTION__FREEZE_APP,
+                pid,
+                name,
+                unfrozenDuration,
+                FrameworkStatsLog.APP_FREEZE_CHANGED__UNFREEZE_REASON__NONE,
+                UNFREEZE_REASON_NONE,
+                appInfo != null ? appInfo.uid : -1);
+    }
+
+    /**
+     * Updates the frozen state of the UID record associated with the process.
+     *
+     * <p>If all processes belonging to the UID are frozen, sets the UID record's frozen state
+     * to true and posts a message to notify listeners.
+     *
+     * @param proc the process record
+     */
+    private void updateUidFrozenState(ProcessRecord proc) {
+        final UidRecord uidRec = proc.getUidRecord();
+        if (uidRec != null) {
+            synchronized (mProcLock) {
+                if (uidRec.areAllProcessesFrozen()) {
+                    uidRec.setFrozen(true);
+                    postUidFrozenMessage(uidRec.getUid(), true);
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks binder freeze info for a process after it has been frozen.
+     *
+     * <p>This method verifies if there are any pending binder transactions that occurred
+     * during the freeze. If pending transactions are detected, it handles the failure
+     * (which may result in rescheduling or killing the process).
+     *
+     * @param proc the process record
+     * @param pid the process ID
+     * @param name the name of the process
+     * @return true if the process has no pending binder transactions, false if a binder
+     *         transaction was pending or an error occurred
+     */
+    @GuardedBy({"mAm"})
+    private boolean checkBinderFreezeInfo(ProcessRecord proc, int pid, String name) {
+        try {
+            // Query binder driver to check if transactions arrived while we were freezing.
+            int freezeInfo = mFreezer.getBinderFreezeInfo(pid);
+            if ((freezeInfo & TXNS_PENDING_WHILE_FROZEN) != 0) {
+                synchronized (mProcLock) {
+                    handleBinderFreezerFailure(proc, "new pending txns");
+                }
+                return false;
+            }
+        } catch (RuntimeException e) {
+            // If query fails, assume binder driver/ioctl error and kill the app to be safe.
+            Slog.e(TAG_AM, "Unable to freeze binder for " + pid + " " + name);
+            proc.killLocked("Unable to freeze binder interface",
+                    ApplicationExitInfo.REASON_FREEZER,
+                    ApplicationExitInfo.SUBREASON_FREEZER_BINDER_IOCTL, true);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Handles the case where a process couldn't be frozen due to pending binder transactions.
+     *
+     * <p>In order to prevent apps from avoiding the freezer by spamming binder transactions,
+     * there is an exponential decrease in freezer retry times plus a random offset per attempt
+     * to avoid phase issues. Once the last-attempted timeout is below a threshold, we assume
+     * that the app is spamming binder calls and can never be frozen, and we will then crash the
+     * app.
+     *
+     * @param proc the process record that failed to freeze
+     * @param reason the reason for the failure
+     */
+    @GuardedBy({"mAm", "mProcLock"})
+    @SuppressWarnings("GuardedBy")
+    private void handleBinderFreezerFailure(final ProcessRecord proc, final String reason) {
+        // If binder freezer is disabled, just reschedule freeze asynchronously.
+        if (!mFreezerBinderEnabled) {
+            unfreezeAppLSP(proc, UNFREEZE_REASON_BINDER_TXNS);
+            freezeAppAsyncLSP(proc);
+            return;
+        }
+        // If retry timeout is below threshold, assume app is spamming binder calls and kill it.
+        if (proc.mOptRecord.getLastUsedTimeout() <= mFreezerBinderThreshold) {
+            // We've given the app plenty of chances, assume broken. Time to die.
+            Slog.d(TAG_AM, "Kill app due to repeated failure to freeze binder: "
+                    + proc.getPid() + " " + proc.processName);
+            // Access app fields here because mProcLock is held.
+            final int uid = proc.uid;
+            final String packageName = proc.info != null ? proc.info.packageName : null;
+
+            mAm.mHandler.post(() -> {
+                synchronized (mAm) {
+                    // Crash regardless of procstate in case the app has found another way
+                    // to abuse oom_adj
+                    if (proc.getThread() == null) {
+                        return;
+                    }
+                    proc.killLocked("excessive binder traffic during cached",
+                            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+                            ApplicationExitInfo.SUBREASON_EXCESSIVE_CPU,
+                            true);
+                }
+                if (packageName != null) {
+                    mAm.sendKillExcessiveCpuProfilingTrigger(uid, packageName);
+                }
+            });
+            return;
+        }
+
+        // Calculate next timeout with exponential backoff and random offset to avoid phase issues.
+        long timeout = proc.mOptRecord.getLastUsedTimeout() / mFreezerBinderDivisor;
+        // range is [-mFreezerBinderOffset, +mFreezerBinderOffset]. Guard against non-positive
+        // values which would cause mRandom.nextInt to throw IllegalArgumentException.
+        int offset = 0;
+        if (mFreezerBinderOffset > 0) {
+            offset = mRandom.nextInt(mFreezerBinderOffset * 2) - mFreezerBinderOffset;
+        }
+        timeout = Math.max(timeout + offset, mFreezerBinderThreshold);
+
+        Slog.d(TAG_AM, "Reschedule freeze for process " + proc.getPid()
+                + " " + proc.processName + " (" + reason  + "), timeout=" + timeout);
+        Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER, ATRACE_FREEZER_TRACK,
+                "Reschedule freeze " + proc.processName + ":" + proc.getPid()
+                + " timeout=" + timeout + ", reason=" + reason);
+
+        unfreezeAppLSP(proc, UNFREEZE_REASON_BINDER_TXNS);
+        freezeAppAsyncLSP(proc, timeout);
+    }
+
+    /**
+     * Performs initial checks and state setup before freezing a process.
+     *
+     * <p>Checks if freeze is pending, if override is enabled, or if the process is already
+     * frozen/freezing. If not skipping, logs the start of freezing and updates the state
+     * if {@code releaseLockDuringJni} is true.
+     *
+     * @param proc the process record
+     * @param name the name of the process
+     * @param releaseLockDuringJni whether we will release the locks during JNI call (gates state
+     *                             updates)
+     * @param force true if freeze was explicitly forced (e.g. via shell or test command),
+     *              bypassing cached OOM adj safety checks
+     * @return the previous unfreeze time if freeze should proceed, or -1 if freeze should be
+     *         skipped
+     */
+    @GuardedBy({"mProcLock"})
+    private long checkFreezeSetupLSP(ProcessRecord proc, String name,
+            boolean releaseLockDuringJni, boolean force) {
+        ProcessCachedOptimizerRecord opt = proc.mOptRecord;
+        // If freeze was cancelled before we started, skip.
+        if (!opt.isPendingFreeze()) {
+            return -1;
+        }
+        opt.setPendingFreeze(false);
+        int pid = proc.getPid();
+
+        // Safety check: ensure the process is still in a cached state before freezing.
+        // If it moved out of cached (e.g., to foreground) while the message was pending,
+        // or due to a race, abort the freeze. Unless the freeze was explicitly forced or sticky.
+        if (!force && !opt.isFreezeSticky() && proc.getSetAdj() < CACHED_APP_MIN_ADJ) {
+            Slog.w(TAG_AM, "Skipping freeze for process " + pid + " " + name
+                    + " oomAdj = " + proc.getOomAdj() + " (no longer cached)");
+            return -1;
+        }
+
+        // If freezer is temporarily disabled (override), skip and mark override on record.
+        if (mFreezerOverride) {
+            opt.setFreezerOverride(true);
+            Slog.d(TAG_AM, "Skipping freeze for process " + pid
+                    + " " + name + " oomAdj = " + proc.getOomAdj()
+                    + "(override)");
+            return -1;
+        }
+
+        // Skip if already frozen, freezing (in progress), or not a valid process.
+        if (pid == 0 || opt.isFrozen()
+                || opt.getFreezeState() == ProcessCachedOptimizerRecord.FREEZE_STATE_FREEZING) {
+            if (DEBUG_FREEZER) {
+                Slog.d(TAG_AM, "Skipping freeze for process " + pid + " " + name
+                        + ". Already freezing/frozen or not a real process");
+            }
+            return -1;
+        }
+
+        Slog.d(TAG_AM, "freezing " + pid + " " + name);
+        long unfreezeTime = opt.getFreezeUnfreezeTime();
+        // If we will release locks during JNI, set state to FREEZING to block concurrent
+        // unfreezes.
+        if (releaseLockDuringJni) {
+            opt.setFreezeState(ProcessCachedOptimizerRecord.FREEZE_STATE_FREEZING);
+            opt.setPendingUnfreeze(false);
+        }
+        return unfreezeTime;
+    }
+
+    /**
+     * Holds the results of the JNI freeze operations.
+     */
+    private static final class FreezeJniResult {
+        /** True if the binder interface was successfully frozen. */
+        boolean binderFrozen;
+        /** True if the process was successfully frozen. */
+        boolean processFrozen;
+        /** True if binder freeze failed due to pending transactions. */
+        boolean binderTxnPending;
+        /** True if the process should be killed due to JNI failure. */
+        boolean shouldKill;
+        /** The reason for killing the process if {@code shouldKill} is true. */
+        String killReason;
+    }
+
+    /**
+     * Performs the binder and process freeze JNI calls.
+     *
+     * <p>This method freezes the binder interface first to flush pending transactions,
+     * then freezes the process itself. If the process freeze fails, it rolls back
+     * the binder freeze.
+     *
+     * @param pid the process ID to freeze
+     * @param uid the UID of the process
+     * @param name the name of the process (for logging)
+     * @return a {@link FreezeJniResult} indicating the outcome of the operations
+     */
+    private FreezeJniResult performFreezeJni(int pid, int uid, String name) {
+        FreezeJniResult result = new FreezeJniResult();
+        try {
+            // Freeze binder interface first. If it returns 0, there are no pending transactions.
+            if (mFreezer.freezeBinder(pid, true, FREEZE_BINDER_TIMEOUT_MS) == 0) {
+                result.binderFrozen = true;
+                traceAppFreeze(name, pid, -1);
+                try {
+                    // Binder frozen successfully; now freeze the process.
+                    mFreezer.setProcessFrozen(pid, uid, true);
+                    result.processFrozen = true;
+                } catch (Exception e) {
+                    Slog.w(TAG_AM, "Unable to freeze " + pid + " " + name);
+                    try {
+                        // Process freeze failed; rollback binder freeze to avoid blocking the app.
+                        mFreezer.freezeBinder(pid, false, FREEZE_BINDER_TIMEOUT_MS);
+                    } catch (Exception rollbackEx) {
+                        Slog.e(TAG_AM, "Unable to rollback binder freeze for " + pid);
+                    }
+                    result.binderFrozen = false;
+                }
+            } else {
+                // Binder freeze returned non-zero, meaning transactions are pending.
+                result.binderTxnPending = true;
+            }
+        } catch (RuntimeException e) {
+            // JNI call threw exception; mark for killing.
+            Slog.e(TAG_AM, "Unable to freeze binder for " + pid + " " + name);
+            result.shouldKill = true;
+            result.killReason = "Unable to freeze binder interface";
+        }
+        return result;
     }
 
     /**

@@ -42,6 +42,8 @@ import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManagerInternal.FrozenProcessListener;
 import android.app.AlarmManager;
+import android.app.ApplicationExitInfo;
+import android.app.IApplicationThread;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -82,6 +84,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -212,6 +215,18 @@ public final class CachedAppOptimizerTest {
         MockUtils.setSetProcState(app, PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
         MockUtils.setSetAdj(app, 940);
         MockUtils.setCurAdj(app, 940);
+
+        // Mock the thread to be non-null by default to satisfy alive checks in freezer
+        try {
+            Field threadField = ProcessRecord.class.getDeclaredField("mThread");
+            threadField.setAccessible(true);
+            IApplicationThread mockBaseThread = mock(IApplicationThread.class);
+            ApplicationThreadDeferred realThread = new ApplicationThreadDeferred(mockBaseThread);
+            threadField.set(app, realThread);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
         return app;
     }
 
@@ -902,7 +917,7 @@ public final class CachedAppOptimizerTest {
         initActivityManagerService();
 
         // Use reflection to set the final private field for testing
-        java.lang.reflect.Field field = CachedAppOptimizer.class.getDeclaredField(
+        Field field = CachedAppOptimizer.class.getDeclaredField(
                 "mZramWritebackPerProcessForceEnabled");
         field.setAccessible(true);
         field.set(mCachedAppOptimizerUnderTest, true);
@@ -975,6 +990,8 @@ public final class CachedAppOptimizerTest {
                         CachedAppOptimizer.UNFREEZE_REASON_NONE);
             }
         }
+
+        waitForHandler();
 
         verify(alarmManager).cancel(eq(listener));
 
@@ -1378,6 +1395,147 @@ public final class CachedAppOptimizerTest {
         assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testPendingUnfreezeDuringFreeze() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = makeProcessRecord(pid, uid, pkgUid, "p1", "app1");
+
+        CountDownLatch enterLatch = new CountDownLatch(1);
+        CountDownLatch blockLatch = new CountDownLatch(1);
+        mFreezer.setLatches(enterLatch, blockLatch);
+
+        mFreezeCounter = new CountDownLatch(1);
+
+        // Trigger freeze asynchronously
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+
+        // Wait until the freezer thread is in JNI call (blocked in setProcessFrozen)
+        assertTrue(enterLatch.await(5, TimeUnit.SECONDS));
+
+        // Try to unfreeze. This should NOT block and should set pendingUnfreeze.
+        mFreezeCounter = new CountDownLatch(2);
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, false);
+
+        // Verify it is not blocked and pendingUnfreeze is set
+        synchronized (mAms.mProcLock) {
+            assertTrue(app.mOptRecord.isPendingUnfreeze());
+        }
+        assertThat(mFreezer.mLastFrozenState).isFalse();
+
+        // Now unblock the freeze
+        blockLatch.countDown();
+
+        // Wait for both freeze and unfreeze to complete
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        // Sync with handler to ensure freezeProcess has finished executing all post-JNI work
+        CountDownLatch handlerLatch = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.mFreezeHandler.post(handlerLatch::countDown);
+        assertTrue(handlerLatch.await(5, TimeUnit.SECONDS));
+
+        // Verify final state is unfrozen
+        synchronized (mAms.mProcLock) {
+            assertFalse(app.mOptRecord.isFrozen());
+        }
+        assertThat(mFreezer.mLastFrozenState).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testFreezer_processDiedDuringFreeze() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = spy(makeProcessRecord(pid, uid, pkgUid, "p1", "app1"));
+
+        // Ensure it starts alive
+        IApplicationThread thread = mock(IApplicationThread.class);
+        doReturn(thread).when(app).getThread();
+        doReturn(false).when(app).isKilled();
+
+        CountDownLatch enterLatch = new CountDownLatch(1);
+        CountDownLatch blockLatch = new CountDownLatch(1);
+        mFreezer.setLatches(enterLatch, blockLatch);
+
+        mFreezeCounter = new CountDownLatch(1);
+
+        // Trigger freeze asynchronously
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+
+        // Wait until the freezer thread is in JNI call (blocked in setProcessFrozen)
+        assertTrue(enterLatch.await(5, TimeUnit.SECONDS));
+
+        // Simulate process death during JNI call
+        doReturn(null).when(app).getThread();
+
+        // Now unblock the freeze
+        blockLatch.countDown();
+
+        // Wait for JNI call to complete
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+
+        // Sync with handler to ensure freezeProcess has finished executing step 3
+        CountDownLatch handlerLatch = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.mFreezeHandler.post(handlerLatch::countDown);
+        assertTrue(handlerLatch.await(5, TimeUnit.SECONDS));
+
+        // Verify final state is NOT frozen
+        synchronized (mAms.mProcLock) {
+            assertFalse(app.mOptRecord.isFrozen());
+        }
+        assertFalse(mCachedAppOptimizerUnderTest.isProcessFrozen(pid));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testFreezer_flagDisabled() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = makeProcessRecord(pid, uid, pkgUid, "p1", "app1");
+
+        mFreezeCounter = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        // Sync with handler to ensure freezeProcess has finished executing post-JNI work
+        CountDownLatch handlerLatch = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.mFreezeHandler.post(handlerLatch::countDown);
+        assertTrue(handlerLatch.await(5, TimeUnit.SECONDS));
+        synchronized (mAms.mProcLock) {
+            assertTrue(app.mOptRecord.isFrozen());
+        }
+
+        mFreezeCounter = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, false);
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        synchronized (mAms.mProcLock) {
+            assertFalse(app.mOptRecord.isFrozen());
+        }
+    }
+
     /**
      * Verify that when isolated_process_accounting flag is ENABLED, both
      * compaction and freezing of isolated processes (e.g. webview renderers)
@@ -1396,7 +1554,7 @@ public final class CachedAppOptimizerTest {
 
         // Workaround for JNI permission check in test
         Object handler = mCachedAppOptimizerUnderTest.mCompactionHandler;
-        java.lang.reflect.Field mapField = handler.getClass()
+        Field mapField = handler.getClass()
                 .getDeclaredField("mProfileValidForMemcgMap");
         mapField.setAccessible(true);
         Boolean[] map = (Boolean[]) mapField.get(handler);
@@ -1454,7 +1612,7 @@ public final class CachedAppOptimizerTest {
 
         // Workaround for JNI permission check in test
         Object handler = mCachedAppOptimizerUnderTest.mCompactionHandler;
-        java.lang.reflect.Field mapField = handler.getClass()
+        Field mapField = handler.getClass()
                 .getDeclaredField("mProfileValidForMemcgMap");
         mapField.setAccessible(true);
         Boolean[] map = (Boolean[]) mapField.get(handler);
@@ -1728,6 +1886,160 @@ public final class CachedAppOptimizerTest {
         }
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testFreezer_binderRollbackOnProcessFreezeFailure() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = makeProcessRecord(pid, uid, pkgUid, "p1", "app1");
+
+        mFreezer.mThrowOnProcessFreeze = true;
+        CountDownLatch rollbackLatch = new CountDownLatch(1);
+        mFreezer.mRollbackLatch = rollbackLatch;
+
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+
+        // Wait for rollback to complete
+        assertTrue(rollbackLatch.await(5, TimeUnit.SECONDS));
+
+        // Verify binder was frozen and then rolled back (unfrozen)
+        assertThat(mFreezer.mFreezeBinderCallCount).isEqualTo(1);
+        assertThat(mFreezer.mUnfreezeBinderCallCount).isEqualTo(1);
+        assertFalse(app.mOptRecord.isFrozen());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testFreezer_rescheduleOnBinderPendingTransactions() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        // Configure fast timeouts AFTER init
+        mCachedAppOptimizerUnderTest.mFreezerDebounceTimeout = 10;
+        mCachedAppOptimizerUnderTest.mFreezerBinderThreshold = 2;
+        mCachedAppOptimizerUnderTest.mFreezerBinderDivisor = 2;
+        mCachedAppOptimizerUnderTest.mFreezerBinderOffset = 0;
+        mCachedAppOptimizerUnderTest.mFreezerBinderEnabled = true;
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = makeProcessRecord(pid, uid, pkgUid, "p1", "app1");
+
+        mFreezer.mFreezeBinderReturnEagainCount = 1;
+        mFreezeCounter = new CountDownLatch(1); // Wait for successful freeze
+
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                mCachedAppOptimizerUnderTest.freezeAppAsyncLSP(app);
+            }
+        }
+
+        // Wait for freeze to succeed (should happen on second attempt)
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        // Sync with handler to ensure freezeProcess has finished executing all post-JNI work
+        CountDownLatch handlerLatch = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.mFreezeHandler.post(handlerLatch::countDown);
+        assertTrue(handlerLatch.await(5, TimeUnit.SECONDS));
+
+        // Verify we had 2 freeze attempts
+        assertThat(mFreezer.mFreezeBinderCallCount).isEqualTo(2);
+        assertTrue(app.mOptRecord.isFrozen());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testFreezer_killOnBinderPendingTransactionsExceeded() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        // Configure fast timeouts AFTER init
+        mCachedAppOptimizerUnderTest.mFreezerDebounceTimeout = 10;
+        mCachedAppOptimizerUnderTest.mFreezerBinderThreshold = 2;
+        mCachedAppOptimizerUnderTest.mFreezerBinderDivisor = 2;
+        mCachedAppOptimizerUnderTest.mFreezerBinderOffset = 0;
+        mCachedAppOptimizerUnderTest.mFreezerBinderEnabled = true;
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = spy(makeProcessRecord(pid, uid, pkgUid, "p1", "app1"));
+        IApplicationThread thread = mock(IApplicationThread.class);
+        doReturn(thread).when(app).getThread();
+
+        // Return EAGAIN indefinitely
+        mFreezer.mFreezeBinderReturnEagainCount = 10;
+
+        CountDownLatch killLatch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            killLatch.countDown();
+            return null;
+        }).when(app).killLocked(anyString(), anyInt(), anyInt(), anyBoolean());
+
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                mCachedAppOptimizerUnderTest.freezeAppAsyncLSP(app);
+            }
+        }
+
+        // Wait for kill to happen
+        assertTrue(killLatch.await(5, TimeUnit.SECONDS));
+
+        // Verify we had 3 freeze attempts (10 -> 5 -> 2 <= 2 threshold)
+        assertThat(mFreezer.mFreezeBinderCallCount).isEqualTo(3);
+        verify(app).killLocked(
+                eq("excessive binder traffic during cached"),
+                eq(ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE),
+                eq(ApplicationExitInfo.SUBREASON_EXCESSIVE_CPU),
+                eq(true)
+        );
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEZER_RELEASE_LOCK_DURING_JNI)
+    public void testFreezer_forcedFreezeOnNonCachedProcess() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {0, 0, 0, 0, 0});
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        int pid = 10000;
+        int uid = 2;
+        int pkgUid = 3;
+        ProcessRecord app = makeProcessRecord(pid, uid, pkgUid, "p1", "app1");
+
+        // Set process OOM adj to foreground (non-cached)
+        MockUtils.setSetAdj(app, 0);
+        MockUtils.setCurAdj(app, 0);
+
+        mFreezeCounter = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        assertTrue(app.mOptRecord.isFrozen());
+    }
+
     private class TestInjector extends Injector {
 
         TestInjector(Context context) {
@@ -1813,17 +2125,55 @@ public final class CachedAppOptimizerTest {
         private int mLastFrozenPid = -1;
         private int mLastFrozenUid = -1;
         private boolean mLastFrozenState = false;
+        private CountDownLatch mEnterLatch = null;
+        private CountDownLatch mBlockLatch = null;
+
+        int mFreezeBinderCallCount = 0;
+        int mUnfreezeBinderCallCount = 0;
+        boolean mThrowOnProcessFreeze = false;
+        CountDownLatch mRollbackLatch = null;
+        int mFreezeBinderReturnEagainCount = 0;
+
+        void setLatches(CountDownLatch enterLatch, CountDownLatch blockLatch) {
+            mEnterLatch = enterLatch;
+            mBlockLatch = blockLatch;
+        }
 
         @Override
         public void setProcessFrozen(int pid, int uid, boolean frozen) {
+            if (mEnterLatch != null && frozen) {
+                mEnterLatch.countDown();
+            }
+            if (mBlockLatch != null && frozen) {
+                try {
+                    mBlockLatch.await();
+                } catch (InterruptedException e) {
+                    // ignore
+                }
+            }
             mLastFrozenPid = pid;
             mLastFrozenUid = uid;
             mLastFrozenState = frozen;
             mFreezeCounter.countDown();
+            if (mThrowOnProcessFreeze && frozen) {
+                throw new RuntimeException("Simulated process freeze JNI failure");
+            }
         }
 
         @Override
         public int freezeBinder(int pid, boolean freeze, int timeoutMs) {
+            if (freeze) {
+                mFreezeBinderCallCount++;
+                if (mFreezeBinderReturnEagainCount > 0) {
+                    mFreezeBinderReturnEagainCount--;
+                    return -11; // -EAGAIN
+                }
+            } else {
+                mUnfreezeBinderCallCount++;
+                if (mRollbackLatch != null) {
+                    mRollbackLatch.countDown();
+                }
+            }
             return 0;
         }
 
@@ -1841,6 +2191,13 @@ public final class CachedAppOptimizerTest {
             mLastFrozenPid = -1;
             mLastFrozenUid = -1;
             mLastFrozenState = false;
+            mEnterLatch = null;
+            mBlockLatch = null;
+            mFreezeBinderCallCount = 0;
+            mUnfreezeBinderCallCount = 0;
+            mThrowOnProcessFreeze = false;
+            mRollbackLatch = null;
+            mFreezeBinderReturnEagainCount = 0;
         }
     }
 }
