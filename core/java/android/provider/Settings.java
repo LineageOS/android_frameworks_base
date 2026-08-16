@@ -3915,15 +3915,11 @@ public final class Settings {
                     if (DEBUG) {
                         Log.i(TAG, "Generation changed for setting:" + name);
                     }
-                    if (mConcurrentCacheEnabled) {
-                        mValues.destroyTracker(key);
-                    } else {
-                        synchronized (this) {
-                            mValues.destroyTracker(key);
-                        }
-                    }
-                    liveGen = -1;
                     entry = null;
+                    if (!mAllFields.contains(name)) {
+                        mValues.destroyTracker(key);
+                        liveGen = -1;
+                    }
                 }
 
                 if (liveGen >= 0 && entry != null && entry.generation == liveGen) {
@@ -3971,14 +3967,6 @@ public final class Settings {
                 if (DEBUG) {
                     Log.i(TAG, "Generation changed for prefix:" + prefix);
                 }
-                if (mConcurrentCacheEnabled) {
-                    mPrefixToValues.destroyTracker(prefix);
-                } else {
-                    synchronized (this) {
-                        mPrefixToValues.destroyTracker(prefix);
-                    }
-                }
-                liveGen = -1;
                 entry = null;
             }
 
