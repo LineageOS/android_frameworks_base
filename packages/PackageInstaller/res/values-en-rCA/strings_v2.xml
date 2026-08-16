@@ -60,9 +60,9 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"This app store is registered with Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Installing this store will allow it to install and manage apps on your device"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Any app reviews, downloads and updates are managed by the developer, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Store information"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Store terms, policies &amp; support"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Learn more"</string>
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Any app reviews, downloads and updates are managed by the store developer"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"See store terms, policies &amp; support"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Learn more"</annotation>" about registered app stores"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Store installed"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Store updated"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"This app normally receives updates from &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. By updating using a different source, you may receive future updates from any source on your tablet. App functionality may change."</string>

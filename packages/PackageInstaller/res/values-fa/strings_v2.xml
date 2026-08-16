@@ -60,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"‏این فروشگاه برنامه‌ها با Android ثبت شده است"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"با نصب این فروشگاه، به آن اجازه می‌دهید برنامه‌ها را در دستگاهتان نصب و مدیریت کند"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) مدیریت می‌شود."</string>
-    <string name="store_information" msgid="4195243014491461386">"اطلاعات فروشگاه"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"شرایط، خط‌مشی‌ها، و پشتیبانی فروشگاه"</string>
-    <string name="learn_more" msgid="6186130161634565700">"بیشتر بدانید"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"فروشگاه نصب شد"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"فروشگاه به‌روز شد"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"‏این برنامه به‌روزرسانی‌ها را به‌طور معمول از &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; دریافت می‌کند. با به‌روز کردن ازطریق منبعی متفاوت، ممکن است به‌روزرسانی‌های آتی را از هر منبعی در رایانه لوحی‌تان دریافت کنید. قابلیت‌های برنامه ممکن است تغییر کند."</string>

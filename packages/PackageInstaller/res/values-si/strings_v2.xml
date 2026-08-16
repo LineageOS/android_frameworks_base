@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"අවසරය අවශ්‍යයි"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ස්ථාපනය කිරීම අවහිර කරන ලදි"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; හට යෙදුම් ස්ථාපනය කිරීමට ඉඩ දෙන්නද?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"යෙදුම සූදානම් කරමින්…"</string>
     <string name="title_install" msgid="6806728682404990326">"මෙම යෙදුම ස්ථාපනය කරන්න ද?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ස්ථාපනය කරමින්…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"මෙම යෙදුම් වෙළෙඳසැල Android සමග ලියාපදිංචි වී ඇත"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"මෙම වෙළෙඳසැල ස්ථාපන කිරීම එයට ඔබේ උපාංගය මත යෙදුම් ස්ථාපන කිරීමට සහ කළමනාකරණය කිරීමට ඉඩ දෙයි"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ඕනෑම යෙදුම් සමාලෝචනයක්, බාගැනීමක් සහ යාවත්කාලීන කිරීමක් සංවර්ධකයා විසින් කළමනාකරණය කරනු ලැබේ, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"වෙළඳසැල් තොරතුරු"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"වෙළෙඳසැල් නියම, ප්‍රතිපත්ති සහ සහය"</string>
-    <string name="learn_more" msgid="6186130161634565700">"තව දැන ගන්න"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"වෙළඳසැල ස්ථාපනය කර ඇත"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"වෙළෙඳසැල යාවත්කාලීන කරන ලදි"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"මෙම යෙදුම සාමාන්‍යයෙන් &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; වෙතින් යාවත්කාලීන ලබා ගනී. වෙනස් මූලාශ්‍රයක් භාවිතයෙන් යාවත්කාලීන කිරීමෙන්, ඔබට ඔබේ ටැබ්ලටයෙහි ඕනෑම මූලාශ්‍රයකින් අනාගත යාවත්කාලීන ලැබීමට ඉඩ ඇත. යෙදුම් ක්‍රියාකාරිත්වය වෙනස් වීමට ඉඩ ඇත."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ඔබේ ආරක්ෂාව සඳහා, ඔබේ රූපවාහිනියට දැනට මෙම මූලාශ්‍රයෙන් නොදන්නා යෙදුම් ස්ථාපනය කිරීමට ඉඩ නොදෙයි. ඔබට සැකසීම් තුළ මෙය වෙනස් කළ හැක."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ඔබේ ආරක්ෂාව සඳහා, ඔබේ ඔරලෝසුවට දැනට මෙම මූලාශ්‍රයෙන් නොදන්නා යෙදුම් ස්ථාපනය කිරීමට ඉඩ නොදෙයි. ඔබට සැකසීම් තුළ මෙය වෙනස් කළ හැක."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ඔබේ ආරක්ෂාව සඳහා, ඔබේ දුරකථනයට දැනට මෙම මූලාශ්‍රයෙන් නොදන්නා යෙදුම් ස්ථාපනය කිරීමට ඉඩ නොදෙයි. ඔබට සැකසීම් තුළ මෙය වෙනස් කළ හැක."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"මෙම මූලාශ්‍රයෙන් යෙදුම් ස්ථාපනය කිරීමට ඔබේ උපාංගය දැනට වින්‍යාස කර නැත. මෙම මූලාශ්‍රයට යෙදුම් ස්ථාපනය කිරීමට ඉඩ දීමෙන් ඔබේ උපාංගය සහ දත්ත අවදානමට ලක් විය හැක. ඔබට <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> තුළ මෙම අවසරය පාලනය කළ හැක."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"මෙම මූලාශ්‍රයෙන් යෙදුම් ස්ථාපනය කිරීමට ඔබේ රූපවාහිනිය දැනට වින්‍යාස කර නොමැත. මෙම මූලාශ්‍රයට යෙදුම් ස්ථාපනය කිරීමට ඉඩ දීමෙන් ඔබේ උපාංගය සහ දත්ත අවදානමට ලක් විය හැක. ඔබට <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> තුළ මෙම අවසරය පාලනය කළ හැක."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"මෙම මූලාශ්‍රයෙන් යෙදුම් ස්ථාපනය කිරීමට ඔබේ ඔරලෝසුව දැනට සකසා නැත. මෙම මූලාශ්‍රයට යෙදුම් ස්ථාපනය කිරීමට ඉඩ දීමෙන් ඔබේ උපාංගය සහ දත්ත අවදානමට ලක් විය හැක. ඔබට <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> තුළ මෙම අවසරය පාලනය කළ හැක."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"මෙම මූලාශ්‍රයෙන් යෙදුම් ස්ථාපනය කිරීමට ඔබේ ටැබ්ලටය දැනට සකසා නැත. මෙම මූලාශ්‍රයට යෙදුම් ස්ථාපනය කිරීමට ඉඩ දීමෙන් ඔබේ උපාංගය සහ දත්ත අවදානමට ලක් විය හැක. ඔබට <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> තුළ මෙම අවසරය පාලනය කළ හැක."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ඔබේ දුරකථනය සහ පුද්ගලික දත්තවලට නොදන්නා යෙදුම් මඟින් තර්ජන එල්ල කිරීමේ හැකියාව වැඩි ය. මෙම යෙදුම් ස්ථාපනය කිරීමෙන් සහ භාවිත කිරීමෙන් ඔබ ඔබේ දුරකථනය සඳහා සිදු වන යම් හානි හෝ එය භාවිත කිරීමේ ප්‍රතිඵලයක් ලෙස සිදු වන දත්ත හානි සඳහා ඔබ වගකිව යුතු බවට එකඟ වේ."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ඔබේ ටැබ්ලටය සහ පුද්ගලික දත්තවලට නොදන්නා යෙදුම් මඟින් තර්ජන එල්ල කිරීමේ හැකියාව වැඩි ය. මෙම යෙදුම් ස්ථාපනය කිරීමෙන් සහ භාවිත කිරීමෙන් ඔබ ඔබේ ටැබ්ලටය සඳහා සිදු වන යම් හානි හෝ එය භාවිත කිරීමේ ප්‍රතිඵලයක් ලෙස සිදු වන දත්ත හානි සඳහා ඔබ වගකිව යුතු බවට එකඟ වේ."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ඔබේ රූපවාහිනිය සහ පුද්ගලික දත්තවලට නොදන්නා යෙදුම් මඟින් තර්ජන එල්ල කිරීමේ හැකියාව වැඩි ය. මෙම යෙදුම් ස්ථාපනය කිරීමෙන් සහ භාවිත කිරීමෙන් ඔබ ඔබේ රූපවාහිනිය සඳහා සිදු වන යම් හානි හෝ එය භාවිත කිරීමේ ප්‍රතිඵලයක් ලෙස සිදු වන දත්ත හානි සඳහා ඔබ වගකිව යුතු බවට එකඟ වේ."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"ප්‍රතිසාධනය කරන්න"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"යාවත්කාලීන අස්ථාපනය කරන්න"</string>
     <string name="button_settings" msgid="3837571366246132287">"සැකසීම්"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"සැකසීම්"</string>
     <string name="button_retry" msgid="6736082260813816198">"නැවත උත්සාහ කරන්න"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"සැමවිටම ඉඩ දෙන්න"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"මෙම වතාවේ පමණි"</string>

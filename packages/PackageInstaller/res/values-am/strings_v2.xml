@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ፈቃድ ያስፈልጋል"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"መጫን ታግዷል"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; መተግበሪያዎችን እንዲጭን ይፈቀድ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"መተግበሪያን በማዘጋጀት ላይ…"</string>
     <string name="title_install" msgid="6806728682404990326">"ይህ መተግበሪያ ይጫን?"</string>
     <string name="title_installing" msgid="3738380766257176010">"በመጫን ላይ…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ይህ የመተግበሪያ መደብር በAndroid ተመዝግቧል"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ይህን መደብር መጫን በመሣሪያዎ ላይ መተግበሪያዎችን እንዲጭን እና እንዲያስተዳድር ያስችለዋል።"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ማናቸውም የመተግበሪያ ግምገማዎች፣ ውርዶች እና ዝማኔዎች በገንቢው፣ <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ይተዳደራሉ።"</string>
-    <string name="store_information" msgid="4195243014491461386">"የመደብር መረጃ"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"የመደብር ደንቦች፣ መመሪያዎች እና ድጋፍ"</string>
-    <string name="learn_more" msgid="6186130161634565700">"የበለጠ ለመረዳት"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"መደብር ተጭኗል"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"መደብር ተዘምኗል"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ይህ መተግበሪያ በተለምዶ ዝማኔዎችን ከ&lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; ይቀበላል። የተለየ ምንጭ በመጠቀም በማዘመን በጡባዊዎ ላይ ካለ ማንኛውም ምንጭ የወደፊት ዝማኔዎችን ሊቀበሉ ይችላሉ። የመተግበሪያ ተግባራዊነት ሊለወጥ ይችላል።"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ለእርስዎ ደህንነት ሲባል በአሁኑ ጊዜ የእርስዎ ቲቪ ከዚህ ምንጭ ያልታወቁ መተግበሪያዎችን እንዲጭን አይፈቀድለትም። ይህን በቅንብሮች ውስጥ መቀየር ይችላሉ።"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ለእርስዎ ደህንነት ሲባል በአሁኑ ጊዜ የእጅ ሰዓትዎ ያልታወቁ መተግበሪያዎችን ከዚህ ምንጭ እንዲጭን አይፈቀድለትም። ይህን በቅንብሮች ውስጥ መቀየር ይችላሉ።"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ለእርስዎ ደህንነት ሲባል በአሁኑ ጊዜ ስልክዎ ከዚህ ምንጭ ያልታወቁ መተግበሪያዎችን እንዲጭን አልተፈቀደለትም። ይህን በቅንብሮች ውስጥ መቀየር ይችላሉ።"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"የእርስዎ መሣሪያ በአሁኑ ጊዜ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"የእርስዎ ቲቪ በአሁኑ ጊዜ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"የእርስዎ የእጅ ሰዓት በአሁኑ ጊዜ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"የእርስዎ ጡባዊ በአሁኑ ጊዜ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"የእርስዎ ስልክ እና ግላዊ ውሂብ በማይታወቁ መተግበሪያዎች ለሚደርሱ ጥቃቶች በይልበልጥ ተጋላጭ ናቸው። ይህን መተግበሪያ በመጫንዎ በእርስዎ ስልክ ላይ ለሚደርስ ማንኛውም ጉዳት ወይም መተግበሪያውን በመጠቀም ለሚከሰት የውሂብ መጥፋት ኃላፊነቱን እንደሚወስዱ ተስማምተዋል።"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"የእርስዎ ጡባዊ እና ግላዊ ውሂብ በማይታወቁ መተግበሪያዎች ለሚደርሱ ጥቃቶች በይበልጥ ተጋላጭ ናቸው። ይህን መተግበሪያ በመጫንዎ በእርስዎ ጡባዊ ላይ ለሚደርስ ማንኛውም ጉዳት ወይም መተግበሪያውን በመጠቀም ለሚከሰት የውሂብ መጥፋት ኃላፊነቱን እንደሚወስዱ ተስማምተዋል።"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"የእርስዎ ቲቪ እና ግላዊ ውሂብ በማይታወቁ መተግበሪያዎች ለሚደርሱ ጥቃቶች በይበልጥ ተጋላጭ ናቸው። ይህን መተግበሪያ በመጫንዎ በእርስዎ ቴሌቪዥን ላይ ለሚደርስ ማንኛወም ጉዳት ወይም መተግበሪያውን በመጠቀም ለሚከሰት የውሂብ መጥፋት ኃላፊነቱን እንደሚወስዱ ተስማምተዋል።"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"ወደነበረበት መልስ"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ዝማኔዎችን አትጫን"</string>
     <string name="button_settings" msgid="3837571366246132287">"ቅንብሮች"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ቅንብሮች"</string>
     <string name="button_retry" msgid="6736082260813816198">"እንደገና ይሞክሩ"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"ሁልጊዜ ፍቀድ"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"አሁን ብቻ"</string>

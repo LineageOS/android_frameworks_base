@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ຕ້ອງໄດ້ຮັບອະນຸຍາດ"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ການຕິດຕັ້ງຖືກບລັອກໄວ້"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"ອະນຸຍາດໃຫ້ &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; ຕິດຕັ້ງແອັບບໍ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ກຳລັງກະກຽມແອັບ…"</string>
     <string name="title_install" msgid="6806728682404990326">"ຕິດຕັ້ງແອັບນີ້ບໍ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ກຳລັງຕິດຕັ້ງ…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"App Store ນີ້ລົງທະບຽນກັບ Android ແລ້ວ"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ການຕິດຕັ້ງ Store ນີ້ຈະອະນຸຍາດໃຫ້ Store ຕິດຕັ້ງ ແລະ ຈັດການແອັບຢູ່ອຸປະກອນຂອງທ່ານ"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ຄຳຕິຊົມ, ການດາວໂຫຼດ ແລະ ການອັບເດດແອັບໃດກໍຕາມຈະຈັດການໂດຍນັກພັດທະນາ, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"ຂໍ້ມູນ Store"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"ຂໍ້ກຳນົດ, ນະໂຍບາຍ ແລະ ການຊ່ວຍເຫຼືອຂອງ Store"</string>
-    <string name="learn_more" msgid="6186130161634565700">"ສຶກສາເພີ່ມເຕີມ"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"ຕິດຕັ້ງ Store ແລ້ວ"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ອັບເດດ Store ແລ້ວ"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ໂດຍປົກກະຕິແລ້ວແອັບນີ້ຈະໄດ້ຮັບການອັບເດດຈາກ &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. ການອັບເດດໂດຍໃຊ້ແຫຼ່ງທີ່ມາອື່ນອາດເຮັດໃຫ້ແທັບເລັດຂອງທ່ານໄດ້ຮັບການອັບເດດຈາກແຫຼ່ງທີ່ມານັ້ນໃນອະນາຄົດ. ຟັງຊັນການນຳໃຊ້ແອັບອາດມີການປ່ຽນແປງ."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ເພື່ອຄວາມປອດໄພຂອງທ່ານ, ຕອນນີ້ໂທລະທັດຂອງທ່ານບໍ່ໄດ້ຮັບອະນຸຍາດໃຫ້ຕິດຕັ້ງແອັບທີ່ບໍ່ຮູ້ຈັກຈາກແຫຼ່ງທີ່ມານີ້. ທ່ານສາມາດປ່ຽນສິ່ງນີ້ໄດ້ໃນການຕັ້ງຄ່າ."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ເພື່ອຄວາມປອດໄພຂອງທ່ານ, ຕອນນີ້ໂມງຂອງທ່ານບໍ່ໄດ້ຮັບອະນຸຍາດໃຫ້ຕິດຕັ້ງແອັບທີ່ບໍ່ຮູ້ຈັກຈາກແຫຼ່ງທີ່ມານີ້. ທ່ານສາມາດປ່ຽນສິ່ງນີ້ໄດ້ໃນການຕັ້ງຄ່າ."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ເພື່ອຄວາມປອດໄພຂອງທ່ານ, ຕອນນີ້ໂທລະສັບຂອງທ່ານບໍ່ໄດ້ຮັບອະນຸຍາດໃຫ້ຕິດຕັ້ງແອັບທີ່ບໍ່ຮູ້ຈັກຈາກແຫຼ່ງທີ່ມານີ້. ທ່ານສາມາດປ່ຽນສິ່ງນີ້ໄດ້ໃນການຕັ້ງຄ່າ."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"ຕອນນີ້ອຸປະກອນຂອງທ່ານບໍ່ໄດ້ກຳນົດຄ່າໃຫ້ຕິດຕັ້ງແອັບຈາກແຫຼ່ງທີ່ມານີ້. ການອະນຸຍາດໃຫ້ແຫຼ່ງທີ່ມານີ້ຕິດຕັ້ງແອັບອາດເຮັດໃຫ້ອຸປະກອນ ແລະ ຂໍ້ມູນຂອງທ່ານມີຄວາມສ່ຽງ. ທ່ານສາມາດຄວບຄຸມການອະນຸຍາດນີ້ໄດ້ໃນ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"ຕອນນີ້ໂທລະທັດຂອງທ່ານບໍ່ໄດ້ກຳນົດຄ່າໃຫ້ຕິດຕັ້ງແອັບຈາກແຫຼ່ງທີ່ມານີ້. ການອະນຸຍາດໃຫ້ແຫຼ່ງທີ່ມານີ້ຕິດຕັ້ງແອັບອາດເຮັດໃຫ້ອຸປະກອນ ແລະ ຂໍ້ມູນຂອງທ່ານມີຄວາມສ່ຽງ. ທ່ານສາມາດຄວບຄຸມການອະນຸຍາດນີ້ໄດ້ໃນ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"ຕອນນີ້ໂມງຂອງທ່ານບໍ່ໄດ້ກຳນົດຄ່າໃຫ້ຕິດຕັ້ງແອັບຈາກແຫຼ່ງທີ່ມານີ້. ການອະນຸຍາດໃຫ້ແຫຼ່ງທີ່ມານີ້ຕິດຕັ້ງແອັບອາດເຮັດໃຫ້ອຸປະກອນ ແລະ ຂໍ້ມູນຂອງທ່ານມີຄວາມສ່ຽງ. ທ່ານສາມາດຄວບຄຸມການອະນຸຍາດນີ້ໄດ້ໃນ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"ຕອນນີ້ແທັບເລັດຂອງທ່ານບໍ່ໄດ້ກຳນົດຄ່າໃຫ້ຕິດຕັ້ງແອັບຈາກແຫຼ່ງທີ່ມານີ້. ການອະນຸຍາດໃຫ້ແຫຼ່ງທີ່ມານີ້ຕິດຕັ້ງແອັບອາດເຮັດໃຫ້ອຸປະກອນ ແລະ ຂໍ້ມູນຂອງທ່ານມີຄວາມສ່ຽງ. ທ່ານສາມາດຄວບຄຸມການອະນຸຍາດນີ້ໄດ້ໃນ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ໂທລະສັບ ແລະ ຂໍ້ມູນສ່ວນຕົວຂອງທ່ານມີຄວາມສ່ຽງຫຼາຍຂຶ້ນທີ່ຈະຖືກໂຈມຕີຈາກແອັບທີ່ບໍ່ຮູ້ຈັກ. ໂດຍການຕິດຕັ້ງແອັບນີ້, ແມ່ນຖືວ່າທ່ານຍອມຮັບວ່າທ່ານຈະຮັບຜິດຊອບຕໍ່ຄວາມເສຍຫາຍໃດໆທີ່ຈະເກີດຂຶ້ນກັບໂທລະສັບຂອງທ່ານ ຫຼື ການສູນເສຍຂໍ້ມູນທີ່ອາດເກີດຈາກການນຳໃຊ້ແອັບດັ່ງກ່າວ."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ແທັບເລັດ ແລະ ຂໍ້ມູນສ່ວນຕົວຂອງທ່ານມີຄວາມສ່ຽງຫຼາຍຂຶ້ນທີ່ຈະຖືກໂຈມຕີຈາກແອັບທີ່ບໍ່ຮູ້ຈັກ. ໂດຍການຕິດຕັ້ງແອັບນີ້, ແມ່ນຖືວ່າທ່ານຍອມຮັບວ່າທ່ານຈະຮັບຜິດຊອບຕໍ່ຄວາມເສຍຫາຍໃດໆທີ່ຈະເກີດຂຶ້ນກັບແທັບເລັດຂອງທ່ານ ຫຼື ການສູນເສຍຂໍ້ມູນທີ່ອາດເກີດຈາກການນຳໃຊ້ແອັບດັ່ງກ່າວ."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ໂທລະທັດ ແລະ ຂໍ້ມູນສ່ວນຕົວຂອງທ່ານມີຄວາມສ່ຽງຫຼາຍຂຶ້ນທີ່ຈະຖືກໂຈມຕີຈາກແອັບທີ່ບໍ່ຮູ້ຈັກ. ໂດຍການຕິດຕັ້ງແອັບນີ້, ແມ່ນຖືວ່າທ່ານຍອມຮັບວ່າທ່ານຈະຮັບຜິດຊອບຕໍ່ຄວາມເສຍຫາຍໃດໆທີ່ຈະເກີດຂຶ້ນກັບໂທລະທັດຂອງທ່ານ ຫຼື ການສູນເສຍຂໍ້ມູນທີ່ອາດເກີດຈາກການນຳໃຊ້ແອັບດັ່ງກ່າວ."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"ກູ້ຄືນ"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ຖອນການຕິດຕັ້ງການອັບເດດ"</string>
     <string name="button_settings" msgid="3837571366246132287">"ການຕັ້ງຄ່າ"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ການຕັ້ງຄ່າ"</string>
     <string name="button_retry" msgid="6736082260813816198">"ລອງໃໝ່"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"ອະນຸຍາດທຸກເທື່ອ"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"ສະເພາະເທື່ອນີ້"</string>

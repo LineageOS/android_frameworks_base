@@ -60,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Gedung apl ini didaftarkan dengan Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Pemasangan gedung ini akan membolehkan gedung tersebut memasang dan mengurus apl pada peranti anda"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Sebarang ulasan apl, muat turun dan kemaskinian diurus oleh pembangun, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Maklumat gedung"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Syarat, dasar &amp; sokongan gedung"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Ketahui lebih lanjut"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Gedung dipasang"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Gedung dikemaskinikan"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Apl ini biasanya menerima kemaskinian daripada &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Dengan membuat kemaskinian menggunakan sumber yang berbeza, anda mungkin menerima kemaskinian masa hadapan daripada sebarang sumber pada tablet anda. Fungsi apl mungkin berubah."</string>
