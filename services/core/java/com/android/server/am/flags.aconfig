@@ -424,13 +424,3 @@ flag {
     }
 }
 
-
-flag {
-    name: "freezer_release_lock_during_jni"
-    namespace: "backstage_power"
-    description: "Release ActivityManagerService lock during freezer JNI calls to prevent deadlocks."
-    bug: "534487605"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}

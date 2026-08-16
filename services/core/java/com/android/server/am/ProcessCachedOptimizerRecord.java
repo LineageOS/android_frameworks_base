@@ -79,28 +79,11 @@ public final class ProcessCachedOptimizerRecord {
 
     @GuardedBy("mProcLock") private boolean mForceCompact;
 
-    public static final int FREEZE_STATE_UNFROZEN = 0;
-    public static final int FREEZE_STATE_FREEZING = 1;
-    public static final int FREEZE_STATE_FROZEN = 2;
-    public static final int FREEZE_STATE_UNFREEZING = 3;
-
     /**
-     * The current freeze state of the process.
+     * True when the process is frozen.
      */
     @GuardedBy("mProcLock")
-    private int mFreezeState = FREEZE_STATE_UNFROZEN;
-
-    /**
-     * True if an unfreeze request arrived while the process was freezing.
-     */
-    @GuardedBy("mProcLock")
-    private boolean mPendingUnfreeze;
-
-    /**
-     * The reason for the pending unfreeze request.
-     */
-    @GuardedBy("mProcLock")
-    private int mPendingUnfreezeReason = CachedAppOptimizer.UNFREEZE_REASON_NONE;
+    private boolean mFrozen;
 
     /**
      * If set to true it will make the (un)freeze decision sticky which means that the freezer
@@ -244,42 +227,12 @@ public final class ProcessCachedOptimizerRecord {
 
     @GuardedBy("mProcLock")
     boolean isFrozen() {
-        return mFreezeState == FREEZE_STATE_FROZEN;
+        return mFrozen;
     }
 
     @GuardedBy("mProcLock")
     void setFrozen(boolean frozen) {
-        mFreezeState = frozen ? FREEZE_STATE_FROZEN : FREEZE_STATE_UNFROZEN;
-    }
-
-    @GuardedBy("mProcLock")
-    int getFreezeState() {
-        return mFreezeState;
-    }
-
-    @GuardedBy("mProcLock")
-    void setFreezeState(int state) {
-        mFreezeState = state;
-    }
-
-    @GuardedBy("mProcLock")
-    boolean isPendingUnfreeze() {
-        return mPendingUnfreeze;
-    }
-
-    @GuardedBy("mProcLock")
-    void setPendingUnfreeze(boolean pendingUnfreeze) {
-        mPendingUnfreeze = pendingUnfreeze;
-    }
-
-    @GuardedBy("mProcLock")
-    int getPendingUnfreezeReason() {
-        return mPendingUnfreezeReason;
-    }
-
-    @GuardedBy("mProcLock")
-    void setPendingUnfreezeReason(int reason) {
-        mPendingUnfreezeReason = reason;
+        mFrozen = frozen;
     }
     @GuardedBy("mProcLock")
     void setFreezeSticky(boolean sticky) {
@@ -296,7 +249,7 @@ public final class ProcessCachedOptimizerRecord {
 
         // This check is racy but it isn't critical to PSS collection that we have the most up to
         // date idea of whether a task is frozen.
-        if (mFreezeState != FREEZE_STATE_FROZEN) {
+        if (!mFrozen) {
             // not frozen == always ask to collect PSS
             return false;
         }
@@ -414,9 +367,7 @@ public final class ProcessCachedOptimizerRecord {
                 CachedAppOptimizer.compactProfileToString(mLastCompactProfile)).println();
         pw.print("hasPendingCompaction", mPendingCompact).println();
         pw.print("isPendingFreeze", mPendingFreeze);
-        pw.print(IS_FROZEN, isFrozen());
-        pw.print("freezeState", mFreezeState);
-        pw.print("pendingUnfreeze", mPendingUnfreeze).println();
+        pw.print(IS_FROZEN, mFrozen).println();
         pw.print("earliestFreezableTimeMs=");
         TimeUtils.formatDuration(mEarliestFreezableTimeMillis, nowUptime, pw);
         if (!mFrozenProcessListeners.isEmpty()) {
