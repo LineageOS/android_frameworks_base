@@ -2684,7 +2684,24 @@ class MemoryLimiter implements AutoCloseable {
                 }
 
                 case "status" -> {
-                    dump(pw);
+                    if (Objects.equals("version", shell.peekNextArg())) {
+                        // Consume the argument.
+                        shell.getNextArg();
+
+                        // This is a special escape that external applications can use to identify
+                        // the release level of the MemoryLimiter.  The version number is
+                        // informal, but it should increment whenever a test client needs to be
+                        // aware of a behavioral change in the MemoryLimiter.
+                        if (mController.isEnabled()) {
+                            // The new "manual" command is supported.
+                            pw.println("1");
+                        } else {
+                            // The special version for disabled MemoryLimiters.
+                            pw.println("0");
+                        }
+                    } else {
+                        dump(pw);
+                    }
                 }
 
                 case "help" -> {

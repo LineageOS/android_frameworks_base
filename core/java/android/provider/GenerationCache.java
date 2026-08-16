@@ -141,33 +141,23 @@ public class GenerationCache<K, V> {
               mErrorHandler.accept(k);
             });
 
-    while (true) {
-      GenerationTracker<K> oldTracker = mTrackers.get(key);
+    GenerationTracker<K>[] trackerToDestroy = new GenerationTracker[1];
+    mTrackers.compute(
+        key,
+        (k, oldTracker) -> {
+          if (oldTracker == null) {
+            return newTracker;
+          }
+          if (!oldTracker.isValid()) {
+            trackerToDestroy[0] = oldTracker;
+            return newTracker;
+          }
+          trackerToDestroy[0] = newTracker;
+          return oldTracker;
+        });
 
-      // If there is an existing tracker and it is still valid, we keep it and
-      // discard the new one to prevent leaks.
-      if (oldTracker != null && oldTracker.readCurrentGeneration() >= 0) {
-        newTracker.destroy();
-        break;
-      }
-
-      // If the existing tracker is invalid (closed), we attempt to remove it.
-      if (oldTracker != null) {
-        if (mTrackers.remove(key, oldTracker)) {
-          oldTracker.destroy();
-        }
-        // If removal failed, it means another thread concurrently modified it.
-        // Retry to check the new state.
-        continue;
-      }
-
-      // Try to register the new tracker.
-      oldTracker = mTrackers.putIfAbsent(key, newTracker);
-      if (oldTracker == null) {
-        break;
-      }
-      // If registration failed, another thread registered one concurrently.
-      // Retry to check if the new one is valid.
+    if (trackerToDestroy[0] != null) {
+      trackerToDestroy[0].destroy();
     }
   }
 
@@ -290,6 +280,14 @@ public class GenerationCache<K, V> {
         mIndex = index;
       }
 
+      boolean isValid() {
+        int state = mState.get();
+        if ((state & (FLAG_DESTROYED | FLAG_CLOSED)) != 0) {
+          return false;
+        }
+        return !mArray.isClosed();
+      }
+
       int readGeneration(K key, Consumer<K> errorHandler) {
         int stateBefore;
         int stateAfter;
@@ -400,6 +398,10 @@ public class GenerationCache<K, V> {
 
     int readCurrentGeneration() {
       return mState.readGeneration(mKey, (k) -> mErrorHandler.accept(k, this));
+    }
+
+    boolean isValid() {
+      return mState.isValid();
     }
 
     void destroy() {

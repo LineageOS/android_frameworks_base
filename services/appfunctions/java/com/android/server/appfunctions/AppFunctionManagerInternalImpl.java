@@ -33,12 +33,10 @@ import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
 import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
-import android.annotation.RequiresPermission;
 
 /**
  * Implementation of {@link AppFunctionManagerInternal}.
@@ -108,6 +106,13 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
 
         final long identity = Binder.clearCallingIdentity();
         try {
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            if (userContext.getPackageManager().checkPermission(
+                    Manifest.permission.EXECUTE_APP_FUNCTIONS, packageName)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return null;
+            }
+
             Set<String> allowlistedTargets;
             try {
                 allowlistedTargets = mAllowlistReader

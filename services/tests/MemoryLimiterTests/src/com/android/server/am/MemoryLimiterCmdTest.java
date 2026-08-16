@@ -89,6 +89,10 @@ public class MemoryLimiterCmdTest {
         @Override
         public void onHelp() {
         }
+        // Return the output string.
+        String out() {
+            return mOutString.toString();
+        }
     }
 
     // A class to test the manual command
@@ -316,6 +320,17 @@ public class MemoryLimiterCmdTest {
 
             assertFalse(tester.ignore("1010x1"));
             tester.expectNull();
+        }
+    }
+
+    @Test
+    public void testVersionMessage() throws Exception {
+        try (MemoryLimiter service = new MemoryLimiter(new MemoryLimiter.ControllerDisabled())) {
+            String cmd = "status version";
+            TestCommand parser = new TestCommand(cmd);
+            assertThat(service.shellCommand(null, parser)).isEqualTo(0);
+            // This is testing the disabled version number, which is 0.
+            assertThat(parser.out().trim()).isEqualTo("0");
         }
     }
 

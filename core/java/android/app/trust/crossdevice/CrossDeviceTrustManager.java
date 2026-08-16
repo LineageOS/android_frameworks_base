@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.RequiresFlag;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
+import android.annotation.UserHandleAware;
 import android.content.Context;
 import android.os.RemoteException;
 import android.security.Flags;
@@ -37,10 +38,12 @@ import android.security.Flags;
 @RequiresFlag(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
 @SystemService(Context.CROSS_DEVICE_TRUST_SERVICE)
 public class CrossDeviceTrustManager {
+    private final Context mContext;
     private final ICrossDeviceTrustManager mService;
 
     public CrossDeviceTrustManager(
             @NonNull Context context, @NonNull ICrossDeviceTrustManager service) {
+        mContext = context;
         mService = service;
     }
 
@@ -49,30 +52,34 @@ public class CrossDeviceTrustManager {
     }
 
     /**
-     * Enrolls the given association ID for Cross-device unlock.
+     * Enrolls the given association ID for Cross-device unlock for the current user associated
+     * with the {@link Context} used to instantiate this {@link CrossDeviceTrustManager}.
      *
      * @param associationId the association ID to enroll.
      */
+    @UserHandleAware
     @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_TRUST)
     public void enrollUnlock(int associationId) {
         ICrossDeviceTrustManager service = getService();
         try {
-            service.enroll(associationId);
+            service.enroll(mContext.getUserId(), associationId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
     }
 
     /**
-     * Unenrolls the given association ID from Cross-device unlock.
+     * Unenrolls the given association ID from Cross-device unlock for the current user associated
+     * with the {@link Context} used to instantiate this {@link CrossDeviceTrustManager}.
      *
      * @param associationId the association ID to unenroll.
      */
+    @UserHandleAware
     @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_TRUST)
     public void unenrollUnlock(int associationId) {
         ICrossDeviceTrustManager service = getService();
         try {
-            service.unenroll(associationId);
+            service.unenroll(mContext.getUserId(), associationId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

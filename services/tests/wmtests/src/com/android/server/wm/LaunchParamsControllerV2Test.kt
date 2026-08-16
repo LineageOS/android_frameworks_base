@@ -18,10 +18,14 @@ package com.android.server.wm
 
 import android.platform.test.annotations.Presubmit
 import androidx.test.filters.SmallTest
+import com.android.server.wm.DisplayLaunchRule.Result
+import com.android.server.wm.DisplayLaunchRule.Result.STATUS_CANDIDATE
+import com.android.server.wm.DisplayLaunchRule.Result.STATUS_FINAL
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 /**
  * Tests for [LaunchParamsControllerV2].
@@ -44,6 +48,37 @@ class LaunchParamsControllerV2Test : WindowTestsBase() {
     @Test
     fun testCalculateDisplay_noApplicableRules_returnsDefaultTaskDisplayArea() {
         val defaultTda = mAtm.mRootWindowContainer.defaultTaskDisplayArea
+
+        val result = controller.calculateDisplay(emptyArgs)
+
+        assertThat(result).isEqualTo(defaultTda)
+    }
+
+    @Test
+    fun testCalculateDisplay_hasApplicableRules_returnsFirstFinalResult() {
+        val tda = mock<TaskDisplayArea>()
+
+        val rule1 = createDisplayRule {
+            Result(null, "rule1-not-applicable", STATUS_CANDIDATE)
+        }
+        val rule2 = createDisplayRule {
+            Result(tda, "tda-from-rule2", STATUS_FINAL)
+        }
+
+        controller.setDisplayRules(listOf(rule1, rule2))
+
+        val result = controller.calculateDisplay(emptyArgs)
+
+        assertThat(result).isEqualTo(tda)
+    }
+
+    @Test
+    fun testCalculateDisplay_ruleResolvesToNullTda_returnsDefaultTaskDisplayArea() {
+        val defaultTda = mAtm.mRootWindowContainer.defaultTaskDisplayArea
+        val rule = createDisplayRule {
+            Result(null, "rerouted-to-default", STATUS_CANDIDATE)
+        }
+        controller.setDisplayRules(listOf(rule))
 
         val result = controller.calculateDisplay(emptyArgs)
 

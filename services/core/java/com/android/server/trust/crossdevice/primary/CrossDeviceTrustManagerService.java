@@ -23,21 +23,22 @@ import android.annotation.Nullable;
 import android.annotation.RequiresFlag;
 import android.app.trust.crossdevice.ICrossDeviceTrustManager;
 import android.content.Context;
+import android.os.Binder;
 import android.os.IBinder;
 import android.os.PermissionEnforcer;
+import android.os.UserHandle;
 import android.security.Flags;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.SystemService;
 
-/**
- * Service managing cross-device trust in system_server.
- */
+/** Service managing cross-device trust in system_server. */
 @RequiresFlag(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
 public class CrossDeviceTrustManagerService extends SystemService {
     private static final String TAG = "CDT_managerservice";
 
+    private final Context mContext;
     private final IBinder mService;
 
     public CrossDeviceTrustManagerService(@NonNull Context context) {
@@ -48,23 +49,39 @@ public class CrossDeviceTrustManagerService extends SystemService {
     CrossDeviceTrustManagerService(
             @NonNull Context context, @Nullable PermissionEnforcer permissionEnforcer) {
         super(context);
-        PermissionEnforcer enforcer = permissionEnforcer != null
-                ? permissionEnforcer
-                : PermissionEnforcer.fromContext(context);
+        mContext = context;
+        PermissionEnforcer enforcer =
+                permissionEnforcer != null
+                        ? permissionEnforcer
+                        : PermissionEnforcer.fromContext(context);
         mService =
                 new ICrossDeviceTrustManager.Stub(enforcer) {
                     @Override
                     @EnforcePermission(Manifest.permission.MANAGE_CROSS_DEVICE_TRUST)
-                    public void enroll(int associationId) {
+                    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+                    public void enroll(int userId, int associationId) {
                         enroll_enforcePermission();
-                        Log.i(TAG, "enroll associationId=" + associationId);
+                        if (userId != UserHandle.getUserId(Binder.getCallingUid())) {
+                            mContext.enforceCallingPermission(
+                                    Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                                    "enroll for cross-device trust for another user");
+                        }
+                        Log.i(TAG, "enroll userId=" + userId + ", associationId=" + associationId);
                     }
 
                     @Override
                     @EnforcePermission(Manifest.permission.MANAGE_CROSS_DEVICE_TRUST)
-                    public void unenroll(int associationId) {
+                    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+                    public void unenroll(int userId, int associationId) {
                         unenroll_enforcePermission();
-                        Log.i(TAG, "unenroll associationId=" + associationId);
+                        if (userId != UserHandle.getUserId(Binder.getCallingUid())) {
+                            mContext.enforceCallingPermission(
+                                    Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                                    "enroll for cross-device trust for another user");
+                        }
+                        Log.i(
+                                TAG,
+                                "unenroll userId=" + userId + ", associationId=" + associationId);
                     }
                 };
     }

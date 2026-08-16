@@ -19,21 +19,18 @@ package com.android.systemui.personalcontext
 import android.app.PendingIntent
 import android.app.Service
 import android.app.personalcontext.builtin.IAutofillInsightConverterService
-import android.app.personalcontext.destination.AugmentedAutofillDestinationSpec
+import android.app.personalcontext.insight.AugmentedAutofillInsight
+import android.app.personalcontext.insight.ContextInsight
+import android.app.personalcontext.insight.ContextInsightWrapper
 import android.app.personalcontext.insight.InsightDisplayDetails
 import android.app.slice.Slice
 import android.content.Context
 import android.content.Intent
-import android.content.IntentSender
 import android.os.IBinder
 import android.service.autofill.Dataset
 import android.service.autofill.Field
 import android.service.autofill.InlinePresentation
 import android.service.personalcontext.builtin.InlineAutofillData
-import android.service.personalcontext.insight.BundleInsight
-import android.service.personalcontext.insight.ContextInsight
-import android.service.personalcontext.insight.ContextInsightWrapper
-import android.service.personalcontext.insight.ListInsight
 import android.text.TextUtils
 import android.util.Log
 import android.view.autofill.AutofillId
@@ -61,20 +58,14 @@ constructor(
     private val binder =
         object : IAutofillInsightConverterService.Stub() {
             override fun convert(
-                contextInsightWrapper: android.app.personalcontext.insight.ContextInsightWrapper,
+                contextInsightWrapper: ContextInsightWrapper,
                 inlineAutofillData: InlineAutofillData,
             ) {
                 mainExecutor.execute {
-                    val serviceInsight =
-                        android.service.personalcontext.hint.HintConversionUtils.toService(
-                            contextInsightWrapper.contextInsight
-                        )
-                    if (serviceInsight != null) {
-                        this@AutofillInsightConverterService.convert(
-                            serviceInsight,
-                            inlineAutofillData,
-                        )
-                    }
+                    this@AutofillInsightConverterService.convert(
+                        contextInsightWrapper.contextInsight,
+                        inlineAutofillData,
+                    )
                 }
             }
         }
@@ -88,52 +79,26 @@ constructor(
             return
         }
 
-        // TODO(b/520519741): return early if there are no results.
-
         val inlineSuggestionDetails = mutableListOf<InlineSuggestionDetails>()
         val insights =
-            if (contextInsight is ListInsight) {
-                contextInsight.insights
-            } else if (contextInsight is BundleInsight) {
-                listOf(contextInsight)
+            if (contextInsight is AugmentedAutofillInsight) {
+                contextInsight.childInsights
             } else {
                 emptyList()
             }
 
-        insights.forEachIndexed { index, child ->
-            if (child !is BundleInsight) {
-                return@forEachIndexed
-            }
-            val data = child.dataBundle
-            val displayDetails =
-                data.getParcelable(
-                    AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS,
-                    InsightDisplayDetails::class.java,
-                )
-            if (displayDetails == null || TextUtils.isEmpty(displayDetails.title)) {
+        insights.forEachIndexed { index, insight ->
+            val displayDetails = insight.details
+            if (TextUtils.isEmpty(displayDetails.title)) {
                 return@forEachIndexed
             }
             inlineSuggestionDetails.add(
                 InlineSuggestionDetails(
-                    id =
-                        data.getString(AugmentedAutofillDestinationSpec.KEY_DATASET_ID)
-                            ?: child.insightId.toString(),
+                    id = insight.insightId.toString(),
                     displayDetails = displayDetails,
-                    authentication =
-                        data
-                            .getParcelable(
-                                AugmentedAutofillDestinationSpec.KEY_AUTHENTICATION,
-                                PendingIntent::class.java,
-                            )
-                            ?.intentSender,
                     focusedId = inlineAutofillData.focusedId,
-                    inlineSuggestionHints =
-                        data
-                            .getStringArray(
-                                AugmentedAutofillDestinationSpec.KEY_INLINE_SUGGESTIONS_HINTS
-                            )
-                            ?.toList() ?: emptyList(),
-                    insight = contextInsight,
+                    inlineSuggestionHints = insight.inlineSuggestionHints,
+                    insight = insight,
                     index = index,
                 )
             )
@@ -183,7 +148,6 @@ constructor(
 
     /** Creates the UI [Slice] to be displayed in the inline autofill results. */
     fun createInlineSuggestionSlice(suggestionDetails: InlineSuggestionDetails): Slice? {
-        // TODO(b/520152008): implement attribution when ready
         val attributionAction =
             PendingIntent.getBroadcast(
                 context,
@@ -191,7 +155,10 @@ constructor(
                 // system, otherwise they will resolve to the same cached entry as extras are not
                 // considered for uniqueness.
                 suggestionDetails.index,
-                Intent(),
+                AutofillAttributionStartable.getAttributionIntent(
+                    context,
+                    suggestionDetails.insight,
+                ),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val inlineSuggestionUiBuilder =
@@ -213,7 +180,6 @@ constructor(
         presentation: InlinePresentation,
     ): Dataset {
         val builder = Dataset.Builder(presentation).setId(suggestionDetails.id)
-        suggestionDetails.authentication?.let { builder.setAuthentication(it) }
         builder.setField(
             suggestionDetails.focusedId,
             Field.Builder()
@@ -229,7 +195,6 @@ constructor(
     data class InlineSuggestionDetails(
         val id: String,
         val displayDetails: InsightDisplayDetails,
-        val authentication: IntentSender?,
         val focusedId: AutofillId,
         val inlineSuggestionHints: List<String>,
 

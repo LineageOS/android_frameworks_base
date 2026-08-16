@@ -376,9 +376,9 @@ public class ContextComponentManagerTest {
         when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
                 .thenReturn(resolveSetting.serviceInfo);
 
-        when(mAccessController.isServiceAllowed(
-                        eq(resolveSetting.serviceInfo),
-                        eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE)))
+        final int agentFlags = AccessController.getUnderstanderAccessFlags(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        when(mAccessController.isServiceAllowed(eq(resolveSetting.serviceInfo), eq(agentFlags)))
                 .thenReturn(true);
 
         final ContextComponentManager manager = new ContextComponentManager(
@@ -408,9 +408,9 @@ public class ContextComponentManagerTest {
         when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
                 .thenReturn(resolveSetting.serviceInfo);
 
-        when(mAccessController.isServiceAllowed(
-                        eq(resolveSetting.serviceInfo),
-                        eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE)))
+        final int agentFlags = AccessController.getUnderstanderAccessFlags(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        when(mAccessController.isServiceAllowed(eq(resolveSetting.serviceInfo), eq(agentFlags)))
                 .thenReturn(false);
 
         final ContextComponentManager manager = new ContextComponentManager(
@@ -438,9 +438,9 @@ public class ContextComponentManagerTest {
         when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
                 .thenReturn(resolveSetting.serviceInfo);
 
-        when(mAccessController.isServiceAllowed(
-                        eq(resolveSetting.serviceInfo),
-                        eq(AccessController.ACCESS_SYSTEM_PACKAGE)))
+        final int oemFlags = AccessController.getUnderstanderAccessFlags(
+                PersonalContextManager.UNDERSTANDER_TYPE_OEM);
+        when(mAccessController.isServiceAllowed(eq(resolveSetting.serviceInfo), eq(oemFlags)))
                 .thenReturn(true);
 
         final ContextComponentManager manager = new ContextComponentManager(
@@ -468,9 +468,9 @@ public class ContextComponentManagerTest {
         when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
                 .thenReturn(resolveSetting.serviceInfo);
 
-        when(mAccessController.isServiceAllowed(
-                        eq(resolveSetting.serviceInfo),
-                        eq(AccessController.ACCESS_SYSTEM_PACKAGE)))
+        final int oemFlags = AccessController.getUnderstanderAccessFlags(
+                PersonalContextManager.UNDERSTANDER_TYPE_OEM);
+        when(mAccessController.isServiceAllowed(eq(resolveSetting.serviceInfo), eq(oemFlags)))
                 .thenReturn(false);
 
         final ContextComponentManager manager = new ContextComponentManager(

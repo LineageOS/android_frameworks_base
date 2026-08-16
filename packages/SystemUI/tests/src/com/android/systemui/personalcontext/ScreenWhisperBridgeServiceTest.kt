@@ -31,6 +31,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Binder
 import android.view.autofill.AutofillId
+import android.view.autofill.AutofillManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -59,6 +60,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
     private val agentIconInteractor: AgentIconInteractor = mock()
     private val bridgeCallback: IScreenWhisperBridgeCallback = mock()
+    private val autofillManager: AutofillManager = mock()
 
     private fun Service.attachTestBaseContext(context: Context) {
         val method =
@@ -70,6 +72,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
     private val underTest by lazy {
         ScreenWhisperBridgeService(
                 agentIconInteractor = Optional.of(agentIconInteractor),
+                autofillManager = autofillManager,
                 bgDispatcher = kosmos.testDispatcher,
             )
             .apply { attachTestBaseContext(mContext) }
@@ -117,18 +120,26 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent!!.text).isEqualTo(title)
         assertThat(event.mainContent!!.leadingIcons).isEmpty()
         assertThat(event.contentDescription).isNull()
+
+        // Verify click invokes bridgeCallback
+        assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
+        (event.clickAction as EventClickAction.Callback).callback.invoke()
+        verify(bridgeCallback).onWhisperClicked(wrapper)
     }
 
     @Test
-    fun showRemoteAutofill_publishesToAgentIconInteractor() = kosmos.runTest {
+    fun showRemoteAutofill_publishesToAgentIconInteractorWithClickAction() = kosmos.runTest {
         val binder = underTest.onBind(null) as IScreenWhisperBridge
         val title = "Test Remote Autofill Title"
         val icon = Icon.createWithBitmap(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
         val displayDetails = InsightDisplayDetails.Builder(title, icon).build()
         val displayInsight = DisplayInsight.Builder(displayDetails).build()
         val wrapper = ContextInsightWrapper(displayInsight)
+        val autofillId = AutofillId(1)
+        val activityToken = Binder()
+        val taskId = 42
 
-        binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42)
+        binder.showRemoteAutofill(wrapper, autofillId, activityToken, taskId)
         kosmos.testScope.runCurrent()
 
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
@@ -137,7 +148,12 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent!!.text).isEqualTo(title)
         assertThat(event.mainContent!!.leadingIcons).hasSize(1)
         assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
-        assertThat(event.clickAction).isNull()
+
+        // Verify click action callback triggers autofillRemoteApp
+        assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
+        val callback = (event.clickAction as EventClickAction.Callback).callback
+        callback.invoke()
+        verify(autofillManager).autofillRemoteApp(autofillId, title, activityToken, taskId)
     }
 
     @Test
@@ -145,6 +161,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val service =
             ScreenWhisperBridgeService(
                     agentIconInteractor = Optional.empty(),
+                    autofillManager = autofillManager,
                     bgDispatcher = kosmos.testDispatcher,
                 )
                 .apply { attachTestBaseContext(mContext) }
@@ -193,6 +210,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
             val event = eventCaptor.firstValue
             assertThat(event.mainContent!!.text).isEqualTo(title)
-            assertThat(event.clickAction).isNull()
+            assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
         }
 }
