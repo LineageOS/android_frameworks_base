@@ -11,7 +11,7 @@
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
- * limitations under the License
+ * limitations under the License.
  */
 
 package com.android.server.job.controllers;
@@ -29,6 +29,13 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_DURATIONS_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_REASONS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROXY_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
 import static com.android.server.job.JobSchedulerService.ACTIVE_INDEX;
 import static com.android.server.job.JobSchedulerService.EXEMPTED_INDEX;
 import static com.android.server.job.JobSchedulerService.FREQUENT_INDEX;
@@ -53,14 +60,6 @@ import static com.android.server.job.controllers.JobStatus.CONSTRAINT_WITHIN_QUO
 import static com.android.server.job.controllers.JobStatus.NO_EARLIEST_RUNTIME;
 import static com.android.server.job.controllers.JobStatus.NO_LATEST_RUNTIME;
 
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_DURATIONS_MS;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_REASONS;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROXY_UID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
-
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -76,10 +75,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
-import com.android.server.job.JobPerfettoTracer;
-import org.mockito.ArgumentCaptor;
-import java.time.Duration;
-
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobProtoEnums;
@@ -104,6 +99,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IntPair;
 import com.android.server.LocalServices;
+import com.android.server.job.JobPerfettoTracer;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.job.restrictions.JobRestriction;
@@ -113,12 +109,14 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
 import java.io.StringWriter;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -148,6 +146,8 @@ public class JobStatusTest {
     @Mock
     private JobSchedulerInternal mJobSchedulerInternal;
     @Mock
+    private PackageManagerInternal mPackageManagerInternal;
+    @Mock
     private UsageStatsManagerInternal mUsageStatsManagerInternal;
     private MockitoSession mMockingSession;
 
@@ -161,7 +161,7 @@ public class JobStatusTest {
                 .startMocking();
         doReturn(mJobSchedulerInternal)
                 .when(() -> LocalServices.getService(JobSchedulerInternal.class));
-        doReturn(mock(PackageManagerInternal.class))
+        doReturn(mPackageManagerInternal)
                 .when(() -> LocalServices.getService(PackageManagerInternal.class));
         doReturn(mUsageStatsManagerInternal)
                 .when(() -> LocalServices.getService(UsageStatsManagerInternal.class));
@@ -2519,5 +2519,64 @@ public class JobStatusTest {
                 FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED, procState);
         verify(mockTracer, never()).addIntArrayField(eq((long) PENDING_REASONS), any());
         verify(mockTracer, never()).addLongArrayField(eq((long) PENDING_DURATIONS_MS), any());
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testEffectiveStandbyBucket_RegisteredAppStoreJob_compliant() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus job = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+        job.setStandbyBucket(RESTRICTED_INDEX, JobParameters.STOP_REASON_APP_STANDBY);
+        when(mPackageManagerInternal.isCompliantRegisteredAppStore(
+                eq(TEST_PACKAGE), eq(SOURCE_USER_ID)))
+                .thenReturn(true);
+
+        assertEquals(EXEMPTED_INDEX, job.getEffectiveStandbyBucket());
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testEffectiveStandbyBucket_RegisteredAppStoreJob_nonCompliant() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus job = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+        job.setStandbyBucket(RESTRICTED_INDEX, JobParameters.STOP_REASON_APP_STANDBY);
+        when(mPackageManagerInternal.isCompliantRegisteredAppStore(
+                eq(TEST_PACKAGE), eq(SOURCE_USER_ID)))
+                .thenReturn(false);
+
+        assertEquals(RESTRICTED_INDEX, job.getEffectiveStandbyBucket());
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testEffectiveStandbyBucket_NormalJob_compliantStore() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .build();
+        final JobStatus job = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+        job.setStandbyBucket(RESTRICTED_INDEX, JobParameters.STOP_REASON_APP_STANDBY);
+        when(mPackageManagerInternal.isCompliantRegisteredAppStore(
+                eq(TEST_PACKAGE), eq(SOURCE_USER_ID)))
+                .thenReturn(true);
+
+        assertEquals(RESTRICTED_INDEX, job.getEffectiveStandbyBucket());
+    }
+
+    @Test
+    @DisableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testEffectiveStandbyBucket_RegisteredAppStoreJob_flagDisabled() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus job = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+        job.setStandbyBucket(RESTRICTED_INDEX, JobParameters.STOP_REASON_APP_STANDBY);
+        when(mPackageManagerInternal.isCompliantRegisteredAppStore(
+                eq(TEST_PACKAGE), eq(SOURCE_USER_ID)))
+                .thenReturn(true);
+
+        assertEquals(RESTRICTED_INDEX, job.getEffectiveStandbyBucket());
     }
 }
