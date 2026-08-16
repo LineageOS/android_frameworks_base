@@ -365,21 +365,16 @@ public class PccSandboxManagerServiceImplTest {
         when(mContext.getSystemService(OnDeviceIntelligenceManager.class))
                 .thenReturn(odim);
 
-        // Capture the receiver.
-        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        verify(mContext).registerReceiverForAllUsers(
-                receiverCaptor.capture(),
+        // Verify receiver is NOT registered when flag is enabled.
+        verify(mContext, never()).registerReceiverForAllUsers(
+                any(),
                 argThat(filter -> filter != null
                         && filter.hasAction(Intent.ACTION_USER_UNLOCKED)),
                 any(),
                 any(Handler.class));
-        BroadcastReceiver receiver = receiverCaptor.getValue();
 
-        // Act: User SYSTEM (0) is unlocked.
-        Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
-        intent.putExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_SYSTEM);
-        receiver.onReceive(mContext, intent);
+        // Act: User SYSTEM (0) is unlocked via SystemService.
+        mService.onUserUnlocked(UserHandle.USER_SYSTEM);
 
         // Wait for the executor to finish.
         mService.getExecutorService().shutdown();
@@ -404,7 +399,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mContext.getSystemService(OnDeviceIntelligenceManager.class))
                 .thenReturn(odim);
 
-        // Capture the receiver.
+        // Capture receiver registered when flag is disabled.
         ArgumentCaptor<BroadcastReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         verify(mContext).registerReceiverForAllUsers(
@@ -415,7 +410,7 @@ public class PccSandboxManagerServiceImplTest {
                 any(Handler.class));
         BroadcastReceiver receiver = receiverCaptor.getValue();
 
-        // Act: User SYSTEM (0) is unlocked.
+        // Act: User SYSTEM (0) is unlocked via broadcast.
         Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
         intent.putExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_SYSTEM);
         receiver.onReceive(mContext, intent);

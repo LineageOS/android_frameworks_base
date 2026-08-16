@@ -72,4 +72,11 @@ public class PccSandboxManagerService extends SystemService {
             mServiceImpl.onUserStopped(user.getUserIdentifier());
         }
     }
+
+    @Override
+    public void onUserUnlocked(@NonNull TargetUser user) {
+        if (Flags.enablePccAuditabilityUpdates()) {
+            mServiceImpl.onUserUnlocked(user.getUserIdentifier());
+        }
+    }
 }
