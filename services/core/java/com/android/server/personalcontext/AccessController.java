@@ -42,8 +42,10 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.R;
+import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
+import com.android.server.privatecompute.PccSandboxManagerInternal;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -208,6 +210,11 @@ public class AccessController {
         /** Get {@link PccSandboxManager}. */
         PccSandboxManager getPccSandboxManager();
 
+        /** Get {@link PccSandboxManagerInternal}. */
+        default PccSandboxManagerInternal getPccSandboxManagerInternal() {
+            return LocalServices.getService(PccSandboxManagerInternal.class);
+        }
+
         /** Get {@link EventListener}. */
         EventListener getEventListener();
     }
@@ -296,6 +303,7 @@ public class AccessController {
     private final PermissionManager mPermissionManager;
     private final RoleManager mRoleManager;
     private final PccSandboxManager mPccSandboxManager;
+    private final PccSandboxManagerInternal mPccSandboxManagerInternal;
     private final UserHandle mUser;
     private final SparseArray<Set<String>> mAllowLists = new SparseArray<>();
     private final EventListener mEventListener;
@@ -320,6 +328,7 @@ public class AccessController {
         mPermissionManager = injector.getPermissionManager();
         mRoleManager = injector.getRoleManager();
         mPccSandboxManager = injector.getPccSandboxManager();
+        mPccSandboxManagerInternal = injector.getPccSandboxManagerInternal();
         mEventListener = injector.getEventListener();
         mSystemConfig = injector.getSystemConfig();
         mUser = user;
@@ -524,11 +533,14 @@ public class AccessController {
 
     /** Performs checks for PCC. */
     private boolean checkPccFlag(ServiceInfo serviceInfo) {
+        boolean hasPccFlag = (serviceInfo.flags & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX) != 0;
+        boolean isPccAllowed = mPccSandboxManagerInternal != null
+                && mPccSandboxManagerInternal.isPccAllowedPackage(
+                        serviceInfo.packageName, mUser.getIdentifier());
         return makeAccessDecision(
                 serviceInfo.packageName,
                 "PCC",
-                (serviceInfo.flags & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX) != 0
-                        ? RESULT_ALLOWED : RESULT_DENIED);
+                (hasPccFlag || isPccAllowed) ? RESULT_ALLOWED : RESULT_DENIED);
     }
 
     /**
