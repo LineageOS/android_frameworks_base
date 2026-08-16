@@ -2449,6 +2449,42 @@ public class PersonalContextManagerService extends SystemService {
                         }
                         return 0;
                     }
+                    case "set-enable-understander" -> {
+                        if (!Flags.allowUnderstanderRegistration()) {
+                            pw.println("Error: PersonalContext understander "
+                                    + "registration is disabled");
+                            return -1;
+                        }
+                        final String componentStr = getNextArgRequired();
+                        final ComponentName componentName =
+                                ComponentName.unflattenFromString(componentStr);
+                        if (componentName == null) {
+                            pw.println("Error: invalid component name: " + componentStr);
+                            return -1;
+                        }
+                        final String typeStr = getNextArgRequired();
+                        final int type;
+                        if (TextUtils.equals(typeStr, "agent")) {
+                            type = PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+                        } else if (TextUtils.equals(typeStr, "oem")) {
+                            type = PersonalContextManager.UNDERSTANDER_TYPE_OEM;
+                        } else {
+                            pw.println("Error: invalid type: " + typeStr
+                                    + ". Must be 'agent' or 'oem'.");
+                            return -1;
+                        }
+                        final String enabledStr = getNextArgRequired();
+                        final boolean enabled = Boolean.parseBoolean(enabledStr);
+
+                        pw.println("Setting understander enabled for "
+                                + componentName.flattenToShortString()
+                                + " with type " + typeStr + " to " + enabled + "...");
+                        getService().setUnderstanderEnabled(
+                                componentName, type, enabled,
+                                getService().getShellInjector().getCallingUserId(),
+                                componentName.getPackageName());
+                        return 0;
+                    }
                     case "request-enable-understander" -> {
                         if (!Flags.allowUnderstanderRegistration()) {
                             pw.println("Error: PersonalContext understander "
@@ -2521,6 +2557,10 @@ public class PersonalContextManagerService extends SystemService {
                 pw.println("  get-test-mode");
                 pw.println("    Gets the current test mode status");
                 if (Flags.allowUnderstanderRegistration()) {
+                    pw.println("  set-enable-understander <component_name> "
+                            + "[agent/oem] [true/false]");
+                    pw.println("    Enables or disables the understander "
+                            + "component of the specified type");
                     pw.println("  request-enable-understander <component_name> "
                             + "[agent/oem]");
                     pw.println("    Requests enabling the understander "
