@@ -177,6 +177,7 @@ public class PersonalContextManagerServiceTest {
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
     @Mock private UnderstanderSettings mUnderstanderSettings;
     @Mock private OperationGovernor mOperationGovernor;
+    @Mock private PersonalContextManagerService.ShellInjector mShellInjector;
 
     private final List<UnderstanderSettings.EnabledUnderstander> mEnabledUnderstanders =
             new ArrayList<>();
@@ -187,6 +188,7 @@ public class PersonalContextManagerServiceTest {
 
     private PersonalContextManagerService mService;
     private BinderService mBinderService;
+    private AppBinderService mAppBinderService;
     private PersonalContextManagerInternal mLocalService;
     private SystemService.TargetUser mUser1;
     private SystemService.TargetUser mUser2;
@@ -208,6 +210,9 @@ public class PersonalContextManagerServiceTest {
         MockitoAnnotations.initMocks(this);
         mSetFlagsRule.enableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS);
         setUpUnderstanderSettingsMock();
+
+        when(mShellInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mShellInjector.getCallingUserId()).thenReturn(USER_ID_1);
 
         mLocalServiceKeeperRule.overrideLocalService(
                 PackageManagerInternal.class, mPackageManagerInternal);
@@ -262,12 +267,17 @@ public class PersonalContextManagerServiceTest {
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
                                 userId -> mUnderstanderSettings,
-                                mOperationGovernor));
+                                mOperationGovernor,
+                                mShellInjector));
 
         mLocalService = mService.new LocalService();
 
         mBinderService =
                 new BinderService(
+                        new BinderProxy(mService, mPackageManagerInternal),
+                        mFakePermissionEnforcer);
+        mAppBinderService =
+                new AppBinderService(
                         new BinderProxy(mService, mPackageManagerInternal),
                         mFakePermissionEnforcer);
 

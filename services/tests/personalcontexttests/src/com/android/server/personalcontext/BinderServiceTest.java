@@ -30,6 +30,8 @@ import android.content.ComponentName;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.ParcelUuid;
+import android.os.ResultReceiver;
+import android.os.ShellCallback;
 import android.os.test.FakePermissionEnforcer;
 import android.service.personalcontext.PersonalContextManagerMetadata;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -51,6 +53,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.io.FileDescriptor;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -372,6 +375,21 @@ public class BinderServiceTest {
         ServiceInvocation invocation = invocationCaptor.getValue();
         assertThat(invocation.getUserId()).isEqualTo(TEST_USER_ID);
         assertThat(invocation.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);
+    }
+
+    @Test
+    public void testOnShellCommand_delegatesToProxy() throws Exception {
+        FileDescriptor in = FileDescriptor.in;
+        FileDescriptor out = FileDescriptor.out;
+        FileDescriptor err = FileDescriptor.err;
+        String[] args = new String[]{"set-test-mode", "enabled"};
+        ShellCallback callback = mock(ShellCallback.class);
+        ResultReceiver resultReceiver = mock(ResultReceiver.class);
+
+        mBinderService.onShellCommand(in, out, err, args, callback, resultReceiver);
+
+        verify(mProxy).onShellCommand(
+                mBinderService, in, out, err, args, callback, resultReceiver);
     }
 
     @Test
