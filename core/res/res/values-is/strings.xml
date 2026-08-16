@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Hlé gert á forriti"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Þú hefur náð tímamörkum fyrir <xliff:g id="APP_NAME">%1$s</xliff:g> í dag í þessu tæki. Foreldri þitt stillti þessi mörk og þau núllstillast á morgun."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Skoða forritsmörk"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="TIME_LIMIT">%1$s</xliff:g> tímamörk stillt fyrir <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Hlé verður gert á <xliff:g id="APP_NAME">%1$s</xliff:g> fljótlega"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> mín. eftir"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Varpa í önnur tæki"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Límt úr <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> límt úr <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Staða verslunar breyttist"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Þessi forritaverslun er ekki lengur skráð hjá Android. "<a href="https://support.google.com/android">"Nánar"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Hafðu í huga"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Þetta forrit hefur heimild til að setja upp og stjórna forritum í tækinu þínu."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Uppsetning forrita frá óáreiðanlegum aðilum kann að setja tækið þitt og gögn í hættu. Þú getur breytt valinu í "<annotation id="settings_link">"stillingum"</annotation></string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Loka"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Þessi forritaverslun er nú skráð"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Þessi forritaverslun er skráð hjá Android og getur sett upp og stjórnað forritum í tækinu þínu"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Þróunaraðilinn „%1$s“ stjórnar öllum umsögnum, niðurhali og uppfærslum forritsins."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Þróunaraðilinn stjórnar öllum umsögnum, niðurhali og uppfærslum forritsins"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Nánar"</a>" um skráð forritaverslun"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Skilmálar, reglur og þjónusta verslunar"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ég skil"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Öryggi og persónuvernd"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Gögn úr forvirkri aðstoð"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Kveikt er á forvirkri aðstoð, gögnum úr forritunum þínum er deilt með <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> til að fá tillögur"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ekki sýna aftur"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"應用程式已暫停"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"今天在這部裝置上使用「<xliff:g id="APP_NAME">%1$s</xliff:g>」的時間已達上限。這項限制是由家長設定，將於明天重設。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"查看應用程式使用限制"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"「<xliff:g id="APP_NAME">%2$s</xliff:g>」的時間限制已設為 <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」即將暫停"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"還剩 <xliff:g id="TIME_LEFT">%1$d</xliff:g> 分鐘"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"投放到其他裝置"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"已貼上來自「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的資料"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」已貼上來自「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」的資料"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店狀態已變更"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"這個應用程式商店已不再是 Android 註冊商店。"<a href="https://support.google.com/android">"瞭解詳情"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事項"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"這個應用程式有權在裝置上安裝及管理應用程式。"</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"安裝不明來源應用程式可能危害裝置和資料。你可以前往"<annotation id="settings_link">"設定"</annotation>"更新偏好設定"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"關閉"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"此應用程式已註冊為應用程式商店"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"這個應用程式商店已向 Android 註冊，可在裝置上安裝及管理應用程式"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"應用程式評論、下載和更新均由開發人員 (%1$s) 負責管理。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"應用程式評論、下載和更新均由開發人員負責管理。"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"進一步瞭解"</a>"已註冊的應用程式商店"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"查看商店條款、政策和客戶服務"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"我知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全性與隱私權"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"「主動協助」資料"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"「主動協助」功能已開啟，系統會將應用程式資料提供給「<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>」以取得建議"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不要再顯示"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

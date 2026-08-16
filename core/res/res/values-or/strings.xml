@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ଆପକୁ ବିରତ କରାଯାଇଛି"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ତୁମେ ଆଜି ଏହି ଡିଭାଇସରେ <xliff:g id="APP_NAME">%1$s</xliff:g> ପାଇଁ ସମୟ ସୀମାରେ ପହଞ୍ଚିଯାଇଛ। ଏହି ସୀମା ତୁମ ବାପାମାଙ୍କ ଦ୍ୱାରା ସେଟ କରାଯାଇଛି ଏବଂ ଆସନ୍ତାକାଲି ଏହା ପୁଣି ଆରମ୍ଭ ହେବ।"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ଆପ ଲିମିଟ୍ସ ଭ୍ୟୁ କରନ୍ତୁ"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> ପାଇଁ <xliff:g id="TIME_LIMIT">%1$s</xliff:g> ସୀମା ସେଟ କରାଯାଇଛି"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ଶୀଘ୍ର ବିରତ ହେବ"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> ମିନିଟ ବାକି ଅଛି"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"ଅନ୍ୟମାନଙ୍କୁ କାଷ୍ଟ କରନ୍ତୁ"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ରୁ ପେଷ୍ଟ କରିଛି"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ରୁ ପେଷ୍ଟ କରିଛି"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ଷ୍ଟୋରର ସ୍ଥିତି ପରିବର୍ତ୍ତନ ହୋଇଛି"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ଏହି ଆପ ଷ୍ଟୋର ଆଉ Android ସହ ପଞ୍ଜିକୃତ ନାହିଁ। "<a href="https://support.google.com/android">"ଅଧିକ ଜାଣନ୍ତୁ"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ମନେ ରଖନ୍ତୁ"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"ଆପଣଙ୍କ ଡିଭାଇସରେ ଆପ୍ସ ଇନଷ୍ଟଲ ଏବଂ ପରିଚାଳନା କରିବାକୁ ଏହି ଆପ ପାଖରେ ଅନୁମତି ଅଛି।"</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"ବିଶ୍ୱାସଯୋଗ୍ୟ ହୋଇନଥିବା ସୋର୍ସଗୁଡ଼ିକରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ "<annotation id="settings_link">"ସେଟିଂସ"</annotation>"ରେ ଆପଣଙ୍କ ପସନ୍ଦକୁ ଅପଡେଟ କରିପାରିବେ"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ବନ୍ଦ କରନ୍ତୁ"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ଏହି ଆପ ବର୍ତ୍ତମାନ ଏକ ପଞ୍ଜିକୃତ ଆପ ଷ୍ଟୋର ଅଟେ"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ଏହି ଆପ ଷ୍ଟୋର Android ସହ ପଞ୍ଜିକୃତ ଅଟେ ଏବଂ ଏହା ଆପଣଙ୍କ ଡିଭାଇସରେ ଆପ୍ସ ଇନଷ୍ଟଲ କରି ପରିଚାଳନା କରିପାରିବ"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ଯେ କୌଣସି ଆପ ରିଭ୍ୟୁ, ଡାଉନଲୋଡ ଏବଂ ଅପଡେଟ ଡେଭେଲପର, %1$sଙ୍କ ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ।"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ଯେ କୌଣସି ଆପ ରିଭ୍ୟୁ, ଡାଉନଲୋଡ ଏବଂ ଅପଡେଟ ଡେଭେଲପରଙ୍କ ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ।"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"ପଞ୍ଜିକୃତ ଆପ ଷ୍ଟୋରଗୁଡ଼ିକ ବିଷୟରେ "<a href="https://support.google.com/android">"ଅଧିକ ଜାଣନ୍ତୁ"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ଷ୍ଟୋରର ସର୍ତ୍ତାବଳୀ, ନୀତି ଏବଂ ସପୋର୍ଟ ଦେଖନ୍ତୁ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ବୁଝିଗଲି"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ସିକ୍ୟୁରିଟି ଏବଂ ଗୋପନୀୟତା"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ଡାଟା"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ଚାଲୁ ଅଛି, ପରାମର୍ଶଗୁଡ଼ିକ ପାଇଁ ଆପଣଙ୍କ ଆପ୍ସରୁ ଡାଟା <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ସହ ସେୟାର କରାଯାଇଛି"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ପୁଣି ଦେଖାନ୍ତୁ ନାହିଁ"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

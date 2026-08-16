@@ -2763,8 +2763,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Programa pristabdyta"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Šiandien pasiekei „<xliff:g id="APP_NAME">%1$s</xliff:g>“ naudojimo laiko apribojimą šiame įrenginyje. Šį apribojimą nustatė vienas iš tėvų ir jis vėl bus pradėtas taikyti rytoj."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Žr. programų apribojimus"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Nustatytas programos „<xliff:g id="APP_NAME">%2$s</xliff:g>“ <xliff:g id="TIME_LIMIT">%1$s</xliff:g> apribojimas"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Programa „<xliff:g id="APP_NAME">%1$s</xliff:g>“ netrukus bus pristabdyta"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Liko <xliff:g id="TIME_LEFT">%1$d</xliff:g> min."</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Perduoti kitiems"</string>
@@ -2789,20 +2788,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Įklijuota iš „<xliff:g id="DEVICE_NAME">%1$s</xliff:g>“"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"„<xliff:g id="APP_NAME">%1$s</xliff:g>“ įklijuota iš „<xliff:g id="DEVICE_NAME">%2$s</xliff:g>“"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Parduotuvės būsena pakeista"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Ši programų parduotuvė nebėra užregistruota sistemoje „Android“. "<a href="https://support.google.com/android">"Sužinokite daugiau"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Atminkite"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Ši programa turi leidimą įdiegti ir tvarkyti programas jūsų įrenginyje."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Įdiegus programas iš nepatikimų šaltinių, gali kilti pavojus jūsų įrenginiui ir duomenims. Savo nuostatas galite atnaujinti "<annotation id="settings_link">"nustatymuose"</annotation></string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Uždaryti"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Ši programa dabar yra registruota programų parduotuvė"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Ši programų parduotuvė užregistruota sistemoje „Android“ ir gali įdiegti bei tvarkyti programas jūsų įrenginyje"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Visas programos peržiūras, atsisiuntimus ir naujinius tvarko kūrėjas „%1$s“."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Visas programos peržiūras, atsisiuntimus ir naujinius tvarko kūrėjas."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Sužinokite daugiau"</a>" apie registruotas programų parduotuves"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Žr. parduotuvės sąlygas, politiką ir palaikymą"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Supratau"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sauga ir privatumas"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Proaktyvios pagalbos duomenys"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktyvi pagalba įjungta, duomenys iš programų bendrinami su „<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>“, kad būtų teikiami pasiūlymai"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Neberodyti"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

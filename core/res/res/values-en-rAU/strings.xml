@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App paused"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"You reached the time limit for <xliff:g id="APP_NAME">%1$s</xliff:g> today on this device. This limit was set by your parent and will start again tomorrow."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"View app limits"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="TIME_LIMIT">%1$s</xliff:g> limit set for <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> will pause soon"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> min left"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Cast to others"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Pasted from <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Shop status changed"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"This app store is no longer registered with Android. "<a href="https://support.google.com/android">"Learn more"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Bear in mind"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"This app has permission to install and manage apps on your device."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Installing apps from untrusted sources may put your device and data at risk. You can update your preference in "<annotation id="settings_link">"Settings"</annotation></string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Close"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"This app is now a registered app store"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"This app store is registered with Android and can install and manage apps on your device"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Any app reviews, downloads and updates are managed by the developer, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Any app reviews, downloads and updates are managed by the developer."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Learn more"</a>" about registered app stores"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"See store terms, policies and support"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Got it"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Security and privacy"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Proactive assistance data"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proactive assistance is on, data from your apps is shared with <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> for suggestions"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Don\'t show again"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

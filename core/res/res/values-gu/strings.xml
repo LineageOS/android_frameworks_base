@@ -1297,7 +1297,7 @@
     <string name="Midnight" msgid="8176019203622191377">"મધરાતે"</string>
     <string name="elapsed_time_short_format_mm_ss" msgid="8689459651807876423">"<xliff:g id="MINUTES">%1$02d</xliff:g>:<xliff:g id="SECONDS">%2$02d</xliff:g>"</string>
     <string name="elapsed_time_short_format_h_mm_ss" msgid="2302144714803345056">"<xliff:g id="HOURS">%1$d</xliff:g>:<xliff:g id="MINUTES">%2$02d</xliff:g>:<xliff:g id="SECONDS">%3$02d</xliff:g>"</string>
-    <string name="selectAll" msgid="1532369154488982046">"બધા પસંદ કરો"</string>
+    <string name="selectAll" msgid="1532369154488982046">"બધી ટેક્સ્ટ પસંદ કરો"</string>
     <string name="cut" msgid="2561199725874745819">"કાપો"</string>
     <string name="copy" msgid="5472512047143665218">"કૉપિ કરો"</string>
     <string name="failed_to_copy_to_clipboard" msgid="725919885138539875">"ક્લિપબોર્ડ પર કૉપિ કરવામાં નિષ્ફળ"</string>
@@ -2191,8 +2191,8 @@
     <string name="app_lock_feature_label" msgid="5968670905558721666">"ઍપ લૉક"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"સ્ક્રીન લૉક ઉમેરો"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"તમારું સ્ક્રીન લૉક પિન, પૅટર્ન કે પાસવર્ડ હોઈ શકે છે. તમે આનો ઉપયોગ તમારા ડિવાઇસને અનલૉક કરવા અને લૉક કરેલી ઍપને ઍક્સેસ કરવા માટે કરશો."</string>
-    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"સૌથી પહેલાં, સ્ક્રીન લૉક ઉમેરો"</string>
-    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> લૉક કરેલી છે"</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"સૌથી પહેલા, સ્ક્રીન લૉક ઉમેરો"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ઍપ લૉક કરેલી છે"</string>
     <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g>ને લૉક કરી શકતા નથી"</string>
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"ઍપ લૉક કાઢી નાખવામાં આવ્યું"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g>માં ઍપ લૉક ઉમેરવામાં આવશે"</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ઍપ થોભાવી"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"તમે આજે આ ડિવાઇસ પર <xliff:g id="APP_NAME">%1$s</xliff:g> માટેની સમય મર્યાદાએ પહોંચી ગયા છો. આ મર્યાદા તમારા માતાપિતા દ્વારા સેટ કરવામાં આવી હતી અને આવતીકાલે તે ફરી શરૂ થશે."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ઍપના વપરાશની મર્યાદાઓ જુઓ"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> માટે <xliff:g id="TIME_LIMIT">%1$s</xliff:g>ની મર્યાદા સેટ કરી"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g>ને ટૂંક સમયમાં થોભાવવામાં આવશે"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> મિનિટ બાકી"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"અન્ય લોકો સાથે કાસ્ટ કરો"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"ડેટા <xliff:g id="DEVICE_NAME">%1$s</xliff:g>માંથી પેસ્ટ કરવામાં આવ્યો"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>માંથી કૉપિ કરાયેલો ડેટા <xliff:g id="APP_NAME">%1$s</xliff:g> દ્વારા પેસ્ટ કરવામાં આવ્યો"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"સ્ટોરનું સ્ટેટસ બદલ્યું"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"આ ઍપ સ્ટોર હવે Android સાથે રજિસ્ટર થયેલો નથી. "<a href="https://support.google.com/android">"વધુ જાણો"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ધ્યાનમાં રાખો"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"આ ઍપને તમારા ડિવાઇસ પર ઍપ ઇન્સ્ટૉલ કરવાની અને મેનેજ કરવાની પરવાનગી છે."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"અવિશ્વસનીય સૉર્સમાંથી ઍપ ઇન્સ્ટૉલ કરવાથી તમારું ડિવાઇસ અને ડેટા જોખમમાં મૂકાઈ શકે છે. તમે "<annotation id="settings_link">"સેટિંગ"</annotation>"માં જઈને તમારી પસંદગી અપડેટ કરી શકો છો"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"બંધ કરો"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"આ ઍપ હવે રજિસ્ટર થયેલો ઍપ સ્ટોર છે"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"આ ઍપ સ્ટોર Android સાથે રજિસ્ટર થયેલો છે અને તે તમારા ડિવાઇસ પર ઍપ ઇન્સ્ટૉલ કરી શકે છે અને મેનેજ કરી શકે છે"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ઍપના કોઈપણ રિવ્યૂ, ડાઉનલોડ અને અપડેટ ડેવલપર %1$s દ્વારા મેનેજ કરવામાં આવે છે"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ઍપના કોઈપણ રિવ્યૂ, ડાઉનલોડ અને અપડેટ ડેવલપર દ્વારા મેનેજ કરવામાં આવે છે"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"રજિસ્ટર કરેલા ઍપ સ્ટોર વિશે "<a href="https://support.google.com/android">"વધુ જાણો"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"સ્ટોરની શરતો, પૉલિસીઓ અને સપોર્ટ જુઓ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"સમજાઈ ગયું"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"સુરક્ષા અને પ્રાઇવસી"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"પ્રોઍક્ટિવ આસિસ્ટન્સનો ડેટા"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"પ્રોઍક્ટિવ આસિસ્ટન્સ ચાલુ છે, સૂચનો માટે તમારી ઍપનો ડેટા <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> સાથે શેર કરવામાં આવે છે"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ફરી બતાવશો નહીં"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

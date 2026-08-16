@@ -2215,7 +2215,7 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Таны аюулгүй байдлын үүднээс зөвхөн та Хурууны хээгээр түгжээ тайлах, Царайгаар түгжээ тайлах онцлог, ПИН-ээрээ энэ аппад хандах боломжтой"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Таны аюулгүй байдлын үүднээс зөвхөн та Хурууны хээгээр түгжээ тайлах, Царайгаар түгжээ тайлах онцлог, хээгээрээ энэ аппад хандах боломжтой"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Таны аюулгүй байдлын үүднээс зөвхөн та Хурууны хээгээр түгжээ тайлах, Царайгаар түгжээ тайлах онцлог, нууц үгээрээ энэ аппад хандах боломжтой"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Аппын түгжээтэй"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Аппыг түгжсэнээр"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Мэдэгдлийн агуулгыг нууна"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виджет, товчлолыг хасна"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Таны %1$s-д хандахыг зөвшөөрсөн ХОУ-ы агент, үйлчилгээ өгөгдөлд нь хандах боломжтой хэвээр байна"</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Аппыг түр зогсоосон"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Та өнөөдөр энэ төхөөрөмж дээр <xliff:g id="APP_NAME">%1$s</xliff:g>-г ашиглах цагийн хязгаарт хүрсэн. Энэ хязгаарыг танай эцэг эх тохируулсан бөгөөд маргааш дахин эхэлнэ."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Апп ашиглах хязгаарыг үзэх"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g>-д <xliff:g id="TIME_LIMIT">%1$s</xliff:g>-н хязгаар тогтоосон"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> удахгүй түр зогсоно"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> минут үлдлээ"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Бусад руу дамжуулах"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-с буулгасан"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>-с буулгасан <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Дэлгүүрийн төлөв өөрчлөгдсөн"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Энэ аппын дэлгүүр цаашид Android-д бүртгэлгүй болсон. "<a href="https://support.google.com/android">"Нэмэлт мэдээлэл авах"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Санамж"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Энэ аппад таны төхөөрөмж дээр апп суулгах, удирдах зөвшөөрөл бий."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Баталгаажаагүй эх сурвалжаас апп суулгах нь таны төхөөрөмж, өгөгдлийг эрсдэлд оруулж болзошгүй. Та сонголтоо "<annotation id="settings_link">"тохиргооноос"</annotation>" шинэчлэх боломжтой"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Хаах"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Энэ апп бүртгэлтэй аппын дэлгүүр боллоо"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Энэ аппын дэлгүүр нь Android-д бүртгэлтэй бөгөөд таны төхөөрөмж дээр апп суулгах, удирдах боломжтой"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Аливаа аппын шүүмж, таталт, шинэчлэлтийг хөгжүүлэгч %1$s удирддаг."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Аливаа аппын шүүмж, таталт, шинэчлэлтийг хөгжүүлэгч удирддаг."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Бүртгэлтэй аппын дэлгүүрийн талаар "<a href="https://support.google.com/android">"нэмэлт мэдээлэл авах"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Дэлгүүрийн нөхцөл, бодлого, тусламжийг харах"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ойлголоо"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Аюулгүй байдал, нууцлал"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Proactive Assistance-н өгөгдөл"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proactive Assistance асаалттай байна. Зөвлөмж гаргахын тулд таны аппуудын өгөгдлийг <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>-тай хуваалцаж байна."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Дахиж бүү харуул"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>
