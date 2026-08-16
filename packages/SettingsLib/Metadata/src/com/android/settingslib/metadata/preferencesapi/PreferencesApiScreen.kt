@@ -31,6 +31,7 @@ import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.R
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferenceHierarchy
@@ -284,6 +285,10 @@ private constructor(
         apiContext: ApiContext,
         metadata: PreferenceMetadata?,
     ): Intent? {
+        if (!includeInUi) {
+            return null
+        }
+
         val checkScreenPreconditions =
             // TODO(b/469317113): This should run asynchronously
             runBlocking { evaluatePreconditions(context, apiContext) }
@@ -305,6 +310,13 @@ private constructor(
             "getLaunchIntent without an ApiContext should not be called in an Api-First context."
         )
 
+    /**
+     * Whether this screen should be included in the UI.
+     *
+     * This is temporary to allow for a migration from screen-scoped preferences
+     * to free-floating preferences.
+     */
+    open val includeInUi: Boolean = true
     var flag: FlagConfig? = null
     var parametersSchema: KeyParametersSchema? = null
     var screenPermissions: Permissions? = null
@@ -824,4 +836,19 @@ private constructor(
                 APP_FUNCTION_APPS,
             )
     }
+}
+
+/**
+ * A screen which only exists to contain preferences for the API and is not launchable.
+ */
+abstract class PreferenceContainer(
+    key: String,
+) : PreferencesApiScreen(
+    key = key,
+    topLevelSettingsCategory = Category.SYSTEM,
+    purpose = R.string.no_ui_screen_purpose,
+) {
+    override val includeInUi: Boolean = false
+
+    override fun fragmentClass(): Class<out Fragment>? = null
 }

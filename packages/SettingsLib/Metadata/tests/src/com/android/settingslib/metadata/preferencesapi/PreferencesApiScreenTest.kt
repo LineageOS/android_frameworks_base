@@ -69,6 +69,31 @@ class PreferencesApiScreenTest {
     private val apiContext = GraphTestUtils.MockApiContext(context)
 
     @Test
+    fun createPreferenceContainer_succeeds() {
+        val preferenceValue = false
+        val preferenceKey = "ApiPreference"
+
+        val container =
+            object : PreferenceContainer(SCREEN_KEY) {
+                init {
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        get { execute { preferenceValue } }
+                    }
+                }
+            }
+
+        assertThat(container.fragmentClass()).isNull()
+        assertThat(container.getLaunchIntent(context, apiContext, null)).isNull()
+        assertThat(container.preferences).hasSize(1)
+        assertThat(container.key).isEqualTo(SCREEN_KEY)
+    }
+
+    @Test
     fun createPreferencesApiScreenWithoutGetter_throwsError() {
         val exception =
             assertThrows(ApiDslValidationException::class.java) {
