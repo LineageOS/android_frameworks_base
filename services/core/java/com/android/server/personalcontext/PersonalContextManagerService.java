@@ -1425,6 +1425,26 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
         mExecutor.execute(() -> {
+            if (enabled) {
+                final UserState userState = getUserStateSynchronized(userId);
+                if (userState == null) {
+                    Slog.w(TAG, "Cannot set understander enabled, user " + userId + " not started");
+                    return;
+                }
+                try {
+                    ServiceInfo serviceInfo = getContext().getPackageManager().getServiceInfo(
+                            componentName, PackageManager.GET_META_DATA);
+                    @AccessController.Access int accessFlags =
+                            AccessController.getUnderstanderAccessFlags(type);
+                    if (!userState.accessController().isServiceAllowed(serviceInfo, accessFlags)) {
+                        Slog.w(TAG, "Access denied for understander component " + componentName);
+                        return;
+                    }
+                } catch (PackageManager.NameNotFoundException e) {
+                    Slog.w(TAG, "Understander service not found: " + componentName, e);
+                    return;
+                }
+            }
             UnderstanderSettings settings = getSettingsForUser(userId);
             if (settings.setUnderstanderEnabled(componentName, type, enabled)) {
                 reloadComponentsFromPackage(componentName.getPackageName(), userId);

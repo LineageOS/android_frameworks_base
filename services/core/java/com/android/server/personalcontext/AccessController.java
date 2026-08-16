@@ -34,6 +34,7 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.PersonalContextManager;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
@@ -163,6 +164,26 @@ public class AccessController {
             | ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
             | ACCESS_FILTER_INSIGHTS_ALLOWLIST
             | ACCESS_REGISTER_VISUALIZER_ALLOWLIST;
+
+    /**
+     * Returns the access flags required for an understander of the specified type.
+     *
+     * @param type The understander type, e.g.
+     *             {@link PersonalContextManager#UNDERSTANDER_TYPE_AGENT} or
+     *             {@link PersonalContextManager#UNDERSTANDER_TYPE_OEM}.
+     * @return The access flags required for the understander.
+     */
+    @Access
+    public static int getUnderstanderAccessFlags(
+            @PersonalContextManager.UnderstanderType int type) {
+        @Access int accessFlags = ACCESS_PCC_OR_TRUSTED_PACKAGE;
+        if (type == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {
+            accessFlags |= ACCESS_ACTIVE_ASSISTANT_ROLE;
+        } else if (type == PersonalContextManager.UNDERSTANDER_TYPE_OEM) {
+            accessFlags |= ACCESS_SYSTEM_PACKAGE;
+        }
+        return accessFlags;
+    }
 
     /** Interface to inject dependencies. */
     public interface Injector {

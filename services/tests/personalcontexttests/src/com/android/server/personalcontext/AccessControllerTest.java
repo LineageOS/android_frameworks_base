@@ -44,6 +44,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.PersonalContextManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 
@@ -718,6 +719,21 @@ public class AccessControllerTest {
         } catch (Throwable e) {
             fail("Should not have thrown " + e);
         }
+    }
+
+    @Test
+    public void testGetUnderstanderAccessFlags() {
+        final int agentFlags = AccessController.getUnderstanderAccessFlags(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        assertThat(agentFlags).isEqualTo(
+                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                        | AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE);
+
+        final int oemFlags = AccessController.getUnderstanderAccessFlags(
+                PersonalContextManager.UNDERSTANDER_TYPE_OEM);
+        assertThat(oemFlags).isEqualTo(
+                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                        | AccessController.ACCESS_SYSTEM_PACKAGE);
     }
 
     private void checkPermission(@AccessController.Access int access, String permission) {

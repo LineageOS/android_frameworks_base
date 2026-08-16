@@ -1441,10 +1441,15 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testSetUnderstanderEnabled_updatesSetting() {
+    public void testSetUnderstanderEnabled_updatesSetting() throws Exception {
         mService.onUserStarting(mUser1);
         mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
         final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
 
         mBinderService.setUnderstanderEnabled(
                 mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
@@ -1474,6 +1479,27 @@ public class PersonalContextManagerServiceTest {
                 .isFalse();
         assertThat(mUnderstanderSettings.isUnderstanderPreviouslyEnabled(componentName))
                 .isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_accessDenied_doesNotEnable() throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+        doReturn(false).when(mAccessController).isServiceAllowed(eq(serviceInfo), anyInt());
+
+        mBinderService.setUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                true);
+
+        verify(mUnderstanderSettings, never()).setUnderstanderEnabled(
+                any(), anyInt(), any(Boolean.class));
     }
 
     @Test
@@ -1857,7 +1883,8 @@ public class PersonalContextManagerServiceTest {
         doReturn(false).when(mAccessController).isServiceAllowed(
                 argThat(info -> info != null
                         && TEST_NOT_ASSISTANT_PACKAGE.equals(info.packageName)),
-                eq(AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE));
+                eq(AccessController.getUnderstanderAccessFlags(
+                        PersonalContextManager.UNDERSTANDER_TYPE_AGENT)));
 
         mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
                 componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
