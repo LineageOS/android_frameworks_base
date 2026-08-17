@@ -32,6 +32,7 @@ import android.view.ViewGroup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.AnimatorTestRule
 import com.android.systemui.controls.ControlsMetricsLogger
 import com.android.systemui.controls.controller.ControlInfo
 import com.android.systemui.controls.controller.ControlsController
@@ -42,6 +43,7 @@ import com.android.systemui.util.time.FakeSystemClock
 import com.android.systemui.utils.SafeIconLoader
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -51,6 +53,8 @@ import org.mockito.Mockito.`when`
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
 class ControlViewHolderTest : SysuiTestCase() {
+
+    @get:Rule val animatorTestRule = AnimatorTestRule(this)
 
     private val clock = FakeSystemClock()
 
@@ -177,6 +181,35 @@ class ControlViewHolderTest : SysuiTestCase() {
         cvh.updateStatusRow(enabled = true, CONTROL_TITLE, DRAWABLE, COLOR, control)
 
         assertThat(cvh.icon.drawable).isSameInstanceAs(DRAWABLE)
+    }
+
+    @Test
+    fun dismiss_cancelsAnimators() {
+        val control =
+            Control.StatefulBuilder(CONTROL_ID, mock(PendingIntent::class.java))
+                .setStatus(Control.STATUS_UNKNOWN)
+                .build()
+        val cws =
+            ControlWithState(
+                ComponentName.createRelative("pkg", "cls"),
+                ControlInfo(CONTROL_ID, CONTROL_TITLE, "subtitle", DeviceTypes.TYPE_AIR_FRESHENER),
+                control,
+            )
+
+        // Clear the state left behind from setUp() so that shouldAnimate evaluates
+        // to true and a fresh running animator is spawned. Otherwise, a matching
+        // string aborts the animation and we capture a stale, cancelled animator.
+        cvh.status.text = ""
+        cvh.bindData(cws, isLocked = false)
+
+        val copyStatusAnimator = cvh.statusAnimator
+        assertThat(copyStatusAnimator).isNotNull()
+        assertThat(copyStatusAnimator?.isStarted).isTrue()
+
+        cvh.dismiss()
+
+        assertThat(cvh.statusAnimator).isNull()
+        assertThat(copyStatusAnimator?.isRunning).isFalse()
     }
 }
 
