@@ -1227,9 +1227,6 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
     @Nullable
     public static EnforcingAdmin checkIfPolicyEnforced(
             @NonNull Context context, @NonNull PolicyIdentifier<?> policyIdentifier, int userId) {
-        if (!android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()) {
-            return null;
-        }
         final DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
         if (dpm == null) {
             return null;
