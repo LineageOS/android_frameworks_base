@@ -295,6 +295,7 @@
             android:id="@+id/button_positive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
             android:text="@string/button_install" />
 
         <com.google.android.material.button.MaterialButton
@@ -302,6 +303,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
             android:text="@string/button_cancel" />
 
     </LinearLayout>
