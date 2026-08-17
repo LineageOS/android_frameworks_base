@@ -244,7 +244,12 @@ public final class CompanionDeviceManager {
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     public static final int ERROR_TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST = 5;
 
-    /** The trust resumption failed. */
+    /**
+     * The trust resumption failed.
+     * <p>This error is returned when the system fails to resume a previous trust relationship.
+     * You can try to re-attach the transport to resume the trust relationship.
+     * <p>If re-attaching fails, you can try to re-pair the devices.
+     */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     public static final int ERROR_TRUST_RESUMPTION_FAILED = 6;
 
