@@ -813,7 +813,7 @@ public abstract class Connection extends Conferenceable {
      * For example, if a connection manager requests a remote connection service to create a call
      * using one of the remote connection service's phone account handle, this extra will be set so
      * that Telecom knows that the wrapped remote connection originated in a remote connection
-     * service.  We stash this in the extras since connection managers will typically copy the
+     * service. We stash this in the extras since connection managers will typically copy the
      * extras from a {@link RemoteConnection} to a {@link Connection} (there is ultimately not
      * other way to relate a {@link RemoteConnection} to a {@link Connection}.
      */
@@ -847,6 +847,18 @@ public abstract class Connection extends Conferenceable {
     @Hide
     public static final String EXTRA_REMOTE_CONNECTION_ORIGINATING_PACKAGE_NAME =
             "android.telecom.extra.REMOTE_CONNECTION_ORIGINATING_PACKAGE_NAME";
+
+    /**
+     * Extra key set from a {@link ConnectionService} when using the remote connection APIs
+     * (e.g. {@link RemoteConnectionService#createRemoteConnection(PhoneAccountHandle,
+     * ConnectionRequest, boolean)}) to create a remote connection.  Provides the receiving
+     * {@link ConnectionService} with a means to know the Telecom ID of the originally requested
+     * connection.  This way if Telecom wants to specifically talk to the remote connection directly
+     * the receiving {@link ConnectionService} can find the associated Connection.
+     */
+    @Hide
+    public static final String EXTRA_REMOTE_CONNECTION_ORIGINATING_CALL_ID =
+            "android.telecom.extra.REMOTE_CONNECTION_ORIGINATING_CALL_ID";
 
     /**
      * Boolean connection extra key set on the extras passed to
@@ -2218,6 +2230,10 @@ public abstract class Connection extends Conferenceable {
     // The internal telecom call ID associated with this connection.
     private String mTelecomCallId;
     private int mTelemetryId = -1;
+
+    // For a remote connection, the Telecom ID of this call from the standpoint of the connection
+    // manager that created the call.
+    private String mConnectionManagerCallId;
     // The PhoneAccountHandle associated with this connection.
     private PhoneAccountHandle mPhoneAccountHandle;
     private int mState = STATE_NEW;
@@ -2511,6 +2527,16 @@ public abstract class Connection extends Conferenceable {
     }
 
     /**
+     * For a remote connection, sets the Telecom ID of the call from the standpoint of the
+     * connection manager that created the call.
+     * @param connectionManagerCallId the call ID, or null if not a remote connection.
+     */
+    @Hide
+    public void setConnectionManagerCallId(String connectionManagerCallId) {
+        mConnectionManagerCallId = connectionManagerCallId;
+    }
+
+    /**
      * Returns the telemetry ID associated with this Connection.
      * <p>
      * This is not a globally unique identifier, but is used to associate calls in telemetry between
@@ -2524,6 +2550,16 @@ public abstract class Connection extends Conferenceable {
             mTelemetryId = mExtras.getInt(EXTRA_TELEMETRY_ID, -1);
         }
         return mTelemetryId;
+    }
+
+    /**
+     * For a remote connection, the Telecom ID of the call from the standpoint of the connection
+     * manager that created the call.
+     * @return the call ID, or null if not a remote connection.
+     */
+    @Hide
+    public String getConnectionManagerCallId() {
+        return mConnectionManagerCallId;
     }
 
     /**
