@@ -17,6 +17,7 @@
 package com.android.systemui.qs.tiles.impl.work.ui.mapper
 
 import android.app.admin.DevicePolicyManager
+import android.app.admin.DevicePolicyResources
 import android.app.admin.DevicePolicyResources.Strings.SystemUi.QS_WORK_PROFILE_LABEL
 import android.content.res.Resources
 import android.service.quicksettings.Tile
@@ -27,6 +28,7 @@ import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
 import com.android.systemui.qs.tiles.impl.work.domain.model.WorkModeTileModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.shared.Flags
 import javax.inject.Inject
 
 /** Maps [WorkModeTileModel] to [QSTileState]. */
@@ -41,15 +43,43 @@ constructor(
         QSTileState.build(resources, theme, config.uiConfig) {
             label = getTileLabel()!!
             contentDescription = label
-            val iconResId =
-                if (data is WorkModeTileModel.HasActiveProfile && data.isEnabled) {
+            val isWorkProfileEnabled = data is WorkModeTileModel.HasActiveProfile && data.isEnabled
+            val defaultIconResId =
+                if (isWorkProfileEnabled) {
                     R.drawable.qs_work_mode_icon_on
                 } else {
                     R.drawable.qs_work_mode_icon_off
                 }
-            if (iconResId != config.uiConfig.iconRes) {
-                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            if (Flags.enableDynamicWorkProfileIconViaDpm()) {
+                val qsDrawableKey =
+                    if (isWorkProfileEnabled) {
+                        DevicePolicyResources.Drawables.WORK_PROFILE_ICON
+                    } else {
+                        DevicePolicyResources.Drawables.WORK_PROFILE_OFF_QS_TILE_ICON
+                    }
+                val drawable =
+                    devicePolicyManager.resources.getDrawable(
+                        qsDrawableKey,
+                        DevicePolicyResources.Drawables.Style.SOLID_COLORED,
+                        { resources.getDrawable(defaultIconResId, theme) },
+                    )
+                icon =
+                    Icon.Loaded(
+                        drawable ?: resources.getDrawable(defaultIconResId, theme),
+                        null,
+                        defaultIconResId,
+                    )
+            } else {
+                if (defaultIconResId != config.uiConfig.iconRes) {
+                    icon =
+                        Icon.Loaded(
+                            resources.getDrawable(defaultIconResId, theme),
+                            null,
+                            defaultIconResId,
+                        )
+                }
             }
+
             when (data) {
                 is WorkModeTileModel.HasActiveProfile -> {
                     if (data.isEnabled) {

@@ -19,7 +19,9 @@ package com.android.systemui.qs.tiles;
 import static android.app.admin.DevicePolicyResources.Strings.SystemUi.QS_WORK_PROFILE_LABEL;
 
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyResources;
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -43,20 +45,19 @@ import com.android.systemui.qs.QsEventLogger;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
+import com.android.systemui.shared.Flags;
 import com.android.systemui.statusbar.phone.ManagedProfileController;
 
 import javax.inject.Inject;
 
 /** Quick settings tile: Work profile on/off */
-public class WorkModeTile extends QSTileImpl<BooleanState> implements
-        ManagedProfileController.Callback {
+public class WorkModeTile extends QSTileImpl<BooleanState>
+        implements ManagedProfileController.Callback {
 
     public static final String TILE_SPEC = "work";
 
-    @Nullable
-    private Icon mIcon = null;
-
     private final ManagedProfileController mProfileController;
+    private final DevicePolicyManager mDevicePolicyManager;
 
     @Inject
     public WorkModeTile(
@@ -69,12 +70,21 @@ public class WorkModeTile extends QSTileImpl<BooleanState> implements
             StatusBarStateController statusBarStateController,
             ActivityStarter activityStarter,
             QSLogger qsLogger,
-            ManagedProfileController managedProfileController
-    ) {
-        super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
-                statusBarStateController, activityStarter, qsLogger);
+            ManagedProfileController managedProfileController,
+            DevicePolicyManager devicePolicyManager) {
+        super(
+                host,
+                uiEventLogger,
+                backgroundLooper,
+                mainHandler,
+                falsingManager,
+                metricsLogger,
+                statusBarStateController,
+                activityStarter,
+                qsLogger);
         mProfileController = managedProfileController;
         mProfileController.observe(getLifecycle(), this);
+        mDevicePolicyManager = devicePolicyManager;
     }
 
     @Override
@@ -112,9 +122,11 @@ public class WorkModeTile extends QSTileImpl<BooleanState> implements
 
     @Override
     public CharSequence getTileLabel() {
-        DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
-        return dpm.getResources().getString(QS_WORK_PROFILE_LABEL,
-                () -> mContext.getString(R.string.quick_settings_work_mode_label));
+        return mDevicePolicyManager
+                .getResources()
+                .getString(
+                        QS_WORK_PROFILE_LABEL,
+                        () -> mContext.getString(R.string.quick_settings_work_mode_label));
     }
 
     @Override
@@ -129,15 +141,35 @@ public class WorkModeTile extends QSTileImpl<BooleanState> implements
             state.value = mProfileController.isWorkModeEnabled();
         }
 
-        state.icon = maybeLoadResourceIcon(state.value ? R.drawable.qs_work_mode_icon_on
-                : R.drawable.qs_work_mode_icon_off);
+        int defaultIconResId =
+                state.value ? R.drawable.qs_work_mode_icon_on : R.drawable.qs_work_mode_icon_off;
+        if (Flags.enableDynamicWorkProfileIconViaDpm()) {
+            String qsDrawableKey =
+                    state.value
+                            ? DevicePolicyResources.Drawables.WORK_PROFILE_ICON
+                            : DevicePolicyResources.Drawables.WORK_PROFILE_OFF_QS_TILE_ICON;
+            Drawable drawable =
+                    mDevicePolicyManager
+                            .getResources()
+                            .getDrawable(
+                                    qsDrawableKey,
+                                    DevicePolicyResources.Drawables.Style.SOLID_COLORED,
+                                    () -> mContext.getDrawable(defaultIconResId));
+            state.icon =
+                    new QSTileImpl.DrawableIconWithRes(
+                            drawable != null ? drawable : mContext.getDrawable(defaultIconResId),
+                            defaultIconResId);
+        } else {
+            state.icon = maybeLoadResourceIcon(defaultIconResId);
+        }
         state.label = getTileLabel();
         state.contentDescription = state.label;
         state.expandedAccessibilityClassName = Switch.class.getName();
         state.state = state.value ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE;
-        state.secondaryLabel = state.value
-                ? ""
-                : mContext.getString(R.string.quick_settings_work_mode_paused_state);
+        state.secondaryLabel =
+                state.value
+                        ? ""
+                        : mContext.getString(R.string.quick_settings_work_mode_paused_state);
     }
 
     @Override
