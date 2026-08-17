@@ -52,7 +52,6 @@ import android.content.pm.PackageManager.PermissionResult;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Process;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -63,6 +62,7 @@ import android.util.IndentingPrintWriter;
 import android.util.Log;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.pm.MultiuserComplianceLogger.HsuNotification;
 import com.android.server.pm.MultiuserComplianceLogger.Injector;
 import com.android.server.testutils.TestHandler;
@@ -96,8 +96,8 @@ public final class MultiuserComplianceLoggerTest {
 
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
-            .mockStatic(SystemProperties.class)
             .spyStatic(UserManager.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
 
     @Rule
@@ -117,7 +117,7 @@ public final class MultiuserComplianceLoggerTest {
 
     @Before
     public void setFixtures() {
-        mockGetSystemProperty("fw.user.max_compliance_entries", 10, 10);
+        mockGetSystemProperty("fw.user.max_compliance_entries", 10);
         mLogger = new MultiuserComplianceLogger(mMockContext, mHandler, mInjector);
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
@@ -630,7 +630,7 @@ public final class MultiuserComplianceLoggerTest {
 
     @Test
     public void testLogContextStorageIssues_limitReached() throws Exception {
-        mockGetSystemProperty("fw.user.max_compliance_entries", 10, 2); // Stub to 2!
+        mockGetSystemProperty("fw.user.max_compliance_entries", 2); // Stub to 2!
         MultiuserComplianceLogger limitedLogger = new MultiuserComplianceLogger(
                 mMockContext, mHandler, mInjector);
 
@@ -844,28 +844,16 @@ public final class MultiuserComplianceLoggerTest {
         when(mMockPackageManager.getPackageUidAsUser(eq(pkg), eq(userId))).thenReturn(uid);
     }
 
-    private static void mockGetSystemProperty(String name, boolean defaultValue,
-            boolean mockedValue) {
-        doAnswer(inv -> {
-            Log.d(TAG, "SystemProperties.getBoolean(" + name + ", " + defaultValue + "): returning "
-                    + mockedValue);
-            return mockedValue;
-        }).when(() -> SystemProperties.getBoolean(name, defaultValue));
+    private static void mockGetSystemProperty(String name, boolean mockedValue) {
+        TestableSystemProperties.set(name, String.valueOf(mockedValue));
     }
 
-    private static void mockGetSystemProperty(String name, int defaultValue,
-            int mockedValue) {
-        doAnswer(inv -> {
-            Log.d(TAG, "SystemProperties.getInt(" + name + ", " + defaultValue + "): returning "
-                    + mockedValue);
-            return mockedValue;
-        }).when(() -> SystemProperties.getInt(name, defaultValue));
+    private static void mockGetSystemProperty(String name, int mockedValue) {
+        TestableSystemProperties.set(name, String.valueOf(mockedValue));
     }
 
     private static void mockSetPropertyShowTitle(boolean value) {
-        // NOTE: it's explicitly passing the default value as false - instead of anyBoolean() - to
-        // make sure it's refacting by default.
-        mockGetSystemProperty(PROP_SHOW_HSU_NOTIFICATION_TITLE, /* def= */ false, value);
+        mockGetSystemProperty(PROP_SHOW_HSU_NOTIFICATION_TITLE, value);
     }
 
     private void mockGetBinderCallingUid(int uid) {
