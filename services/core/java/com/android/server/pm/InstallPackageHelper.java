@@ -2751,6 +2751,7 @@ final class InstallPackageHelper {
         }
         PackageManagerService.invalidateGetPackagesForUidCache(
                 PackageMetrics.INVALIDATION_REASON_INSTALL_PACKAGE);
+        PackageManagerService.invalidatePermissionInvalidationCacheNative();
         AppOpsManager.invalidateCheckPackageCache();
     }
 
