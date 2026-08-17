@@ -3389,19 +3389,19 @@ public class AudioDeviceBroker {
     }
 
     public boolean isRouteEligibleForMode(
-            @Nullable IAudioModeSession.Route route, int mode) {
+            @Nullable IAudioModeSession.Route route, @AudioManager.AudioMode int mode) {
         if (route == null) {
             return false;
         }
-        if (mode != AudioManager.MODE_NORMAL && !mDisabledCallRoutingDevices.isEmpty()) {
-            if (isMatchingDisabledDevice(route.output, mDisabledCallRoutingDevices)) {
-                return false;
-            }
-        }
-        if (mode == AudioManager.MODE_RINGTONE) {
-            return mBtInBandRingtonePolicyMap.getOrDefault(route.output, true);
-        }
-        return true;
+        return switch (mode) {
+            case AudioManager.MODE_NORMAL ->
+                    route.output.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
+            case AudioManager.MODE_RINGTONE ->
+                    !isMatchingDisabledDevice(route.output, mDisabledCallRoutingDevices)
+                            && mBtInBandRingtonePolicyMap.getOrDefault(route.output, true);
+            default ->
+                    !isMatchingDisabledDevice(route.output, mDisabledCallRoutingDevices);
+        };
     }
 
     private void onConnectedDevicesChanged() {

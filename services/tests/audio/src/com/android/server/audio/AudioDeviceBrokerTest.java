@@ -451,7 +451,7 @@ public class AudioDeviceBrokerTest {
     @Test
     public void testIsRouteEligibleForMode_nonRingtoneModes_alwaysReturnsTrue() {
         DeviceIdentity identity =
-                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.LE_AUDIO);
         mAudioDeviceBroker.mBtInBandRingtonePolicyMap.put(identity, false);
 
         IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
@@ -462,6 +462,18 @@ public class AudioDeviceBrokerTest {
         assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_IN_CALL));
         assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(
                 route, AudioManager.MODE_CALL_SCREENING));
+    }
+
+    @Test
+    public void testIsRouteEligibleForMode_scoEligibilityPerMode() {
+        DeviceIdentity scoIdentity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+        IAudioModeSession.Route scoRoute = new IAudioModeSession.Route(scoIdentity, null);
+
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(scoRoute, AudioManager.MODE_NORMAL));
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(
+                scoRoute, AudioManager.MODE_IN_COMMUNICATION));
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(scoRoute, AudioManager.MODE_IN_CALL));
     }
 
     @Test
@@ -501,7 +513,7 @@ public class AudioDeviceBrokerTest {
     @Test
     public void testIsRouteEligibleForMode_disabledCallRoutingDevice_specificAddress() {
         DeviceIdentity identity =
-                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.LE_AUDIO);
         assertNotNull(identity);
 
         IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
@@ -528,7 +540,7 @@ public class AudioDeviceBrokerTest {
     @Test
     public void testIsRouteEligibleForMode_disabledCallRoutingDevice_wildcardAddress() {
         DeviceIdentity identity =
-                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.LE_AUDIO);
         assertNotNull(identity);
 
         IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
