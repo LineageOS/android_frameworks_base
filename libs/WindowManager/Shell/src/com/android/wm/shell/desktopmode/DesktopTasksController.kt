@@ -164,6 +164,7 @@ import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
 import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
+import com.android.wm.shell.fullscreen.FullscreenHideAndRemoveTransitionHandler
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.pip2.phone.PipTransitionState
@@ -305,6 +306,7 @@ class DesktopTasksController(
     private val desktopTaskExemptionChangeHandler: Optional<DesktopTaskExemptionChangeHandler> =
         Optional.empty(),
     private val activityTaskManager: IActivityTaskManager,
+    private val fullscreenHideAndRemoveTransitionHandler: FullscreenHideAndRemoveTransitionHandler,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -2691,10 +2693,15 @@ class DesktopTasksController(
         }
     }
 
-    private fun handleHideAndRemoveForDesktopTask(
+    private fun handleHideAndRemove(
         wct: WindowContainerTransaction,
         task: RunningTaskInfo,
     ): Boolean {
+        if (task.windowingMode == WINDOWING_MODE_FULLSCREEN) {
+            wct.reorder(task.token, /* toTop */ false)
+            return true
+        }
+
         val taskId = task.taskId
         val tdaInfo =
             rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId)
@@ -2798,8 +2805,7 @@ class DesktopTasksController(
                 return CloseTaskResult.NOT_CLOSED_MINIMIZED
             }
             val wct = WindowContainerTransaction()
-            val useHideAndRemove =
-                Flags.desktopHideAndRemove() && handleHideAndRemoveForDesktopTask(wct, task)
+            val useHideAndRemove = Flags.desktopHideAndRemove() && handleHideAndRemove(wct, task)
             val runOnTransitionStart =
                 onDesktopWindowClose(wct, task.displayId, task, forceKeepDesktop)
             if (!useHideAndRemove) {
@@ -2840,14 +2846,20 @@ class DesktopTasksController(
                 return CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN
             }
         }
-        if (task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
+        if (task.windowingMode == WINDOWING_MODE_FULLSCREEN) {
             val wct = WindowContainerTransaction()
-            wct.removeTask(task.token)
-            transitions.startTransition(TRANSIT_CLOSE, wct, null)
+            val useHideAndRemove = Flags.desktopHideAndRemove() && handleHideAndRemove(wct, task)
+            if (!useHideAndRemove) {
+                wct.removeTask(task.token)
+                transitions.startTransition(TRANSIT_CLOSE, wct, /* handler= */ null)
+            } else {
+                fullscreenHideAndRemoveTransitionHandler.startHideAndRemoveTransition(wct, taskId)
+            }
             ProtoLog.i(
                 WM_SHELL_DESKTOP_MODE,
-                "closeTask(taskId=%d): %s",
+                "closeTask(taskId=%d): hideAndRemove=%b %s",
                 taskId,
+                useHideAndRemove,
                 CloseTaskResult.CLOSED_FULLSCREEN,
             )
             return CloseTaskResult.CLOSED_FULLSCREEN
@@ -3320,9 +3332,8 @@ class DesktopTasksController(
                 //  function.
                 activationRunOnTransitStart =
                     addDeskActivationChanges(
-                        deskId = checkNotNull(deskId) {
-                            "Desk id must be non-null when activating"
-                        },
+                        deskId =
+                            checkNotNull(deskId) { "Desk id must be non-null when activating" },
                         wct = preLaunchWct,
                         userId = userId,
                         enterReason = EnterReason.APP_FREEFORM_INTENT,
@@ -3335,7 +3346,8 @@ class DesktopTasksController(
                     )
                 }
             }
-            isNonDeskLaunch && activeDeskId != null &&
+            isNonDeskLaunch &&
+                activeDeskId != null &&
                 Flags.checkDesktopExemptionsBeforeLaunchIntent() -> {
                 deactivationRunOnTransitStart =
                     performDesktopExitCleanUp(
@@ -3726,11 +3738,7 @@ class DesktopTasksController(
         val resolveInfo =
             if (Flags.checkDesktopExemptionsBeforeLaunchIntent()) {
                 pendingIntent.intent?.let { intent ->
-                    packageManager.resolveActivityAsUser(
-                        intent,
-                        /* flags= */ 0,
-                        userId,
-                    )
+                    packageManager.resolveActivityAsUser(intent, /* flags= */ 0, userId)
                 }
             } else {
                 null

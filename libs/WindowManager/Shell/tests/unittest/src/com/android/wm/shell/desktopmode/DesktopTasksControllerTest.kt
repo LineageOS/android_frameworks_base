@@ -175,6 +175,7 @@ import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler
+import com.android.wm.shell.fullscreen.FullscreenHideAndRemoveTransitionHandler
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.pip2.phone.PipTransitionState
@@ -359,6 +360,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
     private lateinit var desktopHomeScreenPeekTransitionHandler:
         DesktopHomeScreenPeekTransitionHandler
     @Mock private lateinit var desktopDisplayModeController: DesktopDisplayModeController
+    @Mock
+    private lateinit var fullscreenHideAndRemoveTransitionHandler:
+        FullscreenHideAndRemoveTransitionHandler
 
     private lateinit var controller: DesktopTasksController
     private lateinit var shellInit: ShellInit
@@ -697,6 +701,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             mockIndicatorController,
             Optional.of(pinnedLayerController),
             activityTaskManager = mockActivityTaskManager,
+            fullscreenHideAndRemoveTransitionHandler = fullscreenHideAndRemoveTransitionHandler,
         )
 
     @After
@@ -2547,10 +2552,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .thenReturn(1)
 
         val deskId =
-            controller.getOrCreateDefaultDeskId(
-                SECOND_DISPLAY,
-                DEFAULT_USER_WORK_PROFILE_ID,
-            )
+            controller.getOrCreateDefaultDeskId(SECOND_DISPLAY, DEFAULT_USER_WORK_PROFILE_ID)
 
         assertThat(deskId).isEqualTo(1)
         verify(desksOrganizer).createDeskImmediate(eq(SECOND_DISPLAY), eq(DEFAULT_USER_ID))
@@ -5331,7 +5333,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun closeTask_fullscreen_closesTask() {
+    @DisableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_fullscreen_desktopHideAndRemoveDisabled_removesTask() {
         val task = setUpFullscreenTask()
         task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
 
@@ -5344,6 +5347,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val hierarchyOp = wct.hierarchyOps[0]
         assertThat(hierarchyOp.type).isEqualTo(HIERARCHY_OP_TYPE_REMOVE_TASK)
         assertThat(hierarchyOp.container).isEqualTo(task.token.asBinder())
+        verify(fullscreenHideAndRemoveTransitionHandler, never())
+            .startHideAndRemoveTransition(any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_fullscreen_desktopHideAndRemoveEnabled_hidesTask() {
+        val task = setUpFullscreenTask()
+        task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
+
+        val result = controller.closeTask(task)
+
+        assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_FULLSCREEN)
+
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(fullscreenHideAndRemoveTransitionHandler)
+            .startHideAndRemoveTransition(wctCaptor.capture(), eq(task.taskId))
+        val wct = wctCaptor.firstValue
+        val reorderOp = wct.hierarchyOps.find { it.container == task.token.asBinder() }
+        assertNotNull(reorderOp)
+        assertThat(reorderOp.toTop).isFalse()
+        assertThat(
+                wct.hierarchyOps.any {
+                    it.container == task.token.asBinder() &&
+                        it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isFalse()
     }
 
     @Test
@@ -11186,9 +11217,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         mockStartLaunchTransition(transitionType = TRANSIT_OPEN)
 
         val launchingTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = activeDeskId)
-        val wct = WindowContainerTransaction().apply {
-            reorder(launchingTask.token, /* onTop= */ true)
-        }
+        val wct =
+            WindowContainerTransaction().apply { reorder(launchingTask.token, /* onTop= */ true) }
 
         controller.startLaunchTransition(
             transitionType = TRANSIT_OPEN,
