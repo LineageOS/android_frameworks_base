@@ -1316,14 +1316,14 @@ constructor(
          * will be automatically converted when posted and we wouldn't be able to remove it after
          * posting it.
          */
-        private var onTimeout = Runnable { onAnimationTimedOut() }
+        private val onTimeout = Runnable { onAnimationTimedOut() }
 
         /**
          * A long timeout to Log.wtf (signaling a bug in WM) when the remote transition isn't
          * started or cancelled within [LONG_TRANSITION_TIMEOUT] milliseconds after the intent is
          * started.
          */
-        private var onLongTimeout = Runnable {
+        private val onLongTimeout = Runnable {
             Log.wtf(
                 TAG,
                 "The remote animation was neither cancelled or started within " +
@@ -2097,8 +2097,8 @@ constructor(
 
         private val matrix = Matrix()
         private val invertMatrix = Matrix()
-        private var windowCrop = Rect()
-        private var windowCropF = RectF()
+        private val windowCrop = Rect()
+        private val windowCropF = RectF()
         private var timedOut = false
         private var cancelled = false
         private var animation: TransitionAnimator.Animation? = null
@@ -2118,14 +2118,14 @@ constructor(
          * it will be automatically converted when posted and we wouldn't be able to remove it after
          * posting it.
          */
-        private var onTimeout = Runnable { onAnimationTimedOut() }
+        private val onTimeout = Runnable { onAnimationTimedOut() }
 
         /**
          * A long timeout to Log.wtf (signaling a bug in WM) when the remote animation wasn't
          * started or cancelled within [LONG_TRANSITION_TIMEOUT] milliseconds after the intent was
          * started.
          */
-        private var onLongTimeout = Runnable {
+        private val onLongTimeout = Runnable {
             Log.wtf(
                 TAG,
                 "The remote animation was neither cancelled or started within " +
