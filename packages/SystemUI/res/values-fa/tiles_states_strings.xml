@@ -151,6 +151,9 @@
     <item msgid="4765607635752003190">"خاموش"</item>
     <item msgid="1697460731949649844">"روشن"</item>
   </string-array>
+    <!-- no translation found for tile_states_camera:0 (6949637342333406150) -->
+    <!-- no translation found for tile_states_camera:1 (983125763410727962) -->
+    <!-- no translation found for tile_states_camera:2 (3018538649233674095) -->
   <string-array name="tile_states_mictoggle">
     <item msgid="6895831614067195493">"دردسترس نیست"</item>
     <item msgid="3296179158646568218">"خاموش"</item>
@@ -211,7 +214,9 @@
     <item msgid="1066087104657394367">"خاموش"</item>
     <item msgid="176718350035680369">"روشن"</item>
   </string-array>
-    <!-- no translation found for tile_states_wireless_connected_displays:0 (4170106548524445911) -->
-    <!-- no translation found for tile_states_wireless_connected_displays:1 (2531047695718710881) -->
-    <!-- no translation found for tile_states_wireless_connected_displays:2 (1806920602179573721) -->
+  <string-array name="tile_states_wireless_connected_displays">
+    <item msgid="4170106548524445911">"غیرقابل‌دسترس"</item>
+    <item msgid="2531047695718710881">"خاموش"</item>
+    <item msgid="1806920602179573721">"روشن"</item>
+  </string-array>
 </resources>
