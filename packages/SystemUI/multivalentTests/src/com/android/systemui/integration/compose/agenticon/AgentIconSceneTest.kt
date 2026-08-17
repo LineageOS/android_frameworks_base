@@ -22,6 +22,7 @@ import android.testing.TestableLooper
 import androidx.compose.ui.Modifier
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
@@ -60,6 +61,7 @@ class AgentIconSceneTest : IntegrationTestBase() {
 
     @Before
     fun setup() {
+        kosmos.setAgentIconSupported(true)
         // Set device to LOCKED to prevent automatic transition to Gone scene.
         kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
             DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
@@ -76,6 +78,7 @@ class AgentIconSceneTest : IntegrationTestBase() {
         composeTestRule.runOnUiThread {
             agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
         }
+        runCurrentAndIdle()
         composeTestRule.setContent { sceneContainerSetup.Content(Modifier) }
         composeTestRule.waitForIdle()
 
@@ -96,10 +99,10 @@ class AgentIconSceneTest : IntegrationTestBase() {
             AgentTaskStateModel(icon = newIcon, clickAction = null, shouldLoopAnimation = false)
         val update = AgentTaskUpdateModel(state = newTaskState, event = null)
 
-        // Send task update.
-        backgroundScope.launch { agentIconInteractor.setAgentTask(update) }
-        runCurrent()
-
+        composeTestRule.runOnUiThread {
+            backgroundScope.launch { agentIconInteractor.setAgentTask(update) }
+        }
+        runCurrentAndIdle()
         // Verify icon is shown in the Lockscreen status bar.
         assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
     }
