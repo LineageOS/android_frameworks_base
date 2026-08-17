@@ -5,6 +5,7 @@ package {
 java_library {
     name: "changelogging-annotations-lib",
     srcs: [
+        "Generated.java",
         "TrackedField.java",
         "TrackedType.java",
     ],
