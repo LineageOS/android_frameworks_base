@@ -44,8 +44,6 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
-import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
-import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
@@ -65,7 +63,6 @@ import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.Mockito.any
 import org.mockito.Mockito.argThat
-import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -983,76 +980,6 @@ class FluidResizeTaskPositionerTest : ShellTestCase() {
         taskPositioner.onDragPositioningMove(DISPLAY_ID, endX, endY)
 
         taskPositioner.onDragPositioningEnd(DISPLAY_ID, endX, endY)
-    }
-
-    @Test
-    fun testDragResize_resize_onDragCancelled_restoresBoundsAndDragResizing() {
-        taskPositioner.addDragEventListener(mockDragEventListener)
-        taskPositioner.onDragPositioningStart(
-            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-            DISPLAY_ID,
-            STARTING_BOUNDS.left.toFloat(),
-            STARTING_BOUNDS.top.toFloat(),
-            INPUT_METHOD_TYPE_UNKNOWN,
-        )
-
-        taskPositioner.onDragPositioningMove(
-            DISPLAY_ID,
-            STARTING_BOUNDS.left.toFloat() + 10,
-            STARTING_BOUNDS.top.toFloat() + 10,
-        )
-
-        taskPositioner.onDragCancelled()
-
-        verify(mockDragEventListener)
-            .onDragResizeEnded(
-                eq(TASK_ID),
-                eq(ResizeTrigger.CORNER),
-                eq(InputMethod.UNKNOWN_INPUT_METHOD),
-                eq(STARTING_BOUNDS),
-            )
-        verify(mockShellTaskOrganizer)
-            .applyTransaction(
-                argThat { wct ->
-                    return@argThat wct.changes.any { (token, change) ->
-                        token == taskBinder &&
-                            ((change.changeMask and CHANGE_DRAG_RESIZING) != 0) &&
-                            !change.dragResizing &&
-                            change.configuration.windowConfiguration.bounds == STARTING_BOUNDS
-                    }
-                }
-            )
-        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
-    }
-
-    @Test
-    fun testDragResize_move_onDragCancelled_restoresPosition() {
-        taskPositioner.onDragPositioningStart(
-            CTRL_TYPE_UNDEFINED,
-            DISPLAY_ID,
-            STARTING_BOUNDS.left.toFloat(),
-            STARTING_BOUNDS.top.toFloat(),
-            INPUT_METHOD_TYPE_UNKNOWN,
-        )
-
-        taskPositioner.onDragPositioningMove(
-            DISPLAY_ID,
-            STARTING_BOUNDS.left.toFloat() + 10,
-            STARTING_BOUNDS.top.toFloat() + 10,
-        )
-
-        clearInvocations(mockTransaction)
-        taskPositioner.onDragCancelled()
-
-        verify(mockTransaction)
-            .setPosition(
-                any(),
-                eq(STARTING_BOUNDS.left.toFloat()),
-                eq(STARTING_BOUNDS.top.toFloat()),
-            )
-        verify(mockTransaction).apply()
-        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
     }
 
     companion object {

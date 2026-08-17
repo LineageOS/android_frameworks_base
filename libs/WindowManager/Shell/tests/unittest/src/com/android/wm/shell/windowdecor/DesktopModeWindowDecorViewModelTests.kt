@@ -445,41 +445,9 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             false, /* animatingDismiss */
         )
 
-        verify(decoration1).cancelDrag()
-        verify(decoration2).cancelDrag()
-        verify(decoration3).cancelDrag()
         verify(decoration1).onKeyguardStateChanged(true /* visible */, true /* occluded */)
         verify(decoration2).onKeyguardStateChanged(true /* visible */, true /* occluded */)
         verify(decoration3).onKeyguardStateChanged(true /* visible */, true /* occluded */)
-    }
-
-    @Test
-    fun testKeyguardState_invisible_doesNotCancelDrag() {
-        val decoration = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
-
-        desktopModeOnKeyguardChangedListener.onKeyguardVisibilityChanged(
-            false /* visible */,
-            false /* occluded */,
-            false, /* animatingDismiss */
-        )
-
-        verify(decoration, never()).cancelDrag()
-        verify(decoration).onKeyguardStateChanged(false /* visible */, false /* occluded */)
-    }
-
-    @Test
-    fun testOnFocusedTaskChanged_notFocusedGlobally_cancelsDrag() {
-        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
-        val decoration = setUpMockDecorationForTask(task)
-        windowDecorByTaskIdSpy.put(task.taskId, decoration)
-
-        desktopModeWindowDecorViewModel.onFocusedTaskChanged(
-            task,
-            false /* isFocusedOnDisplay */,
-            false, /* isFocusedGlobally */
-        )
-
-        verify(decoration).cancelDrag()
     }
 
     @Test

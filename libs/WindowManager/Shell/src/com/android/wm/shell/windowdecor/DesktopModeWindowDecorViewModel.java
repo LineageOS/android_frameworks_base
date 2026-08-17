@@ -679,13 +679,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     public void onFocusedTaskChanged(RunningTaskInfo taskInfo, boolean isFocusedOnDisplay,
             boolean isFocusedGlobally) {
         final WindowDecorationWrapper decor = mWindowDecorByTaskId.get(taskInfo.taskId);
-        if (decor == null) {
-            return;
+        if (decor != null) {
+            decor.relayout(decor.getTaskInfo(), isFocusedGlobally, decor.getExclusionRegion());
         }
-        if (!isFocusedGlobally) {
-            decor.cancelDrag();
-        }
-        decor.relayout(decor.getTaskInfo(), isFocusedGlobally, decor.getExclusionRegion());
     }
 
     @Override
@@ -2481,9 +2477,6 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         public void onKeyguardVisibilityChanged(boolean visible, boolean occluded,
                 boolean animatingDismiss) {
             forAllWindowDecorations(decor -> {
-                if (visible) {
-                    decor.cancelDrag();
-                }
                 decor.onKeyguardStateChanged(visible, occluded);
             }, /* reverseOrder= */ true);
         }

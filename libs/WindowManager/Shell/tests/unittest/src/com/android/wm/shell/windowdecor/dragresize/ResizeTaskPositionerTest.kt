@@ -657,41 +657,6 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         verify(mockTaskMover).onMoveUpdate(any(), eq(1), eq(250f), eq(250f))
     }
 
-    @Test
-    fun testOnDragCancelled_resize_cleansUpResizer() = runOnUiThread {
-        taskPositioner.onDragPositioningStart(
-            DragPositioningCallback.CTRL_TYPE_RIGHT,
-            0,
-            150f,
-            150f,
-            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
-        )
-
-        taskPositioner.onDragCancelled()
-
-        verify(mockTaskResizer).onResizeCancelled(any())
-        verify(mockTaskMover, never()).onMoveCancelled(any())
-        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
-    }
-
-    @Test
-    fun testOnDragCancelled_move_cleansUpMover() = runOnUiThread {
-        taskPositioner.onDragPositioningStart(
-            DragPositioningCallback.CTRL_TYPE_UNDEFINED,
-            0,
-            150f,
-            150f,
-            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
-        )
-
-        taskPositioner.onDragCancelled()
-
-        verify(mockTaskResizer, never()).onResizeCancelled(any())
-        verify(mockTaskMover).onMoveCancelled(any())
-        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
-    }
-
     companion object {
         private const val TASK_ID = 5
         private val STARTING_BOUNDS = Rect(100, 100, 200, 200)

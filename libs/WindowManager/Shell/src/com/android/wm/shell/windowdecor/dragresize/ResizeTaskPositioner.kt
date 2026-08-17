@@ -312,25 +312,6 @@ class ResizeTaskPositioner(
         return Rect(session.repositionTaskBounds)
     }
 
-    override fun onDragCancelled() {
-        ProtoLog.d(
-            WM_SHELL_WINDOW_DECORATION,
-            "(taskId=%d) onDragCancelled",
-            windowDecoration.taskInfo.taskId,
-        )
-        dragSession?.let { session ->
-            if (isResizing) {
-                taskResizer.onResizeCancelled(session)
-                interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
-            } else {
-                taskMover.onMoveCancelled(session)
-                interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-                interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
-            }
-            dragSession = null
-        }
-    }
-
     override fun close() {
         // TODO(b/465979009): Remove this API after TaskPositioner refactor.
         // Its original purpose was to unregister DisplayWindowListener for topology changes, which
