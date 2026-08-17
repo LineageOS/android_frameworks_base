@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.hardware.display.DisplayManager;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.view.InsetsController;
 import android.view.View;
 import android.view.WindowInsetsController;
@@ -43,6 +44,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+@DisabledOnRavenwood(blockedBy = InputMethodManager.class)
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class InputMethodManagerTest {

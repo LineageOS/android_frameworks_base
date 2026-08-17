@@ -31,6 +31,7 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>TODO: Make this lock-free.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class CancellationGroup {
     private final Object mLock = new Object();
 

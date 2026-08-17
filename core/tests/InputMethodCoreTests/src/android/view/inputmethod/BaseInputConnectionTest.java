@@ -17,6 +17,7 @@ package android.view.inputmethod;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.Presubmit;
 import android.text.Editable;
 import android.text.InputType;
@@ -37,6 +38,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Locale;
 
+@DisabledOnRavenwood(blockedBy = View.class)
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

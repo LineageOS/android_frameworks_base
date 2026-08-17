@@ -70,6 +70,7 @@ import java.util.List;
  * can be called to instantate a secondary {@link InputMethodSession} interface
  * which is what clients use to communicate with the input method.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface InputMethod {
 
     @Hide

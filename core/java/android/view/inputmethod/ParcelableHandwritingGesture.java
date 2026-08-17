@@ -27,6 +27,7 @@ import java.util.Objects;
  * A generic container of parcelable {@link HandwritingGesture}.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ParcelableHandwritingGesture implements Parcelable {
     @NonNull
     private final HandwritingGesture mGesture;

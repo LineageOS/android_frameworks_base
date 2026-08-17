@@ -29,6 +29,7 @@ import android.text.TextUtils;
  *
  * <p>This contains information about the text and the selection relative to the text. </p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SurroundingText implements Parcelable {
     /**
      * The surrounding text around the cursor.

@@ -43,6 +43,7 @@ import java.util.Objects;
  * the screen coordinates so that IMEs can render their UI components near where the text is
  * actually inserted.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class CursorAnchorInfo implements Parcelable {
     /**
      * The pre-computed hash code.

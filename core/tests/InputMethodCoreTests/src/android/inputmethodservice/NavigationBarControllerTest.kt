@@ -23,11 +23,13 @@ import android.content.Context
 import android.graphics.Insets
 import android.inputmethodservice.navigationbar.NavigationBarFrame
 import android.inputmethodservice.navigationbar.NavigationBarView
+import android.platform.test.annotations.DisabledOnRavenwood
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import java.util.function.Predicate
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -47,11 +49,11 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
-import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 
 /**
  * Unit tests for {@link NavigationBarController}.
  */
+@DisabledOnRavenwood(blockedBy = arrayOf(NavigationBarController::class))
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class NavigationBarControllerTest {

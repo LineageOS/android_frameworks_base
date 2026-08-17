@@ -23,6 +23,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.annotation.NonNull;
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -36,6 +37,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
+@DisabledOnRavenwood(blockedBy = IImeSwitcherMenu.class)
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)

@@ -33,6 +33,7 @@ import java.util.concurrent.TimeoutException;
 /**
  * A set of helper methods to retrieve result values from {@link CompletableFuture}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class CompletableFutureUtil {
     /**
      * Not intended to be instantiated.
