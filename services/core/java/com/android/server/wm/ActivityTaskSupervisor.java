@@ -3142,7 +3142,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             info.capturedLinkTimestamp = 0;
             mInfo = info;
             mCreatedByOrganizer = task.mCreatedByOrganizer;
-            if (Flags.perContainerVisibilityBarrier()) {
+            if (Flags.enablePerContainerVisibilityBarrier()) {
                 traverseActivitiesWithBarrierTracking(task,
                         false /* hasSiblingVisibilityBarrier */);
             } else {
