@@ -100,23 +100,20 @@ public class PipPinchToResizeHandlerTest extends ShellTestCase {
         when(mPipBoundsState.getBounds()).thenReturn(INITIAL_BOUNDS);
     }
 
-    private MotionEvent obtainMotionEvent(int action, PointF p1, PointF p2) {
-        final MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[2];
-        properties[0] = new MotionEvent.PointerProperties();
-        properties[0].id = 0;
-        properties[1] = new MotionEvent.PointerProperties();
-        properties[1].id = 1;
-
-        final MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[2];
-        coords[0] = new MotionEvent.PointerCoords();
-        coords[0].x = p1.x;
-        coords[0].y = p1.y;
-        coords[1] = new MotionEvent.PointerCoords();
-        coords[1].x = p2.x;
-        coords[1].y = p2.y;
+    private MotionEvent obtainMotionEvent(int action, PointF... points) {
+        final int count = points.length;
+        final MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
+        final MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
+        for (int i = 0; i < count; i++) {
+            properties[i] = new MotionEvent.PointerProperties();
+            properties[i].id = i;
+            coords[i] = new MotionEvent.PointerCoords();
+            coords[i].x = points[i].x;
+            coords[i].y = points[i].y;
+        }
 
         return MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(),
-                action, 2, properties, coords, 0, 0, 1f, 1f, 0, 0, 0, 0);
+                action, count, properties, coords, 0, 0, 1f, 1f, 0, 0, 0, 0);
     }
 
     @Test
@@ -237,6 +234,48 @@ public class PipPinchToResizeHandlerTest extends ShellTestCase {
 
         verify(mPipResizeGestureHandler).setAllowGesture(false);
         verify(mPipResizeGestureHandler).finishResize();
+        verify(mPipInteractionHandler).end();
+    }
+
+    @Test
+    public void onPinchResize_actionCancel_endsGestureAndInteraction() {
+        // Start gesture
+        PointF p1Down = new PointF(110, 110);
+        PointF p2Down = new PointF(190, 190);
+        MotionEvent evDown = obtainMotionEvent(MotionEvent.ACTION_POINTER_DOWN, p1Down, p2Down);
+        mPipPinchToResizeHandler.onPinchResize(evDown, mDownPoint, mDownSecondPoint, mDownBounds,
+                mLastPoint, mLastSecondPoint, mLastResizeBounds, mTouchSlop, mMinSize, mMaxSize);
+
+        // Cancel
+        MotionEvent evCancel = obtainMotionEvent(MotionEvent.ACTION_CANCEL, p1Down, p2Down);
+        mPipPinchToResizeHandler.onPinchResize(evCancel, mDownPoint, mDownSecondPoint, mDownBounds,
+                mLastPoint, mLastSecondPoint, mLastResizeBounds, mTouchSlop, mMinSize, mMaxSize);
+
+        verify(mPipResizeGestureHandler).setAllowGesture(false);
+        verify(mPipResizeGestureHandler).finishResize();
+        verify(mPipInteractionHandler).end();
+    }
+
+    @Test
+    public void onPinchResize_moreThanTwoPointers_resetsStateAndEndsInteraction() {
+        // Start gesture with 2 pointers
+        PointF p1 = new PointF(110, 110);
+        PointF p2 = new PointF(190, 190);
+        MotionEvent evDown = obtainMotionEvent(MotionEvent.ACTION_POINTER_DOWN, p1, p2);
+        mPipPinchToResizeHandler.onPinchResize(evDown, mDownPoint, mDownSecondPoint, mDownBounds,
+                mLastPoint, mLastSecondPoint, mLastResizeBounds, mTouchSlop, mMinSize, mMaxSize);
+
+        // Third pointer lands
+        PointF p3 = new PointF(150, 150);
+        MotionEvent evThreePointers =
+                obtainMotionEvent(MotionEvent.ACTION_POINTER_DOWN, p1, p2, p3);
+        mPipPinchToResizeHandler.onPinchResize(evThreePointers, mDownPoint, mDownSecondPoint,
+                mDownBounds, mLastPoint, mLastSecondPoint, mLastResizeBounds, mTouchSlop,
+                mMinSize, mMaxSize);
+
+        verify(mPipResizeGestureHandler).setAllowGesture(false);
+        verify(mPipResizeGestureHandler, never()).finishResize();
+        verify(mPipResizeGestureHandler).resetState();
         verify(mPipInteractionHandler).end();
     }
 }

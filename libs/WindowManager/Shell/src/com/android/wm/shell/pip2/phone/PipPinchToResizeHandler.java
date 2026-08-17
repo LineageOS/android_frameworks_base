@@ -54,12 +54,22 @@ public class PipPinchToResizeHandler {
             PointF lastPoint, PointF lastSecondPoint, Rect lastResizeBounds, float touchSlop,
             Point minSize, Point maxSize) {
         int action = ev.getActionMasked();
+        // A pinch-to-resize gesture is started whenever a second pointer is detected, but a third
+        // pointer might be received later, e.g. with three-finger swipe up. In that case, we need
+        // to cancel the ongoing pinch-to-resize.
+        boolean isMoreThanTwoPointers = ev.getPointerCount() > 2;
 
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                || isMoreThanTwoPointers) {
             mFirstIndex = -1;
             mSecondIndex = -1;
             mPipResizeGestureHandler.setAllowGesture(false);
-            mPipResizeGestureHandler.finishResize();
+
+            if (isMoreThanTwoPointers) {
+                mPipResizeGestureHandler.resetState();
+            } else {
+                mPipResizeGestureHandler.finishResize();
+            }
 
             // End the PINCHING_PIP interaction jank CUJ tag.
             mPipInteractionHandler.end();
