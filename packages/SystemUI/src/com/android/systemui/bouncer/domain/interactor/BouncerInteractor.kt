@@ -428,7 +428,7 @@ constructor(
         _onImeHiddenByUser.emit(Unit)
     }
 
-    suspend fun shouldPlayUnlockSound() = deviceEntryHapticsInteractor.isEntrySoundEnabled()
+    fun shouldPlayUnlockSound() = deviceEntryHapticsInteractor.isEntrySoundEnabled()
 
     private fun mapBackEventProgressToScale(progress: Float): Float {
         // TODO(b/263819310): Update the interpolator to match spec.

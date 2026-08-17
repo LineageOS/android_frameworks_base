@@ -503,7 +503,7 @@ constructor(
     }
 
     /** Notifies that initial composition occurred. */
-    suspend fun onInitialComposition() {
+    fun onInitialComposition() {
         onBootTransitionInteractor.maybeChangeInitialScene()
     }
 

@@ -200,7 +200,7 @@ constructor(
         scheduleAlarm()
     }
 
-    private suspend fun ensureTimerStopped(reason: String) {
+    private fun ensureTimerStopped(reason: String) {
         var shouldCancelAlarm = false
         synchronized(this) {
             if (repository.lockAfterDelayState.value == LockAfterDelayTimerState.RUNNING) {

@@ -120,7 +120,7 @@ constructor(
         interactor.setAccessibilityButtonTargetComponent(targetName)
     }
 
-    suspend fun dismissDialog() {
+    fun dismissDialog() {
         _dialogType.value = DialogType.NONE
     }
 

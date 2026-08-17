@@ -506,7 +506,7 @@ constructor(
         }
     }
 
-    private suspend fun getDialogTitle(keyGestureType: Int, featureName: CharSequence): String? {
+    private fun getDialogTitle(keyGestureType: Int, featureName: CharSequence): String? {
         return when (keyGestureType) {
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION -> {
                 resources.getString(
