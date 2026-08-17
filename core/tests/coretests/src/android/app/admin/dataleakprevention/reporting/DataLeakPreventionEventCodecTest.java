@@ -59,6 +59,19 @@ public class DataLeakPreventionEventCodecTest {
     }
 
     @Test
+    public void testCodecSerialization_IntentShareResultEvent() throws Exception {
+        DataLeakPreventionEvent event = createIntentShareResultEvent();
+        String serialized = DataLeakPreventionEventCodec.encode(event);
+        assertNotNull(serialized);
+        assertTrue(serialized.length() > 0);
+        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(serialized);
+        assertEquals(
+                TransferAction.ACTION_TYPE_INTENT_SHARE_RESULT,
+                decoded.getTransferAction().getActionType());
+        assertEquals(event, decoded);
+    }
+
+    @Test
     public void testCodecSerialization_ScreenCaptureImageEvent() throws Exception {
         DataLeakPreventionEvent event = createScreenCaptureImageEvent();
         String serialized = DataLeakPreventionEventCodec.encode(event);
@@ -104,6 +117,20 @@ public class DataLeakPreventionEventCodecTest {
                 .setRuleId("test-rule-id-is")
                 .setSource(createAppSource())
                 .setTransferAction(new TransferAction(TransferAction.ACTION_TYPE_INTENT_SHARE))
+                .setDestination(createStorageDestination())
+                .setPayload(createDataTransferPayload())
+                .setEnforcement(new Enforcement(Enforcement.VERDICT_ALLOWED))
+                .build();
+    }
+
+    private DataLeakPreventionEvent createIntentShareResultEvent() {
+        return new DataLeakPreventionEvent.Builder()
+                .setTimestamp(java.time.Instant.ofEpochMilli(22346L))
+                .setUserId(11)
+                .setRuleId("test-rule-id-isr")
+                .setSource(createAppSource())
+                .setTransferAction(
+                        new TransferAction(TransferAction.ACTION_TYPE_INTENT_SHARE_RESULT))
                 .setDestination(createStorageDestination())
                 .setPayload(createDataTransferPayload())
                 .setEnforcement(new Enforcement(Enforcement.VERDICT_ALLOWED))

@@ -67,6 +67,14 @@ public final class TransferAction {
      */
     public static final int ACTION_TYPE_INTENT_SHARE = 4;
 
+    /**
+     * Intent share result action.
+     *
+     * <p>A {@link DataLeakPreventionEvent} with this action type contains a {@link
+     * DataTransferPayload}, accessible via {@link DataLeakPreventionEvent#getPayload()}.
+     */
+    public static final int ACTION_TYPE_INTENT_SHARE_RESULT = 5;
+
     @IntDef(
             prefix = {"ACTION_TYPE_"},
             value = {
@@ -74,7 +82,8 @@ public final class TransferAction {
                 ACTION_TYPE_COPY_PASTE,
                 ACTION_TYPE_SCREEN_CAPTURE_IMAGE,
                 ACTION_TYPE_SCREEN_CAPTURE_VIDEO,
-                ACTION_TYPE_INTENT_SHARE
+                ACTION_TYPE_INTENT_SHARE,
+                ACTION_TYPE_INTENT_SHARE_RESULT
             })
     @android.annotation.SuppressLint("PublicTypedef")
     @Retention(RetentionPolicy.SOURCE)
@@ -105,6 +114,8 @@ public final class TransferAction {
             typeStr = "SCREEN_CAPTURE_VIDEO";
         } else if (mActionType == ACTION_TYPE_INTENT_SHARE) {
             typeStr = "INTENT_SHARE";
+        } else if (mActionType == ACTION_TYPE_INTENT_SHARE_RESULT) {
+            typeStr = "INTENT_SHARE_RESULT";
         }
         return "TransferAction { " + "actionType = " + typeStr + " }";
     }
