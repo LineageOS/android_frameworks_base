@@ -59,10 +59,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** This class controls ambient volume UI with local and remote ambient data. */
-public class AmbientVolumeUiController implements
-        HearingDeviceLocalDataManager.OnDeviceLocalDataChangeListener,
-        AmbientVolumeController.AmbientVolumeControlCallback,
-        AmbientVolumeUi.AmbientVolumeUiListener, BluetoothCallback, CachedBluetoothDevice.Callback {
+public class AmbientVolumeUiController
+        implements HearingDeviceLocalDataManager.OnDeviceLocalDataChangeListener,
+                AmbientVolumeController.AmbientVolumeControlCallback,
+                AmbientVolumeUi.AmbientVolumeUiListener,
+                BluetoothCallback,
+                CachedBluetoothDevice.Callback {
 
     private static final String TAG = "AmbientVolumeUiController";
     private static final long SYNC_DELAY_MS = 1200L;
@@ -84,7 +86,8 @@ public class AmbientVolumeUiController implements
     private static final long NEVER_SHOWN = -1L;
     private long mLastToastTime = NEVER_SHOWN;
 
-    public AmbientVolumeUiController(@NonNull Context context,
+    public AmbientVolumeUiController(
+            @NonNull Context context,
             @NonNull LocalBluetoothManager bluetoothManager,
             @NonNull AmbientVolumeUi ambientLayout) {
         mContext = context;
@@ -93,12 +96,13 @@ public class AmbientVolumeUiController implements
         mAmbientLayout.setListener(this);
         mVolumeController = new AmbientVolumeController(bluetoothManager.getProfileManager(), this);
         mLocalDataManager = new HearingDeviceLocalDataManager(context);
-        mLocalDataManager.setOnDeviceLocalDataChangeListener(this,
-                ThreadUtils.getBackgroundExecutor());
+        mLocalDataManager.setOnDeviceLocalDataChangeListener(
+                this, ThreadUtils.getBackgroundExecutor());
     }
 
     @VisibleForTesting
-    public AmbientVolumeUiController(@NonNull Context context,
+    public AmbientVolumeUiController(
+            @NonNull Context context,
             @NonNull LocalBluetoothManager bluetoothManager,
             @NonNull AmbientVolumeUi ambientLayout,
             @NonNull AmbientVolumeController volumeController,
@@ -110,10 +114,9 @@ public class AmbientVolumeUiController implements
         mLocalDataManager = localDataManager;
     }
 
-
     @Override
-    public void onDeviceLocalDataChange(@NonNull String address,
-            @Nullable HearingDeviceLocalDataManager.Data data) {
+    public void onDeviceLocalDataChange(
+            @NonNull String address, @Nullable HearingDeviceLocalDataManager.Data data) {
         if (data == null) {
             // The local data is removed because the device is unpaired, do nothing
             return;
@@ -129,8 +132,10 @@ public class AmbientVolumeUiController implements
 
     @Override
     public void onVolumeControlServiceConnected() {
-        mCachedDevices.forEach(device -> mVolumeController.registerCallback(
-                ThreadUtils.getBackgroundExecutor(), device.getDevice()));
+        mCachedDevices.forEach(
+                device ->
+                        mVolumeController.registerCallback(
+                                ThreadUtils.getBackgroundExecutor(), device.getDevice()));
     }
 
     @Override
@@ -138,24 +143,29 @@ public class AmbientVolumeUiController implements
         Log.i(TAG, "onAmbientChanged, value:" + gainSettings + ", device:" + device);
         final HearingDeviceLocalDataManager.Data data = mLocalDataManager.get(device);
         final boolean expanded = mAmbientLayout.isControlExpanded();
-        final boolean isInitiatedFromUi = (expanded && data.ambient() == gainSettings)
-                || (!expanded && data.groupAmbient() == gainSettings);
+        final boolean isInitiatedFromUi =
+                (expanded && data.ambient() == gainSettings)
+                        || (!expanded && data.groupAmbient() == gainSettings);
         if (isInitiatedFromUi) {
             // The change is initiated from UI, no need to update UI
             return;
         }
 
-        postOnMainThread(() -> {
-            if (mAmbientLayout.isControlExpanded()) {
-                final int side = mSideToDeviceMap.inverse().getOrDefault(device, SIDE_INVALID);
-                setVolumeIfValid(side, gainSettings);
-            } else {
-                // The control is collapsed and have to check if we need to expand the controls by
-                // waiting all remote device's ambient value up-to-date, delay for a while to avoid
-                // unnecessary expand action.
-                postDelayedOnMainThread(this::refresh, SYNC_DELAY_MS);
-            }
-        });
+        postOnMainThread(
+                () -> {
+                    if (mAmbientLayout.isControlExpanded()) {
+                        final int side =
+                                mSideToDeviceMap.inverse().getOrDefault(device, SIDE_INVALID);
+                        setVolumeIfValid(side, gainSettings);
+                    } else {
+                        // The control is collapsed and have to check if we need to expand the
+                        // controls by
+                        // waiting all remote device's ambient value up-to-date, delay for a while
+                        // to avoid
+                        // unnecessary expand action.
+                        postDelayedOnMainThread(this::refresh, SYNC_DELAY_MS);
+                    }
+                });
     }
 
     @Override
@@ -167,72 +177,86 @@ public class AmbientVolumeUiController implements
             // The change is initiated from UI, no need to update UI
             return;
         }
-        postOnMainThread(() -> {
-            mAmbientLayout.setSliderMuteState(side, mute);
-            mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
-            if (mute == MUTE_NOT_MUTED) {
-                loadLocalDataToUi(device);
-            }
-            if (!mAmbientLayout.isControlExpanded()) {
-                // The control is collapsed and have to check if we need to expand the controls by
-                // waiting all remote device's mute state up-to-date, delay for a while to avoid
-                // unnecessary expand action.
-                postDelayedOnMainThread(() -> {
-                    int unifiedMuteState = mAmbientLayout.getSliderMuteState(SIDE_UNIFIED);
-                    if (mute != unifiedMuteState) {
-                        setAmbientControlExpanded(true);
+        postOnMainThread(
+                () -> {
+                    mAmbientLayout.setSliderMuteState(side, mute);
+                    mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
+                    if (mute == MUTE_NOT_MUTED) {
+                        loadLocalDataToUi(device);
                     }
-                }, SYNC_DELAY_MS);
-            }
-        });
+                    if (!mAmbientLayout.isControlExpanded()) {
+                        // The control is collapsed and have to check if we need to expand the
+                        // controls by
+                        // waiting all remote device's mute state up-to-date, delay for a while to
+                        // avoid
+                        // unnecessary expand action.
+                        postDelayedOnMainThread(
+                                () -> {
+                                    int unifiedMuteState =
+                                            mAmbientLayout.getSliderMuteState(SIDE_UNIFIED);
+                                    if (mute != unifiedMuteState) {
+                                        setAmbientControlExpanded(true);
+                                    }
+                                },
+                                SYNC_DELAY_MS);
+                    }
+                });
     }
 
     @Override
     public void onCommandFailed(@NonNull BluetoothDevice device) {
         Log.w(TAG, "onCommandFailed, device:" + device);
-        postOnMainThread(() -> {
-            showErrorToast(R.string.bluetooth_hearing_device_ambient_error);
-            refresh();
-        });
+        postOnMainThread(
+                () -> {
+                    showErrorToast(R.string.bluetooth_hearing_device_ambient_error);
+                    refresh();
+                });
     }
 
     @Override
     public void onExpandIconClick() {
         final AtomicBoolean performUnmuteAction = new AtomicBoolean(false);
         if (!mAmbientLayout.isControlExpanded()
-                &&  mAmbientLayout.getSliderMuteState(SIDE_UNIFIED) == MUTE_NOT_MUTED) {
+                && mAmbientLayout.getSliderMuteState(SIDE_UNIFIED) == MUTE_NOT_MUTED) {
             // When collapsing the control, the unified slider will be unmuted if at least one of
             // the device is unmuted. We need to unmute all muted device in this case.
-            mSideToDeviceMap.forEach((s, d) -> {
-                if (mAmbientLayout.getSliderMuteState(s) == MUTE_MUTED) {
-                    mAmbientLayout.setSliderMuteState(s, MUTE_NOT_MUTED);
-                    mVolumeController.setMuted(d, false);
-                    performUnmuteAction.set(true);
-                }
-            });
+            mSideToDeviceMap.forEach(
+                    (s, d) -> {
+                        if (mAmbientLayout.getSliderMuteState(s) == MUTE_MUTED) {
+                            mAmbientLayout.setSliderMuteState(s, MUTE_NOT_MUTED);
+                            mVolumeController.setMuted(d, false);
+                            performUnmuteAction.set(true);
+                        }
+                    });
         }
 
-        mSideToDeviceMap.forEach((s, d) -> {
-            int sideMuteState = mAmbientLayout.getSliderMuteState(s);
-            if (sideMuteState == MUTE_NOT_MUTED) {
-                // Apply previous collapsed/expanded volume to remote device
-                HearingDeviceLocalDataManager.Data data = mLocalDataManager.get(d);
-                int volume = mAmbientLayout.isControlExpanded()
-                        ? data.ambient() : data.groupAmbient();
-                final Runnable setAmbientRunnable = () -> {
-                    mVolumeController.setAmbient(d, volume);
-                };
-                if (performUnmuteAction.get()) {
-                    // Delay set ambient on remote device since the immediately sequential command
-                    // might get failed sometimes
-                    postDelayedOnMainThread(setAmbientRunnable, COMMAND_DELAY_MS);
-                } else {
-                    setAmbientRunnable.run();
-                }
-            }
-            // Update new value to local data
-            mLocalDataManager.updateAmbientControlExpanded(d, mAmbientLayout.isControlExpanded());
-        });
+        mSideToDeviceMap.forEach(
+                (s, d) -> {
+                    int sideMuteState = mAmbientLayout.getSliderMuteState(s);
+                    if (sideMuteState == MUTE_NOT_MUTED) {
+                        // Apply previous collapsed/expanded volume to remote device
+                        HearingDeviceLocalDataManager.Data data = mLocalDataManager.get(d);
+                        int volume =
+                                mAmbientLayout.isControlExpanded()
+                                        ? data.ambient()
+                                        : data.groupAmbient();
+                        final Runnable setAmbientRunnable =
+                                () -> {
+                                    mVolumeController.setAmbient(d, volume);
+                                };
+                        if (performUnmuteAction.get()) {
+                            // Delay set ambient on remote device since the immediately sequential
+                            // command
+                            // might get failed sometimes
+                            postDelayedOnMainThread(setAmbientRunnable, COMMAND_DELAY_MS);
+                        } else {
+                            setAmbientRunnable.run();
+                        }
+                    }
+                    // Update new value to local data
+                    mLocalDataManager.updateAmbientControlExpanded(
+                            d, mAmbientLayout.isControlExpanded());
+                });
         mLocalDataManager.flush();
     }
 
@@ -241,19 +265,24 @@ public class AmbientVolumeUiController implements
         final Set<BluetoothDevice> targetDevices = new ArraySet<>();
         if (side == SIDE_UNIFIED) {
             targetDevices.addAll(mSideToDeviceMap.values());
-            mSideToDeviceMap.keySet().forEach(s -> {
-                mAmbientLayout.setSliderMuteState(s, muted ? MUTE_MUTED : MUTE_NOT_MUTED);
-            });
+            mSideToDeviceMap
+                    .keySet()
+                    .forEach(
+                            s -> {
+                                mAmbientLayout.setSliderMuteState(
+                                        s, muted ? MUTE_MUTED : MUTE_NOT_MUTED);
+                            });
         } else {
             targetDevices.add(mSideToDeviceMap.get(side));
             mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
         }
-        targetDevices.forEach(device -> {
-            mVolumeController.setMuted(device, muted);
-            if (!muted) {
-                loadLocalDataToUi(device);
-            }
-        });
+        targetDevices.forEach(
+                device -> {
+                    mVolumeController.setMuted(device, muted);
+                    if (!muted) {
+                        loadLocalDataToUi(device);
+                    }
+                });
     }
 
     @Override
@@ -267,8 +296,8 @@ public class AmbientVolumeUiController implements
         } else {
             targetDevices.add(mSideToDeviceMap.get(side));
         }
-        Runnable setAmbientRunnable = () -> targetDevices.forEach(
-                device -> mVolumeController.setAmbient(device, value));
+        Runnable setAmbientRunnable =
+                () -> targetDevices.forEach(device -> mVolumeController.setAmbient(device, value));
         boolean performUnmuteAction = false;
         if (mAmbientLayout.getSliderMuteState(side) == MUTE_MUTED) {
             // User drag on the slider when muted. Unmute corresponding device first.
@@ -286,8 +315,8 @@ public class AmbientVolumeUiController implements
     }
 
     @Override
-    public void onProfileConnectionStateChanged(@NonNull CachedBluetoothDevice cachedDevice,
-            int state, int bluetoothProfile) {
+    public void onProfileConnectionStateChanged(
+            @NonNull CachedBluetoothDevice cachedDevice, int state, int bluetoothProfile) {
         if (bluetoothProfile == BluetoothProfile.VOLUME_CONTROL
                 && state == BluetoothProfile.STATE_CONNECTED
                 && mCachedDevices.contains(cachedDevice)) {
@@ -299,20 +328,26 @@ public class AmbientVolumeUiController implements
 
     @Override
     public void onDeviceAttributesChanged() {
-        mCachedDevices.forEach(device -> {
-            device.unregisterCallback(this);
-            mVolumeController.unregisterCallback(device.getDevice());
-        });
-        postOnMainThread(()-> {
-            loadDevice(mCachedDevice);
-            ThreadUtils.postOnBackgroundThread(()-> {
-                mCachedDevices.forEach(device -> {
-                    device.registerCallback(ThreadUtils.getBackgroundExecutor(), this);
-                    mVolumeController.registerCallback(ThreadUtils.getBackgroundExecutor(),
-                            device.getDevice());
+        mCachedDevices.forEach(
+                device -> {
+                    device.unregisterCallback(this);
+                    mVolumeController.unregisterCallback(device.getDevice());
                 });
-            });
-        });
+        postOnMainThread(
+                () -> {
+                    loadDevice(mCachedDevice);
+                    ThreadUtils.postOnBackgroundThread(
+                            () -> {
+                                mCachedDevices.forEach(
+                                        device -> {
+                                            device.registerCallback(
+                                                    ThreadUtils.getBackgroundExecutor(), this);
+                                            mVolumeController.registerCallback(
+                                                    ThreadUtils.getBackgroundExecutor(),
+                                                    device.getDevice());
+                                        });
+                            });
+                });
     }
 
     /**
@@ -326,11 +361,12 @@ public class AmbientVolumeUiController implements
         mStarted = true;
         mEventManager.registerCallback(this);
         mLocalDataManager.start();
-        mCachedDevices.forEach(device -> {
-            device.registerCallback(ThreadUtils.getBackgroundExecutor(), this);
-            mVolumeController.registerCallback(ThreadUtils.getBackgroundExecutor(),
-                    device.getDevice());
-        });
+        mCachedDevices.forEach(
+                device -> {
+                    device.registerCallback(ThreadUtils.getBackgroundExecutor(), this);
+                    mVolumeController.registerCallback(
+                            ThreadUtils.getBackgroundExecutor(), device.getDevice());
+                });
         postOnMainThread(this::refresh);
     }
 
@@ -345,16 +381,18 @@ public class AmbientVolumeUiController implements
         mStarted = false;
         mEventManager.unregisterCallback(this);
         mLocalDataManager.stop();
-        mCachedDevices.forEach(device -> {
-            device.unregisterCallback(this);
-            mVolumeController.unregisterCallback(device.getDevice());
-        });
+        mCachedDevices.forEach(
+                device -> {
+                    device.unregisterCallback(this);
+                    mVolumeController.unregisterCallback(device.getDevice());
+                });
     }
 
     /**
      * Loads all devices in the same set with {@code cachedDevice} and create corresponding sliders.
      *
      * <p>If the device has valid ambient control points, the ambient volume UI will be visible.
+     *
      * @param cachedDevice the remote device
      */
     public void loadDevice(CachedBluetoothDevice cachedDevice) {
@@ -363,8 +401,9 @@ public class AmbientVolumeUiController implements
         mSideToDeviceMap.clear();
         mCachedDevices.clear();
         boolean deviceSupportVcp =
-                cachedDevice != null && cachedDevice.getProfiles().stream().anyMatch(
-                        p -> p instanceof VolumeControlProfile);
+                cachedDevice != null
+                        && cachedDevice.getProfiles().stream()
+                                .anyMatch(p -> p instanceof VolumeControlProfile);
         if (!deviceSupportVcp) {
             mAmbientLayout.setVisible(false);
             return;
@@ -384,7 +423,7 @@ public class AmbientVolumeUiController implements
             }
         }
 
-        mAmbientLayout.setControlExpandable(mSideToDeviceMap.size() >  1);
+        mAmbientLayout.setControlExpandable(mSideToDeviceMap.size() > 1);
         mAmbientLayout.setupSliders(mSideToDeviceMap.keySet());
         if (mStarted) {
             // We have to check if we need to expand the controls by getting all remote
@@ -439,9 +478,10 @@ public class AmbientVolumeUiController implements
     private void loadRemoteDataToUi() {
         final Map<Integer, AmbientVolumeController.RemoteAmbientState> deviceStates =
                 new ArrayMap<>();
-        mSideToDeviceMap.forEach((side, device) -> {
-            deviceStates.put(side, mVolumeController.refreshAmbientState(device));
-        });
+        mSideToDeviceMap.forEach(
+                (side, device) -> {
+                    deviceStates.put(side, mVolumeController.refreshAmbientState(device));
+                });
         Log.i(TAG, "loadRemoteDataToUi, states=" + deviceStates);
         // Expand the controls if devices have different remote state
         if (shouldExpandControls(deviceStates)) {
@@ -453,17 +493,18 @@ public class AmbientVolumeUiController implements
         final AtomicInteger unifiedMin = new AtomicInteger(Integer.MIN_VALUE);
         final AtomicInteger unifiedMax = new AtomicInteger(Integer.MAX_VALUE);
         final SparseBooleanArray validRangeMap = new SparseBooleanArray();
-        mSideToDeviceMap.forEach((side, device) -> {
-            final int ambientMax = mVolumeController.getAmbientMax(device);
-            final int ambientMin = mVolumeController.getAmbientMin(device);
-            final boolean isRangeValid = isSliderRangeValid(ambientMin, ambientMax);
-            validRangeMap.put(side, isRangeValid);
-            if (isRangeValid) {
-                mAmbientLayout.setSliderRange(side, ambientMin, ambientMax);
-                unifiedMin.set(Math.max(unifiedMin.get(), ambientMin));
-                unifiedMax.set(Math.min(unifiedMax.get(), ambientMax));
-            }
-        });
+        mSideToDeviceMap.forEach(
+                (side, device) -> {
+                    final int ambientMax = mVolumeController.getAmbientMax(device);
+                    final int ambientMin = mVolumeController.getAmbientMin(device);
+                    final boolean isRangeValid = isSliderRangeValid(ambientMin, ambientMax);
+                    validRangeMap.put(side, isRangeValid);
+                    if (isRangeValid) {
+                        mAmbientLayout.setSliderRange(side, ambientMin, ambientMax);
+                        unifiedMin.set(Math.max(unifiedMin.get(), ambientMin));
+                        unifiedMax.set(Math.min(unifiedMax.get(), ambientMax));
+                    }
+                });
         final boolean isUnifiedRangeValid = isSliderRangeValid(unifiedMin.get(), unifiedMax.get());
         if (isUnifiedRangeValid) {
             mAmbientLayout.setSliderRange(SIDE_UNIFIED, unifiedMin.get(), unifiedMax.get());
@@ -471,11 +512,12 @@ public class AmbientVolumeUiController implements
 
         // Update ambient volume
         if (mAmbientLayout.isControlExpanded()) {
-            mSideToDeviceMap.forEach((side, device) -> {
-                AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
-                int ambient = state != null ? state.gainSetting() : INVALID_VOLUME;
-                setVolumeIfValid(side, ambient);
-            });
+            mSideToDeviceMap.forEach(
+                    (side, device) -> {
+                        AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
+                        int ambient = state != null ? state.gainSetting() : INVALID_VOLUME;
+                        setVolumeIfValid(side, ambient);
+                    });
         } else {
             setVolumeIfValid(SIDE_UNIFIED, calculateUnifiedAmbient(deviceStates));
         }
@@ -485,25 +527,27 @@ public class AmbientVolumeUiController implements
         // Update slider mute state. This should be done after loading remote ambient into local
         // database since we'll show minimum value of the slider instead of the remote value if the
         // device is muted.
-        mSideToDeviceMap.forEach((side, device) -> {
-            AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
-            int muteState = state != null ? state.mute() : MUTE_DISABLED;
-            mAmbientLayout.setSliderMuteState(side, muteState);
-        });
+        mSideToDeviceMap.forEach(
+                (side, device) -> {
+                    AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
+                    int muteState = state != null ? state.mute() : MUTE_DISABLED;
+                    mAmbientLayout.setSliderMuteState(side, muteState);
+                });
         mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
 
         // Update slider enabled state. This should be done after loading remote ambient into local
         // database since we'll overwrite minimum value of the slider instead of the remote value if
         // the slider is disabled.
         final AtomicBoolean isAnySliderEnabled = new AtomicBoolean(false);
-        mSideToDeviceMap.forEach((side, device) -> {
-            final boolean isValidRange = validRangeMap.get(side, false);
-            final boolean enabled = isValidRange && isDeviceAmbientControlAvailable(device);
-            mAmbientLayout.setSliderEnabled(side, enabled);
-            if (enabled) {
-                isAnySliderEnabled.set(true);
-            }
-        });
+        mSideToDeviceMap.forEach(
+                (side, device) -> {
+                    final boolean isValidRange = validRangeMap.get(side, false);
+                    final boolean enabled = isValidRange && isDeviceAmbientControlAvailable(device);
+                    mAmbientLayout.setSliderEnabled(side, enabled);
+                    if (enabled) {
+                        isAnySliderEnabled.set(true);
+                    }
+                });
         final boolean unifiedEnabled = isUnifiedRangeValid && isAnySliderEnabled.get();
         mAmbientLayout.setSliderEnabled(SIDE_UNIFIED, unifiedEnabled);
     }
@@ -541,10 +585,11 @@ public class AmbientVolumeUiController implements
 
     private void setAmbientControlExpanded(boolean expanded) {
         mAmbientLayout.setControlExpanded(expanded);
-        mSideToDeviceMap.forEach((s, d) -> {
-            // Update new value to local data
-            mLocalDataManager.updateAmbientControlExpanded(d, expanded);
-        });
+        mSideToDeviceMap.forEach(
+                (s, d) -> {
+                    // Update new value to local data
+                    mLocalDataManager.updateAmbientControlExpanded(d, expanded);
+                });
         mLocalDataManager.flush();
     }
 
@@ -589,8 +634,11 @@ public class AmbientVolumeUiController implements
     }
 
     private boolean isSliderRangeValid(int min, int max) {
-        return min < max && min != INVALID_VOLUME && max != INVALID_VOLUME
-                && min != Integer.MIN_VALUE && max != Integer.MAX_VALUE;
+        return min < max
+                && min != INVALID_VOLUME
+                && max != INVALID_VOLUME
+                && min != Integer.MIN_VALUE
+                && max != Integer.MAX_VALUE;
     }
 
     private int calculateUnifiedAmbient(

@@ -65,6 +65,7 @@ private constructor(
     private fun requireCaptionWindowDecor(): CaptionWindowDecoration =
         checkNotNull(captionWindowDecoration) { "expected non-null caption window decor" }
 
+
     /** Returns the window decor's [RunningTaskInfo]. */
     val taskInfo: RunningTaskInfo
         get() =
@@ -600,15 +601,6 @@ private constructor(
             defaultWindowDecor != null -> requireDefaultWindowDecor().hideResizeVeil()
             desktopWindowDecor != null -> requireDesktopWindowDecor().hideResizeVeil()
             else -> error("Expected Non-null default or desktop window decoration")
-        }
-
-    /** Cancels any active drag resize session. */
-    fun cancelDrag() =
-        when {
-            defaultWindowDecor != null -> requireDefaultWindowDecor().cancelDrag()
-            desktopWindowDecor != null -> requireDesktopWindowDecor().cancelDrag()
-            captionWindowDecoration != null -> {}
-            else -> error("Expected Non-null default, desktop or caption window decoration")
         }
 
     /** Updates the window decorations when keyguard visibility changes. */

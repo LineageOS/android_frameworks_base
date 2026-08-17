@@ -78,7 +78,6 @@ public abstract class MidiUmpDeviceService extends Service {
         }
     };
 
-    @FlaggedApi(Flags.FLAG_VIRTUAL_UMP)
     @Override
     public void onCreate() {
         mMidiManager = IMidiManager.Stub.asInterface(

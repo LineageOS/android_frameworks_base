@@ -3960,6 +3960,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
     @Nullable
     static AnimationOptions calculateAnimationOptionsForTaskTransition(
             @NonNull ArrayList<ChangeInfo> sortedTargets) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return null;
+        }
         TransitionInfo.AnimationOptions animOptions = null;
         // Iterate through sorted targets to find the first task that is closing.
         for (int i = 0; i < sortedTargets.size(); i++) {

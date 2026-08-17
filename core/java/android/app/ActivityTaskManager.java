@@ -538,6 +538,10 @@ public class ActivityTaskManager {
     public static class RootTaskInfo extends TaskInfo implements Parcelable {
         // TODO(b/148895075): Move some of the fields to TaskInfo.
         public Rect bounds = new Rect();
+        /**
+         * The list of child task IDs. Note that this array does not include internal
+         * structural visibility barrier tasks (e.g. created by WindowManager Shell).
+         */
         public int[] childTaskIds;
         public String[] childTaskNames;
         public Rect[] childTaskBounds;

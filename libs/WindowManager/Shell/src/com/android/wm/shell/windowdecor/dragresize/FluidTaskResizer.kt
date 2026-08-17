@@ -126,32 +126,6 @@ class FluidTaskResizer(
         }
     }
 
-    override fun onResizeCancelled(session: DragSession) {
-        for (listener in session.resizeEventListeners) {
-            listener.onDragResizeEnded(
-                session.windowDecoration.taskInfo.taskId,
-                session.resizeTrigger,
-                session.inputMethod,
-                session.taskBoundsAtDragStart,
-            )
-        }
-        if (session.isResizingOrAnimatingResize) {
-            val wct =
-                WindowContainerTransaction().apply {
-                    setDragResizing(
-                        session.windowDecoration.taskInfo.token,
-                        /* dragResizing= */ false,
-                    )
-                    setBounds(
-                        session.windowDecoration.taskInfo.token,
-                        session.taskBoundsAtDragStart,
-                    )
-                }
-            taskOrganizer.applyTransaction(wct)
-            session.isResizingOrAnimatingResize = false
-        }
-    }
-
     override fun cleanup(session: DragSession) {
         ProtoLog.d(
             WM_SHELL_WINDOW_DECORATION,

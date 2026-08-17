@@ -18,6 +18,7 @@ package com.android.settingslib.graph
 
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import android.os.Bundle
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.core.app.ApplicationProvider
@@ -1213,6 +1214,123 @@ class CatalystV2ProviderTest {
         service.setPreferences(request, 0, 0)
 
         assertThat(writtenValue).isEqualTo("new_val")
+    }
+
+    @Test
+    fun getScreens_readPermissionDenied_throwsSecurityException() {
+        val deniedProvider =
+            LocalCatalystV2Provider(
+                context = application,
+                readPermissionChecker = { _, _, _, _ -> false },
+                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+            )
+
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                deniedProvider.getScreens(
+                    GetScreensRequest(),
+                    0,
+                    0,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun getPreferences_readPermissionDenied_throwsSecurityException() {
+        val deniedProvider =
+            LocalCatalystV2Provider(
+                context = application,
+                readPermissionChecker = { _, _, _, _ -> false },
+                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+            )
+
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                deniedProvider.getPreferences(
+                    GetPreferencesRequest(),
+                    0,
+                    0,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun getTypeSpecs_readPermissionDenied_throwsSecurityException() {
+        val deniedProvider =
+            LocalCatalystV2Provider(
+                context = application,
+                readPermissionChecker = { _, _, _, _ -> false },
+                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+            )
+
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                deniedProvider.getTypeSpecs(
+                    GetTypeSpecsRequest(),
+                    0,
+                    0,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun setPreferences_writePermissionDenied_throwsSecurityException() {
+        val deniedProvider =
+            LocalCatalystV2Provider(
+                context = application,
+                readPermissionChecker = readPermissionChecker,
+                setPreferencesPermissionChecker = { _, _, _, _ -> false },
+            )
+
+        val request =
+            SetPreferencesRequest(
+                requests =
+                    listOf(
+                        SetPreferenceRequest(
+                            preferenceKey = "test_screen/pref_writable",
+                            value = BasicValue.ofString("new_val"),
+                        )
+                    )
+            )
+
+        assertThrows(SecurityException::class.java) {
+            deniedProvider.setPreferences(request, 0, 0)
+        }
+    }
+
+    @Test
+    fun checkPermission_nullApplicationContext_throwsSecurityException() {
+        val contextWithoutApp =
+            object : ContextWrapper(context) {
+                override fun getApplicationContext(): Context? = null
+            }
+        val providerWithNullApp =
+            LocalCatalystV2Provider(
+                context = contextWithoutApp,
+                readPermissionChecker = readPermissionChecker,
+                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+            )
+
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                providerWithNullApp.getScreens(
+                    GetScreensRequest(),
+                    0,
+                    0,
+                )
+            }
+        }
+
+        assertThrows(SecurityException::class.java) {
+            providerWithNullApp.setPreferences(
+                SetPreferencesRequest(emptyList()),
+                0,
+                0,
+            )
+        }
     }
 }
 

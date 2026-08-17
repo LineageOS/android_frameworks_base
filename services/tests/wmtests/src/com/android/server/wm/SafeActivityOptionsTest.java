@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.junit.Assert.assertNotNull;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -300,6 +301,32 @@ public class SafeActivityOptionsTest {
     private void verifySecureExceptionThrown(ActivityOptions activityOptions,
             ActivityTaskSupervisor taskSupervisor) {
         verifySecureExceptionThrown(activityOptions, taskSupervisor, null /* mockTda */);
+    }
+
+    /**
+     * Verifies that when mRealCallingUid is unset, checkPermissions uses callingUid
+     * as initiatorUid when checking if launch on display is allowed.
+     */
+    @Test
+    public void getOptions_checkDisplayLaunchPermission_initiatorUidDefaultsToCallingUid() {
+        final int callingPid = 1234;
+        final int callingUid = 5678;
+        final int launchDisplayId = 2;
+        final ActivityOptions opts = ActivityOptions.makeBasic();
+        opts.setLaunchDisplayId(launchDisplayId);
+
+        final SafeActivityOptions options = new SafeActivityOptions(opts, callingPid, callingUid);
+        final ActivityInfo aInfo = new ActivityInfo();
+        aInfo.applicationInfo = new ApplicationInfo();
+        aInfo.applicationInfo.uid = callingUid;
+
+        // Allow launching on display only when initiatorUid equals callingUid
+        doReturn(true).when(mTaskSupervisor.mService.mDisplayLaunchPermissionChecker)
+                .isCallerAllowedToLaunchOnDisplay(
+                        eq(callingPid), eq(callingUid), eq(callingUid),
+                        eq(launchDisplayId), eq(aInfo));
+
+        assertNotNull(options.getOptions(null, aInfo, null, mTaskSupervisor));
     }
 
     private void verifySecureExceptionThrown(ActivityOptions activityOptions,

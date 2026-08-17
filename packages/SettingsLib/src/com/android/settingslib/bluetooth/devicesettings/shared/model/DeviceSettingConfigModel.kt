@@ -43,14 +43,12 @@ sealed interface DeviceSettingConfigNodeModel {
 
     /** Models a device setting item in config. */
     sealed interface Item : DeviceSettingConfigNodeModel {
-        @DeviceSettingId
-        val settingId: Int
+        @DeviceSettingId val settingId: Int
         val highlighted: Boolean
 
         /** A built-in item in Settings. */
         sealed interface BuiltinItem : Item {
-            @DeviceSettingId
-            override val settingId: Int
+            @DeviceSettingId override val settingId: Int
             val preferenceKey: String
 
             /** A general built-in item in Settings. */

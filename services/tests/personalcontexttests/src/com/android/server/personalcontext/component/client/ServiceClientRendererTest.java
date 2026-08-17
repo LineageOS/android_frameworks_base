@@ -118,7 +118,7 @@ public class ServiceClientRendererTest {
 
         // Submit insight to render.
         mServiceClientRenderer.render(
-                new InsightRenderParams.Builder(insight).build(),
+                new InsightRenderParams(UUID.randomUUID(), insight, null),
                 new ContextSurface.RenderTokenContextSurface(
                         new RenderToken(UUID.randomUUID(), null)));
         mFakeExecutor.runAll();
@@ -145,7 +145,7 @@ public class ServiceClientRendererTest {
 
         // Submit insight to render.
         mServiceClientRenderer.render(
-                new InsightRenderParams.Builder(insight).build(),
+                new InsightRenderParams(UUID.randomUUID(), insight, null),
                 new ContextSurface.RenderTokenContextSurface(
                         new RenderToken(UUID.randomUUID(), null)));
         mFakeExecutor.runAll();
@@ -170,7 +170,7 @@ public class ServiceClientRendererTest {
 
         // Submit insight to render.
         mServiceClientRenderer.render(
-                new InsightRenderParams.Builder(insight).build(),
+                new InsightRenderParams(UUID.randomUUID(), insight, null),
                 new ContextSurface.RenderTokenContextSurface(
                         new RenderToken(UUID.randomUUID(), null)));
         mFakeExecutor.runAll();

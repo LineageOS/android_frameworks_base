@@ -28,7 +28,7 @@ import com.android.modules.utils.TypedXmlSerializer;
 import java.io.IOException;
 import java.util.Objects;
 
-final class ComponentNamePolicySerializer extends PolicySerializer<ComponentName> {
+final class ComponentNamePolicySerializer implements PolicySerializer<ComponentName> {
 
     private static final String TAG = "ComponentNamePolicySerializer";
 
@@ -36,7 +36,8 @@ final class ComponentNamePolicySerializer extends PolicySerializer<ComponentName
     private static final String ATTR_CLASS_NAME = "class-name";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull ComponentName value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull ComponentName value)
+            throws IOException {
         Objects.requireNonNull(value);
         serializer.attribute(/* namespace= */ null, ATTR_PACKAGE_NAME, value.getPackageName());
         serializer.attribute(/* namespace= */ null, ATTR_CLASS_NAME, value.getClassName());
@@ -44,7 +45,7 @@ final class ComponentNamePolicySerializer extends PolicySerializer<ComponentName
 
     @Nullable
     @Override
-    ComponentNamePolicyValue readFromXml(TypedXmlPullParser parser) {
+    public ComponentNamePolicyValue readFromXml(TypedXmlPullParser parser) {
         String packageName = parser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
         String className = parser.getAttributeValue(/* namespace= */ null, ATTR_CLASS_NAME);
         if (packageName == null || className == null) {
@@ -52,5 +53,10 @@ final class ComponentNamePolicySerializer extends PolicySerializer<ComponentName
             return null;
         }
         return new ComponentNamePolicyValue(new ComponentName(packageName, className));
+    }
+
+    @Override
+    public ComponentNamePolicyValue makePolicyValue(ComponentName value) {
+        return new ComponentNamePolicyValue(value);
     }
 }

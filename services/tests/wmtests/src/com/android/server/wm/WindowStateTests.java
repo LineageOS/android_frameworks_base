@@ -1466,12 +1466,22 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_LEGACY_FOCUSABILITY_CLEANUP)
     public void testCantReceiveTouchWhenNotFocusable() {
         final WindowState win0 = newWindowBuilder("win0", TYPE_APPLICATION).build();
         final Task rootTask = win0.mActivityRecord.getRootTask();
         spyOn(rootTask);
         when(rootTask.shouldIgnoreInput()).thenReturn(true);
         assertFalse(win0.canReceiveTouchInput());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_LEGACY_FOCUSABILITY_CLEANUP)
+    public void testCantReceiveTouchWhenInPinnedMode() {
+        final WindowState win = newWindowBuilder("win", TYPE_APPLICATION).build();
+        assertTrue(win.canReceiveTouchInput());
+        win.getTask().setWindowingMode(WINDOWING_MODE_PINNED);
+        assertFalse(win.canReceiveTouchInput());
     }
 
     private boolean testFlag(int flags, int test) {

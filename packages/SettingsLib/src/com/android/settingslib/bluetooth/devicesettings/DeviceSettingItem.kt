@@ -74,30 +74,30 @@ data class DeviceSettingItem(
         @JvmField
         val CREATOR: Parcelable.Creator<DeviceSettingItem> =
             object : Parcelable.Creator<DeviceSettingItem> {
-                override fun createFromParcel(parcel: Parcel) =
-                    parcel.run {
-                        val settingId = readInt()
-                        val packageName = readString()
-                        val className = readString()
-                        val intentAction = readString()
-                        val highlighted = readBoolean()
-                        val preferenceKey = readString()
-                        val extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY
-                        val groupIndex = extras.getInt(GROUP_INDEX_KEY, -1).let { if (it == -1) null else it }
-                        val isOptional = extras.getBoolean(IS_OPTIONAL_KEY, false)
+                override fun createFromParcel(parcel: Parcel) = parcel.run {
+                    val settingId = readInt()
+                    val packageName = readString()
+                    val className = readString()
+                    val intentAction = readString()
+                    val highlighted = readBoolean()
+                    val preferenceKey = readString()
+                    val extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY
+                    val groupIndex =
+                        extras.getInt(GROUP_INDEX_KEY, -1).let { if (it == -1) null else it }
+                    val isOptional = extras.getBoolean(IS_OPTIONAL_KEY, false)
 
-                        DeviceSettingItem(
-                            settingId = settingId,
-                            packageName = packageName,
-                            className = className,
-                            intentAction = intentAction,
-                            preferenceKey = preferenceKey,
-                            highlighted = highlighted,
-                            groupIndex = groupIndex,
-                            isOptional = isOptional,
-                            extras = extras,
-                        )
-                    }
+                    DeviceSettingItem(
+                        settingId = settingId,
+                        packageName = packageName,
+                        className = className,
+                        intentAction = intentAction,
+                        preferenceKey = preferenceKey,
+                        highlighted = highlighted,
+                        groupIndex = groupIndex,
+                        isOptional = isOptional,
+                        extras = extras,
+                    )
+                }
 
                 override fun newArray(size: Int): Array<DeviceSettingItem?> {
                     return arrayOfNulls(size)

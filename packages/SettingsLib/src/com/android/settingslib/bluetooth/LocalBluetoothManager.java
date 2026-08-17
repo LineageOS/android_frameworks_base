@@ -108,8 +108,7 @@ public class LocalBluetoothManager {
                 return null;
             }
             sInstance =
-                    new LocalBluetoothManager(
-                            adapter, context, handler, /* userHandle= */ null);
+                    new LocalBluetoothManager(adapter, context, handler, /* userHandle= */ null);
             return sInstance;
         }
     }

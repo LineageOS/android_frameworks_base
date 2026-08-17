@@ -48,12 +48,15 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyIdentifiers;
 import android.app.admin.PolicyKey;
+import android.app.admin.PolicyValue;
 import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.ApplicationManagement;
 import android.os.UserManager;
 
 import com.android.modules.utils.TypedXmlPullParser;
+import com.android.server.devicepolicy.engine.PolicyPropagationRule;
+import com.android.server.devicepolicy.engine.PolicyRepository;
 import com.android.server.utils.Slogf;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -63,11 +66,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-public class PolicyDefinitionMap {
+public class PolicyDefinitionMap implements PolicyRepository {
     static final String TAG = "PolicyDefinitionMap";
     private final Map<String, PolicyDefinition<?>> mPolicyDefinitions;
 
@@ -501,5 +505,43 @@ public class PolicyDefinitionMap {
 
     <V> boolean isGenericDefinition(PolicyDefinition<V> definition) {
         return mGenericPolicyDefinitions.contains(definition);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    @NonNull
+    public <V> PolicyDefinition<V> getPolicyDefinition(PolicyKey policyKey) {
+        PolicyDefinition<V> policyDef = (PolicyDefinition<V>) getPolicyDefinitionOrDie(policyKey);
+        if (!isGenericDefinition(policyDef)) {
+            return policyDef;
+        }
+        return policyDef.createPolicyDefinition(policyKey);
+    }
+
+    @Override
+    public boolean shouldSkipEnforcementIfNotChanged(PolicyKey policyKey) {
+        return getPolicyDefinitionOrDie(policyKey).shouldSkipEnforcementIfNotChanged();
+    }
+
+    @Override
+    @NonNull
+    public List<PolicyPropagationRule> getPropagationRules(PolicyKey policyKey) {
+        return getPolicyDefinitionOrDie(policyKey).getPropagationRules();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <V> PolicyValue<V> makePolicyValue(PolicyKey policyKey, V value) {
+        PolicyDefinition<V> policyDef = (PolicyDefinition<V>) getPolicyDefinitionOrDie(policyKey);
+        return policyDef.makePolicyValue(value);
+    }
+
+    @NonNull
+    private PolicyDefinition<?> getPolicyDefinitionOrDie(PolicyKey policyKey) {
+        PolicyDefinition<?> policyDef = getPolicyDefinitionForIdentifier(policyKey.getIdentifier());
+        if (policyDef == null) {
+            throw new IllegalArgumentException("Unknown policy key: " + policyKey.getIdentifier());
+        }
+        return policyDef;
     }
 }

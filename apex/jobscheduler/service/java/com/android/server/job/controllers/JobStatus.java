@@ -52,6 +52,7 @@ import android.app.usage.UsageStatsManager;
 import android.compat.annotation.ChangeId;
 import android.content.ClipData;
 import android.content.ComponentName;
+import android.content.pm.PackageManagerInternal;
 import android.net.Network;
 import android.net.NetworkRequest;
 import android.net.Uri;
@@ -354,6 +355,7 @@ public final class JobStatus {
     public static final long MIN_TRIGGER_MAX_DELAY = 1000;
 
     private JobSchedulerInternal mJobSchedulerInternal;
+    private PackageManagerInternal mPackageManagerInternal;
 
     final JobInfo job;
     /**
@@ -1564,6 +1566,24 @@ public final class JobStatus {
                 Slog.w(TAG, "Exempted app " + pkg + " considered buggy");
             }
             return actualBucket;
+        }
+        if (android.permission.flags.Flags.registeredAppStore()
+                && getJob().getCategory() == JobInfo.CATEGORY_APP_UPDATES) {
+            if (mPackageManagerInternal == null) {
+                mPackageManagerInternal = LocalServices.getService(
+                        PackageManagerInternal.class);
+            }
+            if (mPackageManagerInternal == null) {
+                Slog.d(TAG, "PackageManagerInternal not ready yet when checking"
+                        + " registered app store status for " + toShortString());
+            } else if (mPackageManagerInternal.isCompliantRegisteredAppStore(
+                    getSourcePackageName(), getSourceUserId())) {
+                return EXEMPTED_INDEX;
+            } else {
+                Slog.e(TAG, "CATEGORY_APP_UPDATES set for job " + toShortString()
+                        + ". This category is only effective for apps recognized as"
+                        + " registered app stores that are eligible and compliant.");
+            }
         }
         if (uidActive || getJob().isExemptedFromAppStandby()) {
             // Treat these cases as if they're in the ACTIVE bucket so that they get throttled

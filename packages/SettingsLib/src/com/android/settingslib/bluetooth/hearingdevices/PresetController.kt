@@ -30,13 +30,12 @@ import java.util.concurrent.Executor
 /**
  * This class serves as an abstraction layer for managing hearing device presets.
  *
- * It handles the communication with remote devices via the Bluetooth Hearing Access Profile
- * (HAP) and reports events back to a higher-level controller through a simplified callback
- * interface.
+ * It handles the communication with remote devices via the Bluetooth Hearing Access Profile (HAP)
+ * and reports events back to a higher-level controller through a simplified callback interface.
  */
 class PresetController(
     private val profileManager: LocalBluetoothProfileManager,
-    private val controlCallback: PresetControlCallback?
+    private val controlCallback: PresetControlCallback?,
 ) : LocalBluetoothProfileManager.ServiceListener {
 
     private val hapClientProfile: HapClientProfile? = profileManager.hapClientProfile
@@ -75,9 +74,7 @@ class PresetController(
         }
     }
 
-    /**
-     * Unregisters the internal callback from the HAP client profile.
-     */
+    /** Unregisters the internal callback from the HAP client profile. */
     fun unregisterCallback() {
         try {
             hapClientProfile?.unregisterCallback(remoteCallback)
@@ -91,8 +88,8 @@ class PresetController(
      * Gets the active preset index for a specific remote device.
      *
      * @param device The Bluetooth device.
-     * @return The active preset index, or [BluetoothHapClient.PRESET_INDEX_UNAVAILABLE]
-     * if the profile is not ready.
+     * @return The active preset index, or [BluetoothHapClient.PRESET_INDEX_UNAVAILABLE] if the
+     *   profile is not ready.
      */
     fun getActivePreset(device: BluetoothDevice): Int {
         return hapClientProfile?.getActivePresetIndex(device)
@@ -103,14 +100,15 @@ class PresetController(
      * Gets a list of all available presets for a remote device.
      *
      * @param device The Bluetooth device.
-     * @return A list of preset information. Returns an empty list if the profile is not ready
-     * or the device is null.
+     * @return A list of preset information. Returns an empty list if the profile is not ready or
+     *   the device is null.
      */
     fun getPresetInfos(device: BluetoothDevice?): List<BluetoothHapPresetInfo> {
         if (device == null) {
             return emptyList()
         }
-        return hapClientProfile?.getAllPresetInfo(device)
+        return hapClientProfile
+            ?.getAllPresetInfo(device)
             ?.filter { it.isAvailable }
             ?.sortedBy { it.index }
             .orEmpty()
@@ -141,10 +139,7 @@ class PresetController(
      */
     fun selectPresetForGroup(groupId: Int, presetIndex: Int) {
         if (DEBUG) {
-            Log.d(
-                TAG,
-                "selectPresetForGroup, presetIndex=$presetIndex, groupId=$groupId"
-            )
+            Log.d(TAG, "selectPresetForGroup, presetIndex=$presetIndex, groupId=$groupId")
         }
         hapClientProfile?.selectPresetForGroup(groupId, presetIndex)
     }
@@ -174,20 +169,17 @@ class PresetController(
      *
      * @param device The Bluetooth device.
      * @return `true` if the device's [HapClientProfile] connection status is
-     * [BluetoothProfile.STATE_CONNECTED], `false` otherwise.
+     *   [BluetoothProfile.STATE_CONNECTED], `false` otherwise.
      */
     fun isConnectedToHap(device: BluetoothDevice): Boolean {
         return hapClientProfile?.getConnectionStatus(device) == BluetoothProfile.STATE_CONNECTED
     }
 
     /**
-     * Callback providing information about the status and received events of
-     * [PresetController].
+     * Callback providing information about the status and received events of [PresetController].
      */
     interface PresetControlCallback {
-        /**
-         * Called when the HAP client service is connected and ready to receive commands.
-         */
+        /** Called when the HAP client service is connected and ready to receive commands. */
         fun onHapClientServiceConnected()
 
         /**
@@ -206,7 +198,7 @@ class PresetController(
          */
         fun onPresetInfoChangedFromRemote(
             device: BluetoothDevice,
-            presetInfos: List<BluetoothHapPresetInfo>
+            presetInfos: List<BluetoothHapPresetInfo>,
         )
 
         /**
@@ -216,15 +208,12 @@ class PresetController(
          */
         fun onPresetGroupSelectionFailedFromRemote(hapGroupId: Int)
 
-        /**
-         * Called when a generic command sent to a remote device has failed.
-         */
+        /** Called when a generic command sent to a remote device has failed. */
         fun onCommandFailedFromRemote()
     }
 
     /**
-     * A wrapper callback that will pass [BluetoothHapClient.Callback] to
-     * [PresetControlCallback].
+     * A wrapper callback that will pass [BluetoothHapClient.Callback] to [PresetControlCallback].
      */
     private class PresetCallback(private val callback: PresetControlCallback?) :
         BluetoothHapClient.Callback {
@@ -232,7 +221,7 @@ class PresetController(
         override fun onPresetInfoChanged(
             device: BluetoothDevice,
             presetInfos: List<BluetoothHapPresetInfo>,
-            reason: Int
+            reason: Int,
         ) {
             if (DEBUG) {
                 Log.d(TAG, "onPresetInfoChanged, device=$device, reason=$reason")
@@ -247,7 +236,7 @@ class PresetController(
             if (DEBUG) {
                 Log.d(
                     TAG,
-                    "onPresetSelected, device=$device, presetIndex=$presetIndex, reason=$reason"
+                    "onPresetSelected, device=$device, presetIndex=$presetIndex, reason=$reason",
                 )
             }
             callback?.onPresetChangedFromRemote(device, presetIndex)

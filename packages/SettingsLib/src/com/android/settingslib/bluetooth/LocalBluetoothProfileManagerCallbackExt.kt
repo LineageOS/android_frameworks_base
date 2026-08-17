@@ -27,17 +27,17 @@ import kotlinx.coroutines.launch
 val LocalBluetoothProfileManager.onServiceStateChanged: Flow<Unit>
     get() =
         callbackFlow {
-            val listener =
-                object : LocalBluetoothProfileManager.ServiceListener {
-                    override fun onServiceConnected() {
-                        launch { trySend(Unit) }
-                    }
+                val listener =
+                    object : LocalBluetoothProfileManager.ServiceListener {
+                        override fun onServiceConnected() {
+                            launch { trySend(Unit) }
+                        }
 
-                    override fun onServiceDisconnected() {
-                        launch { trySend(Unit) }
+                        override fun onServiceDisconnected() {
+                            launch { trySend(Unit) }
+                        }
                     }
-                }
-            addServiceListener(listener)
-            awaitClose { removeServiceListener(listener) }
-        }
+                addServiceListener(listener)
+                awaitClose { removeServiceListener(listener) }
+            }
             .buffer(capacity = Channel.CONFLATED)

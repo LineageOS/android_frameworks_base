@@ -38,7 +38,7 @@ import java.util.Objects;
  *
  * @param <T> The type of the list element.
  */
-public abstract class ListPolicySerializer<T> extends PolicySerializer<List<T>> {
+public abstract class ListPolicySerializer<T> implements PolicySerializer<List<T>> {
     private static final String TAG = "ListPolicySerializer";
 
     private static final String TAG_LIST = "elements";
@@ -55,7 +55,8 @@ public abstract class ListPolicySerializer<T> extends PolicySerializer<List<T>> 
     abstract PolicyValue<List<T>> toPolicyValue(@NonNull List<T> value);
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull List<T> value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull List<T> value)
+            throws IOException {
         Objects.requireNonNull(value);
         serializer.startTag(null, TAG_LIST);
 
@@ -70,7 +71,7 @@ public abstract class ListPolicySerializer<T> extends PolicySerializer<List<T>> 
     }
 
     @Override
-    PolicyValue<List<T>> readFromXml(TypedXmlPullParser parser) {
+    public PolicyValue<List<T>> readFromXml(TypedXmlPullParser parser) {
         List<T> result = new ArrayList<>();
 
         try {
@@ -94,5 +95,10 @@ public abstract class ListPolicySerializer<T> extends PolicySerializer<List<T>> 
         }
 
         return toPolicyValue(result);
+    }
+
+    @Override
+    public PolicyValue<List<T>> makePolicyValue(List<T> value) {
+        return toPolicyValue(value);
     }
 }

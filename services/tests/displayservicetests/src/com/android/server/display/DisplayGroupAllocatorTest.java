@@ -25,6 +25,7 @@ import android.content.Context;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
+import android.util.SparseArray;
 import android.view.Display;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -200,5 +201,70 @@ public class DisplayGroupAllocatorTest {
         DisplayDeviceInfo info = new DisplayDeviceInfo();
         info.flags = flags;
         doReturn(info).when(mDisplayDeviceMock).getDisplayDeviceInfoLocked();
+    }
+
+    @Test
+    public void testCalculateGroupId_NullGroupName_DoesNotThrowNpe() {
+        SparseArray<DisplayGroup> displayGroups = new SparseArray<>();
+        DisplayGroup nullNamedGroup = new DisplayGroup(0);
+        nullNamedGroup.setGroupName(null);
+        displayGroups.append(0, nullNamedGroup);
+
+        DisplayGroup secondaryGroup = new DisplayGroup(1);
+        secondaryGroup.setGroupName(DisplayGroupAllocator.GROUP_TYPE_SECONDARY);
+        displayGroups.append(1, secondaryGroup);
+
+        assertEquals(1, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_SECONDARY, displayGroups));
+        assertEquals(Display.INVALID_DISPLAY_GROUP, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_PRIMARY, displayGroups));
+    }
+
+    @Test
+    public void testCalculateGroupId_NullDisplayGroup_DoesNotThrowNpe() {
+        SparseArray<DisplayGroup> displayGroups = new SparseArray<>();
+        displayGroups.append(0, null);
+
+        DisplayGroup secondaryGroup = new DisplayGroup(1);
+        secondaryGroup.setGroupName(DisplayGroupAllocator.GROUP_TYPE_SECONDARY);
+        displayGroups.append(1, secondaryGroup);
+
+        assertEquals(1, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_SECONDARY, displayGroups));
+    }
+
+    @Test
+    public void testCalculateGroupId_MatchingGroupFound() {
+        SparseArray<DisplayGroup> displayGroups = new SparseArray<>();
+        DisplayGroup primaryGroup = new DisplayGroup(0);
+        primaryGroup.setGroupName(DisplayGroupAllocator.GROUP_TYPE_PRIMARY);
+        displayGroups.append(0, primaryGroup);
+
+        DisplayGroup secondaryGroup = new DisplayGroup(1);
+        secondaryGroup.setGroupName(DisplayGroupAllocator.GROUP_TYPE_SECONDARY);
+        displayGroups.append(1, secondaryGroup);
+
+        assertEquals(0, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_PRIMARY, displayGroups));
+        assertEquals(1, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_SECONDARY, displayGroups));
+    }
+
+    @Test
+    public void testCalculateGroupId_NoMatchingGroupFound() {
+        SparseArray<DisplayGroup> displayGroups = new SparseArray<>();
+        DisplayGroup group = new DisplayGroup(0);
+        group.setGroupName("some_other_group");
+        displayGroups.append(0, group);
+
+        assertEquals(Display.INVALID_DISPLAY_GROUP, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_PRIMARY, displayGroups));
+    }
+
+    @Test
+    public void testCalculateGroupId_EmptyDisplayGroups() {
+        SparseArray<DisplayGroup> displayGroups = new SparseArray<>();
+        assertEquals(Display.INVALID_DISPLAY_GROUP, DisplayGroupAllocator.calculateGroupId(
+                DisplayGroupAllocator.GROUP_TYPE_PRIMARY, displayGroups));
     }
 }

@@ -30,11 +30,11 @@ public class HearingAidInfo {
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
-            DeviceSide.SIDE_INVALID,
-            DeviceSide.SIDE_LEFT,
-            DeviceSide.SIDE_RIGHT,
-            DeviceSide.SIDE_LEFT_AND_RIGHT,
-            DeviceSide.SIDE_MONO
+        DeviceSide.SIDE_INVALID,
+        DeviceSide.SIDE_LEFT,
+        DeviceSide.SIDE_RIGHT,
+        DeviceSide.SIDE_LEFT_AND_RIGHT,
+        DeviceSide.SIDE_MONO
     })
 
     /** Side definition for hearing aids. */
@@ -48,10 +48,10 @@ public class HearingAidInfo {
 
     @Retention(java.lang.annotation.RetentionPolicy.SOURCE)
     @IntDef({
-            DeviceMode.MODE_INVALID,
-            DeviceMode.MODE_MONAURAL,
-            DeviceMode.MODE_BINAURAL,
-            DeviceMode.MODE_BANDED,
+        DeviceMode.MODE_INVALID,
+        DeviceMode.MODE_MONAURAL,
+        DeviceMode.MODE_BINAURAL,
+        DeviceMode.MODE_BANDED,
     })
 
     /** Mode definition for hearing aids. */
@@ -106,9 +106,12 @@ public class HearingAidInfo {
     @Override
     public String toString() {
         return "HearingAidInfo{"
-                + "mSide=" + mSide
-                + ", mMode=" + mMode
-                + ", mHiSyncId=" + mHiSyncId
+                + "mSide="
+                + mSide
+                + ", mMode="
+                + mMode
+                + ", mHiSyncId="
+                + mHiSyncId
                 + '}';
     }
 
@@ -154,8 +157,9 @@ public class HearingAidInfo {
 
         /**
          * Configure the hearing device mode.
+         *
          * @param ashaDeviceMode one of the hearing aid device modes defined in HearingAidProfile
-         * {@link HearingAidProfile.DeviceMode}
+         *     {@link HearingAidProfile.DeviceMode}
          */
         public Builder setAshaDeviceMode(int ashaDeviceMode) {
             mMode = convertAshaDeviceModeToInternalMode(ashaDeviceMode);
@@ -164,8 +168,9 @@ public class HearingAidInfo {
 
         /**
          * Configure the hearing device mode.
+         *
          * @param hapDeviceType one of the hearing aid device types defined in HapClientProfile
-         * {@link HapClientProfile.HearingAidType}
+         *     {@link HapClientProfile.HearingAidType}
          */
         public Builder setHapDeviceType(int hapDeviceType) {
             mMode = convertHapDeviceTypeToInternalMode(hapDeviceType);
@@ -174,8 +179,9 @@ public class HearingAidInfo {
 
         /**
          * Configure the hearing device side.
+         *
          * @param ashaDeviceSide one of the hearing aid device sides defined in HearingAidProfile
-         * {@link HearingAidProfile.DeviceSide}
+         *     {@link HearingAidProfile.DeviceSide}
          */
         public Builder setAshaDeviceSide(int ashaDeviceSide) {
             mSide = convertAshaDeviceSideToInternalSide(ashaDeviceSide);
@@ -184,8 +190,9 @@ public class HearingAidInfo {
 
         /**
          * Configure the hearing device side.
-         * @param leAudioLocation one of the audio location defined in BluetoothLeAudio
-         * {@link BluetoothLeAudio.AudioLocation}
+         *
+         * @param leAudioLocation one of the audio location defined in BluetoothLeAudio {@link
+         *     BluetoothLeAudio.AudioLocation}
          */
         public Builder setLeAudioLocation(int leAudioLocation) {
             mSide = convertLeAudioLocationToInternalSide(leAudioLocation);
@@ -194,6 +201,7 @@ public class HearingAidInfo {
 
         /**
          * Configure the hearing aid hiSyncId.
+         *
          * @param hiSyncId the ASHA hearing aid id
          */
         public Builder setHiSyncId(long hiSyncId) {
@@ -263,6 +271,5 @@ public class HearingAidInfo {
                 HapClientProfile.HearingAidType.TYPE_BANDED, DeviceMode.MODE_BANDED);
         HAP_DEVICE_TYPE_TO_INTERNAL_MODE_MAPPING.put(
                 HapClientProfile.HearingAidType.TYPE_RFU, DeviceMode.MODE_INVALID);
-
     }
 }

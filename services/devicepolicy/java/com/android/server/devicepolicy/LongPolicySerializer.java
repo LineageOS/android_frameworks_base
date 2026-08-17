@@ -29,26 +29,31 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.util.Objects;
 
-public final class LongPolicySerializer extends PolicySerializer<Long> {
+public final class LongPolicySerializer implements PolicySerializer<Long> {
 
     private static final String TAG = "LongPolicySerializer";
 
     private static final String ATTR_VALUE = "value";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull Long value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull Long value) throws IOException {
         Objects.requireNonNull(value);
         serializer.attributeLong(/* namespace= */ null, ATTR_VALUE, value);
     }
 
     @Nullable
     @Override
-    LongPolicyValue readFromXml(TypedXmlPullParser parser) {
+    public LongPolicyValue readFromXml(TypedXmlPullParser parser) {
         try {
             return new LongPolicyValue(parser.getAttributeLong(/* namespace= */ null, ATTR_VALUE));
         } catch (XmlPullParserException e) {
             Log.e(TAG, "Error parsing Long policy value", e);
             return null;
         }
+    }
+
+    @Override
+    public LongPolicyValue makePolicyValue(Long value) {
+        return new LongPolicyValue(value);
     }
 }

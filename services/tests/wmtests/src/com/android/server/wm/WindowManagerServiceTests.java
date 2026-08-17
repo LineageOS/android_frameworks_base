@@ -81,7 +81,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.description;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -139,6 +138,7 @@ import android.window.ConfigurationChangeSetting;
 import android.window.IDisplayEngagementModeCallback;
 import android.window.InputTransferToken;
 import android.window.ScreenCaptureInternal;
+import android.window.TaskSnapshot;
 import android.window.WindowContainerToken;
 
 import androidx.test.filters.SmallTest;
@@ -740,11 +740,11 @@ public class WindowManagerServiceTests extends WindowTestsBase {
             int startPrivateFlags, int newFlags, int newPrivateFlags, int expectedChangedFlags,
             int expectedChangedPrivateFlags, int expectedFlagsValue,
             int expectedPrivateFlagsValue) {
-            testRelayoutFlagChanges(firstRelayout, startFlags, startPrivateFlags, newFlags,
-                    newPrivateFlags, expectedChangedFlags, expectedChangedPrivateFlags,
-                    expectedFlagsValue, expectedPrivateFlagsValue,
-                    true /* internalSystemWindowGranted */,
-                    true /* manageActivityTasksGranted */);
+        testRelayoutFlagChanges(firstRelayout, startFlags, startPrivateFlags, newFlags,
+                newPrivateFlags, expectedChangedFlags, expectedChangedPrivateFlags,
+                expectedFlagsValue, expectedPrivateFlagsValue,
+                true /* internalSystemWindowGranted */,
+                true /* manageActivityTasksGranted */);
     }
 
     // Helper method to test relayout of a window, either for the initial layout, or a subsequent
@@ -3520,6 +3520,101 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 new ScreenCaptureInternal.ScreenCaptureListener((buf, res) -> {});
 
         mWm.captureDisplay(DEFAULT_DISPLAY, null, listener);
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testTakeTaskSnapshot_dlpBlocked_returnsNull() {
+        final WindowState w;
+        final int sourceUid = 10001;
+        synchronized (mWm.mGlobalLock) {
+            w = newWindowBuilder("testTakeTaskSnapshot_dlpBlocked", TYPE_APPLICATION)
+                    .setOwnerId(sourceUid)
+                    .build();
+            spyOn(w);
+            doReturn(true).when(w).isVisible();
+        }
+
+        final Task task = w.getTask();
+        task.effectiveUid = sourceUid;
+        final int userId = UserHandle.getUserId(sourceUid);
+        final int callingUid = Binder.getCallingUid();
+
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(eq(List.of(userId))))
+                .thenReturn(true);
+        when(mDlpManagerInternal.checkScreenCaptureAction(eq(List.of(sourceUid)), eq(callingUid)))
+                .thenReturn(new DataLeakPreventionVerdictBlock());
+
+        final TaskSnapshot snapshot = mWm.mSnapshotController.mSnapshotManagerService
+                .takeTaskSnapshot(task.mTaskId, false /* updateCache */, false /* lowResolution */,
+                        false /* includeDecors */);
+
+        assertNull(snapshot);
+        verify(mDlpManagerInternal).checkScreenCaptureAction(
+                eq(List.of(sourceUid)), eq(callingUid));
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testTakeTaskSnapshot_dlpBlocked_callerRecents_ignoresDlp() {
+        final WindowState w;
+        final int sourceUid = 10001;
+        synchronized (mWm.mGlobalLock) {
+            w = newWindowBuilder("testTakeTaskSnapshot_callerRecents", TYPE_APPLICATION)
+                    .setOwnerId(sourceUid)
+                    .build();
+            spyOn(w);
+            doReturn(true).when(w).isVisible();
+        }
+
+        final Task task = w.getTask();
+        task.effectiveUid = sourceUid;
+        final int callingUid = Binder.getCallingUid();
+
+        spyOn(mWm.mAtmService);
+        doReturn(true).when(mWm.mAtmService).isCallerRecents(eq(callingUid));
+
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any()))
+                .thenReturn(true);
+        when(mDlpManagerInternal.checkScreenCaptureAction(any(), anyInt()))
+                .thenReturn(new DataLeakPreventionVerdictBlock());
+
+        mWm.mSnapshotController.mSnapshotManagerService
+                .takeTaskSnapshot(task.mTaskId, true /* updateCache */, false /* lowResolution */,
+                        false /* includeDecors */);
+
+        verify(mDlpManagerInternal, never()).checkScreenCaptureAction(any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testTakeTaskSnapshot_dlpAllowed_succeeds() {
+        final WindowState w;
+        final int sourceUid = 10001;
+        synchronized (mWm.mGlobalLock) {
+            w = newWindowBuilder("testTakeTaskSnapshot_dlpAllowed", TYPE_APPLICATION)
+                    .setOwnerId(sourceUid)
+                    .build();
+            spyOn(w);
+            doReturn(true).when(w).isVisible();
+        }
+
+        final Task task = w.getTask();
+        task.effectiveUid = sourceUid;
+        final int userId = UserHandle.getUserId(sourceUid);
+        final int callingUid = Binder.getCallingUid();
+
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(eq(List.of(userId))))
+                .thenReturn(true);
+        when(mDlpManagerInternal.checkScreenCaptureAction(eq(List.of(sourceUid)), eq(callingUid)))
+                .thenReturn(new DataLeakPreventionVerdictAllow());
+
+        mWm.mSnapshotController.mSnapshotManagerService
+                .takeTaskSnapshot(task.mTaskId, false /* updateCache */, false /* lowResolution */,
+                        false /* includeDecors */);
+
+        verify(mDlpManagerInternal).checkScreenCaptureAction(
+                eq(List.of(sourceUid)), eq(callingUid));
     }
 
     @Test

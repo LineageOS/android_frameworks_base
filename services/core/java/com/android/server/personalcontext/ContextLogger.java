@@ -32,6 +32,7 @@ import android.text.TextUtils;
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
+import com.android.server.personalcontext.component.Understander;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -128,12 +129,55 @@ public class ContextLogger implements
             if (flowTimeline == null) return;
 
             flowTimeline.addStringDetail(
-                    "Hint workflow %s received %s hints from refiner/understander",
+                    "Hint workflow %s received %s hints from refiner",
                     flowId,
                     hints.size());
 
             flowTimeline.addComponentDetail(refiner);
             flowTimeline.addHintListDetail(hints);
+        });
+    }
+
+    /** Called when an understander delvers insights. */
+    @Override
+    public void onInsightsReceivedFromUnderstander(
+            long flowId, Collection<ContextInsight> insights, Understander understander) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
+                    "Insights Received -> " + understander.getClass().getSimpleName());
+        }
+        mExecutor.execute(() -> {
+            Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
+            if (flowTimeline == null) return;
+
+            flowTimeline.addStringDetail(
+                    "Hint workflow %s received %s insights from understander",
+                    flowId,
+                    insights.size());
+
+            flowTimeline.addComponentDetail(understander);
+            flowTimeline.addInsightListDetail(insights);
+        });
+    }
+
+    /** Called when insights are actually published. */
+    @Override
+    public void onInsightsPublished(
+            long flowId, Collection<ContextInsight> insights) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
+                    "Insights Published");
+        }
+        mExecutor.execute(() -> {
+            Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
+            if (flowTimeline == null) return;
+
+            flowTimeline.addStringDetail(
+                    "Hint workflow %s published %s insights",
+                    flowId,
+                    insights.size());
+
+            flowTimeline.addInsightListDetail(insights);
         });
     }
 
@@ -372,6 +416,15 @@ public class ContextLogger implements
 
         public void addThrowableDetail(Throwable t) {
             addStringDetail("  Exception: %s", t.getMessage());
+        }
+
+        public void addInsightListDetail(Collection<ContextInsight> insights) {
+            for (ContextInsight insight : insights) {
+                addStringDetail(
+                        "  Insight: %s - %s",
+                        insight.getClass().getSimpleName(),
+                        insight.getInsightId());
+            }
         }
 
         public void addInsightDetail(ContextInsight insight) {

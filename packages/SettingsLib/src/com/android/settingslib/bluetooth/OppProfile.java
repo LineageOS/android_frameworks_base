@@ -22,9 +22,7 @@ import android.bluetooth.BluetoothProfile;
 
 import com.android.settingslib.R;
 
-/**
- * OppProfile handles Bluetooth OPP.
- */
+/** OppProfile handles Bluetooth OPP. */
 final class OppProfile implements LocalBluetoothProfile {
 
     static final String NAME = "OPP";
@@ -81,10 +79,10 @@ final class OppProfile implements LocalBluetoothProfile {
     }
 
     public int getSummaryResourceForDevice(BluetoothDevice device) {
-        return 0;   // OPP profile not displayed in UI
+        return 0; // OPP profile not displayed in UI
     }
 
     public int getDrawableResource(BluetoothClass btClass) {
-        return 0;   // no icon for OPP
+        return 0; // no icon for OPP
     }
 }

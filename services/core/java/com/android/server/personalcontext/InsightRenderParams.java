@@ -22,9 +22,6 @@ import android.app.PendingIntent;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.insight.ContextInsight;
 
-import com.android.internal.annotations.VisibleForTesting;
-
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -32,29 +29,35 @@ import java.util.UUID;
  * PendingIntent} and optional {@link IInsightVisualizer} for a visualizer session.
  */
 public final class InsightRenderParams {
-    private final @Nullable ContextInsight mInsight;
+    private final @NonNull UUID mUnderstanderComponentId;
+    private final @NonNull ContextInsight mInsight;
     private final @Nullable PendingIntent mFeedbackActivity;
     private final @Nullable IInsightVisualizer mVisualizerBinder;
-    private final @Nullable UUID mUnderstanderComponentId;
 
-    // TODO(b/542315666): revisit design of this class
-    @VisibleForTesting
+    // TODO(b/542315666): Revisit design of this class, consider merging into ContextInsight
     public InsightRenderParams(
+            @NonNull UUID understanderComponentId,
             @Nullable ContextInsight insight,
             @Nullable PendingIntent feedbackActivity,
-            @Nullable IInsightVisualizer visualizerBinder,
-            @Nullable UUID understanderComponentId) {
+            @Nullable IInsightVisualizer visualizerBinder) {
         mInsight = insight;
         mFeedbackActivity = feedbackActivity;
         mVisualizerBinder = visualizerBinder;
         mUnderstanderComponentId = understanderComponentId;
     }
 
+    public InsightRenderParams(
+            @NonNull UUID understanderComponentId,
+            @Nullable ContextInsight insight,
+            @Nullable PendingIntent feedbackActivity) {
+        this(understanderComponentId, insight, feedbackActivity, null);
+    }
+
     /** Returns a copy of these parameters with a new {@link ContextInsight}. */
     @NonNull
     public InsightRenderParams withInsight(@NonNull ContextInsight newInsight) {
         return new InsightRenderParams(
-                newInsight, mFeedbackActivity, mVisualizerBinder, mUnderstanderComponentId);
+                mUnderstanderComponentId, newInsight, mFeedbackActivity, mVisualizerBinder);
     }
 
     /** Returns the optional {@link ContextInsight}. */
@@ -85,53 +88,5 @@ public final class InsightRenderParams {
     @Nullable
     public UUID getUnderstanderComponentId() {
         return mUnderstanderComponentId;
-    }
-
-    /** Builder for {@link InsightRenderParams}. */
-    public static final class Builder {
-        private @Nullable ContextInsight mInsight;
-        private @Nullable PendingIntent mFeedbackActivity;
-        private @Nullable IInsightVisualizer mVisualizerBinder;
-        private @Nullable UUID mUnderstanderComponentId;
-
-        /**
-         * Creates a new {@link Builder} for {@link InsightRenderParams} for a static insight.
-         *
-         * @param insight The required {@link ContextInsight} to render.
-         */
-        public Builder(@NonNull ContextInsight insight) {
-            mInsight = Objects.requireNonNull(insight, "insight cannot be null");
-        }
-
-        /**
-         * Creates a new {@link Builder} for {@link InsightRenderParams} for a visualizer session.
-         *
-         * @param visualizerBinder The required {@link IInsightVisualizer} for the session.
-         * @param understanderComponentId The understander component ID associated with the
-         *     visualizer.
-         */
-        public Builder(
-                @NonNull IInsightVisualizer visualizerBinder,
-                @NonNull UUID understanderComponentId) {
-            mVisualizerBinder =
-                    Objects.requireNonNull(visualizerBinder, "visualizerBinder cannot be null");
-            mUnderstanderComponentId =
-                    Objects.requireNonNull(
-                            understanderComponentId, "understanderComponentId cannot be null");
-        }
-
-        /** Sets the optional {@link PendingIntent} to launch for user feedback. */
-        @NonNull
-        public Builder setFeedbackActivity(@Nullable PendingIntent feedbackActivity) {
-            mFeedbackActivity = feedbackActivity;
-            return this;
-        }
-
-        /** Builds and returns the {@link InsightRenderParams}. */
-        @NonNull
-        public InsightRenderParams build() {
-            return new InsightRenderParams(
-                    mInsight, mFeedbackActivity, mVisualizerBinder, mUnderstanderComponentId);
-        }
     }
 }

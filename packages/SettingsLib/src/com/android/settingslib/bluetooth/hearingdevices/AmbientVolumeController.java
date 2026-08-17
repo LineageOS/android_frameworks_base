@@ -40,8 +40,8 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 
 /**
- * AmbientVolumeController manages the {@link AudioInputControl}s of
- * {@link AudioInputControl#AUDIO_INPUT_TYPE_AMBIENT} on the remote device.
+ * AmbientVolumeController manages the {@link AudioInputControl}s of {@link
+ * AudioInputControl#AUDIO_INPUT_TYPE_AMBIENT} on the remote device.
  */
 public class AmbientVolumeController implements LocalBluetoothProfileManager.ServiceListener {
 
@@ -53,10 +53,8 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
     private final Map<BluetoothDevice, List<AudioInputControl>> mDeviceAmbientControlsMap =
             new ArrayMap<>();
     private final Map<BluetoothDevice, AmbientCallback> mDeviceCallbackMap = new ArrayMap<>();
-    final Map<BluetoothDevice, RemoteAmbientState> mDeviceAmbientStateMap =
-            new ArrayMap<>();
-    @Nullable
-    private final AmbientVolumeControlCallback mCallback;
+    final Map<BluetoothDevice, RemoteAmbientState> mDeviceAmbientStateMap = new ArrayMap<>();
+    @Nullable private final AmbientVolumeControlCallback mCallback;
 
     public AmbientVolumeController(
             @NonNull LocalBluetoothProfileManager profileManager,
@@ -86,8 +84,8 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
 
     /**
      * Registers the same {@link AmbientCallback} on all ambient control points of the remote
-     * device. The {@link AmbientCallback} will pass the event to registered
-     * {@link AmbientVolumeControlCallback} if exists.
+     * device. The {@link AmbientCallback} will pass the event to registered {@link
+     * AmbientVolumeControlCallback} if exists.
      *
      * @param executor the executor to run the callback
      * @param device the remote device
@@ -100,19 +98,20 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
 
         // register callback on all ambient input control points of this device
         List<AudioInputControl> controls = getAmbientControls(device);
-        controls.forEach((control) -> {
-            try {
-                control.registerCallback(executor, ambientCallback);
-            } catch (IllegalArgumentException e) {
-                // The callback was already registered
-                Log.i(TAG, "Skip registering the callback, " + e.getMessage());
-            }
-        });
+        controls.forEach(
+                (control) -> {
+                    try {
+                        control.registerCallback(executor, ambientCallback);
+                    } catch (IllegalArgumentException e) {
+                        // The callback was already registered
+                        Log.i(TAG, "Skip registering the callback, " + e.getMessage());
+                    }
+                });
     }
 
     /**
-     * Unregisters the {@link AmbientCallback} on all ambient control points of the remote
-     * device which is previously registered with {@link #registerCallback}.
+     * Unregisters the {@link AmbientCallback} on all ambient control points of the remote device
+     * which is previously registered with {@link #registerCallback}.
      *
      * @param device the remote device
      */
@@ -131,14 +130,15 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
 
         // unregister callback on all ambient input control points of this device
         List<AudioInputControl> controls = getAmbientControls(device);
-        controls.forEach(control -> {
-            try {
-                control.unregisterCallback(ambientCallback);
-            } catch (IllegalArgumentException e) {
-                // The callback was never registered or was already unregistered
-                Log.i(TAG, "Skip unregistering the callback, " + e.getMessage());
-            }
-        });
+        controls.forEach(
+                control -> {
+                    try {
+                        control.unregisterCallback(ambientCallback);
+                    } catch (IllegalArgumentException e) {
+                        // The callback was never registered or was already unregistered
+                        Log.i(TAG, "Skip unregistering the callback, " + e.getMessage());
+                    }
+                });
     }
 
     /**
@@ -186,12 +186,12 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
     }
 
     /**
-     * Gets the gain setting value from first ambient control point of the remote device and
-     * stores it in cached {@link RemoteAmbientState}.
+     * Gets the gain setting value from first ambient control point of the remote device and stores
+     * it in cached {@link RemoteAmbientState}.
      *
-     * When any audio input point receives {@link AmbientCallback#onGainSettingChanged(int)}
-     * callback, only the changed value which is different from the value stored in the cached
-     * state will be notified to the {@link AmbientVolumeControlCallback} of this controller.
+     * <p>When any audio input point receives {@link AmbientCallback#onGainSettingChanged(int)}
+     * callback, only the changed value which is different from the value stored in the cached state
+     * will be notified to the {@link AmbientVolumeControlCallback} of this controller.
      *
      * @param device the remote device
      */
@@ -201,8 +201,9 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
         if (!ambientControls.isEmpty()) {
             synchronized (mDeviceAmbientStateMap) {
                 value = ambientControls.getFirst().getGainSetting();
-                RemoteAmbientState state = mDeviceAmbientStateMap.getOrDefault(device,
-                        new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
+                RemoteAmbientState state =
+                        mDeviceAmbientStateMap.getOrDefault(
+                                device, new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
                 RemoteAmbientState updatedState = new RemoteAmbientState(value, state.mute);
                 mDeviceAmbientStateMap.put(device, updatedState);
             }
@@ -225,13 +226,12 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
     }
 
     /**
-     * Gets the mute state from first ambient control point of the remote device and
-     * stores it in cached {@link RemoteAmbientState}. The value will be one of
-     * {@link AudioInputControl.Mute}.
+     * Gets the mute state from first ambient control point of the remote device and stores it in
+     * cached {@link RemoteAmbientState}. The value will be one of {@link AudioInputControl.Mute}.
      *
-     * When any audio input point receives {@link AmbientCallback#onMuteChanged(int)} callback,
-     * only the changed value which is different from the value stored in the cached state will
-     * be notified to the {@link AmbientVolumeControlCallback} of this controller.
+     * <p>When any audio input point receives {@link AmbientCallback#onMuteChanged(int)} callback,
+     * only the changed value which is different from the value stored in the cached state will be
+     * notified to the {@link AmbientVolumeControlCallback} of this controller.
      *
      * @param device the remote device
      */
@@ -241,8 +241,9 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
         if (!ambientControls.isEmpty()) {
             synchronized (mDeviceAmbientStateMap) {
                 value = ambientControls.getFirst().getMute();
-                RemoteAmbientState state = mDeviceAmbientStateMap.getOrDefault(device,
-                        new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
+                RemoteAmbientState state =
+                        mDeviceAmbientStateMap.getOrDefault(
+                                device, new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
                 RemoteAmbientState updatedState = new RemoteAmbientState(state.gainSetting, value);
                 mDeviceAmbientStateMap.put(device, updatedState);
             }
@@ -261,15 +262,16 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
             Log.d(TAG, "setMuted, muted:" + muted + ", device:" + device);
         }
         List<AudioInputControl> ambientControls = getAmbientControls(device);
-        ambientControls.forEach(control -> {
-            try {
-                control.setMute(muted ? MUTE_MUTED : MUTE_NOT_MUTED);
-            } catch (IllegalStateException e) {
-                // Sometimes remote will throw this exception due to initialization not done
-                // yet. Catch it to prevent crashes on UI.
-                Log.w(TAG, "Remote mute state is currently disabled.");
-            }
-        });
+        ambientControls.forEach(
+                control -> {
+                    try {
+                        control.setMute(muted ? MUTE_MUTED : MUTE_NOT_MUTED);
+                    } catch (IllegalStateException e) {
+                        // Sometimes remote will throw this exception due to initialization not done
+                        // yet. Catch it to prevent crashes on UI.
+                        Log.w(TAG, "Remote mute state is currently disabled.");
+                    }
+                });
     }
 
     /**
@@ -278,8 +280,9 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
      * @param device the remote device
      */
     public boolean isAmbientControlAvailable(@NonNull BluetoothDevice device) {
-        if (mVolumeControlProfile == null || mVolumeControlProfile.getConnectionStatus(device)
-                != BluetoothProfile.STATE_CONNECTED) {
+        if (mVolumeControlProfile == null
+                || mVolumeControlProfile.getConnectionStatus(device)
+                        != BluetoothProfile.STATE_CONNECTED) {
             return false;
         }
         return !getAmbientControls(device).isEmpty();
@@ -295,8 +298,9 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
                 return mDeviceAmbientControlsMap.get(device);
             }
             List<AudioInputControl> ambientControls =
-                    mVolumeControlProfile.getAudioInputControlServices(device).stream().filter(
-                            this::isValidAmbientControl).toList();
+                    mVolumeControlProfile.getAudioInputControlServices(device).stream()
+                            .filter(this::isValidAmbientControl)
+                            .toList();
             if (!ambientControls.isEmpty()) {
                 mDeviceAmbientControlsMap.put(device, ambientControls);
             }
@@ -307,8 +311,9 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
     private boolean isValidAmbientControl(AudioInputControl control) {
         boolean isAmbientControl =
                 control.getAudioInputType() == AudioInputControl.AUDIO_INPUT_TYPE_AMBIENT;
-        boolean isManual = control.getGainMode() == AudioInputControl.GAIN_MODE_MANUAL
-                || control.getGainMode() == AudioInputControl.GAIN_MODE_MANUAL_ONLY;
+        boolean isManual =
+                control.getGainMode() == AudioInputControl.GAIN_MODE_MANUAL
+                        || control.getGainMode() == AudioInputControl.GAIN_MODE_MANUAL_ONLY;
         boolean isActive =
                 control.getAudioInputStatus() == AudioInputControl.AUDIO_INPUT_STATUS_ACTIVE;
 
@@ -316,14 +321,13 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
     }
 
     /**
-     * Callback providing information about the status and received events of
-     * {@link AmbientVolumeController}.
+     * Callback providing information about the status and received events of {@link
+     * AmbientVolumeController}.
      */
     public interface AmbientVolumeControlCallback {
 
         /** This method is called when the Volume Control Service is connected */
-        default void onVolumeControlServiceConnected() {
-        }
+        default void onVolumeControlServiceConnected() {}
 
         /**
          * This method is called when one of the remote device's ambient control point's gain
@@ -332,27 +336,24 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
          * @param device the remote device
          * @param gainSettings the new gain setting value
          */
-        default void onAmbientChanged(@NonNull BluetoothDevice device, int gainSettings) {
-        }
+        default void onAmbientChanged(@NonNull BluetoothDevice device, int gainSettings) {}
 
         /**
-         * This method is called when one of the remote device's ambient control point's mute
-         * state is changed.
+         * This method is called when one of the remote device's ambient control point's mute state
+         * is changed.
          *
          * @param device the remote device
          * @param mute the new mute state
          */
-        default void onMuteChanged(@NonNull BluetoothDevice device, int mute) {
-        }
+        default void onMuteChanged(@NonNull BluetoothDevice device, int mute) {}
 
         /**
-         * This method is called when any command to the remote device's ambient control point
-         * is failed.
+         * This method is called when any command to the remote device's ambient control point is
+         * failed.
          *
          * @param device the remote device.
          */
-        default void onCommandFailed(@NonNull BluetoothDevice device) {
-        }
+        default void onCommandFailed(@NonNull BluetoothDevice device) {}
     }
 
     /**
@@ -364,8 +365,8 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
         private final BluetoothDevice mDevice;
         private final AmbientVolumeControlCallback mCallback;
 
-        AmbientCallback(@NonNull BluetoothDevice device,
-                @Nullable AmbientVolumeControlCallback callback) {
+        AmbientCallback(
+                @NonNull BluetoothDevice device, @Nullable AmbientVolumeControlCallback callback) {
             mDevice = device;
             mCallback = callback;
         }
@@ -374,10 +375,11 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
         public void onGainSettingChanged(int gainSetting) {
             if (mCallback != null) {
                 synchronized (mDeviceAmbientStateMap) {
-                    RemoteAmbientState previousState = mDeviceAmbientStateMap.getOrDefault(mDevice,
-                            new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
-                    RemoteAmbientState updatedState = new RemoteAmbientState(gainSetting,
-                            previousState.mute);
+                    RemoteAmbientState previousState =
+                            mDeviceAmbientStateMap.getOrDefault(
+                                    mDevice, new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
+                    RemoteAmbientState updatedState =
+                            new RemoteAmbientState(gainSetting, previousState.mute);
                     mDeviceAmbientStateMap.put(mDevice, updatedState);
                     if (previousState.gainSetting != gainSetting) {
                         mCallback.onAmbientChanged(mDevice, gainSetting);
@@ -398,10 +400,11 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
         public void onMuteChanged(int mute) {
             if (mCallback != null) {
                 synchronized (mDeviceAmbientStateMap) {
-                    RemoteAmbientState previousState = mDeviceAmbientStateMap.getOrDefault(mDevice,
-                            new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
-                    RemoteAmbientState updatedState = new RemoteAmbientState(
-                            previousState.gainSetting, mute);
+                    RemoteAmbientState previousState =
+                            mDeviceAmbientStateMap.getOrDefault(
+                                    mDevice, new RemoteAmbientState(INVALID_VOLUME, MUTE_DISABLED));
+                    RemoteAmbientState updatedState =
+                            new RemoteAmbientState(previousState.gainSetting, mute);
                     mDeviceAmbientStateMap.put(mDevice, updatedState);
                     if (previousState.mute != mute) {
                         mCallback.onMuteChanged(mDevice, mute);
@@ -419,6 +422,5 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
         }
     }
 
-    public record RemoteAmbientState(int gainSetting, int mute) {
-    }
+    public record RemoteAmbientState(int gainSetting, int mute) {}
 }

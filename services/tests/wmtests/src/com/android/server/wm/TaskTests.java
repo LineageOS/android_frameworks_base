@@ -78,6 +78,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.PictureInPictureParams;
 import android.app.TaskInfo;
 import android.app.WindowConfiguration;
@@ -2876,6 +2877,38 @@ public class TaskTests extends WindowTestsBase {
         // to middleTaskA.
         ActivityRecord found = rootTask.topRunningActivity(null);
         assertEquals(leafTaskB.getTopMostActivity(), found);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testRootTaskInfo_ignoresVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        final Task childTask = new TaskBuilder(mSupervisor).setParentTask(rootTask).build();
+        new TaskBuilder(mSupervisor).setParentTask(rootTask).setIsVisibilityBarrier(true).build();
+
+        // Task descendant task count is consistent and still counts the barrier task
+        assertEquals(2, rootTask.getDescendantTaskCount());
+
+        final RootTaskInfo info =
+                mWm.mAtmService.mRootWindowContainer.getRootTaskInfo(rootTask.mTaskId);
+        assertNotNull(info);
+        assertEquals(1, info.childTaskIds.length);
+        assertEquals(childTask.mTaskId, info.childTaskIds[0]);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testRootTaskInfo_emptyWhenOnlyContainsVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        new TaskBuilder(mSupervisor).setParentTask(rootTask).setIsVisibilityBarrier(true).build();
+
+        // One descendant task (the barrier task)
+        assertEquals(1, rootTask.getDescendantTaskCount());
+
+        final RootTaskInfo info =
+                mWm.mAtmService.mRootWindowContainer.getRootTaskInfo(rootTask.mTaskId);
+        assertNotNull(info);
+        assertEquals(0, info.childTaskIds.length);
     }
 
     @Test

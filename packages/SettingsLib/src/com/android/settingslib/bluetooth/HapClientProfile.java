@@ -44,18 +44,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 
-/**
- * HapClientProfile handles the Bluetooth HAP service client role.
- */
+/** HapClientProfile handles the Bluetooth HAP service client role. */
 public class HapClientProfile implements LocalBluetoothProfile {
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(flag = true, value = {
-            HearingAidType.TYPE_INVALID,
-            HearingAidType.TYPE_BINAURAL,
-            HearingAidType.TYPE_MONAURAL,
-            HearingAidType.TYPE_BANDED,
-            HearingAidType.TYPE_RFU
-    })
+    @IntDef(
+            flag = true,
+            value = {
+                HearingAidType.TYPE_INVALID,
+                HearingAidType.TYPE_BINAURAL,
+                HearingAidType.TYPE_MONAURAL,
+                HearingAidType.TYPE_BANDED,
+                HearingAidType.TYPE_RFU
+            })
 
     /** Hearing aid type definition for HAP Client. */
     public @interface HearingAidType {
@@ -112,37 +112,40 @@ public class HapClientProfile implements LocalBluetoothProfile {
         }
     }
 
-    HapClientProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    HapClientProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
         BluetoothManager bluetoothManager = context.getSystemService(BluetoothManager.class);
         if (bluetoothManager != null) {
             mBluetoothAdapter = bluetoothManager.getAdapter();
-            mBluetoothAdapter.getProfileProxy(context, new HapClientServiceListener(),
-                    BluetoothProfile.HAP_CLIENT);
+            mBluetoothAdapter.getProfileProxy(
+                    context, new HapClientServiceListener(), BluetoothProfile.HAP_CLIENT);
         } else {
             mBluetoothAdapter = null;
         }
     }
 
     /**
-     * Registers a {@link BluetoothHapClient.Callback} that will be invoked during the
-     * operation of this profile.
+     * Registers a {@link BluetoothHapClient.Callback} that will be invoked during the operation of
+     * this profile.
      *
-     * Repeated registration of the same <var>callback</var> object after the first call to this
+     * <p>Repeated registration of the same <var>callback</var> object after the first call to this
      * method will result with IllegalArgumentException being thrown, even when the
-     * <var>executor</var> is different. API caller would have to call
-     * {@link #unregisterCallback(BluetoothHapClient.Callback)} with the same callback object
-     * before registering it again.
+     * <var>executor</var> is different. API caller would have to call {@link
+     * #unregisterCallback(BluetoothHapClient.Callback)} with the same callback object before
+     * registering it again.
      *
      * @param executor an {@link Executor} to execute given callback
      * @param callback user implementation of the {@link BluetoothHapClient.Callback}
      * @throws NullPointerException if a null executor, or callback is given, or
-     *  IllegalArgumentException if the same <var>callback</var> is already registered.
+     *     IllegalArgumentException if the same <var>callback</var> is already registered.
      * @hide
      */
-    public void registerCallback(@NonNull @CallbackExecutor Executor executor,
+    public void registerCallback(
+            @NonNull @CallbackExecutor Executor executor,
             @NonNull BluetoothHapClient.Callback callback) {
         if (mService == null) {
             Log.w(TAG, "Proxy not attached to service. Cannot register callback.");
@@ -153,14 +156,15 @@ public class HapClientProfile implements LocalBluetoothProfile {
 
     /**
      * Unregisters the specified {@link BluetoothHapClient.Callback}.
-     * <p>The same {@link BluetoothHapClient.Callback} object used when calling
-     * {@link #registerCallback(Executor, BluetoothHapClient.Callback)} must be used.
+     *
+     * <p>The same {@link BluetoothHapClient.Callback} object used when calling {@link
+     * #registerCallback(Executor, BluetoothHapClient.Callback)} must be used.
      *
      * <p>Callbacks are automatically unregistered when application process goes away
      *
      * @param callback user implementation of the {@link BluetoothHapClient.Callback}
      * @throws NullPointerException when callback is null or IllegalArgumentException when no
-     *  callback is registered
+     *     callback is registered
      * @hide
      */
     public void unregisterCallback(@NonNull BluetoothHapClient.Callback callback) {
@@ -172,35 +176,36 @@ public class HapClientProfile implements LocalBluetoothProfile {
     }
 
     /**
-     * Gets hearing aid devices matching connection states{
-     * {@code BluetoothProfile.STATE_CONNECTED},
-     * {@code BluetoothProfile.STATE_CONNECTING},
-     * {@code BluetoothProfile.STATE_DISCONNECTING}}
+     * Gets hearing aid devices matching connection states{ {@code
+     * BluetoothProfile.STATE_CONNECTED}, {@code BluetoothProfile.STATE_CONNECTING}, {@code
+     * BluetoothProfile.STATE_DISCONNECTING}}
      *
      * @return Matching device list
      */
     public List<BluetoothDevice> getConnectedDevices() {
-        return getDevicesByStates(new int[] {
-                BluetoothProfile.STATE_CONNECTED,
-                BluetoothProfile.STATE_CONNECTING,
-                BluetoothProfile.STATE_DISCONNECTING});
+        return getDevicesByStates(
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     /**
-     * Gets hearing aid devices matching connection states{
-     * {@code BluetoothProfile.STATE_DISCONNECTED},
-     * {@code BluetoothProfile.STATE_CONNECTED},
-     * {@code BluetoothProfile.STATE_CONNECTING},
-     * {@code BluetoothProfile.STATE_DISCONNECTING}}
+     * Gets hearing aid devices matching connection states{ {@code
+     * BluetoothProfile.STATE_DISCONNECTED}, {@code BluetoothProfile.STATE_CONNECTED}, {@code
+     * BluetoothProfile.STATE_CONNECTING}, {@code BluetoothProfile.STATE_DISCONNECTING}}
      *
      * @return Matching device list
      */
     public List<BluetoothDevice> getConnectableDevices() {
-        return getDevicesByStates(new int[] {
-                BluetoothProfile.STATE_DISCONNECTED,
-                BluetoothProfile.STATE_CONNECTED,
-                BluetoothProfile.STATE_CONNECTING,
-                BluetoothProfile.STATE_DISCONNECTING});
+        return getDevicesByStates(
+                new int[] {
+                    BluetoothProfile.STATE_DISCONNECTED,
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     private List<BluetoothDevice> getDevicesByStates(int[] states) {
@@ -276,7 +281,6 @@ public class HapClientProfile implements LocalBluetoothProfile {
         return mService.supportsWritablePresets(device);
     }
 
-
     /**
      * Gets the group identifier, which can be used in the group related part of the API.
      *
@@ -305,7 +309,7 @@ public class HapClientProfile implements LocalBluetoothProfile {
      *
      * @param device is the device for which we want to set the active preset
      * @return active preset index or {@link BluetoothHapClient#PRESET_INDEX_UNAVAILABLE} if the
-     *         device is not connected.
+     *     device is not connected.
      * @hide
      */
     public int getActivePresetIndex(@NonNull BluetoothDevice device) {
@@ -336,11 +340,10 @@ public class HapClientProfile implements LocalBluetoothProfile {
     /**
      * Selects the currently active preset for a HA device
      *
-     * <p>On success,
-     * {@link BluetoothHapClient.Callback#onPresetSelected(BluetoothDevice, int, int)} will be
-     * called with reason code {@link BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure,
-     * {@link BluetoothHapClient.Callback#onPresetSelectionFailed(BluetoothDevice, int)} will be
-     * called.
+     * <p>On success, {@link BluetoothHapClient.Callback#onPresetSelected(BluetoothDevice, int,
+     * int)} will be called with reason code {@link BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST}
+     * On failure, {@link BluetoothHapClient.Callback#onPresetSelectionFailed(BluetoothDevice, int)}
+     * will be called.
      *
      * @param device is the device for which we want to set the active preset
      * @param presetIndex is an index of one of the available presets
@@ -354,19 +357,17 @@ public class HapClientProfile implements LocalBluetoothProfile {
         mService.selectPreset(device, presetIndex);
     }
 
-
     /**
      * Selects the currently active preset for a Hearing Aid device group.
      *
      * <p>This group call may replace multiple device calls if those are part of the valid HAS
      * group. Note that binaural HA devices may or may not support group.
      *
-     * <p>On success,
-     * {@link BluetoothHapClient.Callback#onPresetSelected(BluetoothDevice, int, int)} will be
-     * called for each device within the group with reason code
-     * {@link BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure,
-     * {@link BluetoothHapClient.Callback#onPresetSelectionForGroupFailed(int, int)} will be
-     * called for the group.
+     * <p>On success, {@link BluetoothHapClient.Callback#onPresetSelected(BluetoothDevice, int,
+     * int)} will be called for each device within the group with reason code {@link
+     * BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure, {@link
+     * BluetoothHapClient.Callback#onPresetSelectionForGroupFailed(int, int)} will be called for the
+     * group.
      *
      * @param groupId is the device group identifier for which want to set the active preset
      * @param presetIndex is an index of one of the available presets
@@ -396,7 +397,6 @@ public class HapClientProfile implements LocalBluetoothProfile {
         }
         mService.switchToNextPreset(device);
     }
-
 
     /**
      * Sets the next preset as a currently active preset for a HA device group
@@ -435,7 +435,6 @@ public class HapClientProfile implements LocalBluetoothProfile {
         mService.switchToPreviousPreset(device);
     }
 
-
     /**
      * Sets the next preset as a currently active preset for a HA device group
      *
@@ -450,8 +449,10 @@ public class HapClientProfile implements LocalBluetoothProfile {
      */
     public void switchToPreviousPresetForGroup(int groupId) {
         if (mService == null) {
-            Log.w(TAG, "Proxy not attached to service. Cannot switch to previous preset for "
-                    + "group.");
+            Log.w(
+                    TAG,
+                    "Proxy not attached to service. Cannot switch to previous preset for "
+                            + "group.");
             return;
         }
         mService.switchToPreviousPresetForGroup(groupId);
@@ -494,20 +495,18 @@ public class HapClientProfile implements LocalBluetoothProfile {
      *
      * <p>Note that the name length is restricted to 40 characters.
      *
-     * <p>On success,
-     * {@link BluetoothHapClient.Callback#onPresetInfoChanged(BluetoothDevice, List, int)} with a
-     * new name will be called and reason code
-     * {@link BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure,
-     * {@link BluetoothHapClient.Callback#onSetPresetNameFailed(BluetoothDevice, int)} will be
-     * called.
+     * <p>On success, {@link BluetoothHapClient.Callback#onPresetInfoChanged(BluetoothDevice, List,
+     * int)} with a new name will be called and reason code {@link
+     * BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure, {@link
+     * BluetoothHapClient.Callback#onSetPresetNameFailed(BluetoothDevice, int)} will be called.
      *
      * @param device is the device for which we want to get the preset name
      * @param presetIndex is an index of one of the available presets
      * @param name is a new name for a preset, maximum length is 40 characters
      * @hide
      */
-    public void setPresetName(@NonNull BluetoothDevice device, int presetIndex,
-            @NonNull String name) {
+    public void setPresetName(
+            @NonNull BluetoothDevice device, int presetIndex, @NonNull String name) {
         if (mService == null) {
             Log.w(TAG, "Proxy not attached to service. Cannot set preset name.");
             return;
@@ -520,11 +519,10 @@ public class HapClientProfile implements LocalBluetoothProfile {
      *
      * <p>Note that the name length is restricted to 40 characters.
      *
-     * <p>On success,
-     * {@link BluetoothHapClient.Callback#onPresetInfoChanged(BluetoothDevice, List, int)} with a
-     * new name will be called for each device within the group with reason code
-     * {@link BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure,
-     * {@link BluetoothHapClient.Callback#onSetPresetNameForGroupFailed(int, int)} will be invoked
+     * <p>On success, {@link BluetoothHapClient.Callback#onPresetInfoChanged(BluetoothDevice, List,
+     * int)} with a new name will be called for each device within the group with reason code {@link
+     * BluetoothStatusCodes#REASON_LOCAL_APP_REQUEST} On failure, {@link
+     * BluetoothHapClient.Callback#onSetPresetNameForGroupFailed(int, int)} will be invoked
      *
      * @param groupId is the device group identifier
      * @param presetIndex is an index of one of the available presets
@@ -538,7 +536,6 @@ public class HapClientProfile implements LocalBluetoothProfile {
         }
         mService.setPresetNameForGroup(groupId, presetIndex, name);
     }
-
 
     @Override
     public boolean accessProfileEnabled() {

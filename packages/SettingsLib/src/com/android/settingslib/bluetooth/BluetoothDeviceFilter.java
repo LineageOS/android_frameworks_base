@@ -26,10 +26,9 @@ import android.util.Log;
 import com.android.internal.util.ArrayUtils;
 
 /**
- * BluetoothDeviceFilter contains a static method that returns a
- * Filter object that returns whether or not the BluetoothDevice
- * passed to it matches the specified filter type constant from
- * {@link android.bluetooth.BluetoothDevicePicker}.
+ * BluetoothDeviceFilter contains a static method that returns a Filter object that returns whether
+ * or not the BluetoothDevice passed to it matches the specified filter type constant from {@link
+ * android.bluetooth.BluetoothDevicePicker}.
  */
 public final class BluetoothDeviceFilter {
     private static final String TAG = "BluetoothDeviceFilter";
@@ -50,20 +49,19 @@ public final class BluetoothDeviceFilter {
 
     /** Table of singleton filter objects. */
     private static final Filter[] FILTERS = {
-            ALL_FILTER,             // FILTER_TYPE_ALL
-            new AudioFilter(),      // FILTER_TYPE_AUDIO
-            new TransferFilter(),   // FILTER_TYPE_TRANSFER
-            new PanuFilter(),       // FILTER_TYPE_PANU
-            new NapFilter()         // FILTER_TYPE_NAP
+        ALL_FILTER, // FILTER_TYPE_ALL
+        new AudioFilter(), // FILTER_TYPE_AUDIO
+        new TransferFilter(), // FILTER_TYPE_TRANSFER
+        new PanuFilter(), // FILTER_TYPE_PANU
+        new NapFilter() // FILTER_TYPE_NAP
     };
 
     /** Private constructor. */
-    private BluetoothDeviceFilter() {
-    }
+    private BluetoothDeviceFilter() {}
 
     /**
-     * Returns the singleton {@link Filter} object for the specified type,
-     * or {@link #ALL_FILTER} if the type value is out of range.
+     * Returns the singleton {@link Filter} object for the specified type, or {@link #ALL_FILTER} if
+     * the type value is out of range.
      *
      * @param filterType a constant from BluetoothDevicePicker
      * @return a singleton object implementing the {@link Filter} interface.
@@ -137,8 +135,7 @@ public final class BluetoothDeviceFilter {
                     return true;
                 }
             }
-            return btClass != null
-                    && doesClassMatch(btClass, BluetoothClass.PROFILE_OPP);
+            return btClass != null && doesClassMatch(btClass, BluetoothClass.PROFILE_OPP);
         }
     }
 
@@ -151,8 +148,7 @@ public final class BluetoothDeviceFilter {
                     return true;
                 }
             }
-            return btClass != null
-                    && doesClassMatch(btClass, BluetoothClass.PROFILE_PANU);
+            return btClass != null && doesClassMatch(btClass, BluetoothClass.PROFILE_PANU);
         }
     }
 
@@ -165,8 +161,7 @@ public final class BluetoothDeviceFilter {
                     return true;
                 }
             }
-            return btClass != null
-                    && doesClassMatch(btClass, BluetoothClass.PROFILE_NAP);
+            return btClass != null && doesClassMatch(btClass, BluetoothClass.PROFILE_NAP);
         }
     }
 

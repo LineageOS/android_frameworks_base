@@ -162,8 +162,6 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
         // TODO(b/458193632): Re-enable once the crash is fixed in Compose.
         ComposeFoundationFlags.isCacheWindowForPagerEnabled = false;
 
-        ComposeUiFlags.isClearNestedScrollCoroutineScopeFixEnabled = true;
-
         // TODO(b/524162966): Remove this line once the bug b/524163413 in Compose is fixed.
         ComposeUiFlags.isTriggerMoveEventsWhenLocationHasNotChangedEnabled = false;
 

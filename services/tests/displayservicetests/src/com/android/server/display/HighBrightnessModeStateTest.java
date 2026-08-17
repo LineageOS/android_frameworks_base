@@ -78,7 +78,7 @@ public class HighBrightnessModeStateTest {
         mState.setAutoBrightnessEnabled(true);
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_HDR);
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertThat(mStatsReporter.reportedStates).isEmpty();
     }
 
@@ -89,7 +89,7 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertThat(mStatsReporter.reportedStates).isEmpty();
     }
 
@@ -98,14 +98,14 @@ public class HighBrightnessModeStateTest {
         mState.setAutoBrightnessEnabled(true);
         // Ignore, state starts off
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM on HDR
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_HDR);
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Ignore, state stays the same
         mState.setBrightness(HIGH_BRIGHTNESS + 0.01f, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS + 0.02f);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_HDR,
@@ -117,7 +117,7 @@ public class HighBrightnessModeStateTest {
         mState.setAutoBrightnessEnabled(true);
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_HDR);
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                     DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_HDR,
@@ -132,12 +132,12 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM off ambient lux changed
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(false);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT,
@@ -155,11 +155,11 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM off thermal throttling
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
         mState.setBrightness(NORMAL_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_THERMAL);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT,
@@ -177,12 +177,12 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM off timeout
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
         mState.setTimeAvailable(false);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT,
@@ -200,13 +200,13 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM off due to display
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
         mState.setAutoBrightnessEnabled(false);
         mState.setAutoBrightnessOffByState(true);
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT,
@@ -224,12 +224,12 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM off with HDR layer
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
         mState.setHdrLayerPresent(true);
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT,
@@ -247,11 +247,11 @@ public class HighBrightnessModeStateTest {
         mState.setBrightness(HIGH_BRIGHTNESS, HIGH_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
         mState.setInAllowedAmbientRange(true);
         mState.setTimeAvailable(true);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ HIGH_BRIGHTNESS);
+        mState.reportHbmStateChange();
         // Log HBM off requested
         mState.setHbmMode(HIGH_BRIGHTNESS_MODE_OFF);
         mState.setBrightness(NORMAL_BRIGHTNESS, NORMAL_BRIGHTNESS, BRIGHTNESS_MAX_REASON_NONE);
-        mState.reportHbmStateChange(/* hdrBrightnessValue= */ NORMAL_BRIGHTNESS);
+        mState.reportHbmStateChange();
         assertLogs(
                 expectedLog(
                         DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT,

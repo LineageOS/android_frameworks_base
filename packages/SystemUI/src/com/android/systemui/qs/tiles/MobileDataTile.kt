@@ -16,6 +16,8 @@
 
 package com.android.systemui.qs.tiles
 
+import android.app.admin.flags.Flags
+import android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -114,6 +116,10 @@ constructor(
     override fun handleUpdateState(state: QSTile.State?, arg: Any?) {
         val model = arg as? MobileDataTileModel ?: return
         tileState = tileMapper.map(config, model)
+
+        if (Flags.policyStreamliningCellularDataUsage()) {
+            checkIfPolicyEnforcedByAdmin(state, MobileNetworks.CELLULAR_DATA_USAGE)
+        }
 
         state?.apply {
             this.state = tileState.activationState.legacyState

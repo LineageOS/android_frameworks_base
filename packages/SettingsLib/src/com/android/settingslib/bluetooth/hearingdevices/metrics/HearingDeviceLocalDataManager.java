@@ -46,8 +46,8 @@ import java.util.concurrent.Executor;
  * <p><b>Note:</b> Before calling any methods to get or change the local data, you must first call
  * the {@code start()} method to load the data from Settings. Whenever the data is modified, you
  * must call the {@code stop()} method to save the data into Settings. After calling {@code stop()},
- * you should not call any methods to get or change the local data without again calling
- * {@code start()}.
+ * you should not call any methods to get or change the local data without again calling {@code
+ * start()}.
  */
 public class HearingDeviceLocalDataManager {
     private static final String TAG = "HearingDeviceDataMgr";
@@ -59,7 +59,7 @@ public class HearingDeviceLocalDataManager {
          * The method is called when the local data of the device with the address is changed.
          *
          * @param address the device anonymized address
-         * @param data    the updated data
+         * @param data the updated data
          */
         void onDeviceLocalDataChange(@NonNull String address, @Nullable Data data);
     }
@@ -75,8 +75,10 @@ public class HearingDeviceLocalDataManager {
 
     private final Context mContext;
     private Executor mListenerExecutor;
+
     @GuardedBy("sLock")
     private final Map<String, Data> mAddrToDataMap = new HashMap<>();
+
     private OnDeviceLocalDataChangeListener mListener;
     private SettingsObserver mSettingsObserver;
     private boolean mIsStarted = false;
@@ -121,9 +123,8 @@ public class HearingDeviceLocalDataManager {
      * Sets a listener which will be be notified when hearing device local data is changed.
      *
      * @param listener the listener to be notified
-     * @param executor the executor to run the
-     *                 {@link OnDeviceLocalDataChangeListener#onDeviceLocalDataChange(String,
-     *                 Data)} callback
+     * @param executor the executor to run the {@link
+     *     OnDeviceLocalDataChangeListener#onDeviceLocalDataChange(String, Data)} callback
      */
     public void setOnDeviceLocalDataChangeListener(
             @NonNull OnDeviceLocalDataChangeListener listener, @NonNull Executor executor) {
@@ -132,8 +133,8 @@ public class HearingDeviceLocalDataManager {
     }
 
     /**
-     * Gets the local data of the corresponding hearing device. This should be called after
-     * {@link #start()} is called().
+     * Gets the local data of the corresponding hearing device. This should be called after {@link
+     * #start()} is called().
      *
      * @param device the device to query the local data
      */
@@ -202,7 +203,7 @@ public class HearingDeviceLocalDataManager {
      * {@link #start()} is called().
      *
      * @param device the device to update
-     * @param value  the ambient value
+     * @param value the ambient value
      * @return if the local data is updated
      */
     public boolean updateAmbient(@Nullable BluetoothDevice device, int value) {
@@ -228,7 +229,7 @@ public class HearingDeviceLocalDataManager {
      * after {@link #start()} is called().
      *
      * @param device the device to update
-     * @param value  the group ambient value
+     * @param value the group ambient value
      * @return if the local data is updated
      */
     public boolean updateGroupAmbient(@Nullable BluetoothDevice device, int value) {
@@ -253,12 +254,12 @@ public class HearingDeviceLocalDataManager {
      * Updates the ambient control is expanded or not of the corresponding hearing device. This
      * should be called after {@link #start()} is called().
      *
-     * @param device   the device to update
+     * @param device the device to update
      * @param expanded the ambient control is expanded or not
      * @return if the local data is updated
      */
-    public boolean updateAmbientControlExpanded(@Nullable BluetoothDevice device,
-            boolean expanded) {
+    public boolean updateAmbientControlExpanded(
+            @Nullable BluetoothDevice device, boolean expanded) {
         if (!mIsStarted) {
             Log.w(TAG, "Manager is not started. Please call start() first.");
             return false;
@@ -292,17 +293,24 @@ public class HearingDeviceLocalDataManager {
                 builder.append(KEY_ADDR).append("=").append(entry.getKey());
                 builder.append(entry.getValue().toSettingsFormat()).append(";");
             }
-            ThreadUtils.postOnBackgroundThread(() -> {
-                Settings.Global.putStringForUser(mContext.getContentResolver(),
-                        LOCAL_AMBIENT_VOLUME_SETTINGS, builder.toString(), UserHandle.USER_SYSTEM);
-            });
+            ThreadUtils.postOnBackgroundThread(
+                    () -> {
+                        Settings.Global.putStringForUser(
+                                mContext.getContentResolver(),
+                                LOCAL_AMBIENT_VOLUME_SETTINGS,
+                                builder.toString(),
+                                UserHandle.USER_SYSTEM);
+                    });
         }
     }
 
     @GuardedBy("sLock")
     private Map<String, Data> parseFromSettings() {
-        String settings = Settings.Global.getStringForUser(mContext.getContentResolver(),
-                LOCAL_AMBIENT_VOLUME_SETTINGS, UserHandle.USER_SYSTEM);
+        String settings =
+                Settings.Global.getStringForUser(
+                        mContext.getContentResolver(),
+                        LOCAL_AMBIENT_VOLUME_SETTINGS,
+                        UserHandle.USER_SYSTEM);
         Map<String, Data> addrToDataMap = new ArrayMap<>();
         if (settings != null && !settings.isEmpty()) {
             String[] localDataArray = settings.split(";");
@@ -311,12 +319,13 @@ public class HearingDeviceLocalDataManager {
                 parser.setString(localData);
                 String address = parser.getString(KEY_ADDR, "");
                 if (!address.isEmpty()) {
-                    Data data = new Data.Builder()
-                            .ambient(parser.getInt(KEY_AMBIENT, INVALID_VOLUME))
-                            .groupAmbient(parser.getInt(KEY_GROUP_AMBIENT, INVALID_VOLUME))
-                            .ambientControlExpanded(
-                                    parser.getBoolean(KEY_AMBIENT_CONTROL_EXPANDED, false))
-                            .build();
+                    Data data =
+                            new Data.Builder()
+                                    .ambient(parser.getInt(KEY_AMBIENT, INVALID_VOLUME))
+                                    .groupAmbient(parser.getInt(KEY_GROUP_AMBIENT, INVALID_VOLUME))
+                                    .ambientControlExpanded(
+                                            parser.getBoolean(KEY_AMBIENT_CONTROL_EXPANDED, false))
+                                    .build();
                     addrToDataMap.put(address, data);
                 }
             }
@@ -325,29 +334,31 @@ public class HearingDeviceLocalDataManager {
     }
 
     @GuardedBy("sLock")
-    private void notifyIfDataChanged(Map<String, Data> oldAddrToDataMap,
-            Map<String, Data> newAddrToDataMap) {
-        newAddrToDataMap.forEach((addr, data) -> {
-            Data oldData = oldAddrToDataMap.get(addr);
-            if (oldData == null || !oldData.equals(data)) {
-                if (mListener != null) {
-                    mListenerExecutor.execute(() -> mListener.onDeviceLocalDataChange(addr, data));
-                }
-            }
-        });
+    private void notifyIfDataChanged(
+            Map<String, Data> oldAddrToDataMap, Map<String, Data> newAddrToDataMap) {
+        newAddrToDataMap.forEach(
+                (addr, data) -> {
+                    Data oldData = oldAddrToDataMap.get(addr);
+                    if (oldData == null || !oldData.equals(data)) {
+                        if (mListener != null) {
+                            mListenerExecutor.execute(
+                                    () -> mListener.onDeviceLocalDataChange(addr, data));
+                        }
+                    }
+                });
     }
 
     private final class SettingsObserver extends ContentObserver {
-        private final Uri mAmbientVolumeUri = Settings.Global.getUriFor(
-                LOCAL_AMBIENT_VOLUME_SETTINGS);
+        private final Uri mAmbientVolumeUri =
+                Settings.Global.getUriFor(LOCAL_AMBIENT_VOLUME_SETTINGS);
 
         SettingsObserver(Handler handler) {
             super(handler);
         }
 
         void register(ContentResolver contentResolver) {
-            contentResolver.registerContentObserver(mAmbientVolumeUri, false, this,
-                    UserHandle.USER_SYSTEM);
+            contentResolver.registerContentObserver(
+                    mAmbientVolumeUri, false, this, UserHandle.USER_SYSTEM);
         }
 
         void unregister(ContentResolver contentResolver) {
@@ -372,16 +383,16 @@ public class HearingDeviceLocalDataManager {
         }
 
         /**
-         * Return {@code true} if one of {@link #ambient} or {@link #groupAmbient} is assigned to
-         * a valid value.
+         * Return {@code true} if one of {@link #ambient} or {@link #groupAmbient} is assigned to a
+         * valid value.
          */
         public boolean hasAmbientData() {
             return ambient != INVALID_VOLUME || groupAmbient != INVALID_VOLUME;
         }
 
         /**
-         * @return the composed string which is used to store the local data in
-         * {@link Settings.Global#HEARING_DEVICE_LOCAL_AMBIENT_VOLUME}
+         * @return the composed string which is used to store the local data in {@link
+         *     Settings.Global#HEARING_DEVICE_LOCAL_AMBIENT_VOLUME}
          */
         @NonNull
         public String toSettingsFormat() {

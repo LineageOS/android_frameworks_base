@@ -23,27 +23,27 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
-public abstract class ResolutionMechanism<V> {
+public interface ResolutionMechanism<V> {
 
     /**
      * The most generic resolution logic where we know both the policy value and the admin who sets
      * it.
      */
     @Nullable
-    abstract ResolvedPolicy<V> resolve(LinkedHashMap<EnforcingAdmin, PolicyValue<V>> adminPolicies);
+    ResolvedPolicy<V> resolve(LinkedHashMap<EnforcingAdmin, PolicyValue<V>> adminPolicies);
 
     /**
      * A special resolution logic that does not care about admins who set them. Only applicable to a
      * subset of ResolutionMechanism.
      */
     @Nullable
-    PolicyValue<V> resolve(List<PolicyValue<V>> adminPolicies) {
+    default PolicyValue<V> resolve(List<PolicyValue<V>> adminPolicies) {
         throw new UnsupportedOperationException();
     }
 
-    abstract android.app.admin.ResolutionMechanism<V> getParcelableResolutionMechanism();
+    android.app.admin.ResolutionMechanism<V> getParcelableResolutionMechanism();
 
-    public boolean isPolicyApplied(PolicyValue<V> value, PolicyValue<V> currentResolvedPolicy) {
+    default boolean isPolicyApplied(PolicyValue<V> value, PolicyValue<V> currentResolvedPolicy) {
         return Objects.equals(value.getValue(), currentResolvedPolicy.getValue());
     }
 }

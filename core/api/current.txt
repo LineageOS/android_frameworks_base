@@ -379,6 +379,7 @@ package android {
     field public static final String USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER = "android.permission.USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER";
     field @FlaggedApi("android.permission.flags.location_button_enabled") public static final String USE_LOCATION_BUTTON = "android.permission.USE_LOCATION_BUTTON";
     field @FlaggedApi("android.permission.flags.full_loopback_protections_enabled") public static final String USE_LOOPBACK_INTERFACE = "android.permission.USE_LOOPBACK_INTERFACE";
+    field @FlaggedApi("com.android.npumanager.npumanager_use_npu_permission") public static final String USE_NPU = "android.permission.USE_NPU";
     field @FlaggedApi("com.android.window.flags.enable_interactive_picture_in_picture") public static final String USE_PINNED_WINDOWING_LAYER = "android.permission.USE_PINNED_WINDOWING_LAYER";
     field public static final String USE_SIP = "android.permission.USE_SIP";
     field public static final String UWB_RANGING = "android.permission.UWB_RANGING";
@@ -9781,6 +9782,7 @@ package android.app.admin.dataleakprevention.reporting {
     method public int getActionType();
     field public static final int ACTION_TYPE_COPY_PASTE = 1; // 0x1
     field public static final int ACTION_TYPE_INTENT_SHARE = 4; // 0x4
+    field public static final int ACTION_TYPE_INTENT_SHARE_RESULT = 5; // 0x5
     field public static final int ACTION_TYPE_SCREEN_CAPTURE_IMAGE = 2; // 0x2
     field public static final int ACTION_TYPE_SCREEN_CAPTURE_VIDEO = 3; // 0x3
     field public static final int ACTION_TYPE_UNSPECIFIED = 0; // 0x0

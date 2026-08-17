@@ -44,13 +44,12 @@ data class DeviceSettingsProviderServiceStatus(
         @JvmField
         val CREATOR: Parcelable.Creator<DeviceSettingsProviderServiceStatus> =
             object : Parcelable.Creator<DeviceSettingsProviderServiceStatus> {
-                override fun createFromParcel(parcel: Parcel) =
-                    parcel.run {
-                        DeviceSettingsProviderServiceStatus(
-                            enabled = readBoolean(),
-                            extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY,
-                        )
-                    }
+                override fun createFromParcel(parcel: Parcel) = parcel.run {
+                    DeviceSettingsProviderServiceStatus(
+                        enabled = readBoolean(),
+                        extras = readBundle((Bundle::class.java.classLoader)) ?: Bundle.EMPTY,
+                    )
+                }
 
                 override fun newArray(size: Int): Array<DeviceSettingsProviderServiceStatus?> {
                     return arrayOfNulls(size)

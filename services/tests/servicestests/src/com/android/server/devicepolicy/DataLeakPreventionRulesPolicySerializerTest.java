@@ -18,6 +18,7 @@ package com.android.server.devicepolicy;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.admin.PolicyValue;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.AppSourceMatcher;
@@ -121,6 +122,20 @@ public class DataLeakPreventionRulesPolicySerializerTest {
         DataLeakPreventionRules policy = new DataLeakPreventionRules(Arrays.asList(rule));
         DataLeakPreventionRules deserialized = serializeAndDeserialize(policy);
         assertThat(deserialized).isEqualTo(policy);
+    }
+
+    @Test
+    public void testMakePolicyValue() {
+        DataLeakPreventionRules policy = createFullPolicy();
+        PolicyValue<DataLeakPreventionRules> result = mSerializer.makePolicyValue(policy);
+        assertThat(result.getValue()).isEqualTo(policy);
+    }
+
+    @Test
+    public void testMakePolicyValue_emptyPolicy() {
+        DataLeakPreventionRules policy = new DataLeakPreventionRules(Collections.emptyList());
+        PolicyValue<DataLeakPreventionRules> result = mSerializer.makePolicyValue(policy);
+        assertThat(result.getValue()).isEqualTo(policy);
     }
 
     private DataLeakPreventionRules createFullPolicy() {

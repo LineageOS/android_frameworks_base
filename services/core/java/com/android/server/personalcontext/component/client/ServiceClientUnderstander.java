@@ -184,8 +184,6 @@ public class ServiceClientUnderstander
                         IInsightVisualizer visualizerBinder = response.getVisualizerBinder();
                         final Map<ContextDestination, ContextInsight> insights =
                                 response.getInsights();
-                        final boolean isAgent =
-                                (mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
                         if (visualizerBinder != null) {
                             if (!Flags.surfaceBasedWorkflows()) {
                                 Slog.w(
@@ -193,16 +191,10 @@ public class ServiceClientUnderstander
                                         "Understander returned visualizer session but "
                                                 + "surfaceBasedWorkflows flag disabled, ignoring.");
                                 visualizerBinder = null;
-                            } else if (!isAgent) {
-                                Slog.w(
-                                        TAG,
-                                        "Non-agent understander attempted to return "
-                                                + "visualizer session; ignoring.");
-                                visualizerBinder = null;
                             } else {
                                 Slog.i(
                                         TAG,
-                                        "Agent understander returned visualizer session for "
+                                        "Understander returned visualizer session for "
                                                 + getComponentName());
                             }
                         }
@@ -232,6 +224,11 @@ public class ServiceClientUnderstander
                 }
             }
         });
+    }
+
+    @Override
+    public boolean isAgentUnderstander() {
+        return mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
     }
 
     @Override

@@ -34,9 +34,7 @@ import com.android.settingslib.R;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * MapClientProfile handles the Bluetooth MAP MCE role.
- */
+/** MapClientProfile handles the Bluetooth MAP MCE role. */
 public final class MapClientProfile implements LocalBluetoothProfile {
     private static final String TAG = "MapClientProfile";
 
@@ -56,8 +54,7 @@ public final class MapClientProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 0;
 
     // These callbacks run on the main thread.
-    private final class MapClientServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class MapClientServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothMapClient) proxy;
@@ -71,23 +68,23 @@ public final class MapClientProfile implements LocalBluetoothProfile {
                     Log.w(TAG, "MapProfile found new device: " + nextDevice);
                     device = mDeviceManager.addDevice(nextDevice);
                 }
-                device.onProfileStateChanged(MapClientProfile.this,
-                        BluetoothProfile.STATE_CONNECTED);
+                device.onProfileStateChanged(
+                        MapClientProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
 
             mProfileManager.callServiceConnectedListeners();
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         public void onServiceDisconnected(int profile) {
             mProfileManager.callServiceDisconnectedListeners();
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
     public boolean isProfileReady() {
-        Log.d(TAG, "isProfileReady(): "+ mIsProfileReady);
+        Log.d(TAG, "isProfileReady(): " + mIsProfileReady);
         return mIsProfileReady;
     }
 
@@ -96,12 +93,15 @@ public final class MapClientProfile implements LocalBluetoothProfile {
         return BluetoothProfile.MAP_CLIENT;
     }
 
-    MapClientProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    MapClientProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context,
-                new MapClientServiceListener(), BluetoothProfile.MAP_CLIENT);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(
+                        context, new MapClientServiceListener(), BluetoothProfile.MAP_CLIENT);
     }
 
     public boolean accessProfileEnabled() {
@@ -157,9 +157,11 @@ public final class MapClientProfile implements LocalBluetoothProfile {
             return new ArrayList<BluetoothDevice>(0);
         }
         return mService.getDevicesMatchingConnectionStates(
-              new int[] {BluetoothProfile.STATE_CONNECTED,
-                         BluetoothProfile.STATE_CONNECTING,
-                         BluetoothProfile.STATE_DISCONNECTING});
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     public String toString() {
@@ -196,10 +198,10 @@ public final class MapClientProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.MAP_CLIENT,
-                        mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.MAP_CLIENT, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up MAP Client proxy", t);
             }
         }

@@ -30,9 +30,7 @@ import com.android.settingslib.R;
 
 import java.util.List;
 
-/**
- * HidDeviceProfile handles Bluetooth HID Device role
- */
+/** HidDeviceProfile handles Bluetooth HID Device role */
 public class HidDeviceProfile implements LocalBluetoothProfile {
     private static final String TAG = "HidDeviceProfile";
     // Order of this profile in device profiles list
@@ -47,17 +45,19 @@ public class HidDeviceProfile implements LocalBluetoothProfile {
     private BluetoothHidDevice mService;
     private boolean mIsProfileReady;
 
-    HidDeviceProfile(Context context,CachedBluetoothDeviceManager deviceManager,
+    HidDeviceProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context,
-                new HidDeviceServiceListener(), BluetoothProfile.HID_DEVICE);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(
+                        context, new HidDeviceServiceListener(), BluetoothProfile.HID_DEVICE);
     }
 
     // These callbacks run on the main thread.
-    private final class HidDeviceServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class HidDeviceServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothHidDevice) proxy;
@@ -71,8 +71,8 @@ public class HidDeviceProfile implements LocalBluetoothProfile {
                     device = mDeviceManager.addDevice(nextDevice);
                 }
                 Log.d(TAG, "Connection status changed: " + device);
-                device.onProfileStateChanged(HidDeviceProfile.this,
-                        BluetoothProfile.STATE_CONNECTED);
+                device.onProfileStateChanged(
+                        HidDeviceProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
             mIsProfileReady = true;
@@ -169,8 +169,8 @@ public class HidDeviceProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.HID_DEVICE,
-                        mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.HID_DEVICE, mService);
                 mService = null;
             } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up HID proxy", t);

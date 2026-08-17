@@ -178,6 +178,7 @@ class InstallationAsyncTask extends AsyncTask<String, Long, Throwable> {
     private final String mPublicKey;
     private final long mSystemSize;
     private final long mUserdataSize;
+    private final boolean mAllowExternal;
     private final Context mContext;
     private final DynamicSystemManager mDynSystem;
     private final ProgressListener mListener;
@@ -212,6 +213,7 @@ class InstallationAsyncTask extends AsyncTask<String, Long, Throwable> {
             String publicKey,
             long systemSize,
             long userdataSize,
+            boolean allowExternal,
             Context context,
             DynamicSystemManager dynSystem,
             ProgressListener listener) {
@@ -225,6 +227,7 @@ class InstallationAsyncTask extends AsyncTask<String, Long, Throwable> {
         mPublicKey = publicKey;
         mSystemSize = systemSize;
         mUserdataSize = userdataSize;
+        mAllowExternal = allowExternal;
         mContext = context;
         mDynSystem = dynSystem;
         mListener = listener;
@@ -249,7 +252,7 @@ class InstallationAsyncTask extends AsyncTask<String, Long, Throwable> {
 
             verifyAndPrepare();
 
-            mDynSystem.startInstallation(mDsuSlot);
+            mDynSystem.startInstallation(mDsuSlot, mAllowExternal);
 
             installUserdata();
             if (isCancelled()) {

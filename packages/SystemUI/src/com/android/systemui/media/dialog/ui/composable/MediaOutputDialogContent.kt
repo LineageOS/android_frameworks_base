@@ -20,12 +20,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
+import com.android.systemui.media.dialog.ui.model.MediaItem.DeviceGroupMediaItem
+import com.android.systemui.media.dialog.ui.model.MediaItem.DeviceMediaItem
+import com.android.systemui.media.dialog.ui.model.MediaItem.SectionTitleMediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
 import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.res.R
@@ -44,6 +49,7 @@ import com.android.systemui.res.R
 fun MediaOutputDialogContent(
     uiState: MediaOutputUiState,
     onQuickAccessButtonClick: (QuickAccessAction) -> Unit,
+    onGroupExpandClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -70,8 +76,26 @@ fun MediaOutputDialogContent(
                 onButtonClick = onQuickAccessButtonClick,
             )
 
-            // TODO: b/524172011 - Device list and footer will be implemented here in subsequent
-            // tasks.
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                items(
+                    items = uiState.mediaItemList,
+                    key = { item ->
+                        when (item) {
+                            is DeviceMediaItem -> item.id
+                            is DeviceGroupMediaItem -> "Group_${item.title}"
+                            is SectionTitleMediaItem -> "Section_${item.titleResId}"
+                        }
+                    },
+                ) { item ->
+                    when (item) {
+                        is SectionTitleMediaItem -> {
+                            SectionTitle(item = item, onExpandClick = onGroupExpandClick)
+                        }
+                        is DeviceMediaItem -> {}
+                        is DeviceGroupMediaItem -> {}
+                    }
+                }
+            }
         }
     }
 }

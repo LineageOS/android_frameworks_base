@@ -42,6 +42,7 @@ import android.util.Log
 import android.view.View
 import androidx.annotation.MainThread
 import androidx.annotation.VisibleForTesting
+import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.Utils
 import com.android.settingslib.bluetooth.BluetoothUtils
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
@@ -52,6 +53,7 @@ import com.android.settingslib.bluetooth.hearingdevices.AmbientVolumeController
 import com.android.settingslib.bluetooth.hearingdevices.PresetController
 import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
+import com.android.systemui.accessibility.hearingaid.HearingDevicesUiEvent
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
@@ -82,6 +84,7 @@ constructor(
     @Main private val mainExecutor: Executor,
     @MainImmediate private val mainScope: CoroutineScope,
     private val localBluetoothManager: LocalBluetoothManager?,
+    private val uiLogger: UiEventLogger,
 ) :
     CoreStartable,
     CachedBluetoothDevice.Callback,
@@ -174,18 +177,33 @@ constructor(
                 val address = intent.getStringExtra(KEY_BLUETOOTH_ADDRESS)
                 when (intent.action) {
                     ACTION_DISMISS_NOTIFICATION -> {
+                        uiLogger.log(HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_DISMISSED)
                         address?.let { dismissController.dismissNotification(it) }
                     }
                     ACTION_PRESET_NEXT -> {
+                        uiLogger.log(
+                            HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_PRESET_NEXT_CLICKED
+                        )
                         handlePresetNext(TargetDevice.UNIFIED)
                     }
                     ACTION_PRESET_NEXT_LEFT -> {
+                        uiLogger.log(
+                            HearingDevicesUiEvent
+                                .HEARING_DEVICE_NOTIFICATION_PRESET_NEXT_LEFT_CLICKED
+                        )
                         handlePresetNext(TargetDevice.LEFT)
                     }
                     ACTION_PRESET_NEXT_RIGHT -> {
+                        uiLogger.log(
+                            HearingDevicesUiEvent
+                                .HEARING_DEVICE_NOTIFICATION_PRESET_NEXT_RIGHT_CLICKED
+                        )
                         handlePresetNext(TargetDevice.RIGHT)
                     }
                     ACTION_AMBIENT_TOGGLE -> {
+                        uiLogger.log(
+                            HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_TOGGLE_CLICKED
+                        )
                         handleAmbientToggle()
                     }
                     ACTION_AMBIENT_DOWN -> {
@@ -222,11 +240,10 @@ constructor(
     private fun findTargetDevice(devices: List<CachedBluetoothDevice>): CachedBluetoothDevice? {
         val hearingDevices = devices.filter { it.isHearingDevice }
         // Prefer the active device, otherwise take the first connected hearing device.
-        val activeHearingDevices =
-            hearingDevices.filter {
-                it.isActiveDevice(BluetoothProfile.HEARING_AID) ||
-                    it.isActiveDevice(BluetoothProfile.LE_AUDIO)
-            }
+        val activeHearingDevices = hearingDevices.filter {
+            it.isActiveDevice(BluetoothProfile.HEARING_AID) ||
+                it.isActiveDevice(BluetoothProfile.LE_AUDIO)
+        }
         return activeHearingDevices.firstOrNull() ?: hearingDevices.firstOrNull()
     }
 
@@ -295,11 +312,10 @@ constructor(
 
     private fun refreshNotification(delayMs: Long = REFRESH_DELAY_MS) {
         refreshJob?.cancel()
-        refreshJob =
-            mainScope.launch {
-                delay(delayMs)
-                targetDevice?.let { updateNotification(it) }
-            }
+        refreshJob = mainScope.launch {
+            delay(delayMs)
+            targetDevice?.let { updateNotification(it) }
+        }
     }
 
     private fun refreshNotificationImmediately() {
@@ -329,8 +345,9 @@ constructor(
         val cachedDevices = trackedDevices
 
         // Checks preset feature status
-        val presetCachedDevices =
-            cachedDevices.filter { presetController?.isConnectedToHap(it.device) == true }
+        val presetCachedDevices = cachedDevices.filter {
+            presetController?.isConnectedToHap(it.device) == true
+        }
         val supportsPreset = presetCachedDevices.isNotEmpty()
         val isPresetIdentical = isPresetListsIdentical(presetCachedDevices.map { it.device })
         presetTargetDevice =
@@ -344,10 +361,9 @@ constructor(
                 presetCachedDevices.any { it.getDeviceSide() == SIDE_RIGHT }
 
         // Checks ambient volume feature status
-        val ambientCachedDevices =
-            cachedDevices.filter {
-                ambientVolumeController?.isAmbientControlAvailable(it.device) == true
-            }
+        val ambientCachedDevices = cachedDevices.filter {
+            ambientVolumeController?.isAmbientControlAvailable(it.device) == true
+        }
         val supportsAmbient = ambientCachedDevices.isNotEmpty()
         val isAmbientIdentical = isAmbientIdentical(ambientCachedDevices)
         val isAmbientBilateral =
@@ -436,6 +452,10 @@ constructor(
                 actions = actionList.toList(),
                 percentage = percentage,
             )
+        if (lastNotificationState == null) {
+            uiLogger.log(HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_SHOWN)
+        }
+
         if (currentState == lastNotificationState) {
             Log.d(TAG, "postNotification: Content identical, skipping notify")
             return
@@ -557,11 +577,10 @@ constructor(
         }
 
         presetAdjustJob?.cancel()
-        presetAdjustJob =
-            mainScope.launch {
-                delay(PRESET_ADJUST_DEBOUNCE_MS)
-                selectPresetForDevices(targetDevices.map { it.device }, nextPreset.index)
-            }
+        presetAdjustJob = mainScope.launch {
+            delay(PRESET_ADJUST_DEBOUNCE_MS)
+            selectPresetForDevices(targetDevices.map { it.device }, nextPreset.index)
+        }
     }
 
     private fun handleAmbientToggle() {
@@ -575,6 +594,27 @@ constructor(
 
     private fun handleAmbientAdjust(direction: Int) {
         val controller = ambientVolumeController ?: return
+
+        val event =
+            if (direction > 0) {
+                when (ambientTargetDevice) {
+                    TargetDevice.LEFT ->
+                        HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_UP_LEFT
+                    TargetDevice.RIGHT ->
+                        HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_UP_RIGHT
+                    else -> HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_UP_UNIFIED
+                }
+            } else {
+                when (ambientTargetDevice) {
+                    TargetDevice.LEFT ->
+                        HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_DOWN_LEFT
+                    TargetDevice.RIGHT ->
+                        HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_DOWN_RIGHT
+                    else -> HearingDevicesUiEvent.HEARING_DEVICE_NOTIFICATION_AMBIENT_DOWN_UNIFIED
+                }
+            }
+        uiLogger.log(event)
+
         val targetDevices =
             when (ambientTargetDevice) {
                 TargetDevice.LEFT -> trackedDevices.filter { it.getDeviceSide() == SIDE_LEFT }
@@ -610,28 +650,27 @@ constructor(
         showFeedback(context.getString(feedbackResId, percentage))
 
         ambientAdjustJob?.cancel()
-        ambientAdjustJob =
-            mainScope.launch {
-                delay(AMBIENT_ADJUST_DEBOUNCE_MS)
+        ambientAdjustJob = mainScope.launch {
+            delay(AMBIENT_ADJUST_DEBOUNCE_MS)
 
-                var needDelay = false
-                for (device in targetDevices) {
-                    if (controller.getMute(device.device) == AudioInputControl.MUTE_MUTED) {
-                        controller.setMuted(device.device, false)
-                        needDelay = true
-                    }
-                }
-
-                if (needDelay) {
-                    delay(BT_COMMAND_DELAY_MS)
-                }
-
-                for (device in targetDevices) {
-                    localAmbientVolume[device.address]?.let { volume ->
-                        controller.setAmbient(device.device, volume)
-                    }
+            var needDelay = false
+            for (device in targetDevices) {
+                if (controller.getMute(device.device) == AudioInputControl.MUTE_MUTED) {
+                    controller.setMuted(device.device, false)
+                    needDelay = true
                 }
             }
+
+            if (needDelay) {
+                delay(BT_COMMAND_DELAY_MS)
+            }
+
+            for (device in targetDevices) {
+                localAmbientVolume[device.address]?.let { volume ->
+                    controller.setAmbient(device.device, volume)
+                }
+            }
+        }
     }
 
     private fun selectPresetForDevices(devices: Collection<BluetoothDevice>, presetIndex: Int) {
@@ -704,16 +743,15 @@ constructor(
         feedbackText = text
         displayState = DisplayState.FEEDBACK
         resetToStatusJob?.cancel()
-        resetToStatusJob =
-            mainScope.launch {
-                delay(FEEDBACK_TEXT_DURATION_MS)
-                displayState = DisplayState.STATUS
-                feedbackText = null
-                localAmbientVolume.clear()
-                localAmbientMuted.clear()
-                localActivePreset.clear()
-                refreshNotification()
-            }
+        resetToStatusJob = mainScope.launch {
+            delay(FEEDBACK_TEXT_DURATION_MS)
+            displayState = DisplayState.STATUS
+            feedbackText = null
+            localAmbientVolume.clear()
+            localAmbientMuted.clear()
+            localActivePreset.clear()
+            refreshNotification()
+        }
         if (immediate) {
             refreshNotificationImmediately()
         } else {

@@ -2081,6 +2081,20 @@
         android:protectionLevel="normal"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
+    <!-- Allows an app to use neural processing unit hardware.
+         <p>Protection level: normal
+         @FlaggedApi(com.android.npumanager.Flags.FLAG_NPUMANAGER_USE_NPU_PERMISSION)
+    -->
+    <permission android:name="android.permission.USE_NPU"
+        android:label="@string/permlab_useNpu"
+        android:description="@string/permdesc_useNpu"
+        android:protectionLevel="normal"
+        android:permissionFlags="allowedInPrivateComputeCore"
+        android:featureFlag="com.android.npumanager.npumanager_use_npu_permission" />
+
+
+
+
     <!-- ====================================================================== -->
     <!-- Permissions for posting notifications                                  -->
     <!-- ====================================================================== -->

@@ -38,9 +38,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * A helper class to configure the audio routing for hearing aids.
- */
+/** A helper class to configure the audio routing for hearing aids. */
 public class HearingAidAudioRoutingHelper {
 
     private static final String TAG = "HearingAidAudioRoutingHelper";
@@ -77,17 +75,16 @@ public class HearingAidAudioRoutingHelper {
     /**
      * Sets the preferred device for the given strategies.
      *
-     * @param strategies A list of {@link AudioProductStrategy} used to configure audio
-     *                            routing
+     * @param strategies A list of {@link AudioProductStrategy} used to configure audio routing
      * @param deviceAttributes {@link AudioDeviceAttributes} of the device to be changed in audio
-     *                      routing
-     * @param routingValue one of value defined in
-     *                     {@link RoutingValue}, denotes routing
-     *                     destination.
+     *     routing
+     * @param routingValue one of value defined in {@link RoutingValue}, denotes routing
+     *     destination.
      * @return {code true} if the routing value successfully configure
      */
     public boolean setPreferredDeviceRoutingStrategies(
-            List<AudioProductStrategy> strategies, AudioDeviceAttributes deviceAttributes,
+            List<AudioProductStrategy> strategies,
+            AudioDeviceAttributes deviceAttributes,
             @RoutingValue int routingValue) {
         boolean status;
         switch (routingValue) {
@@ -100,8 +97,9 @@ public class HearingAidAudioRoutingHelper {
                 return status;
             case RoutingValue.BUILTIN_DEVICE:
                 status = removePreferredDeviceForStrategies(strategies);
-                status &= setPreferredDeviceForStrategies(strategies,
-                        HearingAidAudioRoutingConstants.BUILTIN_SPEAKER);
+                status &=
+                        setPreferredDeviceForStrategies(
+                                strategies, HearingAidAudioRoutingConstants.BUILTIN_SPEAKER);
                 return status;
             default:
                 throw new IllegalArgumentException("Unexpected routingValue: " + routingValue);
@@ -111,21 +109,20 @@ public class HearingAidAudioRoutingHelper {
     /**
      * Configures the device for the given strategies.
      *
-     * This API will use deny list
-     * {@link AudioManager#setDeviceAsNonDefaultForStrategy} to not route hearing device to given
-     * strategy, so it is for boolean option routing, route/not route.
+     * <p>This API will use deny list {@link AudioManager#setDeviceAsNonDefaultForStrategy} to not
+     * route hearing device to given strategy, so it is for boolean option routing, route/not route.
      *
-     * @param strategies A list of {@link AudioProductStrategy} used to configure audio
-     *                            routing
+     * @param strategies A list of {@link AudioProductStrategy} used to configure audio routing
      * @param deviceAttributes {@link AudioDeviceAttributes} of the device to be changed in audio
-     *                      routing
+     *     routing
      * @param routingValue one of value defined in {@link RoutingValue}, denotes routing
-     *                     destination.
+     *     destination.
      * @return {@code true} if the routing value successfully configure
      */
     public boolean configureRoutingStrategies(
             List<AudioProductStrategy> strategies,
-            @Nullable AudioDeviceAttributes deviceAttributes, @RoutingValue int routingValue) {
+            @Nullable AudioDeviceAttributes deviceAttributes,
+            @RoutingValue int routingValue) {
         boolean status;
         switch (routingValue) {
             case RoutingValue.AUTO, RoutingValue.HEARING_DEVICE -> {
@@ -137,8 +134,8 @@ public class HearingAidAudioRoutingHelper {
                 status &= setDeviceAsNonDefaultForStrategies(strategies, deviceAttributes);
                 return status;
             }
-            default -> throw new IllegalArgumentException(
-                    "Unexpected routingValue: " + routingValue);
+            default ->
+                    throw new IllegalArgumentException("Unexpected routingValue: " + routingValue);
         }
     }
 
@@ -146,23 +143,28 @@ public class HearingAidAudioRoutingHelper {
      * Set the preferred input device for calls.
      *
      * <p>Note that hearing device needs to be valid input device to be found in AudioManager.
+     *
      * <p>Routing value can be:
+     *
      * <ul>
-     *     <li> {@link RoutingValue#AUTO} - Allow the system to automatically select the appropriate
-     *     audio routing for calls.</li>
-     *     <li> {@link RoutingValue#HEARING_DEVICE} - Set input device to this hearing device.</li>
-     *     <li> {@link RoutingValue#BUILTIN_DEVICE} - Set input device to builtin microphone. </li>
+     *   <li>{@link RoutingValue#AUTO} - Allow the system to automatically select the appropriate
+     *       audio routing for calls.
+     *   <li>{@link RoutingValue#HEARING_DEVICE} - Set input device to this hearing device.
+     *   <li>{@link RoutingValue#BUILTIN_DEVICE} - Set input device to builtin microphone.
      * </ul>
+     *
      * @param routingValue The desired routing value for calls
      * @return {@code true} if the operation was successful
      */
-    public boolean setPreferredInputDeviceForCalls(@Nullable CachedBluetoothDevice hearingDevice,
-            @RoutingValue int routingValue) {
-        AudioDeviceAttributes hearingDeviceAttributes = getMatchedHearingDeviceAttributesInput(
-                hearingDevice);
+    public boolean setPreferredInputDeviceForCalls(
+            @Nullable CachedBluetoothDevice hearingDevice, @RoutingValue int routingValue) {
+        AudioDeviceAttributes hearingDeviceAttributes =
+                getMatchedHearingDeviceAttributesInput(hearingDevice);
         if (hearingDeviceAttributes == null) {
-            Log.w(TAG, "Can not find expected input AudioDeviceAttributes for hearing device: "
-                    + hearingDevice.getDevice().getAnonymizedAddress());
+            Log.w(
+                    TAG,
+                    "Can not find expected input AudioDeviceAttributes for hearing device: "
+                            + hearingDevice.getDevice().getAnonymizedAddress());
             return false;
         }
 
@@ -172,22 +174,22 @@ public class HearingAidAudioRoutingHelper {
                     mAudioManager.clearPreferredDevicesForCapturePreset(audioSource);
             case RoutingValue.HEARING_DEVICE -> {
                 mAudioManager.clearPreferredDevicesForCapturePreset(audioSource);
-                yield mAudioManager.setPreferredDeviceForCapturePreset(audioSource,
-                        hearingDeviceAttributes);
+                yield mAudioManager.setPreferredDeviceForCapturePreset(
+                        audioSource, hearingDeviceAttributes);
             }
             case RoutingValue.BUILTIN_DEVICE -> {
                 mAudioManager.clearPreferredDevicesForCapturePreset(audioSource);
                 yield mAudioManager.setPreferredDeviceForCapturePreset(audioSource, BUILTIN_MIC);
             }
-            default -> throw new IllegalArgumentException(
-                    "Unexpected routingValue: " + routingValue);
+            default ->
+                    throw new IllegalArgumentException("Unexpected routingValue: " + routingValue);
         };
     }
 
     /**
      * Clears the preferred input device for calls.
      *
-     * {@code true} if the operation was successful
+     * <p>{@code true} if the operation was successful
      */
     public boolean clearPreferredInputDeviceForCalls() {
         return mAudioManager.clearPreferredDevicesForCapturePreset(
@@ -197,8 +199,8 @@ public class HearingAidAudioRoutingHelper {
     /**
      * Gets the matched output hearing device {@link AudioDeviceAttributes} for {@code device}.
      *
-     * <p>Will also try to match the {@link CachedBluetoothDevice#getSubDevice()} and
-     * {@link CachedBluetoothDevice#getMemberDevice()} of {@code device}
+     * <p>Will also try to match the {@link CachedBluetoothDevice#getSubDevice()} and {@link
+     * CachedBluetoothDevice#getMemberDevice()} of {@code device}
      *
      * @param device the {@link CachedBluetoothDevice} need to be hearing aid device
      * @return the requested AudioDeviceAttributes or {@code null} if not match
@@ -229,8 +231,8 @@ public class HearingAidAudioRoutingHelper {
     /**
      * Gets the matched input hearing device {@link AudioDeviceAttributes} for {@code device}.
      *
-     * <p>Will also try to match the {@link CachedBluetoothDevice#getSubDevice()} and
-     * {@link CachedBluetoothDevice#getMemberDevice()} of {@code device}
+     * <p>Will also try to match the {@link CachedBluetoothDevice#getSubDevice()} and {@link
+     * CachedBluetoothDevice#getMemberDevice()} of {@code device}
      *
      * @param device the {@link CachedBluetoothDevice} need to be hearing aid device
      * @return the requested AudioDeviceAttributes or {@code null} if not match
@@ -264,12 +266,13 @@ public class HearingAidAudioRoutingHelper {
 
         return device.getAddress().equals(audioDeviceAddress)
                 || (subDevice != null && subDevice.getAddress().equals(audioDeviceAddress))
-                || (!memberDevices.isEmpty() && memberDevices.stream().anyMatch(
-                    m -> m.getAddress().equals(audioDeviceAddress)));
+                || (!memberDevices.isEmpty()
+                        && memberDevices.stream()
+                                .anyMatch(m -> m.getAddress().equals(audioDeviceAddress)));
     }
 
-    private boolean setPreferredDeviceForStrategies(List<AudioProductStrategy> strategies,
-            AudioDeviceAttributes deviceAttributes) {
+    private boolean setPreferredDeviceForStrategies(
+            List<AudioProductStrategy> strategies, AudioDeviceAttributes deviceAttributes) {
         boolean status = true;
         for (AudioProductStrategy strategy : strategies) {
             status &= mAudioManager.setPreferredDeviceForStrategy(strategy, deviceAttributes);
@@ -289,8 +292,8 @@ public class HearingAidAudioRoutingHelper {
         return status;
     }
 
-    private boolean setDeviceAsNonDefaultForStrategies(List<AudioProductStrategy> strategies,
-            AudioDeviceAttributes deviceAttributes) {
+    private boolean setDeviceAsNonDefaultForStrategies(
+            List<AudioProductStrategy> strategies, AudioDeviceAttributes deviceAttributes) {
         if (deviceAttributes == null) {
             return true;
         }
@@ -314,8 +317,9 @@ public class HearingAidAudioRoutingHelper {
             List<AudioDeviceAttributes> nonDefaultDevices =
                     mAudioManager.getNonDefaultDevicesForStrategy(strategy);
             if (!CollectionUtils.isEmpty(nonDefaultDevices)) {
-                status &= mAudioManager.removeDeviceAsNonDefaultForStrategy(strategy,
-                        deviceAttributes);
+                status &=
+                        mAudioManager.removeDeviceAsNonDefaultForStrategy(
+                                strategy, deviceAttributes);
             }
         }
 
@@ -328,13 +332,14 @@ public class HearingAidAudioRoutingHelper {
      * @param strategies A list of {@link AudioProductStrategy} used to configure audio routing
      * @param device the {@link CachedBluetoothDevice}
      */
-    public void removeDevicesStrategies(List<AudioProductStrategy> strategies,
-            CachedBluetoothDevice device) {
+    public void removeDevicesStrategies(
+            List<AudioProductStrategy> strategies, CachedBluetoothDevice device) {
         for (AudioProductStrategy strategy : strategies) {
             List<AudioDeviceAttributes> audioDeviceAttributes =
                     mAudioManager.getNonDefaultDevicesForStrategy(strategy).stream()
-                            .filter(attribute -> (
-                                    attribute.getAddress().equals(device.getAddress())))
+                            .filter(
+                                    attribute ->
+                                            (attribute.getAddress().equals(device.getAddress())))
                             .toList();
             for (AudioDeviceAttributes audioDeviceAttribute : audioDeviceAttributes) {
                 mAudioManager.removeDeviceAsNonDefaultForStrategy(strategy, audioDeviceAttribute);

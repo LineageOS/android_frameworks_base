@@ -61,7 +61,7 @@ public final class HintProcessingWorkflow {
         /**
          * Called when new {@link ContextInsight}s and their render parameters are available.
          */
-        void accept(UUID componentId, Map<ContextSurface, InsightRenderParams> renderParams);
+        void accept(Map<ContextSurface, InsightRenderParams> renderParams);
     }
 
     /** Starts a new pass of the hint processing workflow with a seeded set of hints. */
@@ -97,6 +97,7 @@ public final class HintProcessingWorkflow {
     private final Map<ContextDestination, ContextSurface> mSurfaces = new HashMap<>();
     private final FragileReference<HintProcessingWorkflow> mFragileSelf =
             new FragileReference<>(this);
+    private final Map<ContextSurface, InsightRenderParams> mPendingInsights = new HashMap<>();
 
 
     private HintProcessingWorkflow(
@@ -133,6 +134,19 @@ public final class HintProcessingWorkflow {
             Slog.d(TAG, TextUtils.formatSimple(
                     "Workflow %s has expired, %s component calls pending, no more hints accepted",
                     mFlowId, mPendingComponentCallbacks.size()));
+        }
+
+        // If we have any insights, go ahead and deliver them.
+        if (!mPendingInsights.isEmpty()) {
+            // Report the final set of insights.
+            final Set<ContextInsight> insights = new HashSet<>();
+            for (InsightRenderParams param : mPendingInsights.values()) {
+                insights.add(param.getInsight());
+            }
+            mEventListener.onInsightsPublished(mFlowId, insights);
+
+            // Deliver the insights.
+            mInsightConsumer.accept(mPendingInsights);
         }
 
         mEventListener.onHintProcessingWorkflowFinished(mFlowId);
@@ -175,20 +189,6 @@ public final class HintProcessingWorkflow {
                     }
                 }
 
-                if (Log.isLoggable(TAG, Log.DEBUG)) {
-                    Slog.d(TAG, TextUtils.formatSimple(
-                            "Adding %s new hints to workflow %s from %s",
-                            newHints == null ? 0 : newHints.size(),
-                            mFlowId,
-                            source.getComponentId()));
-
-                    if (newHints != null) {
-                        for (ContextHint hint : newHints) {
-                            Slog.d(TAG, "  Hint: " + hint);
-                        }
-                    }
-                }
-
                 // Keep track of the fact that we don't need a response from this callback any more.
                 mPendingComponentCallbacks.remove(callback);
                 if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -217,6 +217,95 @@ public final class HintProcessingWorkflow {
                 runPassOnAllComponents(publishedHints);
             } catch (Exception e) {
                 Slog.e(TAG, "Error running workflow " + mFlowId, e);
+                expire();
+            }
+        });
+    }
+
+    private void handleInsights(
+            UnderstanderOutputParams params,
+            Understander understander,
+            ComponentCallback callback) {
+        mExecutor.execute(() -> {
+            // Report this batch to the listener.
+            mEventListener.onInsightsReceivedFromUnderstander(
+                    mFlowId, params.getInsights().values(), understander);
+
+            final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
+            final Map<ContextDestination, ContextInsight> insights = params.getInsights();
+
+            boolean foundInsights = false;
+            for (Map.Entry<ContextDestination, ContextSurface> entry : mSurfaces.entrySet()) {
+                final ContextDestination destination = entry.getKey();
+                final ContextSurface surface = entry.getValue();
+                final ContextInsight insight = insights.get(destination);
+
+                // TODO(b/543937235): Move insight publishing here.
+
+                if (visualizerBinder != null
+                        && destination.getDestinationSpec() instanceof EmbeddedDestinationSpec) {
+                    Log.i(
+                            TAG,
+                            "Routing interactive session binder to EmbeddedDestinationSpec"
+                                    + " surface: "
+                                    + surface.getComponentId());
+
+                    foundInsights = true;
+                    mPendingInsights.put(
+                            surface,
+                            new InsightRenderParams(
+                                    understander.getComponentId(),
+                                    insight,
+                                    params.getFeedbackActivity(),
+                                    visualizerBinder));
+
+                } else if (insight != null) {
+                    // TODO(b/547453189): Move validation.
+                    if (!destination
+                            .getDestinationSpec()
+                            .validate(InsightConversionUtils.toApp(insight))) {
+                        final String message =
+                                TextUtils.formatSimple(
+                                        "Insight %s does not conform to %s spec, ignored",
+                                        insight.getInsightId(), destination.getDestinationSpec());
+
+                        Log.e(TAG, message);
+                        mEventListener.onHintProcessingWorkflowError(
+                                mFlowId, new RuntimeException(message));
+
+                    } else {
+                        foundInsights = true;
+                        mPendingInsights.put(
+                                surface,
+                                new InsightRenderParams(
+                                        understander.getComponentId(),
+                                        insight,
+                                        params.getFeedbackActivity()));
+                    }
+                }
+            }
+
+            // Keep track of the fact that we don't need a response from this callback anymore.
+            mPendingComponentCallbacks.remove(callback);
+
+            // If insight came from Agent understander, then we're done; skip remaining callbacks.
+            if (understander.isAgentUnderstander() && foundInsights) {
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, "Agent understander responded, clearing pending callbacks");
+                }
+                mPendingComponentCallbacks.clear();
+            } else if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG, TextUtils.formatSimple(
+                        "Waiting on responses from %s component calls",
+                        mPendingComponentCallbacks.size()));
+            }
+
+            // If there are no more callbacks, then we're done.
+            if (mPendingComponentCallbacks.isEmpty()) {
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, "No remaining work to be done, workflow shutting down");
+                }
+
                 expire();
             }
         });
@@ -355,55 +444,6 @@ public final class HintProcessingWorkflow {
         }
     }
 
-    private void forwardInsightsToSurfaces(@NonNull UnderstanderOutputParams params) {
-        final Map<ContextSurface, InsightRenderParams> surfaceToParams = new HashMap<>();
-        final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
-        final Map<ContextDestination, ContextInsight> insights = params.getInsights();
-
-        for (Map.Entry<ContextDestination, ContextSurface> entry : mSurfaces.entrySet()) {
-            final ContextDestination destination = entry.getKey();
-            final ContextSurface surface = entry.getValue();
-            final ContextInsight insight = insights.get(destination);
-
-            if (visualizerBinder != null
-                    && destination.getDestinationSpec() instanceof EmbeddedDestinationSpec) {
-                surfaceToParams.put(
-                        surface,
-                        new InsightRenderParams.Builder(visualizerBinder, params.getComponentId())
-                                .setFeedbackActivity(params.getFeedbackActivity())
-                                .build());
-                Log.i(
-                        TAG,
-                        "Routing interactive session binder to EmbeddedDestinationSpec"
-                                + " surface: "
-                                + surface.getComponentId());
-
-            } else if (insight != null) {
-                if (!destination
-                        .getDestinationSpec()
-                        .validate(InsightConversionUtils.toApp(insight))) {
-                    final String message =
-                            TextUtils.formatSimple(
-                                    "Insight %s does not conform to %s spec, ignored",
-                                    insight.getInsightId(), destination.getDestinationSpec());
-
-                    Log.e(TAG, message);
-                    mEventListener.onHintProcessingWorkflowError(
-                            mFlowId, new RuntimeException(message));
-
-                } else {
-                    surfaceToParams.put(
-                            surface,
-                            new InsightRenderParams.Builder(insight)
-                                    .setFeedbackActivity(params.getFeedbackActivity())
-                                    .build());
-                }
-            }
-        }
-
-        mInsightConsumer.accept(params.getComponentId(), surfaceToParams);
-    }
-
     /**
      * Provides components needed by a HintProcessingWorkflow.
      */
@@ -434,6 +474,14 @@ public final class HintProcessingWorkflow {
         /** Called when a set of hints is received from a refiner. */
         default void onHintsReceivedFromRefiner(
                 long flowId, Collection<ContextHint> hints, Refiner refiner) { }
+
+        /** Called when an understander delvers insights. */
+        default void onInsightsReceivedFromUnderstander(
+                long flowId, Collection<ContextInsight> insights, Understander understander) { }
+
+        /** Called when insights are actually published. */
+        default void onInsightsPublished(
+                long flowId, Collection<ContextInsight> insights) { }
 
         /** Called when a workflow stops. */
         default void onHintProcessingWorkflowFinished(long flowId) { }
@@ -543,8 +591,7 @@ public final class HintProcessingWorkflow {
                         "Received insights for workflow %s from %s", mWorkflowId, mUnderstander));
             }
 
-            workflow.forwardInsightsToSurfaces(params);
-            workflow.handleHints(emptySet(), emptySet(), mUnderstander, this);
+            workflow.handleInsights(params, mUnderstander, this);
         }
     }
 }

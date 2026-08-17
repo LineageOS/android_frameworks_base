@@ -1430,8 +1430,15 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final DisplayContent display = getDisplayContentOrCreate(displayId);
+        final boolean preventSecondaryHomeLaunchOnTop = Flags.preventSecondaryHomeLaunchOnTop()
+                && (displayId != DEFAULT_DISPLAY && !fromHomeKey);
+
         final boolean onTop;
-        if (mustDefaultDisplayBeOnTop() && displayId != DEFAULT_DISPLAY) {
+        if (preventSecondaryHomeLaunchOnTop) {
+            // Secondary display home launches should not steal top display focus unless
+            // explicitly triggered by the Home key.
+            onTop = false;
+        } else if (mustDefaultDisplayBeOnTop() && displayId != DEFAULT_DISPLAY) {
             // Keyguard or HSUM0 app is showing on the default display, don't try to start on top
             // to avoid stealing keyboard focus.
             onTop = false;
@@ -1740,8 +1747,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             return resumeFocusedTasksTopActivities(r.getRootTask(), prev);
         }
         int userId = mWmService.getUserAssignedToDisplay(taskDisplayArea.getDisplayId());
+        final boolean onTop = Flags.preventSecondaryHomeLaunchOnTop()
+                ? taskDisplayArea.getDisplayId() == DEFAULT_DISPLAY
+                : true;
         return startHomeOnTaskDisplayArea(userId, myReason, taskDisplayArea,
-                false /* allowInstrumenting */, false /* fromHomeKey */, true /* onTop */);
+                false /* allowInstrumenting */, false /* fromHomeKey */, onTop);
     }
 
     /**
@@ -2751,15 +2761,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         info.visible = task.shouldBeVisible(null);
         task.getBounds(info.bounds);
 
-        final int numTasks = task.getDescendantTaskCount();
+        final List<Task> childTasks = new ArrayList<>();
+        task.forAllLeafTasks(t -> {
+            if (!Flags.perContainerVisibilityBarrier() || !t.isVisibilityBarrier()) {
+                childTasks.add(t);
+            }
+        }, false /* traverseTopToBottom */);
+
+        final int numTasks = childTasks.size();
         info.childTaskIds = new int[numTasks];
         info.childTaskNames = new String[numTasks];
         info.childTaskBounds = new Rect[numTasks];
         info.childTaskUserIds = new int[numTasks];
-        final int[] currentIndex = {0};
 
-        task.forAllLeafTasks(t -> {
-            int i = currentIndex[0];
+        for (int i = 0; i < numTasks; i++) {
+            final Task t = childTasks.get(i);
             info.childTaskIds[i] = t.mTaskId;
             info.childTaskNames[i] = t.origActivity != null ? t.origActivity.flattenToString()
                     : t.realActivity != null ? t.realActivity.flattenToString()
@@ -2767,8 +2783,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     ? t.getTopNonFinishingActivity().packageName : "unknown";
             info.childTaskBounds[i] = t.mAtmService.getTaskBounds(t.mTaskId);
             info.childTaskUserIds[i] = t.mUserId;
-            currentIndex[0] = ++i;
-        }, false /* traverseTopToBottom */);
+        }
 
         final ActivityRecord top = task.topRunningActivity();
         info.topActivity = top != null ? top.intent.getComponent() : null;

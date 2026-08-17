@@ -372,5 +372,6 @@ public class SecureSettings {
         Settings.Secure.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION,
         Settings.Secure.DESKTOP_EFFECTS_BLUR_LEVEL,
         Settings.Secure.DESKTOP_EFFECTS_CAMERA_FRAMING,
+        Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
     };
 }

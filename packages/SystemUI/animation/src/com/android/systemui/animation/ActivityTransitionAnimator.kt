@@ -183,15 +183,6 @@ constructor(
         // TODO(b/288507023): Remove this flag.
         @JvmField val DEBUG_TRANSITION_ANIMATION = Build.IS_DEBUGGABLE
 
-        /** Durations & interpolators for the navigation bar fading in & out. */
-        private const val ANIMATION_DURATION_NAV_FADE_IN = 266L
-        private const val ANIMATION_DURATION_NAV_FADE_OUT = 133L
-        private val ANIMATION_DELAY_NAV_FADE_IN =
-            TIMINGS.totalDuration - ANIMATION_DURATION_NAV_FADE_IN
-
-        private val NAV_FADE_IN_INTERPOLATOR = Interpolators.STANDARD_DECELERATE
-        private val NAV_FADE_OUT_INTERPOLATOR = PathInterpolator(0.2f, 0f, 1f, 1f)
-
         /** The time we wait before timing out the remote animation after starting the intent. */
         private const val TRANSITION_TIMEOUT = 1_000L
 
@@ -1316,14 +1307,14 @@ constructor(
          * will be automatically converted when posted and we wouldn't be able to remove it after
          * posting it.
          */
-        private var onTimeout = Runnable { onAnimationTimedOut() }
+        private val onTimeout = Runnable { onAnimationTimedOut() }
 
         /**
          * A long timeout to Log.wtf (signaling a bug in WM) when the remote transition isn't
          * started or cancelled within [LONG_TRANSITION_TIMEOUT] milliseconds after the intent is
          * started.
          */
-        private var onLongTimeout = Runnable {
+        private val onLongTimeout = Runnable {
             Log.wtf(
                 TAG,
                 "The remote animation was neither cancelled or started within " +
@@ -2097,8 +2088,8 @@ constructor(
 
         private val matrix = Matrix()
         private val invertMatrix = Matrix()
-        private var windowCrop = Rect()
-        private var windowCropF = RectF()
+        private val windowCrop = Rect()
+        private val windowCropF = RectF()
         private var timedOut = false
         private var cancelled = false
         private var animation: TransitionAnimator.Animation? = null
@@ -2118,14 +2109,14 @@ constructor(
          * it will be automatically converted when posted and we wouldn't be able to remove it after
          * posting it.
          */
-        private var onTimeout = Runnable { onAnimationTimedOut() }
+        private val onTimeout = Runnable { onAnimationTimedOut() }
 
         /**
          * A long timeout to Log.wtf (signaling a bug in WM) when the remote animation wasn't
          * started or cancelled within [LONG_TRANSITION_TIMEOUT] milliseconds after the intent was
          * started.
          */
-        private var onLongTimeout = Runnable {
+        private val onLongTimeout = Runnable {
             Log.wtf(
                 TAG,
                 "The remote animation was neither cancelled or started within " +

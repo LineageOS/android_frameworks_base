@@ -29,21 +29,22 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.util.Objects;
 
-public final class BooleanPolicySerializer extends PolicySerializer<Boolean> {
+public final class BooleanPolicySerializer implements PolicySerializer<Boolean> {
 
     private static final String ATTR_VALUE = "value";
 
     private static final String TAG = "BooleanPolicySerializer";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull Boolean value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull Boolean value)
+            throws IOException {
         Objects.requireNonNull(value);
         serializer.attributeBoolean(/* namespace= */ null, ATTR_VALUE, value);
     }
 
     @Nullable
     @Override
-    BooleanPolicyValue readFromXml(TypedXmlPullParser parser) {
+    public BooleanPolicyValue readFromXml(TypedXmlPullParser parser) {
         try {
             return new BooleanPolicyValue(
                     parser.getAttributeBoolean(/* namespace= */ null, ATTR_VALUE));
@@ -51,5 +52,10 @@ public final class BooleanPolicySerializer extends PolicySerializer<Boolean> {
             Log.e(TAG, "Error parsing Boolean policy value", e);
             return null;
         }
+    }
+
+    @Override
+    public BooleanPolicyValue makePolicyValue(Boolean value) {
+        return new BooleanPolicyValue(value);
     }
 }

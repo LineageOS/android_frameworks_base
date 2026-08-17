@@ -49,6 +49,7 @@ interface ImportsProvider {
     val Parcelable: String get() { return classRef("android.os.Parcelable") }
     val Parcel: String get() { return classRef("android.os.Parcel") }
     val UnsupportedAppUsage: String get() { return classRef("android.compat.annotation.UnsupportedAppUsage") }
+    val TrackedField: String get() { return classRef("android.tracing.changelogging.TrackedField") }
 
     /**
      * Optionally shortens a class reference if there's a corresponding import present

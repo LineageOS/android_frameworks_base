@@ -44,12 +44,14 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Process;
 import android.os.UserHandle;
 import android.print.PrintJobInfo;
 import android.util.ArraySet;
+import android.util.Log;
 import android.util.LruCache;
 import android.util.Slog;
 import android.util.StatsEvent;
@@ -92,6 +94,7 @@ import java.util.concurrent.Executor;
 public final class DataLeakPreventionService {
 
     private static final String TAG = "DataLeakPreventionService";
+    private static final boolean DEBUG = Build.IS_USERDEBUG || Log.isLoggable(TAG, Log.DEBUG);
 
     /**
      * The minimum size in bytes for a plain text data transfer to be subject to Data Leak
@@ -313,13 +316,22 @@ public final class DataLeakPreventionService {
         @Override
         public boolean isScreenCaptureDataLeakPreventionEnabled(@NonNull List<Integer> userIds) {
             if (userIds == null || userIds.isEmpty()) {
+                if (DEBUG) {
+                    Slog.d(TAG, "isScreenCaptureEnabled: userIds is empty or null, return false");
+                }
                 return false;
             }
             if (isScreenCaptureDlpEnabledInternal(userIds)) {
+                if (DEBUG) {
+                    Slog.d(TAG, "isScreenCaptureEnabled: true");
+                }
                 return true;
             }
 
             // Fallback to AE policy.
+            if (DEBUG) {
+                Slog.d(TAG, "isScreenCaptureEnabled: fallback to AE policy");
+            }
             synchronized (getLockObject()) {
                 if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
                     return true;
@@ -329,6 +341,9 @@ public final class DataLeakPreventionService {
                         return true;
                     }
                 }
+            }
+            if (DEBUG) {
+                Slog.d(TAG, "isScreenCaptureEnabled: false");
             }
             return false;
         }
@@ -352,6 +367,14 @@ public final class DataLeakPreventionService {
         @Override
         public DataLeakPreventionVerdict checkScreenCaptureAction(
                 @NonNull List<Integer> sourceUids, int targetUid) {
+            if (DEBUG) {
+                Slog.d(
+                        TAG,
+                        "checkScreenCaptureAction: sourceUids="
+                                + sourceUids
+                                + ", targetUid="
+                                + targetUid);
+            }
             if (sourceUids == null || sourceUids.isEmpty()) {
                 return new DataLeakPreventionVerdictAllow();
             }
@@ -361,12 +384,23 @@ public final class DataLeakPreventionService {
                 sourceUserIds.add(UserHandle.getUserId(sourceUid));
             }
             if (isScreenCaptureDlpEnabledInternal(sourceUserIds)) {
-                return checkScreenCaptureDlpActionInternal(
-                        sourceUids, targetUid, /* isRecording= */ false, /* sessionState= */ null);
+                DataLeakPreventionVerdict verdict =
+                        checkScreenCaptureDlpActionInternal(
+                                sourceUids,
+                                targetUid,
+                                /* isRecording= */ false,
+                                /* sessionState= */ null);
+                if (DEBUG) {
+                    Slog.d(TAG, "checkScreenCaptureAction: verdict=" + verdict);
+                }
+                return verdict;
             }
 
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
             // window, so return redact verdict.
+            if (DEBUG) {
+                Slog.d(TAG, "checkScreenCaptureAction: fallback to AE policy");
+            }
             Set<Integer> devicePolicyDisallowedUsers = new HashSet<>();
             synchronized (getLockObject()) {
                 devicePolicyDisallowedUsers.addAll(mScreenCaptureDisallowedUsers);
@@ -408,8 +442,23 @@ public final class DataLeakPreventionService {
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
-            return checkScreenCaptureDlpActionInternal(
-                    sourceUids, targetUid, /* isRecording= */ true, sessionState);
+            if (DEBUG) {
+                Slog.d(
+                        TAG,
+                        "checkScreenRecordingAction: sourceUids="
+                                + sourceUids
+                                + ", targetUid="
+                                + targetUid
+                                + ", sessionState="
+                                + sessionState);
+            }
+            DataLeakPreventionVerdict verdict =
+                    checkScreenCaptureDlpActionInternal(
+                            sourceUids, targetUid, /* isRecording= */ true, sessionState);
+            if (DEBUG) {
+                Slog.d(TAG, "checkScreenRecordingAction: verdict=" + verdict);
+            }
+            return verdict;
         }
 
         // TODO: b/519368323 - Rename to match the public API name.
@@ -812,6 +861,9 @@ public final class DataLeakPreventionService {
             }
 
             int verdict = matchedRule.getEnforcementAction().getVerdict();
+            if (DEBUG) {
+                Slog.d(TAG, "checkScreenCaptureAction matchedRule: " + matchedRule.getRuleId());
+            }
             if (verdict == EnforcementAction.VERDICT_BLOCKED) {
                 // During an ongoing screen recording session update, redact the source UID
                 // rather than blocking the overall recording session.

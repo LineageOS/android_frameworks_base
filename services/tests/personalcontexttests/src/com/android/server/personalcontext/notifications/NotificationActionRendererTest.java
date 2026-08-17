@@ -72,6 +72,7 @@ import org.mockito.MockitoAnnotations;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -116,7 +117,7 @@ public class NotificationActionRendererTest {
     public void testRender_notActionableInsight_noAction() {
         ContextInsight insight = new BundleInsight.Builder().build();
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), null);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -131,7 +132,7 @@ public class NotificationActionRendererTest {
         ActionableInsight insight =
                 new ActionableInsight.Builder(actionDetails, displayDetails).build();
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), null);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -233,7 +234,7 @@ public class NotificationActionRendererTest {
         when(mNotificationActionFactory.createNotificationAction(any(ActionableInsight.class)))
                 .thenReturn(null);
 
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), null);
 
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
@@ -366,7 +367,7 @@ public class NotificationActionRendererTest {
                 new InsightCollection.Builder()
                         .addInsight(new BundleInsight.Builder().build())
                         .build();
-        mRenderer.render(new InsightRenderParams.Builder(collection).build(), null);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), collection, null), null);
         verify(mNotificationManagerInternal, never()).requestSystemAdjustments(any());
     }
 
@@ -485,7 +486,7 @@ public class NotificationActionRendererTest {
     }
 
     private List<Adjustment> renderAndCaptureAdjustments(ContextInsight insight) {
-        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), null);
 
         ArgumentCaptor<List<Adjustment>> captor = ArgumentCaptor.forClass(List.class);
         verify(mNotificationManagerInternal).requestSystemAdjustments(captor.capture());

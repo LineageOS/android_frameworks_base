@@ -121,19 +121,36 @@ public class DynamicSystemManager {
             }
         }
     }
+
+    /**
+     * Start DynamicSystem installation. This method may install DynamicSystem to external storage.
+     *
+     * @param dsuSlot Name used to identify this installation
+     * @return true if the call succeeds
+     * @deprecated Use {@link #startInstallation(String, boolean)} instead.
+     */
+    @Deprecated
+    @RequiresPermission(android.Manifest.permission.MANAGE_DYNAMIC_SYSTEM)
+    public boolean startInstallation(String dsuSlot) {
+        return startInstallation(dsuSlot, true);
+    }
+
     /**
      * Start DynamicSystem installation.
      *
+     * @param dsuSlot Name used to identify this installation
+     * @param allowExternal True if external storage installation is allowed
      * @return true if the call succeeds
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_DYNAMIC_SYSTEM)
-    public boolean startInstallation(String dsuSlot) {
+    public boolean startInstallation(String dsuSlot, boolean allowExternal) {
         try {
-            return mService.startInstallation(dsuSlot);
+            return mService.startInstallation(dsuSlot, allowExternal);
         } catch (RemoteException e) {
             throw new RuntimeException(e.toString());
         }
     }
+
     /**
      * Start DynamicSystem installation. This call may take an unbounded amount of time. The caller
      * may use another thread to call the getStartProgress() to get the progress.

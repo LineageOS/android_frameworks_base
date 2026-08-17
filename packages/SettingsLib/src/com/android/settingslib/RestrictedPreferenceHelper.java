@@ -18,6 +18,7 @@ package com.android.settingslib;
 
 import static android.app.admin.DevicePolicyResources.Strings.Settings.CONTROLLED_BY_ADMIN_SUMMARY;
 import static android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates;
+
 import static com.android.internal.R.drawable.ic_account_child_invert;
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
@@ -171,6 +172,7 @@ public class RestrictedPreferenceHelper {
     private boolean mDisabledBySupervision;
     private boolean mDisabledBySupervisionOverridable;
     private boolean mIsSupervisionEnabled;
+    private boolean mAllowSupervisionOverride = true;
 
     private Runnable mOnStateChangedListener;
 
@@ -445,6 +447,38 @@ public class RestrictedPreferenceHelper {
                     REQUEST_BYPASS_SUPERVISION_RESTRICTION,
                     /* options= */ null);
             return true;
+        }
+        return false;
+    }
+
+    /**
+     * Sets whether the supervision restriction on this preference is overridable.
+     *
+     * <p>When set to {@code false}, the preference will be disabled and non-overridable if a
+     * restriction is present.
+     *
+     * <p>When set to {@code true}, the preference is overridable with parent verification if the
+     * restriction is enforced only by the supervision system entity.
+     *
+     * @param overridable whether parental verification override is allowed for this preference.
+     * @return {@code true} if the disabled state was changed, {@code false} otherwise.
+     */
+    public boolean setSupervisionOverridable(boolean overridable) {
+        if (!enableSupervisionSettingsSessionUpdates()) {
+            return false;
+        }
+        if (mAllowSupervisionOverride != overridable) {
+            mAllowSupervisionOverride = overridable;
+            if (!overridable) {
+                mDisabledBySupervisionOverridable = false;
+            } else if (mRestriction != null && mRestriction.isUserRestriction()) {
+                updateSupervisionState(mRestriction.getRestriction());
+            }
+            if (Flags.policyTransparencyRefactorEnabled()) {
+                return setDisabledByEnforcingAdmin(mEnforcingAdmin);
+            } else {
+                return setDisabledByAdmin(mEnforcedAdmin);
+            }
         }
         return false;
     }
@@ -791,7 +825,8 @@ public class RestrictedPreferenceHelper {
             if (policyEnforcementInfo != null) {
                 mDisabledBySupervision = policyEnforcementInfo.isOnlyEnforcedBySupervision();
                 mDisabledBySupervisionOverridable =
-                        policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();
+                        mAllowSupervisionOverride
+                                && policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();
                 return;
             }
         }

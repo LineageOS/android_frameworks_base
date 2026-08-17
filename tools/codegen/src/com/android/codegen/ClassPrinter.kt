@@ -113,7 +113,8 @@ class ClassPrinter(
         MaySetToNull,
         Each,
         DataClass,
-        Hide
+        Hide,
+        TrackedField
     )
     val knownNonValidationAnnotations = internalAnnotations + Each + Nullable
 

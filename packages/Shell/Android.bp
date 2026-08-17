@@ -39,6 +39,7 @@ android_app {
         "com.android.media.flags.projection-aconfig",
         "android.content.flags-aconfig",
         "com.android.input.flags-aconfig",
+        "npumanager_aconfig_flags",
     ],
     platform_apis: true,
     certificate: "platform",
@@ -71,5 +72,6 @@ android_library {
         "com.android.media.flags.projection-aconfig",
         "android.content.flags-aconfig",
         "com.android.input.flags-aconfig",
+        "npumanager_aconfig_flags",
     ],
 }

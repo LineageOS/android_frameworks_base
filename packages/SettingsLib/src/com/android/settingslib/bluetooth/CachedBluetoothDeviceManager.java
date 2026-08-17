@@ -36,9 +36,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * CachedBluetoothDeviceManager manages the set of remote Bluetooth devices.
- */
+/** CachedBluetoothDeviceManager manages the set of remote Bluetooth devices. */
 public class CachedBluetoothDeviceManager {
     private static final String TAG = "CachedBluetoothDeviceManager";
     private static final boolean DEBUG = BluetoothUtils.D;
@@ -48,12 +46,9 @@ public class CachedBluetoothDeviceManager {
     private Context mContext;
     private final LocalBluetoothManager mBtManager;
 
-    @VisibleForTesting
-    final List<CachedBluetoothDevice> mCachedDevices = new ArrayList<>();
-    @VisibleForTesting
-    HearingAidDeviceManager mHearingAidDeviceManager;
-    @VisibleForTesting
-    CsipDeviceManager mCsipDeviceManager;
+    @VisibleForTesting final List<CachedBluetoothDevice> mCachedDevices = new ArrayList<>();
+    @VisibleForTesting HearingAidDeviceManager mHearingAidDeviceManager;
+    @VisibleForTesting CsipDeviceManager mCsipDeviceManager;
     BluetoothDevice mOngoingSetMemberPair;
     boolean mIsLateBonding;
     int mGroupIdOfLateBonding;
@@ -61,8 +56,8 @@ public class CachedBluetoothDeviceManager {
     public CachedBluetoothDeviceManager(Context context, LocalBluetoothManager localBtManager) {
         mContext = context;
         mBtManager = localBtManager;
-        mHearingAidDeviceManager = new HearingAidDeviceManager(context, localBtManager,
-                mCachedDevices);
+        mHearingAidDeviceManager =
+                new HearingAidDeviceManager(context, localBtManager, mCachedDevices);
         mCsipDeviceManager = new CsipDeviceManager(context, localBtManager, mCachedDevices);
     }
 
@@ -83,14 +78,12 @@ public class CachedBluetoothDeviceManager {
     }
 
     /**
-     * Search for existing {@link CachedBluetoothDevice} or return null
-     * if this device isn't in the cache. Use {@link #addDevice}
-     * to create and return a new {@link CachedBluetoothDevice} for
-     * a newly discovered {@link BluetoothDevice}.
+     * Search for existing {@link CachedBluetoothDevice} or return null if this device isn't in the
+     * cache. Use {@link #addDevice} to create and return a new {@link CachedBluetoothDevice} for a
+     * newly discovered {@link BluetoothDevice}.
      *
      * @param device the address of the Bluetooth device
-     * @return the cached device object for this device, or null if it has
-     *   not been previously seen
+     * @return the cached device object for this device, or null if it has not been previously seen
      */
     public synchronized CachedBluetoothDevice findDevice(BluetoothDevice device) {
         for (CachedBluetoothDevice cachedDevice : mCachedDevices) {
@@ -117,18 +110,20 @@ public class CachedBluetoothDeviceManager {
     }
 
     /**
-     * Create and return a new {@link CachedBluetoothDevice}. This assumes
-     * that {@link #findDevice} has already been called and returned null.
+     * Create and return a new {@link CachedBluetoothDevice}. This assumes that {@link #findDevice}
+     * has already been called and returned null.
+     *
      * @param device the new Bluetooth device
      * @return the newly created CachedBluetoothDevice object
      */
     public CachedBluetoothDevice addDevice(BluetoothDevice device) {
-        return addDevice(device, /*leScanFilters=*/null);
+        return addDevice(device, /* leScanFilters= */ null);
     }
 
     /**
-     * Create and return a new {@link CachedBluetoothDevice}. This assumes
-     * that {@link #findDevice} has already been called and returned null.
+     * Create and return a new {@link CachedBluetoothDevice}. This assumes that {@link #findDevice}
+     * has already been called and returned null.
+     *
      * @param device the new Bluetooth device
      * @param leScanFilters the BLE scan filters which the device matched
      * @return the newly created CachedBluetoothDevice object
@@ -153,14 +148,13 @@ public class CachedBluetoothDeviceManager {
         return newDevice;
     }
 
-
     /**
      * Sync device status of the pair of the hearing aid if needed.
      *
      * @param device the remote device
      */
-    public synchronized void syncDeviceWithinHearingAidSetIfNeeded(CachedBluetoothDevice device,
-            int state, int profileId) {
+    public synchronized void syncDeviceWithinHearingAidSetIfNeeded(
+            CachedBluetoothDevice device, int state, int profileId) {
         if (profileId == BluetoothProfile.HAP_CLIENT
                 || profileId == BluetoothProfile.HEARING_AID
                 || profileId == BluetoothProfile.CSIP_SET_COORDINATOR) {
@@ -222,8 +216,8 @@ public class CachedBluetoothDeviceManager {
     }
 
     /**
-     * Updates the Csip devices; specifically the GroupId's. This routine is called when the
-     * CSIS is connected and the GroupId's are now available.
+     * Updates the Csip devices; specifically the GroupId's. This routine is called when the CSIS is
+     * connected and the GroupId's are now available.
      */
     public synchronized void updateCsipDevices() {
         mCsipDeviceManager.updateCsipDevices();
@@ -262,10 +256,11 @@ public class CachedBluetoothDeviceManager {
         final List<CachedBluetoothDevice> removedCachedDevice = new ArrayList<>();
         mCachedDevices.stream()
                 .filter(cachedDevice -> cachedDevice.getBondState() == BluetoothDevice.BOND_NONE)
-                .forEach(cachedDevice -> {
-                    cachedDevice.release();
-                    removedCachedDevice.add(cachedDevice);
-                });
+                .forEach(
+                        cachedDevice -> {
+                            cachedDevice.release();
+                            removedCachedDevice.add(cachedDevice);
+                        });
         mCachedDevices.removeAll(removedCachedDevice);
     }
 
@@ -274,8 +269,10 @@ public class CachedBluetoothDeviceManager {
             CachedBluetoothDevice cachedDevice = mCachedDevices.get(i);
             Set<CachedBluetoothDevice> memberDevices = cachedDevice.getMemberDevice();
             if (!memberDevices.isEmpty()) {
-                memberDevices.removeIf(memberDevice ->
-                        memberDevice.getDevice().getBondState() == BluetoothDevice.BOND_NONE);
+                memberDevices.removeIf(
+                        memberDevice ->
+                                memberDevice.getDevice().getBondState()
+                                        == BluetoothDevice.BOND_NONE);
                 return;
             }
             CachedBluetoothDevice subDevice = cachedDevice.getSubDevice();
@@ -320,8 +317,10 @@ public class CachedBluetoothDeviceManager {
                 cachedDevice.clearProfileConnectionState();
                 final Set<CachedBluetoothDevice> memberDevices = cachedDevice.getMemberDevice();
                 if (!memberDevices.isEmpty()) {
-                    memberDevices.removeIf(memberDevice ->
-                            memberDevice.getDevice().getBondState() != BluetoothDevice.BOND_BONDED);
+                    memberDevices.removeIf(
+                            memberDevice ->
+                                    memberDevice.getDevice().getBondState()
+                                            != BluetoothDevice.BOND_BONDED);
                 } else {
                     CachedBluetoothDevice subDevice = cachedDevice.getSubDevice();
                     if (subDevice != null) {
@@ -349,27 +348,36 @@ public class CachedBluetoothDeviceManager {
         if (identityAddress == null || identityAddress.equals(device.getAddress())) {
             return;
         }
-        mCachedDevices.removeIf(d -> {
-            boolean shouldRemove = d.getDevice().getAddress().equals(identityAddress);
-            if (shouldRemove) {
-                Log.d(TAG, "Remove instance for identity address " + d);
-            }
-            return shouldRemove;
-        });
+        mCachedDevices.removeIf(
+                d -> {
+                    boolean shouldRemove = d.getDevice().getAddress().equals(identityAddress);
+                    if (shouldRemove) {
+                        Log.d(TAG, "Remove instance for identity address " + d);
+                    }
+                    return shouldRemove;
+                });
     }
 
-    public synchronized boolean onProfileConnectionStateChangedIfProcessed(CachedBluetoothDevice
-            cachedDevice, int state, int profileId) {
+    /**
+     * Handles profile connection state changes if they need special processing.
+     *
+     * @param cachedDevice The cached bluetooth device.
+     * @param state The new connection state.
+     * @param profileId The profile ID.
+     * @return True if the state change was processed, false otherwise.
+     */
+    public synchronized boolean onProfileConnectionStateChangedIfProcessed(
+            CachedBluetoothDevice cachedDevice, int state, int profileId) {
         if (profileId == BluetoothProfile.HEARING_AID) {
-            return mHearingAidDeviceManager.onProfileConnectionStateChangedIfProcessed(cachedDevice,
-                state);
+            return mHearingAidDeviceManager.onProfileConnectionStateChangedIfProcessed(
+                    cachedDevice, state);
         }
         if (profileId == BluetoothProfile.HEADSET
                 || profileId == BluetoothProfile.A2DP
                 || profileId == BluetoothProfile.LE_AUDIO
                 || profileId == BluetoothProfile.CSIP_SET_COORDINATOR) {
-            return mCsipDeviceManager.onProfileConnectionStateChangedIfProcessed(cachedDevice,
-                state);
+            return mCsipDeviceManager.onProfileConnectionStateChangedIfProcessed(
+                    cachedDevice, state);
         }
         return false;
     }
@@ -427,22 +435,28 @@ public class CachedBluetoothDeviceManager {
 
     /**
      * Called when we found a set member of a group. The function will check the {@code groupId} if
-     * it exists and the bond state of the device is BOND_NOE, and if there isn't any ongoing pair
-     * , and then return {@code true} to pair the device automatically.
+     * it exists and the bond state of the device is BOND_NOE, and if there isn't any ongoing pair ,
+     * and then return {@code true} to pair the device automatically.
      *
      * @param device The found device
      * @param groupId The group id of the found device
-     *
-     * @return {@code true}, if the device should pair automatically; Otherwise, return
-     * {@code false}.
+     * @return {@code true}, if the device should pair automatically; Otherwise, return {@code
+     *     false}.
      */
     private synchronized boolean shouldPairByCsip(BluetoothDevice device, int groupId) {
         boolean isOngoingSetMemberPair = mOngoingSetMemberPair != null;
         int bondState = device.getBondState();
         boolean groupExists = mCsipDeviceManager.isExistedGroupId(groupId);
-        Log.d(TAG,
-                "isOngoingSetMemberPair=" + isOngoingSetMemberPair + ", bondState=" + bondState
-                        + ", groupExists=" + groupExists + ", groupId=" + groupId);
+        Log.d(
+                TAG,
+                "isOngoingSetMemberPair="
+                        + isOngoingSetMemberPair
+                        + ", bondState="
+                        + bondState
+                        + ", groupExists="
+                        + groupExists
+                        + ", groupId="
+                        + groupId);
 
         if (isOngoingSetMemberPair || bondState != BluetoothDevice.BOND_NONE || !groupExists) {
             return false;
@@ -472,8 +486,8 @@ public class CachedBluetoothDeviceManager {
     }
 
     /**
-     * Called to check if there is an ongoing bonding for the device and it is late bonding.
-     * If the device is not matching the ongoing bonding device then false will be returned.
+     * Called to check if there is an ongoing bonding for the device and it is late bonding. If the
+     * device is not matching the ongoing bonding device then false will be returned.
      *
      * @param device The device to check.
      */
@@ -532,16 +546,14 @@ public class CachedBluetoothDeviceManager {
     }
 
     /**
-     * Called when the bond state change. If the bond state change is related with the
-     * ongoing set member pair, the cachedBluetoothDevice will be created but the UI
-     * would not be updated. For the other case, return {@code false} to go through the normal
-     * flow.
+     * Called when the bond state change. If the bond state change is related with the ongoing set
+     * member pair, the cachedBluetoothDevice will be created but the UI would not be updated. For
+     * the other case, return {@code false} to go through the normal flow.
      *
      * @param device The device
      * @param bondState The new bond state
-     *
      * @return {@code true}, if the bond state change for the device is handled inside this
-     * function, and would not like to update the UI. If not, return {@code false}.
+     *     function, and would not like to update the UI. If not, return {@code false}.
      */
     public synchronized boolean onBondStateChangedIfProcess(BluetoothDevice device, int bondState) {
         if (!isOngoingPairByCsip(device)) {
@@ -569,13 +581,11 @@ public class CachedBluetoothDeviceManager {
     }
 
     /**
-     * Check if the device is the one which is initial paired locally by CSIP. The setting
-     * would depned on it to accept the pairing request automatically
+     * Check if the device is the one which is initial paired locally by CSIP. The setting would
+     * depned on it to accept the pairing request automatically
      *
      * @param device The device
-     *
-     * @return {@code true}, if the device is ongoing pair by CSIP. Otherwise, return
-     * {@code false}.
+     * @return {@code true}, if the device is ongoing pair by CSIP. Otherwise, return {@code false}.
      */
     public boolean isOngoingPairByCsip(BluetoothDevice device) {
         return mOngoingSetMemberPair != null && mOngoingSetMemberPair.equals(device);

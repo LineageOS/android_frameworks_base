@@ -28,9 +28,7 @@ public class DeviceSettingFooterPreference extends DeviceSettingPreference imple
     private final String mFooterText;
     private final Bundle mExtras;
 
-    DeviceSettingFooterPreference(
-            @NonNull String footerText,
-            Bundle extras) {
+    DeviceSettingFooterPreference(@NonNull String footerText, Bundle extras) {
         super(DeviceSettingType.DEVICE_SETTING_TYPE_FOOTER);
         mFooterText = footerText;
         mExtras = extras;
@@ -107,8 +105,7 @@ public class DeviceSettingFooterPreference extends DeviceSettingPreference imple
          */
         @NonNull
         public DeviceSettingFooterPreference build() {
-            return new DeviceSettingFooterPreference(
-                    mFooterText, mExtras);
+            return new DeviceSettingFooterPreference(mFooterText, mExtras);
         }
     }
 

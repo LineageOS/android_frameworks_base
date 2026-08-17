@@ -29,21 +29,22 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.util.Objects;
 
-public final class IntegerPolicySerializer extends PolicySerializer<Integer> {
+public final class IntegerPolicySerializer implements PolicySerializer<Integer> {
 
     private static final String TAG = "IntegerPolicySerializer";
 
     private static final String ATTR_VALUE = "value";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull Integer value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull Integer value)
+            throws IOException {
         Objects.requireNonNull(value);
         serializer.attributeInt(/* namespace= */ null, ATTR_VALUE, value);
     }
 
     @Nullable
     @Override
-    IntegerPolicyValue readFromXml(TypedXmlPullParser parser) {
+    public IntegerPolicyValue readFromXml(TypedXmlPullParser parser) {
         try {
             return new IntegerPolicyValue(
                     parser.getAttributeInt(/* namespace= */ null, ATTR_VALUE));
@@ -51,5 +52,10 @@ public final class IntegerPolicySerializer extends PolicySerializer<Integer> {
             Log.e(TAG, "Error parsing Integer policy value", e);
             return null;
         }
+    }
+
+    @Override
+    public IntegerPolicyValue makePolicyValue(Integer value) {
+        return new IntegerPolicyValue(value);
     }
 }

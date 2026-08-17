@@ -27,9 +27,8 @@ import com.android.settingslib.bluetooth.LocalBluetoothLeBroadcastAssistant.Loca
 import com.android.settingslib.bluetooth.LocalBluetoothLeBroadcastAssistant.UNKNOWN_CHANNEL
 
 /**
- * Data class representing information received in a private broadcast.
- * This class encapsulates details about the sink device, source ID, broadcast ID, and the
- * broadcast source state.
+ * Data class representing information received in a private broadcast. This class encapsulates
+ * details about the sink device, source ID, broadcast ID, and the broadcast source state.
  *
  * @param sink The [BluetoothDevice] acting as the sink.
  * @param sourceId The ID of the audio source.
@@ -43,7 +42,7 @@ data class PrivateBroadcastReceiveData(
     val broadcastId: Int = -1,
     val programInfo: String = "",
     val state: LocalBluetoothLeBroadcastSourceState?,
-    val selectedChannelIndex: Set<Int> = UNKNOWN_CHANNEL
+    val selectedChannelIndex: Set<Int> = UNKNOWN_CHANNEL,
 ) : Parcelable {
 
     override fun describeContents(): Int = 0
@@ -61,39 +60,41 @@ data class PrivateBroadcastReceiveData(
         @JvmField
         val CREATOR: Parcelable.Creator<PrivateBroadcastReceiveData> =
             object : Parcelable.Creator<PrivateBroadcastReceiveData> {
-                override fun createFromParcel(parcel: Parcel) =
-                    parcel.run {
-                        PrivateBroadcastReceiveData(
-                            sink = readParcelable(
+                override fun createFromParcel(parcel: Parcel) = parcel.run {
+                    PrivateBroadcastReceiveData(
+                        sink =
+                            readParcelable(
                                 BluetoothDevice::class.java.classLoader,
-                                BluetoothDevice::class.java
+                                BluetoothDevice::class.java,
                             ),
-                            sourceId = readInt(),
-                            broadcastId = readInt(),
-                            programInfo = readString() ?: "",
-                            state = readSerializable(
+                        sourceId = readInt(),
+                        broadcastId = readInt(),
+                        programInfo = readString() ?: "",
+                        state =
+                            readSerializable(
                                 LocalBluetoothLeBroadcastSourceState::class.java.classLoader,
-                                LocalBluetoothLeBroadcastSourceState::class.java
+                                LocalBluetoothLeBroadcastSourceState::class.java,
                             ),
-                            selectedChannelIndex = readSerializable(
-                                HashSet::class.java.classLoader,
-                                HashSet::class.java
-                            )?.filterIsInstance<Int>()?.toHashSet() ?: UNKNOWN_CHANNEL
-                        )
-                    }
+                        selectedChannelIndex =
+                            readSerializable(HashSet::class.java.classLoader, HashSet::class.java)
+                                ?.filterIsInstance<Int>()
+                                ?.toHashSet() ?: UNKNOWN_CHANNEL,
+                    )
+                }
+
                 override fun newArray(size: Int): Array<PrivateBroadcastReceiveData?> {
                     return arrayOfNulls(size)
                 }
             }
 
         fun PrivateBroadcastReceiveData.isValid(): Boolean {
-            return sink != null
-                    && sourceId != -1
-                    && broadcastId != -1
-                    && (state == STREAMING
-                    || state == PAUSED
-                    || state == DECRYPTION_FAILED
-                    || state == PAUSED_BY_RECEIVER)
+            return sink != null &&
+                sourceId != -1 &&
+                broadcastId != -1 &&
+                (state == STREAMING ||
+                    state == PAUSED ||
+                    state == DECRYPTION_FAILED ||
+                    state == PAUSED_BY_RECEIVER)
         }
     }
 }

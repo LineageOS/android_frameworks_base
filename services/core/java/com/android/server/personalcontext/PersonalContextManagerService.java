@@ -853,8 +853,7 @@ public class PersonalContextManagerService extends SystemService {
                 allSurfaces,
                 mLogger,
                 mExecutor,
-                (componentId, renderParams)
-                        -> startPublishedInsightWorkflow(userId, componentId, renderParams));
+                renderParams -> startPublishedInsightWorkflow(userId, renderParams));
     }
 
     @VisibleForTesting
@@ -881,7 +880,6 @@ public class PersonalContextManagerService extends SystemService {
 
     void startPublishedInsightWorkflow(
             @UserIdInt int userId,
-            UUID componentId,
             Map<ContextSurface, InsightRenderParams> renderParams) {
         if (!isEnabledForUser(userId)) {
             Slog.w(TAG, "Can't start insight workflow because personal context is not enabled.");
@@ -896,15 +894,18 @@ public class PersonalContextManagerService extends SystemService {
 
         for (Map.Entry<ContextSurface, InsightRenderParams> entry : renderParams.entrySet()) {
             final InsightRenderParams params = entry.getValue();
+            // TODO(b/543937235): Move insight publishing away from here.
             final ContextInsight publishedInsight = params.getInsight() != null
-                    ? params.getInsight().attachPublisherInfo(componentId) : null;
+                    ? params.getInsight().attachPublisherInfo(params.getUnderstanderComponentId())
+                    : null;
 
             if (params.getVisualizerBinder() != null) {
                 Slog.i(
                         TAG,
                         TextUtils.formatSimple(
                                 "Received visualizer session from understander %s for surface %s",
-                                componentId, entry.getKey().getComponentId()));
+                                params.getUnderstanderComponentId(),
+                                entry.getKey().getComponentId()));
             }
 
             RendererWorkflow.start(
@@ -934,8 +935,10 @@ public class PersonalContextManagerService extends SystemService {
             final Set<InsightRenderParams> publishedInsights = new HashSet<>();
             for (ContextInsight insight : insights) {
                 publishedInsights.add(
-                        new InsightRenderParams.Builder(insight.attachPublisherInfo(componentId))
-                                .build());
+                        new InsightRenderParams(
+                                componentId,
+                                insight.attachPublisherInfo(componentId),
+                                null));
             }
             RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
         } else {
@@ -2584,8 +2587,9 @@ public class PersonalContextManagerService extends SystemService {
                         Process.myUid(),
                         SYSTEM_PACKAGE,
                         Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
-                        Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
                         Collections.emptySet(),
+                        Set.of(userState.textClassificationActionRenderer().mintSurface(
+                                sessionId, request)),
                         Collections.emptySet());
             } else {
                 startLegacyRefinerWorkflow(

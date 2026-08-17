@@ -59,7 +59,6 @@ import android.content.res.Resources;
 import android.hardware.Sensor;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
-import android.hardware.display.BrightnessInfo;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerCallbacks;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
@@ -800,9 +799,11 @@ public final class DisplayPowerControllerTest {
         when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(sdrBrightness);
         when(mHolder.displayPowerState.getSdrScreenBrightness()).thenReturn(sdrBrightness);
 
-        when(mHolder.hbmController.getHighBrightnessMode()).thenReturn(
-                BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR);
-        when(mHolder.hbmController.getHdrBrightnessValue()).thenReturn(hdrBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenReturn(new DisplayBrightnessState.Builder()
+                        .setBrightness(sdrBrightness)
+                        .setHdrBrightness(hdrBrightness)
+                        .build());
         clearInvocations(mHolder.animator);
 
         mHolder.dpc.updateBrightness();
@@ -825,9 +826,11 @@ public final class DisplayPowerControllerTest {
         when(mHolder.automaticBrightnessController.getAutomaticScreenBrightness(
                 any(BrightnessEvent.class))).thenReturn(sdrBrightness);
 
-        when(mHolder.hbmController.getHighBrightnessMode()).thenReturn(
-                BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR);
-        when(mHolder.hbmController.getHdrBrightnessValue()).thenReturn(hdrBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenReturn(new DisplayBrightnessState.Builder()
+                        .setBrightness(sdrBrightness)
+                        .setHdrBrightness(hdrBrightness)
+                        .build());
 
         DisplayPowerRequest dpr = new DisplayPowerRequest();
         mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
@@ -838,8 +841,10 @@ public final class DisplayPowerControllerTest {
 
         when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(hdrBrightness);
         when(mHolder.displayPowerState.getSdrScreenBrightness()).thenReturn(sdrBrightness);
-        when(mHolder.hbmController.getHighBrightnessMode()).thenReturn(
-                BrightnessInfo.HIGH_BRIGHTNESS_MODE_OFF);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenReturn(new DisplayBrightnessState.Builder()
+                        .setBrightness(sdrBrightness)
+                        .build());
 
         clearInvocations(mHolder.animator);
 
@@ -3003,8 +3008,28 @@ public final class DisplayPowerControllerTest {
     }
 
 
+    @Test
+    public void testHdrBoostApplied() {
+        float hdrBrightness = 0.85f;
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getColorFadeLevel()).thenReturn(1.0f);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
 
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenAnswer(
+                        invocation -> DisplayBrightnessState.Builder.from(mDisplayBrightnessState)
+                                .setIsSlowChange(invocation.getArgument(3))
+                                .setBrightness(0.5f)
+                                .setHdrBrightness(hdrBrightness)
+                                .build());
 
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1); // Run updatePowerState
+
+        verify(mHolder.hbmController).onHdrBoostApplied(true);
+    }
     /**
      * A class for holding a DisplayPowerController under test and all the mocks specifically
      * related to it.
@@ -3148,9 +3173,8 @@ public final class DisplayPowerControllerTest {
 
         @Override
         HighBrightnessModeController getHighBrightnessModeController(Handler handler, int width,
-                int height, IBinder displayToken, String displayUniqueId, float brightnessMin,
+                int height, String displayUniqueId, float brightnessMin,
                 float brightnessMax, HighBrightnessModeData hbmData,
-                HighBrightnessModeController.HdrBrightnessDeviceConfig hdrBrightnessCfg,
                 Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata,
                 Context context) {
             mCapturedHbmChangeCallback = hbmChangeCallback;

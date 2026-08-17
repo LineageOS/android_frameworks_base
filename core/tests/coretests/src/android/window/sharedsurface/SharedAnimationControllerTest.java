@@ -28,6 +28,7 @@ import android.os.HandlerExecutor;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.IWindow;
 import android.view.IWindowSession;
 import android.view.SurfaceControl;
@@ -35,6 +36,7 @@ import android.view.SurfaceControl;
 import androidx.test.filters.SmallTest;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -52,6 +54,10 @@ import java.util.concurrent.Executor;
 @RunWith(org.junit.runners.JUnit4.class)
 @EnableFlags(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public class SharedAnimationControllerTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private SharedAnimationController mController;
     @Mock private IWindowSession mMockSession;

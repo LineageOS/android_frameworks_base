@@ -41,8 +41,9 @@ public class DeviceSettingIcon implements Parcelable {
         mExtras = extras;
     }
 
-    public static final DeviceSettingIcon NO_ICON = new DeviceSettingIcon(
-            DeviceSettingDefaultIcon.DEVICE_SETTING_DEFAULT_ICON_NONE, null, Bundle.EMPTY);
+    public static final DeviceSettingIcon NO_ICON =
+            new DeviceSettingIcon(
+                    DeviceSettingDefaultIcon.DEVICE_SETTING_DEFAULT_ICON_NONE, null, Bundle.EMPTY);
 
     /** Reads a {@link DeviceSettingIcon} from {@link Parcel}. */
     @NonNull
@@ -85,6 +86,7 @@ public class DeviceSettingIcon implements Parcelable {
     public static final class Builder {
         @DeviceSettingDefaultIcon
         private int mDefaultIcon = DeviceSettingDefaultIcon.DEVICE_SETTING_DEFAULT_ICON_NONE;
+
         private Bitmap mCustomizedIcon = null;
         private Bundle mExtras = Bundle.EMPTY;
 
