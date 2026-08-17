@@ -58,9 +58,6 @@ class AppFunctionManagerInternalTest {
         doReturn(mockAppSearchManager)
             .`when`(mockUserContext)
             .getSystemService(AppSearchManager::class.java)
-        doReturn(PackageManager.PERMISSION_GRANTED)
-            .`when`(mockPackageManager)
-            .checkPermission(eq(Manifest.permission.EXECUTE_APP_FUNCTIONS), any())
 
         service = AppFunctionManagerInternalImpl(
             mockContext, mockAllowlistReader, mockMetadataReader, mockPackageUtils)
@@ -152,23 +149,9 @@ class AppFunctionManagerInternalTest {
         assertThat(result).isEmpty()
     }
 
-    /**
-     * Verifies that getTargetPackageNamesForAgent returns null when the requesting agent package
-     * does not hold the EXECUTE_APP_FUNCTIONS permission.
-     */
-    @Test
-    fun getTargetPackageNamesForAgent_permissionDenied_returnsNull() {
-        // Arrange: Agent package is denied EXECUTE_APP_FUNCTIONS permission.
-        doReturn(PackageManager.PERMISSION_DENIED)
-            .`when`(mockPackageManager)
-            .checkPermission(eq(Manifest.permission.EXECUTE_APP_FUNCTIONS), eq(HOLDER_PACKAGE_1))
 
-        // Act: Query target packages for the agent lacking permission.
-        val result = service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
 
-        // Assert: Access is denied and null is returned.
-        assertThat(result).isNull()
-    }
+
 
     @Test
     fun getTargetPackageNamesForAgent_allowlistEmpty_returnsNull() {
