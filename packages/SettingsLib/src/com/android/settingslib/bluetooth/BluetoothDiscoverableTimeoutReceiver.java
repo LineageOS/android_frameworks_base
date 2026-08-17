@@ -25,22 +25,20 @@ import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
-
 public class BluetoothDiscoverableTimeoutReceiver extends BroadcastReceiver {
     private static final String TAG = "BluetoothDiscoverableTimeoutReceiver";
 
     private static final String INTENT_DISCOVERABLE_TIMEOUT =
-        "android.bluetooth.intent.DISCOVERABLE_TIMEOUT";
+            "android.bluetooth.intent.DISCOVERABLE_TIMEOUT";
 
     public static void setDiscoverableAlarm(Context context, long alarmTime) {
         Log.d(TAG, "setDiscoverableAlarm(): alarmTime = " + alarmTime);
 
         Intent intent = new Intent(INTENT_DISCOVERABLE_TIMEOUT);
         intent.setClass(context, BluetoothDiscoverableTimeoutReceiver.class);
-        PendingIntent pending = PendingIntent.getBroadcast(
-                context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-        AlarmManager alarmManager =
-              (AlarmManager) context.getSystemService (Context.ALARM_SERVICE);
+        PendingIntent pending =
+                PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
         if (pending != null) {
             // Cancel any previous alarms that do the same thing.
@@ -57,12 +55,16 @@ public class BluetoothDiscoverableTimeoutReceiver extends BroadcastReceiver {
 
         Intent intent = new Intent(INTENT_DISCOVERABLE_TIMEOUT);
         intent.setClass(context, BluetoothDiscoverableTimeoutReceiver.class);
-        PendingIntent pending = PendingIntent.getBroadcast(
-                context, 0, intent, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pending =
+                PendingIntent.getBroadcast(
+                        context,
+                        0,
+                        intent,
+                        PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
         if (pending != null) {
             // Cancel any previous alarms that do the same thing.
             AlarmManager alarmManager =
-              (AlarmManager) context.getSystemService (Context.ALARM_SERVICE);
+                    (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
             alarmManager.cancel(pending);
         }
@@ -74,8 +76,8 @@ public class BluetoothDiscoverableTimeoutReceiver extends BroadcastReceiver {
             return;
         }
         LocalBluetoothAdapter localBluetoothAdapter = LocalBluetoothAdapter.getInstance(context);
-        if(localBluetoothAdapter != null  &&
-            localBluetoothAdapter.getState() == BluetoothAdapter.STATE_ON) {
+        if (localBluetoothAdapter != null
+                && localBluetoothAdapter.getState() == BluetoothAdapter.STATE_ON) {
             Log.d(TAG, "Disable discoverable...");
             localBluetoothAdapter.setScanMode(BluetoothAdapter.SCAN_MODE_CONNECTABLE);
         } else {

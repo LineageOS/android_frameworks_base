@@ -32,8 +32,8 @@ public interface AmbientVolumeUi extends ExpandableControlUi {
         void onSliderMuteIconClick(int side, boolean muted);
 
         /**
-         * Called when the value of the slider of the specified side is changed by the user.
-         * This is strictly triggered by user drag gestures and is never called programmatically.
+         * Called when the value of the slider of the specified side is changed by the user. This is
+         * strictly triggered by user drag gestures and is never called programmatically.
          */
         void onSliderValueChange(int side, int value);
     }
@@ -41,31 +41,29 @@ public interface AmbientVolumeUi extends ExpandableControlUi {
     /**
      * The default ambient volume level number for hearing device ambient volume
      *
-     * <p> Ambient volume icon visually represents the current ambient volume. It displays separate
+     * <p>Ambient volume icon visually represents the current ambient volume. It displays separate
      * levels for the left and right sides, each with 5 levels ranging from 0 to 4.
      *
-     * <p> To represent the combined left/right levels with a single value, the following
-     * calculation is used:
-     *      finalLevel = (leftLevel * 5) + rightLevel
-     * For example:
+     * <p>To represent the combined left/right levels with a single value, the following calculation
+     * is used: finalLevel = (leftLevel * 5) + rightLevel For example:
+     *
      * <ul>
-     *    <li>If left level is 2 and right level is 3, the final level will be 13 (2 * 5 + 3)</li>
-     *    <li>If both left and right levels are 0, the final level will be 0</li>
-     *    <li>If both left and right levels are 4, the final level will be 24</li>
+     *   <li>If left level is 2 and right level is 3, the final level will be 13 (2 * 5 + 3)
+     *   <li>If both left and right levels are 0, the final level will be 0
+     *   <li>If both left and right levels are 4, the final level will be 24
      * </ul>
      */
     int AMBIENT_VOLUME_LEVEL_NUMBER = 5;
-    /**
-     * The minimum ambient volume level for hearing device ambient volume icon
-     */
+
+    /** The minimum ambient volume level for hearing device ambient volume icon */
     int AMBIENT_VOLUME_LEVEL_MIN = 0;
-    /**
-     * The maximum ambient volume level for hearing device ambient volume icon
-     */
+
+    /** The maximum ambient volume level for hearing device ambient volume icon */
     int AMBIENT_VOLUME_LEVEL_MAX = 24;
 
     /**
      * Sets the listener to be invoked when events happen in this UI.
+     *
      * @see AmbientVolumeUiListener
      */
     void setListener(@Nullable AmbientVolumeUiListener listener);
@@ -77,9 +75,9 @@ public interface AmbientVolumeUi extends ExpandableControlUi {
      * Additionally, a unified slider ({@link ExpandableControlUi#SIDE_UNIFIED}) is always created
      * to control all sides together when the UI is in a collapsed state.
      *
-     * @param sides A set of integers representing the device sides for which individual
-     *              sliders should be created (e.g., {@code HearingAidInfo.DeviceSide.SIDE_LEFT},
-     *              {@code HearingAidInfo.DeviceSide.SIDE_RIGHT}).
+     * @param sides A set of integers representing the device sides for which individual sliders
+     *     should be created (e.g., {@code HearingAidInfo.DeviceSide.SIDE_LEFT}, {@code
+     *     HearingAidInfo.DeviceSide.SIDE_RIGHT}).
      */
     void setupSliders(@NonNull Set<Integer> sides);
 

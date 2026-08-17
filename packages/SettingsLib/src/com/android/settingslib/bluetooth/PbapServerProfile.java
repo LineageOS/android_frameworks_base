@@ -31,41 +31,35 @@ import android.util.Log;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.R;
 
-/**
- * PBAPServer Profile
- */
+/** PBAPServer Profile */
 public class PbapServerProfile implements LocalBluetoothProfile {
     private static final String TAG = "PbapServerProfile";
 
     private BluetoothPbap mService;
     private boolean mIsProfileReady;
 
-    @VisibleForTesting
-    public static final String NAME = "PBAP Server";
+    @VisibleForTesting public static final String NAME = "PBAP Server";
 
     // Order of this profile in device profiles list
     private static final int ORDINAL = 6;
 
     // The UUIDs indicate that remote device might access pbap server
     static final ParcelUuid[] PBAB_CLIENT_UUIDS = {
-        BluetoothUuid.HSP,
-        BluetoothUuid.HFP,
-        BluetoothUuid.PBAP_PCE
+        BluetoothUuid.HSP, BluetoothUuid.HFP, BluetoothUuid.PBAP_PCE
     };
 
     // These callbacks run on the main thread.
-    private final class PbapServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class PbapServiceListener implements BluetoothProfile.ServiceListener {
 
         @Override
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothPbap) proxy;
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         @Override
         public void onServiceDisconnected(int profile) {
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
@@ -79,8 +73,8 @@ public class PbapServerProfile implements LocalBluetoothProfile {
     }
 
     PbapServerProfile(Context context) {
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context, new PbapServiceListener(),
-                BluetoothProfile.PBAP);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(context, new PbapServiceListener(), BluetoothProfile.PBAP);
     }
 
     public boolean accessProfileEnabled() {
@@ -144,10 +138,10 @@ public class PbapServerProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.PBAP,
-                        mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.PBAP, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up PBAP proxy", t);
             }
         }

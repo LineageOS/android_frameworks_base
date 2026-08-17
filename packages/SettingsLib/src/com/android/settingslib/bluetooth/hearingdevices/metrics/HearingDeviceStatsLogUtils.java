@@ -53,21 +53,17 @@ public final class HearingDeviceStatsLogUtils {
     private static final boolean DEBUG = true;
     private static final String ACCESSIBILITY_PREFERENCE = "accessibility_prefs";
 
-    private static final String BT_LE_HEARING_PAIRED_HISTORY =
-            "bt_le_hearing_aids_paired_history";
-    private static final String BT_HEARING_PAIRED_HISTORY =
-            "bt_hearing_aids_paired_history";
+    private static final String BT_LE_HEARING_PAIRED_HISTORY = "bt_le_hearing_aids_paired_history";
+    private static final String BT_HEARING_PAIRED_HISTORY = "bt_hearing_aids_paired_history";
     // The values "hearing_devices" actually represent Bluetooth hearable devices, but were
     // mistyped before. Keep the string values to ensure record persistence.
     private static final String BT_LE_HEARABLE_PAIRED_HISTORY =
             "bt_le_hearing_devices_paired_history";
-    private static final String BT_HEARABLE_PAIRED_HISTORY =
-            "bt_hearing_devices_paired_history";
+    private static final String BT_HEARABLE_PAIRED_HISTORY = "bt_hearing_devices_paired_history";
 
     private static final String BT_LE_HEARING_CONNECTED_HISTORY =
             "bt_le_hearing_aids_connected_history";
-    private static final String BT_HEARING_CONNECTED_HISTORY =
-            "bt_hearing_aids_connected_history";
+    private static final String BT_HEARING_CONNECTED_HISTORY = "bt_hearing_aids_connected_history";
     private static final String BT_LE_HEARABLE_CONNECTED_HISTORY =
             "bt_le_hearing_devices_connected_history";
     private static final String BT_HEARABLE_CONNECTED_HISTORY =
@@ -88,29 +84,27 @@ public final class HearingDeviceStatsLogUtils {
     static final String CATEGORY_NEW_LE_HEARABLE_DEVICES = "A11yNewLeHearingDevicesUser";
     static final String CATEGORY_NEW_LE_HEARING_DEVICES = "A11yNewLeHearingAidsUser";
 
-    static final Set<String> HEARING_DEVICE_CATEGORIES = Set.of(
-            CATEGORY_HEARABLE_DEVICES,
-            CATEGORY_HEARING_DEVICES,
-            CATEGORY_LE_HEARABLE_DEVICES,
-            CATEGORY_LE_HEARING_DEVICES,
-            CATEGORY_NEW_HEARABLE_DEVICES,
-            CATEGORY_NEW_HEARING_DEVICES,
-            CATEGORY_NEW_LE_HEARABLE_DEVICES,
-            CATEGORY_NEW_LE_HEARING_DEVICES
-    );
+    static final Set<String> HEARING_DEVICE_CATEGORIES =
+            Set.of(
+                    CATEGORY_HEARABLE_DEVICES,
+                    CATEGORY_HEARING_DEVICES,
+                    CATEGORY_LE_HEARABLE_DEVICES,
+                    CATEGORY_LE_HEARING_DEVICES,
+                    CATEGORY_NEW_HEARABLE_DEVICES,
+                    CATEGORY_NEW_HEARING_DEVICES,
+                    CATEGORY_NEW_LE_HEARABLE_DEVICES,
+                    CATEGORY_NEW_LE_HEARING_DEVICES);
 
-    /**
-     * Returns the set of all hearing device related category keys.
-     */
+    /** Returns the set of all hearing device related category keys. */
     public static Set<String> getHearingDeviceCategories() {
         return HEARING_DEVICE_CATEGORIES;
     }
 
-    /**
-     * Returns true if the provided device is a hearing device or a hearable device.
-     */
+    /** Returns true if the provided device is a hearing device or a hearable device. */
     public static boolean isHearingOrHearableDevice(CachedBluetoothDevice device) {
-        return isHearingDevice(device) || isLeHearingDevice(device) || isHearableDevice(device)
+        return isHearingDevice(device)
+                || isLeHearingDevice(device)
+                || isHearableDevice(device)
                 || isLeHearableDevice(device);
     }
 
@@ -118,20 +112,18 @@ public final class HearingDeviceStatsLogUtils {
     static final int CONNECTED_HISTORY_EXPIRED_DAY = 7;
     private static final int VALID_CONNECTED_EVENT_COUNT = 7;
 
-    /**
-     * Type of different Bluetooth device events history related to hearing.
-     */
+    /** Type of different Bluetooth device events history related to hearing. */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
-            HistoryType.TYPE_UNKNOWN,
-            HistoryType.TYPE_HEARING_PAIRED,
-            HistoryType.TYPE_HEARING_CONNECTED,
-            HistoryType.TYPE_HEARABLE_PAIRED,
-            HistoryType.TYPE_HEARABLE_CONNECTED,
-            HistoryType.TYPE_LE_HEARING_CONNECTED,
-            HistoryType.TYPE_LE_HEARABLE_CONNECTED,
-            HistoryType.TYPE_LE_HEARING_PAIRED,
-            HistoryType.TYPE_LE_HEARABLE_PAIRED,
+        HistoryType.TYPE_UNKNOWN,
+        HistoryType.TYPE_HEARING_PAIRED,
+        HistoryType.TYPE_HEARING_CONNECTED,
+        HistoryType.TYPE_HEARABLE_PAIRED,
+        HistoryType.TYPE_HEARABLE_CONNECTED,
+        HistoryType.TYPE_LE_HEARING_CONNECTED,
+        HistoryType.TYPE_LE_HEARABLE_CONNECTED,
+        HistoryType.TYPE_LE_HEARING_PAIRED,
+        HistoryType.TYPE_LE_HEARABLE_PAIRED,
     })
     public @interface HistoryType {
         int TYPE_UNKNOWN = -1;
@@ -163,8 +155,8 @@ public final class HearingDeviceStatsLogUtils {
      * Logs hearing aid device information to statsd, including device mode, device side, and entry
      * page id where the binding(connecting) process starts.
      *
-     * Only logs the info once after hearing aid is bonded(connected). Clears the map entry of this
-     * device when logging is completed.
+     * <p>Only logs the info once after hearing aid is bonded(connected). Clears the map entry of
+     * this device when logging is completed.
      *
      * @param device The bonded(connected) hearing aid device
      */
@@ -174,8 +166,8 @@ public final class HearingDeviceStatsLogUtils {
             final int bondEntry = sDeviceAddressToBondEntryMap.getOrDefault(deviceAddress, -1);
             final int deviceMode = device.getDeviceMode();
             final int deviceSide = device.getDeviceSide();
-            FrameworkStatsLog.write(FrameworkStatsLog.HEARING_AID_INFO_REPORTED, deviceMode,
-                    deviceSide, bondEntry);
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.HEARING_AID_INFO_REPORTED, deviceMode, deviceSide, bondEntry);
 
             sDeviceAddressToBondEntryMap.remove(deviceAddress);
         } else {
@@ -197,8 +189,11 @@ public final class HearingDeviceStatsLogUtils {
      * @param profile the profile that has a state changed
      * @param profileState the new profile state
      */
-    public static void updateHistoryIfNeeded(Context context, CachedBluetoothDevice cachedDevice,
-            LocalBluetoothProfile profile, int profileState) {
+    public static void updateHistoryIfNeeded(
+            Context context,
+            CachedBluetoothDevice cachedDevice,
+            LocalBluetoothProfile profile,
+            int profileState) {
 
         if (isJustBonded(cachedDevice.getAddress())) {
             // Saves bonded timestamp as the source for judging whether to display the survey
@@ -235,27 +230,29 @@ public final class HearingDeviceStatsLogUtils {
      * @return the category which user belongs to
      */
     public static synchronized String getUserCategory(Context context) {
-        boolean isNewPairedHearingUser = hasSufficientData(context,
-                HistoryType.TYPE_LE_HEARING_PAIRED) || hasSufficientData(context,
-                HistoryType.TYPE_HEARING_PAIRED);
-        boolean isNewPairedHearableUser = hasSufficientData(context,
-                HistoryType.TYPE_LE_HEARABLE_PAIRED) || hasSufficientData(context,
-                HistoryType.TYPE_HEARABLE_PAIRED);
+        boolean isNewPairedHearingUser =
+                hasSufficientData(context, HistoryType.TYPE_LE_HEARING_PAIRED)
+                        || hasSufficientData(context, HistoryType.TYPE_HEARING_PAIRED);
+        boolean isNewPairedHearableUser =
+                hasSufficientData(context, HistoryType.TYPE_LE_HEARABLE_PAIRED)
+                        || hasSufficientData(context, HistoryType.TYPE_HEARABLE_PAIRED);
 
         if (hasSufficientData(context, HistoryType.TYPE_LE_HEARING_CONNECTED)) {
-            return isNewPairedHearingUser ? CATEGORY_NEW_LE_HEARING_DEVICES
+            return isNewPairedHearingUser
+                    ? CATEGORY_NEW_LE_HEARING_DEVICES
                     : CATEGORY_LE_HEARING_DEVICES;
         }
         if (hasSufficientData(context, HistoryType.TYPE_HEARING_CONNECTED)) {
-            return isNewPairedHearingUser ? CATEGORY_NEW_HEARING_DEVICES
-                    : CATEGORY_HEARING_DEVICES;
+            return isNewPairedHearingUser ? CATEGORY_NEW_HEARING_DEVICES : CATEGORY_HEARING_DEVICES;
         }
         if (hasSufficientData(context, HistoryType.TYPE_LE_HEARABLE_CONNECTED)) {
-            return isNewPairedHearableUser ? CATEGORY_NEW_LE_HEARABLE_DEVICES
+            return isNewPairedHearableUser
+                    ? CATEGORY_NEW_LE_HEARABLE_DEVICES
                     : CATEGORY_LE_HEARABLE_DEVICES;
         }
         if (hasSufficientData(context, HistoryType.TYPE_HEARABLE_CONNECTED)) {
-            return isNewPairedHearableUser ? CATEGORY_NEW_HEARABLE_DEVICES
+            return isNewPairedHearableUser
+                    ? CATEGORY_NEW_HEARABLE_DEVICES
                     : CATEGORY_HEARABLE_DEVICES;
         }
         return "";
@@ -265,6 +262,7 @@ public final class HearingDeviceStatsLogUtils {
      * Maintains a temporarily list of just bonded device address. After the device profiles are
      * connected, {@link HearingDeviceStatsLogUtils#removeFromJustBonded} will be called to remove
      * the address.
+     *
      * @param address the device address
      */
     public static void addToJustBonded(String address) {
@@ -273,6 +271,7 @@ public final class HearingDeviceStatsLogUtils {
 
     /**
      * Removes the device address from the just bonded list.
+     *
      * @param address the device address
      */
     private static void removeFromJustBonded(String address) {
@@ -281,6 +280,7 @@ public final class HearingDeviceStatsLogUtils {
 
     /**
      * Checks whether the device address is in the just bonded list.
+     *
      * @param address the device address
      * @return true if the device address is in the just bonded list
      */
@@ -290,6 +290,7 @@ public final class HearingDeviceStatsLogUtils {
 
     /**
      * Adds current timestamp into BT hearing related devices history.
+     *
      * @param context the request context
      * @param type the type of history to store the data. See {@link HistoryType}.
      */
@@ -297,8 +298,7 @@ public final class HearingDeviceStatsLogUtils {
         addToHistory(context, type, System.currentTimeMillis());
     }
 
-    static synchronized void addToHistory(Context context, @HistoryType int type,
-            long timestamp) {
+    static synchronized void addToHistory(Context context, @HistoryType int type, long timestamp) {
 
         LinkedList<Long> history = getHistory(context, type);
         if (history == null) {
@@ -315,8 +315,8 @@ public final class HearingDeviceStatsLogUtils {
         }
         history.add(timestamp);
         SharedPreferences.Editor editor = getSharedPreferences(context).edit();
-        editor.putString(HISTORY_TYPE_TO_SP_NAME_MAPPING.get(type),
-                convertToHistoryString(history)).apply();
+        editor.putString(HISTORY_TYPE_TO_SP_NAME_MAPPING.get(type), convertToHistoryString(history))
+                .apply();
     }
 
     @Nullable
@@ -326,16 +326,16 @@ public final class HearingDeviceStatsLogUtils {
                 || BT_HEARING_PAIRED_HISTORY.equals(spName)
                 || BT_LE_HEARABLE_PAIRED_HISTORY.equals(spName)
                 || BT_HEARABLE_PAIRED_HISTORY.equals(spName)) {
-            LinkedList<Long> history = convertToHistoryList(
-                    getSharedPreferences(context).getString(spName, ""));
+            LinkedList<Long> history =
+                    convertToHistoryList(getSharedPreferences(context).getString(spName, ""));
             removeRecordsBeforeDay(history, PAIRED_HISTORY_EXPIRED_DAY);
             return history;
         } else if (BT_HEARING_CONNECTED_HISTORY.equals(spName)
                 || BT_HEARABLE_CONNECTED_HISTORY.equals(spName)
                 || BT_LE_HEARING_CONNECTED_HISTORY.equals(spName)
                 || BT_LE_HEARABLE_CONNECTED_HISTORY.equals(spName)) {
-            LinkedList<Long> history = convertToHistoryList(
-                    getSharedPreferences(context).getString(spName, ""));
+            LinkedList<Long> history =
+                    convertToHistoryList(getSharedPreferences(context).getString(spName, ""));
             removeRecordsBeforeDay(history, CONNECTED_HISTORY_EXPIRED_DAY);
             return history;
         }
@@ -346,8 +346,8 @@ public final class HearingDeviceStatsLogUtils {
      * Gets the history type of the most recent event across all history categories.
      *
      * @param context The context, used to access SharedPreferences.
-     * @return The {@link HistoryType} of the most recent event, or
-     *         {@link HistoryType#TYPE_UNKNOWN} if no history records are found.
+     * @return The {@link HistoryType} of the most recent event, or {@link HistoryType#TYPE_UNKNOWN}
+     *     if no history records are found.
      */
     public static synchronized @HistoryType int getLatestHistoryType(Context context) {
         long latestTimestamp = 0L;
@@ -379,16 +379,18 @@ public final class HearingDeviceStatsLogUtils {
     }
 
     private static String convertToHistoryString(LinkedList<Long> history) {
-        return history.stream().map(Object::toString).collect(
-                Collectors.joining(HISTORY_RECORD_DELIMITER));
+        return history.stream()
+                .map(Object::toString)
+                .collect(Collectors.joining(HISTORY_RECORD_DELIMITER));
     }
+
     private static LinkedList<Long> convertToHistoryList(String string) {
         if (string == null || string.isEmpty()) {
             return new LinkedList<>();
         }
         LinkedList<Long> ll = new LinkedList<>();
         String[] elements = string.split(HISTORY_RECORD_DELIMITER);
-        for (String e: elements) {
+        for (String e : elements) {
             if (e.isEmpty()) continue;
             ll.offer(Long.parseLong(e));
         }
@@ -406,6 +408,7 @@ public final class HearingDeviceStatsLogUtils {
     private static boolean isSameDay(long t1, long t2) {
         return dayDifference(t1, t2) == 0;
     }
+
     private static long dayDifference(long t1, long t2) {
         ZoneId zoneId = ZoneId.systemDefault();
         LocalDate date1 = Instant.ofEpochMilli(t1).atZone(zoneId).toLocalDate();
@@ -422,16 +425,18 @@ public final class HearingDeviceStatsLogUtils {
     }
 
     private static boolean isHearableDevice(CachedBluetoothDevice device) {
-        return device.getProfiles().stream().anyMatch(
-                p -> (p instanceof A2dpProfile || p instanceof HeadsetProfile));
+        return device.getProfiles().stream()
+                .anyMatch(p -> (p instanceof A2dpProfile || p instanceof HeadsetProfile));
     }
 
     private static boolean isLeHearableDevice(CachedBluetoothDevice device) {
         var profiles = device.getProfiles();
         return profiles.stream().anyMatch(p -> p instanceof LeAudioProfile)
-                && profiles.stream().noneMatch(
-                        p -> (p instanceof HapClientProfile
-                                || p instanceof HearingAidProfile));
+                && profiles.stream()
+                        .noneMatch(
+                                p ->
+                                        (p instanceof HapClientProfile
+                                                || p instanceof HearingAidProfile));
     }
 
     private static boolean hasSufficientData(Context context, @HistoryType int historyType) {
@@ -443,8 +448,7 @@ public final class HearingDeviceStatsLogUtils {
         if (historyType == HistoryType.TYPE_LE_HEARING_PAIRED
                 || historyType == HistoryType.TYPE_HEARING_PAIRED
                 || historyType == HistoryType.TYPE_LE_HEARABLE_PAIRED
-                || historyType == HistoryType.TYPE_HEARABLE_PAIRED
-        ) {
+                || historyType == HistoryType.TYPE_HEARABLE_PAIRED) {
             return !history.isEmpty();
         } else {
             return history.size() >= VALID_CONNECTED_EVENT_COUNT;
@@ -456,6 +460,7 @@ public final class HearingDeviceStatsLogUtils {
     }
 
     private static final HashMap<Integer, String> HISTORY_TYPE_TO_SP_NAME_MAPPING;
+
     static {
         HISTORY_TYPE_TO_SP_NAME_MAPPING = new HashMap<>();
         HISTORY_TYPE_TO_SP_NAME_MAPPING.put(

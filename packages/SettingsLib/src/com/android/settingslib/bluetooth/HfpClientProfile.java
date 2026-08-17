@@ -34,9 +34,7 @@ import com.android.settingslib.R;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Handles the Handsfree HF role.
- */
+/** Handles the Handsfree HF role. */
 final class HfpClientProfile implements LocalBluetoothProfile {
     private static final String TAG = "HfpClientProfile";
 
@@ -46,8 +44,7 @@ final class HfpClientProfile implements LocalBluetoothProfile {
     private final CachedBluetoothDeviceManager mDeviceManager;
 
     static final ParcelUuid[] SRC_UUIDS = {
-        BluetoothUuid.HSP_AG,
-        BluetoothUuid.HFP_AG,
+        BluetoothUuid.HSP_AG, BluetoothUuid.HFP_AG,
     };
 
     static final String NAME = "HEADSET_CLIENT";
@@ -57,8 +54,7 @@ final class HfpClientProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 0;
 
     // These callbacks run on the main thread.
-    private final class HfpClientServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class HfpClientServiceListener implements BluetoothProfile.ServiceListener {
 
         @Override
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
@@ -74,15 +70,15 @@ final class HfpClientProfile implements LocalBluetoothProfile {
                     device = mDeviceManager.addDevice(nextDevice);
                 }
                 device.onProfileStateChanged(
-                    HfpClientProfile.this, BluetoothProfile.STATE_CONNECTED);
+                        HfpClientProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         @Override
         public void onServiceDisconnected(int profile) {
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
@@ -96,12 +92,15 @@ final class HfpClientProfile implements LocalBluetoothProfile {
         return BluetoothProfile.HEADSET_CLIENT;
     }
 
-    HfpClientProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    HfpClientProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context,
-                new HfpClientServiceListener(), BluetoothProfile.HEADSET_CLIENT);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(
+                        context, new HfpClientServiceListener(), BluetoothProfile.HEADSET_CLIENT);
     }
 
     @Override
@@ -119,9 +118,11 @@ final class HfpClientProfile implements LocalBluetoothProfile {
             return new ArrayList<BluetoothDevice>(0);
         }
         return mService.getDevicesMatchingConnectionStates(
-              new int[] {BluetoothProfile.STATE_CONNECTED,
-                         BluetoothProfile.STATE_CONNECTING,
-                         BluetoothProfile.STATE_DISCONNECTING});
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     @Override
@@ -204,8 +205,8 @@ final class HfpClientProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(
-                    BluetoothProfile.HEADSET_CLIENT, mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.HEADSET_CLIENT, mService);
                 mService = null;
             } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up HfpClient proxy", t);

@@ -37,9 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * CSIP Set Coordinator handles Bluetooth CSIP Set Coordinator role profile.
- */
+/** CSIP Set Coordinator handles Bluetooth CSIP Set Coordinator role profile. */
 public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
     private static final String TAG = "CsipSetCoordinatorProfile";
     private static final boolean VDBG = true;
@@ -96,14 +94,19 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
         }
     }
 
-    CsipSetCoordinatorProfile(Context context, CachedBluetoothDeviceManager deviceManager,
+    CsipSetCoordinatorProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mContext = context;
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
 
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context,
-                new CoordinatedSetServiceListener(), BluetoothProfile.CSIP_SET_COORDINATOR);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(
+                        context,
+                        new CoordinatedSetServiceListener(),
+                        BluetoothProfile.CSIP_SET_COORDINATOR);
     }
 
     /**
@@ -112,7 +115,6 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
      * @code BluetoothProfile.STATE_CONNECTED,
      * @code BluetoothProfile.STATE_CONNECTING,
      * @code BluetoothProfile.STATE_DISCONNECTING}
-     *
      * @return Matching device list
      */
     public List<BluetoothDevice> getConnectedDevices() {
@@ -120,8 +122,11 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
             return new ArrayList<BluetoothDevice>(0);
         }
         return mService.getDevicesMatchingConnectionStates(
-                new int[] {BluetoothProfile.STATE_CONNECTED, BluetoothProfile.STATE_CONNECTING,
-                        BluetoothProfile.STATE_DISCONNECTING});
+                new int[] {
+                    BluetoothProfile.STATE_CONNECTED,
+                    BluetoothProfile.STATE_CONNECTING,
+                    BluetoothProfile.STATE_DISCONNECTING
+                });
     }
 
     /**
@@ -130,7 +135,6 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
      * @code BluetoothProfile.STATE_CONNECTED,
      * @code BluetoothProfile.STATE_CONNECTING,
      * @code BluetoothProfile.STATE_DISCONNECTING}
-     *
      * @return Connection status, {@code BluetoothProfile.STATE_DISCONNECTED} if unknown.
      */
     public int getConnectionStatus(BluetoothDevice device) {
@@ -216,6 +220,7 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
 
     /**
      * Get the device's groups and correspondsing uuids map.
+     *
      * @param device the bluetooth device
      * @return Map of groups ids and related UUIDs
      */
@@ -226,9 +231,7 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
         return mService.getGroupUuidMapByDevice(device);
     }
 
-    /**
-     * Return the profile name as a string.
-     */
+    /** Return the profile name as a string. */
     public String toString() {
         return NAME;
     }
@@ -240,8 +243,8 @@ public class CsipSetCoordinatorProfile implements LocalBluetoothProfile {
         }
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(
-                        BluetoothProfile.CSIP_SET_COORDINATOR, mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.CSIP_SET_COORDINATOR, mService);
                 mService = null;
             } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up CSIP Set Coordinator proxy", t);

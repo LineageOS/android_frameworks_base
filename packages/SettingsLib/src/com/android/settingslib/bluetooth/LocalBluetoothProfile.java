@@ -20,37 +20,36 @@ import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 
 /**
- * LocalBluetoothProfile is an interface defining the basic
- * functionality related to a Bluetooth profile.
+ * LocalBluetoothProfile is an interface defining the basic functionality related to a Bluetooth
+ * profile.
  */
 public interface LocalBluetoothProfile {
 
-    /**
-     * Return {@code true} if the user can initiate a connection for this profile in UI.
-     */
+    /** Return {@code true} if the user can initiate a connection for this profile in UI. */
     boolean accessProfileEnabled();
 
-    /**
-     * Returns true if the user can enable auto connection for this profile.
-     */
+    /** Returns true if the user can enable auto connection for this profile. */
     boolean isAutoConnectable();
 
     int getConnectionStatus(BluetoothDevice device);
 
     /**
      * Return {@code true} if the profile is enabled, otherwise return {@code false}.
+     *
      * @param device the device to query for enable status
      */
     boolean isEnabled(BluetoothDevice device);
 
     /**
      * Get the connection policy of the profile.
+     *
      * @param device the device to query for enable status
      */
     int getConnectionPolicy(BluetoothDevice device);
 
     /**
      * Enable the profile if {@code enabled} is {@code true}, otherwise disable profile.
+     *
      * @param device the device to set profile status
      * @param enabled {@code true} for enable profile, otherwise disable profile.
      */
@@ -65,14 +64,15 @@ public interface LocalBluetoothProfile {
 
     /**
      * Returns the string resource ID for the localized name for this profile.
+     *
      * @param device the Bluetooth device (to distinguish between PAN roles)
      */
     int getNameResource(BluetoothDevice device);
 
     /**
-     * Returns the string resource ID for the summary text for this profile
-     * for the specified device, e.g. "Use for media audio" or
-     * "Connected to media audio".
+     * Returns the string resource ID for the summary text for this profile for the specified
+     * device, e.g. "Use for media audio" or "Connected to media audio".
+     *
      * @param device the device to query for profile connection status
      * @return a string resource ID for the profile summary text
      */

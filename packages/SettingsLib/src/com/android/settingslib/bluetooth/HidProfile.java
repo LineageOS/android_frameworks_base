@@ -33,9 +33,7 @@ import com.android.settingslib.R;
 
 import java.util.List;
 
-/**
- * HidProfile handles Bluetooth HID Host role.
- */
+/** HidProfile handles Bluetooth HID Host role. */
 public class HidProfile implements LocalBluetoothProfile {
     private static final String TAG = "HidProfile";
 
@@ -51,8 +49,7 @@ public class HidProfile implements LocalBluetoothProfile {
     private static final int ORDINAL = 3;
 
     // These callbacks run on the main thread.
-    private final class HidHostServiceListener
-            implements BluetoothProfile.ServiceListener {
+    private final class HidHostServiceListener implements BluetoothProfile.ServiceListener {
 
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             mService = (BluetoothHidHost) proxy;
@@ -69,11 +66,11 @@ public class HidProfile implements LocalBluetoothProfile {
                 device.onProfileStateChanged(HidProfile.this, BluetoothProfile.STATE_CONNECTED);
                 device.refresh();
             }
-            mIsProfileReady=true;
+            mIsProfileReady = true;
         }
 
         public void onServiceDisconnected(int profile) {
-            mIsProfileReady=false;
+            mIsProfileReady = false;
         }
     }
 
@@ -86,13 +83,14 @@ public class HidProfile implements LocalBluetoothProfile {
         return BluetoothProfile.HID_HOST;
     }
 
-    HidProfile(Context context,
-        CachedBluetoothDeviceManager deviceManager,
-        LocalBluetoothProfileManager profileManager) {
+    HidProfile(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
+            LocalBluetoothProfileManager profileManager) {
         mDeviceManager = deviceManager;
         mProfileManager = profileManager;
-        BluetoothAdapter.getDefaultAdapter().getProfileProxy(context, new HidHostServiceListener(),
-                BluetoothProfile.HID_HOST);
+        BluetoothAdapter.getDefaultAdapter()
+                .getProfileProxy(context, new HidHostServiceListener(), BluetoothProfile.HID_HOST);
     }
 
     public boolean accessProfileEnabled() {
@@ -201,10 +199,10 @@ public class HidProfile implements LocalBluetoothProfile {
         Log.d(TAG, "finalize()");
         if (mService != null) {
             try {
-                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.HID_HOST,
-                                                                       mService);
+                BluetoothAdapter.getDefaultAdapter()
+                        .closeProfileProxy(BluetoothProfile.HID_HOST, mService);
                 mService = null;
-            }catch (Throwable t) {
+            } catch (Throwable t) {
                 Log.w(TAG, "Error cleaning up HID proxy", t);
             }
         }

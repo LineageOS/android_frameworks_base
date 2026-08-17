@@ -30,9 +30,7 @@ import androidx.annotation.Nullable;
 
 import com.android.settingslib.R;
 
-/**
- * An ArrayAdapter which was used by Spinner in hearing devices dialog.
- */
+/** An ArrayAdapter which was used by Spinner in hearing devices dialog. */
 public class HearingDevicesSpinnerAdapter extends ArrayAdapter<String> {
 
     private final Context mContext;
@@ -45,15 +43,16 @@ public class HearingDevicesSpinnerAdapter extends ArrayAdapter<String> {
     }
 
     @Override
-    public View getDropDownView(int position, @Nullable View convertView,
-            @NonNull ViewGroup parent) {
+    public View getDropDownView(
+            int position, @Nullable View convertView, @NonNull ViewGroup parent) {
 
         View view = super.getDropDownView(position, convertView, parent);
 
         final boolean isSelected = position == mSelectedPosition;
-        view.setBackgroundResource(isSelected
-                ? R.drawable.hearing_devices_spinner_selected_background
-                : R.drawable.hearing_devices_spinner_unselected_background);
+        view.setBackgroundResource(
+                isSelected
+                        ? R.drawable.hearing_devices_spinner_selected_background
+                        : R.drawable.hearing_devices_spinner_unselected_background);
 
         View checkIcon = view.findViewById(R.id.hearing_devices_spinner_check_icon);
         if (checkIcon != null) {
@@ -62,17 +61,19 @@ public class HearingDevicesSpinnerAdapter extends ArrayAdapter<String> {
 
         TextView text = view.findViewById(R.id.hearing_devices_spinner_text);
         if (text != null) {
-            int tintColor = mContext.getColor(
-                    isSelected ? com.android.internal.R.color.materialColorOnPrimaryContainer
-                            : com.android.internal.R.color.materialColorOnSurface);
+            int tintColor =
+                    mContext.getColor(
+                            isSelected
+                                    ? com.android.internal.R.color.materialColorOnPrimaryContainer
+                                    : com.android.internal.R.color.materialColorOnSurface);
             text.setTextColor(tintColor);
         }
         return view;
     }
 
     /**
-     * Sets the selected position into this adapter. The selected item will have different UI in
-     * the dropdown view.
+     * Sets the selected position into this adapter. The selected item will have different UI in the
+     * dropdown view.
      *
      * @param position the selected position
      */
