@@ -20,6 +20,7 @@ import android.annotation.AnyThread
 import android.annotation.Px
 import android.annotation.SuppressLint
 import android.annotation.WorkerThread
+import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Resources
@@ -159,6 +160,9 @@ constructor(
                         // AnimatedVectorDrawable.
                         val context = source.context ?: defaultContext
                         ResourcesCompat.getDrawable(context.resources, source.resId, context.theme)
+                    } else if (source is Uri) {
+                        val context = source.context ?: defaultContext
+                        loadResourceDrawableFromUri(context, source.uri)
                     } else {
                         null
                     }
@@ -202,8 +206,7 @@ constructor(
             return when (icon.type) {
                 Icon.TYPE_URI,
                 Icon.TYPE_URI_ADAPTIVE_BITMAP -> {
-                    val source = ImageDecoder.createSource(context.contentResolver, icon.uri)
-                    loadDrawableSync(source, maxWidth, maxHeight, allocator)
+                    loadDrawableSync(Uri(icon.uri, context), maxWidth, maxHeight, allocator)
                 }
                 Icon.TYPE_RESOURCE -> {
                     val resources = resolveResourcesForIcon(context, icon)
@@ -426,6 +429,23 @@ constructor(
             } catch (e: PackageManager.NameNotFoundException) {
                 Log.w(TAG, "Failed to resolve resource package", e)
                 return null
+            }
+            return null
+        }
+
+        /**
+         * Attempts to resolve an android.resource URI to a [Drawable] using
+         * [ContentResolver.getResourceId] and [ResourcesCompat.getDrawable].
+         */
+        @WorkerThread
+        private fun loadResourceDrawableFromUri(context: Context, uri: android.net.Uri): Drawable? {
+            if (ContentResolver.SCHEME_ANDROID_RESOURCE == uri.scheme) {
+                return try {
+                    val res = context.contentResolver.getResourceId(uri)
+                    ResourcesCompat.getDrawable(res.r, res.id, context.theme)
+                } catch (e: Exception) {
+                    null
+                }
             }
             return null
         }
