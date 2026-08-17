@@ -185,9 +185,12 @@ static jobjectArray nativeGetPowerEntityInfo(JNIEnv *env, jclass clazz) {
                                       infos[i].powerEntityId) {
                                       env->SetObjectField(powerEntity, field_PE_states, stateArray);
                                       env->SetObjectArrayElement(powerEntityArray, j, powerEntity);
+                                      env->DeleteLocalRef(powerEntity);
                                       break;
                                   }
+                                  env->DeleteLocalRef(powerEntity);
                               }
+                              env->DeleteLocalRef(stateArray);
                           }
                       }
                   });
@@ -213,7 +216,7 @@ static jobjectArray nativeGetStateResidency(JNIEnv *env, jclass clazz, jintArray
     for (int i = 0; i < powerEntityIdCount; i++) {
         powerEntityIdVector[i] = powerEntityIdElements[i];
     }
-    env->ReleaseIntArrayElements(powerEntityIds, powerEntityIdElements, 0);
+    env->ReleaseIntArrayElements(powerEntityIds, powerEntityIdElements, JNI_ABORT);
 
     jobjectArray stateResidencyResultArray = nullptr;
     Return<void> ret = gPowerStatsHalV1_0_ptr->getPowerEntityStateResidencyData(
@@ -242,6 +245,7 @@ static jobjectArray nativeGetStateResidency(JNIEnv *env, jclass clazz, jintArray
                                         stateResidencyArray);
                     env->SetObjectArrayElement(stateResidencyResultArray, i, stateResidencyResult);
                     env->DeleteLocalRef(stateResidencyResult);
+                    env->DeleteLocalRef(stateResidencyArray);
                 }
             });
     if (!checkResult(ret, __func__)) {
@@ -294,6 +298,7 @@ static jobjectArray nativeReadEnergyMeters(JNIEnv *env, jclass clazz, jintArray 
 
     if (!connectToPowerStatsHal()) {
         ALOGE("nativeGetEnergy failed to connect to power.stats HAL");
+        return nullptr;
     }
 
     size_t channelIdCount = env->GetArrayLength(channelIds);
@@ -303,7 +308,7 @@ static jobjectArray nativeReadEnergyMeters(JNIEnv *env, jclass clazz, jintArray 
     for (int i = 0; i < channelIdCount; i++) {
         channelIdVector[i] = channelIdElements[i];
     }
-    env->ReleaseIntArrayElements(channelIds, channelIdElements, 0);
+    env->ReleaseIntArrayElements(channelIds, channelIdElements, JNI_ABORT);
 
     jobjectArray energyMeasurementArray = nullptr;
     Return<void> ret =
