@@ -2764,8 +2764,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appli en pause"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Tu as atteint la limite de temps pour <xliff:g id="APP_NAME">%1$s</xliff:g> aujourd\'hui sur cet appareil. Cette limite a été définie par ton parent et sera réinitialisée demain."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Afficher les limites d\'appli"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Limite de <xliff:g id="TIME_LIMIT">%1$s</xliff:g> définie pour <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sera bientôt mise en pause"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Il reste <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Diffuser vers autres appareils"</string>
@@ -2790,20 +2789,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"L\'état de la boutique a été modifié"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Cette boutique d\'applis n\'est plus enregistrée auprès d\'Android. "<a href="https://support.google.com/android">"En savoir plus"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"À noter"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Cette appli est autorisée à installer et à gérer des applis sur votre appareil."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"L\'installation d\'applis provenant de sources non fiables peut mettre votre appareil et vos données en danger. Vous pouvez mettre à jour vos préférences dans les "<annotation id="settings_link">"paramètres"</annotation></string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fermer"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Cette appli est une boutique d\'applis enregistrée"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Cette boutique d\'applis est enregistrée auprès d\'Android, et peut installer et gérer des applis sur votre appareil"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Les avis, les téléchargements et les mises à jour des applis sont gérés par le développeur, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Les avis, les téléchargements et les mises à jour des applis sont gérés par le développeur."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"En savoir plus"</a>" sur les boutiques d\'applis enregistrées"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Afficher les conditions, les politiques et l\'assistance de la boutique"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sécurité et confidentialité"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Données d\'assistance proactive"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"L\'assistance proactive est activée, et les données de vos applis sont partagées avec <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> pour générer des suggestions"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne plus afficher"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

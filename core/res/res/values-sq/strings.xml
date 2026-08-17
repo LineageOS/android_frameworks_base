@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacioni është vendosur në pauzë"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Ke arritur kufirin kohor për <xliff:g id="APP_NAME">%1$s</xliff:g> sot në këtë pajisje. Ky kufi është caktuar nga prindi yt dhe do të fillojë përsëri nesër."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Shiko kufijtë e aplikacioneve"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Është caktuar kufiri prej <xliff:g id="TIME_LIMIT">%1$s</xliff:g> për <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> do të vendoset në pauzë së shpejti"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Minutat e mbetura: <xliff:g id="TIME_LEFT">%1$d</xliff:g>"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Transmeto te të tjerët"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"U ngjit nga <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> u ngjit nga <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Statusi i dyqanit u ndryshua"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Ky dyqan aplikacionesh nuk është më i regjistruar me Android. "<a href="https://support.google.com/android">"Mëso më shumë"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Ki parasysh"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Ky aplikacion ka leje për të instaluar dhe menaxhuar aplikacionet në pajisjen tënde."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Instalimi i aplikacioneve nga burime të pabesueshme mund të vendosë në rrezik pajisjen dhe të dhënat e tua. Mund ta përditësosh preferencën tënde te "<annotation id="settings_link">"cilësimet"</annotation></string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Mbyll"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Ky apl. tani është një dyqan i regjistruar apl."</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Ky dyqan aplikacionesh është regjistruar me Android dhe mund të instalojë dhe të menaxhojë aplikacionet në pajisjen tënde"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Çdo koment, shkarkim dhe përditësim i aplikacionit menaxhohet nga zhvilluesi, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Çdo koment, shkarkim dhe përditësim i aplikacionit menaxhohet nga zhvilluesi."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Mëso më shumë"</a>" rreth dyqaneve të regjistruara të aplikacioneve"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Shiko kushtet, politikat dhe mbështetjen e dyqanit"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"E kuptova"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Siguria dhe privatësia"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Të dhënat e \"Ndihmës proaktive\""</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"\"Ndihma proaktive\" është aktive. Të dhënat nga aplikacionet e tua ndahen me <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> për sugjerime"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Mos e shfaq më"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

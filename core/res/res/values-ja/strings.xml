@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"アプリを一時停止しました"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"このデバイスでの今日の <xliff:g id="APP_NAME">%1$s</xliff:g> の利用時間の上限に達しました。この上限は保護者の方が設定したもので、明日再びリセットされます。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"アプリの制限を表示"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> の利用時間の上限が <xliff:g id="TIME_LIMIT">%1$s</xliff:g>に設定されました"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> はまもなく一時的に利用できなくなります"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"残り <xliff:g id="TIME_LEFT">%1$d</xliff:g> 分"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"他にキャスト"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> から貼り付けました"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> から <xliff:g id="APP_NAME">%1$s</xliff:g> に貼り付けました"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ストアのステータスが変更されました"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"このアプリストアは Android の登録済みアプリストアではなくなりました。"<a href="https://support.google.com/android">"詳細"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"留意点"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"このアプリには、デバイスにアプリをインストールして管理する権限があります。"</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"信頼できない提供元のアプリをインストールすると、デバイスやデータが危険にさらされる恐れがあります。この設定は、"<annotation id="settings_link">"設定"</annotation>"で変更できます"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"閉じる"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"このアプリは登録済みアプリストアになりました"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"このアプリストアは Android に登録されており、デバイスにアプリをインストールして管理できます"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"アプリのレビュー、ダウンロード、更新はデベロッパー（%1$s）が管理します。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"アプリのレビュー、ダウンロード、更新はデベロッパーが管理します。"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"登録済みアプリストアの"<a href="https://support.google.com/android">"詳細"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ストアの利用規約、ポリシー、サポート"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"セキュリティとプライバシー"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"先回りアシストのデータ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"先回りアシストが ON になっています。アプリのデータは、提案のために <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> と共有されます"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"次回から表示しない"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

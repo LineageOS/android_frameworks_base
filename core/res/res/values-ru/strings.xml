@@ -2190,7 +2190,7 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Приложение \"<xliff:g id="APP_NAME_0">%1$s</xliff:g>\" недоступно. Его работу ограничивает приложение \"<xliff:g id="APP_NAME_1">%2$s</xliff:g>\"."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Подробнее"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Возобновить работу приложения"</string>
-    <string name="app_lock_feature_label" msgid="5968670905558721666">"Блокировка приложения"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Блокировка приложений"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Включить блокировку экрана"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Можно установить PIN-код, графический ключ или пароль. Вы будете вводить его, чтобы разблокировать устройство и использовать приложения с ограниченным доступом."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Сначала включите блокировку экрана"</string>
@@ -2205,18 +2205,18 @@
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} и ещё # приложение защищены блокировкой.}one{{app1}, {app2}, {app3} и ещё # приложение защищены блокировкой.}few{{app1}, {app2}, {app3} и ещё # приложения защищены блокировкой.}many{{app1}, {app2}, {app3} и ещё # приложений защищены блокировкой.}other{{app1}, {app2}, {app3} и ещё # приложения защищены блокировкой.}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Чтобы получить доступ к приложению на этом экране, подтвердите личность на другом устройстве."</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Закрыть доступ к приложению \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"?"</string>
-    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"В целях безопасности это приложение доступно только вам по PIN-коду."</string>
-    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"В целях безопасности это приложение доступно только вам по графическому ключу."</string>
-    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"В целях безопасности это приложение доступно только вам по паролю."</string>
-    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"В целях безопасности это приложение доступно только вам по отпечатку пальца или PIN-коду."</string>
-    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"В целях безопасности это приложение доступно только вам по отпечатку пальца или графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"В целях безопасности это приложение будет доступно только вам по PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"В целях безопасности это приложение будет доступно только вам по графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"В целях безопасности это приложение будет доступно только вам по паролю."</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца или PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца или графическому ключу."</string>
     <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"В целях безопасности это приложение доступно только вам по отпечатку пальца или паролю."</string>
-    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"В целях безопасности это приложение доступно только вам по фейсконтролю или PIN-коду."</string>
-    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"В целях безопасности это приложение доступно только вам по фейсконтролю или графическому ключу."</string>
-    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"В целях безопасности это приложение доступно только вам по фейсконтролю или паролю."</string>
-    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"В целях безопасности это приложение доступно только вам по отпечатку пальца, фейсконтролю или PIN-коду."</string>
-    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"В целях безопасности это приложение доступно только вам по отпечатку пальца, фейсконтролю или графическому ключу."</string>
-    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"В целях безопасности это приложение доступно только вам по отпечатку пальца, фейсконтролю или паролю."</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"В целях безопасности это приложение будет доступно только вам по фейсконтролю или PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"В целях безопасности это приложение будет доступно только вам по фейсконтролю или графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"В целях безопасности это приложение будет доступно только вам по фейсконтролю или паролю."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца, фейсконтролю или PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца, фейсконтролю или графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца, фейсконтролю или паролю."</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Если закрыть доступ к приложению"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Содержание уведомлений будет скрыто."</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виджеты и ярлыки будут удалены."</string>
@@ -2763,8 +2763,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Приложение приостановлено"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Сегодня вы достигли ограничения по времени для приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" на этом устройстве. Лимит, установленный родителем, обновится завтра."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Посмотреть ограничения для приложений"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Для приложения \"<xliff:g id="APP_NAME">%2$s</xliff:g>\" задано следующее ограничение: <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g>: скоро будет приостановлено"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Осталось <xliff:g id="TIME_LEFT">%1$d</xliff:g> мин."</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Транслировать другим"</string>
@@ -2789,20 +2788,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Вставлено с устройства (<xliff:g id="DEVICE_NAME">%1$s</xliff:g>)."</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" вставило данные с устройства (<xliff:g id="DEVICE_NAME">%2$s</xliff:g>)."</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статус магазина приложений изменен"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Он больше не зарегистрирован в Android. "<a href="https://support.google.com/android">"Подробнее…"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Важно!"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Это приложение может устанавливать приложения на ваше устройство и управлять ими."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Установка приложений из ненадежных источников может быть опасна для устройства и данных. Изменить этот параметр можно в "<annotation id="settings_link">"настройках"</annotation>"."</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрыть"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Это приложение теперь зарегистрировано как магазин приложений"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Этот магазин приложений зарегистрирован в Android и может устанавливать приложения на ваше устройство и управлять ими."</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Отзывами о приложении, его скачиванием и обновлением управляет разработчик, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Отзывами о приложении, его скачиванием и обновлением управляет разработчик."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Подробнее "<a href="https://support.google.com/android">"о зарегистрированных магазинах приложений"</a>"…"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Условия использования, правила и служба поддержки магазина"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ОК"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Защита и конфиденциальность"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Данные проактивной помощи"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивная помощь включена. Данные из ваших приложений передаются в <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> для генерации подсказок."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Больше не показывать"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

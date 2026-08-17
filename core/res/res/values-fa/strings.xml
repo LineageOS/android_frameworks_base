@@ -2192,7 +2192,7 @@
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"افزودن قفل صفحه"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"قفل صفحه می‌تواند پین، الگو، یا گذرواژه باشد. از این پین برای باز کردن قفل دستگاه و دسترسی به برنامه‌های قفل‌شده استفاده خواهید کرد."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ابتدا قفل صفحه اضافه کنید"</string>
-    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» قفل است."</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"‫«<xliff:g id="APP_NAME">%1$s</xliff:g>» قفل است"</string>
     <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> قفل نمی‌شود"</string>
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"قفل برنامه برداشته شد"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"قفل برنامه به <xliff:g id="APP_NAME">%1$s</xliff:g> اضافه خواهد شد"</string>
@@ -2203,23 +2203,23 @@
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{‫{app1}،‏ {app2}،‏ {app3}، و # برنامه دیگر با قفل برنامه محافظت می‌شوند}one{‫{app1}،‏ {app2}،‏ {app3}، و # برنامه دیگر با قفل برنامه محافظت می‌شوند}other{‫{app1}،‏ {app2}،‏ {app3}، و # برنامه دیگر با قفل برنامه محافظت می‌شوند}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"برای دسترسی به برنامه در این نمایشگر، ابتدا هویتتان را در دستگاه دیگرتان درستی‌سنجی کنید."</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"قفل برنامه به <xliff:g id="APP_NAME">%1$s</xliff:g> اضافه شود؟"</string>
-    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"برای حفظ امنیت شما، فقط خودتان می‌توانید با پین به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"برای حفظ امنیت شما، فقط خودتان می‌توانید با الگو به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"برای حفظ امنیت شما، فقط خودتان می‌توانید با گذرواژه به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت» یا پین به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت» یا الگو به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت» یا گذرواژه به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با چهره» یا پین به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با چهره» یا الگو به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با چهره» یا گذرواژه به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت»، «قفل‌گشایی با چهره»، یا پین به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت»، «قفل‌گشایی با چهره»، یا الگو به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت»، «قفل‌گشایی با چهره»، یا گذرواژه به این برنامه دسترسی داشته باشید"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"با قفل برنامه."</string>
-    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"محتوای اعلان پنهان خواهد شد."</string>
-    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ابزاره‌ها و میان‌برها برداشته خواهد شد."</string>
-    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"‏عامل‌ها و سرویس‌های هوشواره که به آن‌ها اجازه داده‌اید به %1$s دسترسی داشته باشند همچنان می‌توانند به داده‌های آن دسترسی داشته باشند"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"افزودن قفل برنامه."</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"برای حفظ امنیت شما، فقط خودتان می‌توانید با پین به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"برای حفظ امنیت شما، فقط خودتان می‌توانید با الگو به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"برای حفظ امنیت شما، فقط خودتان می‌توانید با گذرواژه به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت» یا پین به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت» یا الگو به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت» یا گذرواژه به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با چهره» یا پین به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با چهره» یا الگو به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با چهره» یا گذرواژه به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت»، «قفل‌گشایی با چهره»، یا پین به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت»، «قفل‌گشایی با چهره»، یا الگو به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"برای حفظ امنیت شما، فقط خودتان می‌توانید با «قفل‌گشایی با اثر انگشت»، «قفل‌گشایی با چهره»، یا گذرواژه به این برنامه دست یابید"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"با قفل برنامه"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"محتوای اعلان پنهان خواهد شد"</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ابزاره‌ها و میان‌برها برداشته خواهند شد"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"‏عامل‌ها و سرویس‌های هوشواره‌ای که به آن‌ها اجازه دسترسی به %1$s را داده‌اید همچنان می‌توانند به داده‌های آن دست یابند"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"افزودن قفل برنامه"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"شاید عکس‌هایتان هنوز در برنامه‌های دیگر نمایش داده شوند."</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"برنامه‌های دارای دسترسی به عکس‌هایتان"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"شاید فایل‌هایتان هنوز در برنامه‌های دیگر نمایش داده شوند."</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"توقف موقت برنامه"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"امروز در این دستگاه به حد زمانی <xliff:g id="APP_NAME">%1$s</xliff:g> رسیده‌اید. ولی شما این حد را تعیین کرده است و فردا دوباره فعال خواهد شد."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"مشاهده حدود برنامه"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"حد زمانی <xliff:g id="TIME_LIMIT">%1$s</xliff:g> برای «<xliff:g id="APP_NAME">%2$s</xliff:g>» تنظیم شد"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"‫«<xliff:g id="APP_NAME">%1$s</xliff:g>» به‌زودی موقتاً متوقف خواهد شد"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"‫<xliff:g id="TIME_LEFT">%1$d</xliff:g> دقیقه باقی مانده است"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"پخش محتوا برای دیگران"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"وضعیت فروشگاه تغییر کرده است"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"‏این فروشگاه برنامه‌ها ثبت با Android را ازدست داده است. "<a href="https://support.google.com/android">"بیشتر بدانید"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"به‌خاطر داشته باشید"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"این برنامه اجازه دارد برنامه‌ها را در دستگاهتان نصب و مدیریت کند."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"نصب کردن برنامه از منابع غیرقابل‌اعتماد می‌تواند دستگاه و داده‌های شما را درمعرض خطر قرار دهد. می‌توانید اولویتتان را در "<annotation id="settings_link">"تنظیمات"</annotation>" به‌روز کنید"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"بستن"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"این برنامه اکنون یک فروشگاه برنامه‌های ثبت‌شده است"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"‏این فروشگاه برنامه‌ها با Android ثبت شده است و می‌تواند برنامه‌ها را در دستگاهتان نصب و مدیریت کند"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"‏هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده (%1$s) مدیریت می‌شود."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده مدیریت می‌شود."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"درباره فروشگاه‌های برنامه ثبت‌شده "<a href="https://support.google.com/android">"بیشتر بدانید"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"دیدن شرایط، خط‌مشی‌ها، و پشتیبانی فروشگاه"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"امنیت و حریم خصوصی"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"داده‌های «دستیاری پیش‌کنشی»"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"«دستیاری پیش‌کنشی» روشن است، داده‌های برنامه‌هایتان برای ارائه پیشنهاد با <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> هم‌رسانی می‌شوند"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دیگر نشان داده نشود"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

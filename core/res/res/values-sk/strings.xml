@@ -2123,7 +2123,7 @@
     <string name="zen_mode_trigger_summary_range_symbol_combination" msgid="1804900738798069619">"<xliff:g id="START">%1$s</xliff:g> – <xliff:g id="END">%2$s</xliff:g>"</string>
     <string name="zen_mode_trigger_summary_range_words" msgid="7228261413029290750">"<xliff:g id="START">%1$s</xliff:g> – <xliff:g id="END">%2$s</xliff:g>"</string>
     <string name="zen_mode_trigger_summary_combined" msgid="6492381546327807669">"<xliff:g id="DAYS">%1$s</xliff:g>, <xliff:g id="TIMES">%2$s</xliff:g>"</string>
-    <string name="zen_mode_trigger_event_calendar_any" msgid="2086784607921121803">"Ľubovoľný kalendár"</string>
+    <string name="zen_mode_trigger_event_calendar_any" msgid="2086784607921121803">"Všetky kalendáre"</string>
     <string name="muted_by" msgid="91464083490094950">"<xliff:g id="THIRD_PARTY">%1$s</xliff:g> vypína niektoré zvuky"</string>
     <string name="system_error_wipe_data" msgid="5910572292172208493">"Vo vašom zariadení došlo k internému problému. Môže byť nestabilné, kým neobnovíte jeho výrobné nastavenia."</string>
     <string name="system_error_manufacturer" msgid="703545241070116315">"Vo vašom zariadení došlo k internému problému. Ak chcete získať podrobné informácie, obráťte sa na jeho výrobcu."</string>
@@ -2763,8 +2763,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikácia bola pozastavená"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Dnes bol v tomto zariadení dosiahnutý časový limit používania aplikácie <xliff:g id="APP_NAME">%1$s</xliff:g>. Nastavil ho tvoj rodič a znova sa spustí zajtra."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Zobraziť limity aplikácií"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Pre aplikáciu <xliff:g id="APP_NAME">%2$s</xliff:g> bol nastavený limit <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Aplikácia <xliff:g id="APP_NAME">%1$s</xliff:g> sa čoskoro pozastaví"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> min do konca"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Prenášať ostatným"</string>
@@ -2789,20 +2788,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Boli prilepené údaje zo zariadenia <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikácia <xliff:g id="APP_NAME">%1$s</xliff:g> prilepila údaje zo zariadenia <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stav obchodu bol zmenený"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Tento obchod s aplikáciami už nie je registrovaný v Androide. "<a href="https://support.google.com/android">"Ďalšie informácie"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Na čo treba pamätať"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Táto aplikácia má povolenie inštalovať a spravovať aplikácie vo vašom zariadení."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Inštalácia aplikácií z nedôveryhodných zdrojov môže ohroziť vaše zariadenie aj údaje. Predvoľby môžete aktualizovať v "<annotation id="settings_link">"nastaveniach"</annotation>"."</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zavrieť"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Tento obchod s aplikáciami je teraz registrovaný"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Tento obchod s aplikáciami je registrovaný v Androide a môže inštalovať a spravovať aplikácie vo vašom zariadení"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Ďalšie informácie"</a>" o registrovaných obchodoch s aplikáciami"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Zobraziť zmluvné podmienky, pravidlá a podporu obchodu"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Dobre"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Zabezpečenie a ochrana súkromia"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Údaje proaktívnej pomoci"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktívna pomoc je zapnutá, údaje z vašich aplikácií sa zdieľajú so službou <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>, aby mohla poskytovať návrhy"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Nabudúce nezobrazovať"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

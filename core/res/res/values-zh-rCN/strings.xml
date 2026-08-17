@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"应用已暂停"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"您今天在此设备上已达到“<xliff:g id="APP_NAME">%1$s</xliff:g>”的使用时限。此时限由家长设置，将于明天重新开始计时。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"查看应用使用时限"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"已为“<xliff:g id="APP_NAME">%2$s</xliff:g>”设置了 <xliff:g id="TIME_LIMIT">%1$s</xliff:g>的时限"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”即将暂停"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"还剩 <xliff:g id="TIME_LEFT">%1$d</xliff:g> 分钟"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"投放到其他设备"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"已从<xliff:g id="DEVICE_NAME">%1$s</xliff:g>粘贴"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”已从<xliff:g id="DEVICE_NAME">%2$s</xliff:g>粘贴"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店状态已更改"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"此应用商店已不再是 Android 系统的注册应用。"<a href="https://support.google.com/android">"了解详情"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事项"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"此应用有权在您的设备上安装和管理应用。"</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"如果安装来自不可信来源的应用，可能会使您的设备和数据面临风险。您可以在"<annotation id="settings_link">"设置"</annotation>"中更新偏好设置"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"关闭"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"此应用现已成为注册应用商店"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"此应用商店已在 Android 系统中注册，可以在您的设备上安装和管理应用"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"任何应用评价、下载和更新都由开发者%1$s 管理。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"任何应用评价、下载和更新都由开发者管理。"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"详细了解"</a>"注册应用商店"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"参阅商店条款、政策和支持"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全和隐私"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"主动协助数据"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"主动协助功能已开启，系统会与 <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> 共享您的应用数据，以便为您提供建议"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不再显示"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>
