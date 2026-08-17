@@ -2957,6 +2957,23 @@ public class UserManager {
     }
 
     /**
+     * Returns whether the device is running in a headless system user mode in which the headless
+     * system user acts as a login screen.
+     */
+    @TestApi
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature
+    public boolean isHeadlessSystemUserLoginScreen() {
+        if (!android.multiuser.Flags.isHsuLoginTestApi()) {
+            throw new UnsupportedOperationException("is_hsu_login_test_api flag is disabled");
+        }
+        if (!isHeadlessSystemUserMode()) {
+            return false;
+        }
+        return mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_hsuAsLoginScreen);
+    }
+
+    /**
      * Sets a temporary list of activities that can be launched when the
      * {@link ActivityManager#getCurrentUser() current user} is a user of the given {@code type}.
      *

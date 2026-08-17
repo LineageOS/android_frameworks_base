@@ -461,3 +461,10 @@ flag {
      description: "Keep the allowlist enabled even when the permanent (but not temporary) list is empty."
      bug: "412176703"
 }
+
+flag {
+    name: "is_hsu_login_test_api"
+    namespace: "multiuser"
+    description: "Gate the isHeadlessSystemUserLoginScreen API."
+    bug: "538247780"
+}
