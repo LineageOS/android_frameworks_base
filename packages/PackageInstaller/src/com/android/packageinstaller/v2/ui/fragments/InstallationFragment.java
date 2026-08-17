@@ -111,6 +111,7 @@ public class InstallationFragment extends DialogFragment {
     private Button mPositiveButtonOnRegisteredAppStoreUI = null;
     private Button mNegativeButtonOnRegisteredAppStoreUI = null;
     private View mRegisteredAppStoreFeaturesList = null;
+    private TextView mRegisteredAppStorePermText = null;
     private TextView mRegisteredAppStoreReviewsText = null;
 
     private TextView mLearnMoreLink = null;
@@ -200,6 +201,8 @@ public class InstallationFragment extends DialogFragment {
                     R.id.button_negative);
             mRegisteredAppStoreFeaturesList = dialogView.requireViewById(
                     R.id.registered_app_store_features_list);
+            mRegisteredAppStorePermText = dialogView.requireViewById(
+                    R.id.registered_app_store_perm_text);
             mRegisteredAppStoreReviewsText = dialogView.requireViewById(
                     R.id.registered_app_store_reviews_text);
             mLearnMoreLink = dialogView.requireViewById(R.id.learn_more_link);
@@ -981,10 +984,19 @@ public class InstallationFragment extends DialogFragment {
             }
         }
 
-        mInstallTitle.setText(R.string.title_registered_app_store_confirmation);
+        final int titleResId = installStage.isAppUpdating()
+                ? R.string.title_registered_app_store_update_confirmation
+                : R.string.title_registered_app_store_confirmation;
+        mInstallTitle.setText(titleResId);
 
         // Show new registered app store UI elements
         mRegisteredAppStoreFeaturesList.setVisibility(View.VISIBLE);
+        if (mRegisteredAppStorePermText != null) {
+            final int permTextResId = installStage.isAppUpdating()
+                    ? R.string.registered_app_store_perm_install_manage_update
+                    : R.string.registered_app_store_perm_install_manage;
+            mRegisteredAppStorePermText.setText(permTextResId);
+        }
         mStoreInformationLayout.setVisibility(View.VISIBLE);
         if (mDivider1 != null) {
             mDivider1.setVisibility(View.VISIBLE);
@@ -1043,7 +1055,9 @@ public class InstallationFragment extends DialogFragment {
             }
         }
 
-        mPositiveButtonOnRegisteredAppStoreUI.setText(R.string.button_install);
+        final int positiveBtnTextRes = installStage.isAppUpdating()
+                ? R.string.button_update : R.string.button_install;
+        mPositiveButtonOnRegisteredAppStoreUI.setText(positiveBtnTextRes);
         UiUtil.applyFilledButtonStyle(requireContext(), mPositiveButtonOnRegisteredAppStoreUI);
         mPositiveButtonOnRegisteredAppStoreUI.setFilterTouchesWhenObscured(true);
         mPositiveButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
