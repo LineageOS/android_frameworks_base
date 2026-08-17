@@ -141,6 +141,10 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s రికార్డ్ చేయండి"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> మీ స్క్రీన్‌ను రికార్డ్ చేయడానికి రిక్వెస్ట్ చేస్తోంది. ఫుల్ స్క్రీన్‌ను రికార్డ్ చేసేటప్పుడు, మీ స్క్రీన్‌పై కనిపించేవన్నీ రికార్డ్ అవుతాయి. కాబట్టి పాస్‌వర్డ్‌లు, పేమెంట్ వివరాలు, మెసేజ్‌లు, ఫోటోలు, ఆడియో, ఇంకా వీడియో వంటి విషయాల్లో జాగ్రత్త వహించండి."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> మీ స్క్రీన్‌ను రికార్డ్ చేయడానికి రిక్వెస్ట్ చేస్తోంది. యాప్‌ను రికార్డ్ చేసేటప్పుడు, సదరు యాప్‌లో కనిపించేవన్నీ లేదా ప్లే అయ్యేవన్నీ రికార్డ్ అవుతాయి. కాబట్టి పాస్‌వర్డ్‌లు, పేమెంట్ వివరాలు, మెసేజ్‌లు, ఫోటోలు, ఆడియో, ఇంకా వీడియో వంటి విషయాల్లో జాగ్రత్త వహించండి."</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"మీరు ఫుల్ స్క్రీన్‌ను రికార్డ్ చేసేటప్పుడు, మీ స్క్రీన్‌పై కనిపించేవన్నీ రికార్డ్ అవుతాయి. కాబట్టి పాస్‌వర్డ్‌లు, పేమెంట్ వివరాలు, మెసేజ్‌లు, ఫోటోలు, ఆడియో, వీడియో లాంటి వాటిపై జాగ్రత్త వహించండి."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"మీరు ఒక యాప్‌ను రికార్డ్ చేసేటప్పుడు, సంబంధిత యాప్‌లో కనిపించేవన్నీ లేదా ప్లే అయ్యేవన్నీ రికార్డ్ అవుతాయి. కాబట్టి పాస్‌వర్డ్‌లు, పేమెంట్ వివరాలు, మెసేజ్‌లు, ఫోటోలు, ఆడియో, వీడియో వంటి విషయాల్లో జాగ్రత్త వహించండి."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"స్క్రీన్‌ను రికార్డ్ చేయండి"</string>
@@ -316,6 +320,8 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"నిర్ధారించండి"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"పేమెంట్‌ను నిర్ధారించండి"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"సైన్ ఇన్‌ను నిర్ధారించండి"</string>
+    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"మళ్లీ ట్రై చేయండి"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"ప్రామాణీకరణను రద్దు చేయడానికి నొక్కండి"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"దయచేసి మళ్ళీ ప్రయత్నించండి"</string>
@@ -501,6 +507,8 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"స్క్రీన్ ఆటో-రొటేట్‌"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"లొకేషన్"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"కెమెరా యాక్సెస్"</string>
+    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
+    <skip />
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"మైక్ యాక్సెస్"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"అందుబాటులో ఉంది"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"బ్లాక్ అయింది"</string>
@@ -619,7 +627,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"టూల్స్"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"లైవ్ క్యాప్షన్"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"సెట్టింగ్‌లు"</string>
-    <string name="quick_settings_notes_label" msgid="7813807932395565827">"నోట్-టేకింగ్"</string>
+    <string name="quick_settings_notes_label" msgid="8459086971777442403">"నోట్స్"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"కీబోర్డ్"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"డివైజ్‌ మైక్రోఫోన్‌ను అన్‌బ్లాక్ చేయాలా?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"డివైజ్‌ కెమెరాను అన్‌బ్లాక్ చేయాలా?"</string>
@@ -1026,8 +1034,10 @@
     <string name="inline_ok_button" msgid="603075490581280343">"వర్తింపజేయండి"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ఆఫ్ చేయండి"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g> ద్వారా సింక్ చేయబడింది"</string>
-    <string name="bridged_source_device" msgid="3547318634370157430">"ఫోన్"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> సెట్టింగ్‌లు"</string>
+    <!-- no translation found for bridged_source_device (5874764742374714062) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"నిశ్శబ్దం"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ఆటోమేటిక్ సెట్టింగ్"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"ఆటోమేటిక్"</string>
@@ -1038,7 +1048,8 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"పరికర సెట్టింగ్‌ల ఆధారంగా రింగ్ లేదా వైబ్రేట్ కావచ్చు. <xliff:g id="APP_NAME">%1$s</xliff:g> నుండి సంభాషణలు ఆటోమేటిక్‌గా బబుల్‌లో కనిపిస్తాయి."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"ఈ నోటిఫికేషన్ వచ్చినప్పుడు శబ్దం చేయాలా లేదా వైబ్రేట్ చేయాలా అనేది నిర్ణయించడానికి సిస్టమ్‌కు అనుమతి ఇవ్వండి"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;స్టేటస్:&lt;/b&gt; ఆటోమేటిక్ సెట్టింగ్‌కు ప్రోమోట్ చేయబడింది"</string>
-    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"మీ <xliff:g id="DEVICE_NAME">%1$s</xliff:g>‌లో మీరు సెట్టింగ్‌లను అడ్జస్ట్ చేయవచ్చు"</string>
+    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;స్టేటస్:&lt;/b&gt; నిశ్శబ్దం స్థాయికి తగ్గించబడింది"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;స్టేటస్:&lt;/b&gt; ఎక్కువ ర్యాంక్‌కు సర్దుబాటు చేయబడింది"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;స్టేటస్:&lt;/b&gt; తక్కువ ర్యాంక్‌కు సర్దుబాటు చేయబడింది"</string>
@@ -1081,6 +1092,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> వరకు తాత్కాలికంగా ఆపివేయబడింది"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# గంట}=2{# గంటలు}other{# గంటలు}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# నిమిషం}other{# నిమిషాలు}}"</string>
+    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
+    <skip />
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"స్థాయి తగ్గింపు మెనూను తెరవండి"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> నుండి టైమ్ సెన్సిటివ్ నోటిఫికేషన్‌లను హైలైట్ చేయండి"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"బ్యాటరీ సేవర్"</string>
@@ -1626,10 +1639,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"కొనసాగుతోంది"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"నోటిఫికేషన్‌ను విస్తరించండి"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"నోటిఫికేషన్‌ను కుదించండి"</string>
-    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
     <skip />
-    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
-    <skip />
+    <string name="headline_previous_content_description" msgid="2518528055715555507">"మునుపటి చిప్"</string>
+    <string name="headline_next_content_description" msgid="6355168597466861298">"తర్వాతి చిప్"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"మొబైల్ డేటా"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"కనెక్ట్ చేయబడింది"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"తాత్కాలికంగా కనెక్ట్ చేయబడింది"</string>
@@ -1688,8 +1701,8 @@
     <string name="dream_overlay_status_bar_mic_off" msgid="8366534415013819396">"మైక్ ఆఫ్‌లో ఉంది"</string>
     <string name="dream_overlay_status_bar_notification_indicator" msgid="8091389255691081711">"{count,plural, =1{# నోటిఫికేషన్}other{# నోటిఫికేషన్‌లు}}"</string>
     <string name="dream_overlay_weather_complication_desc" msgid="824503662089783824">"<xliff:g id="WEATHER_CONDITION">%1$s</xliff:g>, <xliff:g id="TEMPERATURE">%2$s</xliff:g>"</string>
-    <string name="note_task_button_label" msgid="230135078402003532">"నోట్-టేకింగ్"</string>
-    <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"నోట్-టేకింగ్, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
+    <string name="note_task_button_label" msgid="875414117783880108">"నోట్స్"</string>
+    <string name="note_task_shortcut_long_label" msgid="843921002869139313">"నోట్స్, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"ఆడియోను షేర్ చేస్తున్నారు"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"అన్ని పరికర లాగ్‌లను యాక్సెస్ చేయడానికి <xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g>‌ను అనుమతించాలా?"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"వన్-టైమ్ యాక్సెస్‌ను అనుమతించండి"</string>
@@ -1705,11 +1718,12 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"నోట్‌టేకింగ్ షార్ట్‌కట్‌ను ఉపయోగించడానికి ఆటోమేటిక్ సెట్టింగ్ నోట్స్ యాప్‌ను ఎంచుకోండి"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"యాప్‌ను ఎంచుకోండి"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"యాప్ షార్ట్‌కట్ %1$d"</string>
-    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"యాప్ లాంచ్"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"యాప్ లాంచ్ షార్ట్‌కట్‌ను క్రియేట్ చేయండి"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"మీరు గరిష్ఠంగా %1$d యాప్ లాంచ్ షార్ట్‌కట్‌లను క్రియేట్ చేయవచ్చు. మీరు మరో %2$d షార్ట్‌కట్(ల)ను క్రియేట్ చేయవచ్చు.\nకాన్ఫిగర్ చేయడానికి లేదా తీసివేయడానికి ఇప్పటికే ఉన్న యాప్ లాంచ్ షార్ట్‌కట్‌పై ఎక్కువసేపు నొక్కి ఉంచండి."</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"మీరు %1$d యాప్ లాంచ్ షార్ట్‌కట్‌ల గరిష్ఠ పరిమితిని చేరుకున్నారు. దయచేసి ముందుగా ఇప్పటికే ఉన్న యాప్ లాంచ్ షార్ట్‌కట్‌ను తొలగించండి.\nకాన్ఫిగర్ చేయడానికి లేదా తీసివేయడానికి ఇప్పటికే ఉన్న యాప్ లాంచ్ షార్ట్‌కట్‌పై ఎక్కువసేపు నొక్కి ఉంచండి."</string>
-    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"యాప్‌ను సెలెక్ట్ చేయండి"</string>
+    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
+    <skip />
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"షార్ట్‌కట్‌ను తొలగించాలా?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"మీరు ఖచ్చితంగా “%1$s”ను తొలగించాలనుకుంటున్నారా?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"మీరు ఈ షార్ట్‌కట్‌ను ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?"</string>

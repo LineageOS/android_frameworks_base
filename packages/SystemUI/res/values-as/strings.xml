@@ -141,6 +141,10 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s ৰেকর্ড কৰক"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g>এ আপোনাৰ স্ক্ৰীন ৰেকৰ্ড কৰিবলৈ অনুৰোধ কৰিছে। আপুনি গোটেই স্ক্ৰীনখন ৰেকৰ্ডিং কৰিলে, আপোনাৰ স্ক্ৰীনখনত দেখুওৱা যিকোনো বস্তু ৰেকৰ্ড কৰা হয়। গতিকে, পাছৱৰ্ড, পৰিশোধৰ সবিশেষ, বাৰ্তা, ফট’ আৰু অডিঅ’ আৰু ভিডিঅ’ৰ ক্ষেত্ৰত সাৱধান হওক।"</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g>এ আপোনাৰ স্ক্ৰীন ৰেকৰ্ড কৰিবলৈ অনুৰোধ কৰিছে। আপুনি কোনো এপ্ ৰেকৰ্ড কৰিলে, সেই এপত দেখুওৱা বা প্লে’ কৰা যিকোনো বস্তু ৰেকৰ্ড কৰা হয়। গতিকে, পাছৱৰ্ড, পৰিশোধৰ সবিশেষ, বাৰ্তা, ফট’ আৰু অডিঅ’ আৰু ভিডিঅ’ৰ ক্ষেত্ৰত সাৱধান হওক।"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"আপুনি গোটেই স্ক্ৰীনখন ৰেকৰ্ডিং কৰিলে, আপোনাৰ স্ক্ৰীনখনত দেখুওৱা যিকোনো বস্তু ৰেকৰ্ড কৰা হয়। গতিকে, পাছৱৰ্ড, পৰিশোধৰ সবিশেষ, বাৰ্তা, ফট’ আৰু অডিঅ’ আৰু ভিডিঅ’ৰ ক্ষেত্ৰত সাৱধান হওক।"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"আপুনি কোনো এপ্ ৰেকৰ্ড কৰিলে, সেই এপত দেখুওৱা বা প্লে’ কৰা যিকোনো বস্তু ৰেকৰ্ড কৰা হয়। গতিকে, পাছৱৰ্ড, পৰিশোধৰ সবিশেষ, বাৰ্তা, ফট’ আৰু অডিঅ’ আৰু ভিডিঅ’ৰ ক্ষেত্ৰত সাৱধান হওক।"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"স্ক্ৰীনখন ৰেকৰ্ড কৰক"</string>
@@ -316,6 +320,8 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"নিশ্চিত কৰক"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"পৰিশোধ কৰিবলৈ নিশ্চিত কৰক"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"ছাইন ইন কৰিবলৈ নিশ্চিত কৰক"</string>
+    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"আকৌ চেষ্টা কৰক"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"বিশ্বাসযোগ্যতা প্ৰমাণীকৰণ বাতিল কৰিবলৈ টিপক"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"অনুগ্ৰহ কৰি আকৌ চেষ্টা কৰক"</string>
@@ -501,6 +507,8 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"স্বয়ং-ঘূৰ্ণন স্ক্ৰীন"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"অৱস্থান"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"কেমেৰাৰ এক্সেছ"</string>
+    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
+    <skip />
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"মাইকৰ এক্সেছ"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"উপলব্ধ"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"অৱৰোধিত"</string>
@@ -619,7 +627,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"সঁজুলি"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"লাইভ কেপশ্বন"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"ছেটিং"</string>
-    <string name="quick_settings_notes_label" msgid="7813807932395565827">"টোকা গ্ৰহণ কৰা"</string>
+    <string name="quick_settings_notes_label" msgid="8459086971777442403">"টোকা"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"কীব’ৰ্ড"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"ডিভাইচৰ মাইক্ৰ\'ফ\'ন অৱৰোধৰ পৰা আঁতৰাবনে?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"ডিভাইচৰ কেমেৰা অৱৰোধৰ পৰা আঁতৰাবনে?"</string>
@@ -1026,8 +1034,10 @@
     <string name="inline_ok_button" msgid="603075490581280343">"প্ৰয়োগ কৰক"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"অফ কৰক"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g>এ ছিংক কৰিছে"</string>
-    <string name="bridged_source_device" msgid="3547318634370157430">"ফ’ন"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ৰ ছেটিং"</string>
+    <!-- no translation found for bridged_source_device (5874764742374714062) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"নীৰৱ"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ডিফ’ল্ট"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"স্বয়ংক্ৰিয়"</string>
@@ -1038,7 +1048,8 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"ডিভাইচৰ ছেটিঙৰ ওপৰত নিৰ্ভৰ কৰি ৰিং কৰিব অথবা কম্পন হ’ব পাৰে। <xliff:g id="APP_NAME">%1$s</xliff:g>ৰ বাৰ্তালাপ ডিফ’ল্টভাৱে বাবল হিচাপে প্ৰদৰ্শিত হয়।"</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"এই জাননীটোৱে ধ্বনি নে কম্পন সৃষ্টি কৰিব সেয়া ছিষ্টেমটোক নিৰ্ধাৰণ কৰিবলৈ দিয়ক"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;স্থিতি:&lt;/b&gt; ডিফ’ল্টলৈ বৃদ্ধি কৰা হৈছে"</string>
-    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"আপুনি নিজৰ <xliff:g id="DEVICE_NAME">%1$s</xliff:g>ত ছেটিং মিলাব পাৰে"</string>
+    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;স্থিতি:&lt;/b&gt; নীৰৱলৈ হ্ৰাস কৰা হৈছে"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;স্থিতি:&lt;/b&gt; স্থান ওপৰলৈ কৰা হৈছে"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;স্থিতি:&lt;/b&gt; স্থান তললৈ কৰা হৈছে"</string>
@@ -1081,6 +1092,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g>ৰ বাবে স্নুজ কৰক"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ঘণ্টা}=2{# ঘণ্টা}one{# ঘণ্টা}other{# ঘণ্টা}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# মিনিট}one{# মিনিট}other{# মিনিট}}"</string>
+    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
+    <skip />
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"ডিম’শ্বন মেনু খোলক"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g>ৰ পৰা অহা সময়-সংবেদনশীল জাননী হাইলাইট কৰক"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"বেটাৰী সঞ্চয়কাৰী"</string>
@@ -1626,10 +1639,10 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"চলিত"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"জাননী বিস্তাৰ কৰক"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"জাননী সংকোচন কৰক"</string>
-    <!-- no translation found for headline_previous_content_description (2518528055715555507) -->
+    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
     <skip />
-    <!-- no translation found for headline_next_content_description (6355168597466861298) -->
-    <skip />
+    <string name="headline_previous_content_description" msgid="2518528055715555507">"পূৰ্বৱৰ্তী চিপ"</string>
+    <string name="headline_next_content_description" msgid="6355168597466861298">"পৰৱৰ্তী চিপ"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"ম’বাইল ডেটা"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"সংযোজিত হৈ আছে"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"অস্থায়ীভাৱে সংযোগ কৰা হৈছে"</string>
@@ -1688,8 +1701,8 @@
     <string name="dream_overlay_status_bar_mic_off" msgid="8366534415013819396">"মাইক অফ আছে"</string>
     <string name="dream_overlay_status_bar_notification_indicator" msgid="8091389255691081711">"{count,plural, =1{# টা জাননী}one{# টা জাননী}other{# টা জাননী}}"</string>
     <string name="dream_overlay_weather_complication_desc" msgid="824503662089783824">"<xliff:g id="WEATHER_CONDITION">%1$s</xliff:g>, <xliff:g id="TEMPERATURE">%2$s</xliff:g>"</string>
-    <string name="note_task_button_label" msgid="230135078402003532">"টোকা গ্ৰহণ কৰা"</string>
-    <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"টোকা গ্ৰহণ কৰা, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
+    <string name="note_task_button_label" msgid="875414117783880108">"টোকা"</string>
+    <string name="note_task_shortcut_long_label" msgid="843921002869139313">"টোকা, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"অডিঅ’ শ্বেয়াৰ কৰি থকা হৈছে"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"<xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g>ক আটাইবোৰ ডিভাইচৰ লগ এক্সেছ কৰাৰ অনুমতি প্ৰদান কৰিবনে?"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"কেৱল এবাৰ এক্সেছ কৰাৰ অনুমতি দিয়ক"</string>
@@ -1705,11 +1718,12 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"টোকা গ্ৰহণৰ শ্বৰ্টকাটটো ব্যৱহাৰ কৰিবলৈ এটা ডিফ’ল্ট টোকা গ্ৰহণৰ এপ্‌ বাছনি কৰক"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"এপ্‌ বাছনি কৰক"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"এপৰ শ্বৰ্টকাট %1$d"</string>
-    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"এপ্‌ লঞ্চ"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"এপ্‌ লঞ্চ কৰাৰ শ্বৰ্টকাট সৃষ্টি কৰক"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"আপুনি %1$d টা পৰ্যন্ত এপ্‌ লঞ্চ কৰাৰ শ্বৰ্টকাট সৃষ্টি কৰিব পাৰে। আপুনি আৰু %2$d টা শ্বৰ্টকাট সৃষ্টি কৰিব পাৰে।\nকনফিগাৰ কৰিবলৈ বা আঁতৰাবলৈ পূৰ্বৰে পৰা থকা এপ্‌ লঞ্চৰ শ্বৰ্টকাটত দীঘলীয়াকৈ টিপক।"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"আপুনি এপ্‌ লঞ্চ কৰাৰ শ্বৰ্টকাট সৃষ্টি কৰাৰ সৰ্বাধিক সীমাত উপনীত হৈছে। অনুগ্ৰহ কৰি প্ৰথমে পূৰ্বৰে পৰা থকা এপ্‌ লঞ্চৰ শ্বৰ্টকাট এটা মচক।\nকনফিগাৰ কৰিবলৈ বা আঁতৰাবলৈ পূৰ্বৰে পৰা থকা এপ্‌ লঞ্চৰ শ্বৰ্টকাট এটাত দীঘলীয়াকৈ টিপক।"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"এপ্‌ বাছনি কৰক"</string>
+    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
+    <skip />
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"শ্বৰ্টকাট মচিবনে?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"আপুনি “%1$s” মচিব বিচাৰে বুলি নিশ্চিতনে?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"আপুনি এই শ্বৰ্টকাটটো মচিব বিচাৰে বুলি নিশ্চিতনে?"</string>
