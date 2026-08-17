@@ -1097,6 +1097,13 @@ flag {
 }
 
 flag {
+    name: "large_screen_record_markup"
+    namespace: "systemui"
+    description: "Enables the markup functionality for the screen recording on the large screens"
+    bug: "460772800"
+}
+
+flag {
     name: "large_screen_region_recording"
     namespace: "systemui"
     description: "Enables the region recording option on large screen devices."
