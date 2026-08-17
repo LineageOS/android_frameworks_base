@@ -133,6 +133,9 @@ public abstract class SharedAnimationProvider {
     @VisibleForTesting
     @GuardedBy("mLock")
     public void setSharedAnimationController(SharedAnimationController controller) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         mSharedAnimationController = controller;
     }
 
@@ -180,6 +183,10 @@ public abstract class SharedAnimationProvider {
         public void createSurfaceHandler(@NonNull SharedAnimationFilter matched,
                 @NonNull SurfaceControl surface, int width, int height,
                 @NonNull ISharedAnimationReady ready) {
+            if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+                notifyHandlerReady(ready, null);
+                return;
+            }
             mSharedAnimationProvider.mExecutor.execute(() -> {
                 final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
                 final SharedSurfaceHandlerInfo info = mSharedAnimationProvider.onSharingSurface(

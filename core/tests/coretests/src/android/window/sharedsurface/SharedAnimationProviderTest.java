@@ -40,9 +40,11 @@ import android.os.Parcel;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
 
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.concurrent.CountDownLatch;
@@ -59,6 +61,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Presubmit
 @EnableFlags(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public class SharedAnimationProviderTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private final Executor mMainExecutor = new HandlerExecutor(mMainHandler);
