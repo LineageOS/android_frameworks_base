@@ -1761,6 +1761,8 @@ public class AudioDeviceBroker {
 
         mCommunicationStack.dump(pw, prefix);
 
+        dumpAudioModeSessions(pw, prefix);
+
         pw.println("\n" + prefix + "Computed Preferred communication device: "
                 +  preferredCommunicationDevice());
         pw.println("\n" + prefix + "Applied Preferred communication device: "
@@ -1799,6 +1801,24 @@ public class AudioDeviceBroker {
             }
         }
         pw.println();
+    }
+
+    private void dumpAudioModeSessions(PrintWriter pw, String prefix) {
+        pw.println("\n" + prefix + "AudioModeSessions:");
+        List<AudioModeSession> sessions;
+        synchronized (mAudioModeSessions) {
+            sessions = new ArrayList<>(mAudioModeSessions);
+        }
+        if (sessions.isEmpty()) {
+            pw.println(prefix + "  None");
+        } else {
+            for (int i = 0; i < sessions.size(); i++) {
+                pw.println(prefix + "  Session #" + (i + 1) + ":");
+                sessions.get(i).dump(pw, prefix + "    ");
+            }
+        }
+        pw.println();
+        AudioModeSession.dumpEvents(pw, prefix);
     }
 
     //---------------------------------------------------------------------
