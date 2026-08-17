@@ -28,11 +28,14 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_OR_RECENT_TASKS;
 
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.hardware.HardwareBuffer;
 import android.os.Binder;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.Trace;
+import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.Slog;
 import android.view.WindowManager;
@@ -46,6 +49,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -412,11 +416,13 @@ class SnapshotController {
         @Override
         public TaskSnapshot takeTaskSnapshot(int taskId, boolean updateCache,
                 boolean lowResolution, boolean includeDecors) {
+            final int callingUid = Binder.getCallingUid();
             final long ident = Binder.clearCallingIdentity();
             try {
                 Supplier<TaskSnapshot> supplier = null;
                 TaskSnapshot freshSnapshot = null;
                 final Task task;
+                final int sourceUid;
                 final boolean convertToLow = lowResolution
                         && mTaskSnapshotController.mOnlyCacheLowResSnapshot;
                 synchronized (mService.mGlobalLock) {
@@ -427,6 +433,27 @@ class SnapshotController {
                                 + " not found or not visible");
                         return null;
                     }
+                    sourceUid = task.effectiveUid;
+                }
+                if (!mService.mAtmService.isCallerRecents(callingUid)
+                        && mService.mDlpManagerInternal != null) {
+                    // Evaluate DLP policy for task screenshot (instead of recent task
+                    // thumbnail).
+                    final int userId = UserHandle.getUserId(sourceUid);
+                    if (mService.mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(
+                            List.of(userId))) {
+                        final DataLeakPreventionVerdict verdict =
+                                mService.mDlpManagerInternal.checkScreenCaptureAction(
+                                        List.of(sourceUid), callingUid);
+                        if (verdict instanceof DataLeakPreventionVerdictBlock) {
+                            Slog.w(TAG, "DLP blocked takeTaskSnapshot for taskId=" + taskId
+                                    + ", callingUid=" + callingUid
+                                    + ", sourceUid=" + sourceUid);
+                            return null;
+                        }
+                    }
+                }
+                synchronized (mService.mGlobalLock) {
                     // Note that if updateCache is true, ActivityRecord#shouldUseAppThemeSnapshot
                     // will be used to decide whether the task is allowed to be captured because
                     // that may be retrieved by recents. While if updateCache is false, the real
