@@ -16,4 +16,5 @@
 
 <resources>
     <string name="parameter_pkg_purpose" translatable="false">The package name of the app</string>
+    <string name="no_ui_screen_purpose" translatable="false">This screen exists only to expose preferences to the API. It cannot be launched.</string>
 </resources>
