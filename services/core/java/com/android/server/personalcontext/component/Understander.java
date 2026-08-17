@@ -50,6 +50,11 @@ public interface Understander extends Component {
     /** Reports an event for logging. */
     void handleEvent(@NonNull String packageName, @NonNull InsightEvent event);
 
+    /** Indicates whether this is an Agent understander. */
+    default boolean isAgentUnderstander() {
+        return false;
+    }
+
     /** Callback for {@link #understand}. */
     interface UnderstandCallback {
         /** Called when an understander has insights to report, with additional optional params. */

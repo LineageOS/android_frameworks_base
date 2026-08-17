@@ -47,7 +47,7 @@ public class InsightRenderParamsTest {
 
         final InsightRenderParams params =
                 new InsightRenderParams(
-                        initialInsight, feedbackActivity, visualizerBinder, componentId);
+                        componentId, initialInsight, feedbackActivity, visualizerBinder);
         final InsightRenderParams copy = params.withInsight(newInsight);
 
         assertThat(copy.getInsight()).isEqualTo(newInsight);
@@ -62,14 +62,12 @@ public class InsightRenderParamsTest {
         final PendingIntent feedbackActivity = mock(PendingIntent.class);
 
         final InsightRenderParams params =
-                new InsightRenderParams.Builder(insight)
-                        .setFeedbackActivity(feedbackActivity)
-                        .build();
+                new InsightRenderParams(UUID.randomUUID(), insight, feedbackActivity);
 
         assertThat(params.getInsight()).isEqualTo(insight);
         assertThat(params.getFeedbackActivity()).isEqualTo(feedbackActivity);
         assertThat(params.getVisualizerBinder()).isNull();
-        assertThat(params.getUnderstanderComponentId()).isNull();
+        assertThat(params.getUnderstanderComponentId()).isNotNull();
     }
 
     @Test
@@ -79,9 +77,7 @@ public class InsightRenderParamsTest {
         final PendingIntent feedbackActivity = mock(PendingIntent.class);
 
         final InsightRenderParams params =
-                new InsightRenderParams.Builder(visualizerBinder, componentId)
-                        .setFeedbackActivity(feedbackActivity)
-                        .build();
+                new InsightRenderParams(componentId, null, feedbackActivity, visualizerBinder);
 
         assertThat(params.getInsight()).isNull();
         assertThat(params.getFeedbackActivity()).isEqualTo(feedbackActivity);
