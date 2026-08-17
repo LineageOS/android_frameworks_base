@@ -35,7 +35,7 @@ object AgentIconConfig {
     object Whisper {
         /** Settings for task-driven whispers published by assistant apps. */
         object Task {
-            val defaultDuration: Duration = 5.seconds
+            val defaultDuration: Duration = 10.seconds
             val timeout: Duration = defaultDuration * 2 + 1.seconds
         }
 
