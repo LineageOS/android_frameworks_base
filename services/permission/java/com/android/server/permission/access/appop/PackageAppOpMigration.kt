@@ -36,7 +36,7 @@ class PackageAppOpMigration {
         val legacyPackageAppOpModes = legacyAppOpsManager.getLegacyPackageAppOpModes(userId)
         val version = PackageVersionMigration.getVersion(userId)
 
-        val userState = state.mutateUserState(userId)!!
+        val userState = state.mutatePermissionUserState(userId)!!
         val packageAppOpModes = userState.mutatePackageAppOpModes()
         legacyPackageAppOpModes.forEach { (packageName, legacyAppOpModes) ->
             if (packageName !in state.externalState.packageStates) {

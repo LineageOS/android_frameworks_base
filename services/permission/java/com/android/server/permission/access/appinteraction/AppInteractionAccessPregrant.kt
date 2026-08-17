@@ -37,13 +37,12 @@ import org.xmlpull.v1.XmlPullParser
 
 class AppInteractionAccessPregrant(private val service: AppInteractionAccessService) {
     fun MutateStateScope.applyIfNeeded(userId: Int) {
-        val userState = oldState.userStates[userId] ?: return
-        if (userState.appInteractionAccessPregrantFingerprint == Build.FINGERPRINT) {
+        val userState = oldState.appInteractionUserStates[userId] ?: return
+        if (userState.pregrantFingerprint == Build.FINGERPRINT) {
             if (DEBUG) {
                 Slog.i(
                     LOG_TAG,
-                    "No change to fingerprint " +
-                        "${userState.appInteractionAccessPregrantFingerprint} for user $userId",
+                    "No change to fingerprint ${userState.pregrantFingerprint} for user $userId",
                 )
             }
             return
@@ -79,12 +78,11 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
         if (DEBUG) {
             Slog.i(
                 LOG_TAG,
-                "Updating fingerprint from ${userState.appInteractionAccessPregrantFingerprint}" +
+                "Updating fingerprint from ${userState.pregrantFingerprint}" +
                     " to ${Build.FINGERPRINT} on user $userId",
             )
         }
-        newState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            Build.FINGERPRINT
+        newState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint(Build.FINGERPRINT)
     }
 
     private fun parseAppInteractionPregrantFiles(): Map<String, List<String>> {

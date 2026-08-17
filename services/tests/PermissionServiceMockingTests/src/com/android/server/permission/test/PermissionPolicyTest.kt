@@ -705,14 +705,15 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
             with(permissionPolicy) { permissionTrees = getPermissionTrees() }
         }
 
-        assertThat(oldState.systemState.permissionTrees).isEqualTo(permissionTrees)
+        assertThat(oldState.permissionSystemState.permissionTrees).isEqualTo(permissionTrees)
     }
 
     @Test
     fun testFindPermissionTree() {
         val permissionTree = createSimplePermission(isTree = true)
         val actualPermissionTree: Permission?
-        oldState.mutateSystemState().mutatePermissionTrees()[PERMISSION_TREE_NAME] = permissionTree
+        oldState.mutatePermissionSystemState().mutatePermissionTrees()[PERMISSION_TREE_NAME] =
+            permissionTree
 
         GetStateScope(oldState).apply {
             with(permissionPolicy) {
@@ -729,7 +730,7 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
 
         mutateState { with(permissionPolicy) { addPermissionTree(permissionTree) } }
 
-        assertThat(newState.systemState.permissionTrees[PERMISSION_TREE_NAME])
+        assertThat(newState.permissionSystemState.permissionTrees[PERMISSION_TREE_NAME])
             .isEqualTo(permissionTree)
     }
 
@@ -740,7 +741,7 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
             with(permissionPolicy) { permissionGroups = getPermissionGroups() }
         }
 
-        assertThat(oldState.systemState.permissionGroups).isEqualTo(permissionGroups)
+        assertThat(oldState.permissionSystemState.permissionGroups).isEqualTo(permissionGroups)
     }
 
     @Test
@@ -748,7 +749,7 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
         val permissions: IndexedMap<String, Permission>
         GetStateScope(oldState).apply { with(permissionPolicy) { permissions = getPermissions() } }
 
-        assertThat(oldState.systemState.permissions).isEqualTo(permissions)
+        assertThat(oldState.permissionSystemState.permissions).isEqualTo(permissions)
     }
 
     @Test
@@ -757,7 +758,8 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
 
         mutateState { with(permissionPolicy) { addPermission(permission) } }
 
-        assertThat(newState.systemState.permissions[PERMISSION_NAME_0]).isEqualTo(permission)
+        assertThat(newState.permissionSystemState.permissions[PERMISSION_NAME_0])
+            .isEqualTo(permission)
     }
 
     @Test
@@ -771,7 +773,7 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
             }
         }
 
-        assertThat(newState.systemState.permissions[PERMISSION_NAME_0]).isNull()
+        assertThat(newState.permissionSystemState.permissions[PERMISSION_NAME_0]).isNull()
     }
 
     @Test
@@ -783,7 +785,7 @@ class PermissionPolicyTest : BasePermissionPolicyTest() {
             }
         }
 
-        assertThat(oldState.userStates[USER_ID_0]!!.appIdPermissionFlags[APP_ID_0])
+        assertThat(oldState.permissionUserStates[USER_ID_0]!!.appIdPermissionFlags[APP_ID_0])
             .isEqualTo(uidPermissionFlags)
     }
 

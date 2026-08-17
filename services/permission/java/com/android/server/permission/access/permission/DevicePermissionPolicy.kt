@@ -45,19 +45,20 @@ class DevicePermissionPolicy : Policy() {
     }
 
     override fun MutateStateScope.onAppIdRemoved(appId: Int) {
-        newState.userStates.forEachIndexed { userStateIndex, _, userState ->
+        newState.permissionUserStates.forEachIndexed { userStateIndex, _, userState ->
             if (appId in userState.appIdDevicePermissionFlags) {
-                newState.mutateUserStateAt(userStateIndex).mutateAppIdDevicePermissionFlags() -=
-                    appId
+                newState
+                    .mutatePermissionUserStateAt(userStateIndex)
+                    .mutateAppIdDevicePermissionFlags() -= appId
             }
         }
     }
 
     fun MutateStateScope.trimDevicePermissionStates(deviceIds: Set<String>) {
-        newState.userStates.forEachIndexed { _, userId, userState ->
+        newState.permissionUserStates.forEachIndexed { _, userId, userState ->
             userState.appIdDevicePermissionFlags.forEachReversedIndexed { _, appId, _ ->
                 val appIdDevicePermissionFlags =
-                    newState.mutateUserState(userId)!!.mutateAppIdDevicePermissionFlags()
+                    newState.mutatePermissionUserState(userId)!!.mutateAppIdDevicePermissionFlags()
                 val devicePermissionFlags =
                     appIdDevicePermissionFlags.mutate(appId) ?: return@forEachReversedIndexed
 
@@ -71,10 +72,10 @@ class DevicePermissionPolicy : Policy() {
     }
 
     fun MutateStateScope.onDeviceIdRemoved(deviceId: String) {
-        newState.userStates.forEachIndexed { _, userId, userState ->
+        newState.permissionUserStates.forEachIndexed { _, userId, userState ->
             userState.appIdDevicePermissionFlags.forEachReversedIndexed { _, appId, _ ->
                 val appIdDevicePermissionFlags =
-                    newState.mutateUserState(userId)!!.mutateAppIdDevicePermissionFlags()
+                    newState.mutatePermissionUserState(userId)!!.mutateAppIdDevicePermissionFlags()
                 val devicePermissionFlags =
                     appIdDevicePermissionFlags.mutate(appId) ?: return@forEachReversedIndexed
                 devicePermissionFlags -= deviceId
@@ -128,7 +129,7 @@ class DevicePermissionPolicy : Policy() {
         val appId = packageState.appId
         // The user may happen removed due to DeletePackageHelper.removeUnusedPackagesLPw() calling
         // deletePackageX() asynchronously.
-        val userState = newState.userStates[userId] ?: return
+        val userState = newState.permissionUserStates[userId] ?: return
         val devicePermissionFlags = userState.appIdDevicePermissionFlags[appId] ?: return
         androidPackage.requestedPermissions.forEach { permissionName ->
             val isRequestedByOtherPackages =
@@ -151,7 +152,7 @@ class DevicePermissionPolicy : Policy() {
         forEachPackageInAppId(appId) {
             requestedPermissions += it.androidPackage!!.requestedPermissions
         }
-        newState.userStates.forEachIndexed { _, userId, userState ->
+        newState.permissionUserStates.forEachIndexed { _, userId, userState ->
             userState.appIdDevicePermissionFlags[appId]?.forEachReversedIndexed {
                 _,
                 deviceId,
@@ -191,12 +192,15 @@ class DevicePermissionPolicy : Policy() {
         }
     }
 
-    override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
-        with(persistence) { this@parseUserState.parseUserState(state, userId) }
+    override fun BinaryXmlPullParser.parsePermissionUserState(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        with(persistence) { this@parsePermissionUserState.parseUserState(state, userId) }
     }
 
-    override fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        with(persistence) { this@serializeUserState.serializeUserState(state, userId) }
+    override fun BinaryXmlSerializer.serializePermissionUserState(state: AccessState, userId: Int) {
+        with(persistence) { this@serializePermissionUserState.serializeUserState(state, userId) }
     }
 
     fun GetStateScope.getPermissionFlags(
@@ -206,7 +210,7 @@ class DevicePermissionPolicy : Policy() {
         permissionName: String,
     ): Int {
         val flags =
-            state.userStates[userId]
+            state.permissionUserStates[userId]
                 ?.appIdDevicePermissionFlags
                 ?.get(appId)
                 ?.get(deviceId)
@@ -227,7 +231,10 @@ class DevicePermissionPolicy : Policy() {
         persistentDeviceId: String,
         userId: Int,
     ): IndexedMap<String, Int>? =
-        state.userStates[userId]?.appIdDevicePermissionFlags?.get(appId)?.get(persistentDeviceId)
+        state.permissionUserStates[userId]
+            ?.appIdDevicePermissionFlags
+            ?.get(appId)
+            ?.get(persistentDeviceId)
 
     fun MutateStateScope.setPermissionFlags(
         appId: Int,
@@ -253,7 +260,7 @@ class DevicePermissionPolicy : Policy() {
         flagMask: Int,
         flagValues: Int,
     ): Boolean {
-        if (userId !in newState.userStates) {
+        if (userId !in newState.permissionUserStates) {
             // Despite that we check UserManagerInternal.exists() in PermissionService, we may still
             // sometimes get race conditions between that check and the actual mutateState() call.
             // This should rarely happen but at least we should not crash.
@@ -261,7 +268,7 @@ class DevicePermissionPolicy : Policy() {
             return false
         }
         val oldFlags =
-            newState.userStates[userId]!!
+            newState.permissionUserStates[userId]!!
                 .appIdDevicePermissionFlags[appId]
                 ?.get(deviceId)
                 .getWithDefault(permissionName, 0)
@@ -270,7 +277,7 @@ class DevicePermissionPolicy : Policy() {
             return false
         }
         val appIdDevicePermissionFlags =
-            newState.mutateUserState(userId)!!.mutateAppIdDevicePermissionFlags()
+            newState.mutatePermissionUserState(userId)!!.mutateAppIdDevicePermissionFlags()
         val devicePermissionFlags =
             appIdDevicePermissionFlags.mutateOrPut(appId) { MutableIndexedReferenceMap() }
         if (PermissionManager.DEBUG_DEVICE_PERMISSIONS) {

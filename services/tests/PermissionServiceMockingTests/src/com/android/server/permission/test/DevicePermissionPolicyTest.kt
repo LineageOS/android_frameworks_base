@@ -286,7 +286,7 @@ class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
         permissionName: String,
         state: MutableAccessState = newState,
     ): Int =
-        state.userStates[userId]
+        state.permissionUserStates[userId]
             ?.appIdDevicePermissionFlags
             ?.get(appId)
             ?.get(deviceId)
@@ -301,7 +301,7 @@ class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
         state: MutableAccessState = oldState,
     ) {
         val appIdDevicePermissionFlags =
-            state.mutateUserState(userId)!!.mutateAppIdDevicePermissionFlags()
+            state.mutatePermissionUserState(userId)!!.mutateAppIdDevicePermissionFlags()
         val devicePermissionFlags =
             appIdDevicePermissionFlags.mutateOrPut(appId) { MutableDevicePermissionFlags() }
         val permissionFlags = devicePermissionFlags.mutateOrPut(deviceId) { MutableIndexedMap() }

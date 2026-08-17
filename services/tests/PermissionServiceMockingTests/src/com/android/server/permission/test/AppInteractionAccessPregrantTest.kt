@@ -22,7 +22,7 @@ import android.os.Environment
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
 import com.android.server.permission.access.MutableAccessState
-import com.android.server.permission.access.MutableUserState
+import com.android.server.permission.access.MutableAppInteractionUserState
 import com.android.server.permission.access.MutateStateScope
 import com.android.server.permission.access.appinteraction.AppInteractionAccessPregrant
 import com.android.server.permission.access.appinteraction.AppInteractionAccessService
@@ -80,7 +80,7 @@ class AppInteractionAccessPregrantTest {
     private fun initializeState(): MutableAccessState {
         val state = MutableAccessState()
         state.mutateExternalState().mutateUserIds().add(userId)
-        state.mutateUserStatesNoWrite().put(userId, MutableUserState())
+        state.mutateAppInteractionUserStatesNoWrite().put(userId, MutableAppInteractionUserState())
         state
             .mutateExternalState()
             .setPackageStates(
@@ -131,8 +131,7 @@ class AppInteractionAccessPregrantTest {
 
     @Test
     fun testApplyIfNeeded_fingerprintMatches_doesNothing() {
-        oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            Build.FINGERPRINT
+        oldState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint(Build.FINGERPRINT)
         // leave newState fingerprint as null, so we can verify it wasn't set, later
         val scope = MutateStateScope(oldState, newState)
 
@@ -142,7 +141,7 @@ class AppInteractionAccessPregrantTest {
             .updateAccessFlags(anyString(), anyInt(), anyString(), anyInt(), anyInt(), anyInt())
         // The newState fingerprint shouldn't be touched, if the oldState fingerprint matches the
         // current
-        assertNull(newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint)
+        assertNull(newState.appInteractionUserStates[userId]!!.pregrantFingerprint)
     }
 
     @Test
@@ -150,8 +149,9 @@ class AppInteractionAccessPregrantTest {
         for (directory in DIRECTORIES) {
             setupPregrantFiles(directory, "pregrants.xml" to pregrantXml)
 
-            oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-                "old fingerprint"
+            oldState
+                .mutateAppInteractionUserState(userId)!!
+                .setPregrantFingerprint("old fingerprint")
             val scope = MutateStateScope(oldState, newState)
             scope.apply { with(pregrant) { applyIfNeeded(userId) } }
 
@@ -203,8 +203,7 @@ class AppInteractionAccessPregrantTest {
     fun testApplyIfNeeded_fingerprintDiffers_appliesMultiplePregrantFiles() {
         setupPregrantFiles(ROOT, "pregrants.xml" to pregrantXml, "pregrants2.xml" to pregrantXml2)
 
-        oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            "old fingerprint"
+        oldState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint("old fingerprint")
         val scope = MutateStateScope(oldState, newState)
         scope.apply { with(pregrant) { applyIfNeeded(userId) } }
 
@@ -248,7 +247,7 @@ class AppInteractionAccessPregrantTest {
 
         assertEquals(
             Build.FINGERPRINT,
-            newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint,
+            newState.appInteractionUserStates[userId]!!.pregrantFingerprint,
         )
     }
 
@@ -256,8 +255,7 @@ class AppInteractionAccessPregrantTest {
     fun testApplyIfNeeded_noPregrantFiles_updatesFingerprint() {
         setupPregrantFiles() // No files
 
-        oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            "old fingerprint"
+        oldState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint("old fingerprint")
         val scope = MutateStateScope(oldState, newState)
         scope.apply { with(pregrant) { applyIfNeeded(userId) } }
 
@@ -265,7 +263,7 @@ class AppInteractionAccessPregrantTest {
             .updateAccessFlags(anyString(), anyInt(), anyString(), anyInt(), anyInt(), anyInt())
         assertEquals(
             Build.FINGERPRINT,
-            newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint,
+            newState.appInteractionUserStates[userId]!!.pregrantFingerprint,
         )
     }
 
@@ -273,8 +271,7 @@ class AppInteractionAccessPregrantTest {
     fun testApplyIfNeeded_nonXmlFile_isIgnored() {
         setupPregrantFiles(ROOT, "somefile.txt" to "some content")
 
-        oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            "old fingerprint"
+        oldState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint("old fingerprint")
         val scope = MutateStateScope(oldState, newState)
         scope.apply { with(pregrant) { applyIfNeeded(userId) } }
 
@@ -282,21 +279,20 @@ class AppInteractionAccessPregrantTest {
             .updateAccessFlags(anyString(), anyInt(), anyString(), anyInt(), anyInt(), anyInt())
         assertEquals(
             Build.FINGERPRINT,
-            newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint,
+            newState.appInteractionUserStates[userId]!!.pregrantFingerprint,
         )
     }
 
     @Test
     fun testApplyIfNeeded_userNotFound_doesNothing() {
-        oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            "old fingerprint"
+        oldState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint("old fingerprint")
         val scope = MutateStateScope(oldState, newState)
         val invalidUserId = -1
         scope.apply { with(pregrant) { applyIfNeeded(invalidUserId) } }
 
         verify(service, never())
             .updateAccessFlags(anyString(), anyInt(), anyString(), anyInt(), anyInt(), anyInt())
-        assertNull(newState.userStates[invalidUserId])
+        assertNull(newState.appInteractionUserStates[invalidUserId])
     }
 
     @Test
@@ -319,8 +315,7 @@ class AppInteractionAccessPregrantTest {
                 .trimIndent()
         setupPregrantFiles(ROOT, "pregrants.xml" to pregrantXml)
 
-        oldState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
-            "old fingerprint"
+        oldState.mutateAppInteractionUserState(userId)!!.setPregrantFingerprint("old fingerprint")
         val scope = MutateStateScope(oldState, newState)
         scope.apply { with(pregrant) { applyIfNeeded(userId) } }
 
@@ -336,7 +331,7 @@ class AppInteractionAccessPregrantTest {
 
         assertEquals(
             Build.FINGERPRINT,
-            newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint,
+            newState.appInteractionUserStates[userId]!!.pregrantFingerprint,
         )
     }
 

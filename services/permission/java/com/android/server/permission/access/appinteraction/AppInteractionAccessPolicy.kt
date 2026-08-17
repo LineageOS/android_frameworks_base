@@ -76,8 +76,8 @@ class AppInteractionAccessPolicy : Policy() {
         targetUserId: Int,
     ): Int {
         val targetUid = UserHandle.getUid(targetUserId, targetAppId)
-        return state.userStates[interactorUserId]
-            ?.appIdAppInteractionAccessFlags[interactorAppId]
+        return state.appInteractionUserStates[interactorUserId]
+            ?.appIdAccessFlags[interactorAppId]
             ?.get(targetUid) ?: 0
     }
 
@@ -91,7 +91,10 @@ class AppInteractionAccessPolicy : Policy() {
     ): Boolean {
         validateFlags(flags, flagMask)
         val targetUid = UserHandle.getUid(targetUserId, targetAppId)
-        if (interactorUserId !in newState.userStates || targetUserId !in newState.userStates) {
+        if (
+            interactorUserId !in newState.appInteractionUserStates ||
+                targetUserId !in newState.appInteractionUserStates
+        ) {
             // Despite that we check UserManagerInternal.exists() in PermissionService, we may still
             // sometimes get race conditions between that check and the actual mutateState() call.
             // This should rarely happen but at least we should not crash.
@@ -107,16 +110,15 @@ class AppInteractionAccessPolicy : Policy() {
         }
 
         val existingInteractorState =
-            newState.userStates[interactorUserId]?.appIdAppInteractionAccessFlags[interactorAppId]
+            newState.appInteractionUserStates[interactorUserId]?.appIdAccessFlags[interactorAppId]
         val oldFlags = existingInteractorState?.get(targetUid) ?: 0
         val newFlags = (oldFlags andInv flagMask) or (flags and flagMask)
         if (oldFlags == newFlags) {
             return false
         }
-        val appIdAppInteractionAccessFlags =
-            newState.mutateUserState(interactorUserId)!!.mutateAppIdAppInteractionAccessFlags()
-        val flags =
-            appIdAppInteractionAccessFlags.mutateOrPut(interactorAppId) { MutableIntIntMap() }
+        val appIdAccessFlags =
+            newState.mutateAppInteractionUserState(interactorUserId)!!.mutateAppIdAccessFlags()
+        val flags = appIdAccessFlags.mutateOrPut(interactorAppId) { MutableIntIntMap() }
         flags.putWithDefault(targetUid, newFlags, 0)
         listener?.onAppInteractionAccessFlagsChanged(
             UserHandle.getUid(interactorUserId, interactorAppId)
@@ -171,16 +173,16 @@ class AppInteractionAccessPolicy : Policy() {
     }
 
     override fun MutateStateScope.onUserRemoved(userId: Int) {
-        newState.userStates.forEachReversedIndexed { userIndex, user, _ ->
+        newState.appInteractionUserStates.forEachReversedIndexed { userIndex, user, _ ->
             if (user == userId) {
                 // This will be removed anyway
                 return@forEachReversedIndexed
             }
-            val userState = newState.mutateUserStateAt(userIndex, WriteMode.NONE)
-            val appIdAppInteractionAccessFlags = userState.mutateAppIdAppInteractionAccessFlags()
+            val userState = newState.mutateAppInteractionUserStateAt(userIndex, WriteMode.NONE)
+            val appIdAccessFlags = userState.mutateAppIdAccessFlags()
             newState.externalState.packageStates.forEach { _, packageState ->
                 val appInteractionAccessFlags =
-                    appIdAppInteractionAccessFlags.mutate(packageState.appId) ?: return@forEach
+                    appIdAccessFlags.mutate(packageState.appId) ?: return@forEach
                 appInteractionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
                     if (UserHandle.getUserId(targetUid) == userId) {
                         appInteractionAccessFlags.removeAt(targetUidIndex)
@@ -192,13 +194,13 @@ class AppInteractionAccessPolicy : Policy() {
     }
 
     override fun MutateStateScope.onAppIdRemoved(appId: Int) {
-        newState.userStates.forEachReversedIndexed { userIndex, user, _ ->
-            val appIdAppInteractionAccessFlags =
-                newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags()
-            appIdAppInteractionAccessFlags.remove(appId)
+        newState.appInteractionUserStates.forEachReversedIndexed { userIndex, user, _ ->
+            val appIdAccessFlags =
+                newState.mutateAppInteractionUserStateAt(userIndex).mutateAppIdAccessFlags()
+            appIdAccessFlags.remove(appId)
             newState.externalState.packageStates.forEach { _, packageState ->
                 val appInteractionAccessFlags =
-                    appIdAppInteractionAccessFlags.mutate(packageState.appId) ?: return@forEach
+                    appIdAccessFlags.mutate(packageState.appId) ?: return@forEach
                 appInteractionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
                     if (UserHandle.getAppId(targetUid) == appId) {
                         appInteractionAccessFlags.removeAt(targetUidIndex)
@@ -239,7 +241,7 @@ class AppInteractionAccessPolicy : Policy() {
         appId: Int,
         userId: Int,
     ) {
-        if (userId !in newState.userStates) {
+        if (userId !in newState.appInteractionUserStates) {
             return
         }
         val packageState = newState.externalState.packageStates[packageName] ?: return
@@ -251,7 +253,7 @@ class AppInteractionAccessPolicy : Policy() {
         appId: Int,
         userIdToTrim: Int = UserHandle.USER_ALL,
     ) {
-        newState.userStates.forEachIndexed { userIndex, userId, userState ->
+        newState.appInteractionUserStates.forEachIndexed { userIndex, userId, userState ->
             if (userIdToTrim != UserHandle.USER_ALL && userIdToTrim != userId) {
                 return@forEachIndexed
             }
@@ -259,8 +261,8 @@ class AppInteractionAccessPolicy : Policy() {
 
             // Clean up the app as an interactor. Since data is keyed by interactor, we simply
             // drop all of its target associations.
-            if (!isPackageInstalled && appId in userState.appIdAppInteractionAccessFlags) {
-                newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags() -=
+            if (!isPackageInstalled && appId in userState.appIdAccessFlags) {
+                newState.mutateAppInteractionUserStateAt(userIndex).mutateAppIdAccessFlags() -=
                     appId
             }
 
@@ -268,15 +270,15 @@ class AppInteractionAccessPolicy : Policy() {
                 val uid = UserHandle.getUid(userId, appId)
                 // Clean up the app as a target. Requires loop to remove the target from any
                 // interactors it might be present in.
-                newState.userStates.forEachIndexed { targetUserIndex, _, targetUserState ->
-                    targetUserState.appIdAppInteractionAccessFlags.forEachIndexed {
-                        appIdIndex,
-                        _,
-                        accessFlags ->
+                newState.appInteractionUserStates.forEachIndexed {
+                    targetUserIndex,
+                    _,
+                    targetUserState ->
+                    targetUserState.appIdAccessFlags.forEachIndexed { appIdIndex, _, accessFlags ->
                         if (uid in accessFlags) {
                             newState
-                                .mutateUserStateAt(targetUserIndex)
-                                .mutateAppIdAppInteractionAccessFlags()
+                                .mutateAppInteractionUserStateAt(targetUserIndex)
+                                .mutateAppIdAccessFlags()
                                 .mutateAt(appIdIndex) -= uid
                         }
                     }
@@ -285,18 +287,26 @@ class AppInteractionAccessPolicy : Policy() {
         }
     }
 
-    override fun MutateStateScope.upgradePackageState(
+    override fun MutateStateScope.upgradeAppInteractionPackageState(
         packageState: PackageState,
         userId: Int,
         version: Int,
     ) {}
 
-    override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
-        with(persistence) { this@parseUserState.parseUserState(state, userId) }
+    override fun BinaryXmlPullParser.parseAppInteractionUserState(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        with(persistence) { this@parseAppInteractionUserState.parseUserState(state, userId) }
     }
 
-    override fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        with(persistence) { this@serializeUserState.serializeUserState(state, userId) }
+    override fun BinaryXmlSerializer.serializeAppInteractionUserState(
+        state: AccessState,
+        userId: Int,
+    ) {
+        with(persistence) {
+            this@serializeAppInteractionUserState.serializeUserState(state, userId)
+        }
     }
 
     interface OnAppInteractionAccessFlagsChangedListener {

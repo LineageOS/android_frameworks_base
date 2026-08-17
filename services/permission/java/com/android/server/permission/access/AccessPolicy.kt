@@ -91,8 +91,11 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
             setPermissionAllowlist(permissionAllowlist)
             setImplicitToSourcePermissions(implicitToSourcePermissions)
         }
-        state.mutateUserStatesNoWrite().apply {
-            userIds.forEachIndexed { _, userId -> this[userId] = MutableUserState() }
+        state.mutatePermissionUserStatesNoWrite().apply {
+            userIds.forEachIndexed { _, userId -> this[userId] = MutablePermissionUserState() }
+        }
+        state.mutateAppInteractionUserStatesNoWrite().apply {
+            userIds.forEachIndexed { _, userId -> this[userId] = MutableAppInteractionUserState() }
         }
     }
 
@@ -102,19 +105,22 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
 
     fun MutateStateScope.onUserAdded(userId: Int) {
         newState.mutateExternalState().mutateUserIds() += userId
-        newState.mutateUserStatesNoWrite()[userId] = MutableUserState()
+        newState.mutatePermissionUserStatesNoWrite()[userId] = MutablePermissionUserState()
+        newState.mutateAppInteractionUserStatesNoWrite()[userId] = MutableAppInteractionUserState()
         forEachPolicy { with(it) { onUserAdded(userId) } }
         newState.externalState.packageStates.forEach { (_, packageState) ->
             if (packageState.isApex) {
                 return@forEach
             }
-            upgradePackageVersion(packageState, userId)
+            upgradePermissionPackageVersion(packageState, userId)
+            upgradeAppInteractionPackageVersion(packageState, userId)
         }
     }
 
     fun MutateStateScope.onUserRemoved(userId: Int) {
         newState.mutateExternalState().mutateUserIds() -= userId
-        newState.mutateUserStatesNoWrite() -= userId
+        newState.mutatePermissionUserStatesNoWrite() -= userId
+        newState.mutateAppInteractionUserStatesNoWrite() -= userId
         forEachPolicy { with(it) { onUserRemoved(userId) } }
     }
 
@@ -164,8 +170,11 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
                 return@forEach
             }
             if (packageState.volumeUuid == volumeUuid) {
-                newState.userStates.forEachIndexed { _, userId, _ ->
-                    upgradePackageVersion(packageState, userId)
+                newState.permissionUserStates.forEachIndexed { _, userId, _ ->
+                    upgradePermissionPackageVersion(packageState, userId)
+                }
+                newState.appInteractionUserStates.forEachIndexed { _, userId, _ ->
+                    upgradeAppInteractionPackageVersion(packageState, userId)
                 }
             }
         }
@@ -197,8 +206,11 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
             forEachPolicy { with(it) { onAppIdAdded(appId) } }
         }
         forEachPolicy { with(it) { onPackageAdded(packageState) } }
-        newState.userStates.forEachIndexed { _, userId, _ ->
-            upgradePackageVersion(packageState, userId)
+        newState.permissionUserStates.forEachIndexed { _, userId, _ ->
+            upgradePermissionPackageVersion(packageState, userId)
+        }
+        newState.appInteractionUserStates.forEachIndexed { _, userId, _ ->
+            upgradeAppInteractionPackageVersion(packageState, userId)
         }
     }
 
@@ -230,9 +242,16 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         if (isAppIdRemoved) {
             forEachPolicy { with(it) { onAppIdRemoved(appId) } }
         }
-        newState.userStates.forEachIndexed { userStateIndex, _, userState ->
+        newState.permissionUserStates.forEachIndexed { userStateIndex, _, userState ->
             if (packageName in userState.packageVersions) {
-                newState.mutateUserStateAt(userStateIndex).mutatePackageVersions() -= packageName
+                newState.mutatePermissionUserStateAt(userStateIndex).mutatePackageVersions() -=
+                    packageName
+            }
+        }
+        newState.appInteractionUserStates.forEachIndexed { userStateIndex, _, userState ->
+            if (packageName in userState.packageVersions) {
+                newState.mutateAppInteractionUserStateAt(userStateIndex).mutatePackageVersions() -=
+                    packageName
             }
         }
     }
@@ -301,15 +320,26 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         forEachPolicy { with(it) { onSystemReady() } }
     }
 
-    fun migrateSystemState(state: MutableAccessState) {
-        forEachPolicy { with(it) { migrateSystemState(state) } }
+    fun migratePermissionSystemState(state: MutableAccessState) {
+        forEachPolicy { with(it) { migratePermissionSystemState(state) } }
     }
 
-    fun migrateUserState(state: MutableAccessState, userId: Int) {
-        forEachPolicy { with(it) { migrateUserState(state, userId) } }
+    fun migratePermissionUserState(state: MutableAccessState, userId: Int) {
+        forEachPolicy { with(it) { migratePermissionUserState(state, userId) } }
     }
 
-    private fun MutateStateScope.upgradePackageVersion(packageState: PackageState, userId: Int) {
+    fun migrateAppInteractionSystemState(state: MutableAccessState) {
+        forEachPolicy { with(it) { migrateAppInteractionSystemState(state) } }
+    }
+
+    fun migrateAppInteractionUserState(state: MutableAccessState, userId: Int) {
+        forEachPolicy { with(it) { migrateAppInteractionUserState(state, userId) } }
+    }
+
+    private fun MutateStateScope.upgradePermissionPackageVersion(
+        packageState: PackageState,
+        userId: Int,
+    ) {
         if (packageState.androidPackage == null) {
             return
         }
@@ -317,54 +347,92 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         val packageName = packageState.packageName
         // The version would be latest when the package is new to the system, e.g. newly
         // installed, first boot, or system apps added via OTA.
-        val version = newState.userStates[userId]!!.packageVersions[packageName]
+        val version = newState.permissionUserStates[userId]!!.packageVersions[packageName]
         when {
             version == null ->
-                newState.mutateUserState(userId)!!.mutatePackageVersions()[packageName] =
-                    VERSION_LATEST
-            version < VERSION_LATEST -> {
-                forEachPolicy { with(it) { upgradePackageState(packageState, userId, version) } }
-                newState.mutateUserState(userId)!!.mutatePackageVersions()[packageName] =
-                    VERSION_LATEST
+                newState.mutatePermissionUserState(userId)!!.mutatePackageVersions()[packageName] =
+                    PERMISSION_VERSION_LATEST
+            version < PERMISSION_VERSION_LATEST -> {
+                forEachPolicy {
+                    with(it) { upgradePermissionPackageState(packageState, userId, version) }
+                }
+                newState.mutatePermissionUserState(userId)!!.mutatePackageVersions()[packageName] =
+                    PERMISSION_VERSION_LATEST
             }
-            version == VERSION_LATEST -> {}
+            version == PERMISSION_VERSION_LATEST -> {}
             else ->
                 Slog.w(
                     LOG_TAG,
-                    "Unexpected version $version for package $packageName," +
-                        "latest version is $VERSION_LATEST",
+                    "Unexpected permission version $version for package $packageName," +
+                        "latest version is $PERMISSION_VERSION_LATEST",
                 )
         }
     }
 
-    fun BinaryXmlPullParser.parseSystemState(state: MutableAccessState) {
+    private fun MutateStateScope.upgradeAppInteractionPackageVersion(
+        packageState: PackageState,
+        userId: Int,
+    ) {
+        if (packageState.androidPackage == null) {
+            return
+        }
+
+        val packageName = packageState.packageName
+        val version = newState.appInteractionUserStates[userId]!!.packageVersions[packageName]
+        when {
+            version == null ->
+                newState
+                    .mutateAppInteractionUserState(userId)!!
+                    .mutatePackageVersions()[packageName] = APP_INTERACTION_VERSION_LATEST
+            version < APP_INTERACTION_VERSION_LATEST -> {
+                forEachPolicy {
+                    with(it) { upgradeAppInteractionPackageState(packageState, userId, version) }
+                }
+                newState
+                    .mutateAppInteractionUserState(userId)!!
+                    .mutatePackageVersions()[packageName] = APP_INTERACTION_VERSION_LATEST
+            }
+            version == APP_INTERACTION_VERSION_LATEST -> {}
+            else ->
+                Slog.w(
+                    LOG_TAG,
+                    "Unexpected app interaction version $version for package $packageName," +
+                        "latest version is $APP_INTERACTION_VERSION_LATEST",
+                )
+        }
+    }
+
+    fun BinaryXmlPullParser.parsePermissionSystemState(state: MutableAccessState) {
         forEachTag {
             when (tagName) {
                 TAG_ACCESS -> {
-                    forEachTag { forEachPolicy { with(it) { parseSystemState(state) } } }
+                    forEachTag { forEachPolicy { with(it) { parsePermissionSystemState(state) } } }
                 }
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing system state")
+                else ->
+                    Slog.w(
+                        LOG_TAG,
+                        "Ignoring unknown tag $tagName when parsing permission system state",
+                    )
             }
         }
     }
 
-    fun BinaryXmlSerializer.serializeSystemState(state: AccessState) {
-        tag(TAG_ACCESS) { forEachPolicy { with(it) { serializeSystemState(state) } } }
+    fun BinaryXmlSerializer.serializePermissionSystemState(state: AccessState) {
+        tag(TAG_ACCESS) { forEachPolicy { with(it) { serializePermissionSystemState(state) } } }
     }
 
-    fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
+    fun BinaryXmlPullParser.parsePermissionUserState(state: MutableAccessState, userId: Int) {
         forEachTag {
             when (tagName) {
                 TAG_ACCESS -> {
                     forEachTag {
                         when (tagName) {
-                            TAG_PACKAGE_VERSIONS -> parsePackageVersions(state, userId)
-                            TAG_DEFAULT_PERMISSION_GRANT ->
-                                parseDefaultPermissionGrant(state, userId)
-                            TAG_APP_INTERACTION_PREGRANT ->
-                                parseAppInteractionPregrant(state, userId)
+                            TAG_PACKAGE_VERSIONS -> parsePermissionPackageVersions(state, userId)
+                            TAG_DEFAULT_PERMISSION_GRANT -> parsePermissionPregrant(state, userId)
                             else -> {
-                                forEachPolicy { with(it) { parseUserState(state, userId) } }
+                                forEachPolicy {
+                                    with(it) { parsePermissionUserState(state, userId) }
+                                }
                             }
                         }
                     }
@@ -372,16 +440,109 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
                 else -> {
                     Slog.w(
                         LOG_TAG,
-                        "Ignoring unknown tag $tagName when parsing user state for user $userId",
+                        "Ignoring unknown tag $tagName when parsing permission user state for user $userId",
                     )
                 }
             }
         }
     }
 
-    private fun BinaryXmlPullParser.parsePackageVersions(state: MutableAccessState, userId: Int) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
-        val packageVersions = userState.mutatePackageVersions()
+    private fun BinaryXmlPullParser.parsePermissionPackageVersions(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        val userState = state.mutatePermissionUserState(userId, WriteMode.NONE)!!
+        parsePackageVersions(state, userState, userState.mutatePackageVersions())
+    }
+
+    private fun BinaryXmlPullParser.parsePermissionPregrant(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        val userState = state.mutatePermissionUserState(userId, WriteMode.NONE)!!
+        val fingerprint = getAttributeValueOrThrow(ATTR_FINGERPRINT).intern()
+        userState.setPregrantFingerprint(fingerprint)
+    }
+
+    fun BinaryXmlSerializer.serializePermissionUserState(state: AccessState, userId: Int) {
+        tag(TAG_ACCESS) {
+            serializePackageVersions(state.permissionUserStates[userId]!!.packageVersions)
+            serializePermissionPregrantFingerprint(
+                state.permissionUserStates[userId]!!.pregrantFingerprint
+            )
+            forEachPolicy { with(it) { serializePermissionUserState(state, userId) } }
+        }
+    }
+
+    private fun BinaryXmlSerializer.serializePermissionPregrantFingerprint(fingerprint: String?) {
+        if (fingerprint != null) {
+            tag(TAG_DEFAULT_PERMISSION_GRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
+        }
+    }
+
+    fun BinaryXmlPullParser.parseAppInteractionSystemState(state: MutableAccessState) {
+        forEachTag {
+            when (tagName) {
+                TAG_APP_INTERACTION -> {
+                    forEachTag {
+                        forEachPolicy { with(it) { parseAppInteractionSystemState(state) } }
+                    }
+                }
+                else ->
+                    Slog.w(
+                        LOG_TAG,
+                        "Ignoring unknown tag $tagName when parsing app interaction system state",
+                    )
+            }
+        }
+    }
+
+    fun BinaryXmlSerializer.serializeAppInteractionSystemState(state: AccessState) {
+        tag(TAG_APP_INTERACTION) {
+            forEachPolicy { with(it) { serializeAppInteractionSystemState(state) } }
+        }
+    }
+
+    fun BinaryXmlPullParser.parseAppInteractionUserState(state: MutableAccessState, userId: Int) {
+        forEachTag {
+            when (tagName) {
+                TAG_APP_INTERACTION -> {
+                    forEachTag {
+                        when (tagName) {
+                            TAG_PACKAGE_VERSIONS ->
+                                parseAppInteractionPackageVersions(state, userId)
+                            TAG_PREGRANT -> parseAppInteractionPregrant(state, userId)
+                            else -> {
+                                forEachPolicy {
+                                    with(it) { parseAppInteractionUserState(state, userId) }
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Slog.w(
+                        LOG_TAG,
+                        "Ignoring unknown tag $tagName when parsing app interaction user state for user $userId",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun BinaryXmlPullParser.parseAppInteractionPackageVersions(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        val userState = state.mutateAppInteractionUserState(userId, WriteMode.NONE)!!
+        parsePackageVersions(state, userState, userState.mutatePackageVersions())
+    }
+
+    private fun BinaryXmlPullParser.parsePackageVersions(
+        state: MutableAccessState,
+        userState: MutableWritableState,
+        packageVersions: MutableIndexedMap<String, Int>,
+    ) {
         forEachTag {
             when (tagName) {
                 TAG_PACKAGE -> parsePackageVersion(packageVersions)
@@ -405,34 +566,28 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         packageVersions[packageName] = version
     }
 
-    private fun BinaryXmlPullParser.parseDefaultPermissionGrant(
-        state: MutableAccessState,
-        userId: Int,
-    ) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
-        val fingerprint = getAttributeValueOrThrow(ATTR_FINGERPRINT).intern()
-        userState.setDefaultPermissionGrantFingerprint(fingerprint)
-    }
-
     private fun BinaryXmlPullParser.parseAppInteractionPregrant(
         state: MutableAccessState,
         userId: Int,
     ) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
+        val userState = state.mutateAppInteractionUserState(userId, WriteMode.NONE)!!
         val fingerprint = getAttributeValueOrThrow(ATTR_FINGERPRINT).intern()
-        userState.appInteractionAccessPregrantFingerprint = fingerprint
+        userState.setPregrantFingerprint(fingerprint)
     }
 
-    fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        tag(TAG_ACCESS) {
-            serializePackageVersions(state.userStates[userId]!!.packageVersions)
-            serializeDefaultPermissionGrantFingerprint(
-                state.userStates[userId]!!.defaultPermissionGrantFingerprint
+    fun BinaryXmlSerializer.serializeAppInteractionUserState(state: AccessState, userId: Int) {
+        tag(TAG_APP_INTERACTION) {
+            serializePackageVersions(state.appInteractionUserStates[userId]!!.packageVersions)
+            serializePregrantFingerprint(
+                state.appInteractionUserStates[userId]!!.pregrantFingerprint
             )
-            serializeAppInteractionAccessPregrantFingerprint(
-                state.userStates[userId]!!.appInteractionAccessPregrantFingerprint
-            )
-            forEachPolicy { with(it) { serializeUserState(state, userId) } }
+            forEachPolicy { with(it) { serializeAppInteractionUserState(state, userId) } }
+        }
+    }
+
+    private fun BinaryXmlSerializer.serializePregrantFingerprint(fingerprint: String?) {
+        if (fingerprint != null) {
+            tag(TAG_PREGRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
         }
     }
 
@@ -449,22 +604,6 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         }
     }
 
-    private fun BinaryXmlSerializer.serializeDefaultPermissionGrantFingerprint(
-        fingerprint: String?
-    ) {
-        if (fingerprint != null) {
-            tag(TAG_DEFAULT_PERMISSION_GRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
-        }
-    }
-
-    private fun BinaryXmlSerializer.serializeAppInteractionAccessPregrantFingerprint(
-        fingerprint: String?
-    ) {
-        if (fingerprint != null) {
-            tag(TAG_APP_INTERACTION_PREGRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
-        }
-    }
-
     private inline fun forEachPolicy(action: (Policy) -> Unit) {
         policies.forEachIndexed { _, _, policy -> action(policy) }
     }
@@ -472,15 +611,8 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
     companion object {
         private val LOG_TAG = AccessPolicy::class.java.simpleName
 
-        internal val VERSION_LATEST =
-            if (Flags.appInteractionAccessControlEnabled()) {
-                // TODO(b/522802210): re-enable once upgrade strategy finalized
-                // 21 is preemptively held for app interaction. However, the migration strategy is
-                // still in planning, so update to incremented version is temporarily on hold.
-                20
-            } else if (
-                Flags.locationButtonEnabled() && Flags.accessLocalNetworkPermissionEnabled()
-            ) {
+        internal val PERMISSION_VERSION_LATEST =
+            if (Flags.locationButtonEnabled() && Flags.accessLocalNetworkPermissionEnabled()) {
                 // accessLocalNetworkPermissionEnabled flag is already in nextfood.
                 20
             } else if (Flags.accessLocalNetworkPermissionEnabled()) {
@@ -491,9 +623,12 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
                 17
             }
 
+        internal const val APP_INTERACTION_VERSION_LATEST = 1
+
         private const val TAG_ACCESS = "access"
+        private const val TAG_APP_INTERACTION = "app-interaction"
         private const val TAG_DEFAULT_PERMISSION_GRANT = "default-permission-grant"
-        private const val TAG_APP_INTERACTION_PREGRANT = "app-interaction-pregrant"
+        private const val TAG_PREGRANT = "pregrant"
         private const val TAG_PACKAGE_VERSIONS = "package-versions"
         private const val TAG_PACKAGE = "package"
 
@@ -530,21 +665,45 @@ abstract class Policy {
 
     open fun MutateStateScope.onSystemReady() {}
 
-    open fun migrateSystemState(state: MutableAccessState) {}
+    open fun migratePermissionSystemState(state: MutableAccessState) {}
 
-    open fun migrateUserState(state: MutableAccessState, userId: Int) {}
+    open fun migratePermissionUserState(state: MutableAccessState, userId: Int) {}
 
-    open fun MutateStateScope.upgradePackageState(
+    open fun migrateAppInteractionSystemState(state: MutableAccessState) {}
+
+    open fun migrateAppInteractionUserState(state: MutableAccessState, userId: Int) {}
+
+    open fun MutateStateScope.upgradePermissionPackageState(
         packageState: PackageState,
         userId: Int,
         version: Int,
     ) {}
 
-    open fun BinaryXmlPullParser.parseSystemState(state: MutableAccessState) {}
+    open fun MutateStateScope.upgradeAppInteractionPackageState(
+        packageState: PackageState,
+        userId: Int,
+        version: Int,
+    ) {}
 
-    open fun BinaryXmlSerializer.serializeSystemState(state: AccessState) {}
+    open fun BinaryXmlPullParser.parsePermissionSystemState(state: MutableAccessState) {}
 
-    open fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {}
+    open fun BinaryXmlSerializer.serializePermissionSystemState(state: AccessState) {}
 
-    open fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {}
+    open fun BinaryXmlPullParser.parsePermissionUserState(state: MutableAccessState, userId: Int) {}
+
+    open fun BinaryXmlSerializer.serializePermissionUserState(state: AccessState, userId: Int) {}
+
+    open fun BinaryXmlPullParser.parseAppInteractionSystemState(state: MutableAccessState) {}
+
+    open fun BinaryXmlSerializer.serializeAppInteractionSystemState(state: AccessState) {}
+
+    open fun BinaryXmlPullParser.parseAppInteractionUserState(
+        state: MutableAccessState,
+        userId: Int,
+    ) {}
+
+    open fun BinaryXmlSerializer.serializeAppInteractionUserState(
+        state: AccessState,
+        userId: Int,
+    ) {}
 }

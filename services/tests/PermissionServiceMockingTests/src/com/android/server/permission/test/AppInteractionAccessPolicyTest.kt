@@ -29,7 +29,7 @@ import android.os.UserHandle
 import android.util.ArrayMap
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
-import com.android.server.permission.access.MutableUserState
+import com.android.server.permission.access.MutableAppInteractionUserState
 import com.android.server.permission.access.MutateStateScope
 import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy
 import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener
@@ -103,7 +103,9 @@ class AppInteractionAccessPolicyTest {
 
     private fun createUserState(userId: Int) {
         oldState.mutateExternalState().mutateUserIds().add(userId)
-        oldState.mutateUserStatesNoWrite().put(userId, MutableUserState())
+        oldState
+            .mutateAppInteractionUserStatesNoWrite()
+            .put(userId, MutableAppInteractionUserState())
     }
 
     private fun getAppInteractionFlags(
@@ -112,8 +114,8 @@ class AppInteractionAccessPolicyTest {
         targetUid: Int,
         state: MutableAccessState = newState,
     ): Int =
-        state.userStates[userId]
-            ?.appIdAppInteractionAccessFlags
+        state.appInteractionUserStates[userId]
+            ?.appIdAccessFlags
             ?.get(interactorAppId)
             .getWithDefault(targetUid, 0)
 
@@ -125,8 +127,8 @@ class AppInteractionAccessPolicyTest {
         state: MutableAccessState = oldState,
     ) =
         state
-            .mutateUserState(userId)!!
-            .mutateAppIdAppInteractionAccessFlags()
+            .mutateAppInteractionUserState(userId)!!
+            .mutateAppIdAccessFlags()
             .mutateOrPut(interactorAppId) { MutableIntIntMap() }
             .put(targetUid, flags)
 
@@ -448,7 +450,7 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_invalidUser() {
-        oldState.mutateUserStatesNoWrite().remove(USER_ID_1)
+        oldState.mutateAppInteractionUserStatesNoWrite().remove(USER_ID_1)
         val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
@@ -648,16 +650,16 @@ class AppInteractionAccessPolicyTest {
         )
         assertWithMessage("expected to find in old")
             .that(
-                oldState.userStates[USER_ID_1]!!
-                    .appIdAppInteractionAccessFlags
+                oldState.appInteractionUserStates[USER_ID_1]!!
+                    .appIdAccessFlags
                     .contains(INTERACTOR_APP_ID)
             )
             .isTrue()
         mutateState {
             assertWithMessage("expected to find in new")
                 .that(
-                    newState.userStates[USER_ID_1]!!
-                        .appIdAppInteractionAccessFlags
+                    newState.appInteractionUserStates[USER_ID_1]!!
+                        .appIdAccessFlags
                         .contains(INTERACTOR_APP_ID)
                 )
                 .isTrue()
@@ -743,8 +745,8 @@ class AppInteractionAccessPolicyTest {
         setAccessFlags(OTHER_INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         assertWithMessage("expected to find in old")
             .that(
-                oldState.userStates[USER_ID_1]!!
-                    .appIdAppInteractionAccessFlags
+                oldState.appInteractionUserStates[USER_ID_1]!!
+                    .appIdAccessFlags
                     .contains(INTERACTOR_APP_ID)
             )
             .isTrue()
@@ -752,8 +754,8 @@ class AppInteractionAccessPolicyTest {
             removePackageState(interactor, newState)
             assertWithMessage("expected to find in new")
                 .that(
-                    newState.userStates[USER_ID_1]!!
-                        .appIdAppInteractionAccessFlags
+                    newState.appInteractionUserStates[USER_ID_1]!!
+                        .appIdAccessFlags
                         .contains(INTERACTOR_APP_ID)
                 )
                 .isTrue()
