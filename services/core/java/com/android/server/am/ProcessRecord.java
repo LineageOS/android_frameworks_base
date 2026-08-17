@@ -710,6 +710,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
 
     @Override
     @GuardedBy(anyOf = {"mService", "mProcLock"})
+    @Nullable
     public UidRecord getUidRecord() {
         return mUidRecord;
     }
@@ -1241,16 +1242,19 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
 
 
     @Override
+    @NonNull
     public ProcessServiceRecord getServices() {
         return mServices;
     }
 
     @Override
+    @NonNull
     public ProcessProviderRecord getProviders() {
         return mProviders;
     }
 
     @Override
+    @NonNull
     public ProcessReceiverRecord getReceivers() {
         return mReceivers;
     }
@@ -1290,6 +1294,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @Override
+    @NonNull
     public String getPackageName() {
         return info.packageName;
     }
@@ -1407,8 +1412,8 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @Override
     @GuardedBy("mService")
     public void killLocked(
-            String reason,
-            String description,
+            @NonNull String reason,
+            @NonNull String description,
             @Reason int reasonCode,
             @SubReason int subReason,
             @Nullable ApplicationExitInfo.AnrInfo anrInfo,
