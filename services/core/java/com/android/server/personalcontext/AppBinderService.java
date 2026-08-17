@@ -210,9 +210,12 @@ final class AppBinderService extends IPersonalContextManager.Stub {
     @Override
     public void reportEvent(
             PersonalContextManagerMetadata metadata,
+            ContextInsightWrapper parentInsight,
             InsightEvent event) {
         mProxy.reportEvent(
-                createInvocation(metadata), mapEvent(event));
+                createInvocation(metadata),
+                parentInsight != null ? InsightConversionUtils.toService(parentInsight) : null,
+                mapEvent(event));
     }
 
     @PermissionManuallyEnforced

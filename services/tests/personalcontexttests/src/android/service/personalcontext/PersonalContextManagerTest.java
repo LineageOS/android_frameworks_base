@@ -16,10 +16,14 @@
 
 package android.service.personalcontext;
 
+import static android.service.personalcontext.insight.interaction.InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -166,5 +170,58 @@ public class PersonalContextManagerTest {
 
         assertThrows(RuntimeException.class, () -> manager.getEnabledUnderstanders());
         verify(service).getEnabledUnderstanders(any());
+    }
+
+    @Test
+    public void testReportInsightEvent_withParentInsight() throws Exception {
+        final Context context = mock(Context.class);
+        when(context.getPackageName()).thenReturn("test.package");
+        when(context.getUser()).thenReturn(android.os.UserHandle.of(10));
+        final IPersonalContextManager service = mock(IPersonalContextManager.class);
+        final PersonalContextManager manager = new PersonalContextManager(context, service);
+
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title").build();
+        final DisplayInsight parentInsight = new DisplayInsight(displayDetails, null);
+        final DisplayInsight childInsight = new DisplayInsight(displayDetails, null);
+
+        manager.reportInsightEvent(
+                parentInsight, childInsight,
+                EVENT_USER_ATTRIBUTION_REQUESTED);
+
+        verify(service).reportEvent(
+                any(PersonalContextManagerMetadata.class),
+                argThat(
+                        wrapper -> wrapper != null
+                                && wrapper.getContextInsight().equals(parentInsight)),
+                argThat(
+                        event -> event != null && event.getContextInsight().equals(childInsight)
+                                && event.getEventType()
+                                        == EVENT_USER_ATTRIBUTION_REQUESTED));
+    }
+
+    @Test
+    public void testReportInsightEvent_singleInsight() throws Exception {
+        final Context context = mock(Context.class);
+        when(context.getPackageName()).thenReturn("test.package");
+        when(context.getUser()).thenReturn(android.os.UserHandle.of(10));
+        final IPersonalContextManager service = mock(IPersonalContextManager.class);
+        final PersonalContextManager manager = new PersonalContextManager(context, service);
+
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title").build();
+        final DisplayInsight insight = new DisplayInsight.Builder(displayDetails).build();
+
+        manager.reportInsightEvent(
+                insight,
+                EVENT_USER_ATTRIBUTION_REQUESTED);
+
+        verify(service).reportEvent(
+                any(PersonalContextManagerMetadata.class),
+                eq(null),
+                argThat(
+                        event -> event != null && event.getContextInsight().equals(insight)
+                                && event.getEventType()
+                                        == EVENT_USER_ATTRIBUTION_REQUESTED));
     }
 }

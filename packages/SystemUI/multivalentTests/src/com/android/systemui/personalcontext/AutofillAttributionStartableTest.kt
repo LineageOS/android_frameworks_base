@@ -16,7 +16,13 @@
 
 package com.android.systemui.personalcontext
 
+import android.app.personalcontext.insight.AugmentedAutofillInsight
+import android.app.personalcontext.insight.AugmentedAutofillOptionInsight
+import android.app.personalcontext.insight.ContextInsightWrapper
+import android.app.personalcontext.insight.InsightDisplayDetails as AppInsightDisplayDetails
+import android.content.Intent
 import android.service.personalcontext.RenderToken
+import android.service.personalcontext.hint.HintConversionUtils
 import android.service.personalcontext.insight.DisplayInsight
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.interaction.InsightEvent
@@ -32,6 +38,7 @@ import java.util.UUID
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.verify
 
@@ -92,21 +99,69 @@ class AutofillAttributionStartableTest : SysuiTestCase() {
         assertThat(broadcastDispatcher.numReceiversRegistered).isEqualTo(1)
 
         val title = "test title"
-        val appInsight =
-            android.app.personalcontext.insight.DisplayInsight.Builder(
-                    android.app.personalcontext.insight.InsightDisplayDetails.Builder(title).build()
-                )
+        val optionInsight =
+            AugmentedAutofillOptionInsight.Builder(AppInsightDisplayDetails.Builder(title).build())
                 .build()
+        val parentInsight = AugmentedAutofillInsight(listOf(optionInsight))
 
         val attributionIntent =
-            AutofillAttributionStartable.getAttributionIntent(context, appInsight)
+            AutofillAttributionStartable.getAttributionIntent(context, parentInsight, optionInsight)
 
         broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, attributionIntent, null)
 
         val serviceInsight =
-            android.service.personalcontext.hint.HintConversionUtils.toService(appInsight)!!
+            HintConversionUtils.toService(optionInsight)
+                as android.service.personalcontext.insight.AugmentedAutofillOptionInsight
+        val serviceParentInsight =
+            HintConversionUtils.toService(parentInsight)
+                as android.service.personalcontext.insight.AugmentedAutofillInsight
 
         verify(personalContextManager)
-            .reportInsightEvent(serviceInsight, InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED)
+            .reportInsightEvent(
+                serviceParentInsight,
+                serviceInsight,
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+            )
+    }
+
+    @Test
+    fun testSendAttributionIntent_noParentInsight_doesNotReportEvent() = kosmos.runTest {
+        underTest.start()
+
+        val title = "test title"
+        val optionInsight =
+            AugmentedAutofillOptionInsight.Builder(AppInsightDisplayDetails.Builder(title).build())
+                .build()
+
+        val attributionIntent =
+            Intent(AutofillAttributionStartable.ACTION_ATTRIBUTION_TRIGGERED)
+                .setPackage(context.packageName)
+                .putExtra(
+                    AutofillAttributionStartable.EXTRA_APP_AUTOFILL_INSIGHT,
+                    ContextInsightWrapper(optionInsight),
+                )
+
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, attributionIntent, null)
+
+        verifyNoInteractions(personalContextManager)
+    }
+
+    @Test
+    fun testSendAttributionIntent_noChildInsight_doesNotReportEvent() = kosmos.runTest {
+        underTest.start()
+
+        val parentInsight = AugmentedAutofillInsight(emptyList<AugmentedAutofillOptionInsight>())
+
+        val attributionIntent =
+            Intent(AutofillAttributionStartable.ACTION_ATTRIBUTION_TRIGGERED)
+                .setPackage(context.packageName)
+                .putExtra(
+                    AutofillAttributionStartable.EXTRA_PARENT_INSIGHT,
+                    ContextInsightWrapper(parentInsight),
+                )
+
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, attributionIntent, null)
+
+        verifyNoInteractions(personalContextManager)
     }
 }

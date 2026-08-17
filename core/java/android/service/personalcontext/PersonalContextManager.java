@@ -1163,9 +1163,39 @@ public final class PersonalContextManager {
         try {
             mService.reportEvent(
                     mMetadata,
+                    /* parentInsight= */ null,
                     new InsightEvent(
                             eventType,
                             insight,
+                            System.currentTimeMillis()));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Reports an event that occurred on a child insight from a renderer back to the Understander
+     * that published the parent insight.
+     *
+     * <p>The reported event will be surfaced to the understander in {@link
+     * android.service.personalcontext.understander.ContextUnderstanderService#onHandleEvent}.
+     *
+     * @param parentInsight Parent insight that contains the publisher info
+     * @param childInsight Child insight the event occurred on
+     * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
+     */
+    @Hide
+    public void reportInsightEvent(
+            @NonNull ContextInsight parentInsight,
+            @NonNull ContextInsight childInsight,
+            @InsightEvent.EventType int eventType) {
+        try {
+            mService.reportEvent(
+                    mMetadata,
+                    new ContextInsightWrapper(parentInsight),
+                    new InsightEvent(
+                            eventType,
+                            childInsight,
                             System.currentTimeMillis()));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

@@ -256,11 +256,12 @@ public class BinderServiceTest {
     @Test
     public void testReportEvent_delegatesToProxy() {
         InsightEvent event = mock(InsightEvent.class);
-        mBinderService.reportEvent(mMetadata, event);
+        ContextInsightWrapper parentInsight = mock(ContextInsightWrapper.class);
+        mBinderService.reportEvent(mMetadata, parentInsight, event);
 
         ArgumentCaptor<ServiceInvocation> invocationCaptor =
                 ArgumentCaptor.forClass(ServiceInvocation.class);
-        verify(mProxy).reportEvent(invocationCaptor.capture(), eq(event));
+        verify(mProxy).reportEvent(invocationCaptor.capture(), eq(parentInsight), eq(event));
         ServiceInvocation invocation = invocationCaptor.getValue();
         assertThat(invocation.getUserId()).isEqualTo(TEST_USER_ID);
         assertThat(invocation.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);

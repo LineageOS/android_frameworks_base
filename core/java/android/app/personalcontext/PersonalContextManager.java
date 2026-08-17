@@ -1087,7 +1087,35 @@ public final class PersonalContextManager {
         // TODO(b/516534291): Make this SystemApi.
         try {
             mService.reportEvent(
-                    mMetadata, new InsightEvent(eventType, insight, System.currentTimeMillis()));
+                    mMetadata,
+                    /* parentInsight= */ null,
+                    new InsightEvent(eventType, insight, System.currentTimeMillis()));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Reports an event that occurred on a child insight from a renderer back to the Understander
+     * that published the parent insight.
+     *
+     * @param parentInsight Parent insight that contains the publisher info
+     * @param childInsight Child insight the event occurred on
+     * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
+     */
+    @Hide
+    public void reportInsightEvent(
+            @NonNull ContextInsight parentInsight,
+            @NonNull ContextInsight childInsight,
+            @InsightEvent.EventType int eventType) {
+        try {
+            mService.reportEvent(
+                    mMetadata,
+                    new ContextInsightWrapper(parentInsight),
+                    new InsightEvent(
+                            eventType,
+                            childInsight,
+                            System.currentTimeMillis()));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

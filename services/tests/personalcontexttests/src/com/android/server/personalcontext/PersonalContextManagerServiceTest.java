@@ -98,6 +98,7 @@ import android.service.personalcontext.insight.InsightDisplayDetails;
 import android.service.personalcontext.insight.PromptInsight;
 import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PromptResponse;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
 import android.view.autofill.AutofillId;
@@ -2283,5 +2284,68 @@ public class PersonalContextManagerServiceTest {
 
         verify(mOperationGovernor, never()).checkHintLimitAndRecord(anyInt());
         verify(mAccessController, never()).isPackageAllowed(any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+    })
+    public void testReportEvent_withParentInsight_forwardsToParentPublisherUnderstander() {
+        mService.onUserStarting(mUser1);
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+
+        final UUID componentId = UUID.randomUUID();
+        final Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        componentManager.register(mockUnderstander);
+
+        final ContextInsight childInsight =
+                new DisplayInsight.Builder(new InsightDisplayDetails.Builder("child").build())
+                        .build();
+        final ContextInsight parentInsight =
+                new DisplayInsight.Builder(new InsightDisplayDetails.Builder("parent").build())
+                        .build()
+                        .attachPublisherInfo(componentId);
+        final InsightEvent event =
+                new InsightEvent(
+                        InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                        childInsight,
+                        System.currentTimeMillis());
+
+        mBinderService.reportEvent(mMetadataUser1, new ContextInsightWrapper(parentInsight), event);
+
+        verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+    })
+    public void testReportEvent_withoutParentInsight_forwardsToChildPublisherUnderstander() {
+        mService.onUserStarting(mUser1);
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+
+        final UUID componentId = UUID.randomUUID();
+        final Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        componentManager.register(mockUnderstander);
+
+        final ContextInsight insight =
+                new DisplayInsight.Builder(new InsightDisplayDetails.Builder("insight").build())
+                        .build()
+                        .attachPublisherInfo(componentId);
+        final InsightEvent event =
+                new InsightEvent(
+                        InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                        insight,
+                        System.currentTimeMillis());
+
+        mBinderService.reportEvent(mMetadataUser1, /* parentInsightWrapper= */ null, event);
+
+        verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
     }
 }
