@@ -135,6 +135,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BiFunction;
 
 class BroadcastController {
@@ -619,13 +620,30 @@ class BroadcastController {
                             originalStickyCallingUid))) {
                         sticky = broadcast.intent;
                     }
+                    // Treat as self-sticky only if it's the same process (not just same UID)
+                    final boolean isSelfSticky = Flags.downgradeSelfBroadcasts()
+                            && (originalStickyCallingUid == callingUid)
+                            && (callerApp != null && Objects.equals(
+                                    broadcast.originalCallingProcessName,
+                                    callerApp.getProcessName()));
+                    final ProcessRecord callerAppForRecord = isSelfSticky ? callerApp : null;
+                    final String callerPackageForRecord = isSelfSticky ? callerPackage : null;
+                    final int callingPidForRecord = isSelfSticky ? callingPid : -1;
+                    final int callingUidForRecord = isSelfSticky ? callingUid : -1;
+
                     BroadcastQueue queue = mBroadcastQueue;
-                    BroadcastRecord r = new BroadcastRecord(queue, broadcast.intent, null, null,
-                            null, -1  /*callingPid*/, -1 /*callingUid*/, false, null, null, null,
-                            null, OP_NONE,
+                    BroadcastRecord r = new BroadcastRecord(queue, broadcast.intent,
+                            callerAppForRecord, callerPackageForRecord, null /* callerFeatureId */,
+                            callingPidForRecord, callingUidForRecord, false /* callerInstantApp */,
+                            null /* resolvedType */, null /* requiredPermissions */,
+                            null /* excludedPermissions */, null /* excludedPackages */,
+                            OP_NONE,
                             BroadcastOptions.makeWithDeferUntilActive(broadcast.deferUntilActive),
-                            receivers, null, null, 0, null, null, false, true, true, -1 /*userId*/,
-                            originalStickyCallingUid, -1 /*realCallingPid*/,
+                            receivers, null /* resultToApp */, null /* resultTo */,
+                            0 /* resultCode */,
+                            null /* resultData */, null /* resultExtras */, false /* serialized */,
+                            true /* sticky */, true /* initialSticky */, -1 /* userId */,
+                            originalStickyCallingUid, callingUidForRecord,
                             BackgroundStartPrivileges.NONE,
                             false /* only PRE_BOOT_COMPLETED should be exempt, no stickies */,
                             null /* filterExtrasForReceiver */,
@@ -1557,19 +1575,23 @@ class BroadcastController {
                 final boolean deferUntilActive = BroadcastRecord.calculateDeferUntilActive(
                         callingUid, brOptions, resultTo, ordered,
                         BroadcastRecord.calculateUrgent(intent, brOptions));
+                final String callerProcessName = callerApp != null
+                        ? callerApp.getProcessName() : null;
                 final int stickiesCount = list.size();
                 int i;
                 for (i = 0; i < stickiesCount; i++) {
                     if (intent.filterEquals(list.get(i).intent)) {
                         // This sticky already exists, replace it.
                         list.set(i, StickyBroadcast.create(new Intent(intent), deferUntilActive,
-                                callingUid, callerAppProcessState, resolvedType));
+                                callingUid, callerProcessName, callerAppProcessState,
+                                resolvedType));
                         break;
                     }
                 }
                 if (i >= stickiesCount) {
                     list.add(StickyBroadcast.create(new Intent(intent), deferUntilActive,
-                            callingUid, callerAppProcessState, resolvedType));
+                            callingUid, callerProcessName, callerAppProcessState,
+                            resolvedType));
                 }
                 BroadcastStickyCache.invalidateCache(intent.getAction());
             }
@@ -2569,6 +2591,7 @@ class BroadcastController {
         public Intent intent;
         public boolean deferUntilActive;
         public int originalCallingUid;
+        @Nullable public String originalCallingProcessName;
         /** The snapshot process state of the app who sent this broadcast */
         public int originalCallingAppProcessState;
         public String resolvedDataType;
@@ -2576,10 +2599,19 @@ class BroadcastController {
         public static StickyBroadcast create(Intent intent, boolean deferUntilActive,
                 int originalCallingUid, int originalCallingAppProcessState,
                 String resolvedDataType) {
+            return create(intent, deferUntilActive, originalCallingUid,
+                    null /* originalCallingProcessName */, originalCallingAppProcessState,
+                    resolvedDataType);
+        }
+
+        public static StickyBroadcast create(Intent intent, boolean deferUntilActive,
+                int originalCallingUid, @Nullable String originalCallingProcessName,
+                int originalCallingAppProcessState, String resolvedDataType) {
             final StickyBroadcast b = new StickyBroadcast();
             b.intent = intent;
             b.deferUntilActive = deferUntilActive;
             b.originalCallingUid = originalCallingUid;
+            b.originalCallingProcessName = originalCallingProcessName;
             b.originalCallingAppProcessState = originalCallingAppProcessState;
             b.resolvedDataType = resolvedDataType;
             return b;
@@ -2588,7 +2620,8 @@ class BroadcastController {
         @Override
         public String toString() {
             return "{intent=" + intent + ", defer=" + deferUntilActive + ", originalCallingUid="
-                    + originalCallingUid + ", originalCallingAppProcessState="
+                    + originalCallingUid + ", originalCallingProcessName="
+                    + originalCallingProcessName + ", originalCallingAppProcessState="
                     + originalCallingAppProcessState + ", type=" + resolvedDataType + "}";
         }
     }
