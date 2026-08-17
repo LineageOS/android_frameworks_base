@@ -123,10 +123,6 @@ public class DesktopModeTouchEventListener
     private DesktopModeEventLogger.Companion.InputMethod mInputMethod =
             getInputMethodType(UNKNOWN_INPUT_METHOD);
     private int mCurrentPointerIconType = PointerIcon.TYPE_ARROW;
-    private int mLastDisplayId;
-    private int mLastDeviceId;
-    private int mLastPointerId;
-    private @Nullable IBinder mLastInputToken;
 
     public DesktopModeTouchEventListener(
             @NonNull Context context,
@@ -905,28 +901,9 @@ public class DesktopModeTouchEventListener
                 mTaskId,
                 iconType,
                 e.getDisplayId());
-        mLastDisplayId = e.getDisplayId();
-        mLastDeviceId = e.getDeviceId();
-        mLastPointerId = e.getPointerId(dragPointerIdx);
-        mLastInputToken = inputToken;
         mInputManager.setPointerIcon(PointerIcon.getSystemIcon(mContext, iconType),
                 e.getDisplayId(), e.getDeviceId(), e.getPointerId(dragPointerIdx), inputToken);
         mCurrentPointerIconType = iconType;
-    }
-
-    void cancelDrag() {
-        if (mDragPositioningCallback != null) {
-            mDragPositioningCallback.onDragCancelled();
-        }
-        if (mCurrentPointerIconType != PointerIcon.TYPE_ARROW && mInputManager != null) {
-            mInputManager.setPointerIcon(
-                    PointerIcon.getSystemIcon(mContext, PointerIcon.TYPE_ARROW),
-                    mLastDisplayId, mLastDeviceId, mLastPointerId, mLastInputToken);
-        }
-        mCurrentPointerIconType = PointerIcon.TYPE_ARROW;
-        mIsDragging = false;
-        mDragInterrupted = true;
-        mDragPointerId = -1;
     }
 
     private void updateDragStatus(WindowDecorationWrapper decor, MotionEvent e) {

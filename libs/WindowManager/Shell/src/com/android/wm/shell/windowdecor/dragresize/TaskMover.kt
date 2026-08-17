@@ -46,7 +46,4 @@ interface TaskMover {
      * @param y The final y coordinate of the drag point.
      */
     fun onMoveEnd(session: DragSession, displayId: Int, x: Float, y: Float)
-
-    /** Called when a drag move is cancelled. */
-    fun onMoveCancelled(session: DragSession) {}
 }
