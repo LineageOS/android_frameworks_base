@@ -953,6 +953,74 @@ public class BackgroundActivityStartControllerTests {
     }
 
     @Test
+    public void testCheckActivityAllowedToStart_balVerdictAllowsNewTask_returnsTrue() {
+        // GIVEN a BAL verdict that explicitly allows a new task
+        ActivityRecord sourceRecord = Mockito.mock(ActivityRecord.class);
+        ActivityRecord targetRecord = Mockito.mock(ActivityRecord.class);
+        Task targetTask = Mockito.mock(Task.class);
+        BalVerdict verdict = new BalVerdict(BAL_ALLOW_VISIBLE_WINDOW, "visible").allowNewTask();
+
+        // WHEN checking if the activity is allowed to start
+        boolean allowed = mController.checkActivityAllowedToStart(
+                sourceRecord, targetRecord, true /* newTask */, false, targetTask,
+                Intent.FLAG_ACTIVITY_NEW_TASK, verdict, REGULAR_UID_1, NO_UID, null);
+
+        // THEN the start is allowed
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void testCheckActivityAllowedToStart_realCaller_returnsTrue() {
+        // GIVEN a BAL verdict based on a real caller (PendingIntent)
+        ActivityRecord sourceRecord = Mockito.mock(ActivityRecord.class);
+        ActivityRecord targetRecord = Mockito.mock(ActivityRecord.class);
+        Task targetTask = Mockito.mock(Task.class);
+        BalVerdict verdict = new BalVerdict(
+                BackgroundActivityStartController.BAL_ALLOW_PENDING_INTENT, "pending intent")
+                .setBasedOnRealCaller();
+
+        // WHEN checking if the activity is allowed to start as a new task
+        boolean allowed = mController.checkActivityAllowedToStart(
+                sourceRecord, targetRecord, true /* newTask */, false, targetTask,
+                Intent.FLAG_ACTIVITY_NEW_TASK, verdict, REGULAR_UID_1, NO_UID, null);
+
+        // THEN the start is allowed
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void testClearTopIfNeeded_notNewTask_doesNotClear() {
+        // GIVEN a target task and a block verdict
+        Task targetTask = Mockito.mock(Task.class);
+        ActivityRecord sourceRecord = Mockito.mock(ActivityRecord.class);
+        ActivityRecord targetRecord = Mockito.mock(ActivityRecord.class);
+        BalVerdict verdict = new BalVerdict(BAL_BLOCK, "block");
+
+        // WHEN clearTopIfNeeded is called without FLAG_ACTIVITY_NEW_TASK
+        mController.clearTopIfNeeded(targetTask, sourceRecord, targetRecord, REGULAR_UID_1, NO_UID,
+                0 /* launchFlags */, verdict);
+
+        // THEN performClearTop is never called
+        Mockito.verify(targetTask, Mockito.never()).performClearTop(any(), anyInt(), any());
+    }
+
+    @Test
+    public void testClearTopIfNeeded_isAllowlistedUid_doesNotClear() {
+        // GIVEN a target task and an allowlisted UID verdict
+        Task targetTask = Mockito.mock(Task.class);
+        ActivityRecord sourceRecord = Mockito.mock(ActivityRecord.class);
+        ActivityRecord targetRecord = Mockito.mock(ActivityRecord.class);
+        BalVerdict verdict = new BalVerdict(
+                BackgroundActivityStartController.BAL_ALLOW_ALLOWLISTED_UID, "allowlisted");
+
+        // WHEN clearTopIfNeeded is called with FLAG_ACTIVITY_NEW_TASK
+        mController.clearTopIfNeeded(targetTask, sourceRecord, targetRecord, REGULAR_UID_1, NO_UID,
+                Intent.FLAG_ACTIVITY_NEW_TASK, verdict);
+
+        // THEN performClearTop is never called
+        Mockito.verify(targetTask, Mockito.never()).performClearTop(any(), anyInt(), any());
+    }
+
     @DisableFlags(com.android.window.flags.Flags.FLAG_BAL_RESTRICT_COMPANION_BAL)
     public void testCompanionApp_flagDisabled_isAllowed() {
         // setup state
