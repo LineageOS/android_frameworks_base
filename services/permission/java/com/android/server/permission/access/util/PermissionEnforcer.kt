@@ -101,11 +101,10 @@ class PermissionEnforcer(private val context: Context) {
      * @see Context.enforceCallingOrSelfPermission
      */
     fun enforceCallingOrSelfAnyPermission(message: String?, vararg permissionNames: String) {
-        val hasAnyPermission =
-            permissionNames.any { permissionName ->
-                context.checkCallingOrSelfPermission(permissionName) ==
-                    PackageManager.PERMISSION_GRANTED
-            }
+        val hasAnyPermission = permissionNames.any { permissionName ->
+            context.checkCallingOrSelfPermission(permissionName) ==
+                PackageManager.PERMISSION_GRANTED
+        }
         if (!hasAnyPermission) {
             val exceptionMessage = buildString {
                 if (message != null) {

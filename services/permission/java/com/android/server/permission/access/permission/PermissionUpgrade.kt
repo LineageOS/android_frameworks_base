@@ -203,15 +203,14 @@ class PermissionUpgrade(private val policy: PermissionPolicy) {
             return
         }
         val requestedPermissionNames = androidPackage.requestedPermissions
-        val isStorageUserGranted =
-            STORAGE_PERMISSIONS.anyIndexed { _, permissionName ->
-                if (permissionName !in requestedPermissionNames) {
-                    return@anyIndexed false
-                }
-                val flags =
-                    with(policy) { getPermissionFlags(packageState.appId, userId, permissionName) }
-                PermissionFlags.isAppOpGranted(flags) && flags.hasBits(PermissionFlags.USER_SET)
+        val isStorageUserGranted = STORAGE_PERMISSIONS.anyIndexed { _, permissionName ->
+            if (permissionName !in requestedPermissionNames) {
+                return@anyIndexed false
             }
+            val flags =
+                with(policy) { getPermissionFlags(packageState.appId, userId, permissionName) }
+            PermissionFlags.isAppOpGranted(flags) && flags.hasBits(PermissionFlags.USER_SET)
+        }
         if (isStorageUserGranted) {
             AURAL_VISUAL_MEDIA_PERMISSIONS.forEachIndexed { _, permissionName ->
                 if (permissionName in requestedPermissionNames) {
@@ -275,15 +274,14 @@ class PermissionUpgrade(private val policy: PermissionPolicy) {
             return
         }
         val requestedPermissionNames = androidPackage.requestedPermissions
-        val isVisualMediaUserGranted =
-            VISUAL_MEDIA_PERMISSIONS.anyIndexed { _, permissionName ->
-                if (permissionName !in requestedPermissionNames) {
-                    return@anyIndexed false
-                }
-                val flags =
-                    with(policy) { getPermissionFlags(packageState.appId, userId, permissionName) }
-                PermissionFlags.isAppOpGranted(flags) && flags.hasBits(PermissionFlags.USER_SET)
+        val isVisualMediaUserGranted = VISUAL_MEDIA_PERMISSIONS.anyIndexed { _, permissionName ->
+            if (permissionName !in requestedPermissionNames) {
+                return@anyIndexed false
             }
+            val flags =
+                with(policy) { getPermissionFlags(packageState.appId, userId, permissionName) }
+            PermissionFlags.isAppOpGranted(flags) && flags.hasBits(PermissionFlags.USER_SET)
+        }
         if (isVisualMediaUserGranted) {
             if (Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED in requestedPermissionNames) {
                 grantRuntimePermission(

@@ -74,7 +74,7 @@ inline fun <K, I : Immutable<M>, M : I> IndexedReferenceMap<K, I, M>.noneIndexed
 
 inline fun <K, I : Immutable<M>, M : I> MutableIndexedReferenceMap<K, I, M>.mutateOrPut(
     key: K,
-    defaultValue: () -> M
+    defaultValue: () -> M,
 ): M {
     mutate(key)?.let {
         return it
@@ -92,7 +92,7 @@ inline operator fun <K, I : Immutable<M>, M : I> MutableIndexedReferenceMap<K, I
 @Suppress("NOTHING_TO_INLINE")
 inline operator fun <K, I : Immutable<M>, M : I> MutableIndexedReferenceMap<K, I, M>.set(
     key: K,
-    value: M
+    value: M,
 ) {
     put(key, value)
 }

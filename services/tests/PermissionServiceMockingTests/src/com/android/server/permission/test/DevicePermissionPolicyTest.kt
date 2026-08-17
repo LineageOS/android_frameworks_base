@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.test
 
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutableDevicePermissionFlags
-import com.android.server.permission.access.immutable.* // ktlint-disable no-wildcard-imports
+import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.permission.DevicePermissionPolicy
 import com.android.server.permission.access.permission.PermissionFlags
 import com.android.server.testutils.mock
@@ -29,60 +31,69 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
 /**
- * This class tests permissions for external devices, we have separate policy to
- * manage external device permissions.
+ * This class tests permissions for external devices, we have separate policy to manage external
+ * device permissions.
  */
 class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
     private val devicePermissionPolicy = DevicePermissionPolicy()
 
     @Test
     fun testOnAppIdRemoved_clearPermissionFlags() {
-        val packageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0))
-        )
+        val packageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0)),
+            )
         addPackageState(packageState)
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
 
-        mutateState {
-            with(devicePermissionPolicy) {
-                onAppIdRemoved(APP_ID_1)
-            }
-        }
+        mutateState { with(devicePermissionPolicy) { onAppIdRemoved(APP_ID_1) } }
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0))
             .isEqualTo(0)
     }
 
     @Test
     fun testOnDeviceIdRemoved_clearPermissionFlags() {
-        val requestingPackageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0))
-        )
+        val requestingPackageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0)),
+            )
         addPackageState(requestingPackageState)
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_2,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
 
-        mutateState {
-            with(devicePermissionPolicy) {
-                onDeviceIdRemoved(DEVICE_ID_1)
-            }
-        }
+        mutateState { with(devicePermissionPolicy) { onDeviceIdRemoved(DEVICE_ID_1) } }
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0))
             .isEqualTo(0)
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0))
@@ -91,28 +102,37 @@ class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
 
     @Test
     fun testRemoveInactiveDevicesPermission_clearPermissionFlags() {
-        val requestingPackageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0))
-        )
+        val requestingPackageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0)),
+            )
         addPackageState(requestingPackageState)
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_2,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_2, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
 
         mutateState {
-            with(devicePermissionPolicy) {
-                trimDevicePermissionStates(setOf(DEVICE_ID_2))
-            }
+            with(devicePermissionPolicy) { trimDevicePermissionStates(setOf(DEVICE_ID_2)) }
         }
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0))
             .isEqualTo(0)
@@ -122,45 +142,53 @@ class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
 
     @Test
     fun testOnStateMutated_notEmpty_isCalledForEachListener() {
-        val mockListener =
-                mock<DevicePermissionPolicy.OnDevicePermissionFlagsChangedListener> {}
+        val mockListener = mock<DevicePermissionPolicy.OnDevicePermissionFlagsChangedListener> {}
         devicePermissionPolicy.addOnPermissionFlagsChangedListener(mockListener)
 
-        GetStateScope(oldState).apply {
-            with(devicePermissionPolicy) {
-                onStateMutated()
-            }
-        }
+        GetStateScope(oldState).apply { with(devicePermissionPolicy) { onStateMutated() } }
 
         verify(mockListener, times(1)).onStateMutated()
     }
 
     @Test
     fun testOnStorageVolumeMounted_trimsPermissionsNotRequestAnymore() {
-        val packageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(
-                PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_1, PERMISSION_NAME_0)
+        val packageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(
+                    PACKAGE_NAME_1,
+                    requestedPermissions = setOf(PERMISSION_NAME_1, PERMISSION_NAME_0),
+                ),
             )
-        )
         addPackageState(packageState)
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_1,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
 
-        val installedPackageState = mockPackageState(
+        val installedPackageState =
+            mockPackageState(
                 APP_ID_1,
-                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_1))
-        )
+                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_1)),
+            )
         addPackageState(installedPackageState)
 
         mutateState {
@@ -175,67 +203,80 @@ class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
             .isEqualTo(0)
     }
 
-
     @Test
     fun testResetRuntimePermissions_trimsPermissionStates() {
-        val packageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_1))
-        )
+        val packageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_1)),
+            )
         addPackageState(packageState)
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_1,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
 
         mutateState {
-            with(devicePermissionPolicy) {
-                resetRuntimePermissions(PACKAGE_NAME_1, USER_ID_0)
-            }
+            with(devicePermissionPolicy) { resetRuntimePermissions(PACKAGE_NAME_1, USER_ID_0) }
         }
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1))
-                .isEqualTo(0)
+            .isEqualTo(0)
     }
 
     @Test
     fun testResetRuntimePermissions_keepsPermissionStates() {
-        val packageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(
-                PACKAGE_NAME_1,
-                requestedPermissions = setOf(PERMISSION_NAME_1, PERMISSION_NAME_0)
+        val packageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(
+                    PACKAGE_NAME_1,
+                    requestedPermissions = setOf(PERMISSION_NAME_1, PERMISSION_NAME_0),
+                ),
             )
-        )
-        val packageState2 = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(PACKAGE_NAME_2, requestedPermissions = setOf(PERMISSION_NAME_0))
-        )
+        val packageState2 =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(PACKAGE_NAME_2, requestedPermissions = setOf(PERMISSION_NAME_0)),
+            )
         addPackageState(packageState)
         addPackageState(packageState2)
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_1,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         setPermissionFlags(
-            APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED
+            APP_ID_1,
+            DEVICE_ID_1,
+            USER_ID_0,
+            PERMISSION_NAME_0,
+            PermissionFlags.RUNTIME_GRANTED,
         )
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
         assertThat(
-            getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
-        ).isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+                getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0, oldState)
+            )
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
 
         mutateState {
-            with(devicePermissionPolicy) {
-                resetRuntimePermissions(PACKAGE_NAME_1, USER_ID_0)
-            }
+            with(devicePermissionPolicy) { resetRuntimePermissions(PACKAGE_NAME_1, USER_ID_0) }
         }
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_1))
-                .isEqualTo(0)
+            .isEqualTo(0)
         assertThat(getPermissionFlags(APP_ID_1, DEVICE_ID_1, USER_ID_0, PERMISSION_NAME_0))
-                .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
+            .isEqualTo(PermissionFlags.RUNTIME_GRANTED)
     }
 
     private fun getPermissionFlags(
@@ -243,37 +284,35 @@ class DevicePermissionPolicyTest : BasePermissionPolicyTest() {
         deviceId: String,
         userId: Int,
         permissionName: String,
-        state: MutableAccessState = newState
-    ): Int = state.userStates[userId]
-                ?.appIdDevicePermissionFlags
-                ?.get(appId)
-                ?.get(deviceId)
-                ?.getWithDefault(permissionName, 0)
-                ?: 0
+        state: MutableAccessState = newState,
+    ): Int =
+        state.userStates[userId]
+            ?.appIdDevicePermissionFlags
+            ?.get(appId)
+            ?.get(deviceId)
+            ?.getWithDefault(permissionName, 0) ?: 0
 
-
-   private fun setPermissionFlags(
+    private fun setPermissionFlags(
         appId: Int,
         deviceId: String,
         userId: Int,
         permissionName: String,
         newFlags: Int,
-        state: MutableAccessState = oldState
+        state: MutableAccessState = oldState,
     ) {
-       val appIdDevicePermissionFlags =
-           state.mutateUserState(userId)!!.mutateAppIdDevicePermissionFlags()
-       val devicePermissionFlags =
-           appIdDevicePermissionFlags.mutateOrPut(appId) { MutableDevicePermissionFlags() }
-       val permissionFlags =
-           devicePermissionFlags.mutateOrPut(deviceId) { MutableIndexedMap() }
-       permissionFlags.putWithDefault(permissionName, newFlags, 0)
-       if (permissionFlags.isEmpty()) {
-           devicePermissionFlags -= deviceId
-           if (devicePermissionFlags.isEmpty()) {
-               appIdDevicePermissionFlags -= appId
-           }
-       }
-   }
+        val appIdDevicePermissionFlags =
+            state.mutateUserState(userId)!!.mutateAppIdDevicePermissionFlags()
+        val devicePermissionFlags =
+            appIdDevicePermissionFlags.mutateOrPut(appId) { MutableDevicePermissionFlags() }
+        val permissionFlags = devicePermissionFlags.mutateOrPut(deviceId) { MutableIndexedMap() }
+        permissionFlags.putWithDefault(permissionName, newFlags, 0)
+        if (permissionFlags.isEmpty()) {
+            devicePermissionFlags -= deviceId
+            if (devicePermissionFlags.isEmpty()) {
+                appIdDevicePermissionFlags -= appId
+            }
+        }
+    }
 
     companion object {
         private const val DEVICE_ID_1 = "cdm:1"

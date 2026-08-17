@@ -574,6 +574,7 @@ object PermissionFlags {
 
     fun toString(flags: Int): String = flags.flagsToString { flagToString(it) }
 
-    fun apiFlagsToString(apiFlags: Int): String =
-        apiFlags.flagsToString { PackageManager.permissionFlagToString(it) }
+    fun apiFlagsToString(apiFlags: Int): String = apiFlags.flagsToString {
+        PackageManager.permissionFlagToString(it)
+    }
 }

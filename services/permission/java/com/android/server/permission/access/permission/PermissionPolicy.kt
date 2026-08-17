@@ -1089,12 +1089,12 @@ class PermissionPolicy : Policy() {
                     installedPackageState != null &&
                         permissionName in
                             installedPackageState.androidPackage!!.requestedPermissions
-                val isRequestedBySystemPackage =
-                    requestingPackageStates.anyIndexed { _, it -> it.isSystem }
-                val isCompatibilityPermission =
-                    requestingPackageStates.anyIndexed { _, it ->
-                        isCompatibilityPermissionForPackage(it.androidPackage!!, permissionName)
-                    }
+                val isRequestedBySystemPackage = requestingPackageStates.anyIndexed { _, it ->
+                    it.isSystem
+                }
+                val isCompatibilityPermission = requestingPackageStates.anyIndexed { _, it ->
+                    isCompatibilityPermissionForPackage(it.androidPackage!!, permissionName)
+                }
                 // If this is an existing, non-system package,
                 // then we can't add any new permissions to it.
                 // Except if this is a permission that was added to the platform
@@ -1117,10 +1117,9 @@ class PermissionPolicy : Policy() {
                 Flags.ppdInstallTimeEnabled() &&
                     permission.requiresPurposeTargetSdkVersion != NO_TARGET_SDK_VERSION
             ) {
-                val hasValidPurpose =
-                    requestingPackageStates.anyIndexed { _, it ->
-                        hasValidPurposeForPackage(it.androidPackage!!, permission)
-                    }
+                val hasValidPurpose = requestingPackageStates.anyIndexed { _, it ->
+                    hasValidPurposeForPackage(it.androidPackage!!, permission)
+                }
                 if (!hasValidPurpose) {
                     newFlags = newFlags or PermissionFlags.PURPOSE_REVOKED
                 }
@@ -1147,10 +1146,9 @@ class PermissionPolicy : Policy() {
                             requestingPackageStates.anyIndexed { _, it ->
                                 shouldGrantPermissionBySignature(it, permission)
                             }
-                    val shouldGrantByProtectionFlags =
-                        requestingPackageStates.anyIndexed { _, it ->
-                            shouldGrantPermissionByProtectionFlags(it, permission)
-                        }
+                    val shouldGrantByProtectionFlags = requestingPackageStates.anyIndexed { _, it ->
+                        shouldGrantPermissionByProtectionFlags(it, permission)
+                    }
                     if (
                         mayGrantByPrivileged &&
                             (shouldGrantBySignature || shouldGrantByProtectionFlags)
@@ -1220,10 +1218,9 @@ class PermissionPolicy : Policy() {
                 val wasGrantedByImplicit = newFlags.hasBits(PermissionFlags.IMPLICIT_GRANTED)
                 val isLeanbackNotificationsPermission =
                     newState.externalState.isLeanback && permissionName in NOTIFICATIONS_PERMISSIONS
-                val isImplicitPermission =
-                    requestingPackageStates.anyIndexed { _, it ->
-                        permissionName in it.androidPackage!!.implicitPermissions
-                    }
+                val isImplicitPermission = requestingPackageStates.anyIndexed { _, it ->
+                    permissionName in it.androidPackage!!.implicitPermissions
+                }
                 val sourcePermissions =
                     newState.externalState.implicitToSourcePermissions[permissionName]
                 val isAnySourcePermissionNonRuntime =

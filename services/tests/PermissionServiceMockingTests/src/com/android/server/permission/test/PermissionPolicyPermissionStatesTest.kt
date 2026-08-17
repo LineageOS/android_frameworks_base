@@ -315,17 +315,17 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
                     .thenReturn(allowlistStateForOtherApp)
                 whenever(getProductPrivilegedAppAllowlistState(packageName, PERMISSION_NAME_0))
                     .thenReturn(allowlistStateForProductApp)
-                whenever(
-                    getSystemExtPrivilegedAppAllowlistState(packageName, PERMISSION_NAME_0))
+                whenever(getSystemExtPrivilegedAppAllowlistState(packageName, PERMISSION_NAME_0))
                     .thenReturn(allowlistStateForSystemExtApp)
                 whenever(getVendorPrivilegedAppAllowlistState(packageName, PERMISSION_NAME_0))
                     .thenReturn(allowlistStateForVendorApp)
                 whenever(
-                    getApexPrivilegedAppAllowlistState(
-                        APEX_MODULE_ID,
-                        packageName,
-                        PERMISSION_NAME_0,
-                    ))
+                        getApexPrivilegedAppAllowlistState(
+                            APEX_MODULE_ID,
+                            packageName,
+                            PERMISSION_NAME_0,
+                        )
+                    )
                     .thenReturn(allowlistStateForApkInApex)
             }
         state.mutateExternalState().setPermissionAllowlist(mockAllowlist)
@@ -1056,154 +1056,158 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
     fun testUpgradePackageState_nearbyDevicesPermissionsRevoked_userFlagsCleared() {
-        val packageState = mockPackageState(
-            APP_ID_0, mockAndroidPackage(
-                PACKAGE_NAME_0,
-                requestedPermissions = NEARBY_DEVICES_PERMISSIONS
+        val packageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(
+                    PACKAGE_NAME_0,
+                    requestedPermissions = NEARBY_DEVICES_PERMISSIONS,
+                ),
             )
-        )
         addPackageState(packageState)
         NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName ->
             setPermissionFlags(
                 APP_ID_0,
                 USER_ID_0,
                 permissionName,
-                PermissionFlags.USER_SET or PermissionFlags.USER_FIXED
+                PermissionFlags.USER_SET or PermissionFlags.USER_FIXED,
             )
         }
 
-        mutateState {
-            with(permissionPolicy) {
-                upgradePackageState(packageState, USER_ID_0, 18)
-            }
-        }
+        mutateState { with(permissionPolicy) { upgradePackageState(packageState, USER_ID_0, 18) } }
 
         NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName ->
             val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, permissionName)
             val userFlags = actualFlags and (PermissionFlags.USER_SET or PermissionFlags.USER_FIXED)
             assertWithMessage("User flags for $permissionName should be cleared")
-                .that(userFlags).isEqualTo(0)
+                .that(userFlags)
+                .isEqualTo(0)
         }
     }
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
     fun testOnPackageAdded_nearbyDevicesPermissionsRevoked_userFlagsCleared() {
-        val oldPackage = mockAndroidPackage(
-            PACKAGE_NAME_0,
-            requestedPermissions = NEARBY_DEVICES_PERMISSIONS
-        )
+        val oldPackage =
+            mockAndroidPackage(PACKAGE_NAME_0, requestedPermissions = NEARBY_DEVICES_PERMISSIONS)
         addPackageState(mockPackageState(APP_ID_0, oldPackage), oldState)
 
         NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName ->
-            val permissionFlags = if (permissionName == Manifest.permission.ACCESS_LOCAL_NETWORK) {
-                PermissionFlags.IMPLICIT or PermissionFlags.USER_SET or PermissionFlags.USER_FIXED
-            } else {
-                PermissionFlags.USER_SET or PermissionFlags.USER_FIXED
-            }
+            val permissionFlags =
+                if (permissionName == Manifest.permission.ACCESS_LOCAL_NETWORK) {
+                    PermissionFlags.IMPLICIT or
+                        PermissionFlags.USER_SET or
+                        PermissionFlags.USER_FIXED
+                } else {
+                    PermissionFlags.USER_SET or PermissionFlags.USER_FIXED
+                }
             setPermissionFlags(APP_ID_0, USER_ID_0, permissionName, permissionFlags, oldState)
         }
 
-        val newPackage = mockAndroidPackage(
-            PACKAGE_NAME_0,
-            requestedPermissions = NEARBY_DEVICES_PERMISSIONS
-        )
+        val newPackage =
+            mockAndroidPackage(PACKAGE_NAME_0, requestedPermissions = NEARBY_DEVICES_PERMISSIONS)
         val newPackageState = mockPackageState(APP_ID_0, newPackage)
 
-        mutateState {
-            with(permissionPolicy) {
-                onPackageAdded(newPackageState)
-            }
-        }
+        mutateState { with(permissionPolicy) { onPackageAdded(newPackageState) } }
 
         NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName ->
             val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, permissionName)
             val userFlags = actualFlags and (PermissionFlags.USER_SET or PermissionFlags.USER_FIXED)
             assertWithMessage("User flags for $permissionName should be cleared")
-                .that(userFlags).isEqualTo(0)
+                .that(userFlags)
+                .isEqualTo(0)
         }
     }
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_LOCATION_BUTTON_ENABLED)
     fun testUpgradePackageState_locationButtonRevokesPreciseLocation() {
-        val packageState = mockPackageState(
-            APP_ID_0, mockAndroidPackage(
-                PACKAGE_NAME_0,
-                requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val packageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(
+                    PACKAGE_NAME_0,
+                    requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                ),
             )
-        )
         addPackageState(packageState)
         setPermissionFlags(
             APP_ID_0,
             USER_ID_0,
             Manifest.permission.ACCESS_FINE_LOCATION,
-            PermissionFlags.RUNTIME_GRANTED
+            PermissionFlags.RUNTIME_GRANTED,
         )
-        val parsedUsesPermission = mockParsedUsesPermission(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            ParsedUsesPermission.FLAG_ONLY_FOR_LOCATION_BUTTON
-        )
-        val newPackageState = mockPackageState(
-            APP_ID_0, mockAndroidPackage(
-                PACKAGE_NAME_0,
-                requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                usesPermissionMapping =
-                    mapOf(Manifest.permission.ACCESS_FINE_LOCATION to parsedUsesPermission)
+        val parsedUsesPermission =
+            mockParsedUsesPermission(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                ParsedUsesPermission.FLAG_ONLY_FOR_LOCATION_BUTTON,
             )
-        )
+        val newPackageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(
+                    PACKAGE_NAME_0,
+                    requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                    usesPermissionMapping =
+                        mapOf(Manifest.permission.ACCESS_FINE_LOCATION to parsedUsesPermission),
+                ),
+            )
 
         mutateState {
             addPackageState(newPackageState, newState)
-            with(permissionPolicy) {
-                upgradePackageState(newPackageState, USER_ID_0, 18)
-            }
+            with(permissionPolicy) { upgradePackageState(newPackageState, USER_ID_0, 18) }
         }
 
-        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0,
-            Manifest.permission.ACCESS_FINE_LOCATION)
+        val actualFlags =
+            getPermissionFlags(APP_ID_0, USER_ID_0, Manifest.permission.ACCESS_FINE_LOCATION)
         assertWithMessage("ACCESS_FINE_LOCATION should be revoked")
-            .that(PermissionFlags.isAppOpGranted(actualFlags)).isFalse()
+            .that(PermissionFlags.isAppOpGranted(actualFlags))
+            .isFalse()
     }
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_LOCATION_BUTTON_ENABLED)
     fun testOnPackageAdded_locationButtonRevokesPreciseLocation() {
-        val oldPackage = mockAndroidPackage(
-            PACKAGE_NAME_0,
-            requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        )
+        val oldPackage =
+            mockAndroidPackage(
+                PACKAGE_NAME_0,
+                requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION),
+            )
         addPackageState(mockPackageState(APP_ID_0, oldPackage), oldState)
 
         setPermissionFlags(
             APP_ID_0,
             USER_ID_0,
             Manifest.permission.ACCESS_FINE_LOCATION,
-            PermissionFlags.RUNTIME_GRANTED
+            PermissionFlags.RUNTIME_GRANTED,
         )
 
-        val parsedUsesPermission = mockParsedUsesPermission(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            ParsedUsesPermission.FLAG_ONLY_FOR_LOCATION_BUTTON
-        )
-        val newPackageState = mockPackageState(APP_ID_0, mockAndroidPackage(
-            PACKAGE_NAME_0,
-            requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION),
-            usesPermissionMapping =
-                mapOf(Manifest.permission.ACCESS_FINE_LOCATION to parsedUsesPermission)
-        ))
+        val parsedUsesPermission =
+            mockParsedUsesPermission(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                ParsedUsesPermission.FLAG_ONLY_FOR_LOCATION_BUTTON,
+            )
+        val newPackageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(
+                    PACKAGE_NAME_0,
+                    requestedPermissions = setOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                    usesPermissionMapping =
+                        mapOf(Manifest.permission.ACCESS_FINE_LOCATION to parsedUsesPermission),
+                ),
+            )
 
         mutateState {
             addPackageState(newPackageState, newState)
-            with(permissionPolicy) {
-                onPackageAdded(newPackageState)
-            }
+            with(permissionPolicy) { onPackageAdded(newPackageState) }
         }
 
-        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0,
-            Manifest.permission.ACCESS_FINE_LOCATION)
+        val actualFlags =
+            getPermissionFlags(APP_ID_0, USER_ID_0, Manifest.permission.ACCESS_FINE_LOCATION)
         assertWithMessage("ACCESS_FINE_LOCATION should be revoked")
-            .that(PermissionFlags.isAppOpGranted(actualFlags)).isFalse()
+            .that(PermissionFlags.isAppOpGranted(actualFlags))
+            .isFalse()
     }
 
     @Test
@@ -1466,12 +1470,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_apkInProductApex_privilegedPermissionAllowlistedForApex_isGranted() {
         val oldFlags = 0
 
-        val actualFlags = testEvaluatePermissionStateForApkInApex(
-            oldFlags,
-            isInstalledPackageProduct = true,
-            allowlistStateForProductApp = null,
-            allowlistStateForApkInApex = true,
-        )
+        val actualFlags =
+            testEvaluatePermissionStateForApkInApex(
+                oldFlags,
+                isInstalledPackageProduct = true,
+                allowlistStateForProductApp = null,
+                allowlistStateForApkInApex = true,
+            )
 
         val expectedNewFlags = PermissionFlags.PROTECTION_GRANTED
         assertWithMessage(
@@ -1487,12 +1492,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_apkInProductApex_privilegedPermissionAllowlistedForProduct_isGranted() {
         val oldFlags = 0
 
-        val actualFlags = testEvaluatePermissionStateForApkInApex(
-            oldFlags,
-            isInstalledPackageProduct = true,
-            allowlistStateForProductApp = true,
-            allowlistStateForApkInApex = null,
-        )
+        val actualFlags =
+            testEvaluatePermissionStateForApkInApex(
+                oldFlags,
+                isInstalledPackageProduct = true,
+                allowlistStateForProductApp = true,
+                allowlistStateForApkInApex = null,
+            )
 
         val expectedNewFlags = PermissionFlags.PROTECTION_GRANTED
         assertWithMessage(
@@ -1509,12 +1515,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_apkInSystemExtApex_privilegedPermissionAllowlistedForApex_isGranted() {
         val oldFlags = 0
 
-        val actualFlags = testEvaluatePermissionStateForApkInApex(
-            oldFlags,
-            isInstalledPackageSystemExt = true,
-            allowlistStateForSystemExtApp = null,
-            allowlistStateForApkInApex = true,
-        )
+        val actualFlags =
+            testEvaluatePermissionStateForApkInApex(
+                oldFlags,
+                isInstalledPackageSystemExt = true,
+                allowlistStateForSystemExtApp = null,
+                allowlistStateForApkInApex = true,
+            )
 
         val expectedNewFlags = PermissionFlags.PROTECTION_GRANTED
         assertWithMessage(
@@ -1530,12 +1537,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_apkInSystemExtApex_privilegedPermissionAllowlistedForSystemExt_isGranted() {
         val oldFlags = 0
 
-        val actualFlags = testEvaluatePermissionStateForApkInApex(
-            oldFlags,
-            isInstalledPackageSystemExt = true,
-            allowlistStateForSystemExtApp = true,
-            allowlistStateForApkInApex = null,
-        )
+        val actualFlags =
+            testEvaluatePermissionStateForApkInApex(
+                oldFlags,
+                isInstalledPackageSystemExt = true,
+                allowlistStateForSystemExtApp = true,
+                allowlistStateForApkInApex = null,
+            )
 
         val expectedNewFlags = PermissionFlags.PROTECTION_GRANTED
         assertWithMessage(
@@ -1552,12 +1560,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_apkInVendorApex_privilegedPermissionAllowlistedForApex_isNotGranted() {
         val oldFlags = 0
 
-        val actualFlags = testEvaluatePermissionStateForApkInApex(
-            oldFlags,
-            isInstalledPackageVendor = true,
-            allowlistStateForVendorApp = null,
-            allowlistStateForApkInApex = true,
-        )
+        val actualFlags =
+            testEvaluatePermissionStateForApkInApex(
+                oldFlags,
+                isInstalledPackageVendor = true,
+                allowlistStateForVendorApp = null,
+                allowlistStateForApkInApex = true,
+            )
 
         val expectedNewFlags = oldFlags
         assertWithMessage(
@@ -1574,12 +1583,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_apkInVendorApex_privilegedPermissionAllowlistedForVendor_isGranted() {
         val oldFlags = 0
 
-        val actualFlags = testEvaluatePermissionStateForApkInApex(
-            oldFlags,
-            isInstalledPackageVendor = true,
-            allowlistStateForVendorApp = true,
-            allowlistStateForApkInApex = false,
-        )
+        val actualFlags =
+            testEvaluatePermissionStateForApkInApex(
+                oldFlags,
+                isInstalledPackageVendor = true,
+                allowlistStateForVendorApp = true,
+                allowlistStateForApkInApex = false,
+            )
 
         val expectedNewFlags = PermissionFlags.PROTECTION_GRANTED
         assertWithMessage(
@@ -1755,17 +1765,18 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
 
         private val NEARBY_DEVICES_PERMISSIONS =
             setOf(
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.NEARBY_WIFI_DEVICES,
-            ).let {
-                if (Flags.accessLocalNetworkPermissionEnabled()) {
-                    it + Manifest.permission.ACCESS_LOCAL_NETWORK
-                } else {
-                    it
+                    Manifest.permission.BLUETOOTH_ADVERTISE,
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    Manifest.permission.BLUETOOTH_SCAN,
+                    Manifest.permission.NEARBY_WIFI_DEVICES,
+                )
+                .let {
+                    if (Flags.accessLocalNetworkPermissionEnabled()) {
+                        it + Manifest.permission.ACCESS_LOCAL_NETWORK
+                    } else {
+                        it
+                    }
                 }
-            }
     }
 
     @Test
@@ -1779,12 +1790,14 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
             oldFlags = 0,
             protectionLevel = PermissionInfo.PROTECTION_NORMAL,
             isNewInstall = true,
-            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY)
+            usesPermissionFlags =
+                mapOf(PERMISSION_NAME_0 to ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY),
         ) {}
 
         val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
         assertWithMessage("PRIVATE_COMPUTE_CORE_ONLY flag should be set")
-            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)).isTrue()
+            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY))
+            .isTrue()
     }
 
     @Test
@@ -1794,12 +1807,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
             oldFlags = 0,
             protectionLevel = PermissionInfo.PROTECTION_NORMAL,
             isNewInstall = true,
-            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to 0)
+            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to 0),
         ) {}
 
         val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
         assertWithMessage("PRIVATE_COMPUTE_CORE_ONLY flag should NOT be set")
-            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)).isFalse()
+            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY))
+            .isFalse()
     }
 
     @Test
@@ -1809,11 +1823,13 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
             oldFlags = 0,
             protectionLevel = PermissionInfo.PROTECTION_NORMAL,
             isNewInstall = true,
-            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY)
+            usesPermissionFlags =
+                mapOf(PERMISSION_NAME_0 to ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY),
         ) {}
 
         val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
         assertWithMessage("PRIVATE_COMPUTE_CORE_ONLY flag should NOT be set when flag is disabled")
-            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)).isFalse()
+            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY))
+            .isFalse()
     }
 }

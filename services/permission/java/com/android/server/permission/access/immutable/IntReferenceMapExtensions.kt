@@ -73,7 +73,7 @@ inline fun <I : Immutable<M>, M : I> IntReferenceMap<I, M>.noneIndexed(
 
 inline fun <I : Immutable<M>, M : I> MutableIntReferenceMap<I, M>.mutateOrPut(
     key: Int,
-    defaultValue: () -> M
+    defaultValue: () -> M,
 ): M {
     mutate(key)?.let {
         return it
