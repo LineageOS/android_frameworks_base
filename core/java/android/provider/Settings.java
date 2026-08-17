@@ -14092,6 +14092,16 @@ public final class Settings {
                 "light_animation_favorite_calls_enabled";
 
         /**
+         * Whether to show led light animation on incoming messages from favorite contact.
+         *
+         * <p>Type: int (0 for false, 1 for true)
+         */
+        @Hide
+        @FlaggedApi(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+        public static final String LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED =
+                "light_animation_favorite_messages_enabled";
+
+        /**
          * Tracks if the user has observed App Lock Settings or the number of apps enabled via the
          * Launcher to trigger discovery.
          *
