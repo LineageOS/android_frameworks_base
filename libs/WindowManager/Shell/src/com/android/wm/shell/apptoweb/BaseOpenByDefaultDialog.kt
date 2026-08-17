@@ -129,13 +129,15 @@ abstract class BaseOpenByDefaultDialog<T>(
                 .invoke(context, display, dialogWindowManager, "Dialog")
                 .apply { setView(dialog, lp) }
 
-        if (
-            Flags.enableOpenByDefaultDialogFocusBugfix() ||
-                Flags.useInputReportedFocusForAccessibility()
-        ) {
-            checkNotNull(viewHost) { "Expected non-null view host" }.requestInputFocus(true)
+        animationController.startEnterAnimation(dialog) {
+            if (
+                Flags.enableOpenByDefaultDialogFocusBugfix() ||
+                    Flags.useInputReportedFocusForAccessibility()
+            ) {
+                viewHost?.requestInputFocus(true)
+            }
+            onAnimationEnded()
         }
-        animationController.startEnterAnimation(dialog, this::onAnimationEnded)
     }
 
     protected fun setDefaultLinkHandlingSetting(allowed: Boolean) {

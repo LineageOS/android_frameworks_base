@@ -44,6 +44,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -120,6 +121,12 @@ class BaseOpenByDefaultDialogTest : ShellTestCase() {
     @EnableFlags(Flags.FLAG_ENABLE_OPEN_BY_DEFAULT_DIALOG_FOCUS_BUGFIX)
     fun showAndCloseMenu_requestInputFocus() {
         testDialog.show()
+
+        // The focus is requested after the enter animation finishes
+        val callbackCaptor = argumentCaptor<Runnable>()
+        verify(mockAnimationController).startEnterAnimation(any(), callbackCaptor.capture())
+        callbackCaptor.firstValue.run()
+
         verify(surfaceControlViewHost).requestInputFocus(true)
 
         testDialog.close()
