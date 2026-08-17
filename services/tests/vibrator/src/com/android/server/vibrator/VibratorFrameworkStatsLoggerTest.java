@@ -16,6 +16,7 @@
 
 package com.android.server.vibrator;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -40,6 +41,16 @@ public class VibratorFrameworkStatsLoggerTest {
     @Before
     public void setUp() {
         mTestLooper = new TestLooper();
+    }
+
+    @Test
+    public void statsInfo_containsPreFallbackMetrics() {
+        VibrationStats.StatsInfo info = newEmptyStatsInfo();
+        assertEquals(0, info.fallbackedPwleCount);
+        assertEquals(0, info.fallbackedPwleSize);
+        assertEquals(0, info.fallbackedWaveformCount);
+        assertEquals(0, info.fallbackedWaveformSize);
+        assertEquals(0, info.fallbackedPrimitiveCount);
     }
 
     @Test

@@ -340,6 +340,11 @@ final class VibrationStepConductor {
         // Scale resolves the default amplitudes from the effect before scaling them.
         mVibration.scaleEffects(mVibrationScaler);
 
+        if (isTimelineAnchored) {
+            mVibration.stats.recordOriginalEffectsStats(
+                    mVibration.getOriginalEffect(), mDeviceAdapter);
+        }
+
         if (!mVibration.adaptToDevice(mDeviceAdapter)) {
             // Unable to adapt vibration effect for playback. This likely indicates the presence
             // of unsupported segments. The original effect will be ignored.

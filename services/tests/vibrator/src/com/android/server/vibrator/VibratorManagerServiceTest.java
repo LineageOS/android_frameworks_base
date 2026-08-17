@@ -264,8 +264,17 @@ public class VibratorManagerServiceTest {
     public void setUp() throws Exception {
         mTestLooper = new TestLooper();
         mContextSpy = spy(new ContextWrapper(InstrumentationRegistry.getContext()));
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doAnswer(invocation -> {
+            int[] arr = (int[]) invocation.callRealMethod();
+            if (arr != null && arr.length == 1 && arr[0] <= 0) {
+                return new int[0];
+            }
+            return arr;
+        }).when(resourcesSpy).getIntArray(anyInt());
         mInputManagerGlobalSession = InputManagerGlobal.createTestSession(mIInputManagerMock);
-        mVibrationConfig = new VibrationConfig(mContextSpy.getResources());
+        mVibrationConfig = new VibrationConfig(resourcesSpy);
         mFakeVibratorController = new FakeVibratorController(mTestLooper.getLooper());
         mHalHelper = new HalVibratorManagerHelper(mTestLooper.getLooper());
 
@@ -4203,6 +4212,302 @@ public class VibratorManagerServiceTest {
         assertEquals(2, metrics.halOnCount);
         assertTrue(metrics.halOffCount > 0);
         assertTrue(metrics.halSetAmplitudeCount >= 2);
+        assertEquals(0, metrics.fallbackedWaveformCount);
+        assertEquals(0, metrics.fallbackedWaveformSize);
+        assertEquals(0, metrics.fallbackedPwleCount);
+        assertEquals(0, metrics.fallbackedPwleSize);
+        assertEquals(0, metrics.fallbackedPrimitiveCount);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API})
+    public void frameworkStats_waveformWithoutAmpControl_reportsFallbackMetrics()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device lacks amplitude control
+        mHalHelper.getVibratorHelper(1).setCapabilities(0);
+
+        VibrationEffect waveform = VibrationEffect.createWaveform(
+                new long[] {0, 10, 20}, new int[] {0, 100, 200}, -1);
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addEvents(0, waveform.getEvents())
+                .build();
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, effect, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        assertEquals(1, metrics.fallbackedWaveformCount);
+        assertEquals(3, metrics.fallbackedWaveformSize);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API})
+    public void frameworkStats_untimelinedEffect_doesNotReportFallbackMetrics() throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device lacks amplitude control
+        mHalHelper.getVibratorHelper(1).setCapabilities(0);
+
+        // Legacy untimelined waveform effect
+        VibrationEffect effect = VibrationEffect.createWaveform(
+                new long[] {0, 10, 20}, new int[] {0, 100, 200}, -1);
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, effect, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        // Since the effect is not timeline-anchored, no pre-fallback stats are recorded
+        assertEquals(0, metrics.fallbackedWaveformCount);
+        assertEquals(0, metrics.fallbackedWaveformSize);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API,
+            android.os.vibrator.Flags.FLAG_NORMALIZED_PWLE_EFFECTS})
+    public void frameworkStats_basicEnvelopeWithoutPwle_reportsFallbackMetrics() throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device lacks PWLE envelope support
+        mHalHelper.getVibratorHelper(1).setCapabilities(0);
+
+        VibrationEffect.Envelope envelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(1.0f, 1.0f, 100)
+                        .addControlPoint(0.5f, 0.8f, 50)
+                        .addControlPoint(0.0f, 0.5f, 100));
+
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addEnvelope(0, envelope)
+                .build();
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, effect, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        assertEquals(1, metrics.fallbackedPwleCount);
+        assertEquals(4, metrics.fallbackedPwleSize);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API,
+            android.os.vibrator.Flags.FLAG_NORMALIZED_PWLE_EFFECTS})
+    public void frameworkStats_mixedComposition_reportsCorrectFallbackMetrics() throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device has amplitude control and primitive support, but no PWLE support
+        mHalHelper.getVibratorHelper(1).setCapabilities(
+                IVibrator.CAP_AMPLITUDE_CONTROL | IVibrator.CAP_COMPOSE_EFFECTS);
+        mHalHelper.getVibratorHelper(1).setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect.Envelope basicEnvelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(1.0f, 1.0f, 100)
+                        .addControlPoint(0.5f, 0.8f, 50)
+                        .addControlPoint(0.0f, 0.5f, 100));
+
+        VibrationEffect.Envelope waveformEnvelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .addControlPoint(1.0f, 120.0f, 100)
+                        .addControlPoint(0.5f, 120.0f, 50)
+                        .addControlPoint(0.0f, 120.0f, 100));
+
+        VibrationEffect waveform = VibrationEffect.createWaveform(
+                new long[] { 0, 20, 30 }, new int[] { 0, 120, 240 }, -1);
+
+        VibrationEffect timingsOnlyWaveform = VibrationEffect.createWaveform(
+                new long[] { 0, 50, 50 }, -1);
+
+        VibrationEffect composition = new VibrationEffect.Builder()
+                .addEnvelope(0, basicEnvelope)
+                .addEnvelope(300, waveformEnvelope)
+                .addEvents(600, waveform.getEvents())
+                .addEvents(700, timingsOnlyWaveform.getEvents())
+                .addPreset(800, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .addPreset(900, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_TICK))
+                .build();
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, composition, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        // Basic envelope should fall back because PWLE is unsupported (4 control points)
+        // Waveform envelope (WaveformEnvelopeBuilder) does not support fallback, so it has no
+        // fallback count
+        assertEquals(1, metrics.fallbackedPwleCount);
+        assertEquals(4, metrics.fallbackedPwleSize);
+        // Waveforms should NOT fall back to On/Off because amplitude control IS supported
+        assertEquals(0, metrics.fallbackedWaveformCount);
+        assertEquals(0, metrics.fallbackedWaveformSize);
+        // PRESET_TICK should fall back because it is unsupported
+        assertEquals(1, metrics.fallbackedPrimitiveCount);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API,
+            android.os.vibrator.Flags.FLAG_NORMALIZED_PWLE_EFFECTS})
+    public void frameworkStats_mixedCompositionWithoutAmpControl_reportsFallbackMetrics()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device lacks amplitude control and PWLE support, but has primitive composition support
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        mHalHelper.getVibratorHelper(1).setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect.Envelope basicEnvelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(1.0f, 1.0f, 100)
+                        .addControlPoint(0.5f, 0.8f, 50)
+                        .addControlPoint(0.0f, 0.5f, 100));
+
+        VibrationEffect.Envelope waveformEnvelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .addControlPoint(1.0f, 120.0f, 100)
+                        .addControlPoint(0.5f, 120.0f, 50)
+                        .addControlPoint(0.0f, 120.0f, 100));
+
+        VibrationEffect waveform = VibrationEffect.createWaveform(
+                new long[] { 0, 20, 30 }, new int[] { 0, 120, 240 }, -1);
+
+        VibrationEffect timingsOnlyWaveform = VibrationEffect.createWaveform(
+                new long[] { 0, 50, 50 }, -1);
+
+        VibrationEffect composition = new VibrationEffect.Builder()
+                .addEnvelope(0, basicEnvelope)
+                .addEnvelope(300, waveformEnvelope)
+                .addEvents(600, waveform.getEvents())
+                .addEvents(700, timingsOnlyWaveform.getEvents())
+                .addPreset(800, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .addPreset(900, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_TICK))
+                .build();
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, composition, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        // Basic envelope should fall back because PWLE is unsupported (4 control points)
+        // Waveform envelope (WaveformEnvelopeBuilder) does not support fallback, so it has no
+        // fallback count
+        assertEquals(1, metrics.fallbackedPwleCount);
+        assertEquals(4, metrics.fallbackedPwleSize);
+        // Waveform with varying continuous amplitudes falls back to On/Off (3 steps), while
+        // timings-only waveform has binary amplitudes and does not need fallback
+        assertEquals(1, metrics.fallbackedWaveformCount);
+        assertEquals(3, metrics.fallbackedWaveformSize);
+        // PRESET_TICK should fall back because it is unsupported
+        assertEquals(1, metrics.fallbackedPrimitiveCount);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API})
+    public void frameworkStats_unsupportedPrimitives_reportsFallbackMetrics() throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device supports compositions, but supports PRIMITIVE_CLICK and not PRIMITIVE_TICK or
+        // PRIMITIVE_SLOW_RISE
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        mHalHelper.getVibratorHelper(1).setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .addPreset(100, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_TICK))
+                .addPreset(200, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_SLOW_RISE))
+                .build();
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, effect, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        // 2 unsupported presets (PRESET_TICK and PRESET_SLOW_RISE) should report
+        // fallbackedPrimitiveCount = 2
+        assertEquals(2, metrics.fallbackedPrimitiveCount);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+            android.os.vibrator.Flags.FLAG_COMPOSITION_API,
+            android.os.vibrator.Flags.FLAG_NORMALIZED_PWLE_EFFECTS})
+    public void frameworkStats_repeatingMixedComposition_reportsFallbackMetrics()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        // Device lacks amplitude control and PWLE support, but has primitive composition support
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        mHalHelper.getVibratorHelper(1).setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect.Envelope basicEnvelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(1.0f, 1.0f, 100)
+                        .addControlPoint(0.5f, 0.8f, 50)
+                        .addControlPoint(0.0f, 0.5f, 100));
+
+        VibrationEffect.Envelope waveformEnvelope = VibrationEffect.Envelope.create(
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .addControlPoint(1.0f, 120.0f, 100)
+                        .addControlPoint(0.5f, 120.0f, 50)
+                        .addControlPoint(0.0f, 120.0f, 100));
+
+        VibrationEffect waveform = VibrationEffect.createWaveform(
+                new long[] { 0, 20, 30 }, new int[] { 0, 120, 240 }, -1);
+
+        VibrationEffect composition = new VibrationEffect.Builder()
+                .addEnvelope(0, basicEnvelope)
+                .addEnvelope(300, waveformEnvelope)
+                .addEvents(600, waveform.getEvents())
+                .addPreset(700, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .addPreset(800, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_TICK))
+                .build();
+
+        VibrationEffect repeatingComposition = VibrationEffect.createRepeatingEffect(composition);
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, repeatingComposition, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        assertEquals(FrameworkStatsLog.VIBRATION_REPORTED__VIBRATION_TYPE__REPEATED,
+                metrics.vibrationType);
+        // Fallback metrics record the repeating pattern's pre-fallback metrics:
+        assertEquals(1, metrics.fallbackedPwleCount);
+        assertEquals(4, metrics.fallbackedPwleSize);
+        assertEquals(1, metrics.fallbackedWaveformCount);
+        assertEquals(3, metrics.fallbackedWaveformSize);
+        assertEquals(1, metrics.fallbackedPrimitiveCount);
     }
 
     @Test
