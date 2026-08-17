@@ -14,14 +14,12 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.smallscreen.domain.interactor
+package com.android.systemui.screencapture.record.domain.interactor
 
 import android.content.ComponentName
-import android.hardware.display.defaultDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.common.shared.model.Text
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureLabelRepository
@@ -29,7 +27,6 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiPar
 import com.android.systemui.screencapture.common.shared.model.recordingUiParameters
 import com.android.systemui.screencapture.common.shared.model.screenCaptureUiParameters
 import com.android.systemui.screencapture.record.control.shared.model.CallerParameters
-import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsTargetModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,11 +40,6 @@ import org.mockito.kotlin.mock
 class WarningMessageInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
-    private val entireScreen =
-        RecordDetailsTargetModel.EntireScreen(kosmos.defaultDisplay, Text.Loaded("Entire Screen"))
-    private val singleApp = RecordDetailsTargetModel.SingleApp(mock {}, "Test App")
-    private val singleAppNoRecents = RecordDetailsTargetModel.SingleAppNoRecents
-
     private val underTest: WarningMessageInteractor by lazy { kosmos.warningMessageInteractor }
 
     @Test
@@ -57,17 +49,12 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                 recordingUiParameters = recordingUiParameters(caller = null)
             )
 
-        assertThat(underTest.getMessage(entireScreen))
+        assertThat(underTest.getMessage(isEntireScreen = true))
             .isEqualTo(
                 context.getString(R.string.screenrecord_permission_dialog_warning_entire_screen)
             )
 
-        assertThat(underTest.getMessage(singleApp))
-            .isEqualTo(
-                context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
-            )
-
-        assertThat(underTest.getMessage(singleAppNoRecents))
+        assertThat(underTest.getMessage(isEntireScreen = false))
             .isEqualTo(
                 context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
             )
@@ -83,12 +70,12 @@ class WarningMessageInteractorTest : SysuiTestCase() {
             )
         fakeScreenCaptureLabelRepository.fakeLabel = Result.failure(Exception())
 
-        assertThat(underTest.getMessage(entireScreen))
+        assertThat(underTest.getMessage(isEntireScreen = true))
             .isEqualTo(
                 context.getString(R.string.screenrecord_permission_dialog_warning_entire_screen)
             )
 
-        assertThat(underTest.getMessage(singleApp))
+        assertThat(underTest.getMessage(isEntireScreen = false))
             .isEqualTo(
                 context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
             )
@@ -106,7 +93,7 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                     recordingUiParameters(caller = CallerParameters(component, 0))
             )
 
-        assertThat(underTest.getMessage(entireScreen))
+        assertThat(underTest.getMessage(isEntireScreen = true))
             .isEqualTo(
                 context.getString(
                     R.string.screenrecord_permission_dialog_warning_entire_screen_with_app,
@@ -114,15 +101,7 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                 )
             )
 
-        assertThat(underTest.getMessage(singleApp))
-            .isEqualTo(
-                context.getString(
-                    R.string.screenrecord_permission_dialog_warning_single_app_with_app,
-                    appLabel,
-                )
-            )
-
-        assertThat(underTest.getMessage(singleAppNoRecents))
+        assertThat(underTest.getMessage(isEntireScreen = false))
             .isEqualTo(
                 context.getString(
                     R.string.screenrecord_permission_dialog_warning_single_app_with_app,
@@ -147,7 +126,7 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                     )
             )
 
-        assertThat(underTest.getMessage(entireScreen))
+        assertThat(underTest.getMessage(isEntireScreen = true))
             .isEqualTo(
                 context.getString(
                     R.string.screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri,
@@ -156,16 +135,7 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                 )
             )
 
-        assertThat(underTest.getMessage(singleApp))
-            .isEqualTo(
-                context.getString(
-                    R.string.screenrecord_permission_dialog_warning_single_app_with_app_and_uri,
-                    appLabel,
-                    appLabel,
-                )
-            )
-
-        assertThat(underTest.getMessage(singleAppNoRecents))
+        assertThat(underTest.getMessage(isEntireScreen = false))
             .isEqualTo(
                 context.getString(
                     R.string.screenrecord_permission_dialog_warning_single_app_with_app_and_uri,
@@ -183,17 +153,12 @@ class WarningMessageInteractorTest : SysuiTestCase() {
                 recordingUiParameters = recordingUiParameters(caller = null, outputUri = outputUri)
             )
 
-        assertThat(underTest.getMessage(entireScreen))
+        assertThat(underTest.getMessage(isEntireScreen = true))
             .isEqualTo(
                 context.getString(R.string.screenrecord_permission_dialog_warning_entire_screen)
             )
 
-        assertThat(underTest.getMessage(singleApp))
-            .isEqualTo(
-                context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
-            )
-
-        assertThat(underTest.getMessage(singleAppNoRecents))
+        assertThat(underTest.getMessage(isEntireScreen = false))
             .isEqualTo(
                 context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
             )

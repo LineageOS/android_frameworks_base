@@ -23,8 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.record.domain.interactor.WarningMessageInteractor
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.RecordDetailsTargetInteractor
-import com.android.systemui.screencapture.record.smallscreen.domain.interactor.WarningMessageInteractor
 import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsTargetModel
 import com.android.systemui.screencapture.record.smallscreen.shared.model.currentTargetModel
 import dagger.assisted.AssistedFactory
@@ -62,7 +62,10 @@ constructor(
 
     override suspend fun onActivated(): Nothing = coroutineScope {
         snapshotFlow { model.currentTargetModel }
-            .onEach { warningMessage = warningMessageInteractor.getMessage(it) }
+            .onEach {
+                warningMessage =
+                    warningMessageInteractor.getMessage(it is RecordDetailsTargetModel.EntireScreen)
+            }
             .launchIn(this)
         awaitCancellation()
     }
