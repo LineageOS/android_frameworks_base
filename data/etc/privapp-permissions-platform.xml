@@ -730,10 +730,13 @@ applications that come with the platform
         <permission name="android.permission.MANAGE_CONTACTS_PICKER_SESSION" />
         <!-- Permission required for App Lock CTS tests -->
         <permission name="android.permission.TEST_LOCK_APPS"/>
-        <!-- Permissions required for personal context settings testing  -->
+        <!-- Permissions required for personal context testing  -->
         <permission name="android.permission.CHANGE_PERSONAL_CONTEXT_MODE" />
         <permission name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS" />
         <permission name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS" />
+        <permission name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS" />
+        <permission name="android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE" />
+        <permission name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS" />
         <!-- Permission required for CTS test - CtsAttentionServiceDeviceTestCases -->
         <permission name="android.permission.ACCESS_ATTENTION_LISTENER" />
         <!-- Permission required for CTS test - PowerManagerTest -->

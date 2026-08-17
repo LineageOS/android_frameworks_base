@@ -1179,6 +1179,12 @@
     <uses-permission android:name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS" />
     <uses-permission android:name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS"
+        android:featureFlag="android.service.personalcontext.surface_based_workflows" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE"
+        android:featureFlag="android.service.personalcontext.enable_personal_context_service" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS"
+        android:featureFlag="android.service.personalcontext.enable_personal_context_service" />
 
     <!-- Permission required for CTS test - CtsAttentionServiceDeviceTestCases -->
     <uses-permission android:name="android.permission.ACCESS_ATTENTION_LISTENER"
