@@ -553,9 +553,6 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         GlobalActionsDialogLite.SinglePressAction spa =
                 (GlobalActionsDialogLite.SinglePressAction) action;
         assertThat(spa.getMessageResId()).isEqualTo(R.string.global_action_exit_guest);
-
-        globalActionsDialogLite.dismissDialog();
-        mTestableLooper.processAllMessages();
     }
 
     @Test
@@ -585,10 +582,6 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         GlobalActionsDialogLite.SinglePressAction spa =
                 (GlobalActionsDialogLite.SinglePressAction) action;
         assertThat(spa.getMessageResId()).isEqualTo(R.string.global_action_logout);
-
-        globalActionsDialogLite.dismissDialog();
-        globalActionsDialogLite.dismissDialog();
-        mTestableLooper.processAllMessages();
     }
 
     @Test
