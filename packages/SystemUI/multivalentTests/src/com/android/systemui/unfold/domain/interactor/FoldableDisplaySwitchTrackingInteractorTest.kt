@@ -34,7 +34,7 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setScreenPowerState
-import com.android.systemui.power.domain.interactor.PowerInteractorFactory
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.power.shared.model.ScreenPowerState.SCREEN_OFF
 import com.android.systemui.power.shared.model.ScreenPowerState.SCREEN_ON
 import com.android.systemui.testKosmos
@@ -71,7 +71,7 @@ class FoldableDisplaySwitchTrackingInteractorTest : SysuiTestCase() {
     private val testScope: TestScope = kosmos.testScope
 
     private val deviceStateRepository = kosmos.fakeDeviceStateRepository
-    private val powerInteractor = PowerInteractorFactory.create().powerInteractor
+    private val powerInteractor = kosmos.powerInteractor
     private val animationStatusRepository = kosmos.fakeAnimationStatusRepository
     private val keyguardInteractor = mock<KeyguardInteractor>()
     private val systemClock = FakeSystemClock()

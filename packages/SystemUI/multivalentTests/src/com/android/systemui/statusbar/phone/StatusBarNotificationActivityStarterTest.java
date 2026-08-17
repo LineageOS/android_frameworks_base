@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.phone;
 
 import static android.service.notification.NotificationListenerService.REASON_CLICK;
+
 import static com.android.systemui.log.LogBufferHelperKt.logcatLogBuffer;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -64,9 +65,10 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.systemui.ActivityIntentHelper;
 import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.activity.data.repository.ActivityIntentRepository;
+import com.android.systemui.activity.data.repository.WouldPendingIntentShowOverLockscreenCallback;
 import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.assist.AssistManager;
-import com.android.systemui.classifier.FalsingCollectorFake;
 import com.android.systemui.flags.SceneContainerFlagParameterizationKt;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.log.FrameworkStatsLogWrapper;
@@ -75,7 +77,6 @@ import com.android.systemui.plugins.ActivityStarter.OnDismissAction;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.power.data.repository.FakePowerRepository;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
-import com.android.systemui.power.domain.interactor.PowerInteractorFactory;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeControllerImpl;
@@ -118,15 +119,13 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.stubbing.Answer;
 
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import com.android.systemui.activity.data.repository.ActivityIntentRepository;
-import com.android.systemui.activity.data.repository.WouldPendingIntentShowOverLockscreenCallback;
+
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
 
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4.class)
@@ -181,6 +180,7 @@ public class StatusBarNotificationActivityStarterTest extends SysuiTestCase {
     @Mock
     private InteractionJankMonitor mJankMonitor;
     private FakePowerRepository mPowerRepository;
+    private PowerInteractor mPowerInteractor;
     @Mock
     private UserTracker mUserTracker;
     @Mock
@@ -235,13 +235,8 @@ public class StatusBarNotificationActivityStarterTest extends SysuiTestCase {
         when(mUserTracker.getUserHandle()).thenReturn(
                 UserHandle.of(ActivityManager.getCurrentUser()));
 
-        mPowerRepository = new FakePowerRepository();
-        PowerInteractor mPowerInteractor = PowerInteractorFactory.create(
-                mKosmos.getTestScope(),
-                mPowerRepository,
-                new FalsingCollectorFake(),
-                mScreenOffAnimationController,
-                mStatusBarStateController).getPowerInteractor();
+        mPowerRepository = mKosmos.getPowerRepository();
+        mPowerInteractor = mKosmos.getPowerInteractor();
 
         NotificationLaunchAnimatorControllerProvider notificationAnimationProvider =
                 new NotificationLaunchAnimatorControllerProvider(
@@ -607,6 +602,12 @@ public class StatusBarNotificationActivityStarterTest extends SysuiTestCase {
 
         // WHEN the intent is launched while dozing
         when(mStatusBarStateController.isDozing()).thenReturn(true);
+
+        // TODO: The above does nothing since StatusBarStateController is a mock, not the one
+        // provided from Kosmos to PowerInteractor. When this test is migrated to Kosmos, remove
+        // this line as it's redundant.
+        mPowerInteractor.onStartedGoingToSleep(0);
+
         mUnderTest.launchFullScreenIntent(entry);
 
         // THEN display should try wake up for the full screen intent

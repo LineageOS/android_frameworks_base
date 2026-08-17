@@ -73,7 +73,6 @@ import com.android.systemui.biometrics.ui.viewmodel.PromptUdfpsTouchOverlayViewM
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor;
 import com.android.systemui.camera.CameraGestureHelper;
-import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.keyguard.ScreenLifecycle;
@@ -92,7 +91,6 @@ import com.android.systemui.power.shared.model.WakefulnessState;
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.statusbar.VibratorHelper;
-import com.android.systemui.statusbar.phone.ScreenOffAnimationController;
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager;
 import com.android.systemui.statusbar.phone.SystemUIDialogManager;
 import com.android.systemui.statusbar.policy.ConfigurationController;
@@ -193,16 +191,8 @@ public class UdfpsControllerTest extends SysuiTestCase {
 
     @Before
     public void setUp() {
-        mPowerRepository = new FakePowerRepository();
-        mPowerInteractor =
-                new PowerInteractor(
-                        mKosmosJavaAdapter.getTestScope().getBackgroundScope(),
-                        mPowerRepository,
-                        mock(FalsingCollector.class),
-                        mock(ScreenOffAnimationController.class),
-                        mStatusBarStateController,
-                        mCameraGestureHelper,
-                        () -> null);
+        mPowerRepository = mKosmosJavaAdapter.getPowerRepository();
+        mPowerInteractor = mKosmosJavaAdapter.getPowerInteractor();
         mPowerRepository.updateWakefulness(
                 WakefulnessState.AWAKE,
                 WakeSleepReason.POWER_BUTTON,
