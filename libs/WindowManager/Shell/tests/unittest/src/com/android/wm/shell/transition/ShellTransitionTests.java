@@ -216,6 +216,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testNonDefaultHandler() {
         Transitions transitions = createTestTransitions();
         transitions.replaceDefaultHandlerForTest(mDefaultHandler);
@@ -737,6 +738,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testTransitionQueueing() {
         Transitions transitions = createTestTransitions();
         transitions.replaceDefaultHandlerForTest(mDefaultHandler);
@@ -1191,6 +1193,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testObserverLifecycle_queueing() {
         Transitions transitions = createTestTransitions();
         Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
@@ -1232,8 +1235,59 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(observer, times(1)).onTransitionFinished(transitToken2, false);
     }
 
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
+    public void testObserverLifecycle_parallel() {
+        Transitions transitions = createTestTransitions();
+        Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken1 = new Binder();
+        transitions.requestStartTransition(transitToken1,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo info1 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).addChange(TRANSIT_CLOSE).build();
+        SurfaceControl.Transaction startT1 = new StubTransaction();
+        SurfaceControl.Transaction finishT1 = new StubTransaction();
+        transitions.onTransitionReady(transitToken1, info1, startT1, finishT1);
+        verify(observer).onTransitionReady(transitToken1, info1, startT1, finishT1);
+
+        IBinder transitToken2 = new Binder();
+        transitions.requestStartTransition(transitToken2,
+                new TransitionRequestInfo(TRANSIT_CLOSE, null /* trigger */, null /* remote */));
+        TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_CLOSE)
+                .addChange(TRANSIT_OPEN).addChange(TRANSIT_CLOSE).build();
+        SurfaceControl.Transaction startT2 = new StubTransaction();
+        SurfaceControl.Transaction finishT2 = new StubTransaction();
+        transitions.onTransitionReady(transitToken2, info2, startT2, finishT2);
+
+        // With Mixpatcher, they play in parallel.
+        verify(observer, times(1)).onTransitionReady(transitToken2, info2, startT2, finishT2);
+        verify(observer, times(1)).onTransitionStarting(transitToken2);
+
+        verify(observer, times(0)).onTransitionFinished(eq(transitToken1), anyBoolean());
+        verify(observer, times(0)).onTransitionFinished(eq(transitToken2), anyBoolean());
+
+        // Finish first transition.
+        mDefaultHandler.finishOne();
+        mMainExecutor.flushAll();
+
+        // Still shouldn't be finished because transitToken2 is still playing.
+        verify(observer, times(0)).onTransitionFinished(eq(transitToken1), anyBoolean());
+        verify(observer, times(0)).onTransitionFinished(eq(transitToken2), anyBoolean());
+
+        // Finish second transition.
+        mDefaultHandler.finishOne();
+        mMainExecutor.flushAll();
+
+        // Now both should be finished.
+        verify(observer, times(1)).onTransitionFinished(transitToken1, false);
+        verify(observer, times(1)).onTransitionFinished(transitToken2, false);
+    }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testObserverLifecycle_merging() {
         Transitions transitions = createTestTransitions();
         Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
@@ -1274,6 +1328,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testObserverLifecycle_mergingAfterQueueing() {
         Transitions transitions = createTestTransitions();
         Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
@@ -1437,6 +1492,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testTransitSleep_squashesRecents() {
         ShellInit shellInit = new ShellInit(mMainExecutor);
         final Transitions transitions =
@@ -2027,6 +2083,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testInvisibleChangeRemoved() {
         Transitions transitions = createTestTransitions();
         transitions.replaceDefaultHandlerForTest(mDefaultHandler);
