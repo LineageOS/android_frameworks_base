@@ -13874,6 +13874,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Objects.requireNonNull(systemEntity);
         CallerIdentity caller = getCallerIdentity();
 
+        List<String> exemptApps = listPolicyExemptAppsUnchecked(mContext);
+        if (exemptApps.contains(packageName) || isPackageExemptFromHiding(packageName)) {
+            Slogf.d(LOG_TAG,
+                    "setApplicationHiddenBySystem(): ignoring %s as it's on policy-exempt list",
+                    packageName);
+            return;
+        }
+
         synchronized (getLockObject()) {
             checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_SET_APPLICATION_HIDDEN);
             EnforcingAdmin enforcingAdmin = EnforcingAdmin.createSystemEnforcingAdmin(systemEntity);
