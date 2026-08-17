@@ -28,6 +28,7 @@ import java.io.IOException;
 /**
  * Utility methods for proxying richer exceptions across Binder calls.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class ExceptionUtils {
     public static RuntimeException wrap(IOException e) {
