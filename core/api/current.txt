@@ -9781,6 +9781,7 @@ package android.app.admin.dataleakprevention.reporting {
     method public int getActionType();
     field public static final int ACTION_TYPE_COPY_PASTE = 1; // 0x1
     field public static final int ACTION_TYPE_INTENT_SHARE = 4; // 0x4
+    field public static final int ACTION_TYPE_INTENT_SHARE_RESULT = 5; // 0x5
     field public static final int ACTION_TYPE_SCREEN_CAPTURE_IMAGE = 2; // 0x2
     field public static final int ACTION_TYPE_SCREEN_CAPTURE_VIDEO = 3; // 0x3
     field public static final int ACTION_TYPE_UNSPECIFIED = 0; // 0x0
