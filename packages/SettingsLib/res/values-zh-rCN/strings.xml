@@ -582,8 +582,8 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"使用系统语言"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"无法打开 <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> 的设置"</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"此输入法可能会收集您输入的所有内容，包括密码和信用卡号等个人数据。它来自“<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>”应用。要使用此输入法吗？"</string>
-    <string name="ime_unsupported_warning_dialog_title" msgid="2576875553403155408">"“<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>”未完全受支持"</string>
-    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"部分按键可能无法按预期运行。"</string>
+    <string name="ime_unsupported_warning_dialog_title" msgid="2576875553403155408">"“<xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>”不完全受支持"</string>
+    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"部分按键可能无法正常工作。"</string>
     <string name="ime_unsupported_warning_dialog_turn_on_anyway_button_label" msgid="7411819925156774234">"仍然开启"</string>
     <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"注意：设备重启后，您需要先将其解锁，此应用才能启动"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"IMS 注册状态"</string>

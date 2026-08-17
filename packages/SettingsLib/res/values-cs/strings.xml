@@ -583,7 +583,7 @@
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"Nastavení aplikace <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> se nepodařilo otevřít"</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"Prostřednictvím této vstupní metody zadávání dat lze shromažďovat zadaný text včetně osobních údajů, jako jsou hesla a čísla platebních karet. Metoda je poskytována aplikací <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>. Chcete tuto metodu zadávání dat použít?"</string>
     <string name="ime_unsupported_warning_dialog_title" msgid="2576875553403155408">"Aplikace <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> není plně podporována"</string>
-    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"Některé klíče nemusí fungovat, jak by měly."</string>
+    <string name="ime_unsupported_warning_dialog_message" msgid="5499610895681406104">"Některé klávesy nemusí fungovat, jak by měly."</string>
     <string name="ime_unsupported_warning_dialog_turn_on_anyway_button_label" msgid="7411819925156774234">"Přesto zapnout"</string>
     <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"Poznámka: Po restartování se tato aplikace nespustí, dokud zařízení neodemknete."</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"Stav registrace IMS"</string>
