@@ -204,6 +204,12 @@ final class HalVibration extends Vibration {
         return result;
     }
 
+    /** Return the original effect that was requested. */
+    @NonNull
+    CombinedVibration getOriginalEffect() {
+        return mOriginalEffect;
+    }
+
     /** Return the effect that should be played by this vibration. */
     public CombinedVibration getEffectToPlay() {
         return mEffectToPlay;
