@@ -59,6 +59,7 @@ import org.xmlpull.v1.XmlPullParser;
  *
  * @see XmlPullParser
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface AttributeSet {
     /**
      * Returns the number of attributes available in the set.

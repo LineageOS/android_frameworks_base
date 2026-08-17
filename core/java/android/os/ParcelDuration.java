@@ -24,6 +24,7 @@ import java.time.Duration;
 /**
  * Parcelable version of {@link Duration} that can be used in binder calls.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class ParcelDuration implements Parcelable {
 

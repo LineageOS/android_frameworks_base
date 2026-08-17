@@ -23,6 +23,7 @@ import android.annotation.Hide;
  * in conjunction with {@link android.os.PooledStringWriter}.  This really needs
  * to be pushed in to Parcel itself, but doing that is...  complicated.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class PooledStringReader {
     private final Parcel mIn;

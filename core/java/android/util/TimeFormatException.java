@@ -18,6 +18,7 @@ package android.util;
 import android.annotation.Hide;
 
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TimeFormatException extends RuntimeException
 {
 

@@ -35,6 +35,7 @@ import android.os.Handler;
  * <p>To get the most up-to-date parameter values, first call {@link #start()} before accessing the
  * values to start observing changes, and then call {@link #stop()} once finished.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public abstract class KeyValueSettingObserver {
     private static final String TAG = "KeyValueSettingObserver";

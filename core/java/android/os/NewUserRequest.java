@@ -27,6 +27,7 @@ import android.text.TextUtils;
  * Contains necessary information to create user using
  * {@link UserManager#createUser(NewUserRequest)}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi
 @SuppressLint("PackageLayering")
 public final class NewUserRequest {

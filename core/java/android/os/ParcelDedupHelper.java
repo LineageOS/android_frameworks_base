@@ -65,6 +65,7 @@ import java.util.function.Function;
  *
  * <p>Note: A new instance of {@link ParcelDedupHelper} must be used for each Parcel.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 

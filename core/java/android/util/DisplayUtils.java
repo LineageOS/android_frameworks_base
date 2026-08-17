@@ -25,6 +25,7 @@ import com.android.internal.R;
 /**
  * Utils for loading display related resources and calculations.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class DisplayUtils {
 

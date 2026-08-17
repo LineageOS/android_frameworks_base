@@ -21,6 +21,7 @@ import android.annotation.Hide;
 /**
  * Performs spline interpolation given a set of control points.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public abstract class Spline {
 

@@ -31,6 +31,7 @@ import java.util.concurrent.TimeoutException;
  *
  * NOTE: Can only be used for one response. Subsequent responses on the same instance are ignored.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class SynchronousResultReceiver extends ResultReceiver {
     public static class Result {
