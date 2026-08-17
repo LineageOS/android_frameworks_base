@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 
 /** Fetches blocked phone numbers. */
 public final class BlocksFetcher implements Fetcher {
-    private static final String TAG = "BlocksFetcher";
+    private static final String TAG = BlocksFetcher.class.getSimpleName();
 
     private static final String[] PROJECTION =
             new String[] {BlockedNumbers.COLUMN_ORIGINAL_NUMBER, BlockedNumbers.COLUMN_E164_NUMBER};

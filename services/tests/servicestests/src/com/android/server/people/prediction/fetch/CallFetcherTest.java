@@ -42,6 +42,8 @@ import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
 
+import java.time.Instant;
+import java.util.Set;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -49,10 +51,6 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.time.Instant;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -134,7 +132,7 @@ public class CallFetcherTest {
                         Set.of(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS));
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test
@@ -146,7 +144,7 @@ public class CallFetcherTest {
                 new RequestContext(mContext, mContext, Instant.now(), Set.of());
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test

@@ -115,41 +115,50 @@ public final class EntityIdMapperTest {
         EntityCluster contactCluster1 =
                 new EntityCluster(
                         CONTACT_EID1,
-                        Set.of(
-                                nativeId(NAME_EID1),
-                                nativeId(EMAIL_EID1),
-                                nativeId(EMAIL_EID2),
-                                nativeId(PHONE_EID1),
-                                nativeId(PHONE_EID2)));
+                        new ArraySet<>(
+                                Set.of(
+                                        nativeId(NAME_EID1),
+                                        nativeId(EMAIL_EID1),
+                                        nativeId(EMAIL_EID2),
+                                        nativeId(PHONE_EID1),
+                                        nativeId(PHONE_EID2))));
 
         EntityCluster contactCluster2 =
                 new EntityCluster(
                         CONTACT_EID2,
-                        Set.of(
-                                nativeId(NAME_EID2),
-                                nativeId(EMAIL_EID3),
-                                nativeId(EMAIL_EID4),
-                                nativeId(PHONE_EID2),
-                                nativeId(PHONE_EID3)));
+                        new ArraySet<>(
+                                Set.of(
+                                        nativeId(NAME_EID2),
+                                        nativeId(EMAIL_EID3),
+                                        nativeId(EMAIL_EID4),
+                                        nativeId(PHONE_EID2),
+                                        nativeId(PHONE_EID3))));
 
         EntityCluster contactCluster3 =
-                new EntityCluster(CONTACT_EID3, Set.of(nativeId(NAME_EID2)));
+                new EntityCluster(CONTACT_EID3, new ArraySet<>(Set.of(nativeId(NAME_EID2))));
 
         EntityCluster shortcutCluster1 =
                 new EntityCluster(
                         SHORTCUT_EID1,
-                        Set.of(nativeId(APP_EID1), inferredId(NAME_EID1), inferredId(EMAIL_EID1)));
+                        new ArraySet<>(
+                                Set.of(
+                                        nativeId(APP_EID1),
+                                        inferredId(NAME_EID1),
+                                        inferredId(EMAIL_EID1))));
 
         EntityCluster shortcutCluster2 =
-                new EntityCluster(SHORTCUT_EID2, Set.of(nativeId(APP_EID1), inferredId(NAME_EID2)));
+                new EntityCluster(
+                        SHORTCUT_EID2,
+                        new ArraySet<>(Set.of(nativeId(APP_EID1), inferredId(NAME_EID2))));
 
         EntityCluster shortcutCluster3 =
                 new EntityCluster(
                         SHORTCUT_EID3,
-                        Set.of(
-                                nativeId(APP_EID2),
-                                inferredId(PHONE_EID2),
-                                inferredId(EntityId.name(PHONE2))));
+                        new ArraySet<>(
+                                Set.of(
+                                        nativeId(APP_EID2),
+                                        inferredId(PHONE_EID2),
+                                        inferredId(EntityId.name(PHONE2)))));
 
         mMapper =
                 new EntityIdMapper(
@@ -248,11 +257,18 @@ public final class EntityIdMapperTest {
         EntityCluster c1 =
                 new EntityCluster(
                         CONTACT_EID1,
-                        Set.of(nativeId(NAME_EID1), nativeId(EMAIL_EID1), nativeId(PHONE_EID1)));
+                        new ArraySet<>(
+                                Set.of(
+                                        nativeId(NAME_EID1),
+                                        nativeId(EMAIL_EID1),
+                                        nativeId(PHONE_EID1))));
 
-        EntityCluster s1 = new EntityCluster(SHORTCUT_EID1, Set.of(inferredId(NAME_EID1)));
-        EntityCluster s2 = new EntityCluster(SHORTCUT_EID2, Set.of(inferredId(NAME_EID1)));
-        EntityCluster s3 = new EntityCluster(SHORTCUT_EID3, Set.of(inferredId(PHONE_EID1)));
+        EntityCluster s1 =
+                new EntityCluster(SHORTCUT_EID1, new ArraySet<>(Set.of(inferredId(NAME_EID1))));
+        EntityCluster s2 =
+                new EntityCluster(SHORTCUT_EID2, new ArraySet<>(Set.of(inferredId(NAME_EID1))));
+        EntityCluster s3 =
+                new EntityCluster(SHORTCUT_EID3, new ArraySet<>(Set.of(inferredId(PHONE_EID1))));
 
         EntityIdMapper customMapper = new EntityIdMapper(List.of(c1, s1, s2, s3));
 

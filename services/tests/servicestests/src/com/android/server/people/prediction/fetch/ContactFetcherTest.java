@@ -453,7 +453,7 @@ public final class ContactFetcherTest {
         EntityStore.Builder builder = mContactFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test
@@ -487,7 +487,7 @@ public final class ContactFetcherTest {
                 mContactFetcher.fetchSpecific(mRequestContext, Set.of(EntityId.contactId(1L)));
         assertNotNull(builder);
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertEquals(1, entities.size());
         assertEquals(EntityId.contactId(1L), entities.get(0).getCore().getId());
     }
@@ -498,7 +498,7 @@ public final class ContactFetcherTest {
                 mContactFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test
@@ -617,7 +617,7 @@ public final class ContactFetcherTest {
         EntityStore.Builder builder = mContactFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test
@@ -630,7 +630,7 @@ public final class ContactFetcherTest {
         EntityStore.Builder builder = mContactFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test
@@ -659,7 +659,7 @@ public final class ContactFetcherTest {
         EntityStore store = builder.build();
 
         // Contacts from Data table should still be returned
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertEquals(1, entities.size());
         assertEquals(EntityId.contactId(1L), entities.get(0).getCore().getId());
     }
@@ -690,7 +690,7 @@ public final class ContactFetcherTest {
         EntityStore.Builder builder = mContactFetcher.fetchAll(requestContext);
         EntityStore store = builder.build();
 
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertThat(entities).hasSize(2500);
 
         // Verify features are extracted for fetched contacts

@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Centralized definition for normalizing identifiers such as email addresses and phone numbers. */
 public final class Normalizer {
-    private static final String TAG = "Normalizer";
+    private static final String TAG = Normalizer.class.getSimpleName();
 
     private static volatile Normalizer sInstance;
 

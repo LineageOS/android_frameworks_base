@@ -40,12 +40,11 @@ import com.android.server.people.prediction.utils.Normalizer;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
-import java.util.Map;
 import java.util.Set;
 
 /** Fetcher implementation that retrieves Call Log data using ContentResolver and CursorUtils. */
 public final class CallFetcher implements Fetcher {
-    private static final String TAG = "CallFetcher";
+    private static final String TAG = CallFetcher.class.getSimpleName();
 
     private static final Duration DEFAULT_WINDOW = Duration.ofDays(30);
     private static final Duration DEFAULT_SAMPLE_INTERVAL = Duration.ofMinutes(5);
@@ -150,7 +149,7 @@ public final class CallFetcher implements Fetcher {
                 return storeBuilder;
             }
 
-            Map<String, String> normalizedNumberCache = new ArrayMap<>();
+            ArrayMap<String, String> normalizedNumberCache = new ArrayMap<>();
 
             int typeIdx = cursor.getColumnIndexOrThrow(Calls.TYPE);
             int numberIdx = cursor.getColumnIndexOrThrow(Calls.NUMBER);
@@ -185,11 +184,10 @@ public final class CallFetcher implements Fetcher {
                 SparseArray<LongArray> features =
                         candidateFeatures.computeIfAbsent(number, k -> new SparseArray<>());
 
-                LongArray timestamps = features.get(featureId);
-                if (timestamps == null) {
-                    timestamps = new LongArray();
-                    features.put(featureId, timestamps);
-                }
+                LongArray timestamps =
+                        features.compute(
+                                featureId,
+                                (__, existing) -> existing != null ? existing : new LongArray());
 
                 LongArray sampled =
                         sampleEventToTimestamps(

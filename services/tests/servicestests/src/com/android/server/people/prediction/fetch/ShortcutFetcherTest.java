@@ -58,7 +58,6 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -156,7 +155,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         UserPackage userPackage = UserPackage.of(0, TEST_PKG);
@@ -209,7 +208,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         EntityInternal entity = entities.get(0);
@@ -238,7 +237,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         EntityInternal entity =
@@ -280,7 +279,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         ShortcutId expectedShortcutId = new ShortcutId(userPackage, "shortcut_1");
@@ -301,7 +300,7 @@ public class ShortcutFetcherTest {
                 mShortcutFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -313,7 +312,7 @@ public class ShortcutFetcherTest {
         EntityStore.Builder builder = mShortcutFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -338,7 +337,7 @@ public class ShortcutFetcherTest {
         EntityStore.Builder builder = mShortcutFetcher.fetchSpecific(mRequestContext, targets);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -371,7 +370,7 @@ public class ShortcutFetcherTest {
 
         EntityStore.Builder builder = mShortcutFetcher.fetchSpecific(mRequestContext, targets1);
         assertNotNull(builder);
-        assertEquals(0, builder.build().getEntitiesStream().count());
+        assertTrue(builder.build().getEntities().isEmpty());
     }
 
     @Test
@@ -406,7 +405,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
         EntityStore store = builder.build();
 
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         // Expect 1 because cross-user support is disabled.
         assertEquals(1, entities.size());
     }
@@ -453,7 +452,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
         EntityStore store = builder.build();
 
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         // Expect 1 because cross-user support is disabled.
         assertEquals(1, entities.size());
     }
@@ -475,7 +474,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertEquals(1, entities.size());
 
         EntityInternal entity = entities.get(0);
@@ -512,7 +511,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -526,7 +525,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -544,7 +543,7 @@ public class ShortcutFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
         assertEquals(1, entities.size());
 

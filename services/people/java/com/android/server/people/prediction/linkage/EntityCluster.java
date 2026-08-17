@@ -21,39 +21,43 @@ import android.app.people.EntityId;
 import android.util.ArraySet;
 import android.util.SparseArray;
 
+import com.android.server.people.prediction.utils.ImmutableSparseArray;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /** Helper class for grouping together all {@link EntityId}s of the same person. */
 /* package */ final class EntityCluster {
     @NonNull /* package */ final EntityId source;
 
-    @NonNull
-    /* package */ final SparseArray<List<AnnotatedEntityId>> membersByType = new SparseArray<>();
+    @NonNull /* package */ final ImmutableSparseArray<List<AnnotatedEntityId>> membersByType;
 
-    @NonNull /* package */ final Set<EntityId> contactMethods = new ArraySet<>();
+    @NonNull /* package */ final List<EntityId> contactMethods;
 
-    /* package */ EntityCluster(@NonNull EntityId source, @NonNull Set<AnnotatedEntityId> members) {
+    /* package */ EntityCluster(
+            @NonNull EntityId source, @NonNull ArraySet<AnnotatedEntityId> members) {
         this.source = source;
-        for (AnnotatedEntityId member : members) {
+        SparseArray<List<AnnotatedEntityId>> typeToMembers = new SparseArray<>();
+        ArraySet<EntityId> contactMethodSet = new ArraySet<>();
+        for (int i = 0; i < members.size(); i++) {
+            AnnotatedEntityId member = members.valueAt(i);
             int type = member.id().getType();
             if (isContactMethod(type)) {
-                contactMethods.add(member.id());
+                contactMethodSet.add(member.id());
             }
-            List<AnnotatedEntityId> membersOfType = membersByType.get(type);
-            if (membersOfType == null) {
-                membersOfType = new ArrayList<>();
-                membersByType.put(type, membersOfType);
-            }
+            List<AnnotatedEntityId> membersOfType =
+                    typeToMembers.compute(
+                            type, (t, existing) -> existing != null ? existing : new ArrayList<>());
             membersOfType.add(member);
         }
+        this.membersByType = new ImmutableSparseArray<>(typeToMembers);
+        this.contactMethods = List.copyOf(contactMethodSet);
     }
 
     /* package */ boolean isPrimaryMember(@NonNull EntityId member) {
         int type = member.getType();
         // If the cluster doesn't have any members of the given type, it can't be primary.
-        if (!membersByType.contains(type)) {
+        if (membersByType.get(type) == null) {
             return false;
         }
         // If the cluster only has a NAME member (no phone/email), it is considered primary.
