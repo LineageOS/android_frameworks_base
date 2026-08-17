@@ -93,6 +93,7 @@ android_test {
         "services.files",
         "services.net",
         "services.people",
+        "services.smartspace",
         "services.usage",
         "servicestests-assert-utils",
         "servicestests-utils",

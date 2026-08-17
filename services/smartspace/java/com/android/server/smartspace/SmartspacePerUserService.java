@@ -238,6 +238,7 @@ public class SmartspacePerUserService extends
         }
     }
 
+    @GuardedBy("mLock")
     void onPackageUpdatedLocked() {
         if (isDebug()) {
             Slog.v(TAG, "onPackageUpdatedLocked()");
@@ -245,6 +246,7 @@ public class SmartspacePerUserService extends
         destroyAndRebindRemoteService();
     }
 
+    @GuardedBy("mLock")
     void onPackageRestartedLocked() {
         if (isDebug()) {
             Slog.v(TAG, "onPackageRestartedLocked()");
@@ -252,20 +254,21 @@ public class SmartspacePerUserService extends
         destroyAndRebindRemoteService();
     }
 
+    @GuardedBy("mLock")
     private void destroyAndRebindRemoteService() {
-        if (mRemoteService == null) {
+        if (mRemoteService == null && mSessionInfos.isEmpty()) {
             return;
         }
 
-        if (isDebug()) {
-            Slog.d(TAG, "Destroying the old remote service.");
+        if (mRemoteService != null) {
+            if (isDebug()) {
+                Slog.d(TAG, "Destroying the old remote service.");
+            }
+            mRemoteService.destroy();
+            mRemoteService = null;
         }
-        mRemoteService.destroy();
-        mRemoteService = null;
 
-        synchronized (mLock) {
-            mZombie = true;
-        }
+        mZombie = true;
         mRemoteService = getRemoteServiceLocked();
         if (mRemoteService != null) {
             if (isDebug()) {
@@ -306,7 +309,7 @@ public class SmartspacePerUserService extends
 
     @GuardedBy("mLock")
     @Nullable
-    private RemoteSmartspaceService getRemoteServiceLocked() {
+    RemoteSmartspaceService getRemoteServiceLocked() {
         if (mRemoteService == null) {
             final String serviceName = getComponentNameLocked();
             if (serviceName == null) {
