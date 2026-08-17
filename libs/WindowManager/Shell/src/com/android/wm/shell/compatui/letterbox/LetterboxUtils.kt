@@ -16,10 +16,12 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.window.WindowContainerToken
+import com.android.window.flags.Flags
 
 /**
  * Creates a [LetterboxController] which is the composition of other two [LetterboxController]. It
@@ -109,3 +111,11 @@ object LetterboxUtils {
                 .apply { setVisibility(surface, !rect.isEmpty) }
     }
 }
+
+/** Move the current [Rect] to a position related to the provided Activity offset. */
+fun Rect.offsetToActivityCoordinates(activityOffset: Point) =
+    if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+        Rect(this).apply { offset(-activityOffset.x, -activityOffset.y) }
+    } else {
+        this
+    }
