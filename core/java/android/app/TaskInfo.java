@@ -37,6 +37,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.DisplayCutout;
 import android.view.WindowInsets;
 import android.window.IWindowContainerToken;
@@ -48,6 +49,7 @@ import java.util.Objects;
 /**
  * Stores information about a particular Task.
  */
+@RavenwoodKeepWholeClass
 public class TaskInfo {
     private static final String TAG = "TaskInfo";
 

@@ -26,11 +26,14 @@ import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
+import android.content.Context;
 import android.os.Binder;
 import android.os.IBinder;
 import android.view.Surface;
@@ -75,7 +78,18 @@ public class RotationPlannerTest extends ShellTestCase {
     @Before
     public void setUp() {
         mPlanner = new RotationPlanner(mContext, mTransactionPool,
-                mDisplayController, mMainExecutor, mAnimExecutor);
+                mDisplayController, mMainExecutor, mAnimExecutor) {
+            @Override
+            ScreenRotationAnimation createScreenRotationAnimation(Context context,
+                    TransactionPool pool, SurfaceControl.Transaction t,
+                    TransitionInfo.Change change, SurfaceControl rootLeash,
+                    int animHint, int flags) {
+                ScreenRotationAnimation mockAnim = mock(ScreenRotationAnimation.class);
+                when(mockAnim.buildAnimation(any(), anyFloat(), any())).thenReturn(
+                        mock(WindowAnimation.class));
+                return mockAnim;
+            }
+        };
     }
 
     @After

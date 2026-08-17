@@ -28,7 +28,7 @@ import android.content.Context;
 import android.os.Build;
 import android.os.SystemClock;
 import android.os.SystemProperties;
-import android.util.Log;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -45,6 +45,7 @@ import java.util.WeakHashMap;
  * process, to help debug and identify leaks.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class SurfaceControlRegistry {
     private static final String TAG = "SurfaceControlRegistry";
     // Special constant for identifying the Transaction#apply() calls

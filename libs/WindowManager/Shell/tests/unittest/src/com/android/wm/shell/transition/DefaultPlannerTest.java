@@ -24,17 +24,19 @@ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.graphics.Rect;
 import android.os.Binder;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.view.SurfaceControl;
 import android.window.ActivityTransitionInfo;
 import android.window.TransitionInfo;
@@ -43,8 +45,8 @@ import android.window.WindowContainerToken;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.internal.policy.TransitionAnimation;
 import com.android.testing.wm.util.ChangeBuilder;
+import com.android.testing.wm.util.MockTransitionAnimation;
 import com.android.testing.wm.util.StubTransaction;
 import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.wm.shell.ShellTestCase;
@@ -57,6 +59,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
 
 /**
  * Tests for the {@link DefaultPlanner}.
@@ -74,14 +77,32 @@ public class DefaultPlannerTest extends ShellTestCase {
     private final TransactionPool mTransactionPool = new MockTransactionPool();
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final TestShellExecutor mAnimExecutor = new TestShellExecutor();
-
     private DefaultPlanner mPlanner;
+    @Mock private SurfaceControl mMockBackground;
 
     @Before
     public void setUp() {
-        TransitionAnimation.initAttributeCache(mContext, new Handler(Looper.getMainLooper()));
         mPlanner = new DefaultPlanner(mContext, mTransactionPool,
-                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor);
+                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor,
+                MockTransitionAnimation.createMockTransitionAnimation()) {
+            @Override
+            void registerEnterpriseResourceReceiver(@NonNull Context context) {
+            }
+
+            @Override
+            void updateEnterpriseThumbnailDrawable() {
+            }
+
+            @Override
+            Context getSystemUiContext(int displayId) {
+                return mContext;
+            }
+        };
+
+        SurfaceControl.Builder mockBuilder = mock(SurfaceControl.Builder.class,
+                org.mockito.Mockito.RETURNS_SELF);
+        when(mockBuilder.build()).thenReturn(mMockBackground);
+        mPlanner.mSurfaceControlBuilderSupplier = () -> mockBuilder;
     }
 
     @After
@@ -181,7 +202,7 @@ public class DefaultPlannerTest extends ShellTestCase {
 
         mPlanner.plan(plan, info, token, info, startT);
 
-        verify(startT).setColor(any(), any());
+        verify(startT).setColor(same(mMockBackground), any());
     }
 
     @Test

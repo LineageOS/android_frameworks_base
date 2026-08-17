@@ -22,6 +22,7 @@ import static com.android.internal.protolog.common.ProtoLogToolInjected.Value.VI
 
 import android.annotation.Nullable;
 import android.os.ServiceManager;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.Slog;
 
@@ -37,6 +38,7 @@ import java.util.TreeMap;
 /**
  * A service for the ProtoLog logging system.
  */
+@RavenwoodKeepWholeClass
 public class ProtoLogImpl {
     private static final String LOG_TAG = "ProtoLogImpl";
 

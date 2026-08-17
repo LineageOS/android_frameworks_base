@@ -28,6 +28,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.platform.test.ravenwood.RavenwoodRule;
 import android.view.Display;
 import android.view.WindowInsets;
 import android.window.WindowContainerToken;
@@ -58,7 +59,10 @@ public final class TestRunningTaskInfoBuilder {
     private int mNumActivities = 1;
     private long mLastActiveTime;
     private ActivityInfo mTopActivityInfo = null;
-    private int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
+
+    // TODO(b/545149461): Support WindowInsets in Ravenwood
+    private int mRequestedVisibleTypes = RavenwoodRule.isOnRavenwood()
+            ? 0 : WindowInsets.Type.defaultVisible();
 
     public TestRunningTaskInfoBuilder() {
         this(null);

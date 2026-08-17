@@ -39,6 +39,7 @@ import android.window.TransitionInfo;
 import android.window.WindowAnimationState;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.TransitionAnimation;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.animation.SizeChangeAnimation;
@@ -68,11 +69,20 @@ public class TaskPlanner implements ITransitionPlanner {
     public TaskPlanner(Context context, TransactionPool pool,
             DisplayController displayController, DisplayInsetsController displayInsetsController,
             ShellExecutor mainExecutor, ShellExecutor animExecutor) {
+        this(context, pool, displayController, displayInsetsController, mainExecutor, animExecutor,
+                new TransitionAnimation(context, false, "TaskPlanner"));
+    }
+
+    @VisibleForTesting
+    TaskPlanner(Context context, TransactionPool pool,
+            DisplayController displayController, DisplayInsetsController displayInsetsController,
+            ShellExecutor mainExecutor, ShellExecutor animExecutor,
+            TransitionAnimation transitionAnimation) {
         mTransactionPool = pool;
         mDisplayController = displayController;
         mMainExecutor = mainExecutor;
         mAnimExecutor = animExecutor;
-        mTransitionAnimation = new TransitionAnimation(context, false, "TaskPlanner");
+        mTransitionAnimation = transitionAnimation;
         mRotator = new CounterRotatorHelper();
         mRoundedContentBounds = new TransitionAnimationHelper.RoundedContentTracker(
                 displayController, displayInsetsController);

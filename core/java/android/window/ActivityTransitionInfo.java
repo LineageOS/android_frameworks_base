@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DataClass;
@@ -34,6 +35,7 @@ import com.android.internal.util.DataClass;
  * details relevant only when the transitioning container is an activity.
  */
 @Hide
+@RavenwoodKeepWholeClass
 @DataClass(genConstructor = true, genGetters = true, genEqualsHashCode = true,
         genParcelable = true, genToString = true)
 public final class ActivityTransitionInfo implements Parcelable {

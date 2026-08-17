@@ -65,6 +65,7 @@ android_test {
         "platform-compat-test-rules",
         "platform-parametric-runner-lib",
         "platform-test-annotations",
+        "ravenwood-junit",
         "servicestests-utils",
         "testables",
         "truth",
@@ -107,4 +108,27 @@ test_module_config {
     base: "WMShellUnitTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.back"],
+}
+
+android_ravenwood_test {
+    name: "WMShellRavenTests",
+    srcs: [
+        "src/com/android/wm/shell/transition/*PlannerTest.java",
+        "src/com/android/wm/shell/transition/MockTransactionPool.java",
+        "src/com/android/wm/shell/ShellTestCase.java",
+        "src/com/android/wm/shell/TestShellExecutor.java",
+        "src/com/android/wm/shell/TestRunningTaskInfoBuilder.java",
+    ],
+    static_libs: [
+        "mockito-target",
+        "androidx.test.ext.junit",
+        "androidx.test.rules",
+        "androidx.test.runner",
+        "flag-junit",
+        "platform-test-annotations",
+        "WMShellTests-utils",
+        "WmTestUtils",
+        "WindowManager-Shell",
+        "testables",
+    ],
 }

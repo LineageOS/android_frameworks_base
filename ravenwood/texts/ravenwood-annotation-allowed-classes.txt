@@ -52,6 +52,7 @@ android.app.ActivityOptions
 android.app.ActivityTaskManager
 android.app.ActivityThread
 android.app.AppCompatCallbacks
+android.app.AppCompatTaskInfo
 android.app.AppComponentFactory
 android.app.AppOpsManager
 android.app.Application
@@ -71,6 +72,7 @@ android.app.QueuedWork
 android.app.ResourcesManager
 android.app.SharedPreferencesImpl
 android.app.SystemServiceRegistry
+android.app.TaskInfo
 android.app.UiAutomation
 android.app.WindowConfiguration
 android.app.admin.PolicyValue
@@ -790,7 +792,10 @@ android.view.KeyEvent
 android.view.MotionEvent
 android.view.MotionPredictor
 android.view.PointerIcon
+android.view.SurfaceControl
+android.view.SurfaceControlRegistry
 android.view.ViewFrameInfo
+android.view.WindowManager
 android.view.accessibility.AccessibilityManager
 android.view.accessibility.AccessibilityNodeIdManager
 android.view.accessibility.AccessibilityNodeInfo
@@ -829,8 +834,11 @@ android.view.autofill.AutofillValue
 android.view.autofill.Helper
 android.view.inputmethod.InputBinding
 android.view.inputmethod.InputMethodSubtype
+android.window.ActivityTransitionInfo
 android.window.DesktopExperienceFlags
 android.window.DesktopModeFlags
+android.window.TransitionInfo
+android.window.WindowContainerToken
 com.android.internal.display.BrightnessSynchronizer
 com.android.internal.dynamicanimation.animation.DynamicAnimation
 com.android.internal.dynamicanimation.animation.FlingAnimation
@@ -876,11 +884,7 @@ com.android.internal.os.StoragedUidIoStatsReader
 com.android.internal.os.ZygoteArguments
 com.android.internal.power.EnergyConsumerStats
 com.android.internal.power.ModemPowerProfile
-com.android.internal.protolog.LogcatOnlyProtoLogImpl
-com.android.internal.protolog.ProtoLog
-com.android.internal.protolog.ProtoLogController
-com.android.internal.protolog.ProtoLogGroup
-com.android.internal.protolog.common.LogLevel
+com.android.internal.protolog.*
 com.android.internal.util.AnnotationValidations
 com.android.internal.util.ArrayUtils
 com.android.internal.util.BitUtils

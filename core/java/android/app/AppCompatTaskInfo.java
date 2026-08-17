@@ -25,6 +25,7 @@ import android.annotation.Nullable;
 import android.graphics.Rect;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -34,6 +35,7 @@ import java.util.Objects;
  * Stores App Compat information about a particular Task.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class AppCompatTaskInfo implements Parcelable {
     /**
      * If {@link #isLetterboxDoubleTapEnabled} it contains the current letterbox vertical position

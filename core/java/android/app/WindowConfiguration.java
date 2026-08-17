@@ -448,9 +448,9 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
         // Error check within system server that we are not changing activity type which can be
         // dangerous. It is okay for things to change in the application process as it doesn't
         // affect how other things is the system is managed.
-        if (isSystem()
-                && mActivityType != ACTIVITY_TYPE_UNDEFINED
-                && activityType != ACTIVITY_TYPE_UNDEFINED) {
+        if (mActivityType != ACTIVITY_TYPE_UNDEFINED
+                && activityType != ACTIVITY_TYPE_UNDEFINED
+                && isSystem()) {
             throw new IllegalStateException("Can't change activity type once set: " + this
                     + " activityType=" + activityTypeToString(activityType));
         }

@@ -54,6 +54,7 @@ import android.view.animation.Animation;
 import android.window.TransitionInfo;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.TransitionAnimation;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -62,6 +63,7 @@ import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * An isolated planner that handles custom animations, bounds changes, and acts as the
@@ -83,6 +85,9 @@ public class DefaultPlanner implements ITransitionPlanner {
     private final Rect mInsets = new Rect(0, 0, 0, 0);
     private float mTransitionAnimationScaleSetting = 1.0f;
 
+    @VisibleForTesting
+    Supplier<SurfaceControl.Builder> mSurfaceControlBuilderSupplier = SurfaceControl.Builder::new;
+
     private final BroadcastReceiver mEnterpriseResourceUpdatedReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -97,12 +102,21 @@ public class DefaultPlanner implements ITransitionPlanner {
     public DefaultPlanner(Context context, TransactionPool pool,
             DisplayController displayController, DisplayInsetsController displayInsetsController,
             ShellExecutor mainExecutor, ShellExecutor animExecutor) {
+        this(context, pool, displayController, displayInsetsController, mainExecutor, animExecutor,
+                new TransitionAnimation(context, false, TAG));
+    }
+
+    @VisibleForTesting
+    DefaultPlanner(Context context, TransactionPool pool,
+            DisplayController displayController, DisplayInsetsController displayInsetsController,
+            ShellExecutor mainExecutor, ShellExecutor animExecutor,
+            TransitionAnimation transitionAnimation) {
         mContext = context;
         mTransactionPool = pool;
         mDisplayController = displayController;
         mMainExecutor = mainExecutor;
         mAnimExecutor = animExecutor;
-        mTransitionAnimation = new TransitionAnimation(context, false, "DefaultPlanner");
+        mTransitionAnimation = transitionAnimation;
         mRotator = new CounterRotatorHelper();
         mRoundedContentBounds = new TransitionAnimationHelper.RoundedContentTracker(
                 displayController, displayInsetsController);
@@ -110,10 +124,7 @@ public class DefaultPlanner implements ITransitionPlanner {
 
         mDevicePolicyManager = mContext.getSystemService(DevicePolicyManager.class);
         updateEnterpriseThumbnailDrawable();
-
-        mContext.registerReceiver(mEnterpriseResourceUpdatedReceiver,
-                new IntentFilter(ACTION_DEVICE_POLICY_RESOURCE_UPDATED),
-                null, null, Context.RECEIVER_EXPORTED);
+        registerEnterpriseResourceReceiver(mContext);
     }
 
     @Override
@@ -244,9 +255,9 @@ public class DefaultPlanner implements ITransitionPlanner {
         final float[] colorArray = new float[]{bgColor.red(), bgColor.green(), bgColor.blue()};
 
         for (int i = 0; i < info.getRootCount(); ++i) {
-            final SurfaceControl backgroundSurface = new SurfaceControl.Builder()
+            final SurfaceControl backgroundSurface = mSurfaceControlBuilderSupplier.get()
                     .setName("animation-background for #" + info.getDebugId())
-                    .setCallsite("DefaultPlanner")
+                    .setCallsite(TAG)
                     .setColorLayer()
                     .setParent(info.getRoot(i).getLeash())
                     .build();
@@ -266,8 +277,7 @@ public class DefaultPlanner implements ITransitionPlanner {
                 if (!isTranslucent && TransitionUtil.isOpenOrCloseMode(change.getMode())
                         && TransitionUtil.isOpenOrCloseMode(info.getType())
                         && wallpaperTransit == WALLPAPER_TRANSITION_NONE) {
-                    final Context uiContext = ActivityThread.currentActivityThread()
-                            .getSystemUiContext();
+                    final Context uiContext = getSystemUiContext(change.getEndDisplayId());
                     backgroundColorForTransition =
                             uiContext.getColor(R.color.overview_background);
                     break; // One is enough to set the global background color
@@ -277,7 +287,13 @@ public class DefaultPlanner implements ITransitionPlanner {
         return backgroundColorForTransition;
     }
 
-    private void updateEnterpriseThumbnailDrawable() {
+    @VisibleForTesting
+    Context getSystemUiContext(int displayId) {
+        return ActivityThread.currentActivityThread().getSystemUiContext(displayId);
+    }
+
+    @VisibleForTesting
+    void updateEnterpriseThumbnailDrawable() {
         if (mDevicePolicyManager != null) {
             mEnterpriseThumbnailDrawable = mDevicePolicyManager.getResources().getDrawable(
                     WORK_PROFILE_ICON, OUTLINE, PROFILE_SWITCH_ANIMATION,
@@ -285,11 +301,18 @@ public class DefaultPlanner implements ITransitionPlanner {
         }
     }
 
+    @VisibleForTesting
+    void registerEnterpriseResourceReceiver(@NonNull Context context) {
+        context.registerReceiver(mEnterpriseResourceUpdatedReceiver,
+                new IntentFilter(ACTION_DEVICE_POLICY_RESOURCE_UPDATED),
+                null, null, Context.RECEIVER_EXPORTED);
+    }
+
 
     @NonNull
     @Override
     public String getDebugName() {
-        return "DefaultPlanner";
+        return TAG;
     }
 
 }

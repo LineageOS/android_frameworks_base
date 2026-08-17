@@ -21,19 +21,20 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.window.TransitionInfo.FLAG_FILLS_TASK;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager.RunningTaskInfo;
 import android.content.ComponentName;
 import android.os.Binder;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.view.SurfaceControl;
+import android.view.animation.Animation;
 import android.window.ActivityTransitionInfo;
 import android.window.TransitionInfo;
 import android.window.WindowContainerToken;
@@ -43,6 +44,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.policy.TransitionAnimation;
 import com.android.testing.wm.util.ChangeBuilder;
+import com.android.testing.wm.util.MockTransitionAnimation;
 import com.android.testing.wm.util.StubTransaction;
 import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.wm.shell.ShellTestCase;
@@ -72,14 +74,13 @@ public class ActivityPlannerTest extends ShellTestCase {
     private final TransactionPool mTransactionPool = new MockTransactionPool();
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final TestShellExecutor mAnimExecutor = new TestShellExecutor();
-
     private ActivityPlanner mPlanner;
 
     @Before
     public void setUp() {
-        TransitionAnimation.initAttributeCache(mContext, new Handler(Looper.getMainLooper()));
-        mPlanner = new ActivityPlanner(mContext, mTransactionPool,
-                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor);
+        mPlanner = new ActivityPlanner(mTransactionPool,
+                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor,
+                MockTransitionAnimation.createMockTransitionAnimation());
     }
 
     @After
@@ -133,6 +134,14 @@ public class ActivityPlannerTest extends ShellTestCase {
 
     @Test
     public void testAppliesEdgeExtensionWhenFillsTask() {
+        TransitionAnimation transitionAnimation =
+                MockTransitionAnimation.createMockTransitionAnimation();
+        Animation fakeAnim = transitionAnimation.loadDefaultAnimationAttr(anyInt(), anyBoolean());
+        when(fakeAnim.getExtensionEdges()).thenReturn(1);
+        ActivityPlanner planner = new ActivityPlanner(mTransactionPool,
+                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor,
+                transitionAnimation);
+
         final TransitionInfo.Change openActivity =
                 ChangeBuilder.withMode(TRANSIT_OPEN)
                         .setActivityTransitionInfo(
@@ -148,7 +157,7 @@ public class ActivityPlannerTest extends ShellTestCase {
         AnimationPlan plan = mock(AnimationPlan.class);
         SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
 
-        mPlanner.plan(plan, info, token, info, startT);
+        planner.plan(plan, info, token, info, startT);
 
         verify(plan).setAnimation(eq(openActivity.getContainer()), any(ITransitionAnimation.class));
         verify(startT).setEdgeExtensionEffect(eq(openActivity.getLeash()), anyInt());

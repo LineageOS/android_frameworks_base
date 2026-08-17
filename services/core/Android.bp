@@ -221,6 +221,7 @@ java_stats_log_library {
     sdk_version: "system_current",
 }
 
+//TODO(b/545507108): Strip Protolog processing for Ravenwood
 java_library_static {
     name: "services.core.unboosted",
     defaults: [
