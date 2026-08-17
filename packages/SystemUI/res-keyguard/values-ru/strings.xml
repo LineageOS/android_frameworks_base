@@ -92,7 +92,7 @@
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Вы уже вводили этот пароль. Попробуйте другой."</string>
     <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Слишком много неудачных попыток ввести графический ключ."</string>
     <string name="kg_primary_auth_locked_out_password" msgid="6170245108400198659">"Слишком много неудачных попыток ввести пароль."</string>
-    <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Слишком много неудачных попыток ввести PIN-код.\nПодробнее: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
+    <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Слишком много ошибок при вводе PIN-кода.\nПодробнее: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
     <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Слишком много неудачных попыток ввести графический ключ.\nПодробнее: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
     <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Слишком много неудачных попыток ввести пароль.\nПодробнее: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
     <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{Повторите попытку через # секунду}one{Повторите попытку через # секунду}few{Повторите попытку через # секунды}many{Повторите попытку через # секунд}other{Повторите попытку через # секунды}}"</string>
