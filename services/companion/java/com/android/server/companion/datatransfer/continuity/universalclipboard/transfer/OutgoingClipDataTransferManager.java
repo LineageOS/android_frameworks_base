@@ -21,15 +21,13 @@ import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
-import android.content.IClipboard;
-import android.os.Binder;
 import android.util.Slog;
 
-import com.android.internal.annotations.GuardedBy;
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.server.LocalServices;
 import com.android.server.clipboard.ClipboardManagerInternal;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ToastPresenter;
@@ -46,7 +44,7 @@ public class OutgoingClipDataTransferManager {
 
     private final Context mContext;
     private final int mUserId;
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
     private final ClipDataEncoder mClipDataEncoder;
     private final ToastPresenter mToastPresenter;
 
@@ -56,12 +54,12 @@ public class OutgoingClipDataTransferManager {
     public OutgoingClipDataTransferManager(
             @NonNull Context context,
             int userId,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger,
             @NonNull ClipDataEncoder clipDataEncoder,
             @NonNull ToastPresenter toastPresenter) {
         mContext = Objects.requireNonNull(context);
         mUserId = userId;
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mToastPresenter = Objects.requireNonNull(toastPresenter);
     }
@@ -155,9 +153,9 @@ public class OutgoingClipDataTransferManager {
         TaskContinuityMessage message =
                 new TaskContinuityMessage.Builder().setData(messageData).build();
 
-        TaskContinuityMessenger.SendMessageResult result =
-                mTaskContinuityMessenger.sendMessage(associationId, message);
-        if (result != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
+        SystemDataTransportMessenger.SendMessageResult result =
+                mSystemDataTransportMessenger.sendMessage(associationId, message);
+        if (result != SystemDataTransportMessenger.SendMessageResult.SUCCESS) {
             Slog.e(
                     TAG,
                     "Failed to send clip item response to association "

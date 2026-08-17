@@ -21,7 +21,7 @@ import android.annotation.Nullable;
 import android.companion.AssociationInfo;
 import android.util.Slog;
 
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.SubscriptionType;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackSubscriptionUpdateMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
@@ -38,14 +38,15 @@ public class TaskSubscriptionManager {
 
     private static final String TAG = TaskSubscriptionManager.class.getSimpleName();
 
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
 
     // Subscriptions from this device to associated devices.
     private final ConcurrentHashMap<Integer, SubscriptionType> mSubscriptions =
             new ConcurrentHashMap<>();
 
-    public TaskSubscriptionManager(@NonNull TaskContinuityMessenger taskContinuityMessenger) {
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+    public TaskSubscriptionManager(
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger) {
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
     }
 
     /** Gets the subscription type we requested from a remote device. */
@@ -77,7 +78,7 @@ public class TaskSubscriptionManager {
         for (int associationId : activeAssociationIds) {
             if (!mSubscriptions.containsKey(associationId)) {
                 AssociationInfo association =
-                        mTaskContinuityMessenger.getAssociationInfo(associationId);
+                        mSystemDataTransportMessenger.getAssociationInfo(associationId);
                 if (association != null) {
                     sendSubscription(associationId, getDesiredSubscriptionType(association));
                 }
@@ -100,13 +101,15 @@ public class TaskSubscriptionManager {
     }
 
     public void sendSubscriptionToAll() {
-        for (AssociationInfo association : mTaskContinuityMessenger.getConnectedAssociations()) {
+        for (AssociationInfo association :
+                mSystemDataTransportMessenger.getConnectedAssociations()) {
             sendSubscription(association.getId(), getDesiredSubscriptionType(association));
         }
     }
 
     public void disableSubscriptionToAll() {
-        for (AssociationInfo association : mTaskContinuityMessenger.getConnectedAssociations()) {
+        for (AssociationInfo association :
+                mSystemDataTransportMessenger.getConnectedAssociations()) {
             sendSubscription(association.getId(), SubscriptionType.NONE);
         }
     }
@@ -121,7 +124,7 @@ public class TaskSubscriptionManager {
                         + subscriptionType);
         TaskStackSubscriptionUpdateMessage message =
                 new TaskStackSubscriptionUpdateMessage(subscriptionType);
-        mTaskContinuityMessenger.sendMessage(
+        mSystemDataTransportMessenger.sendMessage(
                 associationId, new TaskContinuityMessage.Builder().setData(message).build());
         mSubscriptions.put(associationId, subscriptionType);
     }

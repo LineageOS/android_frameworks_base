@@ -27,9 +27,10 @@ import android.content.Context;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.util.Slog;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
@@ -40,6 +41,7 @@ import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalT
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -63,14 +65,14 @@ public class HandoffController extends FeatureController {
     public HandoffController(
             int userId,
             @NonNull Context context,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger,
             @NonNull LocalTaskStore localTaskStore,
             @NonNull InboundHandoffRequestHandlerFactory inboundHandoffRequestHandlerFactory,
             @NonNull OutboundHandoffRequestHandler outboundHandoffRequestHandler,
             @NonNull RemoteTaskListenerHolder remoteTaskListenerHolder,
             @NonNull TaskBroadcaster taskBroadcaster,
             @NonNull TaskSubscriptionManager taskSubscriptionManager) {
-        super(userId, Objects.requireNonNull(taskContinuityMessenger));
+        super(userId, Objects.requireNonNull(systemDataTransportMessenger));
         mContext = Objects.requireNonNull(context);
         mLocalTaskStore = Objects.requireNonNull(localTaskStore);
         mInboundHandoffRequestHandlerFactory =
@@ -205,7 +207,7 @@ public class HandoffController extends FeatureController {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "onTaskStackBroadcastMessageReceived");
         Slog.v(getTag(), "Received task stack broadcast message from association " + associationId);
         AssociationInfo associationInfo =
-                mTaskContinuityMessenger.getAssociationInfo(associationId);
+                mSystemDataTransportMessenger.getAssociationInfo(associationId);
         if (associationInfo != null) {
             List<RemoteTask> remoteTasks = new ArrayList<>();
             for (RemoteTaskInfo taskInfo :

@@ -18,7 +18,6 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import static com.google.common.truth.Truth.assertThat;
 
-
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -33,12 +32,11 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ContentResolver;
 import android.content.res.Resources;
-import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
@@ -49,13 +47,10 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.m
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
 
-
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-
-import java.util.List;
 
 import java.util.List;
 
@@ -80,7 +75,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 new UniversalClipboardController(
                         mMockContext,
                         USER_ID,
-                        mMockTaskContinuityMessenger,
+                        mMockSystemDataTransportMessenger,
                         mMockClipboardWrapper,
                         mMockIncomingClipDataTransferManager,
                         mMockOutgoingClipDataTransferManager,
@@ -97,7 +92,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         mUniversalClipboardController.sendClip(clipData);
         verify(mMockOutgoingClipDataTransferManager, never())
                 .sendClipItemToAssociation(anyInt(), any(), anyInt());
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
+        verify(mMockSystemDataTransportMessenger, never())
+                .sendMessage(any(TaskContinuityMessage.class));
     }
 
     @Test
@@ -111,10 +107,10 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         AssociationInfo association2 =
                 createAssociationInfo(
                         USER_ID, associationId2, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(association1, association2));
-        when(mMockTaskContinuityMessenger.sendMessage(any(TaskContinuityMessage.class)))
-                .thenReturn(TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        when(mMockSystemDataTransportMessenger.sendMessage(any(TaskContinuityMessage.class)))
+                .thenReturn(SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         ClipData clipData = ClipData.newPlainText("label", "text content");
 
@@ -122,7 +118,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         ArgumentCaptor<TaskContinuityMessage> messageCaptor =
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
-        verify(mMockTaskContinuityMessenger).sendMessage(messageCaptor.capture());
+        verify(mMockSystemDataTransportMessenger).sendMessage(messageCaptor.capture());
         TaskContinuityMessage sentMessage = messageCaptor.getValue();
         assertThat(sentMessage.data()).isInstanceOf(UniversalClipboardClipChangedMessage.class);
         UniversalClipboardClipChangedMessage changedMessage =
@@ -137,13 +133,14 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     @Test
     public void testSendClip_noConnectedAssociations() {
         mUniversalClipboardController.enable();
-        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(List.of());
 
         ClipData clipData = ClipData.newPlainText("label", "text content");
 
         mUniversalClipboardController.sendClip(clipData);
 
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
+        verify(mMockSystemDataTransportMessenger, never())
+                .sendMessage(any(TaskContinuityMessage.class));
     }
 
     @Test
@@ -153,7 +150,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         AssociationInfo association =
                 createAssociationInfo(
                         USER_ID, associationId, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(association));
 
         ClipData clipData = ClipData.newPlainText("label", "text content");
@@ -161,7 +158,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         mUniversalClipboardController.sendClip(clipData);
 
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
+        verify(mMockSystemDataTransportMessenger, never())
+                .sendMessage(any(TaskContinuityMessage.class));
     }
 
     @Test
@@ -244,10 +242,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setAccessType(android.companion.UniversalClipboardClipAccessedMessage.APP)
                         .build();
         mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setData(accessedEvent)
-                        .build());
+                associationId, new TaskContinuityMessage.Builder().setData(accessedEvent).build());
         verify(mMockToastPresenter).showClipAccessedToast(accessedEvent);
     }
 
@@ -273,7 +268,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         ArgumentCaptor<TaskContinuityMessage> messageCaptor =
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
-        verify(mMockTaskContinuityMessenger)
+        verify(mMockSystemDataTransportMessenger)
                 .sendMessage(eq(associationId), messageCaptor.capture());
 
         UniversalClipboardClipAccessedMessage sentEvent =
@@ -298,6 +293,6 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 "com.example.app", ClipboardManagerInternal.FLAG_CLIP_ACCESS_IME);
 
         // Verify NO message sent
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(eq(associationId), any());
+        verify(mMockSystemDataTransportMessenger, never()).sendMessage(eq(associationId), any());
     }
 }

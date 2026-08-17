@@ -19,13 +19,10 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard;
 import android.annotation.NonNull;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
-import android.content.IClipboard;
-import android.os.ServiceManager;
-
 
 import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.TimeoutManager;
@@ -47,8 +44,8 @@ public class UniversalClipboardControllerCache
     protected UniversalClipboardController createResourceForUser(int userId) {
         ClipboardWrapper clipboardWrapper = new ClipboardWrapper(mContext, userId);
         ToastPresenter toastPresenter = new ToastPresenter(mContext);
-        TaskContinuityMessenger taskContinuityMessenger =
-                new TaskContinuityMessenger(
+        SystemDataTransportMessenger systemDataTransportMessenger =
+                new SystemDataTransportMessenger(
                         userId,
                         CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
                         BackgroundThread.getExecutor());
@@ -58,19 +55,19 @@ public class UniversalClipboardControllerCache
                         clipboardWrapper,
                         userId,
                         mClipDataEncoder,
-                        taskContinuityMessenger,
+                        systemDataTransportMessenger,
                         new TimeoutManager(BackgroundThread.getHandler()));
         OutgoingClipDataTransferManager outgoingClipDataTransferManager =
                 new OutgoingClipDataTransferManager(
                         mContext,
                         userId,
-                        taskContinuityMessenger,
+                        systemDataTransportMessenger,
                         mClipDataEncoder,
                         toastPresenter);
         return new UniversalClipboardController(
                 mContext,
                 userId,
-                taskContinuityMessenger,
+                systemDataTransportMessenger,
                 clipboardWrapper,
                 incomingClipDataTransferManager,
                 outgoingClipDataTransferManager,

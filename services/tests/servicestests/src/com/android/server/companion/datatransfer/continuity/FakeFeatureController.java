@@ -16,7 +16,7 @@
 
 package com.android.server.companion.datatransfer.continuity;
 
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
@@ -39,7 +39,7 @@ class FakeFeatureController extends FeatureController {
     public List<UniversalClipboardClipItemRequestResponseMessage>
             mUniversalClipboardClipItemRequestResponseMessages = new ArrayList<>();
 
-    public FakeFeatureController(int userId, TaskContinuityMessenger messenger) {
+    public FakeFeatureController(int userId, SystemDataTransportMessenger messenger) {
         super(userId, messenger);
     }
 

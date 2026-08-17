@@ -36,7 +36,7 @@ import android.testing.AndroidTestingRunner;
 
 import com.android.server.LocalServices;
 import com.android.server.clipboard.ClipboardManagerInternal;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
@@ -61,7 +61,7 @@ public abstract class TaskContinuityTest {
     @Mock public AppOpsManager mMockAppOpsManager;
     @Mock public ActivityTaskManagerInternal mMockActivityTaskManagerInternal;
     @Mock public PackageManagerInternal mMockPackageManagerInternal;
-    @Mock public TaskContinuityMessenger mMockTaskContinuityMessenger;
+    @Mock public SystemDataTransportMessenger mMockSystemDataTransportMessenger;
     @Mock public ClipboardManagerInternal mMockClipboardManagerInternal;
 
     @Before
@@ -129,26 +129,27 @@ public abstract class TaskContinuityTest {
     public List<TaskContinuityMessage> verifyMessageSent(int times) {
         ArgumentCaptor<TaskContinuityMessage> messageCaptor =
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
-        verify(mMockTaskContinuityMessenger, times(times)).sendMessage(messageCaptor.capture());
+        verify(mMockSystemDataTransportMessenger, times(times))
+                .sendMessage(messageCaptor.capture());
         return messageCaptor.getAllValues();
     }
 
     public List<TaskContinuityMessage> verifyMessageSent(int associationId, int times) {
         ArgumentCaptor<TaskContinuityMessage> messageCaptor =
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
-        verify(mMockTaskContinuityMessenger, times(times))
+        verify(mMockSystemDataTransportMessenger, times(times))
                 .sendMessage(eq(associationId), messageCaptor.capture());
         return messageCaptor.getAllValues();
     }
 
-    public void setSendMessageResult(TaskContinuityMessenger.SendMessageResult result) {
-        when(mMockTaskContinuityMessenger.sendMessage(any(TaskContinuityMessage.class)))
+    public void setSendMessageResult(SystemDataTransportMessenger.SendMessageResult result) {
+        when(mMockSystemDataTransportMessenger.sendMessage(any(TaskContinuityMessage.class)))
                 .thenReturn(result);
     }
 
     public void setSendMessageResult(
-            int associationId, TaskContinuityMessenger.SendMessageResult result) {
-        when(mMockTaskContinuityMessenger.sendMessage(
+            int associationId, SystemDataTransportMessenger.SendMessageResult result) {
+        when(mMockSystemDataTransportMessenger.sendMessage(
                         eq(associationId), any(TaskContinuityMessage.class)))
                 .thenReturn(result);
     }

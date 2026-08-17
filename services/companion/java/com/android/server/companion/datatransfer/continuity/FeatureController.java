@@ -21,7 +21,7 @@ import android.companion.AssociationInfo;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
@@ -37,21 +37,22 @@ import java.util.Objects;
 
 /**
  * Base class for a feature controller. This class is meant to be instantiated once, and then
- * enabled and disabled as needed. This class manages its own instance of TaskContinuityMessenger.
+ * enabled and disabled as needed. This class manages its own instance of
+ * SystemDataTransportMessenger.
  */
-public abstract class FeatureController implements TaskContinuityMessenger.Listener {
+public abstract class FeatureController implements SystemDataTransportMessenger.Listener {
 
     @GuardedBy("this")
     private boolean mEnabled = false;
 
     protected final int mUserId;
 
-    protected final TaskContinuityMessenger mTaskContinuityMessenger;
+    protected final SystemDataTransportMessenger mSystemDataTransportMessenger;
 
     protected FeatureController(
-            int userId, @NonNull TaskContinuityMessenger taskContinuityMessenger) {
+            int userId, @NonNull SystemDataTransportMessenger systemDataTransportMessenger) {
         this.mUserId = userId;
-        this.mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        this.mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
     }
 
     /** Returns true if the feature is enabled. */
@@ -72,7 +73,7 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             Slog.v(getTag(), "Enabling feature");
             mEnabled = true;
             onEnabled();
-            mTaskContinuityMessenger.addListener(this);
+            mSystemDataTransportMessenger.addListener(this);
             Slog.i(getTag(), "Feature enabled");
         }
     }
@@ -88,7 +89,7 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             Slog.v(getTag(), "Disabling feature");
             mEnabled = false;
             onDisabled();
-            mTaskContinuityMessenger.removeListener(this);
+            mSystemDataTransportMessenger.removeListener(this);
             Slog.i(getTag(), "Feature disabled");
         }
     }
@@ -165,7 +166,6 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
      */
     protected void onUniversalClipboardClipAccessedMessageReceived(
             int associationId, @NonNull UniversalClipboardClipAccessedMessage message) {}
-
     /**
      * Called when a TaskStackSubscriptionUpdateMessage message is received.
      *

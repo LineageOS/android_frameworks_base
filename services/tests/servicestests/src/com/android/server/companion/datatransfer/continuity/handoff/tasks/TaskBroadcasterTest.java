@@ -28,16 +28,19 @@ import static org.junit.Assert.assertNull;
 
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
+
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.SubscriptionType;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import java.util.List;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
+
+import java.util.List;
 
 @Presubmit
 public class TaskBroadcasterTest extends TaskContinuityTest {
@@ -50,7 +53,7 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
     public void setUp() {
         mTaskBroadcaster =
                 new TaskBroadcaster(
-                        mMockContext, mMockTaskContinuityMessenger, mMockLocalTaskStore);
+                        mMockContext, mMockSystemDataTransportMessenger, mMockLocalTaskStore);
     }
 
     @Test
@@ -62,18 +65,18 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
                         new RemoteTaskInfo(
                                 2, "com.example.app3", true, 100, new HandoffOptions(true, false)));
         when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
 
         mTaskBroadcaster.onDeviceConnected();
 
-        verify(mMockTaskContinuityMessenger, times(1))
+        verify(mMockSystemDataTransportMessenger, times(1))
                 .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
     }
 
     @Test
     public void maybeUpdateRegistration_hasAssociations_registersListeners() {
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
 
         mTaskBroadcaster.maybeUpdateRegistration();
@@ -85,7 +88,7 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
     @Test
     public void unregister_hasAssociations_unregistersListeners() {
         // First register
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
         mTaskBroadcaster.maybeUpdateRegistration();
         verify(mMockActivityTaskManager).registerTaskStackListener(any());
@@ -100,13 +103,13 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
     @Test
     public void maybeUpdateRegistration_noAssociations_unregistersListeners() {
         // First register
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
         mTaskBroadcaster.maybeUpdateRegistration();
         verify(mMockActivityTaskManager).registerTaskStackListener(any());
 
         // Then remove associations
-        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(List.of());
         mTaskBroadcaster.maybeUpdateRegistration();
 
         verify(mMockActivityTaskManager).unregisterTaskStackListener(any());
@@ -115,7 +118,7 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
 
     @Test
     public void maybeUpdateRegistration_alreadyRegistered_doesNotRegisterAgain() {
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
 
         mTaskBroadcaster.maybeUpdateRegistration();
@@ -126,7 +129,7 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
 
     @Test
     public void maybeUpdateRegistration_notRegistered_noAssociations_doesNotUnregister() {
-        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(List.of());
 
         mTaskBroadcaster.maybeUpdateRegistration();
 
@@ -145,7 +148,7 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
 
         assertEquals(
                 SubscriptionType.HANDOFF_ELIGIBLE_ONLY, mTaskBroadcaster.getSubscriptionType(1));
-        verify(mMockTaskContinuityMessenger, times(1))
+        verify(mMockSystemDataTransportMessenger, times(1))
                 .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
     }
 

@@ -22,7 +22,7 @@ import android.content.Context;
 
 import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
@@ -40,8 +40,8 @@ public class HandoffControllerCache extends MultiUserResourceCache<HandoffContro
 
     @Override
     protected HandoffController createResourceForUser(int userId) {
-        TaskContinuityMessenger messenger =
-                new TaskContinuityMessenger(
+        SystemDataTransportMessenger messenger =
+                new SystemDataTransportMessenger(
                         userId,
                         CompanionDeviceManager.FLAG_TASK_CONTINUITY,
                         BackgroundThread.getExecutor());

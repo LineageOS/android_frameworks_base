@@ -18,16 +18,15 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard.
 
 import android.annotation.NonNull;
 import android.content.ClipData;
-import android.content.ClipDescription;
 import android.content.Context;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipboardWrapper;
 import android.os.Binder;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipboardWrapper;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
@@ -44,7 +43,7 @@ public class IncomingClipDataTransferManager {
     private final ClipboardWrapper mClipboardWrapper;
     private final int mUserId;
     private final ClipDataEncoder mClipDataEncoder;
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
     private final TimeoutManager mTimeoutManager;
 
     @GuardedBy("this")
@@ -55,13 +54,13 @@ public class IncomingClipDataTransferManager {
             ClipboardWrapper clipboardWrapper,
             int userId,
             @NonNull ClipDataEncoder clipDataEncoder,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger,
             @NonNull TimeoutManager timeoutManager) {
         mContext = Objects.requireNonNull(context);
         mClipboardWrapper = Objects.requireNonNull(clipboardWrapper);
         mUserId = userId;
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
         mTimeoutManager = Objects.requireNonNull(timeoutManager);
     }
 
@@ -118,7 +117,10 @@ public class IncomingClipDataTransferManager {
             }
 
             if (mActiveTransfer.getAssociationId() != associationId) {
-                Slog.w(TAG, "Active transfer association ID does not match item response association ID.");
+                Slog.w(
+                        TAG,
+                        "Active transfer association ID does not match item response association"
+                            + " ID.");
                 return;
             }
 
@@ -190,7 +192,7 @@ public class IncomingClipDataTransferManager {
                             .setItemId(itemId)
                             .build();
 
-            mTaskContinuityMessenger.sendMessage(
+            mSystemDataTransportMessenger.sendMessage(
                     mActiveTransfer.getAssociationId(),
                     new TaskContinuityMessage.Builder().setData(message).build());
         }

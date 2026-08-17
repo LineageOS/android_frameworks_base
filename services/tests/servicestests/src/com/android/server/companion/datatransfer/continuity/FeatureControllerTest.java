@@ -24,7 +24,7 @@ import static org.junit.Assert.assertTrue;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
@@ -32,6 +32,7 @@ import com.android.server.companion.datatransfer.continuity.messages.TaskContinu
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -46,14 +47,15 @@ public class FeatureControllerTest {
 
     public static final int USER_ID = 1;
 
-    @Mock private TaskContinuityMessenger mMockTaskContinuityMessenger;
+    @Mock private SystemDataTransportMessenger mMockSystemDataTransportMessenger;
 
     private FakeFeatureController mFakeFeatureController;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mFakeFeatureController = new FakeFeatureController(USER_ID, mMockTaskContinuityMessenger);
+        mFakeFeatureController =
+                new FakeFeatureController(USER_ID, mMockSystemDataTransportMessenger);
     }
 
     @Test
