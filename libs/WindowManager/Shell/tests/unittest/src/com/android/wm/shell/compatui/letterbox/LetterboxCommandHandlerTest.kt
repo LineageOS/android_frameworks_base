@@ -20,6 +20,7 @@ import android.graphics.Color
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
+import android.view.IWindowManager
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.window.flags.Flags
@@ -112,6 +113,7 @@ class LetterboxCommandHandlerTest : ShellTestCase() {
         runTestScenario { r ->
             r.onShellCommand(arrayOf("backgroundType", "1"))
             r.verifySetLetterboxBackgroundType(1)
+            r.verifySetLetterboxBackgroundTypeOverride(1)
         }
     }
 
@@ -130,6 +132,7 @@ class LetterboxCommandHandlerTest : ShellTestCase() {
         runTestScenario { r ->
             r.onShellCommand(arrayOf("backgroundTypeReset"))
             r.verifyResetLetterboxBackgroundType()
+            r.verifyResetLetterboxBackgroundTypeOverride()
         }
     }
 
@@ -235,6 +238,7 @@ class LetterboxCommandHandlerTest : ShellTestCase() {
         private val shellInit = mock<ShellInit>()
         private val shellCommandHandler = mock<ShellCommandHandler>()
         private val pw = mock<PrintWriter>()
+        private val windowManager = mock<IWindowManager>()
         private val commandHandler: LetterboxCommandHandler
 
         init {
@@ -245,6 +249,7 @@ class LetterboxCommandHandlerTest : ShellTestCase() {
                     shellInit,
                     shellCommandHandler,
                     letterboxConfiguration,
+                    windowManager,
                 )
         }
 
@@ -288,12 +293,23 @@ class LetterboxCommandHandlerTest : ShellTestCase() {
             verify(letterboxConfiguration).setLetterboxBackgroundType(eq(type))
         }
 
+        fun verifySetLetterboxBackgroundTypeOverride(type: Int) {
+            verify(windowManager).setLetterboxBackgroundTypeOverride(eq(type))
+        }
+
         fun verifyGetLetterboxBackgroundType() {
             verify(letterboxConfiguration).getLetterboxBackgroundType()
         }
 
         fun verifyResetLetterboxBackgroundType() {
             verify(letterboxConfiguration).resetLetterboxBackgroundType()
+        }
+
+        fun verifyResetLetterboxBackgroundTypeOverride() {
+            verify(windowManager)
+                .setLetterboxBackgroundTypeOverride(
+                    eq(LetterboxConfiguration.LetterboxBackgroundMode.OVERRIDE_UNSET.id)
+                )
         }
 
         fun verifySetLetterboxBackgroundWallpaperBlurRadiusPx(radius: Int) {
@@ -322,6 +338,7 @@ class LetterboxCommandHandlerTest : ShellTestCase() {
 
         fun verifyNoInteraction() {
             org.mockito.kotlin.verifyNoInteractions(letterboxConfiguration)
+            org.mockito.kotlin.verifyNoInteractions(windowManager)
         }
     }
 }
