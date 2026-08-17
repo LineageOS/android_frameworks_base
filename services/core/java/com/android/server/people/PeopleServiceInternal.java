@@ -22,6 +22,8 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.os.CancellationSignal;
 import android.service.appprediction.IPredictionService;
+import android.app.backup.BackupRestoreEventLogger;
+
 
 /**
  * Only for use within the system server.
@@ -42,12 +44,14 @@ public abstract class PeopleServiceInternal extends IPredictionService.Stub {
      * combined into a single blob to be backed up.
      */
     @Nullable
-    public abstract byte[] getBackupPayload(@UserIdInt int userId);
+    public abstract byte[] getBackupPayload(@UserIdInt int userId,
+            @Nullable BackupRestoreEventLogger logger);
 
     /**
      * Restores conversation infos stored in payload blob. Multiple conversation infos may exist in
      * the restore payload, child classes are required to manage the restoration based on how
      * individual conversation infos were originally combined during backup.
      */
-    public abstract void restore(@UserIdInt int userId, @NonNull byte[] payload);
+    public abstract void restore(@UserIdInt int userId, @NonNull byte[] payload,
+            @Nullable BackupRestoreEventLogger logger);
 }

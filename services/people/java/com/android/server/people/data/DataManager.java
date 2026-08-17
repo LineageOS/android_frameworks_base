@@ -98,6 +98,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import android.app.backup.BackupRestoreEventLogger;
 
 /**
  * A class manages the lifecycle of the conversations and associated data, and exposes the methods
@@ -582,21 +583,23 @@ public class DataManager {
 
     /** Retrieves a backup payload blob for specified user id. */
     @Nullable
-    public byte[] getBackupPayload(@UserIdInt int userId) {
+    public byte[] getBackupPayload(@UserIdInt int userId,
+        @Nullable BackupRestoreEventLogger logger) {
         UserData userData = getUnlockedUserData(userId);
         if (userData == null) {
             return null;
         }
-        return userData.getBackupPayload();
+        return userData.getBackupPayload(logger);
     }
 
     /** Attempts to restore data for the specified user id. */
-    public void restore(@UserIdInt int userId, @NonNull byte[] payload) {
+    public void restore(@UserIdInt int userId, @NonNull byte[] payload,
+        @Nullable BackupRestoreEventLogger logger) {
         UserData userData = getUnlockedUserData(userId);
         if (userData == null) {
             return;
         }
-        userData.restore(payload);
+        userData.restore(payload, logger);
     }
 
     private void setupUser(@UserIdInt int userId) {
