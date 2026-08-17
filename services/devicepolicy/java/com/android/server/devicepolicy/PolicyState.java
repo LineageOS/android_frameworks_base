@@ -33,7 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 
 /** Class containing all values set for a certain policy by different admins. */
-final class PolicyState<V> {
+public class PolicyState<V> {
 
     private static final String TAG = "PolicyState";
     private static final String TAG_ADMIN_POLICY_ENTRY = "admin-policy-entry";
@@ -46,11 +46,11 @@ final class PolicyState<V> {
             new LinkedHashMap<>();
     private PolicyValue<V> mCurrentResolvedPolicy;
 
-    PolicyState(@NonNull PolicyDefinition<V> policyDefinition) {
+    public PolicyState(@NonNull PolicyDefinition<V> policyDefinition) {
         mPolicyDefinition = Objects.requireNonNull(policyDefinition);
     }
 
-    private PolicyState(
+    public PolicyState(
             @NonNull PolicyDefinition<V> policyDefinition,
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<V>> policiesSetByAdmins,
             PolicyValue<V> currentEnforcedPolicy) {
@@ -63,7 +63,7 @@ final class PolicyState<V> {
     }
 
     /** Returns {@code true} if the resolved policy has changed, {@code false} otherwise. */
-    boolean addPolicy(@NonNull EnforcingAdmin admin, @Nullable PolicyValue<V> policy) {
+    public boolean addPolicy(@NonNull EnforcingAdmin admin, @Nullable PolicyValue<V> policy) {
         Objects.requireNonNull(admin);
 
         // LinkedHashMap doesn't update the insertion order of existing keys, removing the existing
@@ -83,7 +83,7 @@ final class PolicyState<V> {
      *
      * <p>Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
      */
-    boolean addPolicy(
+    public boolean addPolicy(
             @NonNull EnforcingAdmin admin,
             @Nullable PolicyValue<V> policy,
             LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
@@ -98,7 +98,7 @@ final class PolicyState<V> {
     }
 
     /** Returns {@code true} if the resolved policy has changed, {@code false} otherwise. */
-    boolean removePolicy(@NonNull EnforcingAdmin admin) {
+    public boolean removePolicy(@NonNull EnforcingAdmin admin) {
         Objects.requireNonNull(admin);
 
         if (mPoliciesSetByAdmins.remove(admin) == null) {
@@ -117,7 +117,7 @@ final class PolicyState<V> {
      *
      * <p>Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
      */
-    boolean removePolicy(
+    public boolean removePolicy(
             @NonNull EnforcingAdmin admin,
             LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
         Objects.requireNonNull(admin);
@@ -138,7 +138,8 @@ final class PolicyState<V> {
      *
      * <p>Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
      */
-    boolean resolvePolicy(LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
+    public boolean resolvePolicy(
+            LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
         // Non coexistable policies don't need resolving
         if (mPolicyDefinition.isNonCoexistablePolicy()) {
             return false;
@@ -157,8 +158,7 @@ final class PolicyState<V> {
         return policyChanged;
     }
 
-    @NonNull
-    LinkedHashMap<EnforcingAdmin, PolicyValue<V>> getPoliciesSetByAdmins() {
+    public LinkedHashMap<EnforcingAdmin, PolicyValue<V>> getPoliciesSetByAdmins() {
         return new LinkedHashMap<>(mPoliciesSetByAdmins);
     }
 
@@ -183,7 +183,7 @@ final class PolicyState<V> {
     }
 
     @Nullable
-    PolicyValue<V> getCurrentResolvedPolicy() {
+    public PolicyValue<V> getCurrentResolvedPolicy() {
         return mCurrentResolvedPolicy;
     }
 

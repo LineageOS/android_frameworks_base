@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ResolutionMechanismTest {
-    private class ResolutionMechanismTestImpl : ResolutionMechanism<Int>() {
+    private class ResolutionMechanismTestImpl : ResolutionMechanism<Int> {
         override fun resolve(
             adminPolicies: java.util.LinkedHashMap<EnforcingAdmin?, PolicyValue<Int?>?>?
         ): ResolvedPolicy<Int?>? = null

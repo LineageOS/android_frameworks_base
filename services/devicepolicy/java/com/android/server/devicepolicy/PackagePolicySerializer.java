@@ -28,14 +28,14 @@ import com.android.modules.utils.TypedXmlSerializer;
 import java.io.IOException;
 import java.util.Objects;
 
-public final class PackagePolicySerializer extends PolicySerializer<PackageIdentifier> {
+public final class PackagePolicySerializer implements PolicySerializer<PackageIdentifier> {
 
     private static final String TAG = "PackagePolicySerializer";
 
     private static final String ATTR_PACKAGE_NAME = "package_name";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull PackageIdentifier value)
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull PackageIdentifier value)
             throws IOException {
         Objects.requireNonNull(value);
         serializer.attribute(/* namespace= */ null, ATTR_PACKAGE_NAME, value.getPackageName());
@@ -43,12 +43,17 @@ public final class PackagePolicySerializer extends PolicySerializer<PackageIdent
 
     @Nullable
     @Override
-    PackagePolicyValue readFromXml(TypedXmlPullParser parser) {
+    public PackagePolicyValue readFromXml(TypedXmlPullParser parser) {
         String packageName = parser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
         if (packageName == null) {
             Log.e(TAG, "Error parsing Package policy value.");
             return null;
         }
         return new PackagePolicyValue(new PackageIdentifier(packageName));
+    }
+
+    @Override
+    public PackagePolicyValue makePolicyValue(PackageIdentifier value) {
+        return new PackagePolicyValue(value);
     }
 }

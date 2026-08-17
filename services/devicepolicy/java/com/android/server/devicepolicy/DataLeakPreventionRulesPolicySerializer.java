@@ -18,6 +18,7 @@ package com.android.server.devicepolicy;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.admin.PolicyValue;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.AppSourceMatcher;
@@ -47,7 +48,7 @@ import java.util.List;
 import java.util.Objects;
 
 final class DataLeakPreventionRulesPolicySerializer
-        extends PolicySerializer<DataLeakPreventionRules> {
+        implements PolicySerializer<DataLeakPreventionRules> {
 
     private static final String TAG = "DataLeakPreventionRulesPolicySerializer";
 
@@ -76,7 +77,7 @@ final class DataLeakPreventionRulesPolicySerializer
     private static final String ATTR_REPORTING_ENABLED = "enabled";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull DataLeakPreventionRules policy)
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull DataLeakPreventionRules policy)
             throws IOException {
         Objects.requireNonNull(policy);
         for (DataLeakPreventionRule rule : policy.getRules()) {
@@ -178,7 +179,7 @@ final class DataLeakPreventionRulesPolicySerializer
 
     @Override
     @Nullable
-    DataLeakPreventionRulesPolicyValue readFromXml(TypedXmlPullParser parser) {
+    public DataLeakPreventionRulesPolicyValue readFromXml(TypedXmlPullParser parser) {
         List<DataLeakPreventionRule> rules = new ArrayList<>();
         try {
             int outerDepth = parser.getDepth();
@@ -449,5 +450,10 @@ final class DataLeakPreventionRulesPolicySerializer
             }
         }
         return new EnforcementAction(verdict, reportingEnabled);
+    }
+
+    @Override
+    public PolicyValue<DataLeakPreventionRules> makePolicyValue(DataLeakPreventionRules value) {
+        return new DataLeakPreventionRulesPolicyValue(value);
     }
 }

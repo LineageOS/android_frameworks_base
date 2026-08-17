@@ -23,10 +23,10 @@ import android.app.admin.PolicyValue;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-final class FlagUnion extends ResolutionMechanism<Integer> {
+final class FlagUnion implements ResolutionMechanism<Integer> {
 
     @Override
-    ResolvedPolicy<Integer> resolve(
+    public ResolvedPolicy<Integer> resolve(
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<Integer>> adminPolicies) {
         Objects.requireNonNull(adminPolicies);
         if (adminPolicies.isEmpty()) {
@@ -67,7 +67,7 @@ final class FlagUnion extends ResolutionMechanism<Integer> {
     }
 
     @Override
-    android.app.admin.FlagUnion getParcelableResolutionMechanism() {
+    public android.app.admin.FlagUnion getParcelableResolutionMechanism() {
         return android.app.admin.FlagUnion.FLAG_UNION;
     }
 

@@ -44,8 +44,10 @@ import android.os.Bundle;
 import com.android.internal.util.function.QuadFunction;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.server.devicepolicy.engine.PolicyPropagationRule;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -93,6 +95,9 @@ public final class PolicyDefinition<V> {
 
     // Use this flag if the policy value should be redacted in dumps.
     static final int POLICY_FLAG_REDACT_VALUE = 1 << 7;
+
+    // Add this flag to any policy which affects a device-wide resource.
+    public static final int POLICY_FLAG_DEVICE_WIDE_RESOURCE = 1 << 8;
 
     public static final MostRestrictive<Boolean> FALSE_MORE_RESTRICTIVE =
             new MostRestrictive<>(
@@ -436,14 +441,20 @@ public final class PolicyDefinition<V> {
      */
     private final BooleanSupplier mIsHandledByEngineV2Supplier;
 
+    private final List<PolicyPropagationRule> mPropagationRules;
+
     /**
      * Returns {@code true} if this policy is currently configured to be handled by the V2 engine.
      */
     public boolean isPolicyHandledByV2() {
+        return isPolicyHandledByV2(mIsHandledByEngineV2Supplier);
+    }
+
+    private static boolean isPolicyHandledByV2(BooleanSupplier isHandledByEngineV2Supplier) {
         if (!Flags.policyEngineV2()) {
             return false;
         }
-        return Flags.allPoliciesInEngineV2() || mIsHandledByEngineV2Supplier.getAsBoolean();
+        return Flags.allPoliciesInEngineV2() || isHandledByEngineV2Supplier.getAsBoolean();
     }
 
     public PolicyDefinition<V> createPolicyDefinition(PolicyKey key) {
@@ -478,6 +489,11 @@ public final class PolicyDefinition<V> {
      */
     public boolean isLocalOnlyPolicy() {
         return (mPolicyFlags & POLICY_FLAG_LOCAL_ONLY_POLICY) != 0;
+    }
+
+    /** Returns {@code true} if the policy affects a device-wide resource. */
+    public boolean affectsDeviceWideResource() {
+        return (mPolicyFlags & POLICY_FLAG_DEVICE_WIDE_RESOURCE) != 0;
     }
 
     /** Returns {@code true} if the policy is inheritable by child profiles. */
@@ -516,6 +532,24 @@ public final class PolicyDefinition<V> {
 
     CompletableFuture<Boolean> enforcePolicy(@Nullable V value, Context context, int userId) {
         return mPolicyEnforcerCallback.apply(value, context, userId, mPolicyKey);
+    }
+
+    public PolicyValue<V> makePolicyValue(V value) {
+        return mPolicySerializer.makePolicyValue(value);
+    }
+
+    /**
+     * Returns a list of propagation rules for this policy. The order of rules in the returned list
+     * determines their precedence when an admin sets the same policy at multiple scopes. If an
+     * admin provides multiple values for the same resource via different propagation rules, the
+     * value associated with the rule appearing earlier in this list will shadow the others.
+     */
+    public @NonNull List<PolicyPropagationRule> getPropagationRules() {
+        if (mPropagationRules == null) {
+            throw new IllegalStateException(mPolicyKey.getIdentifier() + " is not handled by V2");
+        }
+
+        return mPropagationRules;
     }
 
     /**
@@ -609,6 +643,11 @@ public final class PolicyDefinition<V> {
             throw new UnsupportedOperationException(
                     "Non-coexistable global policies not supported," + "please add support.");
         }
+
+        mPropagationRules =
+                isPolicyHandledByV2(isHandledByEngineV2Supplier)
+                        ? computePropagationRules(this)
+                        : null;
     }
 
     @Nullable
@@ -733,5 +772,40 @@ public final class PolicyDefinition<V> {
             mPolicyIdentifier = policyIdentifier;
             return this;
         }
+    }
+
+    private static List<PolicyPropagationRule> computePropagationRules(PolicyDefinition<?> policy) {
+        List<PolicyPropagationRule> result = new ArrayList<>();
+
+        // Note: the order is important in some cases, see getPropagationRules() above.
+
+        boolean affectsDeviceWideResource = policy.affectsDeviceWideResource();
+        boolean affectsPerUserResource = !affectsDeviceWideResource;
+        boolean canBeSetAtUserScope = !policy.isGlobalOnlyPolicy();
+        boolean canBeSetAtDeviceScope = !policy.isLocalOnlyPolicy();
+
+        // SELF must come before is DEVICE_TO_USER: if an admin sets a policy on the whole device,
+        // and also on a particular user, device one will be shadowed by the user.
+        if (canBeSetAtUserScope && affectsPerUserResource) {
+            result.add(PolicyPropagationRule.SELF);
+        }
+
+        if (policy.isInheritable()) {
+            result.add(PolicyPropagationRule.INHERITABLE_PROFILE);
+        }
+
+        if (canBeSetAtUserScope && affectsDeviceWideResource) {
+            result.add(PolicyPropagationRule.SESSION_ACTIVE);
+        }
+
+        if (canBeSetAtDeviceScope && affectsPerUserResource) {
+            result.add(PolicyPropagationRule.DEVICE_TO_USER);
+        }
+
+        if (canBeSetAtDeviceScope && affectsDeviceWideResource) {
+            result.add(PolicyPropagationRule.DEVICE_TO_DEVICE);
+        }
+
+        return result;
     }
 }

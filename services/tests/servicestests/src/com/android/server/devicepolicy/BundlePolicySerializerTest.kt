@@ -91,6 +91,15 @@ class BundlePolicySerializerTest {
 
             assertThat(thrown).hasMessageThat().isEqualTo(expectedExceptionMessage)
         }
+
+        @Test
+        fun makePolicyValue_unsupportedTypes_throwsIllegalArgumentException() {
+            val serializer = BundlePolicySerializer()
+
+            assertThrows(IllegalArgumentException::class.java) {
+                serializer.makePolicyValue(bundle)
+            }
+        }
     }
 
     class SupportedTypesTest {
@@ -116,6 +125,25 @@ class BundlePolicySerializerTest {
 
             // Should execute successfully without throwing exceptions
             serializer.saveToXml(outXml, bundle)
+        }
+
+        @Test
+        fun makePolicyValue_supportedTypes_returnsBundlePolicyValue() {
+            val bundle = Bundle().apply {
+                putBoolean("bool", true)
+                putInt("int", 42)
+                putString("str", "value")
+                putStringArray("strArray", arrayOf("val1", "val2"))
+                putBundle("nestedBundle", Bundle().apply {
+                    putString("nestedStr", "val")
+                })
+                putParcelableArray("bundleArray", arrayOf(Bundle(), Bundle()))
+            }
+
+            val serializer = BundlePolicySerializer()
+            val result = serializer.makePolicyValue(bundle)
+
+            assertThat(result.value).isEqualTo(bundle)
         }
     }
 }

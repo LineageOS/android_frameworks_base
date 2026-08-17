@@ -33,7 +33,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Objects;
 
-final class BundlePolicySerializer extends PolicySerializer<Bundle> {
+final class BundlePolicySerializer implements PolicySerializer<Bundle> {
 
     private static final String TAG = "BundlePolicySerializer";
 
@@ -51,13 +51,13 @@ final class BundlePolicySerializer extends PolicySerializer<Bundle> {
     private static final String ATTR_TYPE_BUNDLE_ARRAY = "BA";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull Bundle value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull Bundle value) throws IOException {
         Objects.requireNonNull(value);
         writeBundle(value, serializer);
     }
 
     @Override
-    BundlePolicyValue readFromXml(TypedXmlPullParser parser) {
+    public BundlePolicyValue readFromXml(TypedXmlPullParser parser) {
         Bundle bundle = new Bundle();
         ArrayList<String> values = new ArrayList<>();
         try {
@@ -70,6 +70,11 @@ final class BundlePolicySerializer extends PolicySerializer<Bundle> {
             return null;
         }
         return new BundlePolicyValue(bundle);
+    }
+
+    @Override
+    public BundlePolicyValue makePolicyValue(Bundle value) {
+        return new BundlePolicyValue(value);
     }
 
     private static void readBundle(

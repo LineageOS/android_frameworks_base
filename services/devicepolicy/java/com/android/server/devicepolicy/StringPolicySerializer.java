@@ -25,18 +25,23 @@ import com.android.modules.utils.TypedXmlSerializer;
 import java.io.IOException;
 import java.util.Objects;
 
-public final class StringPolicySerializer extends PolicySerializer<String> {
+public final class StringPolicySerializer implements PolicySerializer<String> {
     private static final String ATTR_VALUE = "value";
 
     @Override
-    void saveToXml(TypedXmlSerializer serializer, @NonNull String value) throws IOException {
+    public void saveToXml(TypedXmlSerializer serializer, @NonNull String value) throws IOException {
         Objects.requireNonNull(value);
         serializer.attribute(/* namespace= */ null, ATTR_VALUE, value);
     }
 
     @NonNull
     @Override
-    StringPolicyValue readFromXml(TypedXmlPullParser parser) {
+    public StringPolicyValue readFromXml(TypedXmlPullParser parser) {
         return new StringPolicyValue(parser.getAttributeValue(/* namespace= */ null, ATTR_VALUE));
+    }
+
+    @Override
+    public StringPolicyValue makePolicyValue(String value) {
+        return new StringPolicyValue(value);
     }
 }
