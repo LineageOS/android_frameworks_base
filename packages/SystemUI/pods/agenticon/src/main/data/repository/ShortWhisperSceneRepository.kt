@@ -66,14 +66,4 @@ class ShortWhisperSceneRepository @Inject constructor() {
         currentTimeout = timeout
         isShowingTaskWhisper = event is AgentTaskEventModel
     }
-
-    fun clearWhisper() {
-        mainContent = null
-        background = null
-        clickAction = null
-        contentDescription = null
-        attributionCallback = null
-        currentTimeout = null
-        isShowingTaskWhisper = false
-    }
 }

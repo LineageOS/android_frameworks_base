@@ -18,7 +18,6 @@ package com.android.systemui.agenticon
 
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
-import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractorImpl
 import com.android.systemui.agenticon.domain.interactor.AgentIconApiInteractor
@@ -58,11 +57,6 @@ interface AgentIconModule {
     @IntoMap
     @ClassKey(AgentIconRepository::class)
     fun bindRepositoryAsCoreStartable(impl: AgentIconRepository): CoreStartable
-
-    @Binds
-    @IntoMap
-    @ClassKey(IconSceneRepository::class)
-    fun bindIconSceneRepositoryAsCoreStartable(impl: IconSceneRepository): CoreStartable
 
     @Binds
     @IntoMap

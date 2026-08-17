@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.CoreStartable
-import com.android.systemui.agenticon.data.WhisperTimeoutTimer
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
@@ -35,7 +34,6 @@ import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOn
@@ -50,18 +48,12 @@ class AgentIconRepository
 constructor(
     @Main resources: Resources,
     private val secureSettings: SecureSettings,
-    private val timeSource: TimeSource,
     @Background private val backgroundScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val userRepository: UserRepository,
 ) : CoreStartable {
     /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
     val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
-
-    /**
-     * Timer managing the visibility duration, suppression rules, and lifecycle for short whispers.
-     */
-    val whisperTimer = WhisperTimeoutTimer(timeSource)
 
     /**
      * Represents the default state that should be used if no on-demand agent tasks have been sent.

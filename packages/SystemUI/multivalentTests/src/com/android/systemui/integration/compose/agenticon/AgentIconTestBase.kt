@@ -26,7 +26,7 @@ import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
-import com.android.systemui.agenticon.domain.interactor.startAgentIconUiRepositories
+import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -80,7 +80,7 @@ open class AgentIconTestBase : IntegrationTestBase() {
         composeTestRule.runOnUiThread {
             setAgentIconSupported(true)
             setAgentIconClickable(true)
-            startAgentIconUiRepositories()
+            enableAgentIconSetting()
             agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
         }
         setContentWithDisplay { content?.invoke() ?: sceneContainerSetup.Content(Modifier) }

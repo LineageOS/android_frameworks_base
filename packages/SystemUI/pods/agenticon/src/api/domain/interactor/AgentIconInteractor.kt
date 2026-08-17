@@ -76,7 +76,7 @@ interface AgentIconInteractor {
      * back to the default state (which could be the default agent icon, or the Gone scene if the
      * setting is disabled).
      */
-    fun goBackToDefaultState(reason: String = "")
+    fun resetAndTransitionToDefaultState()
 
     /** Dismisses the current whisper and transitions to the appropriate scene. */
     fun dismissWhisper()

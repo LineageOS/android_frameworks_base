@@ -20,37 +20,22 @@ import android.content.res.mainResources
 import android.content.testableContext
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.settings.fakeSettings
-import com.android.systemui.util.time.timeSource
 
 val Kosmos.agentIconRepository by Kosmos.Fixture {
     AgentIconRepository(
         mainResources,
         fakeSettings,
-        timeSource,
         backgroundScope,
         testDispatcher,
         userRepository,
     )
 }
 val Kosmos.iconSceneRepository by Kosmos.Fixture {
-    IconSceneRepository(
-            applicationScope = applicationCoroutineScope,
-            mainDispatcher = testDispatcher,
-            logBuffer = agentIconLogger,
-        )
-        .also { it.start() }
-}
-val Kosmos.unstartedIconSceneRepository by Kosmos.Fixture {
-    IconSceneRepository(
-        applicationScope = applicationCoroutineScope,
-        mainDispatcher = testDispatcher,
-        logBuffer = agentIconLogger,
-    )
+    IconSceneRepository(logBuffer = agentIconLogger)
 }
 val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
 

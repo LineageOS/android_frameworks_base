@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.shared.model
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** Configuration values for AgentIcon */
@@ -27,16 +28,29 @@ object AgentIconConfig {
         /** The maximum time we allow for an icon to animate. */
         val maxAnimationDuration: Duration = 3.seconds
 
+        /**
+         * Buffer added to [maxAnimationDuration] to account for dispatch / render lag before timing
+         * out.
+         */
+        val animationSafetyBuffer: Duration = 250.milliseconds
+
+        /** Total timeout for icon animation before falling back and completing. */
+        val animationTimeout: Duration = maxAnimationDuration + animationSafetyBuffer
+
         /** The maximum time we allow for an icon request to be queued and processed. */
         val timeout: Duration = 60.seconds
     }
 
     /** Configuration specific to whispers. */
     object Whisper {
+        /** Minimum active time required for any whisper to be considered shown. */
+        val minDurationToBeConsideredShown: Duration = 2.seconds
+
         /** Settings for task-driven whispers published by assistant apps. */
         object Task {
             val defaultDuration: Duration = 10.seconds
             val timeout: Duration = defaultDuration * 2 + 1.seconds
+            val minRemainingDuration: Duration = 3.seconds
         }
 
         /** Settings for contextual whispers published by the OS (Personal Context). */
