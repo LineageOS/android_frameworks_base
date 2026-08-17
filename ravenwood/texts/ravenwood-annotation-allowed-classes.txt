@@ -405,6 +405,7 @@ android.os.Build
 android.os.Bundle
 android.os.BundleMerger
 android.os.CancellationSignal
+android.os.CancellationSignalBeamer
 android.os.CombinedVibration
 android.os.ConditionVariable
 android.os.CountDownTimer
@@ -433,6 +434,7 @@ android.os.ParcelFileDescriptor
 android.os.ParcelFormatException
 android.os.ParcelUuid
 android.os.Parcelable
+android.os.ParcelableException
 android.os.PatternMatcher
 android.os.PerfettoCategories
 android.os.PerfettoTrace
@@ -688,6 +690,7 @@ android.util.Dumpable
 android.util.DumpableContainer
 android.util.EmptyArray
 android.util.EventLog
+android.util.ExceptionUtils
 android.util.FloatMath
 android.util.FloatProperty
 android.util.Half
