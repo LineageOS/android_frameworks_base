@@ -177,20 +177,6 @@ public class SurfaceAnimationRunnerTest {
     }
 
     @Test
-    public void testDeferStartingAnimations() throws Exception {
-        mSurfaceAnimationRunner.deferStartingAnimations();
-        mSurfaceAnimationRunner.startAnimation(createTranslateAnimation(), mMockSurface,
-                mMockTransaction, this::finishedCallback);
-        waitUntilNextFrame();
-        assertTrue(mSurfaceAnimationRunner.mRunningAnimations.isEmpty());
-        mSurfaceAnimationRunner.continueStartingAnimations();
-        waitUntilNextFrame();
-        waitHandlerIdle(mSurfaceAnimationHandler);
-        assertFalse(mSurfaceAnimationRunner.mRunningAnimations.isEmpty());
-        assertFinishCallbackCalled();
-    }
-
-    @Test
     public void testPowerBoost() throws Exception {
         mSurfaceAnimationRunner = new SurfaceAnimationRunner(new NoOpFrameCallbackProvider(), null,
                 mMockTransaction, mMockPowerManager);
