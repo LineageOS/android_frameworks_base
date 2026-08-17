@@ -23,6 +23,8 @@ import android.view.Display;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.wm.DesktopModeHelper;
 
+import java.util.Objects;
+
 /**
  * DisplayGroupAllocator helps select which display groups new displays should be added to,
  * when they are added to the system. It takes into account attributes of the display, as well
@@ -90,7 +92,8 @@ class DisplayGroupAllocator {
         int calculatedGroup = Display.INVALID_DISPLAY_GROUP;
         for (int i = 0; i < size; i++) {
             final DisplayGroup displayGroup = displayGroups.valueAt(i);
-            if (displayGroup.getGroupName().equals(requiredGroupType)) {
+            if (displayGroup != null
+                    && Objects.equals(displayGroup.getGroupName(), requiredGroupType)) {
                 calculatedGroup = displayGroups.keyAt(i);
                 break;
             }
