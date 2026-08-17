@@ -124,7 +124,7 @@
                 android:id="@+id/button_allow_once"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                style="@style/Widget.PackageInstaller.Material.Button.ThreeButtonList"
+                style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
                 android:text="@string/button_allow_once"/>
 
             <com.google.android.material.button.MaterialButton
@@ -132,7 +132,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                style="@style/Widget.PackageInstaller.Material.Button.ThreeButtonList"
+                style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
                 android:text="@string/button_always_allow"/>
 
             <com.google.android.material.button.MaterialButton
@@ -140,7 +140,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                style="@style/Widget.PackageInstaller.Material.Button.ThreeButtonList"
+                style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
                 android:text="@string/button_dont_allow"/>
         </LinearLayout>
 

@@ -59,7 +59,7 @@
         <item name="android:textColor">@color/primaryColor</item>
     </style>
 
-    <style name="Widget.PackageInstaller.Material.Button.ThreeButtonList" parent="@style/Widget.Material3.Button">
+    <style name="Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge" parent="@style/Widget.Material3.Button">
         <item name="android:insetBottom">4dp</item>
         <item name="android:insetTop">4dp</item>
         <item name="android:minHeight">@dimen/button_min_height</item>
