@@ -133,6 +133,13 @@ flag {
 }
 
 flag {
+    name: "gamepad_profiles"
+    namespace: "input"
+    description: "Enables gamepad profiles feature in Settings"
+    bug: "547708425"
+}
+
+flag {
     name: "scale_gesture_detector_use_events_classification"
     namespace: "input"
     description: "Enables ScaleGestureDetector to use motion events classification"
