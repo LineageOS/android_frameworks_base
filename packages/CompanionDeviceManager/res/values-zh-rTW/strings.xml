@@ -20,12 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;應用程式存取「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;嗎？"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"請確認這部<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>已開啟<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>，並靠近<xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>。"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"找不到裝置，請稍後再試。"</string>
-    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
-    <skip />
-    <!-- no translation found for discovery_wifi (203079717036368373) -->
-    <skip />
-    <!-- no translation found for discovery_mixed (5090043863840050277) -->
-    <skip />
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"藍牙和位置資訊"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"Wi-Fi 和位置資訊"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"藍牙、Wi-Fi 和位置資訊"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"手錶"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"你的手錶"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"選擇要讓「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;管理的裝置"</string>
