@@ -11000,6 +11000,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final int code = checkDeviceOwnerProvisioningPreConditionLocked(owner, deviceOwnerUserId,
                 caller.getUserId(), isAdb(caller), hasIncompatibleAccountsOrNonAdb);
+
         if (code != STATUS_OK) {
             final String provisioningErrorStringLocked = computeProvisioningErrorStringLocked(code,
                     deviceOwnerUserId, owner, showComponentOnError);
@@ -11008,6 +11009,16 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             } else {
                 throw new IllegalStateException(provisioningErrorStringLocked);
             }
+        }
+
+        if (android.app.admin.flags.Flags.moveAdbRoleBypassingCheck()
+                && android.app.admin.flags.Flags.secureAdbRoleBypassing()
+                && hasNonDefaultDevicePolicyManagementRoleHolder()
+                && !isPackageTestOnly(owner.getPackageName())) {
+            final String provisioningErrorStringLocked = computeProvisioningErrorStringLocked(
+                    STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS,
+                    deviceOwnerUserId, owner, showComponentOnError);
+            throw new IllegalStateException(provisioningErrorStringLocked);
         }
     }
 
@@ -17638,8 +17649,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * The device owner can only be set before the setup phase of the primary user has completed,
      * except for adb command if no accounts or additional users are present on the device.
      * <p>
-     * When a non-default package is holding the Device Policy Management Role Holder, only a
-     * testOnly napp can be set as the device owner.
      *
      * @param packageName The package name of the admin. Used for validation if {@code owner} is
      *                    null.
@@ -17670,7 +17679,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return STATUS_USER_NOT_RUNNING;
         }
 
-        if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
+        if (!android.app.admin.flags.Flags.moveAdbRoleBypassingCheck()
+                && android.app.admin.flags.Flags.secureAdbRoleBypassing()
                 && hasNonDefaultDevicePolicyManagementRoleHolder()
                 && !isPackageTestOnly(effectivePackageName, deviceOwnerUserId)) {
             return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
