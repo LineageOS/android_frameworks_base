@@ -412,19 +412,6 @@ public class PersonalContextManagerService extends SystemService {
         return getOperatingModeProvider(userId).hasProperties(propertyFlags);
     }
 
-    private void checkPackageAccess(
-            UserState userState,
-            int userId,
-            String packageName,
-            @AccessController.Access int accessFlags) {
-        if (!userState.accessController.isPackageAllowed(
-                packageName,
-                getOperatingModeProvider(userId).filterAccessFlags(accessFlags))) {
-            throw new SecurityException(
-                    "Package " + packageName + " not allowed to perform operation");
-        }
-    }
-
     @Override
     public void onStart() {
         BinderProxy binderProxy = new BinderProxy(this, mPackageManager);
@@ -832,13 +819,6 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
-
         final Set<ContextHint> publishedAttributionHints = new HashSet<>();
         if (attributionHints != null) {
             for (ContextHint hint : attributionHints) {
@@ -909,13 +889,6 @@ public class PersonalContextManagerService extends SystemService {
             Slog.w(TAG, "Cannot start refiner workflow, no component manager for user " + userId);
             return;
         }
-
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
         startPublishedInsightWorkflow(userId, componentId, insights);
     }
@@ -1021,13 +994,6 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
-
         try {
             final Set<PublishedContextHint> signedAttributionHints = new HashSet<>();
             if (attributionHints != null) {
@@ -1088,15 +1054,6 @@ public class PersonalContextManagerService extends SystemService {
             Slog.e(TAG, "No user state when registering insight surface client");
             return;
         }
-
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
-                        | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
-                        | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION);
 
         userState.embeddedInsightRenderer().registerInsightSurfaceClient(clientInfo);
         if (userState.surfaceEmbeddedInsightRenderer() != null) {
@@ -1301,6 +1258,12 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
+    /**
+     * Checks to make sure the caller has the appropriate permissions, allowlists, and other
+     * conditions as specified by the accessFlags param. Note that this method throws an
+     * exception when the conditions are not satisfied, so care must be taken to not throw
+     * within the actual service.
+     */
     private void enforceAccess(
             ServiceInvocation invocation,
             @AccessController.Access int accessFlags) {
@@ -1321,15 +1284,23 @@ public class PersonalContextManagerService extends SystemService {
             ServiceInvocation invocation,
             UserState userState,
             @AccessController.Access int accessFlags) {
+        final String packageName = invocation.getPackageName();
         final OperatingModeProvider operatingModeProvider =
                 getOperatingModeProvider(invocation.getUserId());
         final @AccessController.Access int filteredFlags =
                 operatingModeProvider.filterAccessFlags(accessFlags);
 
+        // Ensures that the current identity has the permissions expected.
         userState.accessController.enforcePermissions(
                 invocation.getCallingUid(), invocation.getCallingPid(), filteredFlags);
-        checkPackageAccess(
-                userState, invocation.getUserId(), invocation.getPackageName(), filteredFlags);
+
+        // Remove permissions from consideration as they were considered already above.
+        if (!userState.accessController.isPackageAllowed(
+                packageName,
+                filteredFlags & ~AccessController.ACCESS_ALL_PERMISSIONS)) {
+            throw new SecurityException(
+                    "Package " + packageName + " not allowed to perform operation");
+        }
     }
 
     private void reportEvent(
@@ -1908,11 +1879,13 @@ public class PersonalContextManagerService extends SystemService {
                                     .filter(Objects::nonNull)
                                     .map(android.service.personalcontext.RenderToken::toService)
                                     .toList();
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                    | AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                        accessFlags,
                         (callingUid, service) -> {
                             if (Flags.surfaceBasedWorkflows()) {
                                 service.startHintProcessingWorkflow(
@@ -1942,9 +1915,7 @@ public class PersonalContextManagerService extends SystemService {
                             }
                         });
             } else {
-                getService().enforceAccess(
-                        invocation,
-                        AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
+                getService().enforceAccess(invocation, accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -1991,10 +1962,12 @@ public class PersonalContextManagerService extends SystemService {
                 AutofillId autofillId,
                 IBinder activityToken,
                 int taskId) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                    | AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST;
             executeServiceImplementation(
                     invocation,
                     /* permissionCheck= */ null,
-                    AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                    accessFlags,
                     (callingUid, service) -> {
                         final UserState userState = service.getUserStateSynchronized(
                                 invocation.getUserId());
@@ -2029,11 +2002,13 @@ public class PersonalContextManagerService extends SystemService {
                 ServiceInvocation invocation,
                 List<ContextInsightWrapper> insights,
                 ParcelUuid componentId) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
+                    | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION,
+                        accessFlags,
                         (callingUid, service) -> service.startInsightWorkflow(
                                 invocation.getPackageName(),
                                 invocation.getUserId(),
@@ -2041,9 +2016,7 @@ public class PersonalContextManagerService extends SystemService {
                                 ContextInsightWrapper.unwrapInto(
                                         insights, new HashSet<>())));
             } else {
-                getService().enforceAccess(
-                        invocation,
-                        AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
+                getService().enforceAccess(invocation, accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -2096,11 +2069,15 @@ public class PersonalContextManagerService extends SystemService {
         public void registerInsightSurfaceClient(
                 ServiceInvocation invocation,
                 InsightSurfaceClientInfo clientInfo) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                    | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                    | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
+                    | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION,
+                        accessFlags,
                         (callingUid, service) -> service.registerInsightSurfaceClient(
                                 invocation.getPackageName(),
                                 invocation.getUserId(),
@@ -2108,7 +2085,7 @@ public class PersonalContextManagerService extends SystemService {
             } else {
                 getService().enforceAccess(
                         invocation,
-                        AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION);
+                        accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -2151,12 +2128,13 @@ public class PersonalContextManagerService extends SystemService {
                 ServiceInvocation invocation,
                 List<android.app.personalcontext.hint.ContextHintWrapper> hints,
                 InsightSurfaceClientInfo clientInfo) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                    | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                        accessFlags,
                         (callingUid, service) ->
                                 service.publishInsightSurfaceHints(
                                         invocation.getUserId(),
@@ -2167,11 +2145,7 @@ public class PersonalContextManagerService extends SystemService {
                                                 new HashSet<>()),
                                         clientInfo));
             } else {
-                getService()
-                        .enforceAccess(
-                                invocation,
-                                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
+                getService().enforceAccess(invocation, accessFlags);
 
                 verifyMetadata(invocation);
 

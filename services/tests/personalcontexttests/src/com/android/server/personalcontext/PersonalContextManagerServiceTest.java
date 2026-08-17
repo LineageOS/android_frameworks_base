@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -732,25 +733,35 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
-    public void testPublishTriggeringHint_permissionDenied_throwsSecurityException() {
+    @EnableFlags({
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL
+    })
+    public void testPublishTriggeringHint_enforcesPermissionsAndAllowlist() {
         mService.onUserStarting(mUser1);
 
-        doThrow(new SecurityException("exception")).when(mAccessController).enforcePermissions(
-                anyInt(), anyInt(), eq(AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
         final BundleHint hint = new BundleHint.Builder().build();
         final List<android.app.personalcontext.hint.ContextHintWrapper> hints =
                 List.of(
                         new android.app.personalcontext.hint.ContextHintWrapper(
                                 HintConversionUtils.toApp(hint)));
 
-        assertThrows(
-                SecurityException.class,
-                () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1,
-                        hints,
-                        List.of(),
-                        List.of()));
+        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+
+        final int expectedPermissionFlags = AccessController.ACCESS_PUBLISH_HINTS_PERMISSION;
+        verify(mAccessController)
+                .enforcePermissions(
+                        anyInt(),
+                        anyInt(),
+                        intThat(flags ->
+                                (flags & expectedPermissionFlags) == expectedPermissionFlags));
+
+        final int expectedAllowlistFlags = AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST;
+        verify(mAccessController)
+                .isPackageAllowed(
+                        eq(mMetadataUser1.getPackageName()),
+                        intThat(flags ->
+                                (flags & expectedAllowlistFlags) == expectedAllowlistFlags));
     }
 
     // Re-enable or fix test when we fix up error handling
@@ -848,46 +859,30 @@ public class PersonalContextManagerServiceTest {
         Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS,
         Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL
     })
-    public void testRegisterInsightSurfaceClient_permissionsDenied_throwsSecurityException() {
+    public void testRegisterInsightSurfaceClient_enforcesPermissionsAndAllowlist() {
         mService.onUserStarting(mUser1);
 
-        doAnswer(
-                        invocation -> {
-                            final @AccessController.Access int flags = invocation.getArgument(1);
+        mBinderService.registerInsightSurfaceClient(
+                mMetadataUser1, mock(InsightSurfaceClientInfo.class));
 
-                            final int expectedFlags =
-                                    AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                            | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
-                                            | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
-                                            | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION;
-                            final boolean flagsInAccessChecks =
-                                    (flags & expectedFlags) == expectedFlags;
-                            // If flags are in the access checks, return false to represent
-                            // permission denial.
-                            return !flagsInAccessChecks;
-                        })
-                .when(mAccessController)
-                .isPackageAllowed(any(), anyInt());
+        final int expectedPermissionFlags =
+                AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                        | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION;
+        verify(mAccessController)
+                .enforcePermissions(
+                        anyInt(),
+                        anyInt(),
+                        intThat(flags ->
+                                (flags & expectedPermissionFlags) == expectedPermissionFlags));
 
-        assertThrows(
-                SecurityException.class,
-                () ->
-                        mBinderService.registerInsightSurfaceClient(
-                                mMetadataUser1, mock(InsightSurfaceClientInfo.class)));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
-    public void testRegisterInsightSurfaceClient_hostPermissionDenied_throwsSecurityException() {
-        mService.onUserStarting(mUser1);
-        doThrow(new SecurityException()).when(mAccessController).enforcePermissions(anyInt(),
-                anyInt(), eq(AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION));
-
-        assertThrows(
-                SecurityException.class,
-                () ->
-                        mBinderService.registerInsightSurfaceClient(
-                                mMetadataUser1, mock(InsightSurfaceClientInfo.class)));
+        final int expectedAllowlistFlags =
+                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                        | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST;
+        verify(mAccessController)
+                .isPackageAllowed(
+                        eq(mMetadataUser1.getPackageName()),
+                        intThat(flags ->
+                                (flags & expectedAllowlistFlags) == expectedAllowlistFlags));
     }
 
     @Test
@@ -2323,12 +2318,6 @@ public class PersonalContextManagerServiceTest {
                 Collections.emptySet());
 
         verify(mOperationGovernor).checkHintLimitAndRecord(1);
-        verify(mAccessController)
-                .isPackageAllowed(
-                        eq(mContext.getPackageName()),
-                        eq(
-                                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
     }
 
     @Test
