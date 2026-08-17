@@ -690,6 +690,40 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             startSplitGroup(request, instanceId, remoteTransition);
             return;
         }
+
+        final String packageName1 = ComponentUtils.getPackageName(taskId1,
+                mRecentTasksOptional.orElse(null));
+        final int userId1 = SplitScreenUtils.getUserId(taskId1,
+                mRecentTasksOptional.orElse(null));
+        final String packageName2 = ComponentUtils.getPackageName(taskId2,
+                mRecentTasksOptional.orElse(null));
+        final int userId2 = SplitScreenUtils.getUserId(taskId2,
+                mRecentTasksOptional.orElse(null));
+        if (matchPackageAndUser(packageName1, userId1, packageName2, userId2,
+                false /*isTwaActivity*/)) {
+            final ActivityManager.RecentTaskInfo taskInfo1 = mRecentTasksOptional
+                    .map(recentTasks -> recentTasks.findTaskInBackground(taskId1))
+                    .orElse(null);
+            final ComponentName componentName1 = taskInfo1 != null
+                    ? taskInfo1.baseIntent.getComponent() : null;
+            if (mMultiInstanceHelpher.supportsMultiInstanceSplit(componentName1, userId1)) {
+                ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
+                        "Task %d supports multi-instance", taskId1);
+            } else {
+                int finalTaskId = taskId2;
+                mRecentTasksOptional.ifPresent(recentTasks -> {
+                    recentTasks.removeSplitPair(taskId1);
+                    recentTasks.removeSplitPair(finalTaskId);
+                });
+                taskId2 = INVALID_TASK_ID;
+                ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
+                        "Cancel entering split as not supporting multi-instances");
+                Log.w(TAG, splitFailureMessage("startTasks",
+                        "app package " + packageName1 + " does not support multi-instance"));
+                Toast.makeText(mContext, R.string.dock_multi_instances_not_supported_text,
+                        Toast.LENGTH_SHORT).show();
+            }
+        }
         mStageCoordinator.startTasks(taskId1, options1, taskId2, options2, splitPosition,
                 snapPosition, remoteTransition, instanceId);
     }
@@ -722,6 +756,35 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_DRAG_AND_DROP,
                 "Legacy startTask does not support hide task token");
         if (isTaskInSplitScreenForeground(taskId)) return;
+        final String packageName = ComponentUtils.getPackageName(taskId,
+                mRecentTasksOptional.orElse(null));
+        final int userId = SplitScreenUtils.getUserId(taskId,
+                mRecentTasksOptional.orElse(null));
+        if (matchPackageAndUser(packageName, userId,
+                getPackageName(reverseSplitPosition(position), hideTaskToken),
+                getUserId(reverseSplitPosition(position), hideTaskToken),
+                false /*isTwaActivity*/)) {
+            final ActivityManager.RecentTaskInfo taskInfo = mRecentTasksOptional
+                    .map(recentTasks -> recentTasks.findTaskInBackground(taskId))
+                    .orElse(null);
+            final ComponentName componentName = taskInfo != null
+                    ? taskInfo.baseIntent.getComponent() : null;
+            if (mMultiInstanceHelpher.supportsMultiInstanceSplit(componentName, userId)) {
+                ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
+                        "Task %d supports multi-instance", taskId);
+            } else if (isSplitScreenVisible()) {
+                mStageCoordinator.switchSplitPosition("startTask");
+                return;
+            } else {
+                ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
+                        "Cancel entering split as not supporting multi-instances");
+                Log.w(TAG, splitFailureMessage("startTask",
+                        "app package " + packageName + " does not support multi-instance"));
+                Toast.makeText(mContext, R.string.dock_multi_instances_not_supported_text,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
         if (com.android.systemui.shared.Flags.enableRecentsInTaskbar()) {
             mStageCoordinator.startTask(taskId, position, options, hideTaskToken);
             return;
@@ -1532,7 +1595,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 @PersistentSnapPosition int snapPosition,
                 @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
             executeRemoteCallWithTaskPermission(mController, "startTasks",
-                    (controller) -> controller.mStageCoordinator.startTasks(taskId1, options1,
+                    (controller) -> controller.startTasks(taskId1, options1,
                             taskId2, options2, splitPosition, snapPosition, remoteTransition,
                             instanceId));
         }

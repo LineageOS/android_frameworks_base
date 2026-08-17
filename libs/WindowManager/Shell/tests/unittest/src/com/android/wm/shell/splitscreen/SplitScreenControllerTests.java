@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.splitscreen;
 
+import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -24,8 +25,10 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
+import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_UNDEFINED;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assume.assumeTrue;
@@ -352,6 +355,87 @@ public class SplitScreenControllerTests extends ShellTestCase {
     }
 
     @Test
+    public void startTask_multiInstancesNotSupported_switchesPositionAfterSplitActivated() {
+        doReturn(STAGE_TYPE_UNDEFINED).when(mStageCoordinator).getCurrentStageTypeOfTask(anyInt());
+        doReturn(false).when(mMultiInstanceHelper).supportsMultiInstanceSplit(any(), anyInt());
+        Intent startIntent = createStartIntent("startActivity");
+        doReturn(true).when(mSplitScreenController).isSplitScreenVisible();
+        ActivityManager.RunningTaskInfo sameTaskInfo =
+                createTaskInfo(WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD, startIntent);
+        doReturn(sameTaskInfo).when(mSplitScreenController).getTaskInfo(
+                SPLIT_POSITION_BOTTOM_OR_RIGHT);
+        ActivityManager.RecentTaskInfo recentTaskInfo = createRecentTaskInfo(startIntent);
+        doReturn(recentTaskInfo).when(mRecentTasks).findTaskInBackground(eq(1));
+
+        mSplitScreenController.startTask(1, SPLIT_POSITION_TOP_OR_LEFT, null /* options */,
+                null /* hideTaskToken */);
+
+        verify(mStageCoordinator).switchSplitPosition(anyString());
+        verify(mStageCoordinator, never()).startTask(anyInt(), anyInt(), any(), any());
+    }
+
+    @Test
+    public void startTask_multiInstancesSupported_startsTask() {
+        doReturn(STAGE_TYPE_UNDEFINED).when(mStageCoordinator).getCurrentStageTypeOfTask(anyInt());
+        doReturn(true).when(mMultiInstanceHelper).supportsMultiInstanceSplit(any(), anyInt());
+        Intent startIntent = createStartIntent("startActivity");
+        doReturn(true).when(mSplitScreenController).isSplitScreenVisible();
+        ActivityManager.RunningTaskInfo sameTaskInfo =
+                createTaskInfo(WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD, startIntent);
+        doReturn(sameTaskInfo).when(mSplitScreenController).getTaskInfo(
+                SPLIT_POSITION_BOTTOM_OR_RIGHT);
+        ActivityManager.RecentTaskInfo recentTaskInfo = createRecentTaskInfo(startIntent);
+        doReturn(recentTaskInfo).when(mRecentTasks).findTaskInBackground(eq(1));
+
+        mSplitScreenController.startTask(1, SPLIT_POSITION_TOP_OR_LEFT, null /* options */,
+                null /* hideTaskToken */);
+
+        verify(mStageCoordinator, never()).switchSplitPosition(anyString());
+        verify(mStageCoordinator).startTask(eq(1), eq(SPLIT_POSITION_TOP_OR_LEFT),
+                isNull(), isNull());
+    }
+
+    @Test
+    @UiThreadTest
+    public void startTasks_multiInstancesNotSupported_launchesSingleTask() {
+        doReturn(STAGE_TYPE_UNDEFINED).when(mStageCoordinator).getCurrentStageTypeOfTask(anyInt());
+        doReturn(false).when(mMultiInstanceHelper).supportsMultiInstanceSplit(any(), anyInt());
+        Intent startIntent = createStartIntent("startActivity");
+        ActivityManager.RecentTaskInfo recentTaskInfo1 = createRecentTaskInfo(startIntent);
+        ActivityManager.RecentTaskInfo recentTaskInfo2 = createRecentTaskInfo(startIntent);
+        doReturn(recentTaskInfo1).when(mRecentTasks).findTaskInBackground(eq(1));
+        doReturn(recentTaskInfo2).when(mRecentTasks).findTaskInBackground(eq(2));
+
+        mSplitScreenController.startTasks(1, null /* options1 */, 2, null /* options2 */,
+                SPLIT_POSITION_TOP_OR_LEFT, SNAP_TO_2_50_50, null /* remoteTransition */,
+                null /* instanceId */);
+
+        verify(mRecentTasks).removeSplitPair(1);
+        verify(mRecentTasks).removeSplitPair(2);
+        verify(mStageCoordinator).startTasks(eq(1), isNull(), eq(INVALID_TASK_ID), isNull(),
+                eq(SPLIT_POSITION_TOP_OR_LEFT), eq(SNAP_TO_2_50_50), isNull(), isNull());
+    }
+
+    @Test
+    public void startTasks_multiInstancesSupported_startsBothTasks() {
+        doReturn(STAGE_TYPE_UNDEFINED).when(mStageCoordinator).getCurrentStageTypeOfTask(anyInt());
+        doReturn(true).when(mMultiInstanceHelper).supportsMultiInstanceSplit(any(), anyInt());
+        Intent startIntent = createStartIntent("startActivity");
+        ActivityManager.RecentTaskInfo recentTaskInfo1 = createRecentTaskInfo(startIntent);
+        ActivityManager.RecentTaskInfo recentTaskInfo2 = createRecentTaskInfo(startIntent);
+        doReturn(recentTaskInfo1).when(mRecentTasks).findTaskInBackground(eq(1));
+        doReturn(recentTaskInfo2).when(mRecentTasks).findTaskInBackground(eq(2));
+
+        mSplitScreenController.startTasks(1, null /* options1 */, 2, null /* options2 */,
+                SPLIT_POSITION_TOP_OR_LEFT, SNAP_TO_2_50_50, null /* remoteTransition */,
+                null /* instanceId */);
+
+        verify(mRecentTasks, never()).removeSplitPair(anyInt());
+        verify(mStageCoordinator).startTasks(eq(1), isNull(), eq(2), isNull(),
+                eq(SPLIT_POSITION_TOP_OR_LEFT), eq(SNAP_TO_2_50_50), isNull(), isNull());
+    }
+
+    @Test
     public void startIntent_forceLaunchNewTaskTrue_skipsBackgroundTasks() {
         Intent startIntent = createStartIntent("startActivity");
         PendingIntent pendingIntent =
@@ -464,6 +548,14 @@ public class SplitScreenControllerTests extends ShellTestCase {
         activityInfo.packageName = info.baseActivity.getPackageName();
         activityInfo.name = info.baseActivity.getClassName();
         info.topActivityInfo = activityInfo;
+        return info;
+    }
+
+    private ActivityManager.RecentTaskInfo createRecentTaskInfo(Intent intent) {
+        ActivityManager.RecentTaskInfo info = new ActivityManager.RecentTaskInfo();
+        info.baseIntent = intent;
+        info.baseActivity = intent.getComponent();
+        info.userId = mContext.getUserId();
         return info;
     }
 }
