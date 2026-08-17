@@ -45,8 +45,8 @@ import com.android.server.testutils.spy
 import com.android.server.testutils.whenever
 import com.android.server.wm.ActivityTaskManagerInternal
 import java.io.File
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -73,17 +73,20 @@ class PackageManagerAppExitReasonTest {
         private const val TEST_USER_ID = 10
     }
 
-    private lateinit var mMockSystem: MockSystem
+    @Rule
+    @JvmField
+    val rule = MockSystemRule {
+        it.mockStatic(AttributeCache::class.java)
+        it.mockStatic(ResourcesManager::class.java)
+        it.mockStatic(ActivityManager::class.java)
+    }
+    private val mMockSystem: MockSystem
+        get() = rule.system()
     private lateinit var mPms: PackageManagerService
 
     @Before
     @Throws(Exception::class)
     fun setup() {
-        mMockSystem = MockSystem {
-            it.mockStatic(AttributeCache::class.java)
-            it.mockStatic(ResourcesManager::class.java)
-            it.mockStatic(ActivityManager::class.java)
-        }
         mMockSystem.stageNominalSystemState()
 
         // Mock ActivityManagerInternal
@@ -127,11 +130,6 @@ class PackageManagerAppExitReasonTest {
 
         // Mock internalVersion
         whenever(mPms.mSettings.internalVersion).thenReturn(MockSystem.DEFAULT_VERSION_INFO)
-    }
-
-    @After
-    fun tearDown() {
-        mMockSystem.cleanup()
     }
 
     private fun createPackageManagerService(): PackageManagerService {

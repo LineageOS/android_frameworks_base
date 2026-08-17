@@ -31,8 +31,8 @@ import com.android.server.testutils.any
 import com.android.server.testutils.spy
 import com.android.server.testutils.whenever
 import java.io.File
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -58,7 +58,12 @@ class StorageEventHelperTest {
         private const val TEST_PATH = "/dev/null"
     }
 
-    private lateinit var mMockSystem: MockSystem
+    @Rule
+    @JvmField
+    val rule = MockSystemRule {
+        it.mockStatic(AttributeCache::class.java)
+        it.mockStatic(ResourcesManager::class.java)
+    }
     private lateinit var mPms: PackageManagerService
     private lateinit var mStorageEventHelper: StorageEventHelper
     private lateinit var mDeletePackageHelper: DeletePackageHelper
@@ -66,11 +71,7 @@ class StorageEventHelperTest {
     @Before
     @Throws(Exception::class)
     fun setup() {
-        mMockSystem = MockSystem {
-            it.mockStatic(AttributeCache::class.java)
-            it.mockStatic(ResourcesManager::class.java)
-        }
-        mMockSystem.stageNominalSystemState()
+        rule.system().stageNominalSystemState()
 
         mPms = spy(createPackageManagerService())
         mDeletePackageHelper = mock(DeletePackageHelper::class.java)
@@ -85,15 +86,10 @@ class StorageEventHelperTest {
         whenever(mPms.mSettings.internalVersion).thenReturn(MockSystem.DEFAULT_VERSION_INFO)
     }
 
-    @After
-    fun tearDown() {
-        mMockSystem.cleanup()
-    }
-
     private fun createPackageManagerService(): PackageManagerService {
         val sdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT
         val sdkVersionFull = Build.parseFullVersion(sdkVersion.toString())
-        return PackageManagerService(mMockSystem.mocks.injector,
+        return PackageManagerService(rule.mocks().injector,
             /* factoryTest= */ false,
             MockSystem.DEFAULT_VERSION_INFO.fingerprint,
             /* isEngBuild= */ false,
