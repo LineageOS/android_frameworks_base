@@ -263,8 +263,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                 }
             };
 
-    // TODO(b/203826051): Ensure stability manager can allow reordering off-screen
-    //  HUNs to the top of the shade
     private final NotifStabilityManager mNotifStabilityManager =
             new NotifStabilityManager("VisualStabilityCoordinator") {
                 private boolean canMoveForHeadsUp(NotificationEntry entry) {
