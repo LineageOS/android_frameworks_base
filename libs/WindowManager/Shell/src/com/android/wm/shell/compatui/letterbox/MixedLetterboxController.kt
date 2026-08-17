@@ -50,11 +50,18 @@ constructor(
         transaction: Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     ) {
         when (controllerStrategy.getLetterboxImplementationMode()) {
             SINGLE_SURFACE -> {
                 multipleSurfaceController.destroyLetterboxSurface(key, transaction)
-                singleSurfaceController.createLetterboxSurface(key, transaction, parentLeash, token)
+                singleSurfaceController.createLetterboxSurface(
+                    key,
+                    transaction,
+                    parentLeash,
+                    token,
+                    taskLeash,
+                )
             }
 
             MULTIPLE_SURFACES -> {
@@ -64,16 +71,29 @@ constructor(
                     transaction,
                     parentLeash,
                     token,
+                    taskLeash,
                 )
             }
         }
         if (controllerStrategy.shouldSupportInputSurface()) {
-            inputController.createLetterboxSurface(key, transaction, parentLeash, token)
+            inputController.createLetterboxSurface(
+                key,
+                transaction,
+                parentLeash,
+                token,
+                taskLeash,
+            )
         } else {
             inputController.destroyLetterboxSurface(key, transaction)
         }
         if (controllerStrategy.shouldSupportShellRoundedCorners()) {
-            roundedCornersController.createLetterboxSurface(key, transaction, parentLeash, token)
+            roundedCornersController.createLetterboxSurface(
+                key,
+                transaction,
+                parentLeash,
+                token,
+                taskLeash,
+            )
         } else {
             roundedCornersController.destroyLetterboxSurface(key, transaction)
         }

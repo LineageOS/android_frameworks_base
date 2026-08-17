@@ -246,7 +246,7 @@ class LetterboxUtilsTest : ShellTestCase() {
         private val surface = SurfaceControl()
 
         fun verifyCreateSurfaceInvokedWithRequest(target: LetterboxController, times: Int = 1) {
-            verify(target, times(times)).createLetterboxSurface(any(), any(), any(), any())
+            verify(target, times(times)).createLetterboxSurface(any(), any(), any(), any(), any())
         }
 
         fun verifyDestroySurfaceInvokedWithRequest(target: LetterboxController, times: Int = 1) {

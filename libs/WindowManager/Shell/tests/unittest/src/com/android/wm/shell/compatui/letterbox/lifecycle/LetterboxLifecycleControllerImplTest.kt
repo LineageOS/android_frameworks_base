@@ -217,6 +217,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
                     eq(startTransaction),
                     eq(taskLeash),
                     eq(token),
+                    eq(taskLeash),
                 )
         }
 

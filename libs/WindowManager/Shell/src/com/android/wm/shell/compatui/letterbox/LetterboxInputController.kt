@@ -25,6 +25,7 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.window.WindowContainerToken
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.suppliers.WindowSessionSupplier
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Maps.runOnItem
 import com.android.wm.shell.compatui.letterbox.events.ReachabilityGestureListenerFactory
@@ -59,6 +60,7 @@ constructor(
         transaction: Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     ) {
         inputDetectorMap.runOnItem(
             key.taskId,
@@ -73,7 +75,7 @@ constructor(
                             inputSurfaceBuilder,
                             windowSessionSupplier,
                         )
-                        .apply { start(transaction, parentLeash, key) }
+                        .apply { start(transaction, taskLeash, key) }
                 m[k] = LetterboxInputItems(detector, gestureListener)
             },
         )

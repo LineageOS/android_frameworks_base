@@ -59,6 +59,7 @@ constructor(
         transaction: SurfaceControl.Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     ) {
         roundedCornersMap.runOnItem(
             key.toMapKey(),

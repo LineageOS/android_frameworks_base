@@ -34,9 +34,10 @@ infix fun LetterboxController.append(other: LetterboxController) =
             transaction: Transaction,
             parentLeash: SurfaceControl,
             token: WindowContainerToken?,
+            taskLeash: SurfaceControl,
         ) {
-            this@append.createLetterboxSurface(key, transaction, parentLeash, token)
-            other.createLetterboxSurface(key, transaction, parentLeash, token)
+            this@append.createLetterboxSurface(key, transaction, parentLeash, token, taskLeash)
+            other.createLetterboxSurface(key, transaction, parentLeash, token, taskLeash)
         }
 
         override fun destroyLetterboxSurface(key: LetterboxKey, transaction: Transaction) {
