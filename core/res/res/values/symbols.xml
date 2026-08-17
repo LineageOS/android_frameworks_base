@@ -4016,6 +4016,10 @@
   <!-- Dock Manager -->
   <java-symbol type="string" name="config_defaultDockManagerPackageName" />
 
+  <!-- Safety Evaluator -->
+  <java-symbol type="string" name="config_defaultSafetyEvaluatorService" />
+
+
   <!-- Optional IPsec algorithms -->
   <java-symbol type="array" name="config_optionalIpSecAlgorithms" />
 
