@@ -3225,6 +3225,7 @@ public class BubbleStackView extends FrameLayout
         updateOverflowDotVisibility(false /* expanding */);
         final Runnable collapseBackToStack = () -> {
             if (mRemovingLastBubbleWhileExpanded) {
+                mBubbleContainer.setActiveController(mStackAnimationController);
                 return;
             }
             mExpandedAnimationController.collapseBackToStack(
