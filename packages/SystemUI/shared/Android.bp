@@ -68,6 +68,7 @@ android_library {
         "androidx.lifecycle_lifecycle-viewmodel-ktx",
         "androidx.recyclerview_recyclerview",
         "animationlib",
+        "com_android_launcher3_flags_lib",
         "com_android_systemui_flags_lib",
         "com_android_wm_shell_flags_lib",
         "dagger2",
