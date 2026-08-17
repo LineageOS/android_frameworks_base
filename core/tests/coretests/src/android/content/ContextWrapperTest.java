@@ -23,12 +23,15 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import android.app.WindowConfiguration;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Display;
 import android.window.WindowContext;
@@ -133,6 +136,28 @@ public class ContextWrapperTest {
         windowContext.dispatchConfigurationChanged(dispatchedConfig);
 
         assertThat(callbacks.mConfiguration).isEqualTo(dispatchedConfig);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCacheDir_delegatesToBase() {
+        Context mockBase = mock(Context.class);
+        ContextWrapper wrapper = new ContextWrapper(mockBase);
+
+        wrapper.getCacheDir(/* logIssues= */ true);
+
+        verify(mockBase).getCacheDir(/* logIssues= */ true);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_delegatesToBase() {
+        Context mockBase = mock(Context.class);
+        ContextWrapper wrapper = new ContextWrapper(mockBase);
+
+        wrapper.getCodeCacheDir(/* logIssues= */ true);
+
+        verify(mockBase).getCodeCacheDir(/* logIssues= */ true);
     }
 
     private static class TestContextWrapper extends ContextWrapper {
