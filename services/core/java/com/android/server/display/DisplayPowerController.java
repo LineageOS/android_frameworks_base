@@ -551,7 +551,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         Runnable clamperChangeCallback = this::onClamperChange;
 
         mHbmController = createHbmControllerLocked(hbmMetadata, modeChangeCallback);
-        mHbmController.disableHdrBoost();
 
         mDisplayBrightnessController =
                 new DisplayBrightnessController(context, mDisplayId,
@@ -966,9 +965,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
 
         mDisplayBrightnessController.onDisplayChanged(mDisplayDeviceConfig);
         mHbmController.setHighBrightnessModeMetadata(hbmMetadata);
-        mHbmController.resetHbmData(info.width, info.height, token, info.uniqueId,
-                mDisplayDeviceConfig.getHighBrightnessModeData(),
-                mDisplayDeviceConfig::getHdrBrightnessFromSdr);
+        mHbmController.resetHbmData(info.width, info.height, info.uniqueId,
+                mDisplayDeviceConfig.getHighBrightnessModeData());
         if (mDisplayWhiteBalanceController != null) {
             mDisplayWhiteBalanceController.onDisplayChanged(mDisplayDeviceConfig);
         }
@@ -1538,16 +1536,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 // customAnimationRate and reason also handled by HdrBrightnessModifier
                 animateValue = clampedState.getHdrBrightness();
                 hdrBrightness = animateValue;
-            } else if (mHbmController.getHighBrightnessMode()
-                    == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
-                    && (mBrightnessReasonTemp.getModifier() & BrightnessReason.MODIFIER_DIMMED) == 0
-                    && (mBrightnessReasonTemp.getModifier() & BrightnessReason.MODIFIER_LOW_POWER)
-                    == 0) {
-                // We want to scale HDR brightness level with the SDR level, we also need to restore
-                // SDR brightness immediately when entering dim or low power mode.
-                animateValue = mHbmController.getHdrBrightnessValue();
-                hdrBrightness = animateValue;
-                mBrightnessReasonTemp.addModifier(BrightnessReason.MODIFIER_HDR);
             }
 
             // if doze or suspend state is requested, we want to finish brightnes animation fast
@@ -1977,12 +1965,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 ddConfig != null ? ddConfig.getHighBrightnessModeData() : null;
         final DisplayDeviceInfo info = mDisplayDevice.getDisplayDeviceInfoLocked();
         return mInjector.getHighBrightnessModeController(mHandler, info.width, info.height,
-                displayToken, displayUniqueId, PowerManager.BRIGHTNESS_MIN,
-                PowerManager.BRIGHTNESS_MAX, hbmData,
-                (sdrBrightness, maxDesiredHdrSdrRatio, ratioScaleFactor) ->
-                        mDisplayDeviceConfig.getHdrBrightnessFromSdr(sdrBrightness,
-                                maxDesiredHdrSdrRatio, ratioScaleFactor), modeChangeCallback,
-                hbmMetadata, mContext);
+                displayUniqueId, PowerManager.BRIGHTNESS_MIN, PowerManager.BRIGHTNESS_MAX, hbmData,
+                modeChangeCallback, hbmMetadata, mContext);
     }
 
     private void blockScreenOn() {
@@ -3258,14 +3242,13 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         }
 
         HighBrightnessModeController getHighBrightnessModeController(Handler handler, int width,
-                int height, IBinder displayToken, String displayUniqueId, float brightnessMin,
+                int height, String displayUniqueId, float brightnessMin,
                 float brightnessMax, HighBrightnessModeData hbmData,
-                HighBrightnessModeController.HdrBrightnessDeviceConfig hdrBrightnessCfg,
                 Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata,
                 Context context) {
-            return new HighBrightnessModeController(handler, width, height, displayToken,
-                    displayUniqueId, brightnessMin, brightnessMax, hbmData, hdrBrightnessCfg,
-                    hbmChangeCallback, hbmMetadata, context);
+            return new HighBrightnessModeController(handler, width, height, displayUniqueId,
+                    brightnessMin, brightnessMax, hbmData, hbmChangeCallback,
+                    hbmMetadata, context);
         }
 
         BrightnessClamperController getBrightnessClamperController(Handler handler,

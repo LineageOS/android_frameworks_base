@@ -158,10 +158,10 @@ class HighBrightnessModeState {
         mDisplayStatsId = displayUniqueId.hashCode();
     }
 
-    void reportHbmStateChange(float hdrBrightnessValue) {
+    void reportHbmStateChange() {
         int state = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_OFF;
         if (mHbmMode == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
-                && hdrBrightnessValue > mHbmData.transitionPoint) {
+                && mBrightness >= mHbmData.transitionPoint) {
             state = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_HDR;
         } else if (mHbmMode == BrightnessInfo.HIGH_BRIGHTNESS_MODE_SUNLIGHT
                 && mBrightness > mHbmData.transitionPoint) {
