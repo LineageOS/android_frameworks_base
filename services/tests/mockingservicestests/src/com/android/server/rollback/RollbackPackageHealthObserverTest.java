@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -53,7 +54,7 @@ import android.util.SparseArray;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.PackageWatchdog;
 import com.android.server.SystemConfig;
 import com.android.server.crashrecovery.CrashRecoveryUtils;
@@ -68,8 +69,6 @@ import org.junit.runner.RunWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.MockitoSession;
-import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 
 import java.io.File;
@@ -108,7 +107,12 @@ public class RollbackPackageHealthObserverTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private HashMap<String, String> mSystemSettingsMap;
-    private MockitoSession mSession;
+    @Rule
+    public final ExtendedMockitoRule mockitoRule = new ExtendedMockitoRule.Builder(this)
+            .spyStatic(Environment.class)
+            .spyStatic(PackageWatchdog.class)
+            .spyStatic(SystemProperties.class)
+            .build();
     private static final String APP_A = "com.package.a";
     private static final String APP_B = "com.package.b";
     private static final String APP_C = "com.package.c";
@@ -126,13 +130,6 @@ public class RollbackPackageHealthObserverTest {
 
     @Before
     public void setup() {
-        mSession = ExtendedMockito.mockitoSession()
-                .initMocks(this)
-                .strictness(Strictness.LENIENT)
-                .spyStatic(Environment.class)
-                .spyStatic(PackageWatchdog.class)
-                .spyStatic(SystemProperties.class)
-                .startMocking();
         mSystemSettingsMap = new HashMap<>();
 
         // Mock PackageWatchdog
@@ -185,7 +182,6 @@ public class RollbackPackageHealthObserverTest {
 
     @After
     public void tearDown() throws Exception {
-        mSession.finishMocking();
         deleteRollbackTimestampsTempFile();
     }
 
