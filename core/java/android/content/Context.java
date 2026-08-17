@@ -6811,6 +6811,13 @@ public abstract class Context {
     public static final String APP_FUNCTION_SERVICE = "app_function";
 
     /**
+     * Service name for the safety evaluator manager system service
+     * ({@code "safety_evaluator_manager"}).
+     */
+    @Hide
+    public static final String SAFETY_EVALUATOR_SERVICE = "safety_evaluator_manager";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.app.AppInteractionManager} for managing app interactions.
      *
