@@ -160,6 +160,10 @@ IRenderPipeline::DrawResult SkiaOpenGLPipeline::draw(
         preTransform = SkMatrix::I();
     }
 
+    if (surface.get() == nullptr) {
+        return {false, -1, android::base::unique_fd{}};
+    }
+
     SkPoint lightCenter = preTransform.mapPoint({lightGeometry.center.x, lightGeometry.center.y});
     LightGeometry localGeometry = lightGeometry;
     localGeometry.center.x = lightCenter.fX;
