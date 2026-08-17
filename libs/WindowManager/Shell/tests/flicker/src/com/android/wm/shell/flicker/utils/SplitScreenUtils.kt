@@ -334,20 +334,27 @@ object SplitScreenUtils {
 
     fun createShortcutOnHotseatIfNotExist(tapl: LauncherInstrumentation, appName: String) {
         // Check if appName is already present on any hotseat cell
-        val iconsLength = tapl.workspace.getHotseatAppIconCount()
-
-        for (i in 0 until iconsLength) {
-            val hotseatIcon = tapl.workspace.getHotseatAppIcon(i)
-            if (hotseatIcon.appName == appName) {
-                return
+        val maxColumns = tapl.workspace.rowsAndCols.x
+        for (i in 0 until maxColumns) {
+            try {
+                val hotseatIcon = tapl.workspace.getHotseatAppIcon(i)
+                if (hotseatIcon.appName == appName) {
+                    return
+                }
+            } catch (e: AssertionError) {
+                // Empty cell, skip safely
             }
         }
 
-        // If not present, check if cell 0 is occupied and remove it to make space
-        if (iconsLength > 0) {
+        // If cell 0 is occupied, remove it to prevent creating a folder.
+        // If it throws, the cell is empty so it's already safe to drag over.
+        try {
             val hotseatIcon = tapl.workspace.getHotseatAppIcon(0)
             tapl.workspace.deleteAppIcon(hotseatIcon)
+        } catch (e: AssertionError) {
+            // cell 0 is already empty
         }
+
         val allApps = tapl.workspace.switchToAllApps()
         allApps.freeze()
         try {
@@ -358,14 +365,16 @@ object SplitScreenUtils {
     }
 
     fun cleanUpShortcutOnHotseat(tapl: LauncherInstrumentation, appName: String) {
-        // Check if appName is already present on any hotseat cell
-        val iconsLength = tapl.workspace.getHotseatAppIconCount()
-
-        for (i in 0 until iconsLength) {
-            val hotseatIcon = tapl.workspace.getHotseatAppIcon(i)
-            if (hotseatIcon?.appName == appName) {
-                tapl.workspace.deleteAppIcon(hotseatIcon)
-                return
+        val maxColumns = tapl.workspace.rowsAndCols.x
+        for (i in 0 until maxColumns) {
+            try {
+                val hotseatIcon = tapl.workspace.getHotseatAppIcon(i)
+                if (hotseatIcon.appName == appName) {
+                    tapl.workspace.deleteAppIcon(hotseatIcon)
+                    return
+                }
+            } catch (e: AssertionError) {
+                // Empty cell, skip safely
             }
         }
     }
