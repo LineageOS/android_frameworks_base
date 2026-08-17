@@ -102,7 +102,6 @@ public class ImageButton extends ImageView {
         return ImageButton.class.getName();
     }
 
-    @FlaggedApi(FLAG_ENABLE_ARROW_ICON_ON_HOVER_WHEN_CLICKABLE)
     @Override
     public PointerIcon onResolvePointerIcon(MotionEvent event, int pointerIndex) {
         if (getPointerIcon() == null && isClickable() && isEnabled()

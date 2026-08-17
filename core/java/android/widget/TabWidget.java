@@ -522,7 +522,6 @@ public class TabWidget extends LinearLayout implements OnFocusChangeListener {
         }
     }
 
-    @FlaggedApi(FLAG_ENABLE_ARROW_ICON_ON_HOVER_WHEN_CLICKABLE)
     @Override
     public void addView(View child) {
         if (child.getLayoutParams() == null) {

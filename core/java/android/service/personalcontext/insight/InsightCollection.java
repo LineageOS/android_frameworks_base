@@ -132,7 +132,6 @@ public final class InsightCollection extends ContextInsight implements Iterable<
     @Override
     @NonNull
     @Deprecated
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<PublishedContextHint> getOriginHints() {
         final Set<PublishedContextHint> originHints = new HashSet<>();
         for (final ContextInsight insight : mInsights) {
@@ -146,7 +145,6 @@ public final class InsightCollection extends ContextInsight implements Iterable<
      */
     @Deprecated
     @SystemApi
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Override
     @NonNull
     public Set<Token> getTokens() {

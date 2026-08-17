@@ -1067,7 +1067,6 @@ public class ContextWrapper extends Context {
         return mBase.checkUriPermission(uri, pid, uid, modeFlags);
     }
 
-    @FlaggedApi(android.security.Flags.FLAG_CONTENT_URI_PERMISSION_APIS)
     @Override
     public int checkContentUriPermissionFull(@NonNull Uri uri, int pid, int uid, int modeFlags) {
         return mBase.checkContentUriPermissionFull(uri, pid, uid, modeFlags);
