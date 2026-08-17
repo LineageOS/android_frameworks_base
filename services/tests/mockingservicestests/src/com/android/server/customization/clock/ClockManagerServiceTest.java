@@ -61,6 +61,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -691,6 +692,60 @@ public class ClockManagerServiceTest {
                             /* completion= */ null,
                             /* userId= */ USER_ID);
                 });
+    }
+
+    @Test
+    public void testSetClockWithAssets_clientHangs_watchdogAbortsTransfer() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        List<String> assetNames = Arrays.asList("asset_hang.png");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_timeout",
+                        /* title= */ "Timeout Clock",
+                        /* description= */ "Simulates a frozen client",
+                        /* seedColor= */ null,
+                        /* assetNames= */ assetNames,
+                        /* content= */ null);
+
+        TestCallback completionCallback = new TestCallback();
+
+        // Trigger the update
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ completionCallback,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        assertTrue(pipes.containsKey("asset_hang.png"));
+
+        // Hang the client for 12 seconds
+        boolean didCallbackFire =
+                completionCallback.waitForCallback(Duration.ofSeconds(12).toMillis());
+
+        // Verify the service correctly aborted the request
+        assertFalse("Completion callback should NOT fire on a timed-out abort", didCallbackFire);
+        // Verify the clock description was not committed
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertNull("System state should remain unchanged after an aborted transfer", instance);
+        // Verify temp files deleted
+        File clockDir = new File(mTestSystemDeDir, "clock");
+        File finalAssetFile = new File(clockDir, "asset_hang.png");
+
+        assertFalse("Final asset file must not exist", finalAssetFile.exists());
+        if (clockDir.exists()) {
+            File[] remainingFiles = clockDir.listFiles();
+            if (remainingFiles != null) {
+                for (File file : remainingFiles) {
+                    assertFalse(
+                            "Temporary file was not cleaned up by the watchdog: " + file.getName(),
+                            file.getName().endsWith(".tmp"));
+                }
+            }
+        }
+        pipes.get("asset_hang.png").close();
     }
 
     private void deleteRecursively(File file) {
