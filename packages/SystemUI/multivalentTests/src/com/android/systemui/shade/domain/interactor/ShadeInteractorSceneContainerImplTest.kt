@@ -1338,6 +1338,52 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         assertThat(shadeBounds).isEqualTo(bounds)
     }
 
+    @Test
+    fun collapseNotificationsShade_singleShade_bouncerActive_preservesBouncerOverlay() =
+        kosmos.runTest {
+            enableSingleShade()
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+            assertThat(shadeMode).isEqualTo(ShadeMode.Single)
+
+            sceneInteractor.changeScene(Scenes.Shade, "reason")
+            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+            setSceneTransition(Idle(Scenes.Shade, setOf(Overlays.Bouncer)), skipChangeScene = true)
+            assertThat(currentScene).isEqualTo(Scenes.Shade)
+            assertThat(currentOverlays).containsExactly(Overlays.Bouncer)
+
+            underTest.collapseNotificationsShade("reason")
+
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).containsExactly(Overlays.Bouncer)
+        }
+
+    @Test
+    fun collapseQuickSettingsShade_singleShade_bouncerActive_preservesBouncerOverlay() =
+        kosmos.runTest {
+            enableSingleShade()
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+            assertThat(shadeMode).isEqualTo(ShadeMode.Single)
+
+            sceneInteractor.changeScene(Scenes.QuickSettings, "reason")
+            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+            setSceneTransition(
+                Idle(Scenes.QuickSettings, setOf(Overlays.Bouncer)),
+                skipChangeScene = true,
+            )
+            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
+            assertThat(currentOverlays).containsExactly(Overlays.Bouncer)
+
+            underTest.collapseQuickSettingsShade(
+                loggingReason = "reason",
+                bypassNotificationsShade = true,
+            )
+
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).containsExactly(Overlays.Bouncer)
+        }
+
     private fun Kosmos.showOverlay(overlay: OverlayKey) {
         val currentScene by collectLastValue(sceneInteractor.currentScene)
         val initialScene = checkNotNull(currentScene)
