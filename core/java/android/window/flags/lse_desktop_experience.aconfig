@@ -1572,6 +1572,9 @@ flag {
     description: "Notify recent tasks about TO_BACK changes in TaskStackTransitionObserver plus /n"
                  "other necessary fixes."
     bug: "481403078"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
