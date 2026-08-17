@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"অনুমতিৰ প্ৰয়োজন"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ইনষ্টল কৰাটো অৱৰোধ কৰা হৈছে"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt;ক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিবনে?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"এপ্‌ সাজু কৰি থকা হৈছে…"</string>
     <string name="title_install" msgid="6806728682404990326">"এই এপ্‌টো ইনষ্টল কৰিবনে?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ইনষ্টল কৰি থকা হৈছে…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"এই এপ্‌ ষ্ট’ৰটো Androidত পঞ্জীয়ন কৰা হৈছে"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"এই ষ্ট’ৰটো ইনষ্টল কৰাটোৱে ইয়াক আপোনাৰ ডিভাইচত এপ্‌ ইনষ্টল আৰু পৰিচালনা কৰিবলৈ সুবিধা দিব"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"এপৰ যিকোনো পৰ্যালোচনা, ডাউনল’ড আৰু আপডে’ট বিকাশকৰ্তা <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>এ পৰিচালনা কৰে"</string>
-    <string name="store_information" msgid="4195243014491461386">"ষ্ট’ৰৰ বিষয়ে তথ্য"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"ষ্ট’ৰৰ চৰ্ত, নীতি আৰু সহায়"</string>
-    <string name="learn_more" msgid="6186130161634565700">"অধিক জানক"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"ষ্ট’ৰ ইনষ্টল কৰা হৈছে"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ষ্ট’ৰ আপডে’ট কৰা হৈছে"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"এই এপ্‌টোৱে সাধাৰণতে &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ৰ পৰা আপডে’ট লাভ কৰে। অন্য এটা উৎস ব্যৱহাৰ কৰি আপডে’ট কৰিলে, আপুনি যিকোনো উৎসৰ পৰা আপোনাৰ টেবলেটত অনাগত আপডে’টসমূহ পাব পাৰে। এপৰ কাৰ্যক্ষমতা সলনি হ’ব পাৰে।"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"আপোনাৰ সুৰক্ষাৰ বাবে আপোনাৰ টিভিটোক বৰ্তমান এই উৎসটোৰ পৰা অজ্ঞাত এপ্‌ ইনষ্টল কৰাৰ অনুমতি দিয়া হোৱা নাই। আপুনি এইটো ছেটিঙত সলনি কৰিব পাৰে।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"আপোনাৰ সুৰক্ষাৰ বাবে আপোনাৰ ঘড়ীটোক বৰ্তমান এই উৎসটোৰ পৰা অজ্ঞাত এপ্‌ ইনষ্টল কৰাৰ অনুমতি দিয়া হোৱা নাই। আপুনি এইটো ছেটিঙত সলনি কৰিব পাৰে।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"আপোনাৰ সুৰক্ষাৰ বাবে আপোনাৰ ফ’নটোক বৰ্তমান এই উৎসটোৰ পৰা অজ্ঞাত এপ্‌ ইনষ্টল কৰাৰ অনুমতি দিয়া হোৱা নাই। আপুনি এইটো ছেটিঙত সলনি কৰিব পাৰে।"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"বৰ্তমান আপোনাৰ ডিভাইচটো এই উৎসটোৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ কনফিগাৰ কৰি থোৱা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"আপোনাৰ টিভিটো এই উৎসৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ কনফিগাৰ কৰি থোৱা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"আপোনাৰ ঘড়ীটো বৰ্তমান এই উৎসটোৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ কনফিগাৰ কৰি থোৱা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"আপোনাৰ টেবলেটটো বৰ্তমান এই উৎসটোৰ পৰা এপ্‌ ইনষ্টল কৰিবলৈ কনফিগাৰ কৰি থোৱা হোৱা নাই। এই উৎসটোক এপ্‌ ইনষ্টল কৰিবলৈ অনুমতি দিলে আপোনাৰ ডিভাইচ আৰু ডেটা বিপদাপন্ন হ’ব পাৰে। আপুনি এই অনুমতিটো <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ত নিয়ন্ত্ৰণ কৰিব পাৰে।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"আপোনাৰ ফ’ন আৰু ব্যক্তিগত ডেটা অজ্ঞাত এপৰ আক্ৰমণৰ বলি হোৱাৰ সম্ভাৱনা অধিক। আপুনি এই এপ্‌টো ইনষ্টল কৰি এপ্‌টোৰ ব্যৱহাৰৰ ফলত আপোনাৰ ফ’নত হ’ব পৰা যিকোনো ক্ষতি বা ডেটা ক্ষয়ৰ বাবে আপুনি নিজে দায়ী হ’ব বুলি সন্মতি দিয়ে।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"আপোনাৰ টেবলেট আৰু ব্যক্তিগত ডেটা অজ্ঞাত এপৰ আক্ৰমণৰ বলি হোৱাৰ সম্ভাৱনা অধিক। এই এপ্‌টো ইনষ্টল কৰি আপুনি ইয়াক ব্যৱহাৰ কৰাৰ ফলত আপোনাৰ টেবলেটত হ’ব পৰা যিকোনো ক্ষতি বা ডেটা ক্ষয়ৰ বাবে আপুনি নিজে দায়ী হ’ব বুলি সন্মতি দিয়ে।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"আপোনাৰ টিভি আৰু ব্যক্তিগত ডেটা অজ্ঞাত এপৰ আক্ৰমণৰ বলি হোৱাৰ সম্ভাৱনা অধিক। আপুনি এই এপ্‌টো ইনষ্টল কৰি এপ্‌টোৰ ব্যৱহাৰৰ ফলত আপোনাৰ টিভিত হ’ব পৰা যিকোনো ক্ষতি বা ডেটা ক্ষয়ৰ বাবে আপুনি নিজে দায়ী হ’ব বুলি সন্মতি দিয়ে।"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"পুনঃস্থাপন কৰক"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"আপডে’ট আনইনষ্টল কৰক"</string>
     <string name="button_settings" msgid="3837571366246132287">"ছেটিং"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ছেটিং"</string>
     <string name="button_retry" msgid="6736082260813816198">"পুনৰ চেষ্টা কৰক"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"সদায় অনুমতি দিয়ক"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"কেৱল এইবাৰৰ বাবে"</string>

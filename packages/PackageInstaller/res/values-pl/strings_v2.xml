@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Wymagane uprawnienia"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalacja zablokowana"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Zezwolić aplikacji &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; na instalowanie aplikacji?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Przygotowuję aplikację…"</string>
     <string name="title_install" msgid="6806728682404990326">"Zainstalować tę aplikację?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Instaluję…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Ten sklep z aplikacjami jest zarejestrowany w Androidzie"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Po zainstalowaniu tego sklepu będzie można instalować z niego aplikacje na urządzeniu i nimi zarządzać"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Wszelkimi opiniami, pobieraniem i aktualizacjami aplikacji zarządza deweloper <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Informacje o sklepie"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Warunki, zasady i pomoc dotycząca sklepu"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Więcej informacji"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Sklep został zainstalowany"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Sklep został zaktualizowany"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Źródłem aktualizacji tej aplikacji zwykle jest &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Jeśli zainstalujesz aktualizację z innego źródła, możesz w przyszłości otrzymywać na tablecie aktualizacje z dowolnych źródeł. Funkcje aplikacji mogą się zmienić."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Ze względów bezpieczeństwa na Twoim telewizorze nie można obecnie instalować nieznanych aplikacji z tego źródła. Możesz to zmienić w Ustawieniach."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Ze względów bezpieczeństwa na Twoim zegarku nie można obecnie instalować nieznanych aplikacji z tego źródła. Możesz to zmienić w Ustawieniach."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Ze względów bezpieczeństwa na Twoim telefonie nie można obecnie instalować nieznanych aplikacji z tego źródła. Możesz to zmienić w Ustawieniach."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Twoje urządzenie nie jest obecnie skonfigurowane do instalowania aplikacji z tego źródła. Zezwolenie temu źródłu na instalowanie aplikacji może narazić Twoje urządzenie i dane na ryzyko. Możesz zarządzać tym uprawnieniem w sekcji <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"Twój telewizor nie jest obecnie skonfigurowany do instalowania aplikacji z tego źródła. Zezwolenie temu źródłu na instalowanie aplikacji może narazić Twoje urządzenie i dane na ryzyko. Możesz zarządzać tym uprawnieniem w sekcji <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Twój zegarek nie jest obecnie skonfigurowany do instalowania aplikacji z tego źródła. Zezwolenie temu źródłu na instalowanie aplikacji może narazić Twoje urządzenie i dane na ryzyko. Możesz zarządzać tym uprawnieniem w sekcji <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Twój tablet nie jest obecnie skonfigurowany do instalowania aplikacji z tego źródła. Zezwolenie temu źródłu na instalowanie aplikacji może narazić Twoje urządzenie i dane na ryzyko. Możesz zarządzać tym uprawnieniem w sekcji <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefon i dane osobiste są bardziej narażone na atak przez nieznane aplikacje. Instalując tę aplikację, bierzesz na siebie odpowiedzialność za ewentualne uszkodzenie telefonu lub utratę danych w wyniku jej używania."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tablet i dane osobiste są bardziej narażone na atak przez nieznane aplikacje. Instalując tę aplikację, bierzesz na siebie odpowiedzialność za ewentualne uszkodzenie tabletu lub utratę danych w wyniku jej używania."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Telewizor i dane osobiste są bardziej narażone na atak przez nieznane aplikacje. Instalując tę aplikację, bierzesz na siebie odpowiedzialność za ewentualne uszkodzenie telewizora lub utratę danych w wyniku jej używania."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Przywróć"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Odinstaluj aktualizacje"</string>
     <string name="button_settings" msgid="3837571366246132287">"Ustawienia"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ustawienia"</string>
     <string name="button_retry" msgid="6736082260813816198">"Spróbuj ponownie"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Zawsze zezwalaj"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Tylko tym razem"</string>

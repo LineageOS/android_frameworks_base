@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Autorizzazione necessaria"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Installazione bloccata"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Consentire a \"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>\" di installare app?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Preparazione dell\'app in corso…"</string>
     <string name="title_install" msgid="6806728682404990326">"Vuoi installare l\'app?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Installazione in corso…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Questo store è registrato con Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"L\'installazione di questo store consentirà di installare e gestire le app sul tuo dispositivo"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Recensioni, download e aggiornamenti delle app sono gestiti dallo sviluppatore, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Informazioni sullo store"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Termini, norme e assistenza dello store"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Scopri di più"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Store installato"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Store aggiornato"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Generalmente l\'app riceve gli aggiornamenti da &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Se la aggiorni usando un\'origine diversa, in futuro potresti ricevere aggiornamenti da qualsiasi origine sul tablet. La funzionalità dell\'app potrebbe cambiare."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Per motivi di sicurezza, la tua TV non è attualmente autorizzata a installare app sconosciute da questa origine. Puoi modificare questa opzione nelle Impostazioni."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Per motivi di sicurezza, il tuo smartwatch non è attualmente autorizzato a installare app sconosciute da questa origine. Puoi modificare questa opzione nelle Impostazioni."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Per motivi di sicurezza, il tuo smartphone non è attualmente autorizzato a installare app sconosciute da questa origine. Puoi modificare questa opzione nelle Impostazioni."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Il tuo dispositivo non è configurato per installare app da questa origine. Se consenti a questa origine di installare app, potresti mettere a rischio il tuo dispositivo e i tuoi dati. Puoi controllare questa autorizzazione in <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"Al momento, la tua TV non è configurata per installare app da questa origine. Se consenti a questa origine di installare app, potresti mettere a rischio il tuo dispositivo e i tuoi dati. Puoi controllare questa autorizzazione in <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Al momento, il tuo smartwatch non è configurato per installare app da questa origine. Se consenti a questa origine di installare app, potresti mettere a rischio il tuo dispositivo e i tuoi dati. Puoi controllare questa autorizzazione in <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Al momento, il tuo tablet non è configurato per installare app da questa origine. Se consenti a questa origine di installare app, potresti mettere a rischio il tuo dispositivo e i tuoi dati. Puoi controllare questa autorizzazione in <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"I dati dello smartphone e i dati personali sono più vulnerabili agli attacchi di app sconosciute. Se installi questa app, accetti di essere responsabile degli eventuali danni allo smartphone o dell\'eventuale perdita di dati derivanti dall\'uso dell\'app."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"I dati del tablet e i dati personali sono più vulnerabili agli attacchi di app sconosciute. Se installi questa app, accetti di essere responsabile degli eventuali danni al tablet o dell\'eventuale perdita di dati derivanti dall\'uso dell\'app."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"I dati della TV e i dati personali sono più vulnerabili agli attacchi di app sconosciute. Se installi questa app, accetti di essere responsabile degli eventuali danni alla TV o dell\'eventuale perdita di dati derivanti dall\'uso dell\'app."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Ripristina"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Disinstalla aggiornamenti"</string>
     <string name="button_settings" msgid="3837571366246132287">"Impostazioni"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"impostazioni"</string>
     <string name="button_retry" msgid="6736082260813816198">"Riprova"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Consenti sempre"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Solo questa volta"</string>

@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Este necesară permisiunea"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalare blocată"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Permiți ca &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; să instaleze aplicații?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Se pregătește aplicația…"</string>
     <string name="title_install" msgid="6806728682404990326">"Instalezi această aplicație?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Se instalează…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Acest magazin de aplicații este înregistrat la Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Dacă instalezi magazinul, acesta va putea să instaleze și să gestioneze aplicații pe dispozitivul tău"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Recenziile, descărcările și actualizările aplicației sunt gestionate de dezvoltator, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Informații despre magazin"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Condiții, politici și asistență pentru magazin"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Află mai multe"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Magazinul a fost instalat"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Magazinul a fost actualizat"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"De obicei, aplicația primește actualizări de la &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Dacă actualizezi din altă sursă, este posibil să primești actualizări viitoare din orice sursă pe tabletă. Funcționalitatea aplicației se poate modifica."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Din motive de securitate, televizorul tău nu are permisiunea să instaleze aplicații necunoscute din această sursă. Poți schimba opțiunea din Setări."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Din motive de securitate, ceasul tău nu are permisiunea să instaleze aplicații necunoscute din această sursă. Poți schimba opțiunea din Setări."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Din motive de securitate, telefonul tău nu are permisiunea să instaleze aplicații necunoscute din această sursă. Poți schimba opțiunea din Setări."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Momentan, dispozitivul nu este configurat să instaleze aplicații din această sursă. Dacă permiți sursei să instaleze aplicații, dispozitivul și datele tale pot fi în pericol. Poți controla această permisiune în <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"Momentan, televizorul nu este configurat să instaleze aplicații din această sursă. Dacă permiți sursei să instaleze aplicații, dispozitivul și datele tale pot fi în pericol. Poți controla această permisiune în <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Momentan, ceasul nu este configurat să instaleze aplicații din această sursă. Dacă permiți sursei să instaleze aplicații, dispozitivul și datele tale pot fi în pericol. Poți controla această permisiune în <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Momentan, tableta nu este configurată să instaleze aplicații din această sursă. Dacă permiți sursei să instaleze aplicații, dispozitivul și datele tale pot fi în pericol. Poți controla această permisiune în <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefonul și datele tale cu caracter personal sunt mai vulnerabile la un atac din partea aplicațiilor necunoscute. Dacă instalezi această aplicație, accepți că ești singura persoană responsabilă pentru deteriorarea telefonului sau pentru pierderea datelor, care pot avea loc în urma folosirii acesteia."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tableta și datele tale cu caracter personal sunt mai vulnerabile la un atac din partea aplicațiilor necunoscute. Dacă instalezi aplicația, accepți că ești singura persoană responsabilă pentru deteriorarea tabletei sau pentru pierderea datelor, care pot avea loc în urma folosirii acesteia."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Televizorul și datele tale cu caracter personal sunt mai vulnerabile la un atac din partea aplicațiilor necunoscute. Dacă instalezi această aplicație, accepți că ești singura persoană responsabilă pentru deteriorarea televizorului sau pentru pierderea datelor, care pot avea loc în urma folosirii acesteia."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Restabilește"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Dezinstalează actualizările"</string>
     <string name="button_settings" msgid="3837571366246132287">"Setări"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"setări"</string>
     <string name="button_retry" msgid="6736082260813816198">"Încearcă din nou"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Permite întotdeauna"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Doar de data aceasta"</string>

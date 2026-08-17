@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Nepieciešama atļauja"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalēšana ir bloķēta"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Vai atļaut &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; instalēt lietotnes?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Notiek lietotnes sagatavošana…"</string>
     <string name="title_install" msgid="6806728682404990326">"Vai instalēt šo lietotni?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Notiek instalēšana…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Šis lietotņu veikals ir reģistrēts Android platformā"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Instalējot šo veikalu, tam tiks atļauts instalēt un pārvaldīt lietotnes jūsu ierīcē."</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Visas lietotņu atsauksmes, lejupielādes un atjauninājumus pārvalda izstrādātājs <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>."</string>
-    <string name="store_information" msgid="4195243014491461386">"Veikala informācija"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Veikala noteikumi, politikas un atbalsts"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Uzzināt vairāk"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Veikals ir instalēts"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Veikals ir atjaunināts"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Šī lietotne parasti saņem atjauninājumus no &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Veicot atjaunināšanu no cita avota, iespējams, turpmāk planšetdatorā saņemsiet atjauninājumus no jebkāda avota. Lietotnes funkcionalitāte var mainīties."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Drošības apsvērumu dēļ jūsu televizorā pašlaik nav atļauts instalēt nezināmas lietotnes no šī avota. Šo atļauju varat mainīt iestatījumos."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Drošības apsvērumu dēļ jūsu pulkstenī pašlaik nav atļauts instalēt nezināmas lietotnes no šī avota. Šo atļauju varat mainīt iestatījumos."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Drošības apsvērumu dēļ jūsu tālrunī pašlaik nav atļauts instalēt nezināmas lietotnes no šī avota. Šo atļauju varat mainīt iestatījumos."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Jūsu ierīce pašlaik nav konfigurēta tā, lai tajā varētu instalēt lietotnes no šī avota. Atļaujot šim avotam instalēt lietotnes, var tikt apdraudēta jūsu ierīce un dati. Šo atļauju varat pārvaldīt sadaļā <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"Jūsu televizors pašlaik nav konfigurēts tā, lai tajā varētu instalēt lietotnes no šī avota. Atļaujot šim avotam instalēt lietotnes, var tikt apdraudēta jūsu ierīce un dati. Šo atļauju varat pārvaldīt sadaļā <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Jūsu pulkstenis pašlaik nav konfigurēts tā, lai tajā varētu instalēt lietotnes no šī avota. Atļaujot šim avotam instalēt lietotnes, var tikt apdraudēta jūsu ierīce un dati. Šo atļauju varat pārvaldīt sadaļā <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Jūsu planšetdators pašlaik nav konfigurēts tā, lai tajā varētu instalēt lietotnes no šī avota. Atļaujot šim avotam instalēt lietotnes, var tikt apdraudēta jūsu ierīce un dati. Šo atļauju varat pārvaldīt sadaļā <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Jūsu tālrunis un personīgie dati ir neaizsargātāki pret uzbrukumiem no nezināmām lietotnēm. Instalējot šo lietotni, jūs piekrītat, ka esat atbildīgs par tālruņa bojājumiem vai datu zudumu, kas var rasties lietotnes dēļ."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Jūsu planšetdators un personīgie dati ir neaizsargātāki pret uzbrukumiem no nezināmām lietotnēm. Instalējot šo lietotni, jūs piekrītat, ka esat atbildīgs par planšetdatora bojājumiem vai datu zudumu, kas var rasties lietotnes dēļ."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Jūsu televizors un personīgie dati ir neaizsargātāki pret uzbrukumiem no nezināmām lietotnēm. Instalējot šo lietotni, jūs piekrītat, ka esat atbildīgs par televizora bojājumiem vai datu zudumu, kas var rasties lietotnes dēļ."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Atjaunot"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Atinstalēt atjauninājumus"</string>
     <string name="button_settings" msgid="3837571366246132287">"Iestatījumi"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"iestatījumi"</string>
     <string name="button_retry" msgid="6736082260813816198">"Mēģināt vēlreiz"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Vienmēr atļaut"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Tikai šoreiz"</string>

@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"اجازت درکار ہے"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"انسٹال کرنے کو بلاک کردیا گیا"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"‏‫&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; کو ایپس انسٹال کرنے کی اجازت دیں؟"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ایپ تیار ہو رہی ہے…"</string>
     <string name="title_install" msgid="6806728682404990326">"یہ ایپ انسٹال کریں؟"</string>
     <string name="title_installing" msgid="3738380766257176010">"انسٹال ہو رہی ہے…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"‏یہ ایپ اسٹور Android کے ساتھ رجسٹرڈ ہے"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"اس اسٹور کو انسٹال کرنے سے اسے آپ کے آلے پر ایپس انسٹال کرنے اور ان کا نظم کرنے کی اجازت مل جائے گی"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ایپ کے کسی بھی جائزے، ڈاؤن لوڈز اور اپ ڈیٹس کا نظم ڈویلپر، <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> کے ذریعے کیا جاتا ہے"</string>
-    <string name="store_information" msgid="4195243014491461386">"اسٹور کی معلومات"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"اسٹور کی شرائط، پالیسیاں اور سپورٹ"</string>
-    <string name="learn_more" msgid="6186130161634565700">"مزید جانیں"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"اسٹور انسٹال ہو گیا"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"اسٹور اپ ڈیٹ ہو گیا"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"‏یہ ایپ عام طور پر &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; سے اپ ڈیٹس موصول کرتی ہے۔ کسی مختلف ذریعے کا استعمال کرتے ہوئے اپ ڈیٹ کر کے، آپ اپنے ٹیبلیٹ پر کسی بھی وسیلے سے مستقبل کی اپ ڈیٹس حاصل کر سکتے ہیں۔ ایپ کی فعالیت تبدیل ہو سکتی ہے۔"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"‏آپ کی سیکیورٹی کی خاطر فی الحال آپ کے TV کو اس ماخذ سے نامعلوم ایپس انسٹال کرنے کی اجازت نہیں ہے۔ آپ ترتیبات میں اسے تبدیل کر سکتے ہیں۔"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"آپ کی سیکیورٹی کی خاطر، فی الحال آپ کی گھڑی کو اس ماخذ سے نامعلوم ایپس کو انسٹال کرنے کی اجازت نہیں ہے۔ آپ ترتیبات میں اسے تبدیل کر سکتے ہیں۔"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"آپ کی سیکیورٹی کی خاطر فی الحال آپ کے فون کو اس ماخذ سے نامعلوم ایپس انسٹال کرنے کی اجازت نہیں ہے۔ آپ ترتیبات میں اسے تبدیل کر سکتے ہیں۔"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"آپ کا آلہ فی الحال اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"‏آپ کا TV فی الحال اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"آپ کی گھڑی فی الحال اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"آپ کا ٹیبلیٹ فی الحال اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"آپ کے فون اور ذاتی ڈیٹا کو نامعلوم ایپس کی جانب سے حملے کا زیادہ خطرہ ہے۔ اس ایپ کو انسٹال کر کے، آپ اس بات سے متفق ہیں کہ آپ اس سے اپنے فون کو ہونے والے کسی بھی نقصان یا ڈیٹا کے نقصان کے لئے خود ذمہ دار ہیں۔"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"آپ کے ٹیبلیٹ اور ذاتی ڈیٹا کو نامعلوم ایپس کی جانب سے حملے کا زیادہ خطرہ ہے۔ اس ایپ کو انسٹال کر کے، آپ اس بات سے متفق ہیں کہ آپ اس سے اپنے ٹیبلیٹ کو ہونے والے کسی بھی نقصان یا ڈیٹا کے نقصان کے لئے خود ذمہ دار ہیں۔"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"‏آپ کے TV اور ذاتی ڈیٹا کو نامعلوم ایپس کی جانب سے حملے کا زیادہ خطرہ ہے۔ اس ایپ کو انسٹال کر کے، آپ اس بات سے متفق ہیں کہ آپ اس سے اپنے TV کو ہونے والے کسی بھی نقصان یا ڈیٹا کے نقصان کے لئے خود ذمہ دار ہیں۔"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"بحال کریں"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"اپ ڈیٹس اَن انسٹال کریں"</string>
     <string name="button_settings" msgid="3837571366246132287">"ترتیبات"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ترتیبات"</string>
     <string name="button_retry" msgid="6736082260813816198">"دوبارہ کوشش کریں"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"ہمیشہ اجازت دیں"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"صرف اس وقت"</string>

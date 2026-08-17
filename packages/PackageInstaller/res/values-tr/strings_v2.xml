@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"İzin gerekli"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Yükleme engellendi"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; adlı kaynağın uygulama yüklemesine izin verilsin mi?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Uygulama hazırlanılıyor…"</string>
     <string name="title_install" msgid="6806728682404990326">"Bu uygulama yüklensin mi?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Yükleniyor…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Bu uygulama mağazası Android\'e kayıtlı"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Bu mağazanın yüklenmesi, mağazanın cihazınıza uygulama yüklemesine ve uygulamaları yönetmesine olanak tanır"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> adlı geliştirici tarafından yönetilir"</string>
-    <string name="store_information" msgid="4195243014491461386">"Mağaza bilgileri"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Mağaza şartları, politikaları ve destek"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Daha fazla bilgi"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Mağaza yüklendi"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Mağaza güncellendi"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Bu uygulama genellikle &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; kaynağından güncelleme alır. Farklı bir kaynaktan güncellerseniz ileride tabletinizde herhangi bir kaynaktan güncelleme alabilirsiniz. Uygulama işlevselliği değişebilir."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Güvenlik nedeniyle şu anda TV\'nizin bu kaynaktan bilinmeyen uygulamalar yüklemesine izin verilmemektedir. Bunu Ayarlar\'da değiştirebilirsiniz."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Güvenlik nedeniyle şu anda kol saatinizin bu kaynaktan bilinmeyen uygulamalar yüklemesine izin verilmemektedir. Bunu Ayarlar\'da değiştirebilirsiniz."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Güvenlik nedeniyle şu anda telefonunuzun bu kaynaktan bilinmeyen uygulamalar yüklemesine izin verilmemektedir. Bunu Ayarlar\'da değiştirebilirsiniz."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Cihazınız şu anda bu kaynaktan uygulama yükleyecek şekilde yapılandırılmamış. Bu kaynağın uygulama yüklemesine izin vermek cihazınızı ve verilerinizi riske atabilir. Bu izni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> bölümünden kontrol edebilirsiniz."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"TV\'niz şu anda bu kaynaktan uygulama yükleyecek şekilde yapılandırılmamış. Bu kaynağın uygulama yüklemesine izin vermek cihazınızı ve verilerinizi riske atabilir. Bu izni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> bölümünden kontrol edebilirsiniz."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Kol saatiniz şu anda bu kaynaktan uygulama yükleyecek şekilde yapılandırılmamış. Bu kaynağın uygulama yüklemesine izin vermek cihazınızı ve verilerinizi riske atabilir. Bu izni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> bölümünden kontrol edebilirsiniz."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Tabletiniz şu anda bu kaynaktan uygulama yükleyecek şekilde yapılandırılmamış. Bu kaynağın uygulama yüklemesine izin vermek cihazınızı ve verilerinizi riske atabilir. Bu izni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> bölümünden kontrol edebilirsiniz."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefonunuz ve kişisel verileriniz, bilinmeyen uygulamaların saldırılarına karşı daha savunmasızdır. Bu uygulamayı yükleyerek, uygulama kullanımından dolayı telefonunuzda oluşabilecek hasarın veya uğrayabileceğiniz veri kaybının sorumluluğunu kabul etmiş olursunuz."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tabletiniz ve kişisel verileriniz, bilinmeyen uygulamaların saldırılarına karşı daha savunmasızdır. Bu uygulamayı yükleyerek, uygulama kullanımından dolayı tabletinizde oluşabilecek hasarın veya uğrayabileceğiniz veri kaybının sorumluluğunu kabul etmiş olursunuz."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"TV\'niz ve kişisel verileriniz, bilinmeyen uygulamaların saldırılarına karşı daha savunmasızdır. Bu uygulamayı yükleyerek, uygulama kullanımından dolayı TV\'nizde oluşabilecek hasarın veya uğrayabileceğiniz veri kaybının sorumluluğunu kabul etmiş olursunuz."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Geri yükle"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Güncellemeleri kaldır"</string>
     <string name="button_settings" msgid="3837571366246132287">"Ayarlar"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ayarlar"</string>
     <string name="button_retry" msgid="6736082260813816198">"Tekrar dene"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Her zaman izin ver"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Yalnız bu sefer"</string>

@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Potrebno je odobrenje"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalacija je blokirana"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Dozvoliti izvoru &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; da instalira aplikacije?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Pripremanje aplikacije…"</string>
     <string name="title_install" msgid="6806728682404990326">"Instalirati aplikaciju?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Instaliranje…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Ova trgovina aplikacija je registrirana u Androidu"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Instaliranje ove trgovine će joj dozvoliti da instalira aplikacije na uređaju i upravlja njima"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Recenzijama, preuzimanjima i ažuriranjima aplikacije upravlja programer <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Informacije o trgovini"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Uslovi, pravila i podrška trgovine"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Saznajte više"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Trgovina je instalirana"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Trgovina je ažurirana"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Aplikacija obično prima ažuriranja iz izvora &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ako je ažurirate korištenjem drugog izvora, možda ćete primati buduća ažuriranja iz bilo kojeg izvora na tabletu. Funkcionalnost aplikacije će se možda promijeniti."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Radi vaše sigurnosti, TV-u trenutno nije dozvoljeno da instalira nepoznate aplikacije iz ovog izvora. Ovo možete promijeniti u Postavkama."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Radi vaše sigurnosti, satu trenutno nije dozvoljeno da instalira nepoznate aplikacije iz ovog izvora. Ovo možete promijeniti u Postavkama."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Radi vaše sigurnosti, telefonu trenutno nije dozvoljeno da instalira nepoznate aplikacije iz ovog izvora. Ovo možete promijeniti u Postavkama."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Uređaj trenutno nije konfiguriran da instalira aplikacije iz ovog izvora. Dozvoljavanje ovom izvoru da instalira aplikacije može ugroziti vaš uređaj i podatke. Ovim odobrenjem možete upravljati u <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"TV trenutno nije konfiguriran da instalira aplikacije iz ovog izvora. Dozvoljavanje ovom izvoru da instalira aplikacije može ugroziti vaš uređaj i podatke. Ovim odobrenjem možete upravljati u <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Sat trenutno nije konfiguriran da instalira aplikacije iz ovog izvora. Dozvoljavanje ovom izvoru da instalira aplikacije može ugroziti vaš uređaj i podatke. Ovim odobrenjem možete upravljati u <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Tablet trenutno nije konfiguriran da instalira aplikacije iz ovog izvora. Dozvoljavanje ovom izvoru da instalira aplikacije može ugroziti vaš uređaj i podatke. Ovim odobrenjem možete upravljati u <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Vaši podaci na telefonu i lični podaci izloženiji su napadima nepoznatih aplikacija. Instaliranjem ove aplikacije prihvatate odgovornost za bilo kakvu štetu na telefonu ili gubitak podataka do kojih može doći korištenjem aplikacije."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Vaši podaci na tabletu i lični podaci izloženiji su napadima nepoznatih aplikacija. Instaliranjem ove aplikacije prihvatate odgovornost za bilo kakvu štetu na tabletu ili gubitak podataka do kojih može doći korištenjem aplikacije."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Vaši podaci na TV-u i lični podaci izloženiji su napadima nepoznatih aplikacija. Instaliranjem ove aplikacije prihvatate odgovornost za bilo kakvu štetu na TV-u ili gubitak podataka do kojih može doći korištenjem aplikacije."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Vrati"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Deinstaliraj ažuriranja"</string>
     <string name="button_settings" msgid="3837571366246132287">"Postavke"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"postavkama"</string>
     <string name="button_retry" msgid="6736082260813816198">"Pokušaj ponovo"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Uvijek dozvoli"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Samo ovaj put"</string>

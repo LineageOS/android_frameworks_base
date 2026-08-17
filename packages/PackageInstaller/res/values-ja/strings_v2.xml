@@ -60,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"このアプリストアは Android の承認を受けています"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"このストアをインストールすると、デバイス上でのアプリのインストールや管理をこのストアに許可することになります。"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"アプリのレビュー、ダウンロード、更新はデベロッパー（<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>）が管理します"</string>
-    <string name="store_information" msgid="4195243014491461386">"ストア情報"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"ストアの利用規約、ポリシー、サポート"</string>
-    <string name="learn_more" msgid="6186130161634565700">"詳細"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"ストアをインストールしました"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ストアを更新しました"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"このアプリは通常、&lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; からアップデートを受信しています。別の提供元を使用して更新すると、お使いのタブレットで今後のアップデートを任意の提供元から受け取ることになります。アプリの機能は変更される場合があります。"</string>
