@@ -79,6 +79,7 @@ import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
 import com.android.server.locksettings.SyntheticPasswordManager.PasswordData;
+import com.android.server.security.weaver.MockWeaverService;
 
 import libcore.util.HexEncoding;
 

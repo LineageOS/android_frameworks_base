@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.locksettings;
+package com.android.server.security.weaver;
 
 import android.hardware.weaver.IWeaver;
 import android.hardware.weaver.WeaverConfig;

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.locksettings;
+package com.android.server.security.weaver;
 
 import static org.junit.Assert.assertEquals;
 
