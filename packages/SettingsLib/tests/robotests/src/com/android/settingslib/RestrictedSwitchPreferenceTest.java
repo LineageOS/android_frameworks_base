@@ -31,19 +31,22 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import android.app.Application;
 import android.app.admin.Authority;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyResourcesManager;
 import android.app.admin.DpcAuthority;
 import android.app.admin.EnforcingAdmin;
+import android.app.admin.PolicyEnforcementInfo;
 import android.app.admin.SystemAuthority;
 import android.app.admin.flags.Flags;
 import android.app.ecm.EnhancedConfirmationManager;
-import android.content.ComponentName;
 import android.app.supervision.SupervisionManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Looper;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
@@ -52,11 +55,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
-
-import android.app.Application;
-import android.os.Looper;
-import org.robolectric.Shadows;
-import org.robolectric.shadows.ShadowApplication;
 
 import androidx.preference.PreferenceViewHolder;
 import androidx.test.core.app.ApplicationProvider;
@@ -69,6 +67,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowApplication;
 
 @RunWith(RobolectricTestRunner.class)
 public class RestrictedSwitchPreferenceTest {
@@ -346,6 +346,41 @@ public class RestrictedSwitchPreferenceTest {
                 RestrictedPreferenceHelper.TAG_TRAILING_ICON);
         assertThat(supervisionIcon).isNotNull();
         assertThat(supervisionIcon.getVisibility()).isEqualTo(View.VISIBLE);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED,
+        FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES
+    })
+    public void setSupervisionOverridable_updatesDisableState() {
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager).when(mContext).getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(true);
+
+        EnforcingAdmin supervisionAdmin =
+                new EnforcingAdmin(
+                        "pkg.test",
+                        new SystemAuthority(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                        UserHandle.of(UserHandle.myUserId()),
+                        new ComponentName("admin", "adminclass"));
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mPreference.setSupervisionOverridable(false);
+        mPreference.checkRestrictionAndSetDisabled(
+                UserManager.DISALLOW_ADD_USER, UserHandle.myUserId());
+        mPreference.setDisabledByAdmin(supervisionAdmin);
+        assertThat(mPreference.isDisabledByAdmin()).isTrue();
+
+        mPreference.setSupervisionOverridable(true);
+        assertThat(mPreference.isDisabledByAdmin()).isFalse();
+
+        mPreference.setSupervisionOverridable(false);
+        assertThat(mPreference.isDisabledByAdmin()).isTrue();
     }
 }
 
