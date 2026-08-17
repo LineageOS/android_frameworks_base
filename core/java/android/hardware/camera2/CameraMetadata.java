@@ -2012,7 +2012,6 @@ public abstract class CameraMetadata<TKey> {
      * is always within the device's control before it reaches the application requesting it.</p>
      * @see CameraCharacteristics#INFO_DEVICE_TYPE
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
     public static final int INFO_DEVICE_TYPE_BUILT_IN = 0;
 
     /**
@@ -2031,7 +2030,6 @@ public abstract class CameraMetadata<TKey> {
      * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
      * @see CameraCharacteristics#INFO_DEVICE_TYPE
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
     public static final int INFO_DEVICE_TYPE_EXTERNAL = 1;
 
     /**
@@ -2042,7 +2040,6 @@ public abstract class CameraMetadata<TKey> {
      * <p>The image data should not be assumed to be real.</p>
      * @see CameraCharacteristics#INFO_DEVICE_TYPE
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
     public static final int INFO_DEVICE_TYPE_VIRTUAL = 2;
 
     /**
@@ -2052,7 +2049,6 @@ public abstract class CameraMetadata<TKey> {
      * handle unknown enumeration values.</p>
      * @see CameraCharacteristics#INFO_DEVICE_TYPE
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
     public static final int INFO_DEVICE_TYPE_UNKNOWN = 3;
 
     //
