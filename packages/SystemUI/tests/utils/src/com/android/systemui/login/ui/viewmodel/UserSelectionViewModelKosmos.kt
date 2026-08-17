@@ -16,14 +16,9 @@
 
 package com.android.systemui.login.ui.viewmodel
 
-import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
-val Kosmos.userSelectionViewModel: UserSelectionViewModel by
-    Kosmos.Fixture {
-        UserSelectionViewModel(
-            applicationContext = applicationContext,
-            windowRootViewBlurInteractor = windowRootViewBlurInteractor,
-        )
-    }
+val Kosmos.userSelectionViewModel: UserSelectionViewModel by Kosmos.Fixture {
+    UserSelectionViewModel(windowRootViewBlurInteractor = windowRootViewBlurInteractor)
+}

@@ -19,12 +19,22 @@ package com.android.systemui.login.ui.composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.layout.calculateContainerLayout
+import com.android.compose.layout.containerConfig
+import com.android.compose.layout.containerize
+import com.android.systemui.bouncer.ui.BouncerColors.bouncerContainerColor
+import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
@@ -77,6 +87,37 @@ constructor(
 
 @Composable
 private fun UserSelectionScene(viewModel: UserSelectionViewModel, modifier: Modifier = Modifier) {
-    val backgroundColor = viewModel.backgroundColor
-    Box(modifier.fillMaxSize().background(color = backgroundColor, shape = RectangleShape))
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    val isBlurSupported = viewModel.isBlurCurrentlySupported
+
+    val containerLayout = calculateContainerLayout()
+    val isContainerized = containerLayout != null
+
+    // Background color used for the container (for the containerized layout) or for the full-screen
+    // (for the non-containerized case).
+    val containerBackgroundColor =
+        remember(config, isBlurSupported, isContainerized) {
+            Color(
+                if (isContainerized) {
+                    context.bouncerContainerColor(isBlurSupported)
+                } else {
+                    context.surfaceColor(isBlurSupported)
+                }
+            )
+        }
+
+    val containerShape = if (isContainerized) MaterialTheme.shapes.extraLarge else RectangleShape
+
+    Box(
+        modifier
+            .then(
+                if (isContainerized) {
+                    Modifier.containerize(containerConfig(), containerLayout)
+                } else {
+                    Modifier.fillMaxSize()
+                }
+            )
+            .background(color = containerBackgroundColor, shape = containerShape)
+    )
 }
