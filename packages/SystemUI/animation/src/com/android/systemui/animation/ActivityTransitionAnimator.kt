@@ -183,15 +183,6 @@ constructor(
         // TODO(b/288507023): Remove this flag.
         @JvmField val DEBUG_TRANSITION_ANIMATION = Build.IS_DEBUGGABLE
 
-        /** Durations & interpolators for the navigation bar fading in & out. */
-        private const val ANIMATION_DURATION_NAV_FADE_IN = 266L
-        private const val ANIMATION_DURATION_NAV_FADE_OUT = 133L
-        private val ANIMATION_DELAY_NAV_FADE_IN =
-            TIMINGS.totalDuration - ANIMATION_DURATION_NAV_FADE_IN
-
-        private val NAV_FADE_IN_INTERPOLATOR = Interpolators.STANDARD_DECELERATE
-        private val NAV_FADE_OUT_INTERPOLATOR = PathInterpolator(0.2f, 0f, 1f, 1f)
-
         /** The time we wait before timing out the remote animation after starting the intent. */
         private const val TRANSITION_TIMEOUT = 1_000L
 
