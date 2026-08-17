@@ -30,6 +30,7 @@ import android.content.pm.LauncherApps.ShortcutQuery;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -152,4 +153,14 @@ public abstract class ShortcutServiceInternal {
     public abstract boolean isSharingShortcut(int callingUserId, @NonNull String callingPackage,
             @NonNull String packageName, @NonNull String shortcutId, int userId,
             @NonNull IntentFilter filter);
+
+    /** @hide */
+    public abstract void systemRestoreStarting(
+            @NonNull Collection<String> packages, @UserIdInt int userId);
+
+    /** @hide */
+    public abstract void systemRestoreFinished(@UserIdInt int userId);
+
+    /** @hide */
+    public abstract void packageRestoreFinished(@NonNull String packageName, @UserIdInt int userId);
 }
