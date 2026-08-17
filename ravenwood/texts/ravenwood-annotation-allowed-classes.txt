@@ -1,4 +1,6 @@
-# Only classes listed here can use the Ravenwood annotations. Keep the list alphabetically sorted.
+# Only classes listed here can use the Ravenwood annotations.
+# Run the following command to sort it:
+# $ANDROID_BUILD_TOP/frameworks/base/ravenwood/scripts/sort-annotation-allowlist.py
 
 # Package-wide allowlist
 # go/keep-sorted start
@@ -984,4 +986,3 @@ com.google.android.collect.Lists
 com.google.android.collect.Maps
 com.google.android.collect.Sets
 # go/keep-sorted end
-

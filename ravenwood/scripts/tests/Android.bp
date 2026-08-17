@@ -24,3 +24,16 @@ python_test_host {
         unit_test: true,
     },
 }
+
+python_test_host {
+    name: "sort-annotation-allowlist-test",
+    srcs: [
+        "sort-annotation-allowlist_test.py",
+        ":ravenwood-sort-annotation-allowlist-script",
+    ],
+    main: "sort-annotation-allowlist_test.py",
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+}
