@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
@@ -1287,8 +1288,10 @@ public class PersonalContextManagerService extends SystemService {
         final String packageName = invocation.getPackageName();
         final OperatingModeProvider operatingModeProvider =
                 getOperatingModeProvider(invocation.getUserId());
+        final boolean isTestInstrumented =
+                isPackageTestInstrumented(invocation.getUserId(), packageName);
         final @AccessController.Access int filteredFlags =
-                operatingModeProvider.filterAccessFlags(accessFlags);
+                operatingModeProvider.filterAccessFlags(accessFlags, isTestInstrumented);
 
         // Ensures that the current identity has the permissions expected.
         userState.accessController.enforcePermissions(
@@ -1361,13 +1364,29 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
+    private boolean isPackageTestInstrumented(int userId, @Nullable String packageName) {
+        if (packageName == null) {
+            return false;
+        }
+        final ActivityManagerInternal ami = getLocalService(ActivityManagerInternal.class);
+        if (ami == null || mPackageManager == null) {
+            return false;
+        }
+        final int uid = mPackageManager.getPackageUid(packageName, 0, userId);
+        // A negative UID indicates the package was not found for the given user.
+        if (uid < 0) {
+            return false;
+        }
+        final int sourceUid = ami.getInstrumentationSourceUid(uid);
+        return sourceUid == Process.SHELL_UID || sourceUid == Process.ROOT_UID;
+    }
+
     private OperatingModeProvider getOperatingModeProvider(int userId) {
         if (!mOperatingModeProviders.contains(userId)) {
             final OperatingModeProvider provider = new OperatingModeProvider();
             provider.setMode(mCurrentOperatingMode);
             mOperatingModeProviders.put(userId, provider);
         }
-
         return mOperatingModeProviders.get(userId);
     }
 
