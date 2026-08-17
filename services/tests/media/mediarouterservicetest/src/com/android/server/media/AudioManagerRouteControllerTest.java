@@ -57,10 +57,13 @@ import android.media.audiopolicy.AudioProductStrategy;
 import android.os.HandlerThread;
 import android.os.TestLooperManager;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.R;
+import com.android.media.flags.Flags;
 
 import com.google.common.collect.ImmutableList;
 
@@ -106,6 +109,7 @@ public class AudioManagerRouteControllerTest {
         mFormFactor = formFactor;
     }
     @Rule public Timeout globalTimeout = Timeout.seconds(5);
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String FAKE_ROUTE_NAME = "fake name";
     private static final String FAKE_BT_ROUTE_ADDRESS = "11:22:33:44:55:66";
@@ -174,6 +178,8 @@ public class AudioManagerRouteControllerTest {
     private AudioDeviceCallback mAudioDeviceCallback;
     private AudioProductStrategy mMediaAudioProductStrategy;
     private BroadcastReceiver mLocaleChangeReceiver;
+    private AudioManager.OnDevicesForAttributesChangedListener
+            mOnDevicesForAttributesChangedListener;
 
     @Before
     public void setUp() {
@@ -227,6 +233,12 @@ public class AudioManagerRouteControllerTest {
                         mMockBluetoothDeviceRoutesManager);
         mControllerUnderTest.registerRouteChangeListener(mEventListener);
         mControllerUnderTest.start(UserHandle.CURRENT_OR_SELF);
+        ArgumentCaptor<AudioManager.OnDevicesForAttributesChangedListener> listenerCaptor =
+                ArgumentCaptor.forClass(AudioManager.OnDevicesForAttributesChangedListener.class);
+        verify(mMockAudioManager)
+                .addOnDevicesForAttributesChangedListener(
+                        eq(AudioRoutingUtils.ATTRIBUTES_MEDIA), any(), listenerCaptor.capture());
+        mOnDevicesForAttributesChangedListener = listenerCaptor.getValue();
         ArgumentCaptor<AudioDeviceCallback> deviceCallbackCaptor =
                 ArgumentCaptor.forClass(AudioDeviceCallback.class);
         verify(mMockAudioManager)
@@ -931,6 +943,42 @@ public class AudioManagerRouteControllerTest {
         // Address is unused.
         return new AudioDeviceAttributes(
                 AudioDeviceAttributes.ROLE_OUTPUT, type, address);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FALLBACK_TO_ROUTE_ADDRESS_FOR_SYS_MR2_PROVIDER_ROUTE_SELECTION)
+    public void getSelectedRoute_whenScoActiveWithSameAddressAsA2dp_returnsA2dpRoute() {
+        AudioDeviceInfo scoDevice =
+                createAudioDeviceInfo(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, "name_sco", "12:34:45");
+        AudioDeviceInfo usbDevice =
+                createAudioDeviceInfo(AudioSystem.DEVICE_OUT_USB_DEVICE, "name_usb", "01:23:45");
+        AudioDeviceInfo hdmiDevice =
+                createAudioDeviceInfo(AudioSystem.DEVICE_OUT_HDMI, "name_hdmi", "02:34:56");
+        AudioDeviceInfo lineDevice =
+                createAudioDeviceInfo(AudioSystem.DEVICE_OUT_LINE, "name_line", "03:45:67");
+        AudioDeviceInfo auxDigitalDevice =
+                createAudioDeviceInfo(AudioSystem.DEVICE_OUT_AUX_DIGITAL, "name_aux", "04:56:78");
+        AudioDeviceInfo wiredHeadphonesDevice =
+                createAudioDeviceInfo(
+                        AudioSystem.DEVICE_OUT_WIRED_HEADPHONE, "name_wired", "05:67:89");
+        addAvailableAudioDeviceInfo(
+                FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
+                FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
+                scoDevice,
+                usbDevice,
+                hdmiDevice,
+                lineDevice,
+                auxDigitalDevice,
+                wiredHeadphonesDevice);
+
+        mOnDevicesForAttributesChangedListener.onDevicesForAttributesChanged(
+                AudioRoutingUtils.ATTRIBUTES_MEDIA,
+                List.of(
+                        createAudioDeviceAttribute(
+                                AudioDeviceInfo.TYPE_BLUETOOTH_SCO, "12:34:45")));
+
+        assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getType())
+                .isEqualTo(MediaRoute2Info.TYPE_BLUETOOTH_A2DP);
     }
 
     private static AudioDeviceInfo createAudioDeviceInfo(
