@@ -659,6 +659,32 @@ public class ThemeManagerImplTests {
     }
 
     @Test
+    public void onWallpaperColorsChanged_wallpaperContainsCurrentSeed_preservesUserSelection() {
+        int userId = 105;
+        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+
+        // Setup: User selected a non-primary wallpaper seed (BLUE)
+        ThemeSettings settings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper(Color.valueOf(Color.BLUE));
+        mFakeSettingsMap.put(userId, settings);
+
+        // Wallpaper colors have RED as primary, BLUE as secondary
+        WallpaperColors wallpaperColors = new WallpaperColors(
+                Color.valueOf(Color.RED), Color.valueOf(Color.BLUE), null);
+
+        // Action: Wallpaper event fires for the existing wallpaper
+        mUnderTest.onWallpaperColorsChanged(userId, wallpaperColors, false);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        // Verify: User's selected BLUE seed is preserved (not reset to RED)
+        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
+                Color.BLUE);
+        assertThat(mFakeSettingsMap.get(userId).seedColors().getFirst().toArgb()).isEqualTo(
+                Color.BLUE);
+    }
+
+    @Test
     public void onUserStart_presetSource_usesSystemPalette() {
         int userId = 102;
         // Do NOT start user in advance.

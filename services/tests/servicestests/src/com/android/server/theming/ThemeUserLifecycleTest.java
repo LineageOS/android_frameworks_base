@@ -16,9 +16,12 @@
 
 package com.android.server.theming;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -173,9 +176,22 @@ public class ThemeUserLifecycleTest {
 
     @Test
     public void loadUserStateAndNotifyStateManager_callsImpl() {
-        mThemeUserLifecycle.loadUserStateAndNotifyStateManager(USER_ID_1);
+        when(mThemeManagerImpl.isUserLoaded(USER_ID_1)).thenReturn(false, true);
 
+        boolean loaded = mThemeUserLifecycle.loadUserStateAndNotifyStateManager(USER_ID_1);
+
+        assertThat(loaded).isTrue();
         verify(mThemeManagerImpl).onUserStart(USER_ID_1);
+    }
+
+    @Test
+    public void loadUserStateAndNotifyStateManager_whenAlreadyLoaded_doesNotCallOnUserStart() {
+        when(mThemeManagerImpl.isUserLoaded(USER_ID_1)).thenReturn(true);
+
+        boolean loaded = mThemeUserLifecycle.loadUserStateAndNotifyStateManager(USER_ID_1);
+
+        assertThat(loaded).isTrue();
+        verify(mThemeManagerImpl, never()).onUserStart(USER_ID_1);
     }
 
     @Test

@@ -39,6 +39,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.List;
+
 @RunWith(AndroidJUnit4.class)
 public class ThemeWallpaperManagerTests {
 
@@ -127,5 +129,70 @@ public class ThemeWallpaperManagerTests {
 
         verify(mWallpaperManagerInternal).addOnColorsChangedListener(eq(mMockListener),
                 eq(mMockHandler));
+    }
+
+    @Test
+    public void containsSeeds_whenSeedsPresent_returnsTrue() {
+        ThemeWallpaperManager manager = new ThemeWallpaperManager();
+        WallpaperColors colors = new WallpaperColors(
+                Color.valueOf(Color.RED), Color.valueOf(Color.BLUE), null);
+
+        assertThat(manager.containsSeeds(colors,
+                List.of(Color.valueOf(Color.RED)))).isTrue();
+        assertThat(manager.containsSeeds(colors,
+                List.of(Color.valueOf(Color.BLUE)))).isTrue();
+    }
+
+    @Test
+    public void containsSeeds_whenSeedNotPresent_returnsFalse() {
+        ThemeWallpaperManager manager = new ThemeWallpaperManager();
+        WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
+
+        assertThat(manager.containsSeeds(colors,
+                List.of(Color.valueOf(Color.GREEN)))).isFalse();
+    }
+
+    @Test
+    public void containsSeeds_nullColorsOrEmptySeeds_returnsFalse() {
+        ThemeWallpaperManager manager = new ThemeWallpaperManager();
+        WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
+
+        assertThat(manager.containsSeeds(null,
+                List.of(Color.valueOf(Color.RED)))).isFalse();
+        assertThat(manager.containsSeeds(colors, List.of())).isFalse();
+    }
+
+    @Test
+    public void resolveSeedColors_nullColors_returnsEmptyList() {
+        ThemeWallpaperManager manager = new ThemeWallpaperManager();
+
+        assertThat(manager.resolveSeedColors(null, 1)).isEmpty();
+    }
+
+    @Test
+    public void resolveSeedColors_validColors_returnsRequiredSeedCount() {
+        ThemeWallpaperManager manager = new ThemeWallpaperManager();
+        WallpaperColors colors = new WallpaperColors(
+                Color.valueOf(Color.RED), Color.valueOf(Color.BLUE), null);
+
+        List<Color> singleSeed = manager.resolveSeedColors(colors, 1);
+        assertThat(singleSeed).hasSize(1);
+
+        List<Color> doubleSeeds = manager.resolveSeedColors(colors, 2);
+        assertThat(doubleSeeds).hasSize(2);
+    }
+
+    @Test
+    public void getSeedColors_withService_delegatesToService() {
+        LocalServices.addService(WallpaperManagerInternal.class, mWallpaperManagerInternal);
+        ThemeWallpaperManager manager = new ThemeWallpaperManager();
+        WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.BLUE), null, null);
+
+        when(mWallpaperManagerInternal.getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM),
+                eq(USER_ID))).thenReturn(colors);
+
+        List<Color> result = manager.getSeedColors(USER_ID, 1);
+
+        assertThat(result).hasSize(1);
     }
 }

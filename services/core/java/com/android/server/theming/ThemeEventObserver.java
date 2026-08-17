@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.app.KeyguardManager;
 import android.app.WallpaperColors;
+import android.app.WallpaperManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -111,9 +112,9 @@ public class ThemeEventObserver {
 
         // Wallpaper Color Change
         mWallpaperManager.addOnColorsChangedListener(
-                (wallpaperColors, which, displayId, userId, fromForegroundApp)
-                        -> handleWallpaperColorsChanged(wallpaperColors, userId, fromForegroundApp),
-                bgHandler);
+                (wallpaperColors, whichWallpaper, displayId, userId,
+                        fromForegroundApp) -> handleWallpaperColorsChanged(wallpaperColors,
+                        whichWallpaper, userId, fromForegroundApp), bgHandler);
 
         // Contrast Change
         mUiModeManagerInternal.addContrastListener(this::handleContrastChanged, bgExecutor);
@@ -163,8 +164,12 @@ public class ThemeEventObserver {
     }
 
     @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
-    private void handleWallpaperColorsChanged(WallpaperColors wallpaperColors, int userId,
-            boolean fromForegroundApp) {
+    private void handleWallpaperColorsChanged(WallpaperColors wallpaperColors,
+            @WallpaperManager.SetWallpaperFlags int whichWallpaper,
+            int userId, boolean fromForegroundApp) {
+        if ((whichWallpaper & WallpaperManager.FLAG_SYSTEM) == 0) {
+            return;
+        }
         if (mEnvironment.shouldIgnoreEventForUser(userId, "onColorsChanged")) {
             return;
         }
