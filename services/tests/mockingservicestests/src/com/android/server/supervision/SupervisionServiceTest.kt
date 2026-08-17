@@ -2558,6 +2558,7 @@ class SupervisionServiceTest {
         assertThat(notification.extras.getString(Notification.EXTRA_TEXT)).isEqualTo(expectedText)
         assertThat(notification.extras.getString(Notification.EXTRA_SUBSTITUTE_APP_NAME))
             .isEqualTo(context.getString(R.string.notification_channel_parental_controls))
+        assertThat(notification.flags and Notification.FLAG_ONLY_ALERT_ONCE).isNotEqualTo(0)
 
         if (expectedIntent == null) {
             assertThat(notification.contentIntent).isNull()
