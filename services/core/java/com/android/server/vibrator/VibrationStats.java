@@ -100,6 +100,8 @@ final class VibrationStats {
     private int mFallbackedWaveformCount;
     private int mFallbackedWaveformSize;
     private int mFallbackedPrimitiveCount;
+    // Number of events in timelined vibration effects:
+    private int mEventsSize;
 
     // Ids of vibration effects and primitives used by this vibration, with support flag.
     // Set by VibrationThread only (single-threaded).
@@ -120,9 +122,6 @@ final class VibrationStats {
             return;
         }
         boolean fallbackEnabled = android.os.vibrator.Flags.hapticsFallbackSupport();
-        if (!fallbackEnabled) {
-            return;
-        }
         for (int vibratorId : targetVibratorIds) {
             HalVibrator halVibrator = availableVibrators.get(vibratorId);
             if (halVibrator == null) {
@@ -136,19 +135,27 @@ final class VibrationStats {
                 effect = stereo.getEffects().get(vibratorId);
             }
             if (effect instanceof VibrationEffect.Composed composed) {
-                recordOriginalEffectStatsForVibrator(composed, info);
+                recordOriginalEffectStatsForVibrator(composed, info, fallbackEnabled);
             }
         }
     }
 
     private void recordOriginalEffectStatsForVibrator(VibrationEffect.Composed composed,
-            VibratorInfo info) {
+            VibratorInfo info, boolean fallbackEnabled) {
         List<VibrationEffectSegment> segments = composed.getSegments();
         if (segments == null || segments.isEmpty()) {
             return;
         }
 
-        // When fallback is enabled, we track the following fallback cases:
+        for (int i = 0; i < segments.size(); i++) {
+            if (segments.get(i).getStartTimeMillis() >= 0) {
+                mEventsSize++;
+            }
+        }
+
+        if (!fallbackEnabled) {
+            return;
+        }
         // 1. Basic PWLE envelope fallback tracking using VibrationAdapterUtil.isPWLESupported(info)
         if (!VibrationAdapterUtil.isPWLESupported(info)) {
             recordBasicPwleSegmentsFallback(segments);
@@ -496,6 +503,7 @@ final class VibrationStats {
         public final int fallbackedWaveformCount;
         public final int fallbackedWaveformSize;
         public final int fallbackedPrimitiveCount;
+        public final int eventsSize;
         private boolean mIsWritten;
 
         StatsInfo(int uid, int vibrationType, int usage, VibrationSession.Status status,
@@ -553,6 +561,7 @@ final class VibrationStats {
             fallbackedWaveformCount = stats.mFallbackedWaveformCount;
             fallbackedWaveformSize = stats.mFallbackedWaveformSize;
             fallbackedPrimitiveCount = stats.mFallbackedPrimitiveCount;
+            eventsSize = stats.mEventsSize;
         }
 
         @VisibleForTesting
@@ -576,7 +585,8 @@ final class VibrationStats {
                     halSupportedEffectsUsed, halUnsupportedCompositionPrimitivesUsed,
                     halUnsupportedEffectsUsed, halCompositionSize, halPwleSize, adaptiveScale,
                     halPerformVendorCount, fallbackedPwleCount, fallbackedPwleSize,
-                    fallbackedWaveformCount, fallbackedWaveformSize, fallbackedPrimitiveCount);
+                    fallbackedWaveformCount, fallbackedWaveformSize, fallbackedPrimitiveCount,
+                    eventsSize);
         }
 
         private static int[] filteredKeys(SparseBooleanArray supportArray, boolean supported) {
