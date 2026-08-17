@@ -39,8 +39,8 @@ import com.android.settingslib.testutils.GraphTestUtils.createApiFirstScreenWith
 import com.android.settingslib.testutils.GraphTestUtils.createPersistentPreference
 import com.android.settingslib.testutils.GraphTestUtils.createScreen
 import com.android.settingslib.testutils.GraphTestUtils.createSimplePreference
-import com.android.settingslib.testutils.GraphTestUtils.setRegistryFactories
 import com.android.settingslib.testutils.GraphTestUtils.setRegistryApiContextGenerator
+import com.android.settingslib.testutils.GraphTestUtils.setRegistryFactories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
@@ -76,8 +76,11 @@ class GetPreferenceGraphApiHandlerTest {
                 dummyId,
                 dummyId,
                 GetPreferenceGraphRequest(
-                    screens = if (screenKey == null) setOf() else
-                        setOf(PreferenceScreenCoordinate(screenKey)),
+                    screens = if (screenKey == null) {
+                        setOf()
+                    } else {
+                        setOf(PreferenceScreenCoordinate(screenKey))
+                    },
                     flags = flags
                 ),
             )
@@ -98,7 +101,6 @@ class GetPreferenceGraphApiHandlerTest {
         setRegistryApiContextGenerator{
             context -> GraphTestUtils.MockApiContext(context)
         }
-
     }
 
     @Test
@@ -122,13 +124,17 @@ class GetPreferenceGraphApiHandlerTest {
         // category is now null
         assertThat(category1Proto.preferenceOrNull?.key).isEqualTo(null)
         assertThat(category1Proto.preferencesList).hasSize(2)
-        assertThat(category1Proto.preferencesList[0].preferenceOrNull?.key).isEqualTo("preference_2")
+        assertThat(
+            category1Proto.preferencesList[0].preferenceOrNull?.key
+        ).isEqualTo("preference_2")
 
         // category is now null
         val category2Proto = category1Proto.preferencesList[1].group
         assertThat(category2Proto.preferenceOrNull?.key).isEqualTo(null)
         assertThat(category2Proto.preferencesList).hasSize(1)
-        assertThat(category2Proto.preferencesList[0].preferenceOrNull?.key).isEqualTo("preference_3")
+        assertThat(
+            category2Proto.preferencesList[0].preferenceOrNull?.key
+        ).isEqualTo("preference_3")
     }
 
     @Test
@@ -265,8 +271,12 @@ class GetPreferenceGraphApiHandlerTest {
         )
 
         assertThat(responseProto.screensMap.keys).hasSize(1)
-        assertThat(responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preference?.key).isEqualTo("no_sensitivity_screen_key")
-        assertThat(responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preferencesList).hasSize(0)
+        assertThat(
+            responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preference?.key
+        ).isEqualTo("no_sensitivity_screen_key")
+        assertThat(
+            responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preferencesList
+        ).hasSize(0)
     }
 
     @Test
@@ -298,9 +308,15 @@ class GetPreferenceGraphApiHandlerTest {
         )
 
         assertThat(responseProto.screensMap.keys).hasSize(1)
-        assertThat(responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preference?.key).isEqualTo("no_sensitivity_screen_key")
-        assertThat(responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preferencesList).hasSize(1)
-        assertThat(responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preferencesList[0]?.preference?.key).isEqualTo("no_sensitivity_preference")
+        assertThat(
+            responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preference?.key
+        ).isEqualTo("no_sensitivity_screen_key")
+        assertThat(
+            responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preferencesList
+        ).hasSize(1)
+        assertThat(
+            responseProto.screensMap["no_sensitivity_screen_key"]?.root?.preferencesList[0]?.preference?.key
+        ).isEqualTo("no_sensitivity_preference")
     }
 
     @Test
@@ -349,9 +365,15 @@ class GetPreferenceGraphApiHandlerTest {
             PreferenceGetterFlags.METADATA
         )
 
-        assertThat(responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preference?.key).isEqualTo("outer_no_sensitivity_screen_key")
-        assertThat(responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList).hasSize(1)
-        assertThat(responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList[0]?.preference?.key).isEqualTo("outer_no_sensitivity_preference")
+        assertThat(
+            responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preference?.key
+        ).isEqualTo("outer_no_sensitivity_screen_key")
+        assertThat(
+            responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList
+        ).hasSize(1)
+        assertThat(
+            responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList[0]?.preference?.key
+        ).isEqualTo("outer_no_sensitivity_preference")
     }
 
     @Test
@@ -400,9 +422,15 @@ class GetPreferenceGraphApiHandlerTest {
             PreferenceGetterFlags.METADATA
         )
 
-        assertThat(responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preference?.key).isEqualTo("outer_no_sensitivity_screen_key")
-        assertThat(responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList).hasSize(1)
-        assertThat(responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList[0]?.preference?.key).isEqualTo("outer_no_sensitivity_preference")
+        assertThat(
+            responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preference?.key
+        ).isEqualTo("outer_no_sensitivity_screen_key")
+        assertThat(
+            responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList
+        ).hasSize(1)
+        assertThat(
+            responseProto.screensMap["outer_no_sensitivity_screen_key"]?.root?.preferencesList[0]?.preference?.key
+        ).isEqualTo("outer_no_sensitivity_preference")
     }
 
     @Test
@@ -582,8 +610,18 @@ class GetPreferenceGraphApiHandlerTest {
         }
 
         setRegistryFactories(
-            createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2"),
-            createApiFirstScreenWithWrapper("screen_key_2", R.string.preference_purpose, "preference_key_3", "preference_key_4")
+            createApiFirstScreenWithWrapper(
+                "screen_key_1",
+                R.string.preference_purpose,
+                "preference_key_1",
+                "preference_key_2"
+            ),
+            createApiFirstScreenWithWrapper(
+                "screen_key_2",
+                R.string.preference_purpose,
+                "preference_key_3",
+                "preference_key_4"
+            )
         )
 
         invokeWithFlags(
@@ -610,7 +648,12 @@ class GetPreferenceGraphApiHandlerTest {
         }
 
         setRegistryFactories(
-            createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2"),
+            createApiFirstScreenWithWrapper(
+                "screen_key_1",
+                R.string.preference_purpose,
+                "preference_key_1",
+                "preference_key_2"
+            ),
         )
 
         invokeWithFlags(
@@ -666,12 +709,15 @@ class GetPreferenceGraphApiHandlerTest {
         assertThat(uiOnlyCategory2Proto.preferenceOrNull?.key).isEqualTo(null)
         assertThat(uiOnlyCategory2Proto.preferencesList).hasSize(2)
         // Non-UI only preference is included
-        assertThat(uiOnlyCategory2Proto.preferencesList[0].preference.key).isEqualTo(preference3.key)
+        assertThat(
+            uiOnlyCategory2Proto.preferencesList[0].preference.key
+        ).isEqualTo(preference3.key)
         // Ui only preference is included
-        assertThat(uiOnlyCategory2Proto.preferencesList[1].preferenceOrNull?.key).isEqualTo(uiOnlyPreference4.key)
+        assertThat(
+            uiOnlyCategory2Proto.preferencesList[1].preferenceOrNull?.key
+        ).isEqualTo(uiOnlyPreference4.key)
         assertThat(uiOnlyCategory2Proto.preferencesList[1].groupOrNull).isNull()
     }
-
 
     val preference1 = createSimplePreference(
         preferenceConfig = GraphTestUtils.PreferenceConfig(
@@ -709,7 +755,7 @@ class GetPreferenceGraphApiHandlerTest {
         )
     )
 
-    val uiOnlyCategory = object: PreferenceCategory(
+    val uiOnlyCategory = object : PreferenceCategory(
         key = "ui_only_preference_category",
         purpose = R.string.preference_purpose,
         title = 0
@@ -718,7 +764,7 @@ class GetPreferenceGraphApiHandlerTest {
             arrayOf(UI_ONLY_PREFERENCE)
     }
 
-    val uiOnlyCategory2 = object: PreferenceCategory(
+    val uiOnlyCategory2 = object : PreferenceCategory(
         key = "ui_only_preference_category_2",
         purpose = R.string.preference_purpose,
         title = 0
@@ -727,13 +773,13 @@ class GetPreferenceGraphApiHandlerTest {
             arrayOf(UI_ONLY_PREFERENCE)
     }
 
-    val category = object: PreferenceCategory(
+    val category = object : PreferenceCategory(
         key = "preference_category_1",
         purpose = R.string.preference_purpose,
         title = 0
     ){}
 
-    val category2 = object: PreferenceCategory(
+    val category2 = object : PreferenceCategory(
         key = "preference_category_2",
         purpose = R.string.preference_purpose,
         title = 0
@@ -847,7 +893,9 @@ class GetPreferenceGraphApiHandlerTest {
         val screen = responseProto.screensMap["screen_with_broken_child"]!!
 
         // Good preference should be present, broken one should be skipped
-        assertThat(screen.root.preferencesList.map { it.preference.key }).containsExactly("good_preference")
+        assertThat(
+            screen.root.preferencesList.map { it.preference.key }
+        ).containsExactly("good_preference")
     }
 
     @Test
