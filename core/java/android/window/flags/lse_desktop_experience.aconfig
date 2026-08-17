@@ -1594,17 +1594,6 @@ flag {
 }
 
 flag {
-    name: "notify_recents_to_back"
-    namespace: "lse_desktop_experience"
-    description: "Notify recent tasks about TO_BACK changes in TaskStackTransitionObserver plus /n"
-                 "other necessary fixes."
-    bug: "529376109"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "prevent_secondary_home_moving_display_to_top"
     namespace: "lse_desktop_experience"
     description: "Prevent secondary display from moving to top when home activity moves to top on secondary display"

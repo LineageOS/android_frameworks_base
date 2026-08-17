@@ -944,22 +944,6 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
-    @DisableFlags({
-            com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
-            Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
-    })
-    public void onTaskMovedToBack_TaskStackObserverEnabled_triggersOnTaskMovedToBack()
-            throws Exception {
-        mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
-        RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
-
-        mRecentTasksControllerReal.onTaskMovedToBackThroughTransition(taskInfo);
-
-        verify(mRecentTasksListener).onTaskMovedToBack(eq(taskInfo));
-    }
-
-    @Test
     public void getNullSplitBoundsNonSplitTask() {
         SplitBounds sb = mRecentTasksController.getSplitBoundsForTaskId(3);
         assertNull("splitBounds should be null for non-split task", sb);

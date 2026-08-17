@@ -22,13 +22,10 @@ import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.os.IBinder
 import android.util.ArrayMap
 import android.view.SurfaceControl
-import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_CHANGE
-import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import com.android.internal.protolog.ProtoLog
-import com.android.window.flags.Flags.notifyRecentsToBack
 import com.android.wm.shell.Flags.enableShellTopTaskTracking
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TASK_OBSERVER
@@ -81,28 +78,13 @@ class TaskStackTransitionObserver(
      * DesktopModeFlags.ENABLE_TASK_STACK_OBSERVER_IN_SHELL is set.
      */
     private fun onDesktopOnlyFlagTransitionReady(info: TransitionInfo) {
-        // Keyguard appearing and going away come with task to_front and to_back changes, but they
-        // aren't actually moved in front of or behind the home task.
-        val keyguardAppearing = (info.flags and WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING) != 0
-        if (notifyRecentsToBack() && (keyguardAppearing || info.isKeyguardGoingAway)) {
-            return
-        }
-
-        // We iterate the change list in reverse order because changes are sorted top to bottom and
-        // we want to update the lists such that the top most tasks are inserted at the front last
-        val changes = if (notifyRecentsToBack()) info.changes.reversed() else info.changes
-        for (change in changes) {
+        for (change in info.changes) {
             if (change.flags and TransitionInfo.FLAG_IS_WALLPAPER != 0) {
                 continue
             }
 
             val taskInfo = change.taskInfo
-            if (taskInfo == null || taskInfo.taskId == -1 || taskInfo.realActivity == null) {
-                continue
-            }
-
-            if (notifyRecentsToBack() && change.mode == TRANSIT_TO_BACK) {
-                notifyOnTaskMovedToBack(taskInfo)
+            if (taskInfo == null || taskInfo.taskId == -1) {
                 continue
             }
 
@@ -114,7 +96,7 @@ class TaskStackTransitionObserver(
                         change.flags and TransitionInfo.FLAG_MOVED_TO_TOP != 0)
             ) {
                 notifyOnTaskMovedToFront(taskInfo)
-                if (!notifyRecentsToBack()) break
+                break
             } else if (change.mode == TRANSIT_CHANGE) {
                 notifyOnTaskChanged(taskInfo)
             }
@@ -269,15 +251,6 @@ class TaskStackTransitionObserver(
         }
     }
 
-    private fun notifyOnTaskMovedToBack(taskInfo: RunningTaskInfo) {
-        if (enableShellTopTaskTracking()) {
-            return
-        }
-        taskStackTransitionObserverListeners.forEach { (listener, executor) ->
-            executor.execute { listener.onTaskMovedToBackThroughTransition(taskInfo) }
-        }
-    }
-
     private fun notifyOnTaskChanged(taskInfo: RunningTaskInfo) {
         if (enableShellTopTaskTracking()) {
             return
@@ -327,9 +300,6 @@ class TaskStackTransitionObserver(
     interface TaskStackTransitionObserverListener {
         /** Called when a task is moved to front. */
         fun onTaskMovedToFrontThroughTransition(taskInfo: RunningTaskInfo) {}
-
-        /** Called when a task is moved to back. */
-        fun onTaskMovedToBackThroughTransition(taskInfo: RunningTaskInfo) {}
 
         /** Called when the set of visible tasks have changed. */
         fun onVisibleTasksChanged(visibleTasks: List<RunningTaskInfo>) {}
