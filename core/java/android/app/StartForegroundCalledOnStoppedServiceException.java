@@ -23,6 +23,7 @@ import android.os.Parcelable;
  * Exception thrown when {@link Service#startForeground} is called on a service that's not
  * actually started.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class StartForegroundCalledOnStoppedServiceException
         extends IllegalStateException implements Parcelable {
     /**

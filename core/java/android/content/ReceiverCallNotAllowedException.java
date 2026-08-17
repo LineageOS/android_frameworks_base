@@ -25,6 +25,7 @@ import android.util.AndroidRuntimeException;
  * longer be active upon returning from receiving the Intent, so it is
  * not valid to use asynchronous APIs.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ReceiverCallNotAllowedException extends AndroidRuntimeException {
     public ReceiverCallNotAllowedException(String msg) {
         super(msg);

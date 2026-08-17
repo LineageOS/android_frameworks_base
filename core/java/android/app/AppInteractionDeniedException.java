@@ -24,11 +24,12 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
-import android.os.Parcelable;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /** Exception thrown when an app interaction is denied. */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @FlaggedApi(FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
 public class AppInteractionDeniedException extends AppInteractionException {
     /** Unknown reason for denied. */

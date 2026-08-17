@@ -20,6 +20,7 @@ package android.content;
  * Thrown when an application of a {@link ContentProviderOperation} fails due the specified
  * constraints.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class OperationApplicationException extends Exception {
     private final int mNumSuccessfulYieldPoints;
 

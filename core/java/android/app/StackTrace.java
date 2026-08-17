@@ -21,6 +21,7 @@ import android.annotation.Hide;
 /**
  * An Exception subclass that's used only for logging stacktraces.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class StackTrace extends Exception {
     public StackTrace(String message) {

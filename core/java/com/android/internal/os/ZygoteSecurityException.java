@@ -21,6 +21,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 /**
  * Exception thrown when a security policy is violated.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 class ZygoteSecurityException extends RuntimeException {
     @UnsupportedAppUsage
     ZygoteSecurityException(String message) {

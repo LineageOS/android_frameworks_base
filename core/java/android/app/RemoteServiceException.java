@@ -31,6 +31,7 @@ import android.util.AndroidRuntimeException;
  * Subclasses must be registered in
  * {@link android.app.ActivityThread#throwRemoteServiceException(String, int, Bundle)}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class RemoteServiceException extends AndroidRuntimeException {
     public RemoteServiceException(String msg) {
