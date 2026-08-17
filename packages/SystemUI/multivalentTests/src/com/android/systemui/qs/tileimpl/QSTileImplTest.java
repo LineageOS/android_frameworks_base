@@ -31,23 +31,31 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.admin.DevicePolicyIdentifiers;
+import android.app.admin.DevicePolicyManager;
+import android.app.admin.PolicyEnforcementInfo;
+import android.app.admin.PolicyIdentifier;
 import android.content.Intent;
 import android.metrics.LogMaker;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.Settings;
@@ -90,6 +98,8 @@ import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 @RunWithLooper(setAsMainLooper = true)
@@ -598,6 +608,138 @@ public class QSTileImplTest extends SysuiTestCase {
         ArgumentCaptor<Intent> captor = ArgumentCaptor.forClass(Intent.class);
         verify(mActivityStarter).postStartActivityDismissingKeyguard(captor.capture(), anyInt());
         assertEquals(Settings.ACTION_SHOW_ADMIN_SUPPORT_DETAILS, captor.getValue().getAction());
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public void testClick_disabledByEnforcingAdmin_doesNotClickAndLaunchesIntent() {
+        PolicyIdentifier<Object> policyIdentifier = mock(PolicyIdentifier.class);
+        android.app.admin.EnforcingAdmin admin =
+                new android.app.admin.EnforcingAdmin(
+                        "test.pkg",
+                        android.app.admin.DpcAuthority.DPC_AUTHORITY,
+                        UserHandle.of(0));
+        setupGetEnforcingAdminsForPolicy(policyIdentifier, admin);
+
+        mTile.checkIfPolicyEnforcedByAdmin(mTile.getState(), policyIdentifier);
+
+        mTile.click(null);
+        mTestableLooper.processAllMessages();
+        assertFalse(mTile.mClicked);
+
+        ArgumentCaptor<Intent> captor = ArgumentCaptor.forClass(Intent.class);
+        verify(mActivityStarter).postStartActivityDismissingKeyguard(captor.capture(), anyInt());
+        assertEquals(Settings.ACTION_SHOW_ADMIN_SUPPORT_DETAILS, captor.getValue().getAction());
+    }
+
+    @Test
+    @DisableFlags(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public void testCheckIfPolicyEnforcedByAdmin_flagDisabled_notDisabledByPolicy() {
+        PolicyIdentifier<Object> policyIdentifier = mock(PolicyIdentifier.class);
+        android.app.admin.EnforcingAdmin admin =
+                new android.app.admin.EnforcingAdmin(
+                        "test.pkg",
+                        android.app.admin.DpcAuthority.DPC_AUTHORITY,
+                        UserHandle.of(0));
+        setupGetEnforcingAdminsForPolicy(policyIdentifier, admin);
+
+        mTile.checkIfPolicyEnforcedByAdmin(mTile.getState(), policyIdentifier);
+
+        assertFalse(mTile.getState().disabledByPolicy);
+        assertNull(mTile.mEnforcingAdmin);
+        assertNull(mTile.mEnforcedAdmin);
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public void testCheckIfPolicyEnforcedByAdmin_restrictionEnforced_preservesState() {
+        String restriction = "RESTRICTION";
+        PolicyIdentifier<Object> policyIdentifier = mock(PolicyIdentifier.class);
+        android.app.admin.EnforcingAdmin enforcingAdmin =
+                new android.app.admin.EnforcingAdmin(
+                        "test.pkg",
+                        android.app.admin.DpcAuthority.DPC_AUTHORITY,
+                        UserHandle.of(0));
+
+        DevicePolicyManager dpm = setupGetEnforcingAdminsForPolicy(policyIdentifier, null);
+        UserManager um = mock(UserManager.class);
+        mContext.addMockSystemService(UserManager.class, um);
+
+        String restrictionPolicyId =
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction);
+        PolicyEnforcementInfo restrictionPolicyState =
+                createPolicyEnforcementInfo(enforcingAdmin);
+        when(dpm.getEnforcingAdminsForPolicy(eq(restrictionPolicyId), anyInt()))
+                .thenReturn(restrictionPolicyState);
+        when(um.getUserRestrictionSources(eq(restriction), any()))
+                .thenReturn(
+                        List.of(
+                                new UserManager.EnforcingUser(
+                                        0, UserManager.RESTRICTION_SOURCE_DEVICE_OWNER)));
+
+        // Call restriction check first -> restricted true
+        mTile.checkIfRestrictionEnforcedByAdminOnly(mTile.getState(), restriction);
+        assertTrue(mTile.getState().disabledByPolicy);
+        assertNotNull(mTile.mEnforcedAdmin);
+        assertNull(mTile.mEnforcingAdmin);
+
+        // Call policy check second -> no policy enforced, but state remains disabledByPolicy
+        mTile.checkIfPolicyEnforcedByAdmin(mTile.getState(), policyIdentifier);
+        assertTrue(mTile.getState().disabledByPolicy);
+        assertNotNull(mTile.mEnforcedAdmin);
+        assertNull(mTile.mEnforcingAdmin);
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public void testCheckIfRestrictionEnforcedByAdminOnly_policyEnforced_preservesState() {
+        String restriction = "RESTRICTION";
+        PolicyIdentifier<Object> policyIdentifier = mock(PolicyIdentifier.class);
+        android.app.admin.EnforcingAdmin enforcingAdmin =
+                new android.app.admin.EnforcingAdmin(
+                        "test.pkg",
+                        android.app.admin.DpcAuthority.DPC_AUTHORITY,
+                        UserHandle.of(0));
+
+        DevicePolicyManager dpm =
+                setupGetEnforcingAdminsForPolicy(policyIdentifier, enforcingAdmin);
+        UserManager um = mock(UserManager.class);
+        mContext.addMockSystemService(UserManager.class, um);
+
+        String restrictionPolicyId =
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction);
+        PolicyEnforcementInfo restrictionPolicyState = createPolicyEnforcementInfo(null);
+        when(dpm.getEnforcingAdminsForPolicy(eq(restrictionPolicyId), anyInt()))
+                .thenReturn(restrictionPolicyState);
+
+        // Call policy check first -> policy enforced true
+        mTile.checkIfPolicyEnforcedByAdmin(mTile.getState(), policyIdentifier);
+        assertTrue(mTile.getState().disabledByPolicy);
+        assertNull(mTile.mEnforcedAdmin);
+        assertEquals(enforcingAdmin, mTile.mEnforcingAdmin);
+
+        // Call restriction check second -> no restriction enforced, but state remains
+        // disabledByPolicy
+        mTile.checkIfRestrictionEnforcedByAdminOnly(mTile.getState(), restriction);
+        assertTrue(mTile.getState().disabledByPolicy);
+        assertNull(mTile.mEnforcedAdmin);
+        assertEquals(enforcingAdmin, mTile.mEnforcingAdmin);
+    }
+
+    private DevicePolicyManager setupGetEnforcingAdminsForPolicy(
+            PolicyIdentifier<?> policyIdentifier,
+            @Nullable android.app.admin.EnforcingAdmin admin) {
+        PolicyEnforcementInfo policyState = createPolicyEnforcementInfo(admin);
+        DevicePolicyManager dpm = mock(DevicePolicyManager.class);
+        mContext.addMockSystemService(DevicePolicyManager.class, dpm);
+        when(dpm.getEnforcingAdminsForPolicy(eq(policyIdentifier), anyInt(), anyBoolean()))
+                .thenReturn(policyState);
+        return dpm;
+    }
+
+    private PolicyEnforcementInfo createPolicyEnforcementInfo(
+            @Nullable android.app.admin.EnforcingAdmin admin) {
+        return new PolicyEnforcementInfo(admin != null ? List.of(admin) : List.of());
     }
 
     @Test

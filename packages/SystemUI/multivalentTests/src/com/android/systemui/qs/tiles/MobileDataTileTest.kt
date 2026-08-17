@@ -16,7 +16,14 @@
 
 package com.android.systemui.qs.tiles
 
+import android.app.admin.DevicePolicyManager
+import android.app.admin.EnforcingAdmin
+import android.app.admin.PolicyEnforcementInfo
+import android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks
 import android.os.Handler
+import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,11 +32,15 @@ import com.android.internal.logging.MetricsLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.classifier.FalsingManagerFake
+import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.logging.QSLogger
+import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tiles.base.shared.logging.QSTileLogger
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigTestBuilder
@@ -44,12 +55,16 @@ import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.MockitoAnnotations
@@ -61,6 +76,7 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper(setAsMainLooper = true)
+@OptIn(ExperimentalCoroutinesApi::class)
 class MobileDataTileTest : SysuiTestCase() {
     private val kosmos = testKosmos()
 
@@ -103,6 +119,29 @@ class MobileDataTileTest : SysuiTestCase() {
 
         // Mock the data interactor to return our controllable flow
         whenever(dataInteractor.tileData()).thenReturn(tileDataFlow)
+
+        // Mock tileMapper.map to return a default QSTileState with valid activation state,
+        // supported actions, and icon
+        val defaultTileState =
+            mock(QSTileState::class.java).apply {
+                whenever(activationState).thenReturn(QSTileState.ActivationState.ACTIVE)
+                whenever(supportedActions)
+                    .thenReturn(
+                        setOf(
+                            QSTileState.UserAction.CLICK,
+                            QSTileState.UserAction.TOGGLE_CLICK,
+                            QSTileState.UserAction.LONG_CLICK,
+                        )
+                    )
+                whenever(icon)
+                    .thenReturn(
+                        Icon.Resource(
+                            R.drawable.ic_signal_strength_zero_bar_no_internet,
+                            ContentDescription.Loaded(""),
+                        )
+                    )
+            }
+        whenever(tileMapper.map(any(), any())).thenReturn(defaultTileState)
 
         // Provide a default config
         whenever(qsTileConfigProvider.getConfig(MobileDataTile.TILE_SPEC))
@@ -166,9 +205,12 @@ class MobileDataTileTest : SysuiTestCase() {
 
     @Test
     fun click_callsUserActionInteractor() = runTest {
+        underTest.state.disabledByPolicy = false
+
         // Act: Use the public click() method
         underTest.click(mock(Expandable::class.java))
         testableLooper.processAllMessages()
+        runCurrent()
 
         // Assert
         verify(userActionInteractor).handleClick(any())
@@ -212,5 +254,63 @@ class MobileDataTileTest : SysuiTestCase() {
 
         // Act & Assert
         assertThat(underTest.isAvailable).isFalse()
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    fun handleUpdateState_policyRestricted_disabledByPolicySet() {
+        setupCellularDataUsagePolicyRestricted()
+
+        val state = QSTile.BooleanState()
+        val model =
+            MobileDataTileModel(isSimActive = true, isEnabled = true, isAirplaneModeEnabled = false)
+
+        val method =
+            QSTileImpl::class
+                .java
+                .getDeclaredMethod("handleUpdateState", QSTile.State::class.java, Any::class.java)
+                .apply { isAccessible = true }
+        method.invoke(underTest, state, model)
+
+        assertThat(state.disabledByPolicy).isTrue()
+    }
+
+    @Test
+    @DisableFlags(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    fun handleUpdateState_policyRestricted_flagDisabled_notAffectedByPolicy() {
+        setupCellularDataUsagePolicyRestricted()
+
+        val state = QSTile.BooleanState()
+        val model =
+            MobileDataTileModel(isSimActive = true, isEnabled = true, isAirplaneModeEnabled = false)
+
+        val method =
+            QSTileImpl::class
+                .java
+                .getDeclaredMethod("handleUpdateState", QSTile.State::class.java, Any::class.java)
+                .apply { isAccessible = true }
+        method.invoke(underTest, state, model)
+
+        assertThat(state.disabledByPolicy).isFalse()
+    }
+
+    private fun setupCellularDataUsagePolicyRestricted() {
+        val admin =
+            EnforcingAdmin(
+                "test.pkg",
+                android.app.admin.DpcAuthority.DPC_AUTHORITY,
+                UserHandle.of(0),
+            )
+        val policyState = PolicyEnforcementInfo(listOf(admin))
+        val dpm = mock(DevicePolicyManager::class.java)
+        context.addMockSystemService(DevicePolicyManager::class.java, dpm)
+        whenever(
+                dpm.getEnforcingAdminsForPolicy(
+                    eq(MobileNetworks.CELLULAR_DATA_USAGE),
+                    anyInt(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(policyState)
     }
 }

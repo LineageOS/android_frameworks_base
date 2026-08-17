@@ -31,6 +31,8 @@ import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 import android.annotation.CallSuper;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
+import android.app.admin.EnforcingAdmin;
+import android.app.admin.PolicyIdentifier;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
@@ -126,9 +128,29 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
     private boolean mShouldResetHandlesLongClick;
 
     private String mTileSpec;
+    /**
+     * Holds admin information for legacy user restrictions (e.g.
+     * {@code UserManager.DISALLOW_CONFIG_BLUETOOTH}) enforced on this tile.
+     *
+     * <p>Populated by {@link #checkIfRestrictionEnforcedByAdminOnly(State, String)} and used to
+     * launch the admin support details dialog via
+     * {@link RestrictedLockUtils#getShowAdminSupportDetailsIntent(EnforcedAdmin)}.
+     */
     @Nullable
     @VisibleForTesting
     protected EnforcedAdmin mEnforcedAdmin;
+
+    /**
+     * Holds admin information for modern Device Policy Engine policies (e.g.
+     * {@link PolicyIdentifier}) enforced on this tile.
+     *
+     * <p>Populated by {@link #checkIfPolicyEnforcedByAdmin(State, PolicyIdentifier)} and used to
+     * launch the admin support details dialog via
+     * {@link RestrictedLockUtils#getShowAdminSupportDetailsIntent(EnforcingAdmin)}.
+     */
+    @Nullable
+    @VisibleForTesting
+    protected EnforcingAdmin mEnforcingAdmin;
     private boolean mShowingDetail;
 
     private final LifecycleRegistry mLifecycle = new LifecycleRegistry(this);
@@ -547,6 +569,10 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
         return mIsDestroyed.get();
     }
 
+    /**
+     * Checks if a legacy user restriction (e.g. {@code UserManager.DISALLOW_*}) is enforced by an
+     * admin for this tile, updating {@link State#disabledByPolicy} and {@link #mEnforcedAdmin}.
+     */
     protected void checkIfRestrictionEnforcedByAdminOnly(State state, String userRestriction) {
         EnforcedAdmin admin = RestrictedLockUtilsInternal.checkIfRestrictionEnforced(mContext,
                 userRestriction, mHost.getUserId());
@@ -555,8 +581,27 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
             state.disabledByPolicy = true;
             mEnforcedAdmin = admin;
         } else {
-            state.disabledByPolicy = false;
+            state.disabledByPolicy = mEnforcingAdmin != null;
             mEnforcedAdmin = null;
+        }
+    }
+
+    /**
+     * Checks if a device policy (e.g. {@link PolicyIdentifier}) is enforced by an admin for this
+     * tile, updating {@link State#disabledByPolicy} and {@link #mEnforcingAdmin}.
+     */
+    protected void checkIfPolicyEnforcedByAdmin(State state, PolicyIdentifier policyIdentifier) {
+        if (!android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()) {
+            return;
+        }
+        EnforcingAdmin admin = RestrictedLockUtilsInternal.checkIfPolicyEnforced(
+                mContext, policyIdentifier, mHost.getUserId());
+        if (admin != null) {
+            state.disabledByPolicy = true;
+            mEnforcingAdmin = admin;
+        } else {
+            state.disabledByPolicy = mEnforcedAdmin != null;
+            mEnforcingAdmin = null;
         }
     }
 
@@ -629,8 +674,11 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
                 } else if (msg.what == CLICK) {
                     name = "handleClick";
                     if (mState.disabledByPolicy) {
-                        Intent intent = RestrictedLockUtils.getShowAdminSupportDetailsIntent(
-                                mEnforcedAdmin);
+                        Intent intent = mEnforcedAdmin != null
+                                ? RestrictedLockUtils
+                                        .getShowAdminSupportDetailsIntent(mEnforcedAdmin)
+                                : RestrictedLockUtils
+                                        .getShowAdminSupportDetailsIntent(mEnforcingAdmin);
                         mActivityStarter.postStartActivityDismissingKeyguard(intent, 0);
                     } else {
                         mQSLogger.logHandleClick(mTileSpec, msg.arg1);
