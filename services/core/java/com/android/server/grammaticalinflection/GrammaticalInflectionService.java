@@ -24,6 +24,7 @@ import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
+import android.app.backup.BackupRestoreEventLogger;
 import android.app.GrammaticalInflectionManager;
 import android.app.IGrammaticalInflectionManager;
 import android.content.AttributionSource;
@@ -189,14 +190,16 @@ public class GrammaticalInflectionService extends SystemService {
 
         @Override
         @Nullable
-        public byte[] getSystemBackupPayload(int userId) {
+        public byte[] getSystemBackupPayload(int userId,
+                @Nullable BackupRestoreEventLogger logger) {
             enforceCallerPermissions();
-            return mBackupHelper.getSystemBackupPayload(userId);
+            return mBackupHelper.getSystemBackupPayload(userId, logger);
         }
 
         @Override
-        public void applyRestoredSystemPayload(byte[] payload, int userId) {
-            mBackupHelper.applyRestoredSystemPayload(payload, userId);
+        public void applyRestoredSystemPayload(byte[] payload, int userId,
+                @Nullable BackupRestoreEventLogger logger) {
+            mBackupHelper.applyRestoredSystemPayload(payload, userId, logger);
         }
 
         @Override

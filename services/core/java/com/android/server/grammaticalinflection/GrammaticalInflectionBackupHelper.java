@@ -16,7 +16,9 @@
 
 package com.android.server.grammaticalinflection;
 
+import android.annotation.Nullable;
 import android.app.backup.BackupManager;
+import android.app.backup.BackupRestoreEventLogger;
 import android.content.AttributionSource;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -40,6 +42,7 @@ import java.util.Map;
 public class GrammaticalInflectionBackupHelper {
     private static final String TAG = GrammaticalInflectionBackupHelper.class.getSimpleName();
     private static final String SYSTEM_BACKUP_PACKAGE_KEY = "android";
+    private static final String SYSTEM_GENDER_DATA_TYPE = "system_gender";
     // Stage data would be deleted on reboot since it's stored in memory. So it's retained until
     // retention period OR next reboot, whichever happens earlier.
     private static final Duration STAGE_DATA_RETENTION_PERIOD = Duration.ofDays(3);
@@ -122,17 +125,40 @@ public class GrammaticalInflectionBackupHelper {
     /**
      * Returns the system-gender to be backed up as a data-blob.
      */
-    public byte[] getSystemBackupPayload(int userId) {
-        int gender = mGrammaticalGenderService.getSystemGrammaticalGender(userId);
-        return intToByteArray(gender);
+    public byte[] getSystemBackupPayload(int userId,
+            @Nullable BackupRestoreEventLogger logger) {
+        try {
+            int gender = mGrammaticalGenderService.getSystemGrammaticalGender(userId);
+            if (logger != null) {
+                logger.logItemsBackedUp(SYSTEM_GENDER_DATA_TYPE, 1);
+            }
+            return intToByteArray(gender);
+        } catch (Exception e) {
+            if (logger != null) {
+                logger.logItemsBackupFailed(SYSTEM_GENDER_DATA_TYPE, 1,
+                    e.getClass().getSimpleName());
+            }
+            return null;
+        }
     }
 
     /**
      * Restores the system-gender that were previously backed up.
      */
-    public void applyRestoredSystemPayload(byte[] payload, int userId) {
-        int gender = convertByteArrayToInt(payload);
-        mGrammaticalGenderService.setSystemWideGrammaticalGender(gender, userId);
+    public void applyRestoredSystemPayload(byte[] payload, int userId,
+            @Nullable BackupRestoreEventLogger logger) {
+        try {
+            int gender = convertByteArrayToInt(payload);
+            mGrammaticalGenderService.setSystemWideGrammaticalGender(gender, userId);
+            if (logger != null) {
+                logger.logItemsRestored(SYSTEM_GENDER_DATA_TYPE, 1);
+            }
+        } catch (Exception e) {
+            if (logger != null) {
+                logger.logItemsRestoreFailed(SYSTEM_GENDER_DATA_TYPE, 1,
+                    e.getClass().getSimpleName());
+            }
+        }
     }
 
     private boolean hasSetBeforeRestoring(String pkgName, int userId) {
