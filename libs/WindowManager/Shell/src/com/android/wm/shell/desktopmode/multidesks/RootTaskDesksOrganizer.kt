@@ -241,6 +241,10 @@ class RootTaskDesksOrganizer(
                 .setReparentOnDisplayRemoval(
                     DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue
                 )
+        if (Flags.freeformDeprecationEnabled()) {
+            taskProperties.setCanLeafTasksResizeFreely(true)
+            taskProperties.setIsTaskMoveAllowed(true)
+        }
         val params =
             TaskCreationParams.Builder()
                 .setName("Desk")

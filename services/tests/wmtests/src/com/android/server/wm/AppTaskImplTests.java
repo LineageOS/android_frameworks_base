@@ -32,6 +32,8 @@ import static android.app.TaskMoveRequestHandler.RESULT_FAILED_IMMOVABLE_TASK;
 import static android.app.TaskMoveRequestHandler.RESULT_FAILED_NONEXISTENT_DISPLAY;
 import static android.app.TaskMoveRequestHandler.RESULT_FAILED_NO_PERMISSIONS;
 import static android.app.TaskMoveRequestHandler.RESULT_FAILED_UNABLE_TO_PLACE_TASK;
+import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
+import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.view.WindowManager.TRANSIT_OPEN;
 
@@ -80,6 +82,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -265,6 +268,58 @@ public class AppTaskImplTests extends WindowTestsBase {
         final DisplayContent dc = createNewDisplay();
         final Rect bounds = getValidBoundsForDisplay(dc);
         task.setSelfMovable(SELF_MOVABLE_DENIED);
+
+        appTask.moveTaskTo(dc.mDisplayId, bounds, mMockCallback, PACKAGE_NAME);
+
+        verifyCallbackReceivedTaskMoveErrorCode(mMockCallback, RESULT_FAILED_IMMOVABLE_TASK);
+    }
+
+    @EnableFlags({FLAG_ENABLE_WINDOW_REPOSITIONING_API})
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    @Test
+    public void testMoveTaskTo_flagDisabled_defaultMovable_freeform() throws Exception {
+        final Task task = getSampleTaskBuilder().setWindowingMode(WINDOWING_MODE_FREEFORM).build();
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+        final DisplayContent dc = createNewDisplay();
+        final Rect bounds = getValidBoundsForDisplay(dc);
+
+        appTask.moveTaskTo(dc.mDisplayId, bounds, mMockCallback, PACKAGE_NAME);
+
+        mTestTransitionPlayer.mLastTransit.invokePresentedListenersForTest();
+        verifyCallbackReceivedTaskMoveErrorCode(mMockCallback, RESULT_APPROVED);
+    }
+
+    @EnableFlags({FLAG_ENABLE_WINDOW_REPOSITIONING_API, Flags.FLAG_FREEFORM_DEPRECATION_ENABLED})
+    @Test
+    public void testMoveTaskTo_flagEnabled_defaultMovable_moveAllowedRoot() throws Exception {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        rootTask.setIsTaskMoveAllowed(true);
+        final Task task = getSampleTaskBuilder().setParentTask(rootTask).build();
+        final AppTaskImpl appTask = getAppTask(task.mTaskId);
+        final DisplayContent dc = createNewDisplay();
+        final Rect bounds = getValidBoundsForDisplay(dc);
+
+        appTask.moveTaskTo(dc.mDisplayId, bounds, mMockCallback, PACKAGE_NAME);
+
+        mTestTransitionPlayer.mLastTransit.invokePresentedListenersForTest();
+        verifyCallbackReceivedTaskMoveErrorCode(mMockCallback, RESULT_APPROVED);
+    }
+
+    @EnableFlags({FLAG_ENABLE_WINDOW_REPOSITIONING_API, Flags.FLAG_FREEFORM_DEPRECATION_ENABLED})
+    @Test
+    public void testMoveTaskTo_flagEnabled_defaultMovable_moveNotAllowedRoot() throws Exception {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        rootTask.setIsTaskMoveAllowed(false);
+        final Task task = getSampleTaskBuilder().setParentTask(rootTask).build();
+        final AppTaskImpl appTask = getAppTask(task.mTaskId);
+        final DisplayContent dc = createNewDisplay();
+        final Rect bounds = getValidBoundsForDisplay(dc);
 
         appTask.moveTaskTo(dc.mDisplayId, bounds, mMockCallback, PACKAGE_NAME);
 
