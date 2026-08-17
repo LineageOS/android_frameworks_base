@@ -40,6 +40,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.dagger.qualifiers.UiBackground
@@ -78,11 +79,13 @@ constructor(
     @Composable
     override fun StateIconOnlyContent(
         viewModel: IconSceneViewModel,
+        location: AgentIconLocation,
         iconColor: Color,
         modifier: Modifier,
     ) {
         AgentIconContent(
             viewModel = viewModel,
+            location = location,
             iconColor = iconColor,
             insetStart = 0.dp,
             onAgentIconBoundsChangedForExternalApp = {},
@@ -102,6 +105,7 @@ private fun AgentUi(
     onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
+    location: AgentIconLocation = AgentIconLocation.STATUS_BAR,
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
@@ -162,6 +166,7 @@ private fun AgentUi(
         scene(AgentIconStl.Scenes.Icon) {
             IconScene(
                 viewModel = viewModel.iconSceneViewModel,
+                location = location,
                 iconColor = iconColor,
                 insetStart = insetStart,
                 onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,

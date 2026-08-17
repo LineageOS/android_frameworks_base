@@ -154,14 +154,8 @@ constructor(
 
     fun onStateIconAnimationFinished(forIcon: UntrustedIconModel?) {
         if (forIcon == this.icon) {
-            logger.i({ "Icon animation finished: $str1" }) { str1 = forIcon?.contentDescription }
             iconAnimatedAtLeastOnce = true
             currentStateIconDeferred?.complete(Unit)
-        } else {
-            logger.d({ "Ignored animation finished for stale icon: $str1 (current: $str2)" }) {
-                str1 = forIcon?.contentDescription
-                str2 = icon?.contentDescription
-            }
         }
     }
 

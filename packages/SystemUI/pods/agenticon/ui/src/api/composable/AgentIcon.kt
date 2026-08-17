@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 
@@ -61,6 +62,7 @@ interface AgentIcon {
         // Important: Do not add default values for these parameters. Default values cause a runtime
         // error because of the interface / implementation split.
         viewModel: IconSceneViewModel,
+        location: AgentIconLocation,
         iconColor: Color,
         modifier: Modifier,
     )
