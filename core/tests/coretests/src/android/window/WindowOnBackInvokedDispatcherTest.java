@@ -19,6 +19,9 @@ package android.window;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
+import static android.app.jank.AppJankStats.WIDGET_CATEGORY_NAVIGATION;
+import static android.app.jank.AppJankStats.WIDGET_STATE_PREDICTIVE_BACK;
+import static android.app.jank.Flags.FLAG_INSTRUMENT_PREDICTIVE_BACK_STATES;
 
 import static com.android.window.flags.Flags.FLAG_OFFLOAD_SET_TOP_ON_BACK_INVOKED;
 import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
@@ -27,6 +30,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
@@ -37,6 +42,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
+import android.app.jank.JankTracker;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Handler;
@@ -115,6 +121,8 @@ public class WindowOnBackInvokedDispatcherTest {
     private Context mContext;
     @Mock
     private ApplicationInfo mApplicationInfo;
+    @Mock
+    private JankTracker mJankTracker;
 
     private int mCallbackInfoCalls = 0;
 
@@ -818,5 +826,51 @@ public class WindowOnBackInvokedDispatcherTest {
         waitForIdle();
 
         verify(mCallback1, never()).onBackInvoked();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_INSTRUMENT_PREDICTIVE_BACK_STATES)
+    public void predictiveBack_startedThenInvoked_jankStateTracked() throws RemoteException {
+        mDispatcher.mJankTracker = mJankTracker;
+        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
+        OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
+
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
+        waitForIdle();
+        verify(mCallback1).onBackStarted(any());
+        verify(mJankTracker).addUiState(
+                eq(WIDGET_CATEGORY_NAVIGATION), anyString(), eq(WIDGET_STATE_PREDICTIVE_BACK));
+
+        callbackInfo.getCallback().onBackProgressed(mBackEvent);
+        waitForIdle();
+        verify(mCallback1, atLeast(1)).onBackProgressed(any());
+
+        callbackInfo.getCallback().onBackInvoked();
+        waitForIdle();
+        verify(mCallback1, timeout(1000)).onBackInvoked();
+        verify(mJankTracker).removeUiState(
+                eq(WIDGET_CATEGORY_NAVIGATION), anyString(), eq(WIDGET_STATE_PREDICTIVE_BACK));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_INSTRUMENT_PREDICTIVE_BACK_STATES)
+    public void predictiveBack_startedThenCanceled_jankStateTracked() throws RemoteException {
+        mDispatcher.mJankTracker = mJankTracker;
+        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
+        OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
+
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
+        waitForIdle();
+        verify(mCallback1).onBackStarted(any());
+        verify(mJankTracker).addUiState(
+                eq(WIDGET_CATEGORY_NAVIGATION), anyString(), eq(WIDGET_STATE_PREDICTIVE_BACK));
+
+        callbackInfo.getCallback().onBackCancelled();
+        waitForIdle();
+        verify(mCallback1, timeout(1000)).onBackCancelled();
+        verify(mJankTracker).removeUiState(
+                eq(WIDGET_CATEGORY_NAVIGATION), anyString(), eq(WIDGET_STATE_PREDICTIVE_BACK));
     }
 }
