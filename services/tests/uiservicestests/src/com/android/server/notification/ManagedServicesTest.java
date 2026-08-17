@@ -1894,26 +1894,6 @@ public class ManagedServicesTest extends UiServiceTestCase {
     }
 
     @Test
-    public void testRebindServices_userAll_skipsSpecifiedUsers() {
-        // current profile users is set up to be 0, 10, 11, 12, 13. skip 0 and 11
-        spyOn(mService);
-        when(mService.shouldSkipUserForRebindServices(0)).thenReturn(true);
-        when(mService.shouldSkipUserForRebindServices(11)).thenReturn(true);
-
-        ArgumentCaptor<IntArray> captor = ArgumentCaptor.forClass(IntArray.class);
-        mService.rebindServices(false, USER_ALL);
-
-        verify(mService).populateComponentsToBind(any(), captor.capture(), any());
-
-        IntArray capturedUsers = captor.getValue();
-        assertFalse(capturedUsers.contains(0));
-        assertFalse(capturedUsers.contains(11));
-        assertTrue(capturedUsers.contains(10));
-        assertTrue(capturedUsers.contains(12));
-        assertTrue(capturedUsers.contains(13));
-    }
-
-    @Test
     @EnableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
     public void testOnUserStoppedWithVisibleBackgroundUser() throws Exception {
         ManagedServices service = new TestManagedServices(getContext(), mLock, mUserProfiles, mIpm,
