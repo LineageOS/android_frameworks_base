@@ -21,6 +21,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings.Global
 import android.provider.Settings.Secure
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.CaptionState
@@ -78,7 +79,7 @@ class AppHandleEducationFilter(
     }
 
     private fun isEducationForceHidden(): Boolean =
-        Secure.getInt(context.contentResolver, FORCE_HIDE_DESKTOP_MODE_EDUCATION_SETTING, 0) != 0
+        Global.getInt(context.contentResolver, FORCE_HIDE_DESKTOP_MODE_EDUCATION_SETTING, 0) != 0
 
     private fun isFocusAppInAllowlist(focusAppPackageName: String): Boolean =
         focusAppPackageName in
