@@ -213,9 +213,32 @@ interface IActivityTaskManager {
     /** Removes root tasks of the activity types from the system. */
     void removeRootTasksWithActivityTypes(in int[] activityTypes);
 
+    /**
+     * Returns the RootTaskInfo payloads for all root tasks. Note that the returned
+     * RootTaskInfo(s) do not contain child task information for internal structural
+     * visibility barrier tasks.
+     */
     List<ActivityTaskManager.RootTaskInfo> getAllRootTaskInfos();
+
+    /**
+     * Returns the RootTaskInfo payload for the given windowing mode and activity type.
+     * Note that the returned RootTaskInfo does not contain child task information for
+     * internal structural visibility barrier tasks.
+     */
     ActivityTaskManager.RootTaskInfo getRootTaskInfo(int windowingMode, int activityType);
+
+    /**
+     * Returns the RootTaskInfo payloads for all root tasks on the given display. Note
+     * that the returned RootTaskInfo(s) do not contain child task information for internal
+     * structural visibility barrier tasks.
+     */
     List<ActivityTaskManager.RootTaskInfo> getAllRootTaskInfosOnDisplay(int displayId);
+
+    /**
+     * Returns the RootTaskInfo payload for the given windowing mode, activity type and
+     * display ID. Note that the returned RootTaskInfo does not contain child task information
+     * for internal structural visibility barrier tasks.
+     */
     ActivityTaskManager.RootTaskInfo getRootTaskInfoOnDisplay(int windowingMode, int activityType, int displayId);
 
     /**

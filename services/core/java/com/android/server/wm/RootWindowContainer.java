@@ -2761,15 +2761,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         info.visible = task.shouldBeVisible(null);
         task.getBounds(info.bounds);
 
-        final int numTasks = task.getDescendantTaskCount();
+        final List<Task> childTasks = new ArrayList<>();
+        task.forAllLeafTasks(t -> {
+            if (!Flags.perContainerVisibilityBarrier() || !t.isVisibilityBarrier()) {
+                childTasks.add(t);
+            }
+        }, false /* traverseTopToBottom */);
+
+        final int numTasks = childTasks.size();
         info.childTaskIds = new int[numTasks];
         info.childTaskNames = new String[numTasks];
         info.childTaskBounds = new Rect[numTasks];
         info.childTaskUserIds = new int[numTasks];
-        final int[] currentIndex = {0};
 
-        task.forAllLeafTasks(t -> {
-            int i = currentIndex[0];
+        for (int i = 0; i < numTasks; i++) {
+            final Task t = childTasks.get(i);
             info.childTaskIds[i] = t.mTaskId;
             info.childTaskNames[i] = t.origActivity != null ? t.origActivity.flattenToString()
                     : t.realActivity != null ? t.realActivity.flattenToString()
@@ -2777,8 +2783,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     ? t.getTopNonFinishingActivity().packageName : "unknown";
             info.childTaskBounds[i] = t.mAtmService.getTaskBounds(t.mTaskId);
             info.childTaskUserIds[i] = t.mUserId;
-            currentIndex[0] = ++i;
-        }, false /* traverseTopToBottom */);
+        }
 
         final ActivityRecord top = task.topRunningActivity();
         info.topActivity = top != null ? top.intent.getComponent() : null;
