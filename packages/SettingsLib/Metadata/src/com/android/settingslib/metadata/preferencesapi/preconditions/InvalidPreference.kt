@@ -33,34 +33,40 @@ class InvalidPreference : Disallowed {
         otherPreferenceKey: String,
         otherPreferenceParams: KeyParameters?,
         @StringRes reason: Int,
-    ) : super(reason, stability = Stability.UNSTABLE)
+        stability: Stability = Stability.UNSTABLE,
+    ) : super(reason, stability = stability)
 
     constructor(
         otherPreferenceScreenKey: String,
         otherPreferenceKey: String,
         otherPreferenceParams: KeyParameters?,
         reason: String,
-    ) : super(reason, stability = Stability.UNSTABLE)
+        stability: Stability = Stability.UNSTABLE,
+    ) : super(reason, stability = stability)
 
     constructor(
         otherPreferenceScreenKey: String,
         otherPreferenceKey: String,
         @StringRes reason: Int,
+        stability: Stability = Stability.UNSTABLE,
     ) : this(
         otherPreferenceScreenKey,
         otherPreferenceKey,
         null,
         reason,
+        stability,
     )
 
     constructor(
         otherPreferenceScreenKey: String,
         otherPreferenceKey: String,
         reason: String,
+        stability: Stability = Stability.UNSTABLE,
     ) : this(
         otherPreferenceScreenKey,
         otherPreferenceKey,
         null,
         reason,
+        stability,
     )
 }

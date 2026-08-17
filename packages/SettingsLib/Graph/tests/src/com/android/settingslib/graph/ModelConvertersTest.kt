@@ -104,7 +104,13 @@ class ModelConvertersTest {
     fun toTypeSpecResponse_anyInt_populatesUnitOfMeasurement() = runBlocking {
         val anyInt = AnyInt("dB")
         val response = anyInt.toTypeSpecResponse(context, fakeApiContext)
+        assertThat(response.definition.typeSpecKey).isEqualTo("AnyInt:dB")
         assertThat(response.definition.unitOfMeasurement).isEqualTo("dB")
+
+        val defaultAnyInt = AnyInt
+        val defaultResponse = defaultAnyInt.toTypeSpecResponse(context, fakeApiContext)
+        assertThat(defaultResponse.definition.typeSpecKey).isEqualTo("AnyInt")
+        assertThat(defaultResponse.definition.unitOfMeasurement).isNull()
     }
 
     @Test
