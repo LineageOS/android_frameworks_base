@@ -55,13 +55,15 @@ public class SystemGrammaticalGenderBackupHelper extends BlobBackupHelper {
     @Override
     protected byte[] getBackupPayload(String key) {
         return KEY_SYSTEM_GENDER.equals(key) && mGrammarInflectionManagerInternal != null
-                ? mGrammarInflectionManagerInternal.getSystemBackupPayload(mUserId) : null;
+                ? mGrammarInflectionManagerInternal.getSystemBackupPayload(mUserId, getLogger())
+                : null;
     }
 
     @Override
     protected void applyRestoredPayload(String key, byte[] payload) {
         if (KEY_SYSTEM_GENDER.equals(key) && mGrammarInflectionManagerInternal != null) {
-            mGrammarInflectionManagerInternal.applyRestoredSystemPayload(payload, mUserId);
+            mGrammarInflectionManagerInternal.applyRestoredSystemPayload(payload, mUserId,
+                    getLogger());
         }
     }
 }
