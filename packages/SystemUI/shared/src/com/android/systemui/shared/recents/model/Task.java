@@ -19,6 +19,7 @@ package com.android.systemui.shared.recents.model;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.launcher3.Flags.showTaskDescriptionIconInTaskbar;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_ACTIVITY_TYPES;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_WINDOWING_MODES_WHEN_ACTIVE;
 
@@ -31,6 +32,7 @@ import android.content.Intent;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.view.ViewDebug;
@@ -110,6 +112,11 @@ public class Task {
         // The source component name which started this task
         public final ComponentName sourceComponent;
 
+        @Nullable
+        public Icon taskDescriptionIcon;
+        @Nullable
+        public String taskDescriptionLabel;
+
         private int mHashCode;
 
         public TaskKey(TaskInfo t) {
@@ -134,12 +141,20 @@ public class Task {
             this.isActivityStackTransparent = t.isActivityStackTransparent;
             this.topActivityType = t.topActivityType;
             this.isTopActivityTransparent = t.isTopActivityTransparent;
+            if (showTaskDescriptionIconInTaskbar() && t.taskDescription != null) {
+                this.taskDescriptionIcon = t.taskDescription.getRawIcon();
+                this.taskDescriptionLabel = t.taskDescription.getLabel();
+            } else {
+                this.taskDescriptionIcon = null;
+                this.taskDescriptionLabel = null;
+            }
             updateHashCode();
         }
 
         public TaskKey(int id, int windowingMode, @NonNull Intent intent,
                 ComponentName sourceComponent, int userId, long lastActiveTime,
-                long lastFocusedTime) {
+                long lastFocusedTime, @Nullable Icon taskDescriptionIcon,
+                @Nullable String taskDescriptionLabel) {
             this.id = id;
             this.windowingMode = windowingMode;
             this.baseIntent = intent;
@@ -148,6 +163,13 @@ public class Task {
             this.lastActiveTime = lastActiveTime;
             this.lastFocusedTime = lastFocusedTime;
             this.displayId = DEFAULT_DISPLAY;
+            if (showTaskDescriptionIconInTaskbar()) {
+                this.taskDescriptionIcon = taskDescriptionIcon;
+                this.taskDescriptionLabel = taskDescriptionLabel;
+            } else {
+                this.taskDescriptionIcon = null;
+                this.taskDescriptionLabel = null;
+            }
             updateHashCode();
         }
 
@@ -157,7 +179,8 @@ public class Task {
                 @Nullable ComponentName baseActivity, int numActivities,
                 boolean isTopActivityNoDisplay, boolean isActivityStackTransparent,
                 @WindowConfiguration.ActivityType int topActivityType,
-                boolean isTopActivityTransparent) {
+                boolean isTopActivityTransparent, @Nullable Icon taskDescriptionIcon,
+                @Nullable String taskDescriptionLabel) {
             this.id = id;
             this.windowingMode = windowingMode;
             this.baseIntent = intent;
@@ -172,6 +195,13 @@ public class Task {
             this.isActivityStackTransparent = isActivityStackTransparent;
             this.topActivityType = topActivityType;
             this.isTopActivityTransparent = isTopActivityTransparent;
+            if (showTaskDescriptionIconInTaskbar()) {
+                this.taskDescriptionIcon = taskDescriptionIcon;
+                this.taskDescriptionLabel = taskDescriptionLabel;
+            } else {
+                this.taskDescriptionIcon = null;
+                this.taskDescriptionLabel = null;
+            }
             updateHashCode();
         }
 
@@ -201,9 +231,14 @@ public class Task {
                 return false;
             }
             TaskKey otherKey = (TaskKey) o;
+            boolean iconEquals = taskDescriptionIcon == otherKey.taskDescriptionIcon
+                    || (taskDescriptionIcon != null && otherKey.taskDescriptionIcon != null
+                            && taskDescriptionIcon.sameAs(otherKey.taskDescriptionIcon));
             return id == otherKey.id
                     && windowingMode == otherKey.windowingMode
-                    && userId == otherKey.userId;
+                    && userId == otherKey.userId
+                    && iconEquals
+                    && Objects.equals(taskDescriptionLabel, otherKey.taskDescriptionLabel);
         }
 
         @Override
@@ -218,7 +253,7 @@ public class Task {
         }
 
         private void updateHashCode() {
-            mHashCode = Objects.hash(id, windowingMode, userId);
+            mHashCode = Objects.hash(id, windowingMode, userId, taskDescriptionLabel);
         }
 
         public static final Parcelable.Creator<TaskKey> CREATOR =
@@ -250,6 +285,8 @@ public class Task {
             parcel.writeBoolean(isActivityStackTransparent);
             parcel.writeInt(topActivityType);
             parcel.writeBoolean(isTopActivityTransparent);
+            parcel.writeTypedObject(taskDescriptionIcon, flags);
+            parcel.writeString(taskDescriptionLabel);
         }
 
         private static TaskKey readFromParcel(Parcel parcel) {
@@ -267,10 +304,12 @@ public class Task {
             boolean isActivityStackTransparent = parcel.readBoolean();
             int topActivityType = parcel.readInt();
             boolean isTopActivityTransparent = parcel.readBoolean();
+            Icon taskDescriptionIcon = parcel.readTypedObject(Icon.CREATOR);
+            String taskDescriptionLabel = parcel.readString();
             return new TaskKey(id, windowingMode, baseIntent, sourceComponent, userId,
                     lastActiveTime, lastFocusedTime, displayId, baseActivity, numActivities,
                     isTopActivityNoDisplay, isActivityStackTransparent, topActivityType,
-                    isTopActivityTransparent);
+                    isTopActivityTransparent, taskDescriptionIcon, taskDescriptionLabel);
         }
 
         @Override

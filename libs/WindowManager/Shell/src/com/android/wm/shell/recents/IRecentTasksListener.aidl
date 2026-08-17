@@ -31,6 +31,7 @@ oneway interface IRecentTasksListener {
     const int FLAG_TASK_ORDER = 1 << 0;
     const int FLAG_FOCUS = 1 << 1;
     const int FLAG_ROUNDED_CORNERS = 1 << 2;
+    const int FLAG_TASK_DESCRIPTION_CHANGED = 1 << 3;
 
     /**
      * Called when the set of recent tasks change.
