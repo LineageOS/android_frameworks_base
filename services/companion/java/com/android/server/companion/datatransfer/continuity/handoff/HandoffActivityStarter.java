@@ -156,6 +156,16 @@ public class HandoffActivityStarter {
             return null;
         }
 
+        if (!activityInfo.exported) {
+            Slog.w(
+                    TAG,
+                    "Activity is not exported for user "
+                            + mUserId
+                            + ": "
+                            + componentName.flattenToShortString());
+            return null;
+        }
+
         Intent intent = new Intent();
         intent.setComponent(componentName);
         intent.putExtras(new Bundle(handoffActivityData.getExtras()));
