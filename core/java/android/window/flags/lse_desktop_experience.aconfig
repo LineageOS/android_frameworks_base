@@ -1572,6 +1572,13 @@ flag {
     description: "Notify recent tasks about TO_BACK changes in TaskStackTransitionObserver plus /n"
                  "other necessary fixes."
     bug: "481403078"
+}
+
+flag {
+    name: "prevent_secondary_home_launch_on_top"
+    namespace: "lse_desktop_experience"
+    description: "Prevent implicit secondary display home launches from being moved to top"
+    bug: "518655428"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
