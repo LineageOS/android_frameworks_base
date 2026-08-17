@@ -6956,9 +6956,6 @@
          expect the relaunch upon the desk uiMode change. -->
     <bool name="config_skipActivityRelaunchWhenDocking">false</bool>
 
-    <!-- If true, hide the display cutout with display area -->
-    <bool name="config_hideDisplayCutoutWithDisplayArea">false</bool>
-
     <!-- The timeout value in milliseconds used by SelectionActionModeHelper for each selections
      when TextClassifier has been initialized. -->
     <integer name="config_smartSelectionInitializedTimeoutMillis">200</integer>
