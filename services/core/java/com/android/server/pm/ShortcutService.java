@@ -1210,7 +1210,7 @@ public class ShortcutService extends IShortcutService.Stub {
                 injectFinishWrite(file, os);
 
                 // Remove all dangling bitmap files.
-                cleanupDanglingBitmapDirectoriesLocked(userId);
+                cleanupDanglingBitmapDirectories(userId);
             } catch (XmlPullParserException | IOException e) {
                 Slog.w(TAG, "Failed to write to file " + file, e);
                 file.failWrite(os);
@@ -1550,43 +1550,44 @@ public class ShortcutService extends IShortcutService.Stub {
     /**
      * Remove dangling bitmap files for a user.
      *
-     * Note this method must be called with the lock held after calling
-     * {@link ShortcutBitmapSaver#waitForAllSavesLocked()} to make sure there's no pending bitmap
-     * saves are going on.
+     * Note this method handles its own synchronization on {@link #mServiceLock}. It should be
+     * called after ensuring there are no pending bitmap saves (e.g. by calling
+     * {@link ShortcutBitmapSaver#waitForAllSavesLocked()}).
      */
     @VisibleForTesting
-    @GuardedBy("mServiceLock")
-    void cleanupDanglingBitmapDirectoriesLocked(@UserIdInt int userId) {
-        if (DEBUG) {
-            Slog.d(TAG, "cleanupDanglingBitmaps: userId=" + userId);
-        }
-        final long start = getStatStartTime();
-
-        final ShortcutUser user = getUserShortcutsLocked(userId);
-
-        final File bitmapDir = getUserBitmapFilePath(userId);
-        final File[] children = bitmapDir.listFiles();
-        if (children == null) {
-            return;
-        }
-        for (File child : children) {
-            if (!child.isDirectory()) {
-                continue;
-            }
-            final String packageName = child.getName();
+    void cleanupDanglingBitmapDirectories(@UserIdInt int userId) {
+        synchronized (mServiceLock) {
             if (DEBUG) {
-                Slog.d(TAG, "cleanupDanglingBitmaps: Found directory=" + packageName);
+                Slog.d(TAG, "cleanupDanglingBitmaps: userId=" + userId);
             }
-            if (!user.hasPackage(packageName)) {
-                if (DEBUG) {
-                    Slog.d(TAG, "Removing dangling bitmap directory: " + packageName);
+            final long start = getStatStartTime();
+
+            final ShortcutUser user = getUserShortcutsLocked(userId);
+
+            final File bitmapDir = getUserBitmapFilePath(userId);
+            final File[] children = bitmapDir.listFiles();
+            if (children == null) {
+                return;
+            }
+            for (File child : children) {
+                if (!child.isDirectory()) {
+                    continue;
                 }
-                cleanupBitmapsForPackage(userId, packageName);
-            } else {
-                user.getPackageShortcuts(packageName).cleanupDanglingBitmapFiles(child);
+                final String packageName = child.getName();
+                if (DEBUG) {
+                    Slog.d(TAG, "cleanupDanglingBitmaps: Found directory=" + packageName);
+                }
+                if (!user.hasPackage(packageName)) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Removing dangling bitmap directory: " + packageName);
+                    }
+                    cleanupBitmapsForPackage(userId, packageName);
+                } else {
+                    user.getPackageShortcuts(packageName).cleanupDanglingBitmapFiles(child);
+                }
             }
+            logDurationStat(Stats.CLEANUP_DANGLING_BITMAPS, start);
         }
-        logDurationStat(Stats.CLEANUP_DANGLING_BITMAPS, start);
     }
 
     @VisibleForTesting
