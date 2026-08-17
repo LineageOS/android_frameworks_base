@@ -153,6 +153,7 @@ public class SupervisionNotificationHelper {
                         .setContentText(text)
                         .setContentIntent(createActivityPendingIntent(intent, userId))
                         .setExtras(extras)
+                        .setOnlyAlertOnce(true)
                         .build();
 
         mNotificationManager.notifyAsUser(tag, notificationId, notification, UserHandle.of(userId));
