@@ -28,6 +28,13 @@ flag {
 }
 
 flag {
+    name: "enable_home_time_zone_usage"
+    namespace: "location"
+    description: "Enable the use of home time zone API."
+    bug: "462709479"
+}
+
+flag {
     name: "use_elapsed_realtime_wakeup_for_network_time_update_service"
     namespace: "location"
     description: "Use ELAPSED_REALTIME_WAKEUP instead of ELAPSED_REALTIME for the network time update service."
