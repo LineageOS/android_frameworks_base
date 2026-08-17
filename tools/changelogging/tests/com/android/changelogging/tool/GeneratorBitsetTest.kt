@@ -40,6 +40,7 @@ class GeneratorBitsetTest {
 
         val expectedSetDirty =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
@@ -51,7 +52,9 @@ class GeneratorBitsetTest {
             .isEqualTo(normalizeWhitespace(expectedSetDirty))
 
         assertThat(bitset.generateBitsetDeclaration())
-            .isEqualTo("private int ${'$'}ChangeLog_bitset = 0x3;")
+            .isEqualTo(
+                "@android.tracing.changelogging.Generated private int ${'$'}ChangeLog_bitset = 0x3;"
+            )
     }
 
     @Test
@@ -65,6 +68,7 @@ class GeneratorBitsetTest {
 
         val expectedSetDirty =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1L << fieldId;
@@ -76,7 +80,9 @@ class GeneratorBitsetTest {
             .isEqualTo(normalizeWhitespace(expectedSetDirty))
 
         assertThat(bitset.generateBitsetDeclaration())
-            .isEqualTo("private long ${'$'}ChangeLog_bitset = 0x1ffffffffL;")
+            .isEqualTo(
+                "@android.tracing.changelogging.Generated private long ${'$'}ChangeLog_bitset = 0x1ffffffffL;"
+            )
     }
 
     @Test(expected = IllegalStateException::class)

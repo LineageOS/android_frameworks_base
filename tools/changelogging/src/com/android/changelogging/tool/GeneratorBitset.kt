@@ -40,7 +40,8 @@ class GeneratorBitset(private val type: TrackedGraph.Type, private val dirtyBitI
     fun generateSetDirtyMethod(): String {
         val methodName = InjectedNames.setDirtyMethod(type.fqn)
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public final void $methodName(int fieldId) {
                 ${InjectedNames.BITSET_VARIABLE} |= 1$stringLiteralSuffix << fieldId;
             }
@@ -49,7 +50,7 @@ class GeneratorBitset(private val type: TrackedGraph.Type, private val dirtyBitI
     }
 
     fun generateBitsetDeclaration(): String =
-        "private $javaType ${InjectedNames.BITSET_VARIABLE} = $setAllMask;"
+        "${InjectedNames.ANNOTATION_GENERATED} private $javaType ${InjectedNames.BITSET_VARIABLE} = $setAllMask;"
 
     fun generateClearStatement(): String = "${InjectedNames.BITSET_VARIABLE} = 0;"
 

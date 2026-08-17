@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * and may clash, causing rare false positives in contains(), which is acceptable for out
  * dirty-tracking use case (rare unneeded re-tracing).
  */
+@android.tracing.changelogging.Generated
 @Hide
 public final class ChangeLog_DirtySet {
     // Must be a power of 2 for fast modulo operations

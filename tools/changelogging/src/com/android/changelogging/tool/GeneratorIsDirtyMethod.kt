@@ -37,7 +37,8 @@ class GeneratorIsDirtyMethod {
         val body = statements.joinToString("\n")
         val methodName = InjectedNames.isDirtyMethod(type.fqn)
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public final boolean $methodName() {
                 $body
                 return false;
@@ -49,7 +50,8 @@ class GeneratorIsDirtyMethod {
     fun generatePolymorphicMethod(type: TrackedGraph.Type): String {
         if (type.isImmutable) {
             return """
-                @android.annotation.Hide
+                ${InjectedNames.ANNOTATION_GENERATED}
+                ${InjectedNames.ANNOTATION_HIDE}
                 public boolean ${InjectedNames.ENTRYPOINT_IS_DIRTY_METHOD}() {
                     return false;
                 }
@@ -58,7 +60,8 @@ class GeneratorIsDirtyMethod {
         }
 
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public boolean ${InjectedNames.ENTRYPOINT_IS_DIRTY_METHOD}() {
                 return ${InjectedNames.isDirtyMethod(type.fqn)}();
             }
