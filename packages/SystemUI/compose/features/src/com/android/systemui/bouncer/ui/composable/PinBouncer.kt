@@ -729,10 +729,11 @@ private fun sendAccessibilityEvent(
                     fromIndex = event.pinLengthBeforeChange
                 }
                 is PinAccessibilityEvent.CharacterDeleted -> {
-                    text.add(PinInputBullet.repeat(event.pinLengthBeforeChange - 1))
+                    val pinLength = (event.pinLengthBeforeChange - 1).coerceAtLeast(0)
+                    text.add(PinInputBullet.repeat(pinLength))
                     addedCount = 0
                     removedCount = 1
-                    fromIndex = event.pinLengthBeforeChange - 1
+                    fromIndex = pinLength
                 }
                 is PinAccessibilityEvent.TextCleared -> {
                     addedCount = 0
