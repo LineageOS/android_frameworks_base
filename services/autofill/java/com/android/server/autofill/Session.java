@@ -5681,8 +5681,13 @@ final class Session
         final CharSequence serviceLabel;
         final Drawable serviceIcon;
         synchronized (this.mService.mLock) {
-            serviceLabel = mService.getServiceLabelLocked();
-            serviceIcon = mService.getServiceIconLocked();
+            final long token = Binder.clearCallingIdentity();
+            try {
+                serviceLabel = mService.getServiceLabelLocked();
+                serviceIcon = mService.getServiceIconLocked();
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
         }
         if (serviceLabel == null || serviceIcon == null) {
             wtf(null, "onFillReady(): no service label or icon");
