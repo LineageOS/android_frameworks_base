@@ -54,7 +54,6 @@ import android.os.IBinder
 import android.os.RemoteException
 import android.os.Trace
 import android.os.UserHandle
-import android.os.UserManager
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
 import android.view.DragEvent
@@ -2778,7 +2777,7 @@ class DesktopTasksController(
         }
         val checkCloseTaskPolicy = Flags.enableCloseTaskPolicyCheckBugfix()
         if (!checkCloseTaskPolicy && splitScreenController.isTaskInSplitScreen(taskId)) {
-            splitScreenController.closeTask(taskId)
+            splitScreenController.closeTask(taskId, Flags.desktopHideAndRemove())
             ProtoLog.i(
                 WM_SHELL_DESKTOP_MODE,
                 "closeTask(taskId=%d): %s",
@@ -2835,7 +2834,7 @@ class DesktopTasksController(
                 return CloseTaskResult.NOT_CLOSED_DISABLED_DESKTOP_ENTRY
             }
             if (splitScreenController.isTaskInSplitScreen(taskId)) {
-                splitScreenController.closeTask(taskId)
+                splitScreenController.closeTask(taskId, Flags.desktopHideAndRemove())
                 ProtoLog.i(
                     WM_SHELL_DESKTOP_MODE,
                     "closeTask(taskId=%d): %s",

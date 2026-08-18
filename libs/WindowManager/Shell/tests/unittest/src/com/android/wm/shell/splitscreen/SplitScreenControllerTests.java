@@ -527,6 +527,16 @@ public class SplitScreenControllerTests extends ShellTestCase {
         assertEquals(false, matched);
     }
 
+    @Test
+    public void testCloseTask_delegatesToStageCoordinator() {
+        final int taskId = 123;
+        mSplitScreenController.closeTask(taskId, true /* hideAndRemove */);
+        verify(mStageCoordinator).closeTask(eq(taskId), eq(true));
+
+        mSplitScreenController.closeTask(taskId, false /* hideAndRemove */);
+        verify(mStageCoordinator).closeTask(eq(taskId), eq(false));
+    }
+
     private Intent createStartIntent(String activityName) {
         Intent intent = new Intent();
         intent.setComponent(new ComponentName(mContext, activityName));
