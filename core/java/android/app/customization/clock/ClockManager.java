@@ -152,7 +152,18 @@ public class ClockManager {
     @RequiresNoPermission
     @Nullable
     public ClockInstance getClockInstance() {
-        int userId = mContext.getUserId();
+        return getClockInstanceAsUser(mContext.getUserId());
+    }
+
+    /**
+     * Returns the clock instance of the currently selected clock for the specified user.
+     *
+     * @param userId The user ID for which to retrieve the clock instance.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+    @Nullable
+    public ClockInstance getClockInstanceAsUser(int userId) {
         verifyServiceRunning();
         try {
             return sGlobals.mService.getClockInstance(userId);
@@ -163,12 +174,6 @@ public class ClockManager {
 
     /**
      * Sets the clock with the given description and assets for the current user.
-     *
-     * @param description The configuration and metadata for the new clock.
-     * @param assets A map associating asset names to their raw Bitmap data.
-     * @param completion A callback invoked by the system server when the atomic commit is complete.
-     * @throws IOException If the system fails to compress a bitmap or if the disk is full.
-     * @throws IllegalArgumentException If an asset declared in the description is missing.
      */
     @Hide
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -177,8 +182,30 @@ public class ClockManager {
             Map<String, Bitmap> assets,
             IClockManagerCallback completion)
             throws IOException {
+        setClockAsUser(description, assets, completion, mContext.getUserId());
+    }
 
-        int userId = mContext.getUserId();
+    /**
+     * Sets the clock with the given description and assets for the specified user.
+     *
+     * @param description The configuration and metadata for the new clock.
+     * @param assets A map associating asset names to their raw Bitmap data.
+     * @param completion A callback invoked by the system server when the atomic commit is complete.
+     * @param userId The user ID for which to set the clock.
+     * @throws IOException If the system fails to compress a bitmap or if the disk is full.
+     * @throws IllegalArgumentException If an asset declared in the description is missing.
+     */
+    @Hide
+    @RequiresPermission(allOf = {
+            android.Manifest.permission.WRITE_SECURE_SETTINGS,
+            android.Manifest.permission.INTERACT_ACROSS_USERS_FULL
+    })
+    public void setClockAsUser(
+            ClockDescription description,
+            Map<String, Bitmap> assets,
+            IClockManagerCallback completion,
+            int userId)
+            throws IOException {
         verifyServiceRunning();
 
         Map<String, ParcelFileDescriptor> assetPipes = null;
@@ -230,16 +257,23 @@ public class ClockManager {
         }
     }
 
-    /**
-     * Get the clock description of the currently selected clock for the current user.
-     *
-     * @return The clock description of the currently selected clock for the current user.
-     */
+    /** Get the clock description of the currently selected clock for the current user. */
     @Hide
     @RequiresNoPermission
     @Nullable
     public ClockDescription getClockDescription() {
-        int userId = mContext.getUserId();
+        return getClockDescriptionAsUser(mContext.getUserId());
+    }
+
+    /**
+     * Get the clock description of the currently selected clock for the specified user.
+     *
+     * @param userId The user ID for which to retrieve the description.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+    @Nullable
+    public ClockDescription getClockDescriptionAsUser(int userId) {
         verifyServiceRunning();
         try {
             return sGlobals.mService.getClockDescription(userId);
@@ -251,35 +285,70 @@ public class ClockManager {
     /**
      * Get an open, readable file descriptor for the file that contains metadata about the current
      * user's clock.
-     *
-     * <p>The caller is responsible for closing the file descriptor when done ingesting the file.
      */
     @Hide
     @RequiresNoPermission
     @Nullable
     public ParcelFileDescriptor getClockDescriptionFile() {
+        return getClockDescriptionFileAsUser(mContext.getUserId());
+    }
+
+    /**
+     * Get an open, readable file descriptor for the file that contains metadata about the specified
+     * user's clock.
+     *
+     * <p>The caller is responsible for closing the file descriptor when done ingesting the file.
+     *
+     * @param userId The user ID for which to retrieve the clock description file.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+    @Nullable
+    public ParcelFileDescriptor getClockDescriptionFileAsUser(int userId) {
         verifyServiceRunning();
         try {
-            return sGlobals.mService.getClockDescriptionFile(mContext.getUserId());
+            return sGlobals.mService.getClockDescriptionFile(userId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
     }
 
-    /** Registers a listener to be notified when the user changes the system clock. */
+    /** Registers a listener to be notified when the current user changes the system clock. */
     @Hide
     @RequiresNoPermission
     public void addOnClockChangedListener(OnClockChangedListener listener) {
-        verifyServiceRunning();
-        sGlobals.addListener(listener, mContext.getUserId());
+        addOnClockChangedListenerAsUser(listener, mContext.getUserId());
     }
 
-    /** Unregisters a previously registered clock change listener. */
+    /**
+     * Registers a listener to be notified when the specified user changes the system clock.
+     *
+     * @param userId The user ID for which to register the listener.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+    public void addOnClockChangedListenerAsUser(OnClockChangedListener listener, int userId) {
+        verifyServiceRunning();
+        sGlobals.addListener(listener, userId);
+    }
+
+    /** Unregisters a previously registered clock change listener for the current user. */
     @Hide
     @RequiresNoPermission
     public void removeOnClockChangedListener(OnClockChangedListener listener) {
+        removeOnClockChangedListenerAsUser(listener, mContext.getUserId());
+    }
+
+    /**
+     * Unregisters a previously registered clock change listener for the specified user.
+     *
+     * @param userId The user ID for which to unregister the listener.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+    public void removeOnClockChangedListenerAsUser(OnClockChangedListener listener, int userId) {
         verifyServiceRunning();
-        sGlobals.removeListener(listener, mContext.getUserId());
+        sGlobals.removeListener(listener, userId);
     }
 
     private void closeQuietly(ParcelFileDescriptor pfd) {
