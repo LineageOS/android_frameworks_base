@@ -104,382 +104,359 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun animateBottomAreaDozingTransitions() =
-        testScope.runTest {
-            assertThat(underTest.animateBottomAreaDozingTransitions.value).isEqualTo(false)
+    fun animateBottomAreaDozingTransitions() = testScope.runTest {
+        assertThat(underTest.animateBottomAreaDozingTransitions.value).isEqualTo(false)
 
-            underTest.setAnimateDozingTransitions(true)
-            assertThat(underTest.animateBottomAreaDozingTransitions.value).isTrue()
+        underTest.setAnimateDozingTransitions(true)
+        assertThat(underTest.animateBottomAreaDozingTransitions.value).isTrue()
 
-            underTest.setAnimateDozingTransitions(false)
-            assertThat(underTest.animateBottomAreaDozingTransitions.value).isFalse()
+        underTest.setAnimateDozingTransitions(false)
+        assertThat(underTest.animateBottomAreaDozingTransitions.value).isFalse()
 
-            underTest.setAnimateDozingTransitions(true)
-            assertThat(underTest.animateBottomAreaDozingTransitions.value).isTrue()
-        }
-
-    @Test
-    fun panelAlpha() =
-        testScope.runTest {
-            assertThat(underTest.panelAlpha.value).isEqualTo(1f)
-
-            underTest.setPanelAlpha(0.1f)
-            assertThat(underTest.panelAlpha.value).isEqualTo(0.1f)
-
-            underTest.setPanelAlpha(0.2f)
-            assertThat(underTest.panelAlpha.value).isEqualTo(0.2f)
-
-            underTest.setPanelAlpha(0.3f)
-            assertThat(underTest.panelAlpha.value).isEqualTo(0.3f)
-
-            underTest.setPanelAlpha(0.5f)
-            assertThat(underTest.panelAlpha.value).isEqualTo(0.5f)
-
-            underTest.setPanelAlpha(1.0f)
-            assertThat(underTest.panelAlpha.value).isEqualTo(1f)
-        }
+        underTest.setAnimateDozingTransitions(true)
+        assertThat(underTest.animateBottomAreaDozingTransitions.value).isTrue()
+    }
 
     @Test
-    fun topClippingBounds() =
-        testScope.runTest {
-            assertThat(underTest.topClippingBounds.value).isNull()
+    fun panelAlpha() = testScope.runTest {
+        assertThat(underTest.panelAlpha.value).isEqualTo(1f)
 
-            underTest.topClippingBounds.value = 50
-            assertThat(underTest.topClippingBounds.value).isEqualTo(50)
+        underTest.setPanelAlpha(0.1f)
+        assertThat(underTest.panelAlpha.value).isEqualTo(0.1f)
 
-            underTest.topClippingBounds.value = 500
-            assertThat(underTest.topClippingBounds.value).isEqualTo(500)
-        }
+        underTest.setPanelAlpha(0.2f)
+        assertThat(underTest.panelAlpha.value).isEqualTo(0.2f)
 
-    @Test
-    fun dozeTimeTick() =
-        testScope.runTest {
-            val lastDozeTimeTick by collectLastValue(underTest.dozeTimeTick)
-            assertThat(lastDozeTimeTick).isEqualTo(0L)
+        underTest.setPanelAlpha(0.3f)
+        assertThat(underTest.panelAlpha.value).isEqualTo(0.3f)
 
-            // WHEN dozeTimeTick updated
-            systemClock.setUptimeMillis(systemClock.uptimeMillis() + 5)
-            underTest.dozeTimeTick()
+        underTest.setPanelAlpha(0.5f)
+        assertThat(underTest.panelAlpha.value).isEqualTo(0.5f)
 
-            // THEN listeners were updated to the latest uptime millis
-            assertThat(systemClock.uptimeMillis()).isEqualTo(lastDozeTimeTick)
-        }
+        underTest.setPanelAlpha(1.0f)
+        assertThat(underTest.panelAlpha.value).isEqualTo(1f)
+    }
 
     @Test
-    fun isKeyguardShowing() =
-        testScope.runTest {
-            whenever(keyguardStateController.isShowing).thenReturn(false)
-            var latest: Boolean? = null
-            val job = underTest.isKeyguardShowing.onEach { latest = it }.launchIn(this)
+    fun topClippingBounds() = testScope.runTest {
+        assertThat(underTest.topClippingBounds.value).isNull()
 
-            assertThat(latest).isFalse()
-            assertThat(underTest.isKeyguardShowing()).isFalse()
+        underTest.topClippingBounds.value = 50
+        assertThat(underTest.topClippingBounds.value).isEqualTo(50)
 
-            val captor = argumentCaptor<KeyguardStateController.Callback>()
-            verify(keyguardStateController, atLeastOnce()).addCallback(captor.capture())
-
-            whenever(keyguardStateController.isShowing).thenReturn(true)
-            captor.value.onKeyguardShowingChanged()
-            assertThat(latest).isTrue()
-            assertThat(underTest.isKeyguardShowing()).isTrue()
-
-            whenever(keyguardStateController.isShowing).thenReturn(false)
-            captor.value.onKeyguardShowingChanged()
-            assertThat(latest).isFalse()
-            assertThat(underTest.isKeyguardShowing()).isFalse()
-
-            job.cancel()
-        }
+        underTest.topClippingBounds.value = 500
+        assertThat(underTest.topClippingBounds.value).isEqualTo(500)
+    }
 
     @Test
-    fun isKeyguardOccluded() =
-        testScope.runTest {
-            whenever(keyguardStateController.isOccluded).thenReturn(false)
-            var latest: Boolean? = null
-            val job = underTest.isKeyguardOccluded.onEach { latest = it }.launchIn(this)
+    fun dozeTimeTick() = testScope.runTest {
+        val lastDozeTimeTick by collectLastValue(underTest.dozeTimeTick)
+        assertThat(lastDozeTimeTick).isEqualTo(0L)
 
-            assertThat(latest).isFalse()
+        // WHEN dozeTimeTick updated
+        systemClock.setUptimeMillis(systemClock.uptimeMillis() + 5)
+        underTest.dozeTimeTick()
 
-            val captor = argumentCaptor<KeyguardStateController.Callback>()
-            verify(keyguardStateController, atLeastOnce()).addCallback(captor.capture())
-
-            whenever(keyguardStateController.isOccluded).thenReturn(true)
-            captor.value.onKeyguardShowingChanged()
-            assertThat(latest).isTrue()
-
-            whenever(keyguardStateController.isOccluded).thenReturn(false)
-            captor.value.onKeyguardShowingChanged()
-            assertThat(latest).isFalse()
-
-            job.cancel()
-        }
+        // THEN listeners were updated to the latest uptime millis
+        assertThat(systemClock.uptimeMillis()).isEqualTo(lastDozeTimeTick)
+    }
 
     @Test
-    fun isKeyguardDismissible() =
-        testScope.runTest {
-            whenever(keyguardStateController.isUnlocked).thenReturn(false)
-            val isKeyguardUnlocked by collectLastValue(underTest.isKeyguardDismissible)
+    fun isKeyguardShowing() = testScope.runTest {
+        whenever(keyguardStateController.isShowing).thenReturn(false)
+        var latest: Boolean? = null
+        val job = underTest.isKeyguardShowing.onEach { latest = it }.launchIn(this)
 
-            assertThat(isKeyguardUnlocked).isFalse()
+        assertThat(latest).isFalse()
+        assertThat(underTest.isKeyguardShowing()).isFalse()
 
-            val captor = argumentCaptor<KeyguardStateController.Callback>()
-            verify(keyguardStateController, atLeastOnce()).addCallback(captor.capture())
+        val captor = argumentCaptor<KeyguardStateController.Callback>()
+        verify(keyguardStateController, atLeastOnce()).addCallback(captor.capture())
 
-            whenever(keyguardStateController.isUnlocked).thenReturn(true)
-            captor.value.onUnlockedChanged()
-            assertThat(isKeyguardUnlocked).isTrue()
+        whenever(keyguardStateController.isShowing).thenReturn(true)
+        captor.value.onKeyguardShowingChanged()
+        assertThat(latest).isTrue()
+        assertThat(underTest.isKeyguardShowing()).isTrue()
 
-            whenever(keyguardStateController.isUnlocked).thenReturn(false)
-            captor.value.onKeyguardShowingChanged()
-            assertThat(isKeyguardUnlocked).isFalse()
-        }
+        whenever(keyguardStateController.isShowing).thenReturn(false)
+        captor.value.onKeyguardShowingChanged()
+        assertThat(latest).isFalse()
+        assertThat(underTest.isKeyguardShowing()).isFalse()
 
-    @Test
-    fun isDozing() =
-        testScope.runTest {
-            underTest.setIsDozing(true)
-            assertThat(underTest.isDozing.value).isEqualTo(true)
-
-            underTest.setIsDozing(false)
-            assertThat(underTest.isDozing.value).isEqualTo(false)
-        }
+        job.cancel()
+    }
 
     @Test
-    fun isDozing_startsWithCorrectInitialValueForIsDozing() =
-        testScope.runTest {
-            assertThat(underTest.lastDozeTapToWakePosition.value).isEqualTo(null)
+    fun isKeyguardOccluded() = testScope.runTest {
+        whenever(keyguardStateController.isOccluded).thenReturn(false)
+        var latest: Boolean? = null
+        val job = underTest.isKeyguardOccluded.onEach { latest = it }.launchIn(this)
 
-            val expectedPoint = Point(100, 200)
-            underTest.setLastDozeTapToWakePosition(expectedPoint)
-            assertThat(underTest.lastDozeTapToWakePosition.value).isEqualTo(expectedPoint)
-        }
+        assertThat(latest).isFalse()
 
-    @Test
-    fun isUdfpsSupported() =
-        testScope.runTest {
-            whenever(keyguardUpdateMonitor.isUdfpsSupported).thenReturn(true)
-            assertThat(underTest.isUdfpsSupported()).isTrue()
+        val captor = argumentCaptor<KeyguardStateController.Callback>()
+        verify(keyguardStateController, atLeastOnce()).addCallback(captor.capture())
 
-            whenever(keyguardUpdateMonitor.isUdfpsSupported).thenReturn(false)
-            assertThat(underTest.isUdfpsSupported()).isFalse()
-        }
+        whenever(keyguardStateController.isOccluded).thenReturn(true)
+        captor.value.onKeyguardShowingChanged()
+        assertThat(latest).isTrue()
 
-    @Test
-    fun isKeyguardGoingAway() =
-        testScope.runTest {
-            val isGoingAway by collectLastValue(underTest.isKeyguardGoingAway)
+        whenever(keyguardStateController.isOccluded).thenReturn(false)
+        captor.value.onKeyguardShowingChanged()
+        assertThat(latest).isFalse()
 
-            underTest.isKeyguardGoingAway.tryEmit(true)
-            assertThat(isGoingAway).isTrue()
-
-            underTest.isKeyguardGoingAway.tryEmit(false)
-            assertThat(isGoingAway).isFalse()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun isDreaming() =
-        testScope.runTest {
-            val isDreaming by collectLastValue(underTest.isDreaming)
-            assertThat(isDreaming).isFalse()
+    fun isKeyguardDismissible() = testScope.runTest {
+        whenever(keyguardStateController.isUnlocked).thenReturn(false)
+        val isKeyguardUnlocked by collectLastValue(underTest.isKeyguardDismissible)
 
-            underTest.setDreaming(true)
-            assertThat(isDreaming).isTrue()
+        assertThat(isKeyguardUnlocked).isFalse()
 
-            underTest.setDreaming(false)
-            assertThat(isDreaming).isFalse()
-        }
+        val captor = argumentCaptor<KeyguardStateController.Callback>()
+        verify(keyguardStateController, atLeastOnce()).addCallback(captor.capture())
 
-    @Test
-    fun isDreamingFromDreamOverlayCallbackController() =
-        testScope.runTest {
-            whenever(dreamOverlayCallbackController.isDreaming).thenReturn(false)
-            var latest: Boolean? = null
-            val job = underTest.isDreamingWithOverlay.onEach { latest = it }.launchIn(this)
+        whenever(keyguardStateController.isUnlocked).thenReturn(true)
+        captor.value.onUnlockedChanged()
+        assertThat(isKeyguardUnlocked).isTrue()
 
-            assertThat(latest).isFalse()
-
-            val listener =
-                withArgCaptor<DreamOverlayCallbackController.Callback> {
-                    verify(dreamOverlayCallbackController).addCallback(capture())
-                }
-
-            listener.onStartDream()
-            assertThat(latest).isTrue()
-
-            listener.onWakeUp()
-            assertThat(latest).isFalse()
-
-            job.cancel()
-        }
+        whenever(keyguardStateController.isUnlocked).thenReturn(false)
+        captor.value.onKeyguardShowingChanged()
+        assertThat(isKeyguardUnlocked).isFalse()
+    }
 
     @Test
-    fun dozeTransitionModel() =
-        testScope.runTest {
-            val values = mutableListOf<DozeTransitionModel>()
-            val job = underTest.dozeTransitionModel.onEach(values::add).launchIn(this)
+    fun isDozing() = testScope.runTest {
+        underTest.setIsDozing(true)
+        assertThat(underTest.isDozing.value).isEqualTo(true)
 
-            val listener =
-                withArgCaptor<DozeTransitionCallback> {
-                    verify(dozeTransitionListener).addCallback(capture())
-                }
+        underTest.setIsDozing(false)
+        assertThat(underTest.isDozing.value).isEqualTo(false)
+    }
 
-            // These don't have to reflect real transitions from the DozeMachine. Only that the
-            // transitions are properly emitted
-            listener.onDozeTransition(DozeMachine.State.INITIALIZED, DozeMachine.State.DOZE)
-            listener.onDozeTransition(DozeMachine.State.DOZE, DozeMachine.State.DOZE_AOD)
-            listener.onDozeTransition(DozeMachine.State.DOZE_AOD_DOCKED, DozeMachine.State.FINISH)
-            listener.onDozeTransition(
-                DozeMachine.State.DOZE_REQUEST_PULSE,
-                DozeMachine.State.DOZE_PULSING,
-            )
-            listener.onDozeTransition(
-                DozeMachine.State.DOZE_SUSPEND_TRIGGERS,
-                DozeMachine.State.DOZE_PULSE_DONE,
-            )
-            listener.onDozeTransition(
-                DozeMachine.State.DOZE_AOD_PAUSING,
-                DozeMachine.State.DOZE_AOD_PAUSED,
-            )
+    @Test
+    fun isDozing_startsWithCorrectInitialValueForIsDozing() = testScope.runTest {
+        assertThat(underTest.lastDozeTapToWakePosition.value).isEqualTo(null)
 
-            assertThat(values)
-                .isEqualTo(
-                    listOf(
-                        // Initial value will be UNINITIALIZED
-                        DozeTransitionModel(
-                            DozeStateModel.UNINITIALIZED,
-                            DozeStateModel.UNINITIALIZED,
-                        ),
-                        DozeTransitionModel(DozeStateModel.INITIALIZED, DozeStateModel.DOZE),
-                        DozeTransitionModel(DozeStateModel.DOZE, DozeStateModel.DOZE_AOD),
-                        DozeTransitionModel(DozeStateModel.DOZE_AOD_DOCKED, DozeStateModel.FINISH),
-                        DozeTransitionModel(
-                            DozeStateModel.DOZE_REQUEST_PULSE,
-                            DozeStateModel.DOZE_PULSING,
-                        ),
-                        DozeTransitionModel(
-                            DozeStateModel.DOZE_SUSPEND_TRIGGERS,
-                            DozeStateModel.DOZE_PULSE_DONE,
-                        ),
-                        DozeTransitionModel(
-                            DozeStateModel.DOZE_AOD_PAUSING,
-                            DozeStateModel.DOZE_AOD_PAUSED,
-                        ),
-                    )
+        val expectedPoint = Point(100, 200)
+        underTest.setLastDozeTapToWakePosition(expectedPoint)
+        assertThat(underTest.lastDozeTapToWakePosition.value).isEqualTo(expectedPoint)
+    }
+
+    @Test
+    fun isUdfpsSupported() = testScope.runTest {
+        whenever(keyguardUpdateMonitor.isUdfpsSupported).thenReturn(true)
+        assertThat(underTest.isUdfpsSupported()).isTrue()
+
+        whenever(keyguardUpdateMonitor.isUdfpsSupported).thenReturn(false)
+        assertThat(underTest.isUdfpsSupported()).isFalse()
+    }
+
+    @Test
+    fun isKeyguardGoingAway() = testScope.runTest {
+        val isGoingAway by collectLastValue(underTest.isKeyguardGoingAway)
+
+        underTest.isKeyguardGoingAway.tryEmit(true)
+        assertThat(isGoingAway).isTrue()
+
+        underTest.isKeyguardGoingAway.tryEmit(false)
+        assertThat(isGoingAway).isFalse()
+    }
+
+    @Test
+    fun isDreaming() = testScope.runTest {
+        val isDreaming by collectLastValue(underTest.isDreaming)
+        assertThat(isDreaming).isFalse()
+
+        underTest.setDreaming(true)
+        assertThat(isDreaming).isTrue()
+
+        underTest.setDreaming(false)
+        assertThat(isDreaming).isFalse()
+    }
+
+    @Test
+    fun isDreamingFromDreamOverlayCallbackController() = testScope.runTest {
+        whenever(dreamOverlayCallbackController.isDreaming).thenReturn(false)
+        var latest: Boolean? = null
+        val job = underTest.isDreamingWithOverlay.onEach { latest = it }.launchIn(this)
+
+        assertThat(latest).isFalse()
+
+        val listener =
+            withArgCaptor<DreamOverlayCallbackController.Callback> {
+                verify(dreamOverlayCallbackController).addCallback(capture())
+            }
+
+        listener.onStartDream()
+        assertThat(latest).isTrue()
+
+        listener.onWakeUp()
+        assertThat(latest).isFalse()
+
+        job.cancel()
+    }
+
+    @Test
+    fun dozeTransitionModel() = testScope.runTest {
+        val values = mutableListOf<DozeTransitionModel>()
+        val job = underTest.dozeTransitionModel.onEach(values::add).launchIn(this)
+
+        val listener =
+            withArgCaptor<DozeTransitionCallback> {
+                verify(dozeTransitionListener).addCallback(capture())
+            }
+
+        // These don't have to reflect real transitions from the DozeMachine. Only that the
+        // transitions are properly emitted
+        listener.onDozeTransition(DozeMachine.State.INITIALIZED, DozeMachine.State.DOZE)
+        listener.onDozeTransition(DozeMachine.State.DOZE, DozeMachine.State.DOZE_AOD)
+        listener.onDozeTransition(DozeMachine.State.DOZE_AOD_DOCKED, DozeMachine.State.FINISH)
+        listener.onDozeTransition(
+            DozeMachine.State.DOZE_REQUEST_PULSE,
+            DozeMachine.State.DOZE_PULSING,
+        )
+        listener.onDozeTransition(
+            DozeMachine.State.DOZE_SUSPEND_TRIGGERS,
+            DozeMachine.State.DOZE_PULSE_DONE,
+        )
+        listener.onDozeTransition(
+            DozeMachine.State.DOZE_AOD_PAUSING,
+            DozeMachine.State.DOZE_AOD_PAUSED,
+        )
+
+        assertThat(values)
+            .isEqualTo(
+                listOf(
+                    // Initial value will be UNINITIALIZED
+                    DozeTransitionModel(DozeStateModel.UNINITIALIZED, DozeStateModel.UNINITIALIZED),
+                    DozeTransitionModel(DozeStateModel.INITIALIZED, DozeStateModel.DOZE),
+                    DozeTransitionModel(DozeStateModel.DOZE, DozeStateModel.DOZE_AOD),
+                    DozeTransitionModel(DozeStateModel.DOZE_AOD_DOCKED, DozeStateModel.FINISH),
+                    DozeTransitionModel(
+                        DozeStateModel.DOZE_REQUEST_PULSE,
+                        DozeStateModel.DOZE_PULSING,
+                    ),
+                    DozeTransitionModel(
+                        DozeStateModel.DOZE_SUSPEND_TRIGGERS,
+                        DozeStateModel.DOZE_PULSE_DONE,
+                    ),
+                    DozeTransitionModel(
+                        DozeStateModel.DOZE_AOD_PAUSING,
+                        DozeStateModel.DOZE_AOD_PAUSED,
+                    ),
                 )
+            )
 
-            job.cancel()
-        }
-
-    @Test
-    fun fingerprintSensorLocation() =
-        testScope.runTest {
-            val values = mutableListOf<Point?>()
-            val job = underTest.fingerprintSensorLocation.onEach(values::add).launchIn(this)
-
-            val captor = argumentCaptor<AuthController.Callback>()
-            verify(authController).addCallback(captor.capture())
-
-            // An initial, null value should be initially emitted so that flows combined with this
-            // one
-            // emit values immediately. The sensor location is expected to be nullable, so anyone
-            // consuming it should handle that properly.
-            assertThat(values).isEqualTo(listOf(null))
-
-            listOf(Point(500, 500), Point(0, 0), null, Point(250, 250))
-                .onEach {
-                    whenever(authController.fingerprintSensorLocation).thenReturn(it)
-                    captor.value.onFingerprintLocationChanged()
-                }
-                .also { dispatchedSensorLocations ->
-                    assertThat(values).isEqualTo(listOf(null) + dispatchedSensorLocations)
-                }
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun faceSensorLocation() =
-        testScope.runTest {
-            val values = mutableListOf<Point?>()
-            val job = underTest.faceSensorLocation.onEach(values::add).launchIn(this)
+    fun fingerprintSensorLocation() = testScope.runTest {
+        val values = mutableListOf<Point?>()
+        val job = underTest.fingerprintSensorLocation.onEach(values::add).launchIn(this)
 
-            // An initial, null value should be initially emitted so that flows combined with this
-            // one
-            // emit values immediately. The sensor location is expected to be nullable, so anyone
-            // consuming it should handle that properly.
-            assertThat(values).isEqualTo(listOf(null))
+        val captor = argumentCaptor<AuthController.Callback>()
+        verify(authController).addCallback(captor.capture())
 
-            listOf(Point(500, 500), Point(0, 0), null, Point(250, 250))
-                .onEach { facePropertyRepository.setSensorLocation(it) }
-                .also { dispatchedSensorLocations ->
-                    assertThat(values).isEqualTo(listOf(null) + dispatchedSensorLocations)
-                }
+        // An initial, null value should be initially emitted so that flows combined with this
+        // one
+        // emit values immediately. The sensor location is expected to be nullable, so anyone
+        // consuming it should handle that properly.
+        assertThat(values).isEqualTo(listOf(null))
 
-            job.cancel()
-        }
+        listOf(Point(500, 500), Point(0, 0), null, Point(250, 250))
+            .onEach {
+                whenever(authController.fingerprintSensorLocation).thenReturn(it)
+                captor.value.onFingerprintLocationChanged()
+            }
+            .also { dispatchedSensorLocations ->
+                assertThat(values).isEqualTo(listOf(null) + dispatchedSensorLocations)
+            }
+
+        job.cancel()
+    }
 
     @Test
-    fun biometricUnlockSource() =
-        testScope.runTest {
-            val values = mutableListOf<BiometricUnlockSource?>()
-            val job = underTest.biometricUnlockState.onEach { values.add(it.source) }.launchIn(this)
+    fun faceSensorLocation() = testScope.runTest {
+        val values = mutableListOf<Point?>()
+        val job = underTest.faceSensorLocation.onEach(values::add).launchIn(this)
 
-            // An initial, null value should be initially emitted so that flows combined with this
-            // one
-            // emit values immediately. The biometric unlock source is expected to be nullable, so
-            // anyone consuming it should handle that properly.
-            assertThat(values).isEqualTo(listOf(null))
+        // An initial, null value should be initially emitted so that flows combined with this
+        // one
+        // emit values immediately. The sensor location is expected to be nullable, so anyone
+        // consuming it should handle that properly.
+        assertThat(values).isEqualTo(listOf(null))
 
-            listOf(
-                    BiometricSourceType.FINGERPRINT,
-                    BiometricSourceType.IRIS,
+        listOf(Point(500, 500), Point(0, 0), null, Point(250, 250))
+            .onEach { facePropertyRepository.setSensorLocation(it) }
+            .also { dispatchedSensorLocations ->
+                assertThat(values).isEqualTo(listOf(null) + dispatchedSensorLocations)
+            }
+
+        job.cancel()
+    }
+
+    @Test
+    fun biometricUnlockSource() = testScope.runTest {
+        val values = mutableListOf<BiometricUnlockSource?>()
+        val job = underTest.biometricUnlockState.onEach { values.add(it.source) }.launchIn(this)
+
+        // An initial, null value should be initially emitted so that flows combined with this
+        // one
+        // emit values immediately. The biometric unlock source is expected to be nullable, so
+        // anyone consuming it should handle that properly.
+        assertThat(values).isEqualTo(listOf(null))
+
+        listOf(
+                BiometricSourceType.FINGERPRINT,
+                BiometricSourceType.IRIS,
+                null,
+                BiometricSourceType.FACE,
+                BiometricSourceType.FINGERPRINT,
+            )
+            .onEach { biometricSourceType ->
+                underTest.setBiometricUnlockState(
+                    BiometricUnlockMode.NONE,
+                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType),
+                    0,
+                )
+            }
+
+        assertThat(values)
+            .isEqualTo(
+                listOf(
                     null,
-                    BiometricSourceType.FACE,
-                    BiometricSourceType.FINGERPRINT,
+                    BiometricUnlockSource.FINGERPRINT_SENSOR,
+                    BiometricUnlockSource.FACE_SENSOR,
+                    null,
+                    BiometricUnlockSource.FACE_SENSOR,
+                    BiometricUnlockSource.FINGERPRINT_SENSOR,
                 )
-                .onEach { biometricSourceType ->
-                    underTest.setBiometricUnlockState(
-                        BiometricUnlockMode.NONE,
-                        BiometricUnlockSource.Companion.fromBiometricSourceType(
-                            biometricSourceType
-                        ),
-                        0,
-                    )
-                }
+            )
 
-            assertThat(values)
-                .isEqualTo(
-                    listOf(
-                        null,
-                        BiometricUnlockSource.FINGERPRINT_SENSOR,
-                        BiometricUnlockSource.FACE_SENSOR,
-                        null,
-                        BiometricUnlockSource.FACE_SENSOR,
-                        BiometricUnlockSource.FINGERPRINT_SENSOR,
-                    )
-                )
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun isEncryptedOrLockdown() =
-        testScope.runTest {
-            whenever(userTracker.userId).thenReturn(0)
-            whenever(keyguardUpdateMonitor.isEncryptedOrLockdown(0)).thenReturn(true)
+    fun isEncryptedOrLockdown() = testScope.runTest {
+        whenever(userTracker.userId).thenReturn(0)
+        whenever(keyguardUpdateMonitor.isEncryptedOrLockdown(0)).thenReturn(true)
 
-            // Default value for isEncryptedOrLockdown is true
-            val isEncryptedOrLockdown by collectLastValue(underTest.isEncryptedOrLockdown)
-            assertThat(isEncryptedOrLockdown).isTrue()
+        // Default value for isEncryptedOrLockdown is true
+        val isEncryptedOrLockdown by collectLastValue(underTest.isEncryptedOrLockdown)
+        assertThat(isEncryptedOrLockdown).isTrue()
 
-            verify(keyguardUpdateMonitor).registerCallback(updateCallbackCaptor.capture())
-            val updateCallback = updateCallbackCaptor.value
+        verify(keyguardUpdateMonitor).registerCallback(updateCallbackCaptor.capture())
+        val updateCallback = updateCallbackCaptor.value
 
-            // Strong auth state updated
-            whenever(keyguardUpdateMonitor.isEncryptedOrLockdown(0)).thenReturn(false)
-            updateCallback.onStrongAuthStateChanged(0)
+        // Strong auth state updated
+        whenever(keyguardUpdateMonitor.isEncryptedOrLockdown(0)).thenReturn(false)
+        updateCallback.onStrongAuthStateChanged(0)
 
-            // Verify no longer encrypted or lockdown
-            assertThat(isEncryptedOrLockdown).isFalse()
-        }
+        // Verify no longer encrypted or lockdown
+        assertThat(isEncryptedOrLockdown).isFalse()
+    }
 }
