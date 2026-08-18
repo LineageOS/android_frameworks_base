@@ -3147,8 +3147,8 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 && ((mAttrs.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0)
                 && (mActivityRecord == null || mActivityRecord.windowsAreFocusable(fromUserTouch))
                 // can it receive touches
-                && (!com.android.window.flags.Flags.legacyFocusabilityCleanup()
-                        && (mActivityRecord == null || mActivityRecord.getTask() == null
+                && (com.android.window.flags.Flags.legacyFocusabilityCleanup()
+                        || (mActivityRecord == null || mActivityRecord.getTask() == null
                         || !mActivityRecord.getTask().getRootTask().shouldIgnoreInput()));
 
         if (!canReceiveKeys) {
