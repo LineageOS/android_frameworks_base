@@ -157,7 +157,9 @@ android_test {
     certificate: "platform",
 
     resource_zips: [":FrameworksCoreTests_apks_as_resources"],
-    java_resources: [":FrameworksCoreTests_unit_test_cert_der"],
+    java_resources: [
+        ":FrameworksCoreTests_unit_test_cert_der",
+    ] + apklite_parse_test_apks,
 
     data: [
         ":AppThatCallsBinderMethods",
@@ -170,7 +172,7 @@ android_test {
         ":NoUpdateAppWidgetTestApp",
         ":com.android.cts.helpers.aosp",
         ":ResApkBadXml",
-    ] + apklite_parse_test_apks,
+    ],
 }
 
 // Rules to copy all the test apks to the intermediate raw resource directory

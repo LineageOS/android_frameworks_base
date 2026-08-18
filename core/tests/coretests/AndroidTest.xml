@@ -38,42 +38,8 @@
 
     <target_preparer class="com.android.tradefed.targetprep.PushFilePreparer">
         <option name="cleanup" value="true"/>
-        <option name="push-file" key="HelloWorldUsingSdk1And2.apk"
-            value="/data/local/tmp/tests/coretests/pm/HelloWorldUsingSdk1And2.apk"/>
-        <option name="push-file" key="HelloWorldUsingSdk1AndSdk1.apk"
-            value="/data/local/tmp/tests/coretests/pm/HelloWorldUsingSdk1AndSdk1.apk"/>
-        <option name="push-file" key="HelloWorldUsingSdkMalformedNegativeVersion.apk"
-            value="/data/local/tmp/tests/coretests/pm/HelloWorldUsingSdkMalformedNegativeVersion.apk"/>
-        <option name="push-file" key="HelloWorldSdk1.apk"
-            value="/data/local/tmp/tests/coretests/pm/HelloWorldSdk1.apk"/>
-        <option name="push-file" key="CtsStaticSharedLibConsumerApp1.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsStaticSharedLibConsumerApp1.apk"/>
-        <option name="push-file" key="CtsStaticSharedLibConsumerApp3.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsStaticSharedLibConsumerApp3.apk"/>
-        <option name="push-file" key="CtsStaticSharedLibProviderApp1.apk"
-                value="/data/local/tmp/tests/coretests/pm/CtsStaticSharedLibProviderApp1.apk"/>
         <option name="push-file" key="ResApkBadXml.apk"
             value="/data/local/tmp/tests/coretests/res/ResApkBadXml.apk"/>
-        <option name="push-file" key="CtsAdminApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsAdminApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingPermissionApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingPermissionApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreLowTargetSdkApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreLowTargetSdkApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingReceiverApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingReceiverApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingLauncherApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingLauncherApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingShowAppInfoApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingShowAppInfoApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingSessionDetailsApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingSessionDetailsApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingPostNotificationsApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingPostNotificationsApp.apk"/>
-        <option name="push-file" key="CtsInstallerCujTestRegisteredAppStoreMissingInstallPermissionsApp.apk"
-            value="/data/local/tmp/tests/coretests/pm/CtsInstallerCujTestRegisteredAppStoreMissingInstallPermissionsApp.apk"/>
     </target_preparer>
 
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
