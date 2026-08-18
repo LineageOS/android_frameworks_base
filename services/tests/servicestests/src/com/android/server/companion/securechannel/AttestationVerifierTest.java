@@ -33,6 +33,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import android.companion.CompanionDeviceManager;
 import android.os.Bundle;
 import android.security.attestationverification.AttestationProfile;
 import android.security.attestationverification.AttestationVerificationManager;
@@ -137,6 +138,7 @@ public class AttestationVerifierTest {
                 new TrustTokenVerificationResult.Builder()
                         .setResultCode(TrustTokenVerificationResult.SUCCESS)
                         .setAttestationLevel(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG)
+                        .setIsCallingPackageSystem(true)
                         .build();
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
                 .thenReturn(expectedResult);
@@ -150,11 +152,31 @@ public class AttestationVerifierTest {
     }
 
     @Test
+    public void testVerifyTrustToken_callingPackageNotSystem_failure() throws Exception {
+        TrustTokenVerificationResult expectedResult =
+                new TrustTokenVerificationResult.Builder()
+                        .setResultCode(TrustTokenVerificationResult.SUCCESS)
+                        .setAttestationLevel(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG)
+                        .setIsCallingPackageSystem(false)
+                        .build();
+        when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
+                .thenReturn(expectedResult);
+
+        AttestationVerifier.Result result =
+                mVerifier.verifyTrustToken(TOKEN, RESPONSE, CHALLENGE);
+
+        assertThat(result.isVerified()).isFalse();
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(CompanionDeviceManager.ATTESTATION_LEVEL_NOT_SET);
+    }
+
+    @Test
     public void testVerifyTrustToken_failure() throws Exception {
         TrustTokenVerificationResult expectedResult =
                 new TrustTokenVerificationResult.Builder()
                         .setResultCode(TrustTokenVerificationResult.FAILURE_SIGNATURE_INVALID)
                         .setAttestationLevel(TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET)
+                        .setIsCallingPackageSystem(true)
                         .build();
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
                 .thenReturn(expectedResult);
