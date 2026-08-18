@@ -3714,7 +3714,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         for (int i = 0; i < count; ++i) {
             final ChangeInfo info = sortedTargets.get(i);
             final WindowContainer target = info.mContainer;
-            final WindowContainerToken token = Flags.transitMixpatcherBase()
+            final boolean forceRemoteToken = Flags.transitMixpatcherBase()
+                    || (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()
+                            && target.asActivityRecord() != null);
+            final WindowContainerToken token = forceRemoteToken
                     ? target.getOrCreateRemoteToken().toWindowContainerToken()
                     : (target.mRemoteToken != null
                             ? target.mRemoteToken.toWindowContainerToken() : null);
