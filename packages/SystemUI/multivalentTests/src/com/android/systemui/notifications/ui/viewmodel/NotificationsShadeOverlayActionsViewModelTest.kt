@@ -61,57 +61,51 @@ class NotificationsShadeOverlayActionsViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun up_hidesShade() =
-        kosmos.runTest {
-            assertThat((actions?.get(Swipe.Up) as? HideOverlay)?.overlay)
-                .isEqualTo(Overlays.NotificationsShade)
-            assertThat(actions?.get(Swipe.Down)).isNull()
-        }
+    fun up_hidesShade() = kosmos.runTest {
+        assertThat((actions?.get(Swipe.Up) as? HideOverlay)?.overlay)
+            .isEqualTo(Overlays.NotificationsShade)
+        assertThat(actions?.get(Swipe.Down)).isNull()
+    }
 
     @Test
-    fun back_hidesShade() =
-        kosmos.runTest {
-            assertThat((actions?.get(Back) as? HideOverlay)?.overlay)
-                .isEqualTo(Overlays.NotificationsShade)
-        }
+    fun back_hidesShade() = kosmos.runTest {
+        assertThat((actions?.get(Back) as? HideOverlay)?.overlay)
+            .isEqualTo(Overlays.NotificationsShade)
+    }
 
     @Test
-    fun downFromEndHalf_wideScreen_doesNothing() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = true)
+    fun downFromEndHalf_wideScreen_doesNothing() = kosmos.runTest {
+        enableDualShade(wideLayout = true)
 
-            val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.EndHalf))
-            assertThat(action).isNull()
-        }
-
-    @Test
-    fun downFromEndHalf_narrowScreen_doesNothing() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = false)
-
-            val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.EndHalf))
-            assertThat(action).isNull()
-        }
+        val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.EndHalf))
+        assertThat(action).isNull()
+    }
 
     @Test
-    fun downFromTopEdgeEndHalf_wideScreen_switchesToQuickSettingsShade() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = true)
+    fun downFromEndHalf_narrowScreen_doesNothing() = kosmos.runTest {
+        enableDualShade(wideLayout = false)
 
-            val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf))
-            assertThat((action as ShowOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
-            assertThat((action.hideCurrentOverlays as HideCurrentOverlays.Some).overlays)
-                .containsExactly(Overlays.NotificationsShade)
-        }
+        val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.EndHalf))
+        assertThat(action).isNull()
+    }
 
     @Test
-    fun downFromTopEdgeEndHalf_narrowScreen_switchesToQuickSettingsShade() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = false)
+    fun downFromTopEdgeEndHalf_wideScreen_switchesToQuickSettingsShade() = kosmos.runTest {
+        enableDualShade(wideLayout = true)
 
-            val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf))
-            assertThat((action as ShowOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
-            assertThat((action.hideCurrentOverlays as HideCurrentOverlays.Some).overlays)
-                .containsExactly(Overlays.NotificationsShade)
-        }
+        val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf))
+        assertThat((action as ShowOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
+        assertThat((action.hideCurrentOverlays as HideCurrentOverlays.Some).overlays)
+            .containsExactly(Overlays.NotificationsShade)
+    }
+
+    @Test
+    fun downFromTopEdgeEndHalf_narrowScreen_switchesToQuickSettingsShade() = kosmos.runTest {
+        enableDualShade(wideLayout = false)
+
+        val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf))
+        assertThat((action as ShowOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
+        assertThat((action.hideCurrentOverlays as HideCurrentOverlays.Some).overlays)
+            .containsExactly(Overlays.NotificationsShade)
+    }
 }
