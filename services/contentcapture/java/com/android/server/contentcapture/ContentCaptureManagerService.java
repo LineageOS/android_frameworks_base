@@ -84,6 +84,7 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
@@ -126,6 +127,7 @@ import com.android.server.contentprotection.RemoteContentProtectionService;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
 import com.android.server.infra.ServiceNameResolver;
+import com.android.server.contentcapture.processing.ContentCaptureProcessingService;
 
 import java.io.FileDescriptor;
 import java.io.IOException;
@@ -1633,9 +1635,6 @@ public class ContentCaptureManagerService extends
         public void setContentCaptureVersions(@UserIdInt int userId,
                 @Nullable Map<String, Integer> packages,
                 @Nullable Map<ComponentName, Integer> activities) {
-            if (!android.view.contentcapture.flags.Flags.ccapiNextEnabled()) {
-                return;
-            }
 
             ArrayList<String> version2Packages = new ArrayList<>();
             ArrayList<ComponentName> version2ComponentNames = new ArrayList<>();
@@ -1697,21 +1696,18 @@ public class ContentCaptureManagerService extends
             ArraySet<ComponentName> whitelistedComponents = null;
             ArraySet<ComponentName> version2Components = null;
             ArraySet<ComponentName> version1Components = null;
-            int packageVersion = ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION;
+            int packageVersion = SystemProperties.getInt("debug.contentcapture.version",
+                    ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION);
 
             synchronized (mGlobalWhitelistStateLock) {
                 isContentCaptureReceiverEnabled =
                         isContentCaptureReceiverEnabled(userId, packageName);
-                if (android.view.contentcapture.flags.Flags.ccapiNextEnabled()) {
-                    version2Components =
-                            mVersion2State.getWhitelistedComponents(userId, packageName);
-                    version1Components =
-                            mVersion1State.getWhitelistedComponents(userId, packageName);
-                    if (mVersion2State.isWhitelisted(userId, packageName)) {
-                        packageVersion = ContentCaptureSession.VERSION_2;
-                    } else if (mVersion1State.isWhitelisted(userId, packageName)) {
-                        packageVersion = ContentCaptureSession.VERSION_1;
-                    }
+                version2Components = mVersion2State.getWhitelistedComponents(userId, packageName);
+                version1Components = mVersion1State.getWhitelistedComponents(userId, packageName);
+                if (mVersion2State.isWhitelisted(userId, packageName)) {
+                    packageVersion = ContentCaptureSession.VERSION_2;
+                } else if (mVersion1State.isWhitelisted(userId, packageName)) {
+                    packageVersion = ContentCaptureSession.VERSION_1;
                 }
                 if (!isContentCaptureReceiverEnabled) {
                     // Full package is not allowlisted: check individual components next
