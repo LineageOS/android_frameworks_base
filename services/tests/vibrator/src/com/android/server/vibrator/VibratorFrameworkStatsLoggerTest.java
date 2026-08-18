@@ -51,6 +51,7 @@ public class VibratorFrameworkStatsLoggerTest {
         assertEquals(0, info.fallbackedWaveformCount);
         assertEquals(0, info.fallbackedWaveformSize);
         assertEquals(0, info.fallbackedPrimitiveCount);
+        assertEquals(0, info.eventsSize);
     }
 
     @Test

@@ -4245,6 +4245,7 @@ public class VibratorManagerServiceTest {
         VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
         assertEquals(1, metrics.fallbackedWaveformCount);
         assertEquals(3, metrics.fallbackedWaveformSize);
+        assertEquals(1, metrics.eventsSize);
     }
 
     @Test
@@ -4271,6 +4272,7 @@ public class VibratorManagerServiceTest {
         // Since the effect is not timeline-anchored, no pre-fallback stats are recorded
         assertEquals(0, metrics.fallbackedWaveformCount);
         assertEquals(0, metrics.fallbackedWaveformSize);
+        assertEquals(0, metrics.eventsSize);
     }
 
     @Test
@@ -4303,6 +4305,7 @@ public class VibratorManagerServiceTest {
         VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
         assertEquals(1, metrics.fallbackedPwleCount);
         assertEquals(4, metrics.fallbackedPwleSize);
+        assertEquals(1, metrics.eventsSize);
     }
 
     @Test
@@ -4362,6 +4365,7 @@ public class VibratorManagerServiceTest {
         assertEquals(0, metrics.fallbackedWaveformSize);
         // PRESET_TICK should fall back because it is unsupported
         assertEquals(1, metrics.fallbackedPrimitiveCount);
+        assertEquals(6, metrics.eventsSize);
     }
 
     @Test
@@ -4422,6 +4426,7 @@ public class VibratorManagerServiceTest {
         assertEquals(3, metrics.fallbackedWaveformSize);
         // PRESET_TICK should fall back because it is unsupported
         assertEquals(1, metrics.fallbackedPrimitiveCount);
+        assertEquals(6, metrics.eventsSize);
     }
 
     @Test
@@ -4453,6 +4458,7 @@ public class VibratorManagerServiceTest {
         // 2 unsupported presets (PRESET_TICK and PRESET_SLOW_RISE) should report
         // fallbackedPrimitiveCount = 2
         assertEquals(2, metrics.fallbackedPrimitiveCount);
+        assertEquals(3, metrics.eventsSize);
     }
 
     @Test
@@ -4508,6 +4514,34 @@ public class VibratorManagerServiceTest {
         assertEquals(1, metrics.fallbackedWaveformCount);
         assertEquals(3, metrics.fallbackedWaveformSize);
         assertEquals(1, metrics.fallbackedPrimitiveCount);
+        assertEquals(5, metrics.eventsSize);
+    }
+
+    @Test
+    @EnableFlags({android.os.vibrator.Flags.FLAG_COMPOSITION_API})
+    @DisableFlags({android.os.vibrator.Flags.FLAG_HAPTICS_FALLBACK_SUPPORT})
+    public void frameworkStats_timelinedEffectWithoutFallbackSupport_reportsEventsSize()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        mHalHelper.getVibratorHelper(1).setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .addPreset(100, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .build();
+
+        VibratorManagerService service = createSystemReadyService();
+        vibrateAndWaitUntilFinished(service, effect, RINGTONE_ATTRS);
+
+        ArgumentCaptor<VibrationStats.StatsInfo> argumentCaptor =
+                ArgumentCaptor.forClass(VibrationStats.StatsInfo.class);
+        verify(mVibratorFrameworkStatsLoggerMock, timeout(TEST_TIMEOUT_MILLIS))
+                .writeVibrationReportedAsync(argumentCaptor.capture());
+
+        VibrationStats.StatsInfo metrics = argumentCaptor.getValue();
+        assertEquals(0, metrics.fallbackedPrimitiveCount);
+        assertEquals(2, metrics.eventsSize);
     }
 
     @Test
