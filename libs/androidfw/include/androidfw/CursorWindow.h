@@ -203,7 +203,18 @@ private:
 
     void updateSlotsData();
 
-    void* offsetToPtr(uint32_t offset, uint32_t bufferSize);
+    /**
+     * Converts a window offset to a pointer, with some bounds checking to
+     * prevent accesses outside the window.
+     */
+    inline void* offsetToPtr(uint32_t offset, uint32_t bufferSize = 0) {
+        if (offset > mSize || bufferSize > mSize - offset) [[unlikely]] {
+            logOffsetToPtrError(offset, bufferSize);
+            return nullptr;
+        }
+        return static_cast<uint8_t*>(mData) + offset;
+    }
+
     uint32_t offsetFromPtr(void* ptr);
 
     /**
@@ -222,6 +233,9 @@ private:
 
     /** Called by the getFieldSlot inline method. */
     void logFieldSlotError(uint32_t row, uint32_t column);
+
+    /** Called by the offsetToPtr inline method. */
+    void logOffsetToPtrError(uint32_t offset, uint32_t bufferSize);
 };
 
 }; // namespace android
