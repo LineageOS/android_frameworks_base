@@ -305,8 +305,7 @@ public class CDMAgentMonitorTest {
 
     private AssociationInfo createAssociation(int id, boolean isAgent) {
         AssociationInfo.Builder builder = new AssociationInfo.Builder(id, USER_ID, "pkg")
-                .setDisplayName("Device")
-                .setRemoteAiAgentSupported(isAgent);
+                .setDisplayName("Device");
         if (isAgent) {
             builder.setTrusted(true)
                     .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION});
@@ -322,7 +321,6 @@ public class CDMAgentMonitorTest {
 
         AssociationInfo untrustedAssociation = new AssociationInfo.Builder(1, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(false)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .build();
@@ -344,7 +342,6 @@ public class CDMAgentMonitorTest {
         AssociationInfo associationNoScreenAutomation =
                 new AssociationInfo.Builder(1, USER_ID, "pkg")
                         .setDisplayName("Device")
-                        .setRemoteAiAgentSupported(true)
                         .setTrusted(true)
                         .setTrustTypes(new int[]{})
                         .build();
@@ -364,7 +361,6 @@ public class CDMAgentMonitorTest {
         final AssociationInfo untrustedAssociation = new AssociationInfo.Builder(
                 associationId, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(false)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .build();
@@ -386,7 +382,6 @@ public class CDMAgentMonitorTest {
         final AssociationInfo associationNoScreenAutomation = new AssociationInfo.Builder(
                 associationId, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(true)
                 .setTrustTypes(new int[]{})
                 .build();
@@ -401,34 +396,11 @@ public class CDMAgentMonitorTest {
     }
 
     @Test
-    public void testSendInitiateAuthMessage_agentNotSupported_throwsException()
-            throws Exception {
-        final int associationId = 123;
-        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
-        final AssociationInfo associationNoAgent = new AssociationInfo.Builder(
-                associationId, USER_ID, "pkg")
-                .setDisplayName("Device")
-                .setRemoteAiAgentSupported(false)
-                .setTrusted(true)
-                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
-                .build();
-
-        when(mMockService.getAssociationByDeviceId(eq(USER_ID), eq(deviceId)))
-                .thenReturn(associationNoAgent);
-
-        final byte[] payload = new byte[]{1, 2, 3};
-        assertThrows(
-                CrossDeviceAuthenticationException.class,
-                () -> mMonitor.sendInitiateAuthMessage(deviceId, payload));
-    }
-
-    @Test
     public void testOnMessageReceived_untrustedAssociation_ignored() throws Exception {
         final int associationId = 123;
         final AssociationInfo untrustedAssociation = new AssociationInfo.Builder(
                 associationId, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(false)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .build();
@@ -456,40 +428,12 @@ public class CDMAgentMonitorTest {
         final AssociationInfo associationNoScreenAutomation = new AssociationInfo.Builder(
                 associationId, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(true)
                 .setTrustTypes(new int[]{})
                 .build();
 
         when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
                 .thenReturn(List.of(associationNoScreenAutomation));
-
-        ArgumentCaptor<IOnMessageReceivedListener> msgCaptor =
-                ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
-        verify(mMockService).addOnMessageReceivedListener(
-                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
-                msgCaptor.capture());
-
-        final byte[] payload = new byte[]{1, 2, 3};
-        msgCaptor.getValue().onMessageReceived(associationId, payload);
-        mTestableLooper.processAllMessages();
-
-        verify(mMockListener, never()).onMessageReceived(anyInt(), any());
-    }
-
-    @Test
-    public void testOnMessageReceived_remoteAiAgentNotSupported_ignored() throws Exception {
-        final int associationId = 123;
-        final AssociationInfo associationNoAgent = new AssociationInfo.Builder(
-                associationId, USER_ID, "pkg")
-                .setDisplayName("Device")
-                .setRemoteAiAgentSupported(false)
-                .setTrusted(true)
-                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
-                .build();
-
-        when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
-                .thenReturn(List.of(associationNoAgent));
 
         ArgumentCaptor<IOnMessageReceivedListener> msgCaptor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
@@ -640,7 +584,6 @@ public class CDMAgentMonitorTest {
                 .build();
         final AssociationInfo association = new AssociationInfo.Builder(associationId, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(true)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
@@ -658,7 +601,6 @@ public class CDMAgentMonitorTest {
         final int associationId = 123;
         final AssociationInfo association = new AssociationInfo.Builder(associationId, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(true)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .build();
