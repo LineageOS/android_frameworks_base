@@ -14,8 +14,8 @@ import com.android.systemui.biometrics.domain.interactor.PromptCredentialInterac
 import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
 import com.android.systemui.biometrics.shared.model.BiometricUserInfo
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
-import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.WatchRangingState
 import com.android.systemui.biometrics.ui.BiometricPromptLogoProvider
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
@@ -59,7 +59,7 @@ constructor(
     private val isDesktop =
         applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
 
-    val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
+    val credentialKind: Flow<CredentialKind> = promptSelectorInteractor.credentialKind
 
     val isAnyKeyboardConnected: Flow<Boolean> = keyguardKeyboardInteractor.isAnyKeyboardConnected
 
@@ -353,23 +353,23 @@ private fun Context.asLockIcon(userId: Int): Drawable {
     return resources.getDrawable(id, theme)
 }
 
-private fun Context.asResetTitle(credentialKind: PromptKind): String =
+private fun Context.asResetTitle(credentialKind: CredentialKind): String =
     getString(
         when (credentialKind) {
-            PromptKind.Pin -> R.string.biometric_dialog_enter_pin
-            PromptKind.Pattern -> R.string.biometric_dialog_enter_pattern
-            PromptKind.Password -> R.string.biometric_dialog_enter_password
-            else -> R.string.biometric_dialog_enter_password
+            CredentialKind.Pin -> R.string.biometric_dialog_enter_pin
+            CredentialKind.Pattern -> R.string.biometric_dialog_enter_pattern
+            CredentialKind.Password -> R.string.biometric_dialog_enter_password
+            CredentialKind.None -> R.string.biometric_dialog_enter_password
         }
     )
 
-private fun Context.asResetSubtitle(credentialKind: PromptKind): String =
+private fun Context.asResetSubtitle(credentialKind: CredentialKind): String =
     getString(
         when (credentialKind) {
-            PromptKind.Pin -> R.string.biometric_dialog_recovery_pin
-            PromptKind.Pattern -> R.string.biometric_dialog_recovery_pattern
-            PromptKind.Password -> R.string.biometric_dialog_recovery_password
-            else -> R.string.biometric_dialog_recovery_password
+            CredentialKind.Pin -> R.string.biometric_dialog_recovery_pin
+            CredentialKind.Pattern -> R.string.biometric_dialog_recovery_pattern
+            CredentialKind.Password -> R.string.biometric_dialog_recovery_password
+            CredentialKind.None -> R.string.biometric_dialog_recovery_password
         }
     )
 

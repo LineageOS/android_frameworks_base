@@ -25,8 +25,8 @@ import androidx.compose.material.icons.filled.Pattern
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
-import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.WatchRangingState
 import com.android.systemui.res.R
 import dagger.assisted.AssistedFactory
@@ -55,34 +55,33 @@ constructor(val promptSelectorInteractor: PromptSelectorInteractor) {
 
     private val credentialAllowed: Flow<Boolean> = promptSelectorInteractor.isCredentialAllowed
 
-    private val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
+    private val credentialKind: Flow<CredentialKind> = promptSelectorInteractor.credentialKind
 
     /** Whether the credential button is enabled */
-    val icCredentialButtonEnabled: Flow<Boolean> =
-        watchRangingState.map { it == WatchRangingState.WATCH_RANGING_SUCCESSFUL }
+    val icCredentialButtonEnabled: Flow<Boolean> = watchRangingState.map {
+        it == WatchRangingState.WATCH_RANGING_SUCCESSFUL
+    }
 
     /** The subtitle to display for the credential button */
-    val icCredentialSubtitle: Flow<Int?> =
-        watchRangingState.map { status ->
-            when (status) {
-                WatchRangingState.WATCH_RANGING_STARTED -> {
-                    R.string.biometric_dialog_identity_check_watch_ranging
-                }
-                WatchRangingState.WATCH_RANGING_STOPPED -> {
-                    R.string.biometric_dialog_unavailable
-                }
-                else -> {
-                    null
-                }
+    val icCredentialSubtitle: Flow<Int?> = watchRangingState.map { status ->
+        when (status) {
+            WatchRangingState.WATCH_RANGING_STARTED -> {
+                R.string.biometric_dialog_identity_check_watch_ranging
+            }
+            WatchRangingState.WATCH_RANGING_STOPPED -> {
+                R.string.biometric_dialog_unavailable
+            }
+            else -> {
+                null
             }
         }
+    }
 
     /** Whether to show the identity check footer text */
-    val icShowFooter: Flow<Boolean> =
-        watchRangingState.map { status ->
-            status == WatchRangingState.WATCH_RANGING_STOPPED ||
-                status == WatchRangingState.WATCH_RANGING_IDLE
-        }
+    val icShowFooter: Flow<Boolean> = watchRangingState.map { status ->
+        status == WatchRangingState.WATCH_RANGING_STOPPED ||
+            status == WatchRangingState.WATCH_RANGING_IDLE
+    }
 
     /** Whether the credential fallback button should be shown */
     val showCredential: Flow<Boolean> =
@@ -106,30 +105,24 @@ constructor(val promptSelectorInteractor: PromptSelectorInteractor) {
         }
 
     /** Icon to be used for the credential kind */
-    val credentialKindIcon: Flow<ImageVector> =
-        credentialKind.map { kind ->
-            when (kind) {
-                PromptKind.Pin -> Icons.Filled.Pin
-                PromptKind.Password -> Icons.Filled.Password
-                PromptKind.Pattern -> Icons.Filled.Pattern
-                else -> {
-                    Icons.Filled.Password
-                }
-            }
+    val credentialKindIcon: Flow<ImageVector> = credentialKind.map { kind ->
+        when (kind) {
+            CredentialKind.Pin -> Icons.Filled.Pin
+            CredentialKind.Password -> Icons.Filled.Password
+            CredentialKind.Pattern -> Icons.Filled.Pattern
+            CredentialKind.None -> Icons.Filled.Password
         }
+    }
 
     /** Matching string resource for the user credential kind */
-    val credentialKindText: Flow<Int> =
-        credentialKind.map { kind ->
-            when (kind) {
-                PromptKind.Pin -> R.string.biometric_dialog_use_pin
-                PromptKind.Password -> R.string.biometric_dialog_use_password
-                PromptKind.Pattern -> R.string.biometric_dialog_use_pattern
-                else -> {
-                    R.string.biometric_dialog_use_password
-                }
-            }
+    val credentialKindText: Flow<Int> = credentialKind.map { kind ->
+        when (kind) {
+            CredentialKind.Pin -> R.string.biometric_dialog_use_pin
+            CredentialKind.Password -> R.string.biometric_dialog_use_password
+            CredentialKind.Pattern -> R.string.biometric_dialog_use_pattern
+            CredentialKind.None -> R.string.biometric_dialog_use_password
         }
+    }
 
     /** Launches intent for manage identity check settings page */
     fun manageIdentityCheck(context: Context) {

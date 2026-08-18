@@ -45,6 +45,7 @@ import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteracto
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.BiometricModality
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
 import com.android.systemui.biometrics.ui.BiometricPromptLayoutState
@@ -153,7 +154,7 @@ constructor(
     private val _isOverlayTouched: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
     /** The kind of credential the user has. */
-    val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
+    val credentialKind: Flow<CredentialKind> = promptSelectorInteractor.credentialKind
 
     /** The kind of prompt to use (biometric, pin, pattern, etc.). */
     val promptKind: StateFlow<PromptKind> = promptSelectorInteractor.promptKind
@@ -1075,13 +1076,22 @@ constructor(
     }
 }
 
+fun Context.getCredentialString(kind: CredentialKind): String =
+    when (kind) {
+        CredentialKind.Pin -> getString(R.string.biometric_dialog_use_pin)
+        CredentialKind.Password -> getString(R.string.biometric_dialog_use_password)
+        CredentialKind.Pattern -> getString(R.string.biometric_dialog_use_pattern)
+        CredentialKind.None -> ""
+    }
+
+@Deprecated("Use Context.getCredentialString(CredentialKind) instead.")
 fun Context.getCredentialString(kind: PromptKind): String =
     when (kind) {
-        PromptKind.Pin -> this.getString(R.string.biometric_dialog_use_pin)
+        PromptKind.Pin -> getString(R.string.biometric_dialog_use_pin)
 
-        PromptKind.Password -> this.getString(R.string.biometric_dialog_use_password)
+        PromptKind.Password -> getString(R.string.biometric_dialog_use_password)
 
-        PromptKind.Pattern -> this.getString(R.string.biometric_dialog_use_pattern)
+        PromptKind.Pattern -> getString(R.string.biometric_dialog_use_pattern)
 
         else -> ""
     }
