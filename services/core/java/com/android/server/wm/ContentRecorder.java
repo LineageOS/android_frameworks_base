@@ -824,9 +824,9 @@ final class ContentRecorder implements WindowContainerListener {
 
     // WindowContainerListener
     @Override
-    public void onDisplayChanged(DisplayContent dc) {
+    public void onDisplayChanged(@NonNull DisplayContent dc) {
         // Update the mirrored pointer to the new display pointer overlay layer if it exists.
-        if (dc == null || mRecordedPointer == null) {
+        if (mRecordedPointer == null) {
             return;
         }
         if (mRecordedWindowContainer == null) {

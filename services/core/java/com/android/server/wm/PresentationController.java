@@ -237,7 +237,8 @@ class PresentationController implements DisplayManager.DisplayListener {
         WindowContainerListener hostTaskListener = null;
         if (hostTask != null) {
             hostTaskListener = new WindowContainerListener() {
-                public void onDisplayChanged(DisplayContent dc) {
+                @Override
+                public void onDisplayChanged(@NonNull DisplayContent dc) {
                     final Presentation presentation = mPresentations.get(dc.getDisplayId());
                     if (presentation != null && !canPresent(presentation.mWin, dc)) {
                         removePresentation(dc.mDisplayId, "host task moved to display "
