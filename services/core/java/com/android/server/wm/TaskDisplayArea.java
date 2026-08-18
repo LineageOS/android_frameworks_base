@@ -1534,7 +1534,7 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
                 }
                 final Task rootTask = mChildren.get(i).asTask();
                 if (rootTask != null
-                        && Flags.perContainerVisibilityBarrier()
+                        && Flags.enablePerContainerVisibilityBarrier()
                         && rootTask.isVisibilityBarrier()) {
                     break;
                 }

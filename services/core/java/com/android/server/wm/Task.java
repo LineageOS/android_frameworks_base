@@ -754,7 +754,7 @@ class Task extends TaskFragment {
         mDeferTaskAppear = deferTaskAppear;
         mRemoveWithTaskOrganizer = removeWithTaskOrganizer;
         mIsVisibilityBarrier = isVisibilityBarrier;
-        if (Flags.perContainerVisibilityBarrier() && mIsVisibilityBarrier) {
+        if (Flags.enablePerContainerVisibilityBarrier() && mIsVisibilityBarrier) {
             setFocusable(false);
         }
         mIsTrimmableFromRecents = true;
@@ -3302,7 +3302,7 @@ class Task extends TaskFragment {
         // Visibility barrier tasks do not host child activities, but must remain attached
         // and active in WindowManager for all users to serve as the structural
         // occlusion boundary.
-        if (Flags.perContainerVisibilityBarrier() && isVisibilityBarrier()) {
+        if (Flags.enablePerContainerVisibilityBarrier() && isVisibilityBarrier()) {
             return true;
         }
         if (mChildren.isEmpty()) return false;
@@ -3364,7 +3364,8 @@ class Task extends TaskFragment {
         final Predicate<ActivityRecord> predicate = r2 -> r2 != notTop && r2.canBeTopRunning()
                 && (!focusableOnly || r2.isFocusable());
         return getActivity(predicate, true /* traverseTopToBottom */,
-                Flags.perContainerVisibilityBarrier() /* ignoreSiblingsAfterVisibilityBarrier */);
+                Flags.enablePerContainerVisibilityBarrier()
+                        /* ignoreSiblingsAfterVisibilityBarrier */);
     }
 
     /**
@@ -3415,7 +3416,8 @@ class Task extends TaskFragment {
     ActivityRecord topRunningActivity(IBinder token, int taskId) {
         final Predicate<ActivityRecord> predicate = r2 -> isTopRunning(r2, taskId, token);
         return getActivity(predicate, true /* traverseTopToBottom */,
-                Flags.perContainerVisibilityBarrier() /* ignoreSiblingsAfterVisibilityBarrier */);
+                Flags.enablePerContainerVisibilityBarrier()
+                        /* ignoreSiblingsAfterVisibilityBarrier */);
     }
 
     private static boolean isTopRunning(ActivityRecord r, int taskId, IBinder notTop) {
@@ -5585,7 +5587,7 @@ class Task extends TaskFragment {
                 final List<Task> tasksToResumeTopToBottom = new ArrayList<>();
                 for (int i = mChildren.size() - 1; i >= 0; i--) {
                     final Task child = (Task) getChildAt(i);
-                    if (Flags.perContainerVisibilityBarrier()
+                    if (Flags.enablePerContainerVisibilityBarrier()
                             && child.isVisibilityBarrier()) {
                         break;
                     }

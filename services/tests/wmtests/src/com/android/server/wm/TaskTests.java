@@ -2995,7 +2995,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testIsVisibilityBarrier_failAddChild() {
         final Task visibilityBarrier = new Task.Builder(mAtm)
                 .setIsVisibilityBarrier(true)
@@ -3050,7 +3050,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testShowToCurrentUser_visibilityBarrier_returnsTrue() {
         final Task task = new TaskBuilder(mSupervisor).setUserId(10)
                 .setIsVisibilityBarrier(true).build();
@@ -3059,7 +3059,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @DisableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testShowToCurrentUser_visibilityBarrier_flagDisabled_returnsFalse() {
         final Task task = new TaskBuilder(mSupervisor).setUserId(10)
                 .setIsVisibilityBarrier(true).build();
@@ -3068,7 +3068,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testTopRunningActivity_stopsAtVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
@@ -3086,7 +3086,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @DisableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testTopRunningActivity_flagDisabled_ignoresVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
@@ -3104,7 +3104,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testTopRunningActivity_scopedToTaskBranchWithVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         // Middle Task A (on top) with a Visibility Barrier
@@ -3126,7 +3126,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testRootTaskInfo_ignoresVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         final Task childTask = new TaskBuilder(mSupervisor).setParentTask(rootTask).build();
@@ -3143,7 +3143,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testRootTaskInfo_emptyWhenOnlyContainsVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         new TaskBuilder(mSupervisor).setParentTask(rootTask).setIsVisibilityBarrier(true).build();
@@ -3158,7 +3158,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testGetActivity_unblockedByVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
@@ -3174,7 +3174,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testResumeTopActivityUncheckedLocked_stopsAtVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
@@ -3201,7 +3201,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @DisableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testResumeTopActivityUncheckedLocked_flagDisabled_ignoresVisibilityBarrier() {
         final Task rootTask = createTask(mDisplayContent);
         final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)

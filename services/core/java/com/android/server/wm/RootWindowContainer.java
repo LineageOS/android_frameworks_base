@@ -2763,7 +2763,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         final List<Task> childTasks = new ArrayList<>();
         task.forAllLeafTasks(t -> {
-            if (!Flags.perContainerVisibilityBarrier() || !t.isVisibilityBarrier()) {
+            if (!Flags.enablePerContainerVisibilityBarrier() || !t.isVisibilityBarrier()) {
                 childTasks.add(t);
             }
         }, false /* traverseTopToBottom */);

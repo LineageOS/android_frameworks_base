@@ -302,7 +302,7 @@ flag {
 
 flag {
     namespace: "aaos_core_contrib"
-    name: "per_container_visibility_barrier"
+    name: "enable_per_container_visibility_barrier"
     description: "Support per-container visibility barrier tasks in WindowManager"
     bug: "408458240"
     metadata {

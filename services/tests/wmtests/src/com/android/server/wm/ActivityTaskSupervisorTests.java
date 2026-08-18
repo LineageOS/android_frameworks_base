@@ -689,7 +689,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @EnableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testTaskInfoHelper_barrierOnTop_skipsTopRunning() {
         final Task rootTask = new TaskBuilder(mSupervisor).build();
         final Task childTask = createLeafTaskWithActivity(rootTask,
@@ -713,7 +713,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    @DisableFlags(Flags.FLAG_ENABLE_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testTaskInfoHelper_barrierOnTop_flagDisabled_returnsTopRunning() {
         final Task rootTask = new TaskBuilder(mSupervisor).build();
         final Task childTask = createLeafTaskWithActivity(rootTask,
