@@ -634,9 +634,9 @@ public final class TransitionInfo implements Parcelable {
         for (int i = mChanges.size() - 1; i >= 0; --i) {
             final Change c = mChanges.get(i);
             c.getLeash().release();
-            if (c.mTopCompatActivityLeash != null) {
-                c.mTopCompatActivityLeash.release();
-                c.mTopCompatActivityLeash = null;
+            if (c.mTopActivityCompatInfo != null && c.mTopActivityCompatInfo.getLeash() != null) {
+                c.mTopActivityCompatInfo.getLeash().release();
+                c.mTopActivityCompatInfo = null;
             }
         }
     }
@@ -714,7 +714,7 @@ public final class TransitionInfo implements Parcelable {
          * app compat treatment (e.g. Letterboxing in Shell)
          */
         @Nullable
-        private SurfaceControl mTopCompatActivityLeash = null;
+        private TopActivityCompatInfo mTopActivityCompatInfo = null;
         private AnimationOptions mAnimationOptions = null;
         private IBinder mTaskFragmentToken = null;
 
@@ -747,7 +747,7 @@ public final class TransitionInfo implements Parcelable {
             mSnapshot = in.readTypedObject(SurfaceControl.CREATOR);
             mSnapshotLuma = in.readFloat();
             mActivityTransitionInfo = in.readTypedObject(ActivityTransitionInfo.CREATOR);
-            mTopCompatActivityLeash = in.readTypedObject(SurfaceControl.CREATOR);
+            mTopActivityCompatInfo = in.readTypedObject(TopActivityCompatInfo.CREATOR);
             mAnimationOptions = in.readTypedObject(AnimationOptions.CREATOR);
             mTaskFragmentToken = in.readStrongBinder();
         }
@@ -776,7 +776,9 @@ public final class TransitionInfo implements Parcelable {
             if (mActivityTransitionInfo != null) {
                 out.mActivityTransitionInfo = new ActivityTransitionInfo(mActivityTransitionInfo);
             }
-            out.mTopCompatActivityLeash = mTopCompatActivityLeash;
+            if (mTopActivityCompatInfo != null) {
+                out.mTopActivityCompatInfo = new TopActivityCompatInfo(mTopActivityCompatInfo);
+            }
             out.mAnimationOptions = mAnimationOptions;
             out.mTaskFragmentToken = mTaskFragmentToken;
             return out;
@@ -887,10 +889,11 @@ public final class TransitionInfo implements Parcelable {
         }
 
         /**
-         * Sets the app compat activity-specific leash.
+         * Sets the app compat top activity information.
          */
-        public void setTopCompatActivityLeash(@Nullable SurfaceControl topCompatActivityLeash) {
-            mTopCompatActivityLeash = topCompatActivityLeash;
+        public void setTopActivityCompatInfo(
+                @Nullable TopActivityCompatInfo topActivityCompatInfo) {
+            mTopActivityCompatInfo = topActivityCompatInfo;
         }
 
         /**
@@ -1076,12 +1079,23 @@ public final class TransitionInfo implements Parcelable {
         }
 
         /**
-         * @return the app compat activity-specific leash, or {@code null} if this container is
-         * not a Task.
+         * @return the app compat top activity information, or {@code null} if this container is
+         * not a Task with a top letterboxed activity.
          */
         @Nullable
+        public TopActivityCompatInfo getTopActivityCompatInfo() {
+            return mTopActivityCompatInfo;
+        }
+
+        /**
+         * @return the app compat activity-specific leash, or {@code null} if this container is
+         * not a Task.
+         * @deprecated Use {@link #getTopActivityCompatInfo()} instead.
+         */
+        @Deprecated
+        @Nullable
         public SurfaceControl getTopCompatActivityLeash() {
-            return mTopCompatActivityLeash;
+            return mTopActivityCompatInfo != null ? mTopActivityCompatInfo.getLeash() : null;
         }
 
         /**
@@ -1134,7 +1148,7 @@ public final class TransitionInfo implements Parcelable {
             dest.writeTypedObject(mSnapshot, flags);
             dest.writeFloat(mSnapshotLuma);
             dest.writeTypedObject(mActivityTransitionInfo, flags);
-            dest.writeTypedObject(mTopCompatActivityLeash, flags);
+            dest.writeTypedObject(mTopActivityCompatInfo, flags);
             dest.writeTypedObject(mAnimationOptions, flags);
             dest.writeStrongBinder(mTaskFragmentToken);
         }
@@ -1209,8 +1223,8 @@ public final class TransitionInfo implements Parcelable {
             if (mActivityTransitionInfo != null) {
                 sb.append(" activity=").append(mActivityTransitionInfo);
             }
-            if (mTopCompatActivityLeash != null) {
-                sb.append(" topCompatActivityLeash=").append(mTopCompatActivityLeash);
+            if (mTopActivityCompatInfo != null) {
+                sb.append(" topActivityCompatInfo=").append(mTopActivityCompatInfo);
             }
             if (mTaskInfo != null) {
                 sb.append(" taskParent=");

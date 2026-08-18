@@ -127,6 +127,7 @@ import android.window.ScreenCaptureInternal;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskConstants;
 import android.window.TaskFragmentAnimationParams;
+import android.window.TopActivityCompatInfo;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerToken;
@@ -3781,13 +3782,17 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                         change.setRotationAnimation(getRotationAnimationHint(topRunningActivity));
                     }
                     setEndFixedRotationIfNeeded(change, task, topRunningActivity);
-                    // The Activity leash is added to the Change in case the Transition is
+                    // The TopActivityCompatInfo is added to the Change in case the Transition is
                     // about a Task with a letterboxed top activity.
                     if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
                         final AppCompatLetterboxPolicy letterboxPolicy =
                                 topRunningActivity.mAppCompatController.getLetterboxPolicy();
                         if (letterboxPolicy.isRunning()) {
-                            change.setTopCompatActivityLeash(topRunningActivity.mSurfaceControl);
+                            change.setTopActivityCompatInfo(new TopActivityCompatInfo(
+                                    topRunningActivity.mSurfaceControl,
+                                    topRunningActivity.getOrCreateRemoteToken()
+                                            .toWindowContainerToken(),
+                                    topRunningActivity.getBounds()));
                         }
                     }
                 }

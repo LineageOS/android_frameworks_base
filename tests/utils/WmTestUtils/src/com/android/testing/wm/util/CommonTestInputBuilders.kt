@@ -27,6 +27,7 @@ import android.view.WindowManager.TransitionFlags
 import android.view.WindowManager.TransitionType
 import android.window.ActivityTransitionInfo
 import android.window.AppCompatTransitionInfo
+import android.window.TopActivityCompatInfo
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
 import android.window.TransitionInfo.FLAG_NONE
@@ -93,7 +94,7 @@ class ChangeTestInputBuilder : TestInputBuilder<Change> {
         var leash: SurfaceControl = mock<SurfaceControl>(),
         var taskInfo: RunningTaskInfo? = null,
         var activityTransitionInfo: ActivityTransitionInfo? = null,
-        var topCompatActivityLeash: SurfaceControl? = null
+        var topActivityCompatInfo: TopActivityCompatInfo? = null
     )
 
     fun token(
@@ -112,12 +113,11 @@ class ChangeTestInputBuilder : TestInputBuilder<Change> {
         }
     }
 
-    fun topCompatActivityLeash(
-        builder: SurfaceControlTestInputBuilder.() -> SurfaceControl
-    ): SurfaceControl {
-        val binderObj = SurfaceControlTestInputBuilder()
-        return binderObj.builder().apply {
-            inputParams.topCompatActivityLeash = this
+    fun topActivityCompatInfo(
+        builder: () -> TopActivityCompatInfo
+    ): TopActivityCompatInfo {
+        return builder().apply {
+            inputParams.topActivityCompatInfo = this
         }
     }
 
@@ -157,7 +157,7 @@ class ChangeTestInputBuilder : TestInputBuilder<Change> {
             }
             activityTransitionInfo = inputParams.activityTransitionInfo
             flags = this@ChangeTestInputBuilder.flags
-            topCompatActivityLeash = inputParams.topCompatActivityLeash
+            topActivityCompatInfo = inputParams.topActivityCompatInfo
         }
     }
 }
