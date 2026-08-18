@@ -36,6 +36,7 @@ import android.util.Log;
 import androidx.annotation.RequiresApi;
 
 import com.android.settingslib.R;
+import com.android.settingslib.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -356,6 +357,18 @@ public class A2dpProfile implements LocalBluetoothProfile {
     }
 
     public int getDrawableResource(BluetoothClass btClass) {
+        if (Flags.enableBluetoothDeviceTypeIcon() && btClass != null) {
+            if (BluetoothUtils.BLUETOOTH_DEVICE_CLASS_WATCH.contains(
+                    btClass.getDeviceClass())) {
+                return R.drawable.ic_media_smartwatch;
+            }
+            if (BluetoothUtils.BLUETOOTH_DEVICE_CLASS_CAR.contains(btClass.getDeviceClass())) {
+                return R.drawable.ic_media_car;
+            }
+            if (BluetoothUtils.BLUETOOTH_DEVICE_CLASS_SPEAKER.contains(btClass.getDeviceClass())) {
+                return R.drawable.ic_media_speaker_device;
+            }
+        }
         return com.android.internal.R.drawable.ic_bt_headphones_a2dp;
     }
 
