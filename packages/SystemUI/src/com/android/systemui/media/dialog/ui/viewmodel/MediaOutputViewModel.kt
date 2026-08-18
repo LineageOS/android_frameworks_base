@@ -20,6 +20,7 @@ import android.app.WallpaperColors
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_GO_TO_APP
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_NONE
@@ -30,6 +31,7 @@ import android.os.UserHandle
 import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
+import com.android.internal.R as InternalR
 import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.R as SettingslibR
@@ -431,10 +433,12 @@ constructor(
 
     private fun getDeviceStatusIconBasedOnSelectionBehavior(deviceModel: MediaDeviceModel): Int? =
         when (deviceModel.selectionBehavior) {
-            SELECTION_BEHAVIOR_NONE -> R.drawable.media_output_status_failed
             SELECTION_BEHAVIOR_GO_TO_APP -> R.drawable.media_output_status_help
             else -> null
         }
+
+    private fun getDeviceIcon(deviceModel: MediaDeviceModel): Drawable? =
+        deviceModel.icon ?: context.getDrawable(InternalR.drawable.ic_bt_headphones_a2dp)
 
     private fun getClickAction(deviceModel: MediaDeviceModel): DeviceClickAction {
         if (deviceModel.state == STATE_CONNECTING_FAILED) {
@@ -551,7 +555,7 @@ constructor(
             id = deviceModel.id,
             title = deviceModel.name,
             subtitle = subtitle,
-            icon = deviceModel.icon,
+            icon = getDeviceIcon(deviceModel),
             connectionState = connectionState,
             groupButtonState = groupButtonState,
             isInputDevice = deviceModel.isInputDevice,

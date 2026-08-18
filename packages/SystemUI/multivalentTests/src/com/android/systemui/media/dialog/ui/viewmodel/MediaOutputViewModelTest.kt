@@ -452,7 +452,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
         val item = items?.find { it.id == "test_id" }
         assertThat(item).isNotNull()
-        assertThat(item?.statusIconResId).isEqualTo(R.drawable.media_output_status_failed)
+        assertThat(item?.statusIconResId).isNull()
         assertThat(item?.clickAction).isEqualTo(DeviceClickAction.None)
         assertThat(item?.isDisabled).isTrue()
     }
