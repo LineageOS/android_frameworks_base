@@ -112,6 +112,7 @@ import android.view.contentcapture.DataShareRequest;
 import android.view.contentcapture.IContentCaptureManager;
 import android.view.contentcapture.IContentCaptureOptionsCallback;
 import android.view.contentcapture.IDataShareWriteAdapter;
+import android.view.contentcapture.flags.Flags;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -127,7 +128,6 @@ import com.android.server.contentprotection.RemoteContentProtectionService;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
 import com.android.server.infra.ServiceNameResolver;
-import com.android.server.contentcapture.processing.ContentCaptureProcessingService;
 
 import java.io.FileDescriptor;
 import java.io.IOException;
@@ -1696,8 +1696,11 @@ public class ContentCaptureManagerService extends
             ArraySet<ComponentName> whitelistedComponents = null;
             ArraySet<ComponentName> version2Components = null;
             ArraySet<ComponentName> version1Components = null;
-            int packageVersion = SystemProperties.getInt("debug.contentcapture.version",
-                    ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION);
+            int packageVersion = ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION;
+            if (!Flags.removeCcapiVersionDebugProperty()) {
+                packageVersion = SystemProperties.getInt("debug.contentcapture.version",
+                        ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION);
+            }
 
             synchronized (mGlobalWhitelistStateLock) {
                 isContentCaptureReceiverEnabled =
