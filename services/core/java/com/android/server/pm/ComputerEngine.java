@@ -4837,7 +4837,7 @@ public class ComputerEngine implements Computer {
         if (!forceAllowCrossUser) {
             enforceCrossUserPermission(
                     Binder.getCallingPid(),
-                    callingUid,
+                    Binder.getCallingUid(),
                     userId,
                     false /* requireFullPermission */,
                     false /* checkShell */,
