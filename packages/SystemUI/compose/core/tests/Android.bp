@@ -54,6 +54,7 @@ android_test {
         "androidx.compose.ui_ui-test-manifest",
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
         "androidx.core_core",
         "androidx.lifecycle_lifecycle-common",
         "androidx.lifecycle_lifecycle-runtime",

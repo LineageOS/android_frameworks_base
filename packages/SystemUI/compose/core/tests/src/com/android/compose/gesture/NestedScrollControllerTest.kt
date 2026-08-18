@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -44,8 +46,19 @@ import platform.test.compose.createComposeRule
 class NestedScrollControllerTest {
     @get:Rule val rule = createComposeRule()
 
+    @OptIn(ExperimentalComposeUiApi::class)
+    private inline fun <T> withVelocityTrackerMinSampleSizeFixDisabled(block: () -> T): T {
+        val previousValue = ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled
+        ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled = false
+        try {
+            return block()
+        } finally {
+            ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled = previousValue
+        }
+    }
+
     @Test
-    fun nestedScrollController() {
+    fun nestedScrollController() = withVelocityTrackerMinSampleSizeFixDisabled {
         val state = NestedScrollControlState()
         var nestedScrollConsumesDelta = false
         rule.setContent {
@@ -79,6 +92,7 @@ class NestedScrollControllerTest {
 
         // Outer scrolling is enabled again when stopping the scroll.
         rule.onRoot().performTouchInput { up() }
+
         assertThat(state.isOuterScrollAllowed).isTrue()
     }
 
@@ -109,7 +123,7 @@ class NestedScrollControllerTest {
     }
 
     @Test
-    fun supportsPreScrolls() {
+    fun supportsPreScrolls() = withVelocityTrackerMinSampleSizeFixDisabled {
         val state = NestedScrollControlState()
         rule.setContent {
             Box(
@@ -140,7 +154,7 @@ class NestedScrollControllerTest {
     }
 
     @Test
-    fun stateUpdate_transfersLock() {
+    fun stateUpdate_transfersLock() = withVelocityTrackerMinSampleSizeFixDisabled {
         val state1 = NestedScrollControlState()
         val state2 = NestedScrollControlState()
         var activeState by mutableStateOf(state1)
@@ -184,7 +198,7 @@ class NestedScrollControllerTest {
     }
 
     @Test
-    fun multipleStates_areLockedSimultaneously() {
+    fun multipleStates_areLockedSimultaneously() = withVelocityTrackerMinSampleSizeFixDisabled {
         val parentState = NestedScrollControlState()
         val grandParentState = NestedScrollControlState()
 
@@ -206,6 +220,7 @@ class NestedScrollControllerTest {
 
         // Release.
         rule.onRoot().performTouchInput { up() }
+
         assertThat(parentState.isOuterScrollAllowed).isTrue()
         assertThat(grandParentState.isOuterScrollAllowed).isTrue()
     }

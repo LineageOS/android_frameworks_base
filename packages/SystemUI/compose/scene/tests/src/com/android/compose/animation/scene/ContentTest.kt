@@ -32,6 +32,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -64,8 +66,19 @@ import platform.test.compose.createComposeRule
 class ContentTest {
     @get:Rule val rule = createComposeRule()
 
+    @OptIn(ExperimentalComposeUiApi::class)
+    private inline fun <T> withVelocityTrackerMinSampleSizeFixDisabled(block: () -> T): T {
+        val previousValue = ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled
+        ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled = false
+        try {
+            return block()
+        } finally {
+            ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled = previousValue
+        }
+    }
+
     @Test
-    fun disableSwipesWhenScrolling() {
+    fun disableSwipesWhenScrolling() = withVelocityTrackerMinSampleSizeFixDisabled {
         lateinit var layoutImpl: SceneTransitionLayoutImpl
         rule.setContent {
             SceneTransitionLayoutForTesting(

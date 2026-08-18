@@ -31,6 +31,8 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -62,6 +64,17 @@ class OffsetOverscrollEffectTest {
     @get:Rule val rule = createComposeRule()
 
     @get:Rule val setFlagsRule = SetFlagsRule()
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    private inline fun <T> withVelocityTrackerMinSampleSizeFixDisabled(block: () -> T): T {
+        val previousValue = ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled
+        ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled = false
+        try {
+            return block()
+        } finally {
+            ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled = previousValue
+        }
+    }
 
     private val BOX_TAG = "box"
 
@@ -249,63 +262,67 @@ class OffsetOverscrollEffectTest {
     @Test
     @EnableFlags(Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT)
     fun isScrollInProgress_scroll() = runTest {
-        val info =
-            setupOverscrollableBox(
-                scrollableOrientation = Orientation.Vertical,
-                canScroll = { true },
-            )
+        withVelocityTrackerMinSampleSizeFixDisabled {
+            val info =
+                setupOverscrollableBox(
+                    scrollableOrientation = Orientation.Vertical,
+                    canScroll = { true },
+                )
 
-        rule.onNodeWithTag(BOX_TAG).assertTopPositionInRootIsEqualTo(0.dp)
+            rule.onNodeWithTag(BOX_TAG).assertTopPositionInRootIsEqualTo(0.dp)
 
-        // Start a swipe gesture, and swipe down to scroll.
-        rule.onRoot().performTouchInput {
-            down(center)
-            moveBy(Offset(0f, info.touchSlop + info.layoutSize.toPx() / 2))
+            // Start a swipe gesture, and swipe down to scroll.
+            rule.onRoot().performTouchInput {
+                down(center)
+                moveBy(Offset(0f, info.touchSlop + info.layoutSize.toPx() / 2))
+            }
+
+            assertThat(info.scrollableState.isScrollInProgress).isTrue()
+            assertThat(info.overscrollEffect.isInProgress).isFalse()
+
+            // Finish the swipe gesture.
+            rule.onRoot().performTouchInput { up() }
+
+            // Scrolling is complete, no overshoot expected
+            assertThat(info.scrollableState.isScrollInProgress).isFalse()
+            assertThat(info.overscrollEffect.isInProgress).isFalse()
         }
-
-        assertThat(info.scrollableState.isScrollInProgress).isTrue()
-        assertThat(info.overscrollEffect.isInProgress).isFalse()
-
-        // Finish the swipe gesture.
-        rule.onRoot().performTouchInput { up() }
-
-        // Scrolling is complete, no overshoot expected
-        assertThat(info.scrollableState.isScrollInProgress).isFalse()
-        assertThat(info.overscrollEffect.isInProgress).isFalse()
     }
 
     @Test
     @DisableFlags(Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT)
     fun isScrollInProgress_withoutAnimationFix_scroll() = runTest {
-        val info =
-            setupOverscrollableBox(
-                scrollableOrientation = Orientation.Vertical,
-                canScroll = { true },
-            )
+        withVelocityTrackerMinSampleSizeFixDisabled {
+            val info =
+                setupOverscrollableBox(
+                    scrollableOrientation = Orientation.Vertical,
+                    canScroll = { true },
+                )
 
-        rule.onNodeWithTag(BOX_TAG).assertTopPositionInRootIsEqualTo(0.dp)
+            rule.onNodeWithTag(BOX_TAG).assertTopPositionInRootIsEqualTo(0.dp)
 
-        // Start a swipe gesture, and swipe down to scroll.
-        rule.onRoot().performTouchInput {
-            down(center)
-            moveBy(Offset(0f, info.touchSlop + info.layoutSize.toPx() / 2))
+            // Start a swipe gesture, and swipe down to scroll.
+            rule.onRoot().performTouchInput {
+                down(center)
+                moveBy(Offset(0f, info.touchSlop + info.layoutSize.toPx() / 2))
+            }
+
+            assertThat(info.scrollableState.isScrollInProgress).isTrue()
+            assertThat(info.overscrollEffect.isInProgress).isFalse()
+
+            // Finish the swipe gesture.
+            rule.onRoot().performTouchInput { up() }
+
+            assertThat(info.scrollableState.isScrollInProgress).isFalse()
+            assertThat(info.overscrollEffect.isInProgress).isTrue()
+
+            // Wait until the overscroll returns to idle.
+            rule.awaitIdle()
+
+            // Scrolling is complete, no overshoot expected
+            assertThat(info.scrollableState.isScrollInProgress).isFalse()
+            assertThat(info.overscrollEffect.isInProgress).isFalse()
         }
-
-        assertThat(info.scrollableState.isScrollInProgress).isTrue()
-        assertThat(info.overscrollEffect.isInProgress).isFalse()
-
-        // Finish the swipe gesture.
-        rule.onRoot().performTouchInput { up() }
-
-        assertThat(info.scrollableState.isScrollInProgress).isFalse()
-        assertThat(info.overscrollEffect.isInProgress).isTrue()
-
-        // Wait until the overscroll returns to idle.
-        rule.awaitIdle()
-
-        // Scrolling is complete, no overshoot expected
-        assertThat(info.scrollableState.isScrollInProgress).isFalse()
-        assertThat(info.overscrollEffect.isInProgress).isFalse()
     }
 
     @Test
