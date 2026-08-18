@@ -40,6 +40,7 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.Process;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.SparseArray;
@@ -68,11 +69,13 @@ public final class DisplayInfo implements Parcelable {
     /**
      * Display flags.
      */
+    @TrackedField(proto = FLAGS)
     public int flags;
 
     /**
      * Display type.
      */
+    @TrackedField(proto = TYPE)
     public int type;
 
     /**
@@ -101,6 +104,7 @@ public final class DisplayInfo implements Parcelable {
     /**
      * The human-readable name of the display.
      */
+    @TrackedField(proto = NAME)
     public String name;
 
     /**
@@ -112,12 +116,14 @@ public final class DisplayInfo implements Parcelable {
      * The width of the portion of the display that is available to applications, in pixels.
      * Represents the size of the display minus any system decorations.
      */
+    @TrackedField(proto = APP_WIDTH)
     public int appWidth;
 
     /**
      * The height of the portion of the display that is available to applications, in pixels.
      * Represents the size of the display minus any system decorations.
      */
+    @TrackedField(proto = APP_HEIGHT)
     public int appHeight;
 
     /**
@@ -154,6 +160,7 @@ public final class DisplayInfo implements Parcelable {
      * physical size when the system is emulating a smaller display.
      */
     @UnsupportedAppUsage
+    @TrackedField(proto = LOGICAL_WIDTH)
     public int logicalWidth;
 
     /**
@@ -162,6 +169,7 @@ public final class DisplayInfo implements Parcelable {
      * physical size when the system is emulating a smaller display.
      */
     @UnsupportedAppUsage
+    @TrackedField(proto = LOGICAL_HEIGHT)
     public int logicalHeight;
 
     /**
@@ -171,6 +179,7 @@ public final class DisplayInfo implements Parcelable {
     // Remark on @UnsupportedAppUsage: Display.getCutout should be used instead
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
+    @TrackedField(proto = CUTOUT)
     public DisplayCutout displayCutout;
 
     /**

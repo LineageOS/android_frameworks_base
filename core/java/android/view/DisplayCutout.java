@@ -44,6 +44,7 @@ import android.graphics.Rect;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
+import android.tracing.changelogging.TrackedField;
 import android.util.DisplayUtils;
 import android.util.Pair;
 import android.util.RotationUtils;
@@ -122,8 +123,10 @@ public final class DisplayCutout {
     @GuardedBy("CACHE_LOCK")
     private static Path sCachedCutoutPath;
 
+    @TrackedField(proto = INSETS)
     private final Rect mSafeInsets;
     @NonNull
+    @TrackedField(proto = WATERFALL_INSETS)
     private final Insets mWaterfallInsets;
 
     /**
@@ -163,6 +166,7 @@ public final class DisplayCutout {
     private static final String SIDE_STRING_LEFT = "left";
 
     // The side index is always under the natural rotation of the device.
+    @TrackedField(proto = SIDE_OVERRIDES)
     private int[] mSideOverrides;
 
     static final int[] INVALID_OVERRIDES = new int[]{INVALID_SIDE_OVERRIDE, INVALID_SIDE_OVERRIDE,
@@ -1410,6 +1414,7 @@ public final class DisplayCutout {
     @Hide
     public static final class ParcelableWrapper implements Parcelable {
 
+        @TrackedField(isProtoInlined = true)
         private DisplayCutout mInner;
 
         public ParcelableWrapper() {

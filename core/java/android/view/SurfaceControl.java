@@ -78,6 +78,8 @@ import android.os.Parcelable;
 import android.os.Trace;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Slog;
@@ -128,6 +130,7 @@ import java.util.function.Consumer;
  * from the parent, as if the child were content in the parents buffer stream.
  */
 @RavenwoodKeepPartialClass
+@TrackedType(identityHashProto = HASH_CODE)
 public final class SurfaceControl implements Parcelable {
     private static final String TAG = "SurfaceControl";
 
@@ -886,7 +889,9 @@ public final class SurfaceControl implements Parcelable {
      */
     private static class NativeProperties {
         public final long nativeHandle;
+        @TrackedField(proto = NAME)
         public final String name;
+        @TrackedField(proto = LAYER_ID)
         public final int layerId;
 
         NativeProperties(long nativeHandle, String name, int layerId) {
@@ -898,6 +903,7 @@ public final class SurfaceControl implements Parcelable {
 
 
     private final CloseGuard mCloseGuard = CloseGuard.get();
+    @TrackedField(isProtoInlined = true)
     private NativeProperties mNativeProperties = RELEASED_NATIVE_PROPERTIES;
     private String mCallsite;
 
