@@ -19,7 +19,7 @@ package com.android.server.permission.access.util
 import android.os.FileUtils
 import android.util.AtomicFile
 import android.util.Slog
-import com.android.server.security.FileIntegrity;
+import com.android.server.security.FileIntegrity
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException

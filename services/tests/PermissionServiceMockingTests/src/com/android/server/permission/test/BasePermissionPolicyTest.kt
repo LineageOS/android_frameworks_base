@@ -75,9 +75,7 @@ abstract class BasePermissionPolicyTest {
     val extendedMockitoRule =
         ExtendedMockitoRule.Builder(this).spyStatic(PackageInfoUtils::class.java).build()
 
-    @Rule
-    @JvmField
-    val setFlagsRule: SetFlagsRule = SetFlagsRule()
+    @Rule @JvmField val setFlagsRule: SetFlagsRule = SetFlagsRule()
 
     @Before
     fun baseSetUp() {
@@ -229,7 +227,7 @@ abstract class BasePermissionPolicyTest {
         permissionGroups: List<ParsedPermissionGroup> = emptyList(),
         permissions: List<ParsedPermission> = emptyList(),
         isSignatureMatching: Boolean = false,
-        usesPermissionMapping: Map<String, ParsedUsesPermission> = emptyMap()
+        usesPermissionMapping: Map<String, ParsedUsesPermission> = emptyMap(),
     ): AndroidPackage = mock {
         whenever(this.packageName).thenReturn(packageName)
         whenever(this.targetSdkVersion).thenReturn(targetSdkVersion)

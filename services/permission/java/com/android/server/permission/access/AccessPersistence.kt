@@ -61,12 +61,11 @@ class AccessPersistence(private val policy: AccessPolicy) {
     }
 
     private fun readSystemState(state: MutableAccessState) {
-        val fileExists =
-            systemFile.parse {
-                // This is the canonical way to call an extension function in a different class.
-                // TODO(b/259469752): Use context receiver for this when it becomes stable.
-                with(policy) { parseSystemState(state) }
-            }
+        val fileExists = systemFile.parse {
+            // This is the canonical way to call an extension function in a different class.
+            // TODO(b/259469752): Use context receiver for this when it becomes stable.
+            with(policy) { parseSystemState(state) }
+        }
 
         if (!fileExists) {
             policy.migrateSystemState(state)

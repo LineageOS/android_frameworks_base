@@ -38,14 +38,15 @@ inline fun <T> IndexedListSet<T>.anyIndexed(predicate: (Int, T) -> Boolean): Boo
     return false
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <T> IndexedListSet<T>.first(): T = elementAt(0)
+@Suppress("NOTHING_TO_INLINE") inline fun <T> IndexedListSet<T>.first(): T = elementAt(0)
 
 inline fun <T, R : Any> IndexedListSet<T>.firstNotNullOfOrNullIndexed(
     transform: (Int, T) -> R?
 ): R? {
     forEachIndexed { index, element ->
-        transform(index, element)?.let { return it }
+        transform(index, element)?.let {
+            return it
+        }
     }
     return null
 }
@@ -62,8 +63,7 @@ inline fun <T> IndexedListSet<T>.forEachReversedIndexed(action: (Int, T) -> Unit
     }
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <T> IndexedListSet<T>.isNotEmpty(): Boolean = !isEmpty()
+@Suppress("NOTHING_TO_INLINE") inline fun <T> IndexedListSet<T>.isNotEmpty(): Boolean = !isEmpty()
 
 inline val <T> IndexedListSet<T>.lastIndex: Int
     get() = size - 1
@@ -86,7 +86,7 @@ operator fun <T> IndexedListSet<T>.plus(element: T): MutableIndexedListSet<T> =
 // Using Int instead of <R> to avoid autoboxing, since we only have the use case for Int.
 inline fun <T> IndexedListSet<T>.reduceIndexed(
     initialValue: Int,
-    accumulator: (Int, Int, T) -> Int
+    accumulator: (Int, Int, T) -> Int,
 ): Int {
     var value = initialValue
     forEachIndexed { index, element -> value = accumulator(value, index, element) }

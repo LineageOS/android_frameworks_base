@@ -29,13 +29,13 @@ import org.junit.runners.Parameterized
 
 /**
  * Parameterized test for testing permission definitions (adopt permissions, add permission groups,
- * add permissions, trim permissions, trim permission states and revoke permissions on
- * package update) for onStorageVolumeAdded() and onPackageAdded() in PermissionPolicy.
+ * add permissions, trim permissions, trim permission states and revoke permissions on package
+ * update) for onStorageVolumeAdded() and onPackageAdded() in PermissionPolicy.
  *
- * Note that the evaluatePermissionState() call with permission changes
- * (i.e. changedPermissionNames in PermissionPolicy) and the evaluatePermissionState() call
- * with an installedPackageState is put in this test instead of
- * PermissionPolicyPermissionStatesTest because these concepts don't apply to onUserAdded().
+ * Note that the evaluatePermissionState() call with permission changes (i.e. changedPermissionNames
+ * in PermissionPolicy) and the evaluatePermissionState() call with an installedPackageState is put
+ * in this test instead of PermissionPolicyPermissionStatesTest because these concepts don't apply
+ * to onUserAdded().
  */
 @RunWith(Parameterized::class)
 class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
@@ -46,10 +46,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testAdoptPermissions(hasMissingPackage = true, isSystem = true)
 
         assertWithMessage(
-            "After $action is called for a null adopt permission package," +
-                " the permission package name: ${getPermission(PERMISSION_NAME_0)?.packageName}" +
-                " did not match the expected package name: $PACKAGE_NAME_0"
-        )
+                "After $action is called for a null adopt permission package," +
+                    " the permission package name: ${getPermission(PERMISSION_NAME_0)?.packageName}" +
+                    " did not match the expected package name: $PACKAGE_NAME_0"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_0)
     }
@@ -59,11 +59,11 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testAdoptPermissions(isSystem = true)
 
         assertWithMessage(
-            "After $action is called for a non-null adopt permission" +
-                " package, the permission package name:" +
-                " ${getPermission(PERMISSION_NAME_0)?.packageName} should not match the" +
-                " package name: $PACKAGE_NAME_0"
-        )
+                "After $action is called for a non-null adopt permission" +
+                    " package, the permission package name:" +
+                    " ${getPermission(PERMISSION_NAME_0)?.packageName} should not match the" +
+                    " package name: $PACKAGE_NAME_0"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.packageName)
             .isNotEqualTo(PACKAGE_NAME_0)
     }
@@ -73,44 +73,43 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testAdoptPermissions(hasMissingPackage = true)
 
         assertWithMessage(
-            "After $action is called for a non-system adopt permission" +
-                " package, the permission package name:" +
-                " ${getPermission(PERMISSION_NAME_0)?.packageName} should not match the" +
-                " package name: $PACKAGE_NAME_0"
-        )
+                "After $action is called for a non-system adopt permission" +
+                    " package, the permission package name:" +
+                    " ${getPermission(PERMISSION_NAME_0)?.packageName} should not match the" +
+                    " package name: $PACKAGE_NAME_0"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.packageName)
             .isNotEqualTo(PACKAGE_NAME_0)
     }
 
     private fun testAdoptPermissions(
         hasMissingPackage: Boolean = false,
-        isSystem: Boolean = false
+        isSystem: Boolean = false,
     ) {
         val parsedPermission = mockParsedPermission(PERMISSION_NAME_0, PACKAGE_NAME_1)
-        val packageToAdoptPermission = if (hasMissingPackage) {
-            mockPackageState(APP_ID_1, PACKAGE_NAME_1, isSystem = isSystem)
-        } else {
-            mockPackageState(
-                APP_ID_1,
-                mockAndroidPackage(
-                    PACKAGE_NAME_1,
-                    permissions = listOf(parsedPermission)
-                ),
-                isSystem = isSystem
-            )
-        }
+        val packageToAdoptPermission =
+            if (hasMissingPackage) {
+                mockPackageState(APP_ID_1, PACKAGE_NAME_1, isSystem = isSystem)
+            } else {
+                mockPackageState(
+                    APP_ID_1,
+                    mockAndroidPackage(PACKAGE_NAME_1, permissions = listOf(parsedPermission)),
+                    isSystem = isSystem,
+                )
+            }
         addPackageState(packageToAdoptPermission)
         addPermission(parsedPermission)
 
         mutateState {
-            val installedPackage = mockPackageState(
-                APP_ID_0,
-                mockAndroidPackage(
-                    PACKAGE_NAME_0,
-                    permissions = listOf(defaultPermission),
-                    adoptPermissions = listOf(PACKAGE_NAME_1)
+            val installedPackage =
+                mockPackageState(
+                    APP_ID_0,
+                    mockAndroidPackage(
+                        PACKAGE_NAME_0,
+                        permissions = listOf(defaultPermission),
+                        adoptPermissions = listOf(PACKAGE_NAME_1),
+                    ),
                 )
-            )
             addPackageState(installedPackage, newState)
             testAction(installedPackage)
         }
@@ -125,9 +124,9 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         }
 
         assertWithMessage(
-            "After $action is called when there is no existing" +
-                " permission groups, the new permission group $PERMISSION_GROUP_NAME_0 is not added"
-        )
+                "After $action is called when there is no existing" +
+                    " permission groups, the new permission group $PERMISSION_GROUP_NAME_0 is not added"
+            )
             .that(getPermissionGroup(PERMISSION_GROUP_NAME_0)?.name)
             .isEqualTo(PERMISSION_GROUP_NAME_0)
     }
@@ -137,10 +136,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testTakingOverPermissionAndPermissionGroupDefinitions(newPermissionOwnerIsSystem = true)
 
         assertWithMessage(
-            "After $action is called when $PERMISSION_GROUP_NAME_0 already" +
-                " exists in the system, the system app $PACKAGE_NAME_0 didn't takeover the" +
-                " ownership of this permission group"
-        )
+                "After $action is called when $PERMISSION_GROUP_NAME_0 already" +
+                    " exists in the system, the system app $PACKAGE_NAME_0 didn't takeover the" +
+                    " ownership of this permission group"
+            )
             .that(getPermissionGroup(PERMISSION_GROUP_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_0)
     }
@@ -149,13 +148,13 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     fun testPermissionGroupDefinition_instantApps_remainsUnchanged() {
         testTakingOverPermissionAndPermissionGroupDefinitions(
             newPermissionOwnerIsInstant = true,
-            permissionGroupAlreadyExists = false
+            permissionGroupAlreadyExists = false,
         )
 
         assertWithMessage(
-            "After $action is called for an instant app," +
-                " the new permission group $PERMISSION_GROUP_NAME_0 should not be added"
-        )
+                "After $action is called for an instant app," +
+                    " the new permission group $PERMISSION_GROUP_NAME_0 should not be added"
+            )
             .that(getPermissionGroup(PERMISSION_GROUP_NAME_0))
             .isNull()
     }
@@ -165,10 +164,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testTakingOverPermissionAndPermissionGroupDefinitions()
 
         assertWithMessage(
-            "After $action is called when $PERMISSION_GROUP_NAME_0 already" +
-                " exists in the system, non-system app $PACKAGE_NAME_0 shouldn't takeover" +
-                " ownership of this permission group"
-        )
+                "After $action is called when $PERMISSION_GROUP_NAME_0 already" +
+                    " exists in the system, non-system app $PACKAGE_NAME_0 shouldn't takeover" +
+                    " ownership of this permission group"
+            )
             .that(getPermissionGroup(PERMISSION_GROUP_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_1)
     }
@@ -178,10 +177,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testTakingOverPermissionAndPermissionGroupDefinitions(oldPermissionOwnerIsSystem = true)
 
         assertWithMessage(
-            "After $action is called when $PERMISSION_GROUP_NAME_0 already" +
-                " exists in the system and is owned by a system app, app $PACKAGE_NAME_0" +
-                " shouldn't takeover ownership of this permission group"
-        )
+                "After $action is called when $PERMISSION_GROUP_NAME_0 already" +
+                    " exists in the system and is owned by a system app, app $PACKAGE_NAME_0" +
+                    " shouldn't takeover ownership of this permission group"
+            )
             .that(getPermissionGroup(PERMISSION_GROUP_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_1)
     }
@@ -195,9 +194,9 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         }
 
         assertWithMessage(
-            "After $action is called when there is no existing" +
-                " permissions, the new permission $PERMISSION_NAME_0 is not added"
-        )
+                "After $action is called when there is no existing" +
+                    " permissions, the new permission $PERMISSION_NAME_0 is not added"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.name)
             .isEqualTo(PERMISSION_NAME_0)
     }
@@ -207,10 +206,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testTakingOverPermissionAndPermissionGroupDefinitions(newPermissionOwnerIsSystem = true)
 
         assertWithMessage(
-            "After $action is called when $PERMISSION_NAME_0 already" +
-                " exists in the system, the system app $PACKAGE_NAME_0 didn't takeover ownership" +
-                " of this permission"
-        )
+                "After $action is called when $PERMISSION_NAME_0 already" +
+                    " exists in the system, the system app $PACKAGE_NAME_0 didn't takeover ownership" +
+                    " of this permission"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_0)
     }
@@ -220,10 +219,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testTakingOverPermissionAndPermissionGroupDefinitions()
 
         assertWithMessage(
-            "After $action is called when $PERMISSION_NAME_0 already" +
-                " exists in the system, the non-system app $PACKAGE_NAME_0 shouldn't takeover" +
-                " ownership of this permission"
-        )
+                "After $action is called when $PERMISSION_NAME_0 already" +
+                    " exists in the system, the non-system app $PACKAGE_NAME_0 shouldn't takeover" +
+                    " ownership of this permission"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_1)
     }
@@ -233,10 +232,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testTakingOverPermissionAndPermissionGroupDefinitions(oldPermissionOwnerIsSystem = true)
 
         assertWithMessage(
-            "After $action is called when $PERMISSION_NAME_0 already" +
-                " exists in system and is owned by a system app, the $PACKAGE_NAME_0 shouldn't" +
-                " takeover ownership of this permission"
-        )
+                "After $action is called when $PERMISSION_NAME_0 already" +
+                    " exists in system and is owned by a system app, the $PACKAGE_NAME_0 shouldn't" +
+                    " takeover ownership of this permission"
+            )
             .that(getPermission(PERMISSION_NAME_0)?.packageName)
             .isEqualTo(PACKAGE_NAME_1)
     }
@@ -250,11 +249,8 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         type: Int = Permission.TYPE_MANIFEST,
         isReconciled: Boolean = true,
     ) {
-        val oldPermissionOwnerPackageState = mockPackageState(
-            APP_ID_1,
-            PACKAGE_NAME_1,
-            isSystem = oldPermissionOwnerIsSystem
-        )
+        val oldPermissionOwnerPackageState =
+            mockPackageState(APP_ID_1, PACKAGE_NAME_1, isSystem = oldPermissionOwnerIsSystem)
         addPackageState(oldPermissionOwnerPackageState)
         if (permissionGroupAlreadyExists) {
             addPermissionGroup(mockParsedPermissionGroup(PERMISSION_GROUP_NAME_0, PACKAGE_NAME_1))
@@ -263,17 +259,18 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
             addPermission(
                 mockParsedPermission(PERMISSION_NAME_0, PACKAGE_NAME_1),
                 type = type,
-                isReconciled = isReconciled
+                isReconciled = isReconciled,
             )
         }
 
         mutateState {
-            val newPermissionOwnerPackageState = mockPackageState(
-                APP_ID_0,
-                mockSimpleAndroidPackage(),
-                isSystem = newPermissionOwnerIsSystem,
-                isInstantApp = newPermissionOwnerIsInstant
-            )
+            val newPermissionOwnerPackageState =
+                mockPackageState(
+                    APP_ID_0,
+                    mockSimpleAndroidPackage(),
+                    isSystem = newPermissionOwnerIsSystem,
+                    isInstantApp = newPermissionOwnerIsInstant,
+                )
             addPackageState(newPermissionOwnerPackageState, newState)
             testAction(newPermissionOwnerPackageState)
         }
@@ -283,16 +280,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     fun testPermissionChanged_permissionGroupChanged_getsRevoked() {
         testPermissionChanged(
             oldPermissionGroup = PERMISSION_GROUP_NAME_1,
-            newPermissionGroup = PERMISSION_GROUP_NAME_0
+            newPermissionGroup = PERMISSION_GROUP_NAME_0,
         )
 
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_NAME_0)
         val expectedNewFlags = 0
         assertWithMessage(
-            "After $action is called for a package that has a permission group change" +
-                " for a permission it defines, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that has a permission group change" +
+                    " for a permission it defines, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -304,10 +301,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_NAME_0)
         val expectedNewFlags = 0
         assertWithMessage(
-            "After $action is called for a package that has a protection level change" +
-                " for a permission it defines, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that has a protection level change" +
+                    " for a permission it defines, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -315,33 +312,37 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     private fun testPermissionChanged(
         oldPermissionGroup: String? = null,
         newPermissionGroup: String? = null,
-        newProtectionLevel: Int = PermissionInfo.PROTECTION_DANGEROUS
+        newProtectionLevel: Int = PermissionInfo.PROTECTION_DANGEROUS,
     ) {
-        val oldPermission = mockParsedPermission(
-            PERMISSION_NAME_0,
-            PACKAGE_NAME_0,
-            group = oldPermissionGroup,
-            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
-        )
-        val oldPackageState = mockPackageState(
-            APP_ID_0,
-            mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(oldPermission))
-        )
+        val oldPermission =
+            mockParsedPermission(
+                PERMISSION_NAME_0,
+                PACKAGE_NAME_0,
+                group = oldPermissionGroup,
+                protectionLevel = PermissionInfo.PROTECTION_DANGEROUS,
+            )
+        val oldPackageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(oldPermission)),
+            )
         addPackageState(oldPackageState)
         addPermission(oldPermission)
         setPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED)
 
         mutateState {
-            val newPermission = mockParsedPermission(
-                PERMISSION_NAME_0,
-                PACKAGE_NAME_0,
-                group = newPermissionGroup,
-                protectionLevel = newProtectionLevel
-            )
-            val newPackageState = mockPackageState(
-                APP_ID_0,
-                mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(newPermission))
-            )
+            val newPermission =
+                mockParsedPermission(
+                    PERMISSION_NAME_0,
+                    PACKAGE_NAME_0,
+                    group = newPermissionGroup,
+                    protectionLevel = newProtectionLevel,
+                )
+            val newPackageState =
+                mockPackageState(
+                    APP_ID_0,
+                    mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(newPermission)),
+                )
             addPackageState(newPackageState, newState)
             testAction(newPackageState)
         }
@@ -352,9 +353,9 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testPermissionDeclaration {}
 
         assertWithMessage(
-            "After $action is called for a package that no longer defines a permission" +
-                " tree, the permission tree: $PERMISSION_NAME_0 in system state should be removed"
-        )
+                "After $action is called for a package that no longer defines a permission" +
+                    " tree, the permission tree: $PERMISSION_NAME_0 in system state should be removed"
+            )
             .that(getPermissionTree(PERMISSION_NAME_0))
             .isNull()
     }
@@ -367,11 +368,11 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         }
 
         assertWithMessage(
-            "After $action is called for a package that no longer defines" +
-                " a permission tree while this permission tree is still defined by" +
-                " a disabled system package, the permission tree: $PERMISSION_NAME_0 in" +
-                " system state should not be removed"
-        )
+                "After $action is called for a package that no longer defines" +
+                    " a permission tree while this permission tree is still defined by" +
+                    " a disabled system package, the permission tree: $PERMISSION_NAME_0 in" +
+                    " system state should not be removed"
+            )
             .that(getPermissionTree(PERMISSION_TREE_NAME))
             .isNotNull()
     }
@@ -381,9 +382,9 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testPermissionDeclaration {}
 
         assertWithMessage(
-            "After $action is called for a package that no longer defines a permission," +
-                " the permission: $PERMISSION_NAME_0 in system state should be removed"
-        )
+                "After $action is called for a package that no longer defines a permission," +
+                    " the permission: $PERMISSION_NAME_0 in system state should be removed"
+            )
             .that(getPermission(PERMISSION_NAME_0))
             .isNull()
     }
@@ -396,10 +397,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         }
 
         assertWithMessage(
-            "After $action is called for a disabled system package and it's updated apk" +
-                " no longer defines a permission, the permission: $PERMISSION_NAME_0 in" +
-                " system state should not be removed"
-        )
+                "After $action is called for a disabled system package and it's updated apk" +
+                    " no longer defines a permission, the permission: $PERMISSION_NAME_0 in" +
+                    " system state should not be removed"
+            )
             .that(getPermission(PERMISSION_NAME_0))
             .isNotNull()
     }
@@ -421,19 +422,21 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
 
     @Test
     fun testTrimPermissionStates_permissionsNoLongerRequested_getsFlagsRevoked() {
-        val parsedPermission = mockParsedPermission(
-            PERMISSION_NAME_0,
-            PACKAGE_NAME_0,
-            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
-        )
-        val oldPackageState = mockPackageState(
-            APP_ID_0,
-            mockAndroidPackage(
+        val parsedPermission =
+            mockParsedPermission(
+                PERMISSION_NAME_0,
                 PACKAGE_NAME_0,
-                permissions = listOf(parsedPermission),
-                requestedPermissions = setOf(PERMISSION_NAME_0)
+                protectionLevel = PermissionInfo.PROTECTION_DANGEROUS,
             )
-        )
+        val oldPackageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(
+                    PACKAGE_NAME_0,
+                    permissions = listOf(parsedPermission),
+                    requestedPermissions = setOf(PERMISSION_NAME_0),
+                ),
+            )
         addPackageState(oldPackageState)
         addPermission(parsedPermission)
         setPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.RUNTIME_GRANTED)
@@ -447,10 +450,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_NAME_0)
         val expectedNewFlags = 0
         assertWithMessage(
-            "After $action is called for a package that no longer requests a permission" +
-                " the actual permission flags $actualFlags should match the" +
-                " expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that no longer requests a permission" +
+                    " the actual permission flags $actualFlags should match the" +
+                    " expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -459,16 +462,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     fun testRevokePermissionsOnPackageUpdate_storageAndMediaDowngradingPastQ_getsRuntimeRevoked() {
         testRevokePermissionsOnPackageUpdate(
             PermissionFlags.RUNTIME_GRANTED,
-            newTargetSdkVersion = Build.VERSION_CODES.P
+            newTargetSdkVersion = Build.VERSION_CODES.P,
         )
 
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_READ_EXTERNAL_STORAGE)
         val expectedNewFlags = 0
         assertWithMessage(
-            "After $action is called for a package that's downgrading past Q" +
-                " the actual permission flags $actualFlags should match the" +
-                " expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that's downgrading past Q" +
+                    " the actual permission flags $actualFlags should match the" +
+                    " expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -479,16 +482,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testRevokePermissionsOnPackageUpdate(
             oldFlags,
             oldTargetSdkVersion = Build.VERSION_CODES.P,
-            newTargetSdkVersion = Build.VERSION_CODES.P
+            newTargetSdkVersion = Build.VERSION_CODES.P,
         )
 
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_READ_EXTERNAL_STORAGE)
         val expectedNewFlags = oldFlags
         assertWithMessage(
-            "After $action is called for a package that's not downgrading past Q" +
-                " the actual permission flags $actualFlags should match the" +
-                " expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that's not downgrading past Q" +
+                    " the actual permission flags $actualFlags should match the" +
+                    " expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -501,10 +504,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_READ_EXTERNAL_STORAGE)
         val expectedNewFlags = oldFlags
         assertWithMessage(
-            "After $action is called for a package that's downgrading past Q" +
-                " the actual permission flags with PermissionFlags.POLICY_FIXED $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that's downgrading past Q" +
+                    " the actual permission flags with PermissionFlags.POLICY_FIXED $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -515,16 +518,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
             PermissionFlags.RUNTIME_GRANTED,
             oldTargetSdkVersion = Build.VERSION_CODES.P,
             newTargetSdkVersion = Build.VERSION_CODES.P,
-            oldIsRequestLegacyExternalStorage = false
+            oldIsRequestLegacyExternalStorage = false,
         )
 
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_READ_EXTERNAL_STORAGE)
         val expectedNewFlags = 0
         assertWithMessage(
-            "After $action is called for a package with" +
-                " newlyRequestingLegacyExternalStorage, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package with" +
+                    " newlyRequestingLegacyExternalStorage, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -535,16 +538,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         testRevokePermissionsOnPackageUpdate(
             oldFlags,
             newTargetSdkVersion = Build.VERSION_CODES.P,
-            isOldPackageMissing = true
+            isOldPackageMissing = true,
         )
 
         val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_READ_EXTERNAL_STORAGE)
         val expectedNewFlags = oldFlags
         assertWithMessage(
-            "After $action is called for a package that's downgrading past Q" +
-                " and doesn't have the oldPackage, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that's downgrading past Q" +
+                    " and doesn't have the oldPackage, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -555,42 +558,45 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         newTargetSdkVersion: Int = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
         oldIsRequestLegacyExternalStorage: Boolean = true,
         newIsRequestLegacyExternalStorage: Boolean = true,
-        isOldPackageMissing: Boolean = false
+        isOldPackageMissing: Boolean = false,
     ) {
-        val parsedPermission = mockParsedPermission(
-            PERMISSION_READ_EXTERNAL_STORAGE,
-            PACKAGE_NAME_0,
-            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
-        )
-        val oldPackageState = if (isOldPackageMissing) {
-            mockPackageState(APP_ID_0, PACKAGE_NAME_0)
-        } else {
-            mockPackageState(
-                APP_ID_0,
-                mockAndroidPackage(
-                    PACKAGE_NAME_0,
-                    targetSdkVersion = oldTargetSdkVersion,
-                    isRequestLegacyExternalStorage = oldIsRequestLegacyExternalStorage,
-                    requestedPermissions = setOf(PERMISSION_READ_EXTERNAL_STORAGE),
-                    permissions = listOf(parsedPermission)
-                )
+        val parsedPermission =
+            mockParsedPermission(
+                PERMISSION_READ_EXTERNAL_STORAGE,
+                PACKAGE_NAME_0,
+                protectionLevel = PermissionInfo.PROTECTION_DANGEROUS,
             )
-        }
+        val oldPackageState =
+            if (isOldPackageMissing) {
+                mockPackageState(APP_ID_0, PACKAGE_NAME_0)
+            } else {
+                mockPackageState(
+                    APP_ID_0,
+                    mockAndroidPackage(
+                        PACKAGE_NAME_0,
+                        targetSdkVersion = oldTargetSdkVersion,
+                        isRequestLegacyExternalStorage = oldIsRequestLegacyExternalStorage,
+                        requestedPermissions = setOf(PERMISSION_READ_EXTERNAL_STORAGE),
+                        permissions = listOf(parsedPermission),
+                    ),
+                )
+            }
         addPackageState(oldPackageState)
         addPermission(parsedPermission)
         setPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_READ_EXTERNAL_STORAGE, oldFlags)
 
         mutateState {
-            val newPackageState = mockPackageState(
-                APP_ID_0,
-                mockAndroidPackage(
-                    PACKAGE_NAME_0,
-                    targetSdkVersion = newTargetSdkVersion,
-                    isRequestLegacyExternalStorage = newIsRequestLegacyExternalStorage,
-                    requestedPermissions = setOf(PERMISSION_READ_EXTERNAL_STORAGE),
-                    permissions = listOf(parsedPermission)
+            val newPackageState =
+                mockPackageState(
+                    APP_ID_0,
+                    mockAndroidPackage(
+                        PACKAGE_NAME_0,
+                        targetSdkVersion = newTargetSdkVersion,
+                        isRequestLegacyExternalStorage = newIsRequestLegacyExternalStorage,
+                        requestedPermissions = setOf(PERMISSION_READ_EXTERNAL_STORAGE),
+                        permissions = listOf(parsedPermission),
+                    ),
                 )
-            )
             addPackageState(newPackageState, newState)
             testAction(newPackageState)
         }
@@ -600,41 +606,40 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_normalPermissionRequestedByInstalledPackage_getsGranted() {
         val oldFlags = PermissionFlags.INSTALL_REVOKED
         val permissionOwnerPackageState = mockPackageState(APP_ID_0, mockSimpleAndroidPackage())
-        val installedPackageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0))
-        )
+        val installedPackageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0)),
+            )
         addPackageState(permissionOwnerPackageState)
         addPackageState(installedPackageState)
         addPermission(defaultPermission)
         setPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0, oldFlags)
 
-        mutateState {
-            testAction(installedPackageState)
-        }
+        mutateState { testAction(installedPackageState) }
 
         val actualFlags = getPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0)
         val expectedNewFlags = PermissionFlags.INSTALL_GRANTED
         assertWithMessage(
-            "After $action is called for a package that requests a normal permission" +
-                " with the INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags since it's a new install"
-        )
+                "After $action is called for a package that requests a normal permission" +
+                    " with the INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags since it's a new install"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
 
     /**
-     * We set up a permission protection level change from SIGNATURE to NORMAL in order to make
-     * the permission a "changed permission" in order to test evaluatePermissionState() called by
+     * We set up a permission protection level change from SIGNATURE to NORMAL in order to make the
+     * permission a "changed permission" in order to test evaluatePermissionState() called by
      * evaluatePermissionStateForAllPackages(). This makes the requestingPackageState not the
      * installedPackageState so that we can test whether requesting by system package will give us
      * the expected permission flags.
      *
      * Besides, this also helps us test evaluatePermissionStateForAllPackages(). Since both
      * evaluatePermissionStateForAllPackages() and evaluateAllPermissionStatesForPackage() call
-     * evaluatePermissionState() in their implementations, we use these tests as the only tests
-     * that test evaluatePermissionStateForAllPackages()
+     * evaluatePermissionState() in their implementations, we use these tests as the only tests that
+     * test evaluatePermissionStateForAllPackages()
      */
     @Test
     fun testEvaluatePermissionState_normalPermissionRequestedBySystemPackage_getsGranted() {
@@ -643,10 +648,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         val actualFlags = getPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0)
         val expectedNewFlags = PermissionFlags.INSTALL_GRANTED
         assertWithMessage(
-            "After $action is called for a system package that requests a normal" +
-                " permission with INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a system package that requests a normal" +
+                    " permission with INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -655,16 +660,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     fun testEvaluatePermissionState_normalCompatibilityPermission_getsGranted() {
         testEvaluateNormalPermissionStateWithPermissionChanges(
             permissionName = PERMISSION_POST_NOTIFICATIONS,
-            requestingPackageTargetSdkVersion = Build.VERSION_CODES.S
+            requestingPackageTargetSdkVersion = Build.VERSION_CODES.S,
         )
 
         val actualFlags = getPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_POST_NOTIFICATIONS)
         val expectedNewFlags = PermissionFlags.INSTALL_GRANTED
         assertWithMessage(
-            "After $action is called for a package that requests a normal compatibility" +
-                " permission with INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that requests a normal compatibility" +
+                    " permission with INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -676,10 +681,10 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         val actualFlags = getPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0)
         val expectedNewFlags = PermissionFlags.INSTALL_REVOKED
         assertWithMessage(
-            "After $action is called for a package that requests a normal" +
-                " permission with INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
-                " should match the expected flags $expectedNewFlags"
-        )
+                "After $action is called for a package that requests a normal" +
+                    " permission with INSTALL_REVOKED flag, the actual permission flags $actualFlags" +
+                    " should match the expected flags $expectedNewFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -687,26 +692,29 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     private fun testEvaluateNormalPermissionStateWithPermissionChanges(
         permissionName: String = PERMISSION_NAME_0,
         requestingPackageTargetSdkVersion: Int = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
-        requestingPackageIsSystem: Boolean = false
+        requestingPackageIsSystem: Boolean = false,
     ) {
-        val oldParsedPermission = mockParsedPermission(
-            permissionName,
-            PACKAGE_NAME_0,
-            protectionLevel = PermissionInfo.PROTECTION_SIGNATURE
-        )
-        val oldPermissionOwnerPackageState = mockPackageState(
-            APP_ID_0,
-            mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(oldParsedPermission))
-        )
-        val requestingPackageState = mockPackageState(
-            APP_ID_1,
-            mockAndroidPackage(
-                PACKAGE_NAME_1,
-                requestedPermissions = setOf(permissionName),
-                targetSdkVersion = requestingPackageTargetSdkVersion
-            ),
-            isSystem = requestingPackageIsSystem,
-        )
+        val oldParsedPermission =
+            mockParsedPermission(
+                permissionName,
+                PACKAGE_NAME_0,
+                protectionLevel = PermissionInfo.PROTECTION_SIGNATURE,
+            )
+        val oldPermissionOwnerPackageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(oldParsedPermission)),
+            )
+        val requestingPackageState =
+            mockPackageState(
+                APP_ID_1,
+                mockAndroidPackage(
+                    PACKAGE_NAME_1,
+                    requestedPermissions = setOf(permissionName),
+                    targetSdkVersion = requestingPackageTargetSdkVersion,
+                ),
+                isSystem = requestingPackageIsSystem,
+            )
         addPackageState(oldPermissionOwnerPackageState)
         addPackageState(requestingPackageState)
         addPermission(oldParsedPermission)
@@ -715,10 +723,11 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
 
         mutateState {
             val newParsedPermission = mockParsedPermission(permissionName, PACKAGE_NAME_0)
-            val newPermissionOwnerPackageState = mockPackageState(
-                APP_ID_0,
-                mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(newParsedPermission))
-            )
+            val newPermissionOwnerPackageState =
+                mockPackageState(
+                    APP_ID_0,
+                    mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(newParsedPermission)),
+                )
             addPackageState(newPermissionOwnerPackageState, newState)
             testAction(newPermissionOwnerPackageState)
         }
@@ -728,16 +737,16 @@ class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
         with(permissionPolicy) {
             when (action) {
                 Action.ON_PACKAGE_ADDED -> onPackageAdded(packageState)
-                Action.ON_STORAGE_VOLUME_ADDED -> onStorageVolumeMounted(
-                    null,
-                    listOf(packageState.packageName),
-                    true
-                )
+                Action.ON_STORAGE_VOLUME_ADDED ->
+                    onStorageVolumeMounted(null, listOf(packageState.packageName), true)
             }
         }
     }
 
-    enum class Action { ON_PACKAGE_ADDED, ON_STORAGE_VOLUME_ADDED }
+    enum class Action {
+        ON_PACKAGE_ADDED,
+        ON_STORAGE_VOLUME_ADDED,
+    }
 
     companion object {
         @Parameterized.Parameters(name = "{0}")

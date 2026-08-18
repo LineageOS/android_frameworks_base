@@ -28,7 +28,7 @@ data class Permission(
     val type: Int,
     val appId: Int,
     @Suppress("ArrayInDataClass") val gids: IntArray = EmptyArray.INT,
-    val areGidsPerUser: Boolean = false
+    val areGidsPerUser: Boolean = false,
 ) {
     inline val name: String
         get() = permissionInfo.name
