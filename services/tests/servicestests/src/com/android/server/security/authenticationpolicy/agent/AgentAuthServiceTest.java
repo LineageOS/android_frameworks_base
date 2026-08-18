@@ -177,7 +177,6 @@ public class AgentAuthServiceTest {
         final AssociationInfo associationInfo =
                 new AssociationInfo.Builder(123, USER_ID, TEST_PACKAGE)
                     .setDisplayName("test-device")
-                    .setRemoteAiAgentSupported(true)
                     .setTrusted(true)
                     .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                     .setDeviceId(TEST_DEVICE_ID)
@@ -260,7 +259,6 @@ public class AgentAuthServiceTest {
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(true)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
@@ -312,7 +310,6 @@ public class AgentAuthServiceTest {
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
-                .setRemoteAiAgentSupported(true)
                 .setTrusted(true)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
@@ -1628,7 +1625,6 @@ public class AgentAuthServiceTest {
         final AssociationInfo nonAgentAssociation =
                 new AssociationInfo.Builder(nonAgentAssocId, USER_ID, TEST_PACKAGE)
                     .setDisplayName("non-agent-device")
-                    .setRemoteAiAgentSupported(false)
                     .setDeviceId(new DeviceId.Builder().setCustomId("456").build())
                     .build();
 
