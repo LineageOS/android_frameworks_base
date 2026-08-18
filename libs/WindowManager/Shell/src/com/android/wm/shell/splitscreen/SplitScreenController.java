@@ -24,6 +24,7 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.window.flags.Flags.transitMixpatcherBase;
 import static com.android.wm.shell.Flags.resolveTrampolineDestinationPackages;
 import static com.android.wm.shell.Flags.enable2x1Split;
 import static com.android.wm.shell.Flags.enableShellModes;
@@ -144,7 +145,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 // TODO(b/198577848): Implement split screen flicker test to consolidate CUJ of split screen.
 public class SplitScreenController implements SplitDragPolicy.Starter,
         RemoteCallable<SplitScreenController>, KeyguardChangeListener {
-    public static final boolean FLAG_ENABLE_3_APP_SPLIT = enable2x1Split() && enableShellModes();
+    public static final boolean FLAG_ENABLE_3_APP_SPLIT = enable2x1Split() && enableShellModes() &&
+            transitMixpatcherBase();
 
     private static final String TAG = SplitScreenController.class.getSimpleName();
 
