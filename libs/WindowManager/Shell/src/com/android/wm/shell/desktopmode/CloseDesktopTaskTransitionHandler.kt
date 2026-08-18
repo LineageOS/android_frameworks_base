@@ -44,6 +44,10 @@ import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParam
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel
+import dagger.Lazy
+import java.util.Optional
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /** The [Transitions.TransitionHandler] that handles transitions for closing desktop mode tasks. */
@@ -58,10 +62,13 @@ constructor(
     @param:ShellAnimationThread private val animHandler: Handler,
     private val displayController: DisplayController,
     @param:DynamicOverride private val desksOrganizer: DesksOrganizer,
+    private val desktopModeWindowDecorViewModelLazy:
+        Lazy<Optional<DesktopModeWindowDecorViewModel>>,
+    private val interactionJankMonitor: InteractionJankMonitor =
+        InteractionJankMonitor.getInstance(),
 ) : Transitions.TransitionHandler {
 
     private val runningAnimations = mutableMapOf<IBinder, List<Animator>>()
-    private val interactionJankMonitor = InteractionJankMonitor.getInstance()
 
     /** Returns null, as it only handles transitions started from Shell. */
     override fun handleRequest(
@@ -108,8 +115,14 @@ constructor(
                 if (animations.isEmpty()) {
                     // All animations completed, finish the transition
                     runningAnimations.remove(transition)
+                    // End Jank monitoring before finishCallback.onTransitionFinished() so that the
+                    // CUJ end timestamp is recorded before transition cleanup dismantles and
+                    // destroys the window decoration view used for anchoring.
+                    // Only end if no other close transitions are still running.
+                    if (runningAnimations.isEmpty()) {
+                        interactionJankMonitor.end(CUJ_DESKTOP_MODE_CLOSE_TASK)
+                    }
                     finishCallback.onTransitionFinished(/* wct= */ null)
-                    interactionJankMonitor.end(CUJ_DESKTOP_MODE_CLOSE_TASK)
                 }
             }
         }
@@ -135,16 +148,33 @@ constructor(
         }
         startTransaction.apply()
         runningAnimations[transition] = animations
-        closingChanges.lastOrNull()?.let { lastChange ->
-            interactionJankMonitor.begin(
-                lastChange.leash,
-                getDisplayContext(lastChange),
-                animHandler,
-                CUJ_DESKTOP_MODE_CLOSE_TASK,
-            )
-        }
+        closingChanges.lastOrNull()?.let { lastChange -> startJankMonitoring(lastChange) }
         animExecutor.execute { animations.forEach(Animator::start) }
         return true
+    }
+
+    /**
+     * Starts tracking [CUJ_DESKTOP_MODE_CLOSE_TASK] for the closing task transition.
+     *
+     * Anchors the CUJ to the window decoration's root [View] (via
+     * [DesktopModeWindowDecorViewModel.createJankConfigBuilder]) so that [InteractionJankMonitor]
+     * attaches to SystemUI's [ViewRootImpl]. This ensures continuous HWUI/VSYNC frame presentation
+     * callbacks are received even after the closing task leash is hidden and destroyed at the end
+     * of the transition (b/548031516).
+     */
+    private fun startJankMonitoring(lastChange: TransitionInfo.Change) {
+        val taskId = lastChange.taskInfo?.taskId ?: return
+        val jankConfigBuilder =
+            desktopModeWindowDecorViewModelLazy
+                .get()
+                .orElse(null)
+                ?.createJankConfigBuilder(
+                    taskId,
+                    CUJ_DESKTOP_MODE_CLOSE_TASK,
+                    CLOSE_TASK_CUJ_TIMEOUT_MS,
+                    animHandler,
+                ) ?: return
+        interactionJankMonitor.begin(jankConfigBuilder)
     }
 
     fun getCloseChanges(isHideAndRemove: Boolean, changes: List<TransitionInfo.Change>) =
@@ -214,6 +244,7 @@ constructor(
 
     private companion object {
         const val CLOSE_ANIM_DURATION_ALPHA = 100L
+        private val CLOSE_TASK_CUJ_TIMEOUT_MS: Long = TimeUnit.SECONDS.toMillis(2L)
 
         private val defaultBoundsAnimDef =
             WindowAnimator.BoundsAnimationParams(
