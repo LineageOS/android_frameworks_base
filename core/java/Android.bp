@@ -593,10 +593,6 @@ java_library {
 filegroup {
     name: "framework-connectivity-shared-srcs",
     srcs: [
-        "android/util/IndentingPrintWriter.java",
-        "android/util/LocalLog.java",
-        // This should be android.util.IndentingPrintWriter, but it's not available in all branches.
-        "com/android/internal/util/IndentingPrintWriter.java",
         "com/android/internal/util/MessageUtils.java",
         "com/android/internal/util/WakeupMessage.java",
     ],
