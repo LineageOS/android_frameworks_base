@@ -18,6 +18,8 @@ package com.android.server.pm;
 
 import static android.media.AudioAttributes.USAGE_ALARM;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -29,7 +31,6 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-import static org.testng.AssertJUnit.assertEquals;
 
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -239,20 +240,18 @@ public class BackgroundUserSoundNotifierTest {
         Notification notification = mBackgroundUserSoundNotifier.createNotification(userName,
                 mSpiedContext, 101000);
 
-        assertEquals("Alarm for BgUser", notification.extras.getString(
-                Notification.EXTRA_TITLE));
-        assertEquals(Notification.CATEGORY_REMINDER, notification.category);
-        assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility);
-        assertEquals(com.android.internal.R.drawable.ic_audio_alarm,
-                notification.getSmallIcon().getResId());
+        assertThat(notification.extras.getString(Notification.EXTRA_TITLE))
+                .isEqualTo("Alarm for BgUser");
+        assertThat(notification.category).isEqualTo(Notification.CATEGORY_REMINDER);
+        assertThat(notification.visibility).isEqualTo(Notification.VISIBILITY_PUBLIC);
+        assertThat(notification.getSmallIcon().getResId())
+                .isEqualTo(com.android.internal.R.drawable.ic_audio_alarm);
 
-        assertEquals(2, notification.actions.length);
-        assertEquals(mSpiedContext.getString(
-                com.android.internal.R.string.bg_user_sound_notification_button_mute),
-                notification.actions[0].title);
-        assertEquals(mSpiedContext.getString(
-                com.android.internal.R.string.bg_user_sound_notification_button_switch_user),
-                notification.actions[1].title);
+        assertThat(notification.actions).hasLength(2);
+        assertThat(notification.actions[0].title.toString()).isEqualTo(mSpiedContext.getString(
+                com.android.internal.R.string.bg_user_sound_notification_button_mute));
+        assertThat(notification.actions[1].title.toString()).isEqualTo(mSpiedContext.getString(
+                com.android.internal.R.string.bg_user_sound_notification_button_switch_user));
     }
 
     @Test
@@ -266,10 +265,9 @@ public class BackgroundUserSoundNotifierTest {
         Notification notification = mBackgroundUserSoundNotifier.createNotification(userName,
                 mSpiedContext, 101000);
 
-        assertEquals(1, notification.actions.length);
-        assertEquals(mSpiedContext.getString(
-                com.android.internal.R.string.bg_user_sound_notification_button_mute),
-                notification.actions[0].title);
+        assertThat(notification.actions).hasLength(1);
+        assertThat(notification.actions[0].title.toString()).isEqualTo(mSpiedContext.getString(
+                com.android.internal.R.string.bg_user_sound_notification_button_mute));
     }
 
     @Test
