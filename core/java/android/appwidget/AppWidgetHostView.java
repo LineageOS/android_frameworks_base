@@ -733,23 +733,6 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
     }
 
     /**
-     * Process data-changed notifications for the specified view in the specified
-     * set of {@link RemoteViews} views.
-     */
-    @Hide
-    @Override
-    public void onViewDataChanged(int viewId) {
-        View v = findViewById(viewId);
-        if ((v != null) && (v instanceof AdapterView<?>)) {
-            AdapterView<?> adapterView = (AdapterView<?>) v;
-            Adapter adapter = adapterView.getAdapter();
-            if (adapter instanceof BaseAdapter baseAdapter) {
-                baseAdapter.notifyDataSetChanged();
-            }
-        }
-    }
-
-    /**
      * Prepare the given view to be shown. This might include adjusting
      * {@link FrameLayout.LayoutParams} before inserting.
      */

@@ -53,10 +53,6 @@ constructor(
         mainScope.launchTraced("$tag#updateAppWidget") { listener.updateAppWidget(views) }
     }
 
-    override fun onViewDataChanged(viewId: Int) {
-        mainScope.launchTraced("$tag#onViewDataChanged") { listener.onViewDataChanged(viewId) }
-    }
-
     override fun collectWidgetEvent(): AppWidgetEvent? {
         if (!android.appwidget.flags.Flags.engagementMetrics()) {
             return null
