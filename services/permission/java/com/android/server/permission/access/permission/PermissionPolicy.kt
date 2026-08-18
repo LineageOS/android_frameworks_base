@@ -167,12 +167,9 @@ class PermissionPolicy : Policy() {
         trimPermissions(packageName, changedPermissionNames)
         if (appId in newState.externalState.appIdPackageNames) {
             trimPermissionStates(appId)
-            // The removed package could be the reason why other packages sharing the same UID might
-            // have been granted a permission. As a result, all permissions requested by the app ID
-            // must be re-evaluated.
-            if (Flags.ppdInstallTimeEnabled()) {
-                evaluateAllPermissionStatesForAppId(appId)
-            }
+            // We need to re-evaluate all the permission states because the app ID could have been
+            // getting a permission due to the package that was removed.
+            evaluateAllPermissionStatesForAppId(appId)
         }
         changedPermissionNames.forEachIndexed { _, permissionName ->
             evaluatePermissionStateForAllPackages(permissionName, null)
