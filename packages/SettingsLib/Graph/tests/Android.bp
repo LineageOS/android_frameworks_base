@@ -19,6 +19,8 @@ android_robolectric_test {
         "androidx.test.ext.junit",
         "truth",
         "flag-junit",
+        "mockito-robolectric-prebuilt",
+        "mockito-kotlin2",
     ],
     associates: ["SettingsLibGraph"],
     coverage_libs: ["SettingsLibGraph"],
