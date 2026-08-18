@@ -18,6 +18,7 @@ package com.android.hoststubgen.asm
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.objectweb.asm.Opcodes.ACC_PRIVATE
+import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.Opcodes.ACC_PROTECTED
 import org.objectweb.asm.Opcodes.ACC_PUBLIC
 import org.objectweb.asm.Opcodes.ACC_STATIC
@@ -45,5 +46,30 @@ class AsmUtilsTest {
             .isEqualTo("boolean com.example.Foo.myMethod(int, int, java.lang.String)")
         assertThat(toHumanReadableMethodSignature("com.example.Bar", "otherMethod", "([I[Ljava/lang/String;)V"))
             .isEqualTo("void com.example.Bar.otherMethod(int[], java.lang.String[])")
+    }
+
+    @Test
+    fun testAddParams_scalarAndListValues() {
+        // Verifies that addParams correctly visits both scalar annotation values
+        // and List values (which should trigger visitArray and visit each element).
+        val node = AnnotationNode("Lcom/example/TestAnnotation;")
+        val params = listOf(
+            NameValue("targetClass", "Lcom/example/Target;"),
+            NameValue("targetArguments", listOf("Ljava/lang/String;", "I"))
+        )
+
+        with(UnifiedVisitor) {
+            node.addParams(params)
+        }
+
+        // AnnotationNode stores pairs of [name, value] sequentially in `values`.
+        // List parameters visited via visitArray are stored as [name, List<Any>].
+        assertThat(node.values).isNotNull()
+        assertThat(node.values).containsExactly(
+            "targetClass",
+            "Lcom/example/Target;",
+            "targetArguments",
+            listOf("Ljava/lang/String;", "I")
+        ).inOrder()
     }
 }

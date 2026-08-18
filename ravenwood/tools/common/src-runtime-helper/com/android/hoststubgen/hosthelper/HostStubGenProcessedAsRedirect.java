@@ -37,14 +37,18 @@ public @interface HostStubGenProcessedAsRedirect {
 
     String TARGET_CLASS_FIELD = "targetClass";
     String TARGET_METHOD_FIELD = "targetMethod";
-    String TARGET_DESC_FIELD = "targetDesc";
+    String TARGET_ARGS_FIELD = "targetArguments";
+    String TARGET_RETURN_TYPE_FIELD = "targetReturnType";
 
-    /** Redirection target class name as an internal name. e.g. "com/android/...." */
-    String targetClass() default "";
+    /** Redirection target class. */
+    Class<?> targetClass() default void.class;
 
     /** Redirection target method name. */
     String targetMethod() default "";
 
-    /** Redirection target method descriptor. */
-    String targetDesc() default "";
+    /** Redirection target method arguments. */
+    Class<?>[] targetArguments() default {};
+
+    /** Redirection target method return type. */
+    Class<?> targetReturnType() default void.class;
 }

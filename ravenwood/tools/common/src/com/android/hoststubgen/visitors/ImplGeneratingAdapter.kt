@@ -480,11 +480,13 @@ class ImplGeneratingAdapter(
                         ) { avis ->
                         avis.addParams(listOf(
                             NameValue(HostStubGenProcessedAsRedirect.TARGET_CLASS_FIELD,
-                                mvis.targetClass),
+                                Type.getType("L${mvis.targetClass};")),
                             NameValue(HostStubGenProcessedAsRedirect.TARGET_METHOD_FIELD,
                                 mvis.targetMethod),
-                            NameValue(HostStubGenProcessedAsRedirect.TARGET_DESC_FIELD,
-                                mvis.targetDesc),
+                            NameValue(HostStubGenProcessedAsRedirect.TARGET_ARGS_FIELD,
+                                listOf(*Type.getArgumentTypes(mvis.targetDesc))),
+                            NameValue(HostStubGenProcessedAsRedirect.TARGET_RETURN_TYPE_FIELD,
+                                Type.getReturnType(mvis.targetDesc)),
                         ))
                     }
                 }

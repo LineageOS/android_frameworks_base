@@ -26,48 +26,19 @@ import com.google.common.reflect.ClassPath;
 import com.google.common.reflect.ClassPath.ClassInfo;
 
 import org.junit.Test;
-import org.objectweb.asm.Type;
 
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
-
 
 /**
  * Make sure all `@RavenwoodRedirect`s has valid target methods.
  */
 public class RavenwoodRuntimeRedirectionTargetTest {
     private static final String TAG = "RavenwoodRuntimeRedirectionTargetTest";
-
-    private static final Map<String, Class<?>> PRIMITIVE_TYPE_MAP = new HashMap<>();
-    static {
-        PRIMITIVE_TYPE_MAP.put("int", int.class);
-        PRIMITIVE_TYPE_MAP.put("long", long.class);
-        PRIMITIVE_TYPE_MAP.put("double", double.class);
-        PRIMITIVE_TYPE_MAP.put("float", float.class);
-        PRIMITIVE_TYPE_MAP.put("boolean", boolean.class);
-        PRIMITIVE_TYPE_MAP.put("char", char.class);
-        PRIMITIVE_TYPE_MAP.put("byte", byte.class);
-        PRIMITIVE_TYPE_MAP.put("short", short.class);
-        PRIMITIVE_TYPE_MAP.put("void", void.class);    }
-
-    /** Converts an ASM's {@link Type} object to its corresponding java class object. */
-    private static Class<?> typeToClazz(Type asmType) throws ClassNotFoundException {
-        Class<?> paramClass = PRIMITIVE_TYPE_MAP.get(asmType.getClassName());
-        if (paramClass != null) {
-            return paramClass;
-        }
-        var name = asmType.getInternalName().replace('/', '.');
-        return Class.forName(name);
-    }
 
     private static boolean shouldCheckClass(ClassInfo cinfo) {
         var packageName = cinfo.getPackageName();
@@ -99,7 +70,7 @@ public class RavenwoodRuntimeRedirectionTargetTest {
                 .getAllClasses()
                 .stream()
                 .filter(RavenwoodRuntimeRedirectionTargetTest::shouldCheckClass)
-                .collect(Collectors.toList());
+                .toList();
 
         totalClasses.set(classesToCheck.size());
 
@@ -120,7 +91,7 @@ public class RavenwoodRuntimeRedirectionTargetTest {
 
                     StringBuilder localErrors = new StringBuilder();
                     checkClass(clazz, localErrors);
-                    if (localErrors.length() > 0) {
+                    if (!localErrors.isEmpty()) {
                         errorQueue.add(localErrors.toString());
                     }
                 } catch (Throwable e) {
@@ -160,44 +131,23 @@ public class RavenwoodRuntimeRedirectionTargetTest {
         }
     }
 
-    private static Method findMethod(String className, String methodName, String methodDesc)
-            throws ClassNotFoundException, NoSuchMethodException {
-
-        // 1. Load the target class
-        String binaryName = className.replace('/', '.');
-        Class<?> ownerClass = Class.forName(binaryName);
-
-        // 2. Parse the method descriptor to get parameter types
-        Type[] asmArgTypes = Type.getArgumentTypes(methodDesc);
-        List<Class<?>> paramClasses = new ArrayList<>();
-
-        for (Type asmType : asmArgTypes) {
-            paramClasses.add(typeToClazz(asmType));
-        }
-
-        // 4. Find the method using reflection
-        Class<?>[] paramArray = paramClasses.toArray(new Class<?>[0]);
-        var method = ownerClass.getDeclaredMethod(methodName, paramArray);
-
-        // 5. Make sure the return type is correct.
-        var retClazz = typeToClazz(Type.getReturnType(methodDesc));
-        assertWithMessage("Wrong method return type").that(method.getReturnType())
-                .isEqualTo(retClazz);
-
-        return method;
-    }
-
     private void checkAnnotatedMethod(Method m, HostStubGenProcessedAsRedirect an,
             StringBuilder errors) {
-        var description = String.format("%s.%s -> %s.%s%s",
+        var description = String.format("%s#%s -> %s#%s",
                 m.getDeclaringClass().getName(), m.getName(),
-                an.targetClass(), an.targetMethod(), an.targetDesc());
+                an.targetClass(), an.targetMethod());
         Log.i(TAG, "Found redirecting method: " + description);
 
         // Make sure the target method exists.
         try {
-            findMethod(an.targetClass(), an.targetMethod(), an.targetDesc());
-
+            var target =
+                    an.targetClass().getDeclaredMethod(an.targetMethod(), an.targetArguments());
+            assertWithMessage("Wrong method return type")
+                    .that(target.getReturnType())
+                    .isEqualTo(an.targetReturnType());
+            assertWithMessage("Wrong method return type")
+                    .that(target.getReturnType())
+                    .isEqualTo(m.getReturnType());
         } catch (Throwable e) {
             var msg = "Unable to find target method for {" + description + "}";
             errors.append(msg + ": " + e + "\n");
