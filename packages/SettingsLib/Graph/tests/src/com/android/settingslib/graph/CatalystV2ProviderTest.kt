@@ -42,6 +42,7 @@ import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -1330,6 +1331,156 @@ class CatalystV2ProviderTest {
                 0,
                 0,
             )
+        }
+    }
+
+    @Test
+    fun getScreens_whenTimeoutRunnerReturnsTimedOut_returnsEmptyScreens() = runBlocking {
+        setupFakeScreens()
+        val fakeRunner = FakeScreenTimeoutRunner(ScreenTimeoutResult.TimedOut)
+        val provider =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+                timeoutRunner = fakeRunner,
+            )
+
+        val response =
+            provider.getScreens(
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                ),
+                0,
+                0,
+            )
+
+        assertThat(response.screens).isEmpty()
+    }
+
+    @Test
+    fun getScreens_whenTimeoutRunnerReturnsFailure_returnsEmptyScreens() = runBlocking {
+        setupFakeScreens()
+        val fakeRunner =
+            FakeScreenTimeoutRunner(
+                ScreenTimeoutResult.Failure(RuntimeException("Screen build error"))
+            )
+        val provider =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+                timeoutRunner = fakeRunner,
+            )
+
+        val response =
+            provider.getScreens(
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                ),
+                0,
+                0,
+            )
+
+        assertThat(response.screens).isEmpty()
+    }
+
+    @Test
+    fun getScreens_withCoroutineScreenTimeoutRunner_processesScreenSuccessfully() = runBlocking {
+        setupFakeScreens()
+        val coroutineRunner = CoroutineScreenTimeoutRunner()
+        val provider =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+                timeoutRunner = coroutineRunner,
+            )
+
+        val response =
+            provider.getScreens(
+                GetScreensRequest(
+                    includeFilters = setOf(GetFilter(key = "test_screen")),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                ),
+                0,
+                0,
+            )
+
+        assertThat(response.screens).hasSize(1)
+        assertThat(response.screens.first().definition.key).isEqualTo("test_screen")
+    }
+
+    @Test
+    fun getScreens_whenOneScreenTimesOut_otherScreensAreProcessed() = runBlocking {
+        setupManyFakeScreens(3)
+        var callCount = 0
+        val partialTimeoutRunner =
+            object : ScreenTimeoutRunner {
+                override suspend fun <T> runWithTimeout(
+                    timeout: kotlin.time.Duration,
+                    block: suspend kotlinx.coroutines.CoroutineScope.() -> T,
+                ): ScreenTimeoutResult<T> {
+                    callCount++
+                    return if (callCount == 2) {
+                        ScreenTimeoutResult.TimedOut
+                    } else {
+                        ScreenTimeoutResult.Success(coroutineScope(block))
+                    }
+                }
+            }
+        val provider =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+                timeoutRunner = partialTimeoutRunner,
+            )
+
+        val response =
+            provider.getScreens(
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                ),
+                0,
+                0,
+            )
+
+        // 2 of 3 screens should succeed
+        assertThat(response.screens).hasSize(2)
+    }
+
+    private class FakeScreenTimeoutRunner(private val resultToReturn: ScreenTimeoutResult<*>) :
+        ScreenTimeoutRunner {
+        override suspend fun <T> runWithTimeout(
+            timeout: kotlin.time.Duration,
+            block: suspend kotlinx.coroutines.CoroutineScope.() -> T,
+        ): ScreenTimeoutResult<T> {
+            @Suppress("UNCHECKED_CAST")
+            return resultToReturn as ScreenTimeoutResult<T>
         }
     }
 }
