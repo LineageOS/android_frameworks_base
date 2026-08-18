@@ -17,6 +17,7 @@
 package com.android.wm.shell.recents;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -1329,6 +1330,72 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
                 taskInfo.token, new SurfaceControl());
         change.setMode(TRANSIT_CHANGE);
         change.setTaskInfo(taskInfo);
+        final TransitionInfo focusInfo = new TransitionInfoBuilder(TRANSIT_TO_FRONT)
+                .addChange(change).build();
+
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+        mRecentsTransitionHandler.findController(transition).merge(
+                focusInfo,
+                new StubTransaction(),
+                new StubTransaction(),
+                mergeFinishCallback);
+        mMainExecutor.flushAll();
+
+        verify(animationRunner, never()).onAnimationCanceled(any(), any());
+        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
+        verify(mergeFinishCallback).onTransitionFinished(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void merge_focusOnlyTransition_targetsFallbackRecents_consumesTransition()
+            throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        mRecentsTransitionHandler.startAnimation(
+                transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS).build();
+        final TransitionInfo.Change change = new TransitionInfo.Change(
+                taskInfo.token, new SurfaceControl());
+        change.setMode(TRANSIT_CHANGE);
+        change.setTaskInfo(taskInfo);
+        final TransitionInfo focusInfo = new TransitionInfoBuilder(TRANSIT_TO_FRONT)
+                .addChange(change).build();
+
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+        mRecentsTransitionHandler.findController(transition).merge(
+                focusInfo,
+                new StubTransaction(),
+                new StubTransaction(),
+                mergeFinishCallback);
+        mMainExecutor.flushAll();
+
+        verify(animationRunner, never()).onAnimationCanceled(any(), any());
+        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
+        verify(mergeFinishCallback).onTransitionFinished(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void merge_focusOnlyTransition_targetsParticipatingApp_consumesTransition()
+            throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        final TransitionInfo startInfo = createTransitionInfo();
+        final ActivityManager.RunningTaskInfo appTask = startInfo.getChanges().get(1).getTaskInfo();
+        mRecentsTransitionHandler.startAnimation(
+                transition, startInfo, new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        final TransitionInfo.Change change = new TransitionInfo.Change(
+                appTask.token, new SurfaceControl());
+        change.setMode(TRANSIT_CHANGE);
+        change.setTaskInfo(appTask);
         final TransitionInfo focusInfo = new TransitionInfoBuilder(TRANSIT_TO_FRONT)
                 .addChange(change).build();
 

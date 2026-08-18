@@ -1253,11 +1253,19 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             if (com.android.window.flags.Flags.fixFocusTopTaskLeak()
                     && TransitionUtil.isFocusOnlyTransition(info)) {
                 final TransitionInfo.Change change = info.getChanges().getFirst();
+                final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
 
                 // Consume focus only-change when this is a focus only transition that targets
-                // recents.
-                if (change.getTaskInfo() != null
-                        && change.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
+                // recents/home or a task participating in the current recents transition.
+                final boolean isParticipatingTarget = taskInfo != null
+                        && (TransitionUtil.isHomeOrRecentsTask(taskInfo)
+                        || mTaskStates.containsKey(change.getContainer())
+                        || (mPausingTasks != null
+                                && TaskState.indexOf(mPausingTasks, change) >= 0)
+                        || (mOpeningTasks != null
+                                && TaskState.indexOf(mOpeningTasks, change) >= 0));
+
+                if (isParticipatingTarget) {
                     ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                             "[%d] RecentsController.merge: absorb stationary focus shift",
                             mInstanceId);

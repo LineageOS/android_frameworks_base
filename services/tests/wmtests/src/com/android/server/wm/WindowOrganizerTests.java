@@ -2899,7 +2899,7 @@ public class WindowOrganizerTests extends WindowTestsBase {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         wct.focusTopTask(mDisplayContent.mDisplayId);
 
-        mWm.mAtmService.mWindowOrganizerController.applyTransaction(wct);
+        mWm.mAtmService.mWindowOrganizerController.startTransition(transition.getToken(), wct);
 
         assertTrue(transition.mParticipants.contains(task));
     }
