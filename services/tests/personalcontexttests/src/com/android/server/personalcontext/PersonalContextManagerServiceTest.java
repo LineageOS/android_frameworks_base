@@ -1772,7 +1772,10 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
+    })
     public void testRequestUnderstanderEnabled_permissionsDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
         mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
@@ -1868,7 +1871,10 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PCC_ACCESS_CONTROL
+    })
     public void testRegisterAdditional_agentNotAssistant_doesNotRegister() throws Exception {
         final ComponentName componentName = new ComponentName(
                 TEST_NOT_ASSISTANT_PACKAGE, "NotAssistantUnderstander");
@@ -2224,6 +2230,10 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags({
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL
+    })
     public void testStartHintProcessingWorkflow_hintLimitAllowed_processesHints() {
         when(mOperationGovernor.checkHintLimitAndRecord(1)).thenReturn(true);
         mService.onUserStarting(mUser1);
