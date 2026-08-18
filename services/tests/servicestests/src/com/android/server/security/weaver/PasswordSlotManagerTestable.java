@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.server.locksettings;
+package com.android.server.security.weaver;
 
 import androidx.test.InstrumentationRegistry;
 
@@ -52,7 +52,7 @@ public class PasswordSlotManagerTestable extends PasswordSlotManager {
         mGsiImageNumber = gsiImageNumber;
     }
 
-    void cleanup() {
+    public void cleanup() {
         try {
             Files.delete(Paths.get(getSlotMapDir(), "slot_map"));
         } catch (Exception e) {

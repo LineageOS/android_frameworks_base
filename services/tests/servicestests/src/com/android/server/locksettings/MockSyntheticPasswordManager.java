@@ -15,13 +15,16 @@
  */
 package com.android.server.locksettings;
 
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
 
 import android.content.Context;
-import android.hardware.weaver.IWeaver;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserManager;
+
+import com.android.server.security.weaver.MockWeaverService;
+import com.android.server.security.weaver.PasswordSlotManagerTestable;
+import com.android.server.security.weaver.WeaverConnectionTestable;
 
 import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
@@ -35,26 +38,36 @@ import javax.crypto.spec.PBEKeySpec;
 
 public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
 
-    private MockWeaverService mWeaverService;
-    private IWeaver mWeaverAidl;
-    private android.hardware.weaver.V1_0.IWeaver mWeaverHidl;
+    private final WeaverConnectionTestable mWeaverConnection;
 
     public MockSyntheticPasswordManager(
             Context context,
             LockSettingsStorage storage,
             UserManager userManager,
-            PasswordSlotManager passwordSlotManager,
+            PasswordSlotManagerTestable passwordSlotManager,
             KeyStore keyStore,
             Supplier<Instant> systemTime,
             Supplier<Duration> timeSinceBoot) {
-        super(
+        this(
                 context,
                 storage,
                 userManager,
-                passwordSlotManager,
+                new WeaverConnectionTestable(passwordSlotManager),
                 keyStore,
                 systemTime,
                 timeSinceBoot);
+    }
+
+    private MockSyntheticPasswordManager(
+            Context context,
+            LockSettingsStorage storage,
+            UserManager userManager,
+            WeaverConnectionTestable weaverConnection,
+            KeyStore keyStore,
+            Supplier<Instant> systemTime,
+            Supplier<Duration> timeSinceBoot) {
+        super(context, storage, userManager, weaverConnection, keyStore, systemTime, timeSinceBoot);
+        mWeaverConnection = weaverConnection;
     }
 
     @Override
@@ -85,57 +98,45 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
 
     /** Enables MockWeaverService with the current (AIDL) interface. */
     public void enableWeaverAidl() {
-        assertNull(mWeaverService);
-        mWeaverService = new MockWeaverService();
-        mWeaverAidl = mWeaverService;
-    }
-
-    @Override
-    protected IWeaver getWeaverAidlService() {
-        return mWeaverAidl;
+        assertFalse(isWeaverEnabled());
+        mWeaverConnection.enableAidl();
     }
 
     /** Enables MockWeaverService with the old (HIDL) interface. */
     public void enableWeaverHidl() {
-        assertNull(mWeaverService);
-        mWeaverService = new MockWeaverService();
-        mWeaverHidl = mWeaverService.asHidl();
-    }
-
-    @Override
-    protected android.hardware.weaver.V1_0.IWeaver getWeaverHidlService() throws RemoteException {
-        return mWeaverHidl;
+        assertFalse(isWeaverEnabled());
+        mWeaverConnection.enableHidl();
     }
 
     public boolean isWeaverEnabled() {
-        return mWeaverService != null;
+        return mWeaverConnection.isEnabled();
     }
 
     public IBinder getWeaverMockBinder() {
-        return mWeaverService.asBinder();
+        return mWeaverConnection.getMockBinder();
     }
 
     public int getSumOfWeaverFailureCounters() {
-        return mWeaverService.getSumOfFailureCounters();
+        return mWeaverConnection.getSumOfFailureCounters();
     }
 
     /** Returns the Weaver slots. The caller should not modify them. */
     public MockWeaverService.WeaverSlot[] getWeaverSlots() {
-        return mWeaverService.getSlots();
+        return mWeaverConnection.getSlots();
     }
 
     /** Injects an exception to be returned by the next getConfig call to Weaver. */
     public void injectWeaverGetConfigException(RemoteException e) {
-        mWeaverService.injectGetConfigException(e);
+        mWeaverConnection.injectGetConfigException(e);
     }
 
     /** Injects a response to be returned by the next read from Weaver. */
     public void injectWeaverReadResponse(int status, Duration timeout) {
-        mWeaverService.injectReadResponse(status, timeout);
+        mWeaverConnection.injectReadResponse(status, timeout);
     }
 
     /** Injects a timeout to be returned by the next getTimeout call to Weaver. */
     public void injectWeaverTimeout(Duration timeout) {
-        mWeaverService.injectTimeout(timeout);
+        mWeaverConnection.injectTimeout(timeout);
     }
 }

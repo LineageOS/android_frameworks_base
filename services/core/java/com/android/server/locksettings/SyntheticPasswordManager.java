@@ -34,14 +34,10 @@ import android.annotation.UserIdInt;
 import android.app.admin.PasswordMetrics;
 import android.content.Context;
 import android.content.pm.UserInfo;
-import android.hardware.weaver.IWeaver;
-import android.hardware.weaver.WeaverConfig;
 import android.hardware.weaver.WeaverReadResponse;
 import android.hardware.weaver.WeaverReadStatus;
-import android.os.IBinder;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
-import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
 import android.os.UserManager;
 import android.provider.Settings;
@@ -54,7 +50,6 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
-import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -65,6 +60,7 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
+import com.android.server.security.weaver.WeaverConnection;
 import com.android.server.utils.Slogf;
 
 import java.io.IOException;
@@ -79,7 +75,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -375,16 +370,14 @@ class SyntheticPasswordManager {
 
     private final Context mContext;
     private LockSettingsStorage mStorage;
-    private volatile IWeaver mWeaver;
-    private WeaverConfig mWeaverConfig;
+    private final WeaverConnection mWeaver;
 
-    // Lock that synchronizes getting the Weaver service. Locking order is
-    // this -> SoftwareRateLimiter -> mGetWeaverServiceLock.
+    // Lock that synchronizes initializing the Weaver connection. Locking order is
+    // this -> SoftwareRateLimiter -> mWeaverInitializationLock.
     // This separate lock is needed instead of just using 'this' because
     // getHardwareRateLimiterTimeout() can be called with only the SoftwareRateLimiter lock held.
-    private final Object mGetWeaverServiceLock = new Object();
+    private final Object mWeaverInitializationLock = new Object();
 
-    private PasswordSlotManager mPasswordSlotManager;
     private final KeyStore mKeyStore;
 
     private final UserManager mUserManager;
@@ -399,14 +392,14 @@ class SyntheticPasswordManager {
             Context context,
             LockSettingsStorage storage,
             UserManager userManager,
-            PasswordSlotManager passwordSlotManager,
+            WeaverConnection weaver,
             KeyStore keyStore,
             Supplier<Instant> systemTime,
             Supplier<Duration> timeSinceBoot) {
         mContext = context;
         mStorage = storage;
         mUserManager = userManager;
-        mPasswordSlotManager = passwordSlotManager;
+        mWeaver = weaver;
         mKeyStore = keyStore;
         mSystemTime = systemTime;
         mTimeSinceBoot = timeSinceBoot;
@@ -422,128 +415,13 @@ class SyntheticPasswordManager {
                 com.android.internal.R.bool.config_disableWeaverOnUnsecuredUsers);
     }
 
-    @VisibleForTesting
-    protected android.hardware.weaver.V1_0.IWeaver getWeaverHidlService() throws RemoteException {
-        try {
-            return android.hardware.weaver.V1_0.IWeaver.getService(/* retry */ true);
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-
-    private class WeaverDiedRecipient implements IBinder.DeathRecipient {
-        // Not synchronized on the outer class, since setting the pointer to null is atomic, and we
-        // don't want to have to worry about any sort of deadlock here.
-        @Override
-        public void binderDied() {
-            // Weaver died.  Try to recover by setting mWeaver to null, which makes
-            // getWeaverService() look up the service again.  This is done only as a simple
-            // robustness measure; it should not be relied on.  If this triggers, the root cause is
-            // almost certainly a bug in the device's Weaver implementation, which must be fixed.
-            Slog.wtf(TAG, "Weaver service has died");
-            mWeaver = null;
-        }
-    }
-
-    @VisibleForTesting
-    @Nullable
-    protected IWeaver getWeaverAidlService() {
-        final IWeaver aidlWeaver;
-        try {
-            aidlWeaver =
-                    IWeaver.Stub.asInterface(
-                            ServiceManager.waitForDeclaredService(IWeaver.DESCRIPTOR + "/default"));
-        } catch (SecurityException e) {
-            Slog.w(TAG, "Does not have permissions to get AIDL weaver service");
-            return null;
-        }
-        if (aidlWeaver == null) {
-            return null;
-        }
-        final int aidlVersion;
-        try {
-            aidlVersion = aidlWeaver.getInterfaceVersion();
-        } catch (RemoteException e) {
-            Slog.e(TAG, "Cannot get AIDL weaver service version", e);
-            return null;
-        }
-        if (aidlVersion < 2) {
-            Slog.w(TAG,
-                    "Ignoring AIDL weaver service v"
-                            + aidlVersion
-                            + " because only v2 and later are supported");
-            return null;
-        }
-        Slog.i(TAG, "Found AIDL weaver service v" + aidlVersion);
-        return aidlWeaver;
-    }
-
-    private @Nullable IWeaver getWeaverServiceInternal() {
-        // Try to get the AIDL service first
-        IWeaver aidlWeaver = getWeaverAidlService();
-        if (aidlWeaver != null) {
-            Slog.i(TAG, "Using AIDL weaver service");
-            try {
-                aidlWeaver.asBinder().linkToDeath(new WeaverDiedRecipient(), 0);
-            } catch (RemoteException e) {
-                Slog.w(TAG, "Unable to register Weaver death recipient", e);
-            }
-            return aidlWeaver;
-        }
-
-        // If the AIDL service can't be found, look for the HIDL service
-        try {
-            android.hardware.weaver.V1_0.IWeaver hidlWeaver = getWeaverHidlService();
-            if (hidlWeaver != null) {
-                Slog.i(TAG, "Using HIDL weaver service");
-                return new WeaverHidlAdapter(hidlWeaver);
-            }
-        } catch (RemoteException e) {
-            Slog.w(TAG, "Failed to get HIDL weaver service.", e);
-        }
-        Slog.w(TAG, "Device does not support weaver");
-        return null;
-    }
-
-    @GuardedBy("mGetWeaverServiceLock")
-    private @Nullable IWeaver getWeaverServiceLocked() {
-        IWeaver weaver = mWeaver;
-        if (weaver != null) {
-            return weaver;
-        }
-
-        // Re-initialize weaver in case there was a transient error preventing access to it.
-        weaver = getWeaverServiceInternal();
-        if (weaver == null) {
-            return null;
-        }
-
-        final WeaverConfig weaverConfig;
-        try {
-            weaverConfig = weaver.getConfig();
-        } catch (RemoteException | ServiceSpecificException e) {
-            Slog.e(TAG, "Failed to get weaver config", e);
-            return null;
-        }
-        if (weaverConfig == null || weaverConfig.slots <= 0) {
-            Slog.e(TAG, "Invalid weaver config");
-            return null;
-        }
-
-        mWeaver = weaver;
-        mWeaverConfig = weaverConfig;
-        mPasswordSlotManager.refreshActiveSlots(getUsedWeaverSlots());
-        Slog.i(TAG, "Weaver service initialized");
-        return weaver;
-    }
-
     /**
-     * Returns a handle to the Weaver service, or null if Weaver is unavailable. Note that not all
-     * devices support Weaver.
+     * Returns an initialized Weaver connection object, or null if Weaver is unavailable. Note that
+     * not all devices support Weaver.
      */
-    private @Nullable IWeaver getWeaverService() {
-        synchronized (mGetWeaverServiceLock) {
-            return getWeaverServiceLocked();
+    private @Nullable WeaverConnection getWeaverService() {
+        synchronized (mWeaverInitializationLock) {
+            return mWeaver.initialize(() -> getUsedWeaverSlots()) ? mWeaver : null;
         }
     }
 
@@ -554,17 +432,18 @@ class SyntheticPasswordManager {
      *
      * @return the value stored in the weaver slot, or null if the operation fails
      */
-    private byte[] weaverEnroll(IWeaver weaver, int slot, byte[] key, @Nullable byte[] value) {
-        if (slot == INVALID_WEAVER_SLOT || slot >= mWeaverConfig.slots) {
+    private byte[] weaverEnroll(
+            WeaverConnection weaver, int slot, byte[] key, @Nullable byte[] value) {
+        if (slot == INVALID_WEAVER_SLOT || slot >= weaver.getNumSlots()) {
             throw new IllegalArgumentException("Invalid slot for weaver");
         }
         if (key == null) {
-            key = new byte[mWeaverConfig.keySize];
-        } else if (key.length != mWeaverConfig.keySize) {
+            key = new byte[weaver.getKeySize()];
+        } else if (key.length != weaver.getKeySize()) {
             throw new IllegalArgumentException("Invalid key size for weaver");
         }
         if (value == null) {
-            value = SecureRandomUtils.randomBytes(mWeaverConfig.valueSize);
+            value = SecureRandomUtils.randomBytes(weaver.getValueSize());
         }
         try {
             weaver.write(slot, key, value);
@@ -609,13 +488,13 @@ class SyntheticPasswordManager {
      * Tries to read from the given Weaver slot using the given key. Returns the resulting {@link
      * WeaverReadResponse}.
      */
-    private WeaverReadResponse weaverVerify(IWeaver weaver, int slot, byte[] key) {
-        if (slot == INVALID_WEAVER_SLOT || slot >= mWeaverConfig.slots) {
+    private WeaverReadResponse weaverVerify(WeaverConnection weaver, int slot, byte[] key) {
+        if (slot == INVALID_WEAVER_SLOT || slot >= weaver.getNumSlots()) {
             throw new IllegalArgumentException("Invalid slot for weaver");
         }
         if (key == null) {
-            key = new byte[mWeaverConfig.keySize];
-        } else if (key.length != mWeaverConfig.keySize) {
+            key = new byte[weaver.getKeySize()];
+        } else if (key.length != weaver.getKeySize()) {
             throw new IllegalArgumentException("Invalid key size for weaver");
         }
         WeaverReadResponse response;
@@ -840,7 +719,7 @@ class SyntheticPasswordManager {
         int slot = loadWeaverSlot(protectorId, userId);
         destroyState(WEAVER_SLOT_NAME, protectorId, userId);
         if (slot != INVALID_WEAVER_SLOT) {
-            final IWeaver weaver = getWeaverService();
+            final WeaverConnection weaver = getWeaverService();
             if (weaver == null) {
                 Slog.e(TAG, "Cannot erase Weaver slot because Weaver is unavailable");
                 return;
@@ -849,7 +728,7 @@ class SyntheticPasswordManager {
             if (!usedSlots.contains(slot)) {
                 Slogf.i(TAG, "Erasing Weaver slot %d", slot);
                 weaverEnroll(weaver, slot, null, null);
-                mPasswordSlotManager.markSlotDeleted(slot);
+                weaver.markSlotDeleted(slot);
             } else {
                 Slogf.i(TAG, "Weaver slot %d was already reused; not erasing it", slot);
             }
@@ -879,9 +758,9 @@ class SyntheticPasswordManager {
         return slots;
     }
 
-    private int getNextAvailableWeaverSlot() {
+    private int getNextAvailableWeaverSlot(WeaverConnection weaver) {
         Set<Integer> usedSlots = getUsedWeaverSlots();
-        usedSlots.addAll(mPasswordSlotManager.getUsedSlots());
+        usedSlots.addAll(weaver.getUsedSlots());
         // If the device is not yet provisioned, then the Weaver slot used by the FRP credential may
         // be still needed and must not be reused yet.  (This *should* instead check "has FRP been
         // resolved yet?", which would allow reusing the slot a bit earlier.  However, the
@@ -893,7 +772,8 @@ class SyntheticPasswordManager {
                 usedSlots.add(slot);
             }
         }
-        for (int i = 0; i < mWeaverConfig.slots; i++) {
+        final int numSlots = weaver.getNumSlots();
+        for (int i = 0; i < numSlots; i++) {
             if (!usedSlots.contains(i)) {
                 return i;
             }
@@ -923,7 +803,7 @@ class SyntheticPasswordManager {
 
         Slogf.i(TAG, "Creating LSKF-based protector %016x for user %d", protectorId, userId);
 
-        final IWeaver weaver;
+        final WeaverConnection weaver;
         if (credential.isNone() && isWeaverDisabledOnUnsecuredUsers()) {
             weaver = null;
             Slog.w(TAG, "Not using Weaver for unsecured user (disabled by config)");
@@ -1002,15 +882,16 @@ class SyntheticPasswordManager {
      * @throws IllegalStateException on failure
      */
     private byte[] setupWeaverSlotForLskf(
-            @NonNull IWeaver weaver,
+            @NonNull WeaverConnection weaver,
             byte[] stretchedLskf,
             long protectorId,
             int userId,
             @Nullable PasswordData pwd) {
-        int weaverSlot = getNextAvailableWeaverSlot();
+        int weaverSlot = getNextAvailableWeaverSlot(weaver);
         Slogf.i(TAG, "Enrolling LSKF for user %d into Weaver slot %d", userId, weaverSlot);
         byte[] weaverSecret =
-                weaverEnroll(weaver, weaverSlot, stretchedLskfToWeaverKey(stretchedLskf), null);
+                weaverEnroll(
+                        weaver, weaverSlot, stretchedLskfToWeaverKey(weaver, stretchedLskf), null);
         if (weaverSecret == null) {
             throw new IllegalStateException("Fail to enroll user password under weaver " + userId);
         }
@@ -1020,7 +901,7 @@ class SyntheticPasswordManager {
             weaverEnroll(weaver, weaverSlot, null, null);
             throw new IllegalStateException("Failed to write Weaver slot file", e);
         }
-        mPasswordSlotManager.markSlotInUse(weaverSlot);
+        weaver.markSlotInUse(weaverSlot);
         // No need to pass in quality since the credential type already encodes sufficient info
         synchronizeWeaverFrpPassword(pwd, 0, userId, weaverSlot);
 
@@ -1161,7 +1042,7 @@ class SyntheticPasswordManager {
             }
             return VerifyCredentialResponse.fromGateKeeperResponse(response);
         } else if (persistentData.type == PersistentData.TYPE_SP_WEAVER) {
-            final IWeaver weaver = getWeaverService();
+            final WeaverConnection weaver = getWeaverService();
             if (weaver == null) {
                 Slog.e(TAG, "No weaver service to verify SP-based persistent data credential");
                 return VerifyCredentialResponse.OTHER_ERROR;
@@ -1171,7 +1052,8 @@ class SyntheticPasswordManager {
             int weaverSlot = persistentData.userId;
 
             WeaverReadResponse weaverResponse =
-                    weaverVerify(weaver, weaverSlot, stretchedLskfToWeaverKey(stretchedLskf));
+                    weaverVerify(
+                            weaver, weaverSlot, stretchedLskfToWeaverKey(weaver, stretchedLskf));
             return verifyCredentialResponseFromWeaverResponse(weaverResponse);
         } else {
             Slog.e(TAG, "persistentData.type must be TYPE_SP_GATEKEEPER or TYPE_SP_WEAVER, but is "
@@ -1329,8 +1211,9 @@ class SyntheticPasswordManager {
         TokenData tokenData = new TokenData();
         tokenData.mType = type;
         final byte[] secdiscardable = SecureRandomUtils.randomBytes(SECDISCARDABLE_LENGTH);
-        if (getWeaverService() != null) {
-            tokenData.weaverSecret = SecureRandomUtils.randomBytes(mWeaverConfig.valueSize);
+        final WeaverConnection weaver = getWeaverService();
+        if (weaver != null) {
+            tokenData.weaverSecret = SecureRandomUtils.randomBytes(weaver.getValueSize());
             tokenData.secdiscardableOnDisk = SyntheticPasswordCrypto.encrypt(tokenData.weaverSecret,
                             PERSONALIZATION_WEAVER_TOKEN, secdiscardable);
         } else {
@@ -1375,9 +1258,9 @@ class SyntheticPasswordManager {
         Slogf.i(TAG, "Creating token-based protector %016x for user %d", tokenHandle, userId);
         boolean success = false;
         try {
-            final IWeaver weaver = getWeaverService();
+            final WeaverConnection weaver = getWeaverService();
             if (weaver != null) {
-                int slot = getNextAvailableWeaverSlot();
+                int slot = getNextAvailableWeaverSlot(weaver);
                 Slogf.i(TAG, "Using Weaver slot %d for new token-based protector", slot);
                 if (weaverEnroll(weaver, slot, null, tokenData.weaverSecret) == null) {
                     Slog.e(TAG, "Failed to enroll weaver secret when activating token");
@@ -1390,7 +1273,7 @@ class SyntheticPasswordManager {
                     Slog.e(TAG, "Failed to write Weaver slot file", e);
                     return false;
                 }
-                mPasswordSlotManager.markSlotInUse(slot);
+                weaver.markSlotInUse(slot);
             }
             try {
                 saveSecdiscardable(tokenHandle, tokenData.secdiscardableOnDisk, userId);
@@ -1481,7 +1364,7 @@ class SyntheticPasswordManager {
                     userId);
             return;
         }
-        final IWeaver weaver = getWeaverService();
+        final WeaverConnection weaver = getWeaverService();
         if (weaver == null) {
             Slog.d(TAG, "Weaver service unavailable. Skipping Weaver warm-up.");
             return;
@@ -1553,13 +1436,13 @@ class SyntheticPasswordManager {
             if (weaverSlot != INVALID_WEAVER_SLOT) {
                 // Protector uses Weaver to verify the LSKF
                 result.usedWeaver = true;
-                final IWeaver weaver = getWeaverService();
+                final WeaverConnection weaver = getWeaverService();
                 if (weaver == null) {
                     Slog.e(TAG, "Protector uses Weaver, but Weaver is unavailable");
                     result.response = VerifyCredentialResponse.OTHER_ERROR;
                     return result;
                 }
-                weaverKey = stretchedLskfToWeaverKey(stretchedLskf);
+                weaverKey = stretchedLskfToWeaverKey(weaver, stretchedLskf);
                 WeaverReadResponse weaverResponse = weaverVerify(weaver, weaverSlot, weaverKey);
                 weaverSecret = weaverResponse.value;
                 if (weaverResponse.status != WeaverReadStatus.OK) {
@@ -1790,7 +1673,7 @@ class SyntheticPasswordManager {
         }
         int slotId = loadWeaverSlot(protectorId, userId);
         if (slotId != INVALID_WEAVER_SLOT) {
-            final IWeaver weaver = getWeaverService();
+            final WeaverConnection weaver = getWeaverService();
             if (weaver == null) {
                 Slog.e(TAG, "Protector uses Weaver, but Weaver is unavailable");
                 result.response = VerifyCredentialResponse.OTHER_ERROR;
@@ -2272,14 +2155,15 @@ class SyntheticPasswordManager {
                 stretchedLskf);
     }
 
-    private byte[] stretchedLskfToWeaverKey(byte[] stretchedLskf) {
+    private byte[] stretchedLskfToWeaverKey(WeaverConnection weaver, byte[] stretchedLskf) {
+        final int keySize = weaver.getKeySize();
         final byte[] key = SyntheticPasswordCrypto.personalizedHash(PERSONALIZATION_WEAVER_KEY,
                 stretchedLskf);
         try {
-            if (key.length < mWeaverConfig.keySize) {
+            if (key.length < keySize) {
                 throw new IllegalArgumentException("weaver key length too small");
             }
-            return ArrayUtils.copyOfArrayNonMovable(key, mWeaverConfig.keySize);
+            return ArrayUtils.copyOfArrayNonMovable(key, keySize);
         } finally {
             ArrayUtils.zeroize(key);
         }
@@ -2471,7 +2355,7 @@ class SyntheticPasswordManager {
         if (slot == INVALID_WEAVER_SLOT) {
             return Duration.ZERO;
         }
-        IWeaver weaver = getWeaverService();
+        WeaverConnection weaver = getWeaverService();
         if (weaver == null) {
             return Duration.ZERO;
         }

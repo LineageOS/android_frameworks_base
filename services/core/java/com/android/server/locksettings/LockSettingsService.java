@@ -159,6 +159,7 @@ import com.android.server.locksettings.SyntheticPasswordManager.TokenType;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceInternal;
+import com.android.server.security.weaver.WeaverConnection;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -617,7 +618,7 @@ public class LockSettingsService extends ILockSettings.Stub {
                     getContext(),
                     storage,
                     getUserManager(),
-                    new PasswordSlotManager(),
+                    new WeaverConnection(),
                     keyStore,
                     this::getSystemTime,
                     this::getTimeSinceBoot);

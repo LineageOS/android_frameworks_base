@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.locksettings;
+package com.android.server.security.weaver;
 
 import android.os.SystemProperties;
 import android.util.Slog;
@@ -56,9 +56,6 @@ class PasswordSlotManager {
 
     // Cache the active slots until loadSlotMap() is called.
     private Set<Integer> mActiveSlots;
-
-    public PasswordSlotManager() {
-    }
 
     @VisibleForTesting
     protected String getSlotMapDir() {
