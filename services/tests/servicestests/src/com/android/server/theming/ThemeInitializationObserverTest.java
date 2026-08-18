@@ -32,7 +32,6 @@ import android.app.WallpaperColors;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.testing.TestableContext;
@@ -42,7 +41,6 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
-import com.android.server.SystemService.TargetUser;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.wallpaper.WallpaperManagerInternal;
 
@@ -68,11 +66,6 @@ public class ThemeInitializationObserverTest {
     private ThemeInitializationObserver mEvents;
     private WallpaperManagerInternal.ColorsChangedCallbackInternal mWallpaperListener;
 
-    private TargetUser createTargetUser(int userId) {
-        UserInfo userInfo = new UserInfo(userId, "test", 0);
-        return new TargetUser(userInfo);
-    }
-
     @Before
     public void setup() {
         mMockImpl = mock(ThemeManagerImpl.class);
@@ -95,8 +88,7 @@ public class ThemeInitializationObserverTest {
         resources.addOverride(com.android.internal.R.array.theming_defaults, new String[0]);
 
         // Stub registerReceiver to return a dummy Intent
-        doReturn(new Intent()).when(mContext).registerReceiverForAllUsers(any(), any(), any(),
-                any());
+        doReturn(new Intent()).when(mContext).registerReceiver(any(), any(), any(), any());
 
         // Default behavior: tests assume we need wallpaper colors
         doReturn(true).when(mMockImpl).requiresWallpaperForInitialization(anyInt());
@@ -105,9 +97,6 @@ public class ThemeInitializationObserverTest {
         mEnvironment.onServicesReady(mMockKeyguardManager);
 
         doReturn(USER_ID).when(mMockActivityManager).getCurrentUserId();
-        doAnswer(invocation -> invocation.getArgument(0))
-                .when(mMockUserManager)
-                .getProfileParentId(anyInt());
 
         mEvents = new ThemeInitializationObserver(mContext, mMockImpl, mMockWallpaperManager,
                 mEnvironment);
@@ -128,15 +117,14 @@ public class ThemeInitializationObserverTest {
     public void testRegisterListeners_registersBoth() {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
         verify(mMockWallpaperManager).addOnColorsChangedListener(any(), any());
+        verify(mContext).registerReceiver(any(), any(), any(), any());
     }
 
     @Test
     public void testRegisterListeners_noWallpaperService_triggersInit() {
         doReturn(false).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         verify(mMockImpl).initializeThemingSystem();
     }
@@ -146,7 +134,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         doReturn(true).when(mMockImpl).requiresWallpaperForInitialization(anyInt());
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         // Should listen for colors, NOT initialize immediately
         verify(mMockWallpaperManager).addOnColorsChangedListener(any(), any());
@@ -158,22 +145,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         doReturn(false).when(mMockImpl).requiresWallpaperForInitialization(anyInt());
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
-
-        verify(mMockImpl).initializeThemingSystem();
-    }
-
-    @Test
-    public void testRegisterListeners_doesNotRequireWallpaper_userSwitch_triggersInit() {
-        int switchUserId = USER_ID + 1;
-        doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
-        doReturn(true).when(mMockImpl).requiresWallpaperForInitialization(USER_ID);
-        doReturn(false).when(mMockImpl).requiresWallpaperForInitialization(switchUserId);
-        doReturn(true).when(mMockImpl).initializeThemingSystem();
-        mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
-        doReturn(switchUserId).when(mMockActivityManager).getCurrentUserId();
-        mEvents.onUserStarting(createTargetUser(switchUserId));
 
         verify(mMockImpl).initializeThemingSystem();
     }
@@ -183,7 +154,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         doReturn(true).when(mMockImpl).initializeThemingSystem();
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
         mWallpaperListener.onColorsChanged(colors, 0, android.view.Display.DEFAULT_DISPLAY, USER_ID,
@@ -197,7 +167,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         mEnvironment.setBootingComplete(null);
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
         mWallpaperListener.onColorsChanged(colors, 0, android.view.Display.DEFAULT_DISPLAY, USER_ID,
@@ -211,7 +180,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         doReturn(false).when(mMockImpl).initializeThemingSystem();
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
         mWallpaperListener.onColorsChanged(colors, 0, android.view.Display.DEFAULT_DISPLAY, USER_ID,
@@ -229,7 +197,6 @@ public class ThemeInitializationObserverTest {
         doReturn(USER_ID).when(mMockActivityManager).getCurrentUserId();
 
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         // 1. Trigger wallpaper change to enable overlay processing
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
@@ -238,7 +205,7 @@ public class ThemeInitializationObserverTest {
 
         ArgumentCaptor<BroadcastReceiver> receiverCaptor = ArgumentCaptor.forClass(
                 BroadcastReceiver.class);
-        verify(mContext).registerReceiverForAllUsers(receiverCaptor.capture(), any(), any(), any());
+        verify(mContext).registerReceiver(receiverCaptor.capture(), any(), any(), any());
 
         // 2. Simulate overlay changed broadcast
         Intent intent = new Intent(Intent.ACTION_OVERLAY_CHANGED);
@@ -260,7 +227,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockImpl).initializeThemingSystem();
         doReturn(USER_ID).when(mMockActivityManager).getCurrentUserId();
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         // 1. Trigger wallpaper change
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
@@ -269,7 +235,7 @@ public class ThemeInitializationObserverTest {
 
         ArgumentCaptor<BroadcastReceiver> receiverCaptor = ArgumentCaptor.forClass(
                 BroadcastReceiver.class);
-        verify(mContext).registerReceiverForAllUsers(receiverCaptor.capture(), any(), any(), any());
+        verify(mContext).registerReceiver(receiverCaptor.capture(), any(), any(), any());
 
         // 2. Simulate overlay changed broadcast for different user
         Intent intent = new Intent(Intent.ACTION_OVERLAY_CHANGED);
@@ -287,7 +253,6 @@ public class ThemeInitializationObserverTest {
         doReturn(true).when(mMockWallpaperManager).isWallpaperManagerAvailable();
         doReturn(true).when(mMockImpl).initializeThemingSystem();
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
 
@@ -308,7 +273,6 @@ public class ThemeInitializationObserverTest {
         doReturn(false).when(
                 mMockImpl).initializeThemingSystem(); // Triggers signal ready and finish
         mEvents.registerListeners();
-        mEvents.onUserStarting(createTargetUser(USER_ID));
 
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
         mWallpaperListener.onColorsChanged(colors, 0, android.view.Display.DEFAULT_DISPLAY, USER_ID,
