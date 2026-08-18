@@ -381,7 +381,7 @@ class AppWarnings {
      */
     @UiThread
     private void showUnsupportedDisplaySizeDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         UnsupportedDisplaySizeDialog unsupportedDisplaySizeDialog;
         if (mUnsupportedDisplaySizeDialogs != null) {
             unsupportedDisplaySizeDialog = mUnsupportedDisplaySizeDialogs.get(userId);
@@ -410,7 +410,7 @@ class AppWarnings {
      */
     @UiThread
     private void showUnsupportedCompileSdkDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         UnsupportedCompileSdkDialog unsupportedCompileSdkDialog;
         if (mUnsupportedCompileSdkDialogs != null) {
             unsupportedCompileSdkDialog = mUnsupportedCompileSdkDialogs.get(userId);
@@ -439,7 +439,7 @@ class AppWarnings {
      */
     @UiThread
     private void showDeprecatedTargetSdkDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         DeprecatedTargetSdkVersionDialog deprecatedTargetSdkVersionDialog;
         if (mDeprecatedTargetSdkVersionDialogs != null) {
             deprecatedTargetSdkVersionDialog = mDeprecatedTargetSdkVersionDialogs.get(userId);
@@ -468,7 +468,7 @@ class AppWarnings {
      */
     @UiThread
     private void showDeprecatedAbiDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         DeprecatedAbiDialog deprecatedAbiDialog;
         if (mDeprecatedAbiDialogs != null) {
             deprecatedAbiDialog = mDeprecatedAbiDialogs.get(userId);
@@ -498,7 +498,7 @@ class AppWarnings {
             return;
         }
 
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         PageSizeMismatchDialog pageSizeMismatchDialog;
         if (mPageSizeMismatchDialogs != null) {
             pageSizeMismatchDialog = mPageSizeMismatchDialogs.get(userId);
@@ -780,7 +780,8 @@ class AppWarnings {
     }
 
     /**
-     * Returns the user ID for handling AppWarnings per user.
+     * Returns the user ID for handling package warning flags per user.
+     * <p>
      * Per-user AppWarnings only affects the behavior of the devices that enable
      * the visible background users.
      * If the device doesn't enable visible background users, it will return the system user ID
@@ -788,8 +789,14 @@ class AppWarnings {
      * to preserve existing behavior of the device.
      * Otherwise, it will return the main user (i.e., not a profile) that is assigned to the display
      * where the activity is launched.
+     * <p>
+     * Note: This user ID is specifically used for managing persistent package flags
+     * ({@link #mPackageFlags}, such as "Do not show again" preferences via
+     * {@link #hasPackageFlag}/{@link #setPackageFlag}). For warnings that do not use
+     * persistent suppression flags in {@link #mPackageFlags}, use
+     * {@link ActivityRecord#mUserId} directly.
      */
-    private @UserIdInt int getUserIdForActivity(@NonNull ActivityRecord ar) {
+    private @UserIdInt int getUserIdForPackageFlags(@NonNull ActivityRecord ar) {
         if (!isVisibleBackgroundUsersEnabled()) {
             return USER_SYSTEM;
         }
