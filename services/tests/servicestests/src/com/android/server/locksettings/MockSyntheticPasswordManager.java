@@ -46,6 +46,7 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
             UserManager userManager,
             PasswordSlotManagerTestable passwordSlotManager,
             KeyStore keyStore,
+            Duration previousCredentialValidityPeriod,
             Supplier<Instant> systemTime,
             Supplier<Duration> timeSinceBoot) {
         this(
@@ -54,6 +55,7 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
                 userManager,
                 new WeaverConnectionTestable(passwordSlotManager),
                 keyStore,
+                previousCredentialValidityPeriod,
                 systemTime,
                 timeSinceBoot);
     }

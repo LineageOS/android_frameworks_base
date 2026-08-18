@@ -156,6 +156,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 mUserManager,
                 mPasswordSlotManager,
                 mKeyStoreRule.getKeyStore(),
+                mInjector.getPreviousCredentialValidityPeriod(),
                 () -> mInjector.getSystemTime(),
                 () -> mInjector.getTimeSinceBoot());
     }
