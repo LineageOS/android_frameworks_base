@@ -88,6 +88,7 @@ import com.android.systemui.biometrics.prompt.ui.AuthControllerUi;
 import com.android.systemui.biometrics.prompt.ui.AuthControllerUiManager;
 import com.android.systemui.biometrics.prompt.ui.AuthDialogCallback;
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams;
+import com.android.systemui.auth.biometrics.fingerprint.udfps.controller.UdfpsController;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.display.data.repository.FocusedDisplayRepository;

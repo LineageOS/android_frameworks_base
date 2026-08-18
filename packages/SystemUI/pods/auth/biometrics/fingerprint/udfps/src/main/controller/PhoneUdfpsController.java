@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.biometrics;
+package com.android.systemui.auth.biometrics.fingerprint.udfps.controller;
 
 import static android.app.StatusBarManager.SESSION_BIOMETRIC_PROMPT;
 import static android.app.StatusBarManager.SESSION_KEYGUARD;
@@ -74,6 +74,11 @@ import com.android.keyguard.UserActivityNotifier;
 import com.android.systemui.Dumpable;
 import com.android.systemui.Flags;
 import com.android.systemui.animation.ActivityTransitionAnimator;
+import com.android.systemui.auth.biometrics.fingerprint.udfps.UdfpsDisplayModeProvider;
+import com.android.systemui.biometrics.BiometricDisplayListener;
+import com.android.systemui.biometrics.UdfpsControllerOverlay;
+import com.android.systemui.biometrics.UdfpsHapticsSimulator;
+import com.android.systemui.biometrics.UdfpsShell;
 import com.android.systemui.biometrics.dagger.BiometricsBackground;
 import com.android.systemui.biometrics.dagger.UdfpsUiThread;
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor;
@@ -92,7 +97,6 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor;
-import com.android.systemui.doze.DozeReceiver;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.keyguard.ScreenLifecycle;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
@@ -144,7 +148,7 @@ import javax.inject.Inject;
  */
 @SuppressWarnings("deprecation")
 @SysUISingleton
-public class UdfpsController implements DozeReceiver, Dumpable {
+public class PhoneUdfpsController implements UdfpsController {
     private static final String TAG = "UdfpsController";
     private static final long AOD_SEND_FINGER_UP_DELAY_MILLIS = 1000;
 
@@ -274,25 +278,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
     private Runnable mAodInterruptRunnable;
     private boolean mOnFingerDown;
     private boolean mAttemptedToDismissKeyguard;
-    private final Set<Callback> mCallbacks = new HashSet<>();
-
-    @VisibleForTesting
-    public static final VibrationAttributes UDFPS_VIBRATION_ATTRIBUTES =
-            new VibrationAttributes.Builder()
-                    // vibration will bypass battery saver mode:
-                    .setUsage(VibrationAttributes.USAGE_COMMUNICATION_REQUEST)
-                    .build();
-    @VisibleForTesting
-    public static final VibrationAttributes LOCK_ICON_VIBRATION_ATTRIBUTES =
-            new VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_TOUCH)
-                    .build();
-
-    // haptic to use for successful device entry
-    public static final VibrationEffect EFFECT_CLICK =
-            VibrationEffect.get(VibrationEffect.EFFECT_CLICK);
-
-    public static final int LONG_PRESS = HapticFeedbackConstants.LONG_PRESS;
+    private final Set<UdfpsController.Callback> mCallbacks = new HashSet<>();
 
     private final ScreenLifecycle.Observer mScreenObserver = new ScreenLifecycle.Observer() {
         @Override
@@ -332,14 +318,14 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         pw.println("touchConfigId: " + touchConfigId);
     }
 
-    public class UdfpsOverlayController extends IUdfpsOverlayController.Stub {
+    public class UdfpsOverlayController extends UdfpsController.UdfpsOverlayController {
         @Override
         public void showUdfpsOverlay(long requestId, int sensorId, int reason,
                 @NonNull IUdfpsOverlayControllerCallback callback) {
             mUdfpsOverlayInteractor.setRequestId(requestId);
             mFgExecutor.execute(
                     () ->
-                            UdfpsController.this.showUdfpsOverlay(
+                            PhoneUdfpsController.this.showUdfpsOverlay(
                                     new UdfpsControllerOverlay(
                                             mInflater,
                                             mWindowManager,
@@ -374,7 +360,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                             + "mKeyguardUpdateMonitor.isFingerprintDetectionRunning()=true");
                 }
 
-                UdfpsController.this.hideUdfpsOverlay();
+                PhoneUdfpsController.this.hideUdfpsOverlay();
             });
         }
 
@@ -442,7 +428,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
          */
         public void debugOnTouch(MotionEvent event) {
             final long requestId = (mOverlay != null) ? mOverlay.getRequestId() : 0L;
-            UdfpsController.this.onTouch(requestId, event);
+            PhoneUdfpsController.this.onTouch(requestId, event);
         }
 
         /**
@@ -450,7 +436,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
          */
         public void debugOnUiReady(int sensorId) {
             final long requestId = (mOverlay != null) ? mOverlay.getRequestId() : 0L;
-            UdfpsController.this.mFingerprintManager.onUdfpsUiEvent(
+            PhoneUdfpsController.this.mFingerprintManager.onUdfpsUiEvent(
                     FingerprintManager.UDFPS_UI_READY, requestId, sensorId);
         }
 
@@ -479,7 +465,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
          */
         public void debugSetIgnoreDisplayTouches(boolean ignoreTouch) {
             final long requestId = (mOverlay != null) ? mOverlay.getRequestId() : 0L;
-            UdfpsController.this.mFingerprintManager.setIgnoreDisplayTouches(
+            PhoneUdfpsController.this.mFingerprintManager.setIgnoreDisplayTouches(
                     requestId, mSensorProps.sensorId, ignoreTouch);
         }
     }
@@ -718,7 +704,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
     }
 
     @Inject
-    public UdfpsController(
+    public PhoneUdfpsController(
             @NonNull @Main Context context,
             @NonNull Execution execution,
             @NonNull LayoutInflater inflater,
@@ -980,7 +966,8 @@ public class UdfpsController implements DozeReceiver, Dumpable {
      * This is intended to be called in response to a sensor that triggers an AOD interrupt for the
      * fingerprint sensor.
      */
-    void onAodInterrupt(int screenX, int screenY, float major, float minor) {
+    @Override
+    public void onAodInterrupt(int screenX, int screenY, float major, float minor) {
         if (mIsAodInterruptActive) {
             return;
         }
@@ -1052,14 +1039,16 @@ public class UdfpsController implements DozeReceiver, Dumpable {
     /**
      * Add a callback for fingerUp and fingerDown events
      */
-    public void addCallback(Callback cb) {
+    @Override
+    public void addCallback(UdfpsController.Callback cb) {
         mCallbacks.add(cb);
     }
 
     /**
      * Remove callback
      */
-    public void removeCallback(Callback cb) {
+    @Override
+    public void removeCallback(UdfpsController.Callback cb) {
         mCallbacks.remove(cb);
     }
 
@@ -1231,20 +1220,5 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         mOnFingerDown = false;
         unconfigureDisplay();
         cancelAodSendFingerUpAction();
-    }
-
-    /**
-     * Callback for fingerUp and fingerDown events.
-     */
-    public interface Callback {
-        /**
-         * Called onFingerUp events. Will only be called if the finger was previously down.
-         */
-        void onFingerUp();
-
-        /**
-         * Called onFingerDown events.
-         */
-        void onFingerDown();
     }
 }

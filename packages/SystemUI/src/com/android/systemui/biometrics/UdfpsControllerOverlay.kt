@@ -44,6 +44,7 @@ import android.view.accessibility.AccessibilityManager.TouchExplorationStateChan
 import com.android.app.tracing.coroutines.TrackTracer
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.KeyguardUpdateMonitor
+import com.android.systemui.auth.biometrics.fingerprint.udfps.UdfpsDisplayModeProvider
 import com.android.systemui.biometrics.dagger.UdfpsUiThread
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
