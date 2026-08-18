@@ -45,7 +45,7 @@ import java.util.Set;
 
 /** Fetcher implementation that retrieves shortcuts using {@link LauncherApps}. */
 public final class ShortcutFetcher implements Fetcher {
-    private static final String TAG = "ShortcutFetcher";
+    private static final String TAG = ShortcutFetcher.class.getSimpleName();
 
     private ShortcutFetcher() {}
 
@@ -139,7 +139,7 @@ public final class ShortcutFetcher implements Fetcher {
             return builder;
         }
 
-        ArrayMap<String, Set<String>> packageToShortcutIds = new ArrayMap<>();
+        ArrayMap<String, ArraySet<String>> packageToShortcutIds = new ArrayMap<>();
         for (EntityId entityId : targetEntities) {
             UserPackage userPackage = null;
             String id = null;
@@ -167,11 +167,15 @@ public final class ShortcutFetcher implements Fetcher {
 
         for (int i = 0; i < packageToShortcutIds.size(); i++) {
             String pkg = packageToShortcutIds.keyAt(i);
-            Set<String> ids = packageToShortcutIds.valueAt(i);
+            ArraySet<String> ids = packageToShortcutIds.valueAt(i);
 
             ShortcutQuery query = createShortcutQuery();
             query.setPackage(pkg);
-            query.setShortcutIds(new ArrayList<>(ids));
+            List<String> idList = new ArrayList<>(ids.size());
+            for (int j = 0; j < ids.size(); j++) {
+                idList.add(ids.valueAt(j));
+            }
+            query.setShortcutIds(idList);
 
             try {
                 List<ShortcutInfo> shortcuts = launcherApps.getShortcuts(query, callingUser);

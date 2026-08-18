@@ -32,25 +32,24 @@ import com.android.server.people.prediction.linkage.EntityEdgeContract.CoupledEd
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /** Maintains and maps linkages between {@link EntityId}s by querying the SQLite database cache. */
-/* package */ final class EntityLinkageManager {
+public final class EntityLinkageManager {
 
     private static final Set<Integer> SHORTCUT_AND_APP_IDS =
             Set.of(EntityId.TYPE_SHORTCUT_ID, EntityId.TYPE_USER_PACKAGE);
 
     private static final SparseArray<EntityLinkageManager> sInstances = new SparseArray<>();
 
-    /* package */ static synchronized EntityLinkageManager getInstance(@NonNull Context context) {
-        int userId = context.getUserId();
-        EntityLinkageManager instance = sInstances.get(userId);
-        if (instance == null) {
-            instance = new EntityLinkageManager(context, new EntityEdgeDbHelper(context));
-            sInstances.put(userId, instance);
-        }
-        return instance;
+    public static synchronized EntityLinkageManager getInstance(@NonNull Context context) {
+        return sInstances.compute(
+                context.getUserId(),
+                (__, existing) ->
+                        existing != null
+                                ? existing
+                                : new EntityLinkageManager(
+                                        context, new EntityEdgeDbHelper(context)));
     }
 
     private final Context mContext;
@@ -73,7 +72,7 @@ import java.util.Set;
      *     database otherwise.
      */
     @NonNull
-    /* package */ EntityIdMapper getEntityLinkages(
+    public EntityIdMapper getEntityLinkages(
             @NonNull Set<EntityId> keys, @NonNull Set<Integer> otherEntityTypes) {
         if (keys.isEmpty()) {
             return EntityIdMapper.EMPTY;
@@ -82,7 +81,7 @@ import java.util.Set;
         EntityIdCache cache = new EntityIdCache(mContext.getUserId());
 
         if (!otherEntityTypes.isEmpty()) {
-            Set<Integer> sourceEntityTypes = new ArraySet<>();
+            ArraySet<Integer> sourceEntityTypes = new ArraySet<>();
             for (EntityId id : keys) {
                 sourceEntityTypes.add(id.getType());
             }
@@ -92,7 +91,7 @@ import java.util.Set;
                 return EntityIdMapper.EMPTY;
             }
 
-            Set<Integer> allEntityTypes = new ArraySet<>(sourceEntityTypes);
+            ArraySet<Integer> allEntityTypes = new ArraySet<>(sourceEntityTypes);
             allEntityTypes.addAll(otherEntityTypes);
             if (allEntityTypes.equals(SHORTCUT_AND_APP_IDS)
                     && !(sourceEntityTypes.contains(EntityId.TYPE_USER_PACKAGE)
@@ -108,19 +107,16 @@ import java.util.Set;
                     }
                     EntityId appEid =
                             cache.getAppPackageId(shortcutId.getUserPackage().packageName);
-                    clusters.add(
-                            new EntityCluster(
-                                    id,
-                                    Set.of(
-                                            new AnnotatedEntityId(
-                                                    appEid, AnnotatedEntityId.Provenance.NATIVE))));
+                    ArraySet<AnnotatedEntityId> members = new ArraySet<>(/* capacity= */ 1);
+                    members.add(new AnnotatedEntityId(appEid, AnnotatedEntityId.Provenance.NATIVE));
+                    clusters.add(new EntityCluster(id, members));
                 }
                 return new EntityIdMapper(clusters);
             }
         }
 
         // Perform 2-hop database expansion in a read-only transaction
-        Set<CoupledEdge> edges =
+        ArraySet<CoupledEdge> edges =
                 mDbHelper.readOnlyTransaction(db -> getEdgesFromDb(db, keys, cache));
 
         return edges == null || edges.isEmpty()
@@ -128,18 +124,19 @@ import java.util.Set;
                 : new EntityIdMapper(buildEntityClusters(edges, cache));
     }
 
-    private Set<CoupledEdge> getEdgesFromDb(
+    private ArraySet<CoupledEdge> getEdgesFromDb(
             @NonNull SQLiteDatabase db, @NonNull Set<EntityId> keys, @NonNull EntityIdCache cache) {
-        Set<CoupledEdge> firstHop = queryEdges(db, keys);
+        ArraySet<CoupledEdge> firstHop = queryEdges(db, keys);
         if (firstHop.isEmpty()) {
-            return Collections.emptySet();
+            return new ArraySet<>();
         }
 
         // Extract L2 hop keys (only contact IDs and shortcut IDs are valid expansion roots)
-        Set<Long> contactIdsL2 = new ArraySet<>();
-        Map<String, Set<String>> shortcutIdsL2 = new ArrayMap<>();
+        ArraySet<Long> contactIdsL2 = new ArraySet<>();
+        ArrayMap<String, ArraySet<String>> shortcutIdsL2 = new ArrayMap<>();
 
-        for (CoupledEdge edge : firstHop) {
+        for (int i = 0; i < firstHop.size(); i++) {
+            CoupledEdge edge = firstHop.valueAt(i);
             if (edge.contactId() != null && !keys.contains(cache.getContactId(edge.contactId()))) {
                 contactIdsL2.add(edge.contactId());
             }
@@ -162,17 +159,18 @@ import java.util.Set;
                 db,
                 contactIdsL2,
                 shortcutIdsL2,
-                Collections.emptySet(),
-                Collections.emptySet(),
+                /* appPackages= */ new ArraySet<>(),
+                /* fieldIds= */ new ArraySet<>(),
                 firstHop);
         return firstHop;
     }
 
-    private Set<CoupledEdge> queryEdges(@NonNull SQLiteDatabase db, @NonNull Set<EntityId> ids) {
-        Set<Long> contactIds = new ArraySet<>();
-        Map<String, Set<String>> shortcutIds = new ArrayMap<>();
-        Set<String> appPackages = new ArraySet<>();
-        Set<String> fieldIds = new ArraySet<>();
+    private ArraySet<CoupledEdge> queryEdges(
+            @NonNull SQLiteDatabase db, @NonNull Set<EntityId> ids) {
+        ArraySet<Long> contactIds = new ArraySet<>();
+        ArrayMap<String, ArraySet<String>> shortcutIds = new ArrayMap<>();
+        ArraySet<String> appPackages = new ArraySet<>();
+        ArraySet<String> fieldIds = new ArraySet<>();
 
         for (EntityId id : ids) {
             switch (id.getType()) {
@@ -196,35 +194,48 @@ import java.util.Set;
                 case EntityId.TYPE_NAME -> fieldIds.add(id.getName());
             }
         }
-        Set<CoupledEdge> edges = new ArraySet<>();
+        ArraySet<CoupledEdge> edges = new ArraySet<>();
         queryEdges(db, contactIds, shortcutIds, appPackages, fieldIds, edges);
         return edges;
     }
 
     private void queryEdges(
             @NonNull SQLiteDatabase db,
-            @NonNull Set<Long> contactIds,
-            @NonNull Map<String, Set<String>> shortcutIds,
-            @NonNull Set<String> appPackages,
-            @NonNull Set<String> fieldIds,
-            @NonNull Set<CoupledEdge> outEdges) {
+            @NonNull ArraySet<Long> contactIds,
+            @NonNull ArrayMap<String, ArraySet<String>> shortcutIds,
+            @NonNull ArraySet<String> appPackages,
+            @NonNull ArraySet<String> fieldIds,
+            @NonNull ArraySet<CoupledEdge> outEdges) {
         if (!contactIds.isEmpty() || !fieldIds.isEmpty()) {
-            outEdges.addAll(EntityEdgeDbHelper.getContactCentricEdges(db, contactIds, fieldIds));
+            ArraySet<CoupledEdge> edges =
+                    EntityEdgeDbHelper.getContactCentricEdges(db, contactIds, fieldIds);
+            for (int i = 0; i < edges.size(); i++) {
+                outEdges.add(edges.valueAt(i));
+            }
         }
         if (!shortcutIds.isEmpty() || !fieldIds.isEmpty()) {
-            outEdges.addAll(EntityEdgeDbHelper.getShortcutCentricEdges(db, shortcutIds, fieldIds));
+            ArraySet<CoupledEdge> edges =
+                    EntityEdgeDbHelper.getShortcutCentricEdges(db, shortcutIds, fieldIds);
+            for (int i = 0; i < edges.size(); i++) {
+                outEdges.add(edges.valueAt(i));
+            }
         }
         if (!appPackages.isEmpty()) {
-            outEdges.addAll(EntityEdgeDbHelper.getShortcutAppEdges(db, appPackages));
+            ArraySet<CoupledEdge> edges = EntityEdgeDbHelper.getShortcutAppEdges(db, appPackages);
+            for (int i = 0; i < edges.size(); i++) {
+                outEdges.add(edges.valueAt(i));
+            }
         }
     }
 
     private List<EntityCluster> buildEntityClusters(
-            @NonNull Set<CoupledEdge> edges, @NonNull EntityIdCache cache) {
-        LongSparseArray<Set<AnnotatedEntityId>> contactMembers = new LongSparseArray<>();
-        Map<String, Map<String, Set<AnnotatedEntityId>>> shortcutMembers = new ArrayMap<>();
+            @NonNull ArraySet<CoupledEdge> edges, @NonNull EntityIdCache cache) {
+        LongSparseArray<ArraySet<AnnotatedEntityId>> contactMembers = new LongSparseArray<>();
+        ArrayMap<String, ArrayMap<String, ArraySet<AnnotatedEntityId>>> shortcutMembers =
+                new ArrayMap<>();
 
-        for (CoupledEdge edge : edges) {
+        for (int i = 0; i < edges.size(); i++) {
+            CoupledEdge edge = edges.valueAt(i);
             EntityId fieldEid = null;
             if (edge.fieldType() != null && edge.fieldId() != null) {
                 fieldEid = cache.getFieldId(edge.fieldType(), edge.fieldId());
@@ -234,12 +245,10 @@ import java.util.Set;
 
             // 1. Populate Contact clusters
             if (edge.contactId() != null && fieldEid != null) {
-                long cId = edge.contactId();
-                Set<AnnotatedEntityId> members = contactMembers.get(cId);
-                if (members == null) {
-                    members = new ArraySet<>();
-                    contactMembers.put(cId, members);
-                }
+                ArraySet<AnnotatedEntityId> members =
+                        contactMembers.compute(
+                                edge.contactId(),
+                                (__, existing) -> existing != null ? existing : new ArraySet<>());
                 members.add(new AnnotatedEntityId(fieldEid, AnnotatedEntityId.Provenance.NATIVE));
             }
 
@@ -247,9 +256,9 @@ import java.util.Set;
             if (edge.shortcutId() != null && edge.appPackageName() != null) {
                 String pkg = edge.appPackageName();
                 String shortcutId = edge.shortcutId();
-                Map<String, Set<AnnotatedEntityId>> pkgShortcuts =
+                ArrayMap<String, ArraySet<AnnotatedEntityId>> pkgShortcuts =
                         shortcutMembers.computeIfAbsent(pkg, k -> new ArrayMap<>());
-                Set<AnnotatedEntityId> members =
+                ArraySet<AnnotatedEntityId> members =
                         pkgShortcuts.computeIfAbsent(shortcutId, k -> new ArraySet<>());
                 members.add(
                         new AnnotatedEntityId(
@@ -267,14 +276,12 @@ import java.util.Set;
             long cId = contactMembers.keyAt(i);
             clusters.add(new EntityCluster(cache.getContactId(cId), contactMembers.valueAt(i)));
         }
-        for (Map.Entry<String, Map<String, Set<AnnotatedEntityId>>> pkgEntry :
-                shortcutMembers.entrySet()) {
-            String pkg = pkgEntry.getKey();
-            for (Map.Entry<String, Set<AnnotatedEntityId>> sEntry :
-                    pkgEntry.getValue().entrySet()) {
-                String sId = sEntry.getKey();
-                EntityId shortcutEid = cache.getShortcutId(pkg, sId);
-                clusters.add(new EntityCluster(shortcutEid, sEntry.getValue()));
+        for (int i = 0; i < shortcutMembers.size(); i++) {
+            String pkg = shortcutMembers.keyAt(i);
+            ArrayMap<String, ArraySet<AnnotatedEntityId>> pkgShortcuts = shortcutMembers.valueAt(i);
+            for (int j = 0; j < pkgShortcuts.size(); j++) {
+                EntityId shortcutEid = cache.getShortcutId(pkg, pkgShortcuts.keyAt(j));
+                clusters.add(new EntityCluster(shortcutEid, pkgShortcuts.valueAt(j)));
             }
         }
 
@@ -291,9 +298,11 @@ import java.util.Set;
         };
     }
 
-    private static ArraySet<EntityField> filterValidContactFields(@NonNull Set<EntityId> fields) {
+    private static ArraySet<EntityField> filterValidContactFields(
+            @NonNull ArraySet<EntityId> fields) {
         ArraySet<EntityField> valid = new ArraySet<>();
-        for (EntityId id : fields) {
+        for (int i = 0; i < fields.size(); i++) {
+            EntityId id = fields.valueAt(i);
             int type = id.getType();
             String key = getFieldKey(id);
             if (key != null) {
@@ -303,9 +312,10 @@ import java.util.Set;
         return valid;
     }
 
-    private static ArraySet<String> filterValidShortcutFields(@NonNull Set<EntityId> fields) {
+    private static ArraySet<String> filterValidShortcutFields(@NonNull ArraySet<EntityId> fields) {
         ArraySet<String> valid = new ArraySet<>();
-        for (EntityId id : fields) {
+        for (int i = 0; i < fields.size(); i++) {
+            EntityId id = fields.valueAt(i);
             String key = getFieldKey(id);
             if (key != null) {
                 valid.add(key);
@@ -314,9 +324,9 @@ import java.util.Set;
         return valid;
     }
 
-    private static LongSparseArray<Set<EntityField>> filterValidContacts(
+    private static LongSparseArray<ArraySet<EntityField>> filterValidContacts(
             @NonNull LongSparseArray<ArraySet<EntityId>> contacts) {
-        LongSparseArray<Set<EntityField>> filtered = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityField>> filtered = new LongSparseArray<>(contacts.size());
         for (int i = 0; i < contacts.size(); i++) {
             long contactId = contacts.keyAt(i);
             ArraySet<EntityId> fields = contacts.valueAt(i);
@@ -330,9 +340,9 @@ import java.util.Set;
         return filtered;
     }
 
-    private static Map<String, Map<String, Set<String>>> filterValidShortcuts(
+    private static ArrayMap<String, ArrayMap<String, ArraySet<String>>> filterValidShortcuts(
             @NonNull ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts) {
-        Map<String, Map<String, Set<String>>> filtered = new ArrayMap<>();
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> filtered = new ArrayMap<>();
         for (int i = 0; i < shortcuts.size(); i++) {
             String pkg = shortcuts.keyAt(i);
             if (pkg.isEmpty()) continue;
@@ -343,7 +353,7 @@ import java.util.Set;
                 if (shortcutId.isEmpty()) continue;
                 ArraySet<EntityId> fields = pkgShortcuts.valueAt(j);
                 if (fields != null) {
-                    Set<String> validFields = filterValidShortcutFields(fields);
+                    ArraySet<String> validFields = filterValidShortcutFields(fields);
                     if (!validFields.isEmpty()) {
                         filtered.computeIfAbsent(pkg, k -> new ArrayMap<>())
                                 .put(shortcutId, validFields);
@@ -360,7 +370,7 @@ import java.util.Set;
      * @param contacts The new contacts to populate.
      */
     /* package */ void populateContacts(@NonNull LongSparseArray<ArraySet<EntityId>> contacts) {
-        LongSparseArray<Set<EntityField>> contactsToInsert = filterValidContacts(contacts);
+        LongSparseArray<ArraySet<EntityField>> contactsToInsert = filterValidContacts(contacts);
         mDbHelper.writableTransaction(
                 db -> {
                     db.delete(
@@ -380,7 +390,8 @@ import java.util.Set;
      */
     /* package */ void populateShortcuts(
             @NonNull ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts) {
-        Map<String, Map<String, Set<String>>> shortcutsToInsert = filterValidShortcuts(shortcuts);
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcutsToInsert =
+                filterValidShortcuts(shortcuts);
 
         mDbHelper.writableTransaction(
                 db -> {
@@ -400,7 +411,7 @@ import java.util.Set;
     /**
      * Updates the contact linkage database with the provided changes.
      *
-     * This is a state-based update. For each contact in the input: - If the value is null or
+     * <p>This is a state-based update. For each contact in the input: - If the value is null or
      * empty, the contact and all its edges are deleted. - Otherwise, all existing edges for the
      * contact are cleared, and the new set of fields is inserted.
      *
@@ -408,7 +419,7 @@ import java.util.Set;
      *     triggers deletion.
      */
     /* package */ void updateContacts(@NonNull LongSparseArray<ArraySet<EntityId>> contacts) {
-        Set<Long> contactsToClear = new ArraySet<>();
+        ArraySet<Long> contactsToClear = new ArraySet<>();
 
         for (int i = 0; i < contacts.size(); i++) {
             contactsToClear.add(contacts.keyAt(i));
@@ -417,7 +428,7 @@ import java.util.Set;
         if (contactsToClear.isEmpty()) {
             return;
         }
-        LongSparseArray<Set<EntityField>> contactsToInsert = filterValidContacts(contacts);
+        LongSparseArray<ArraySet<EntityField>> contactsToInsert = filterValidContacts(contacts);
 
         mDbHelper.writableTransaction(
                 db -> {
@@ -445,8 +456,13 @@ import java.util.Set;
             return;
         }
 
-        Set<String> packagesToClear = shortcuts.keySet();
-        Map<String, Map<String, Set<String>>> shortcutsToInsert = filterValidShortcuts(shortcuts);
+        ArraySet<String> packagesToClear = new ArraySet<>(shortcuts.size());
+        for (int i = 0; i < shortcuts.size(); i++) {
+            packagesToClear.append(shortcuts.keyAt(i));
+        }
+
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcutsToInsert =
+                filterValidShortcuts(shortcuts);
 
         mDbHelper.writableTransaction(
                 db -> {
@@ -459,4 +475,3 @@ import java.util.Set;
                 });
     }
 }
-

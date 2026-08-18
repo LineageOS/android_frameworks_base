@@ -54,7 +54,7 @@ import java.util.function.Function;
 
 /** Fetches contact data from ContactsProvider (CP2). */
 public final class ContactFetcher implements Fetcher {
-    private static final String TAG = "ContactFetcher";
+    private static final String TAG = ContactFetcher.class.getSimpleName();
 
     private static final String[] COMMON_DATA_PROJECTION =
             new String[] {Data.CONTACT_ID, Data.MIMETYPE};
@@ -555,7 +555,7 @@ public final class ContactFetcher implements Fetcher {
                 }
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error fetching contacts from Data table: " + e.getMessage(), e);
+            Log.e(TAG, "Error fetching contacts from Data table.", e);
         }
 
         if (contactBuilders.size() > 0
@@ -637,7 +637,7 @@ public final class ContactFetcher implements Fetcher {
                 }
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error fetching account info: " + e.getMessage(), e);
+            Log.e(TAG, "Error fetching account info.", e);
         }
     }
 

@@ -16,6 +16,7 @@
 
 package com.android.server.people.prediction.linkage;
 
+import static com.android.server.people.prediction.testutils.CollectionUtils.*;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.ActivityThread;
@@ -26,20 +27,15 @@ import android.content.pm.UserPackage;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LongSparseArray;
-import com.android.server.people.prediction.linkage.EntityEdgeContract.CoupledEdge;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-
 import androidx.test.filters.SmallTest;
+
+import com.android.server.people.prediction.linkage.EntityEdgeContract.CoupledEdge;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import java.util.Collections;
-import java.util.Map;
-import java.util.Set;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -123,18 +119,20 @@ public final class EntityLinkageManagerTest {
                     mDbHelper.onCreate(db);
 
                     // Populates Contacts
-                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+                    LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
                     contacts.put(
                             CONTACT_ID1,
-                            Set.of(
+                            arraySetOf(
                                     new EntityField(EntityId.TYPE_NAME, NAME1),
                                     new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
-                    contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_NAME, NAME2)));
+                    contacts.put(
+                            CONTACT_ID2, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME2)));
                     EntityEdgeDbHelper.insertContacts(db, contacts);
 
                     // Populates Shortcuts
-                    Map<String, Map<String, Set<String>>> shortcuts =
-                            Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(NAME3, PHONE1)));
+                    ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                            arrayMapOf(
+                                    PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(NAME3, PHONE1)));
                     EntityEdgeDbHelper.insertShortcuts(db, shortcuts);
                     return null;
                 });
@@ -143,7 +141,7 @@ public final class EntityLinkageManagerTest {
         // map
         EntityId[] queryIds = {mContactEid1, mShortcutEid1, mPhoneEid1};
         for (EntityId queryId : queryIds) {
-            EntityIdMapper mapper = mManager.getEntityLinkages(Set.of(queryId), Set.of());
+            EntityIdMapper mapper = mManager.getEntityLinkages(arraySetOf(queryId), arraySetOf());
 
             // Assert Contact 1 native fields
             assertThat(mapper.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
@@ -169,7 +167,7 @@ public final class EntityLinkageManagerTest {
         // Test querying CONTACT_EID2 or NAME_EID2: they should resolve contact 2 only
         EntityId[] queryIds2 = {mContactEid2, mNameEid2};
         for (EntityId queryId : queryIds2) {
-            EntityIdMapper mapper = mManager.getEntityLinkages(Set.of(queryId), Set.of());
+            EntityIdMapper mapper = mManager.getEntityLinkages(arraySetOf(queryId), arraySetOf());
             assertThat(mapper.getTargetIds(mContactEid2, EntityId.TYPE_NAME))
                     .containsExactly(mNameEid2);
             assertThat(mapper.getTargetIds(mNameEid2, EntityId.TYPE_CONTACT_ID))
@@ -180,7 +178,7 @@ public final class EntityLinkageManagerTest {
 
     @Test
     public void testGetEntityLinkages_emptyLookupKeySet() {
-        EntityIdMapper mapper = mManager.getEntityLinkages(Set.of(), Set.of());
+        EntityIdMapper mapper = mManager.getEntityLinkages(arraySetOf(), arraySetOf());
         assertThat(mapper.isEmpty()).isTrue();
     }
 
@@ -190,37 +188,40 @@ public final class EntityLinkageManagerTest {
                 db -> {
                     mDbHelper.onCreate(db);
                     // Populates Contacts
-                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+                    LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
                     contacts.put(
                             CONTACT_ID1,
-                            Set.of(
+                            arraySetOf(
                                     new EntityField(EntityId.TYPE_NAME, NAME1),
                                     new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
-                    contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_NAME, NAME2)));
+                    contacts.put(
+                            CONTACT_ID2, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME2)));
                     EntityEdgeDbHelper.insertContacts(db, contacts);
 
                     // Populates Shortcuts
-                    Map<String, Map<String, Set<String>>> shortcuts =
-                            Map.of(
+                    ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                            arrayMapOf(
                                     "com.google.pwm.test1",
-                                    Map.of(SHORTCUT_ID1, Set.of(NAME3, PHONE1)));
+                                    arrayMapOf(SHORTCUT_ID1, arraySetOf(NAME3, PHONE1)));
                     EntityEdgeDbHelper.insertShortcuts(db, shortcuts);
                     return null;
                 });
 
         EntityIdMapper mapper1 =
                 mManager.getEntityLinkages(
-                        Set.of(mContactEid1, mContactEid2), Set.of(EntityId.TYPE_CONTACT_ID));
+                        arraySetOf(mContactEid1, mContactEid2),
+                        arraySetOf(EntityId.TYPE_CONTACT_ID));
         assertThat(mapper1.isEmpty()).isTrue();
 
         EntityIdMapper mapper2 =
                 mManager.getEntityLinkages(
-                        Set.of(mShortcutEid1, mShortcutEid2), Set.of(EntityId.TYPE_SHORTCUT_ID));
+                        arraySetOf(mShortcutEid1, mShortcutEid2),
+                        arraySetOf(EntityId.TYPE_SHORTCUT_ID));
         assertThat(mapper2.isEmpty()).isTrue();
 
         EntityIdMapper mapper3 =
                 mManager.getEntityLinkages(
-                        Set.of(mAppEid1, mAppEidGmail), Set.of(EntityId.TYPE_USER_PACKAGE));
+                        arraySetOf(mAppEid1, mAppEidGmail), arraySetOf(EntityId.TYPE_USER_PACKAGE));
         assertThat(mapper3.isEmpty()).isTrue();
     }
 
@@ -231,12 +232,12 @@ public final class EntityLinkageManagerTest {
                     mDbHelper.onCreate(db);
                     // Insert label name into database. If DB is queried, this label will be in the
                     // clusters.
-                    Map<String, Map<String, Set<String>>> shortcuts =
-                            Map.of(
+                    ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                            arrayMapOf(
                                     "com.google.pwm.test1",
-                                    Map.of(SHORTCUT_ID1, Set.of(NAME1)),
+                                    arrayMapOf(SHORTCUT_ID1, arraySetOf(NAME1)),
                                     GMAIL_PKG_NAME,
-                                    Map.of(SHORTCUT_ID2, Set.of(NAME2)));
+                                    arrayMapOf(SHORTCUT_ID2, arraySetOf(NAME2)));
                     EntityEdgeDbHelper.insertShortcuts(db, shortcuts);
                     return null;
                 });
@@ -244,7 +245,8 @@ public final class EntityLinkageManagerTest {
         // 1. Querying shortcut IDs only: should resolve in-memory directly
         EntityIdMapper mapper1 =
                 mManager.getEntityLinkages(
-                        Set.of(mShortcutEid1, mShortcutEid2), Set.of(EntityId.TYPE_USER_PACKAGE));
+                        arraySetOf(mShortcutEid1, mShortcutEid2),
+                        arraySetOf(EntityId.TYPE_USER_PACKAGE));
 
         assertThat(mapper1.getTargetIds(mShortcutEid1, EntityId.TYPE_USER_PACKAGE))
                 .containsExactly(mAppEid1);
@@ -257,7 +259,8 @@ public final class EntityLinkageManagerTest {
         // in-memory directly and not load full clusters from DB.
         EntityIdMapper mapper2 =
                 mManager.getEntityLinkages(
-                        Set.of(mShortcutEid1, mAppEidGmail), Set.of(EntityId.TYPE_USER_PACKAGE));
+                        arraySetOf(mShortcutEid1, mAppEidGmail),
+                        arraySetOf(EntityId.TYPE_USER_PACKAGE));
 
         assertThat(mapper2.getTargetIds(mShortcutEid1, EntityId.TYPE_USER_PACKAGE))
                 .containsExactly(mAppEid1);
@@ -272,18 +275,22 @@ public final class EntityLinkageManagerTest {
         mDbHelper.writableTransaction(
                 db -> {
                     mDbHelper.onCreate(db);
-                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
-                    contacts.put(CONTACT_ID1, Set.of(new EntityField(EntityId.TYPE_NAME, NAME1)));
+                    LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
+                    contacts.put(
+                            CONTACT_ID1, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME1)));
                     EntityEdgeDbHelper.insertContacts(db, contacts);
 
-                    Map<String, Map<String, Set<String>>> shortcuts =
-                            Map.of("com.google.pwm.test1", Map.of(SHORTCUT_ID1, Set.of(NAME1)));
+                    ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                            arrayMapOf(
+                                    "com.google.pwm.test1",
+                                    arrayMapOf(SHORTCUT_ID1, arraySetOf(NAME1)));
                     EntityEdgeDbHelper.insertShortcuts(db, shortcuts);
                     return null;
                 });
 
         EntityIdMapper mapper1 =
-                mManager.getEntityLinkages(Set.of(mAppEid1), Set.of(EntityId.TYPE_SHORTCUT_ID));
+                mManager.getEntityLinkages(
+                        arraySetOf(mAppEid1), arraySetOf(EntityId.TYPE_SHORTCUT_ID));
 
         assertThat(mapper1.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
                 .containsExactly(mNameEid1);
@@ -294,7 +301,7 @@ public final class EntityLinkageManagerTest {
 
         EntityIdMapper mapper2 =
                 mManager.getEntityLinkages(
-                        Set.of(mAppEid1, mShortcutEid1), Set.of(EntityId.TYPE_SHORTCUT_ID));
+                        arraySetOf(mAppEid1, mShortcutEid1), arraySetOf(EntityId.TYPE_SHORTCUT_ID));
         assertThat(mapper2.getTargetIds(mShortcutEid1, EntityId.TYPE_USER_PACKAGE))
                 .containsExactly(mAppEid1);
     }
@@ -302,22 +309,23 @@ public final class EntityLinkageManagerTest {
     @Test
     public void testGetEntityLinkages_byAppId() {
         // Populate contacts: Contact 1 -> Name 1, Phone 1
-        LongSparseArray<Set<EntityId>> contacts = new LongSparseArray<>();
-        contacts.put(CONTACT_ID1, Set.of(mNameEid1, mPhoneEid1));
+        LongSparseArray<ArraySet<EntityId>> contacts = new LongSparseArray<>();
+        contacts.put(CONTACT_ID1, arraySetOf(mNameEid1, mPhoneEid1));
 
         // Populate shortcuts:
         // Shortcut 1 (App 1) -> Name 1
         // Shortcut 2 (App 2 / Gmail) -> Name 2, Phone 1
-        Map<String, Map<String, Set<EntityId>>> shortcuts =
-                Map.of(
-                        PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid1)),
-                        GMAIL_PKG_NAME, Map.of(SHORTCUT_ID2, Set.of(mNameEid2, mPhoneEid1)));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts =
+                arrayMapOf(
+                        PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid1)),
+                        GMAIL_PKG_NAME,
+                                arrayMapOf(SHORTCUT_ID2, arraySetOf(mNameEid2, mPhoneEid1)));
 
-        mManager.populateContacts(toSparseArray(contacts));
-        mManager.populateShortcuts(toArrayMap(shortcuts));
+        mManager.populateContacts(contacts);
+        mManager.populateShortcuts(shortcuts);
 
         // Query by App 1 Eid (mAppEid1)
-        EntityIdMapper mapper = mManager.getEntityLinkages(Set.of(mAppEid1), Set.of());
+        EntityIdMapper mapper = mManager.getEntityLinkages(arraySetOf(mAppEid1), arraySetOf());
 
         // Verify Contact 1 is resolved on Name 1 (coupled via Shortcut 1).
         assertThat(mapper.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
@@ -346,21 +354,21 @@ public final class EntityLinkageManagerTest {
     @Test
     public void testPopulateEntityLinkage() {
         // 1. Prepare clean mappings
-        LongSparseArray<Set<EntityId>> contacts = new LongSparseArray<>();
-        contacts.put(CONTACT_ID1, Set.of(mNameEid1, mPhoneEid1));
-        contacts.put(CONTACT_ID2, Set.of(mNameEid2));
+        LongSparseArray<ArraySet<EntityId>> contacts = new LongSparseArray<>();
+        contacts.put(CONTACT_ID1, arraySetOf(mNameEid1, mPhoneEid1));
+        contacts.put(CONTACT_ID2, arraySetOf(mNameEid2));
 
-        Map<String, Map<String, Set<EntityId>>> shortcuts =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid3, mPhoneEid1)));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid3, mPhoneEid1)));
 
         // 2. Call populate
-        mManager.populateContacts(toSparseArray(contacts));
-        mManager.populateShortcuts(toArrayMap(shortcuts));
+        mManager.populateContacts(contacts);
+        mManager.populateShortcuts(shortcuts);
 
         // 3. Query and verify using the same assertions as testGetEntityLinkages
         EntityId[] queryIds = {mContactEid1, mShortcutEid1, mPhoneEid1};
         for (EntityId queryId : queryIds) {
-            EntityIdMapper mapper = mManager.getEntityLinkages(Set.of(queryId), Set.of());
+            EntityIdMapper mapper = mManager.getEntityLinkages(arraySetOf(queryId), arraySetOf());
 
             assertThat(mapper.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
                     .containsExactly(mNameEid1);
@@ -379,30 +387,30 @@ public final class EntityLinkageManagerTest {
     @Test
     public void testUpdateEntityLinkage() {
         // 1. Initial populate
-        LongSparseArray<Set<EntityId>> contacts1 = new LongSparseArray<>();
-        contacts1.put(CONTACT_ID1, Set.of(mNameEid1));
-        contacts1.put(CONTACT_ID2, Set.of(mNameEid2));
+        LongSparseArray<ArraySet<EntityId>> contacts1 = new LongSparseArray<>();
+        contacts1.put(CONTACT_ID1, arraySetOf(mNameEid1));
+        contacts1.put(CONTACT_ID2, arraySetOf(mNameEid2));
 
-        Map<String, Map<String, Set<EntityId>>> shortcuts1 =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid3)));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts1 =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid3)));
 
-        mManager.populateContacts(toSparseArray(contacts1));
-        mManager.populateShortcuts(toArrayMap(shortcuts1));
+        mManager.populateContacts(contacts1);
+        mManager.populateShortcuts(shortcuts1);
 
         // 2. Prepare update (Contact 1 adds phone, Contact 2 deleted, Shortcut 1 adds phone)
-        LongSparseArray<Set<EntityId>> contacts2 = new LongSparseArray<>();
-        contacts2.put(CONTACT_ID1, Set.of(mNameEid1, mPhoneEid1));
+        LongSparseArray<ArraySet<EntityId>> contacts2 = new LongSparseArray<>();
+        contacts2.put(CONTACT_ID1, arraySetOf(mNameEid1, mPhoneEid1));
 
-        Map<String, Map<String, Set<EntityId>>> shortcuts2 =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid3, mPhoneEid1)));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts2 =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid3, mPhoneEid1)));
 
         // 3. Call update (Contact 2 deleted, no shortcut deletes)
         contacts2.put(CONTACT_ID2, null);
-        mManager.updateContacts(toSparseArray(contacts2));
-        mManager.updateShortcuts(toArrayMap(shortcuts2));
+        mManager.updateContacts(contacts2);
+        mManager.updateShortcuts(shortcuts2);
 
         // 4. Query and verify
-        EntityIdMapper mapper = mManager.getEntityLinkages(Set.of(mContactEid1), Set.of());
+        EntityIdMapper mapper = mManager.getEntityLinkages(arraySetOf(mContactEid1), arraySetOf());
 
         // Contact 1 should have name1 and phone1
         assertThat(mapper.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
@@ -417,19 +425,19 @@ public final class EntityLinkageManagerTest {
                 .containsExactly(mNameEid3, mNameEid1);
 
         // Contact 2 should be deleted (querying it returns empty)
-        EntityIdMapper mapper2 = mManager.getEntityLinkages(Set.of(mContactEid2), Set.of());
+        EntityIdMapper mapper2 = mManager.getEntityLinkages(arraySetOf(mContactEid2), arraySetOf());
         assertThat(mapper2.isEmpty()).isTrue();
     }
 
     @Test
     public void testUpdateEntityLinkage_detailed() {
         // 1. Initial add: Contact 1 with Name 1, Email 1, Phone 1
-        LongSparseArray<Set<EntityId>> contacts1 = new LongSparseArray<>();
-        contacts1.put(CONTACT_ID1, Set.of(mNameEid1, mEmailEid1, mPhoneEid1));
+        LongSparseArray<ArraySet<EntityId>> contacts1 = new LongSparseArray<>();
+        contacts1.put(CONTACT_ID1, arraySetOf(mNameEid1, mEmailEid1, mPhoneEid1));
 
-        mManager.updateContacts(toSparseArray(contacts1));
+        mManager.updateContacts(contacts1);
 
-        EntityIdMapper mapper1 = mManager.getEntityLinkages(Set.of(mContactEid1), Set.of());
+        EntityIdMapper mapper1 = mManager.getEntityLinkages(arraySetOf(mContactEid1), arraySetOf());
         assertThat(mapper1.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
                 .containsExactly(mNameEid1);
         assertThat(mapper1.getTargetIds(mContactEid1, EntityId.TYPE_EMAIL_ADDRESS))
@@ -440,12 +448,12 @@ public final class EntityLinkageManagerTest {
         // 2. Update: Swap Email 1 for Phone 2 (so now it has Name 1, Phone 1, Phone 2, and NO Email
         // 1)
         EntityId phoneEid2 = EntityId.phoneNumber(PHONE2);
-        LongSparseArray<Set<EntityId>> contacts2 = new LongSparseArray<>();
-        contacts2.put(CONTACT_ID1, Set.of(mNameEid1, mPhoneEid1, phoneEid2));
+        LongSparseArray<ArraySet<EntityId>> contacts2 = new LongSparseArray<>();
+        contacts2.put(CONTACT_ID1, arraySetOf(mNameEid1, mPhoneEid1, phoneEid2));
 
-        mManager.updateContacts(toSparseArray(contacts2));
+        mManager.updateContacts(contacts2);
 
-        EntityIdMapper mapper2 = mManager.getEntityLinkages(Set.of(mContactEid1), Set.of());
+        EntityIdMapper mapper2 = mManager.getEntityLinkages(arraySetOf(mContactEid1), arraySetOf());
         assertThat(mapper2.getTargetIds(mContactEid1, EntityId.TYPE_NAME))
                 .containsExactly(mNameEid1);
         assertThat(mapper2.getTargetIds(mContactEid1, EntityId.TYPE_EMAIL_ADDRESS))
@@ -454,11 +462,11 @@ public final class EntityLinkageManagerTest {
                 .containsExactly(mPhoneEid1, phoneEid2);
 
         // 3. Delete: Delete Contact 1
-        LongSparseArray<Set<EntityId>> deletes = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityId>> deletes = new LongSparseArray<>();
         deletes.put(CONTACT_ID1, null);
-        mManager.updateContacts(toSparseArray(deletes));
+        mManager.updateContacts(deletes);
 
-        EntityIdMapper mapper3 = mManager.getEntityLinkages(Set.of(mContactEid1), Set.of());
+        EntityIdMapper mapper3 = mManager.getEntityLinkages(arraySetOf(mContactEid1), arraySetOf());
         assertThat(mapper3.isEmpty()).isTrue();
     }
 
@@ -466,14 +474,14 @@ public final class EntityLinkageManagerTest {
     public void testPopulateContacts() {
         EntityId emailEid2 = EntityId.emailAddress(EMAIL2);
         // 1. Prepare clean mappings
-        LongSparseArray<Set<EntityId>> contacts = new LongSparseArray<>();
-        contacts.put(CONTACT_ID1, Set.of(mNameEid1, mEmailEid1, mPhoneEid1));
-        contacts.put(CONTACT_ID2, Set.of(mNameEid2, emailEid2));
-        contacts.put(CONTACT_ID3, Set.of(mPhoneEid1));
+        LongSparseArray<ArraySet<EntityId>> contacts = new LongSparseArray<>();
+        contacts.put(CONTACT_ID1, arraySetOf(mNameEid1, mEmailEid1, mPhoneEid1));
+        contacts.put(CONTACT_ID2, arraySetOf(mNameEid2, emailEid2));
+        contacts.put(CONTACT_ID3, arraySetOf(mPhoneEid1));
 
         // Expected edges in DB
-        Set<CoupledEdge> expectedEdges =
-                Set.of(
+        ArraySet<CoupledEdge> expectedEdges =
+                arraySetOf(
                         new CoupledEdge(CONTACT_ID1, EntityId.TYPE_NAME, NAME1, null, null),
                         new CoupledEdge(
                                 CONTACT_ID1, EntityId.TYPE_EMAIL_ADDRESS, EMAIL1, null, null),
@@ -486,14 +494,16 @@ public final class EntityLinkageManagerTest {
                                 CONTACT_ID3, EntityId.TYPE_PHONE_NUMBER, PHONE1, null, null));
 
         // 2. Call populate
-        mManager.populateContacts(toSparseArray(contacts));
+        mManager.populateContacts(contacts);
 
         // 3. Verify DB state directly
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> actualEdges =
+                    ArraySet<CoupledEdge> actualEdges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1, CONTACT_ID2, CONTACT_ID3), Set.of());
+                                    db,
+                                    arraySetOf(CONTACT_ID1, CONTACT_ID2, CONTACT_ID3),
+                                    arraySetOf());
                     assertThat(actualEdges).containsExactlyElementsIn(expectedEdges);
                     return null;
                 });
@@ -504,19 +514,19 @@ public final class EntityLinkageManagerTest {
         EntityId phoneEid2 = EntityId.phoneNumber(PHONE2);
         EntityId emailEid2 = EntityId.emailAddress(EMAIL2);
 
-        Map<String, Map<String, Set<EntityId>>> shortcuts =
-                Map.of(
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts =
+                arrayMapOf(
                         PKG_NAME,
-                                Map.of(
+                                arrayMapOf(
                                         SHORTCUT_ID1,
-                                        Set.of(mNameEid3, mPhoneEid1),
+                                        arraySetOf(mNameEid3, mPhoneEid1),
                                         SHORTCUT_ID3,
-                                        Set.of(phoneEid2)),
-                        GMAIL_PKG_NAME, Map.of(SHORTCUT_ID2, Set.of(emailEid2)));
+                                        arraySetOf(phoneEid2)),
+                        GMAIL_PKG_NAME, arrayMapOf(SHORTCUT_ID2, arraySetOf(emailEid2)));
 
         // Expected edges in DB
-        Set<CoupledEdge> expectedEdges =
-                Set.of(
+        ArraySet<CoupledEdge> expectedEdges =
+                arraySetOf(
                         new CoupledEdge(null, EntityId.TYPE_NAME, NAME3, SHORTCUT_ID1, PKG_NAME),
                         new CoupledEdge(
                                 null, EntityId.TYPE_PHONE_NUMBER, PHONE1, SHORTCUT_ID1, PKG_NAME),
@@ -530,18 +540,18 @@ public final class EntityLinkageManagerTest {
                                 null, EntityId.TYPE_PHONE_NUMBER, PHONE2, SHORTCUT_ID3, PKG_NAME));
 
         // 2. Call populate
-        mManager.populateShortcuts(toArrayMap(shortcuts));
+        mManager.populateShortcuts(shortcuts);
 
         // 3. Verify DB state directly
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> actualEdges =
+                    ArraySet<CoupledEdge> actualEdges =
                             EntityEdgeDbHelper.getShortcutCentricEdges(
                                     db,
-                                    Map.of(
-                                            PKG_NAME, Set.of(SHORTCUT_ID1, SHORTCUT_ID3),
-                                            GMAIL_PKG_NAME, Set.of(SHORTCUT_ID2)),
-                                    Set.of());
+                                    arrayMapOf(
+                                            PKG_NAME, arraySetOf(SHORTCUT_ID1, SHORTCUT_ID3),
+                                            GMAIL_PKG_NAME, arraySetOf(SHORTCUT_ID2)),
+                                    arraySetOf());
                     assertThat(actualEdges).containsExactlyElementsIn(expectedEdges);
                     return null;
                 });
@@ -551,20 +561,20 @@ public final class EntityLinkageManagerTest {
     public void testJoinedContactAndShortcut() {
         // Step 1: Populate Contact 1 (Name 1, Phone 1) and Shortcut 1 (Name 2, Phone 1)
         // They should couple on Phone 1.
-        LongSparseArray<Set<EntityId>> contacts = new LongSparseArray<>();
-        contacts.put(CONTACT_ID1, Set.of(mNameEid1, mPhoneEid1));
+        LongSparseArray<ArraySet<EntityId>> contacts = new LongSparseArray<>();
+        contacts.put(CONTACT_ID1, arraySetOf(mNameEid1, mPhoneEid1));
 
-        Map<String, Map<String, Set<EntityId>>> shortcuts =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid2, mPhoneEid1)));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid2, mPhoneEid1)));
 
-        mManager.populateContacts(toSparseArray(contacts));
-        mManager.populateShortcuts(toArrayMap(shortcuts));
+        mManager.populateContacts(contacts);
+        mManager.populateShortcuts(shortcuts);
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> contactEdges =
+                    ArraySet<CoupledEdge> contactEdges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(contactEdges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -576,9 +586,11 @@ public final class EntityLinkageManagerTest {
                                             SHORTCUT_ID1,
                                             PKG_NAME));
 
-                    Set<CoupledEdge> shortcutEdges =
+                    ArraySet<CoupledEdge> shortcutEdges =
                             EntityEdgeDbHelper.getShortcutCentricEdges(
-                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID1)), Set.of());
+                                    db,
+                                    arrayMapOf(PKG_NAME, arraySetOf(SHORTCUT_ID1)),
+                                    arraySetOf());
                     assertThat(shortcutEdges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -598,16 +610,16 @@ public final class EntityLinkageManagerTest {
 
         // Step 2: Update the shortcut to only have Name 1 (removing Phone 1 and Name 2).
         // This should couple them on Name 1, and decouple Phone 1.
-        Map<String, Map<String, Set<EntityId>>> shortcuts2 =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid1)));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts2 =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid1)));
 
-        mManager.updateShortcuts(toArrayMap(shortcuts2));
+        mManager.updateShortcuts(shortcuts2);
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> contactEdges =
+                    ArraySet<CoupledEdge> contactEdges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(contactEdges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -623,9 +635,11 @@ public final class EntityLinkageManagerTest {
                                             null,
                                             null));
 
-                    Set<CoupledEdge> shortcutEdges =
+                    ArraySet<CoupledEdge> shortcutEdges =
                             EntityEdgeDbHelper.getShortcutCentricEdges(
-                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID1)), Set.of());
+                                    db,
+                                    arrayMapOf(PKG_NAME, arraySetOf(SHORTCUT_ID1)),
+                                    arraySetOf());
                     assertThat(shortcutEdges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -639,20 +653,22 @@ public final class EntityLinkageManagerTest {
 
         // Step 3: Delete the contact.
         // Shortcut 1 should remain in the DB but decouple from Contact 1.
-        LongSparseArray<Set<EntityId>> deletes = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityId>> deletes = new LongSparseArray<>();
         deletes.put(CONTACT_ID1, null);
-        mManager.updateContacts(toSparseArray(deletes));
+        mManager.updateContacts(deletes);
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> contactEdges =
+                    ArraySet<CoupledEdge> contactEdges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(contactEdges).isEmpty();
 
-                    Set<CoupledEdge> shortcutEdges =
+                    ArraySet<CoupledEdge> shortcutEdges =
                             EntityEdgeDbHelper.getShortcutCentricEdges(
-                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID1)), Set.of());
+                                    db,
+                                    arrayMapOf(PKG_NAME, arraySetOf(SHORTCUT_ID1)),
+                                    arraySetOf());
                     assertThat(shortcutEdges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -668,25 +684,27 @@ public final class EntityLinkageManagerTest {
     @Test
     public void testUpdateShortcuts_clearsRemovedShortcutsInPackage() {
         // Step 1: Populate package with Shortcut 1 and Shortcut 2
-        Map<String, Map<String, Set<EntityId>>> shortcuts1 =
-                Map.of(
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts1 =
+                arrayMapOf(
                         PKG_NAME,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(mNameEid1),
-                                SHORTCUT_ID2, Set.of(mNameEid2)));
-        mManager.updateShortcuts(toArrayMap(shortcuts1));
+                        arrayMapOf(
+                                SHORTCUT_ID1, arraySetOf(mNameEid1),
+                                SHORTCUT_ID2, arraySetOf(mNameEid2)));
+        mManager.updateShortcuts(shortcuts1);
 
         // Step 2: Update package snapshot with only Shortcut 1 (Shortcut 2 is removed)
-        Map<String, Map<String, Set<EntityId>>> shortcuts2 =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid1)));
-        mManager.updateShortcuts(toArrayMap(shortcuts2));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts2 =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid1)));
+        mManager.updateShortcuts(shortcuts2);
 
         // Verify Shortcut 2 is removed from DB
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> shortcut2Edges =
+                    ArraySet<CoupledEdge> shortcut2Edges =
                             EntityEdgeDbHelper.getShortcutCentricEdges(
-                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID2)), Set.of());
+                                    db,
+                                    arrayMapOf(PKG_NAME, arraySetOf(SHORTCUT_ID2)),
+                                    arraySetOf());
                     assertThat(shortcut2Edges).isEmpty();
                     return null;
                 });
@@ -694,9 +712,9 @@ public final class EntityLinkageManagerTest {
 
     @Test
     public void testUpdateShortcuts_emptyPackageClearsShortcuts() {
-        Map<String, Map<String, Set<EntityId>>> shortcuts =
-                Map.of(PKG_NAME, Map.of(SHORTCUT_ID1, Set.of(mNameEid1)));
-        mManager.updateShortcuts(toArrayMap(shortcuts));
+        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> shortcuts =
+                arrayMapOf(PKG_NAME, arrayMapOf(SHORTCUT_ID1, arraySetOf(mNameEid1)));
+        mManager.updateShortcuts(shortcuts);
 
         ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> emptyUpdate = new ArrayMap<>(1);
         emptyUpdate.put(PKG_NAME, new ArrayMap<>(0));
@@ -704,9 +722,11 @@ public final class EntityLinkageManagerTest {
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> edges =
+                    ArraySet<CoupledEdge> edges =
                             EntityEdgeDbHelper.getShortcutCentricEdges(
-                                    db, Map.of(PKG_NAME, Set.of(SHORTCUT_ID1)), Set.of());
+                                    db,
+                                    arrayMapOf(PKG_NAME, arraySetOf(SHORTCUT_ID1)),
+                                    arraySetOf());
                     assertThat(edges).isEmpty();
                     return null;
                 });
@@ -715,16 +735,16 @@ public final class EntityLinkageManagerTest {
     @Test
     public void testUpdateContacts() {
         // Step 1: Add Contact 1 (Name 1, Email 1, Phone 1)
-        LongSparseArray<Set<EntityId>> contacts1 = new LongSparseArray<>();
-        contacts1.put(CONTACT_ID1, Set.of(mNameEid1, mEmailEid1, mPhoneEid1));
+        LongSparseArray<ArraySet<EntityId>> contacts1 = new LongSparseArray<>();
+        contacts1.put(CONTACT_ID1, arraySetOf(mNameEid1, mEmailEid1, mPhoneEid1));
 
-        mManager.updateContacts(toSparseArray(contacts1));
+        mManager.updateContacts(contacts1);
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> edges =
+                    ArraySet<CoupledEdge> edges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(edges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -746,16 +766,16 @@ public final class EntityLinkageManagerTest {
 
         // Step 2: Update Contact 1 (Name 1, Phone 1, Phone 2) -> Email 1 is deleted, Phone 2 added
         EntityId phoneEid2 = EntityId.phoneNumber(PHONE2);
-        LongSparseArray<Set<EntityId>> contacts2 = new LongSparseArray<>();
-        contacts2.put(CONTACT_ID1, Set.of(mNameEid1, mPhoneEid1, phoneEid2));
+        LongSparseArray<ArraySet<EntityId>> contacts2 = new LongSparseArray<>();
+        contacts2.put(CONTACT_ID1, arraySetOf(mNameEid1, mPhoneEid1, phoneEid2));
 
-        mManager.updateContacts(toSparseArray(contacts2));
+        mManager.updateContacts(contacts2);
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> edges =
+                    ArraySet<CoupledEdge> edges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(edges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -776,13 +796,13 @@ public final class EntityLinkageManagerTest {
                 });
 
         // Step 3: No-op update (empty list)
-        mManager.updateContacts(toSparseArray(new LongSparseArray<>()));
+        mManager.updateContacts(new LongSparseArray<>());
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> edges =
+                    ArraySet<CoupledEdge> edges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(edges)
                             .containsExactly(
                                     new CoupledEdge(
@@ -803,47 +823,17 @@ public final class EntityLinkageManagerTest {
                 });
 
         // Step 4: Delete Contact 1
-        LongSparseArray<Set<EntityId>> deletes = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityId>> deletes = new LongSparseArray<>();
         deletes.put(CONTACT_ID1, null);
-        mManager.updateContacts(toSparseArray(deletes));
+        mManager.updateContacts(deletes);
 
         mDbHelper.readOnlyTransaction(
                 db -> {
-                    Set<CoupledEdge> edges =
+                    ArraySet<CoupledEdge> edges =
                             EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, Set.of(CONTACT_ID1), Set.of());
+                                    db, arraySetOf(CONTACT_ID1), arraySetOf());
                     assertThat(edges).isEmpty();
                     return null;
                 });
-    }
-
-    private static ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> toArrayMap(
-            Map<String, Map<String, Set<EntityId>>> map) {
-        ArrayMap<String, ArrayMap<String, ArraySet<EntityId>>> result = new ArrayMap<>();
-        for (Map.Entry<String, Map<String, Set<EntityId>>> entry : map.entrySet()) {
-            ArrayMap<String, ArraySet<EntityId>> innerMap = new ArrayMap<>();
-            if (entry.getValue() != null) {
-                for (Map.Entry<String, Set<EntityId>> innerEntry : entry.getValue().entrySet()) {
-                    innerMap.put(
-                            innerEntry.getKey(),
-                            innerEntry.getValue() != null
-                                    ? new ArraySet<>(innerEntry.getValue())
-                                    : null);
-                }
-            }
-            result.put(entry.getKey(), innerMap);
-        }
-        return result;
-    }
-
-    private static LongSparseArray<ArraySet<EntityId>> toSparseArray(
-            LongSparseArray<Set<EntityId>> array) {
-        LongSparseArray<ArraySet<EntityId>> result = new LongSparseArray<>();
-        for (int i = 0; i < array.size(); i++) {
-            result.append(
-                    array.keyAt(i),
-                    array.valueAt(i) != null ? new ArraySet<>(array.valueAt(i)) : null);
-        }
-        return result;
     }
 }

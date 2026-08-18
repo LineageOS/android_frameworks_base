@@ -17,9 +17,9 @@
 package com.android.server.people.prediction.core;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
 
 import android.app.people.EntityId;
+import android.app.people.Feature;
 import android.app.people.FeatureId;
 import android.app.people.flags.Flags;
 import android.platform.test.annotations.EnableFlags;
@@ -28,16 +28,10 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import java.util.List;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import android.app.people.Feature;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @SmallTest
 @EnableFlags(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -49,7 +43,7 @@ public class EntityStoreTest {
     @Test
     public void testBuilder_empty() {
         EntityStore store = new EntityStore.Builder().build();
-        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
+        assertThat(store.getEntities()).isEmpty();
     }
 
     @Test
@@ -65,7 +59,7 @@ public class EntityStoreTest {
                         .addOrMergeEntity(entity2)
                         .build();
 
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertThat(entities).hasSize(2);
         assertThat(entities).containsExactly(entity1, entity2);
     }
@@ -107,7 +101,8 @@ public class EntityStoreTest {
                         .addOrMergeEntity(entity2)
                         .build();
 
-        EntityInternal merged = store.getEntitiesStream().findFirst().get();
+        assertThat(store.getEntities()).hasSize(1);
+        EntityInternal merged = store.getEntities().getFirst();
         assertThat(merged.getFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME).getStringValues())
                 .containsExactlyElementsIn(List.of("v1", "v2"))
                 .inOrder();
