@@ -196,9 +196,14 @@ def generate_xml(
     assert order(i) != order(j), 'Same priority: %s vs %s' % (i, j)
 
   # Step 4. Place named families first.
-  # Place sans-serif at the top of family list.
+  # Place roboto (if exists and sans-serif is not Roboto) and sans-serif at the top of family list.
   assert 'sans-serif' in named_families, 'sans-serif family must exists'
-  xml_families = [family_to_xml_family(named_families.pop('sans-serif'))]
+  xml_families = []
+  sans_serif_family = named_families.get('sans-serif')
+  sans_serif_is_roboto = any('Roboto' in f.file for f in sans_serif_family.fonts)
+  if 'roboto' in named_families and not sans_serif_is_roboto:
+    xml_families.append(family_to_xml_family(named_families.pop('roboto')))
+  xml_families.append(family_to_xml_family(named_families.pop('sans-serif')))
   xml_families = xml_families + list(named_families.values())
 
   # Step 5. Convert fallback_families from Family to XmlFamily.
