@@ -17,7 +17,6 @@
 package android.content.pm;
 
 import android.Manifest;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -1138,7 +1137,6 @@ public final class UserProperties implements Parcelable {
      *
      * Only available to the SYSTEM uid.
      */
-    @FlaggedApi(Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
     @Hide
     public boolean getAcceptSharedTokens() {
         if (isPresent(INDEX_ACCEPT_SHARED_TOKENS)) return mAcceptSharedTokens;
@@ -1146,7 +1144,6 @@ public final class UserProperties implements Parcelable {
         throw new SecurityException("You don't have permission to query acceptSharedTokens");
     }
 
-    @FlaggedApi(Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
     @Hide
     public void setAcceptSharedTokens(boolean val) {
         this.mAcceptSharedTokens = val;
@@ -1737,7 +1734,6 @@ public final class UserProperties implements Parcelable {
         /**
          * Sets the value for {@link #mAcceptSharedTokens}
          */
-        @FlaggedApi(Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
         @Hide
         @NonNull
         public Builder setAcceptSharedTokens(
