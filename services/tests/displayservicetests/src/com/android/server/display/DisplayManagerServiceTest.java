@@ -1364,7 +1364,6 @@ public class DisplayManagerServiceTest {
                 displayManagerBinderService, externalDisplayDevice);
         initDisplayPowerController(localService);
         mDisplayManager.enableConnectedDisplay(externalDisplayId, /* enabled= */ true);
-        localService.onDisplayBelongToTopologyChanged(externalDisplayId, /* inTopology= */ true);
         int internalGroupId, externalGroupId;
         synchronized (mDisplayManager.getSyncRoot()) {
             internalGroupId = logicalDisplayMapper.getDisplayGroupIdFromDisplayIdLocked(

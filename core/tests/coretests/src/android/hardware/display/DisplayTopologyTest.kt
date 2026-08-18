@@ -61,18 +61,6 @@ class DisplayTopologyTest {
     }
 
     @Test
-    fun addDefaultDisplay_shouldBecomePrimaryDisplay() {
-        addOneDisplay()
-        topology.addDisplay(
-            Display.DEFAULT_DISPLAY,
-            /* logicalWidth= */ 500,
-            /* logicalHeight= */ 500,
-            /* logicalDensity = */ 20
-        )
-        assertThat(topology.primaryDisplayId).isEqualTo(Display.DEFAULT_DISPLAY)
-    }
-
-    @Test
     fun addTwoDisplays() {
         val displayId1 = 1
         val width1 = 800
@@ -1519,21 +1507,6 @@ class DisplayTopologyTest {
     @Test
     fun allNodesIdMap_nullRoot() {
         assertThat(topology.allNodesIdMap()).isEmpty()
-    }
-
-    @Test
-    fun setPrimaryDisplayId() {
-        addTwoDisplays()
-        topology.primaryDisplayId = 2
-        assertThat(topology.primaryDisplayId).isEqualTo(2)
-    }
-
-    @Test
-    fun setPrimaryDisplayId_displayDoesNotExist() {
-        addOneDisplay()
-        assertThrows(IllegalArgumentException::class.java) {
-            topology.primaryDisplayId = 2
-        }
     }
 
     data class DisplayArrangement(val logicalWidth: Int, val logicalHeight: Int,

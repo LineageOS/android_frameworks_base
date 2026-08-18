@@ -269,6 +269,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.Predicate;
 
 /**
  * Manages attached displays.
@@ -767,6 +768,8 @@ public final class DisplayManagerService extends SystemService {
                 backupManager::dataChanged,
                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()),
                 this::getDisplayDeviceInfoInternal);
+        Predicate<DisplayInfo> isDisplayAllowedInTopoogy =
+                mDisplayTopologyCoordinator::isDisplayAllowedInTopology;
         mModeRequestManager = injector.getModeRequestManager(mHandler.getLooper(),
                 (ModeRequestManager.UserPreferredModeRequest[] requests) -> {
                     synchronized (mSyncRoot) {
@@ -779,7 +782,8 @@ public final class DisplayManagerService extends SystemService {
                 },  () -> scheduleTraversalLocked(false));
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
                 mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler,
-                mDisplayTopologyCoordinator::lookUpIdOfDefaultSecondaryDisplay,
+                isDisplayAllowedInTopoogy,
+                mDisplayTopologyCoordinator::lookUpUniqueIdOfDefaultSecondaryDisplay,
                 mDisplayInfoCache, mModeRequestManager);
         mDisplayModeDirector = new DisplayModeDirector(
                 context, mHandler, mDisplayDeviceConfigProvider, mModeRequestManager);
