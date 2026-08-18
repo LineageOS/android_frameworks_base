@@ -84,6 +84,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardServiceShowLockscreenInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardStateCallbackInteractor;
+import com.android.systemui.keyguard.shared.model.DreamStartReason;
 import com.android.systemui.keyguard.ui.binder.KeyguardSurfaceBehindParamsApplier;
 import com.android.systemui.keyguard.ui.binder.KeyguardSurfaceBehindViewBinder;
 import com.android.systemui.keyguard.ui.binder.WindowManagerLockscreenVisibilityViewBinder;
@@ -448,7 +449,8 @@ public class KeyguardService extends Service {
         @Override // Binder interface
         public void onDreamingStarted(@DreamManager.DreamStartReason int reason) {
             trace("onDreamingStarted reason=" + reason);
-            mKeyguardInteractor.setDreaming(true);
+            mKeyguardInteractor.setDreaming(
+                    true, DreamStartReason.fromDreamManagerReason(reason));
             mKeyguardViewMediator.onDreamingStarted();
         }
 

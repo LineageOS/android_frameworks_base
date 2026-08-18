@@ -29,11 +29,12 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.doze.DozeMachine
 import com.android.systemui.doze.DozeTransitionCallback
 import com.android.systemui.doze.DozeTransitionListener
-import com.android.systemui.dreams.DreamOverlayCallbackController
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.DozeStateModel
 import com.android.systemui.keyguard.shared.model.DozeTransitionModel
+import com.android.systemui.keyguard.shared.model.DreamStartReason
+import com.android.systemui.keyguard.shared.model.DreamingModel
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -66,7 +67,6 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
     @Mock private lateinit var dozeTransitionListener: DozeTransitionListener
     @Mock private lateinit var authController: AuthController
     @Mock private lateinit var keyguardUpdateMonitor: KeyguardUpdateMonitor
-    @Mock private lateinit var dreamOverlayCallbackController: DreamOverlayCallbackController
     @Mock private lateinit var userTracker: UserTracker
     @Captor private lateinit var updateCallbackCaptor: ArgumentCaptor<KeyguardUpdateMonitorCallback>
     private val dispatcher = UnconfinedTestDispatcher()
@@ -93,7 +93,6 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
                 keyguardUpdateMonitor,
                 dozeTransitionListener,
                 authController,
-                dreamOverlayCallbackController,
                 dispatcher,
                 testScope.backgroundScope,
                 context,
@@ -278,25 +277,94 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun isDreamingFromDreamOverlayCallbackController() = testScope.runTest {
-        whenever(dreamOverlayCallbackController.isDreaming).thenReturn(false)
-        var latest: Boolean? = null
-        val job = underTest.isDreamingWithOverlay.onEach { latest = it }.launchIn(this)
+    fun dreamingModel_defaultValues() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
 
-        assertThat(latest).isFalse()
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = false,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.UNKNOWN,
+                )
+            )
+    }
 
-        val listener =
-            withArgCaptor<DreamOverlayCallbackController.Callback> {
-                verify(dreamOverlayCallbackController).addCallback(capture())
-            }
+    @Test
+    fun dreamingModel_setDreamingTrue_updatesIsDreamingAndLastStartReason() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
 
-        listener.onStartDream()
-        assertThat(latest).isTrue()
+        underTest.setDreaming(true, DreamStartReason.POWER_BUTTON)
 
-        listener.onWakeUp()
-        assertThat(latest).isFalse()
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = true,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.POWER_BUTTON,
+                )
+            )
+    }
 
-        job.cancel()
+    @Test
+    fun dreamingModel_setDreamingFalse_preservesLastStartReason() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        underTest.setDreaming(true, DreamStartReason.POWER_BUTTON)
+        underTest.setDreaming(false)
+
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = false,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.POWER_BUTTON,
+                )
+            )
+    }
+
+    @Test
+    fun dreamingModel_setDreamingTrueAgain_updatesLastStartReason() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        underTest.setDreaming(true, DreamStartReason.POWER_BUTTON)
+        underTest.setDreaming(false)
+        underTest.setDreaming(true, DreamStartReason.POWER_MANAGER_REQUESTED)
+
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = true,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.POWER_MANAGER_REQUESTED,
+                )
+            )
+    }
+
+    @Test
+    fun setDreamOverlayActive_updatesDreamingModel() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        assertThat(dreamingModel?.isOverlayActive).isFalse()
+
+        underTest.setDreamOverlayActive(true)
+        assertThat(dreamingModel?.isOverlayActive).isTrue()
+
+        underTest.setDreamOverlayActive(false)
+        assertThat(dreamingModel?.isOverlayActive).isFalse()
+    }
+
+    @Test
+    fun setDreamOverlayActive_updatesIsDreamingWithOverlay() = testScope.runTest {
+        val isDreamingWithOverlay by collectLastValue(underTest.isDreamingWithOverlay)
+
+        assertThat(isDreamingWithOverlay).isFalse()
+
+        underTest.setDreamOverlayActive(true)
+        assertThat(isDreamingWithOverlay).isTrue()
+
+        underTest.setDreamOverlayActive(false)
+        assertThat(isDreamingWithOverlay).isFalse()
     }
 
     @Test
@@ -361,8 +429,7 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
         val captor = argumentCaptor<AuthController.Callback>()
         verify(authController).addCallback(captor.capture())
 
-        // An initial, null value should be initially emitted so that flows combined with this
-        // one
+        // An initial, null value should be emitted so that flows combined with this one
         // emit values immediately. The sensor location is expected to be nullable, so anyone
         // consuming it should handle that properly.
         assertThat(values).isEqualTo(listOf(null))
@@ -384,8 +451,7 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
         val values = mutableListOf<Point?>()
         val job = underTest.faceSensorLocation.onEach(values::add).launchIn(this)
 
-        // An initial, null value should be initially emitted so that flows combined with this
-        // one
+        // An initial, null value should be emitted so that flows combined with this one
         // emit values immediately. The sensor location is expected to be nullable, so anyone
         // consuming it should handle that properly.
         assertThat(values).isEqualTo(listOf(null))
@@ -404,8 +470,7 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
         val values = mutableListOf<BiometricUnlockSource?>()
         val job = underTest.biometricUnlockState.onEach { values.add(it.source) }.launchIn(this)
 
-        // An initial, null value should be initially emitted so that flows combined with this
-        // one
+        // An initial, null value should be emitted so that flows combined with this one
         // emit values immediately. The biometric unlock source is expected to be nullable, so
         // anyone consuming it should handle that properly.
         assertThat(values).isEqualTo(listOf(null))

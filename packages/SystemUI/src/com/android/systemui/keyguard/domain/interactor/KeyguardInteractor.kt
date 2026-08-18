@@ -35,6 +35,8 @@ import com.android.systemui.keyguard.shared.model.CameraLaunchType
 import com.android.systemui.keyguard.shared.model.DozeStateModel
 import com.android.systemui.keyguard.shared.model.DozeStateModel.Companion.isDozeOff
 import com.android.systemui.keyguard.shared.model.DozeTransitionModel
+import com.android.systemui.keyguard.shared.model.DreamStartReason
+import com.android.systemui.keyguard.shared.model.DreamingModel
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.KeyguardState.ALTERNATE_BOUNCER
@@ -229,21 +231,33 @@ constructor(
     val isPulsing: Flow<Boolean> = dozeTransitionModel.map { it.to == DozeStateModel.DOZE_PULSING }
 
     /** Whether the system is dreaming with an overlay active */
+    @Deprecated("Use dreamingModel instead")
     val isDreamingWithOverlay: Flow<Boolean> = repository.isDreamingWithOverlay
+
+    /**
+     * Observable for whether the device is dreaming with associated metadata.
+     *
+     * **Note**: This maps to whether a dream service is running, and **not a dream activity**. See
+     * the [DreamingModel] documentation for exactly what this models.
+     */
+    val dreamingModel: StateFlow<DreamingModel> = repository.dreamingModel
 
     /**
      * Whether the system is dreaming. [KeyguardRepository.isDreaming] will be always be true when
      * [isDozing] is true, but not vice-versa. Also accounts for [isDreamingWithOverlay].
      */
+    @Deprecated("Use dreamingModel instead")
     val isDreaming: StateFlow<Boolean> =
-        merge(repository.isDreaming, repository.isDreamingWithOverlay)
+        dreamingModel
+            .map { it.isAnyDreaming }
             .stateIn(
                 scope = applicationScope,
                 started = SharingStarted.Eagerly,
-                initialValue = false,
+                initialValue = dreamingModel.value.isAnyDreaming,
             )
 
     /** Whether any dreaming is running, including the doze dream. */
+    @Deprecated("Use dreamingModel instead")
     val isDreamingAny: Flow<Boolean> = repository.isDreaming
 
     /** Event for when the camera gesture is detected */
@@ -606,8 +620,17 @@ constructor(
         repository.setLastDoubleTapToSleepPosition(point)
     }
 
-    fun setDreaming(isDreaming: Boolean) {
-        repository.setDreaming(isDreaming)
+    /** Sets whether the dream overlay service is currently active. */
+    fun setDreamOverlayActive(isOverlayActive: Boolean) {
+        repository.setDreamOverlayActive(isOverlayActive)
+    }
+
+    @JvmOverloads
+    fun setDreaming(
+        isDreaming: Boolean,
+        dreamStartReason: DreamStartReason = DreamStartReason.UNKNOWN,
+    ) {
+        repository.setDreaming(isDreaming, dreamStartReason)
     }
 
     /** Temporary shim, until [SceneContainerFlag] is enabled */
@@ -675,6 +698,15 @@ constructor(
                         tableLogBuffer = tableLogBuffer,
                         columnName = "isSecureCameraActive",
                         initialValue = false,
+                    )
+                    .collect()
+            }
+            launch {
+                dreamingModel
+                    .logDiffsForTable(
+                        tableLogBuffer = tableLogBuffer,
+                        columnPrefix = "dream",
+                        initialValue = DreamingModel(),
                     )
                     .collect()
             }

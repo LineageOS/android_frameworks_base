@@ -36,6 +36,8 @@ import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.keyguard.shared.model.CameraLaunchType
 import com.android.systemui.keyguard.shared.model.DozeStateModel
 import com.android.systemui.keyguard.shared.model.DozeTransitionModel
+import com.android.systemui.keyguard.shared.model.DreamStartReason
+import com.android.systemui.keyguard.shared.model.DreamingModel
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
 import com.android.systemui.keyguard.shared.model.KeyguardState.DOZING
@@ -540,6 +542,114 @@ class KeyguardInteractorTest : SysuiTestCase() {
 
             assertThat(keyguardTranslationY).isGreaterThan(0f)
         }
+
+    @Test
+    fun dreamingModel_defaultValues() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = false,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.UNKNOWN,
+                )
+            )
+    }
+
+    @Test
+    fun dreamingModel_setDreamingTrue_updatesIsDreamingAndLastStartReason() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        underTest.setDreaming(true, DreamStartReason.POWER_BUTTON)
+
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = true,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.POWER_BUTTON,
+                )
+            )
+    }
+
+    @Test
+    fun dreamingModel_setDreamingFalse_preservesLastStartReason() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        underTest.setDreaming(true, DreamStartReason.POWER_BUTTON)
+        underTest.setDreaming(false)
+
+        assertThat(dreamingModel)
+            .isEqualTo(
+                DreamingModel(
+                    isDreaming = false,
+                    isOverlayActive = false,
+                    lastStartReason = DreamStartReason.POWER_BUTTON,
+                )
+            )
+    }
+
+    @Test
+    fun dreamingModel_setDreamOverlayActive_updatesIsOverlayActive() = testScope.runTest {
+        val dreamingModel by collectLastValue(underTest.dreamingModel)
+
+        underTest.setDreamOverlayActive(true)
+        assertThat(dreamingModel?.isOverlayActive).isTrue()
+
+        underTest.setDreamOverlayActive(false)
+        assertThat(dreamingModel?.isOverlayActive).isFalse()
+    }
+
+    @Test
+    fun isDreaming_trueWhenDreamServiceIsActive() = testScope.runTest {
+        val isDreaming by collectLastValue(underTest.isDreaming)
+
+        underTest.setDreaming(true)
+
+        assertThat(isDreaming).isTrue()
+    }
+
+    @Test
+    fun isDreaming_trueWhenDreamOverlayIsActive() = testScope.runTest {
+        val isDreaming by collectLastValue(underTest.isDreaming)
+
+        underTest.setDreamOverlayActive(true)
+
+        assertThat(isDreaming).isTrue()
+    }
+
+    @Test
+    fun isDreaming_trueWhenBothDreamServiceAndOverlayAreActive() = testScope.runTest {
+        val isDreaming by collectLastValue(underTest.isDreaming)
+
+        underTest.setDreaming(true)
+        underTest.setDreamOverlayActive(true)
+
+        assertThat(isDreaming).isTrue()
+    }
+
+    @Test
+    fun isDreaming_falseWhenDreamServiceStopsAndOverlayInactive() = testScope.runTest {
+        val isDreaming by collectLastValue(underTest.isDreaming)
+
+        underTest.setDreaming(true)
+        assertThat(isDreaming).isTrue()
+
+        underTest.setDreaming(false)
+        assertThat(isDreaming).isFalse()
+    }
+
+    @Test
+    fun isDreaming_remainsTrueWhenDreamServiceStopsWhileOverlayStillActive() = testScope.runTest {
+        val isDreaming by collectLastValue(underTest.isDreaming)
+
+        underTest.setDreaming(true)
+        underTest.setDreamOverlayActive(true)
+        underTest.setDreaming(false)
+
+        assertThat(isDreaming).isTrue()
+    }
 
     @Test
     fun isDreamingNotDozing_falseWhenDozing() = testScope.runTest {

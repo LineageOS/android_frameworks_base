@@ -32,7 +32,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.doze.DozeMachine
 import com.android.systemui.doze.DozeTransitionCallback
 import com.android.systemui.doze.DozeTransitionListener
-import com.android.systemui.dreams.DreamOverlayCallbackController
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
 import com.android.systemui.keyguard.shared.model.BiometricUnlockModel
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
@@ -40,6 +39,8 @@ import com.android.systemui.keyguard.shared.model.CameraLaunchSourceModel
 import com.android.systemui.keyguard.shared.model.DismissAction
 import com.android.systemui.keyguard.shared.model.DozeStateModel
 import com.android.systemui.keyguard.shared.model.DozeTransitionModel
+import com.android.systemui.keyguard.shared.model.DreamStartReason
+import com.android.systemui.keyguard.shared.model.DreamingModel
 import com.android.systemui.keyguard.shared.model.KeyguardDone
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.keyguard.shared.model.StatusBarState
@@ -66,8 +67,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /** Defines interface for classes that encapsulate application state for the keyguard. */
 interface KeyguardRepository {
@@ -180,15 +183,23 @@ interface KeyguardRepository {
     val topClippingBounds: MutableStateFlow<Int?>
 
     /**
+     * Observable for whether the device is dreaming with associated metadata.
+     *
+     * **Note**: This maps to whether a dream service is running, and **not a dream activity**. See
+     * the [DreamingModel] documentation for exactly what this models.
+     */
+    val dreamingModel: StateFlow<DreamingModel>
+
+    /**
      * Observable for whether the device is dreaming.
      *
      * Dozing/AOD is a specific type of dream, but it is also possible for other non-systemui dreams
      * to be active, such as screensavers.
      */
-    val isDreaming: MutableStateFlow<Boolean>
+    @Deprecated("Use dreamingModel instead") val isDreaming: MutableStateFlow<Boolean>
 
     /** Observable for whether the device is dreaming with an overlay, see [DreamOverlayService] */
-    val isDreamingWithOverlay: Flow<Boolean>
+    @Deprecated("Use dreamingModel instead") val isDreamingWithOverlay: Flow<Boolean>
 
     /** Doze state information, as it transitions */
     val dozeTransitionModel: StateFlow<DozeTransitionModel>
@@ -283,8 +294,14 @@ interface KeyguardRepository {
     /** Sets the zoom out scale of spatial model pushback from e.g. pulling down the shade. */
     fun setZoomOut(zoomOutFromShadeRadius: Float)
 
+    /** Sets whether the dream overlay service is currently active. */
+    fun setDreamOverlayActive(isOverlayActive: Boolean)
+
     /** Whether the device is actively dreaming */
-    fun setDreaming(isDreaming: Boolean)
+    fun setDreaming(
+        isDreaming: Boolean,
+        dreamStartReason: DreamStartReason = DreamStartReason.UNKNOWN,
+    )
 
     /**
      * Returns whether the keyguard bottom area should be constrained to the top of the lock icon
@@ -336,7 +353,6 @@ constructor(
     private val keyguardUpdateMonitor: KeyguardUpdateMonitor,
     private val dozeTransitionListener: DozeTransitionListener,
     private val authController: AuthController,
-    private val dreamOverlayCallbackController: DreamOverlayCallbackController,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @Application private val scope: CoroutineScope,
     @Application private val applicationContext: Context,
@@ -463,29 +479,14 @@ constructor(
 
     override val ambientIndicationVisible: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
+    private val _dreamingModel = MutableStateFlow(DreamingModel())
+    override val dreamingModel: StateFlow<DreamingModel> = _dreamingModel.asStateFlow()
+
+    @Deprecated("Use dreamingModel instead")
     override val isDreamingWithOverlay: Flow<Boolean> =
-        conflatedCallbackFlow {
-                val callback =
-                    object : DreamOverlayCallbackController.Callback {
-                        override fun onStartDream() {
-                            trySendWithFailureLogging(true, TAG, "updated isDreamingWithOverlay")
-                        }
+        dreamingModel.map { it.isOverlayActive }.distinctUntilChanged()
 
-                        override fun onWakeUp() {
-                            trySendWithFailureLogging(false, TAG, "updated isDreamingWithOverlay")
-                        }
-                    }
-                dreamOverlayCallbackController.addCallback(callback)
-                trySendWithFailureLogging(
-                    dreamOverlayCallbackController.isDreaming,
-                    TAG,
-                    "initial isDreamingWithOverlay",
-                )
-
-                awaitClose { dreamOverlayCallbackController.removeCallback(callback) }
-            }
-            .distinctUntilChanged()
-
+    @Deprecated("Use dreamingModel instead")
     override val isDreaming: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
     override val dozeTransitionModel: StateFlow<DozeTransitionModel> =
@@ -661,8 +662,19 @@ constructor(
         zoomOut.value = zoomOutFromShadeRadius
     }
 
-    override fun setDreaming(isDreaming: Boolean) {
+    override fun setDreaming(isDreaming: Boolean, dreamStartReason: DreamStartReason) {
+        _dreamingModel.update { current ->
+            if (isDreaming) {
+                current.copy(isDreaming = true, lastStartReason = dreamStartReason)
+            } else {
+                current.copy(isDreaming = false)
+            }
+        }
         this.isDreaming.value = isDreaming
+    }
+
+    override fun setDreamOverlayActive(isOverlayActive: Boolean) {
+        _dreamingModel.update { current -> current.copy(isOverlayActive = isOverlayActive) }
     }
 
     override fun isUdfpsSupported(): Boolean = keyguardUpdateMonitor.isUdfpsSupported
