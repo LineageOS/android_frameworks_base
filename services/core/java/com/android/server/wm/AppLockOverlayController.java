@@ -115,6 +115,14 @@ import java.util.function.Consumer;
 @Hide
 final class AppLockOverlayController {
 
+    private enum TaskFragmentLockVisibility {
+        NONE,
+        VISIBLE_SENSITIVE, // Found visually exposed sensitive activity requiring App Lock
+        VISIBLE_EXEMPT, // Found visually exposed activity that is exempt
+        OCCLUDED, // Target activities exist but are completely occluded by an opaque activity above
+        OVERLAY // Target activities exist but are covered by an App Lock Overlay
+    }
+
     private static final String SYSTEM_PACKAGE_NAME = "android";
 
     private static final Set<String> PERMITTED_SECURE_INTENT_ACTIONS = Set.of(
@@ -412,9 +420,9 @@ final class AppLockOverlayController {
      * <ul>
      *     <li>{@link ActivityTaskManagerInternal#APP_LOCK_TASK_VISIBILITY_UNLOCKED}: At least one
      *         associated task is visible, is not covered by an App Lock overlay, and the top
-     *         activity is not permitted to bypass App Lock. Furthermore,
-     *         the relevant package is either the owning package, or the package of the top
-     *         activity. This indicates that private content is potentially visible.</li>
+     *         activity is not permitted to bypass App Lock. Furthermore, the relevant package is
+     *         either the owning package, or the package of the top activity. This indicates that
+     *         private content is potentially visible.</li>
      *     <li>{@link ActivityTaskManagerInternal#APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS}: No
      *         tasks associated with the package are currently visible.</li>
      *     <li>{@link ActivityTaskManagerInternal
@@ -424,8 +432,8 @@ final class AppLockOverlayController {
      *     <li>{@link ActivityTaskManagerInternal
      *         #APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES}: At least one
      *         associated task is visible, and not covered by the overlay, but the activities
-     *         belonging to the passed in package are neither the top activity, nor the owning
-     *         activity.
+     *         belonging to the passed in package are neither the top, non-overlay activity, nor the
+     *         owning activity.
      *         </li>
      *     <li>{@link ActivityTaskManagerInternal
      *         #APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED}:
@@ -448,62 +456,63 @@ final class AppLockOverlayController {
         final AtomicBoolean allHaveAppLockOverlay = new AtomicBoolean(true);
         final AtomicBoolean middleActivityExists = new AtomicBoolean(false);
 
+        // Iterate over all visible leaf tasks to determine if any visually exposed activity belongs
+        // to the locked package and requires authentication.
         final boolean taskVisibilityUnlocked = getRootWindowContainer().forAllLeafTasks(task -> {
-            // Filter by package identity and current visibility state.
-            final ActivityRecord topActivity = task.getTopNonFinishingActivity();
-            if (task.getUserId() != userId || task.realActivity == null || topActivity == null
-                    || !task.isVisibleRequested()) {
-                // Task is not relevant because it either does not have an owning package, does
-                // not have a top activity, or is not visible.
+            final ActivityRecord topNonFinishingActivity = task.getTopNonFinishingActivity();
+            if (task.getUserId() != userId || task.realActivity == null
+                    || !task.isVisibleRequested() || topNonFinishingActivity == null) {
                 return false;
             }
 
-            final boolean taskHasAppLockOverlay = isActivityAppLockOverlay(topActivity);
-            final ActivityRecord topNonAppLockOverlayActivity =
-                    taskHasAppLockOverlay ? task.getActivity(
-                            activity -> !activity.finishing && !isActivityAppLockOverlay(activity))
-                            : topActivity;
+            final boolean taskHasAppLockOverlay = isActivityAppLockOverlay(topNonFinishingActivity);
+            final String owningPackage = task.realActivity.getPackageName();
 
-            if (topNonAppLockOverlayActivity == null) {
-                // This should not happen, this would indicate an orphan overlay.
-                ProtoLog.d(WM_DEBUG_APP_LOCK, "orphan overlay activity %s", topActivity.getName());
-                return false;
-            }
-
-            // If neither the top activity's package nor the task owner's package matches the
-            // passed-in package, the task is not associated with the package, but we should
-            // still check for intermediate activities.
-            if (!packageName.equals(task.realActivity.getPackageName()) && !packageName.equals(
-                    topNonAppLockOverlayActivity.packageName)) {
-                if (task.forAllActivities(activity -> {
-                    // Needs an explicit return here to resolve ambiguity.
-                    return packageName.equals(activity.packageName) && !activity.finishing;
-                })) {
-                    // If there exists an activity for the passed-in package that is neither the top
-                    // non-App Lock overlay activity, nor the owning activity, there is a visible
-                    // task for the activity, but it is in the middle of the stack.
-                    foundVisibleTask.set(true);
-                    if (!taskHasAppLockOverlay) {
-                        allHaveAppLockOverlay.set(false);
-                    }
-                    middleActivityExists.set(true);
+            // Scan visible leaf TaskFragments to support Activity Embedding splits where multiple
+            // fragments may be visible within the same task.
+            return task.forAllLeafTaskFragments(taskFragment -> {
+                if (!taskFragment.isVisibleRequested()) {
+                    return false;
                 }
-                return false;
-            }
-            foundVisibleTask.set(true);
 
-            if (taskHasAppLockOverlay) {
-                // Covered by the overlay, so the task can be considered locked. Continue checking
-                // other tasks.
-                return false;
-            }
-            // Found a visible non-overlay activity.
-            allHaveAppLockOverlay.set(false);
+                final ActivityRecord topActivity = taskFragment.getTopNonFinishingActivity();
+                if (topActivity == null) {
+                    // Task is not relevant because it does not have a top activity.
+                    return false;
+                }
 
-            // Check if the activity tied to the package is permitted to bypass App Lock.
-            // Once we have found a visible non-overlay activity that is locked, we can stop
-            // looking.
-            return !isActivityPermittedToBypassAppLock(topNonAppLockOverlayActivity);
+                final boolean taskFragmentHasAppLockOverlay =
+                        taskHasAppLockOverlay || isActivityAppLockOverlay(topActivity);
+
+                final TaskFragmentLockVisibility contentVisibilityState =
+                        evaluateTaskFragmentLockVisibility(taskFragment, packageName, owningPackage,
+                                userId);
+
+                switch (contentVisibilityState) {
+                    case VISIBLE_SENSITIVE, VISIBLE_EXEMPT -> {
+                        foundVisibleTask.set(true);
+                        if (taskFragmentHasAppLockOverlay) {
+                            return false; // Covered by overlay, continue checking other fragments
+                        }
+                        allHaveAppLockOverlay.set(false);
+
+                        // Return true (UNLOCKED) if sensitive and stop traversal
+                        return contentVisibilityState
+                                == TaskFragmentLockVisibility.VISIBLE_SENSITIVE;
+                    }
+                    case OVERLAY -> foundVisibleTask.set(true);
+                    case OCCLUDED -> {
+                        foundVisibleTask.set(true);
+                        if (!taskFragmentHasAppLockOverlay) {
+                            allHaveAppLockOverlay.set(false);
+                        }
+                        middleActivityExists.set(true);
+                    }
+                    default -> { }
+                }
+
+                return false;
+            });
         });
 
         if (taskVisibilityUnlocked) {
@@ -526,6 +535,99 @@ final class AppLockOverlayController {
         // Lock.
         return ActivityTaskManagerInternal
                 .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED;
+    }
+
+    /**
+     * Evaluates the visibility and lock status of a specific package's activities within a given
+     * {@link TaskFragment}.
+     *
+     * <p>This method traverses the activities in the fragment from top to bottom (highest to
+     * lowest Z-order) to determine if any activity belonging to the target package or the task
+     * owner is visually exposed or occluded by other opaque activities.
+     *
+     * @param taskFragment The {@link TaskFragment} whose activities are to be scanned.
+     * @param packageName  The package name currently being evaluated for App Lock.
+     * @param owningPackage The package name of the root/owning package of the parent Task.
+     * @param userId The userId of the task to check.
+     * @return A {@link TaskFragmentLockVisibility} representing the status of the target
+     * package in this fragment:
+     * <ul>
+     *   <li>{@code VISIBLE_SENSITIVE}: If a visually exposed activity of the target package
+     *   requires authentication (sensitive content).</li>
+     *   <li>{@code VISIBLE_EXEMPT}: If a visually exposed activity of the target package allows
+     *   showing over the lock screen.</li>
+     *   <li>{@code OCCLUDED}: If the target package's activities are present but hidden by an
+     *   opaque activity above them.</li>
+     *   <li>{@code OVERLAY}: If there is an overlay covering the fragment that is intended to
+     *   overlay the target package.</li>
+     *   <li>{@code NONE}: If no non-finishing activities for the target package were found.</li>
+     * </ul>
+     */
+    private TaskFragmentLockVisibility evaluateTaskFragmentLockVisibility(TaskFragment taskFragment,
+            String packageName, String owningPackage, int userId) {
+
+        final boolean owningTaskIsRelevant = packageName.equals(owningPackage);
+        final ActivityRecord topNonFinishingActivity = taskFragment.getTopNonFinishingActivity();
+
+        // If the fragment is covered by an overlay for the specified package, we can skip the
+        // evaluation of the activities and return immediately
+        if (topNonFinishingActivity != null && isActivityAppLockOverlay(topNonFinishingActivity)
+                && isActivityAppLockOverlayForPackage(topNonFinishingActivity, packageName,
+                userId)) {
+            return TaskFragmentLockVisibility.OVERLAY;
+        }
+
+        final TaskFragmentVisibilityState state = new TaskFragmentVisibilityState();
+
+        taskFragment.forAllActivities(activity -> {
+            if (activity.finishing) {
+                return false; // Keep traversing down
+            }
+
+            if (isActivityAppLockOverlay(activity)) {
+                if (isActivityAppLockOverlayForPackage(activity, packageName, userId)) {
+                    state.mFoundTargetOverlay = true;
+                    return true; // Target is covered by its own overlay, stop traversal
+                }
+                state.mFoundOpaqueActivity = true;
+            }
+
+            final boolean isAffectedByTargetEvaluation = owningTaskIsRelevant
+                    || (packageName.equals(activity.packageName) && activity.mUserId == userId);
+
+            if (isAffectedByTargetEvaluation) {
+                if (!state.mFoundOpaqueActivity) {
+                    // Target is visually exposed (nothing opaque above it)
+                    state.mFoundVisibleTarget = true;
+                    if (!isActivityPermittedToBypassAppLock(activity)) {
+                        state.mVisibleTargetRequiresAppLock = true;
+                        return true; // Sensitive and exposed, stop traversal immediately!
+                    }
+                } else {
+                    // Target is completely occluded by an opaque activity above it
+                    state.mFoundOccludedTarget = true;
+                    return true; // Occluded target found, everything below is occluded too
+                }
+            }
+
+            // Once we hit an opaque activity, everything underneath is occluded
+            if (activity.occludesParent()) {
+                state.mFoundOpaqueActivity = true;
+            }
+
+            return false; // Continue traversing down
+        }, /* traverseTopToBottom= */ true);
+
+        if (state.mFoundTargetOverlay) {
+            return TaskFragmentLockVisibility.OVERLAY;
+        } else if (state.mFoundVisibleTarget) {
+            return state.mVisibleTargetRequiresAppLock
+                    ? TaskFragmentLockVisibility.VISIBLE_SENSITIVE
+                    : TaskFragmentLockVisibility.VISIBLE_EXEMPT;
+        } else if (state.mFoundOccludedTarget) {
+            return TaskFragmentLockVisibility.OCCLUDED;
+        }
+        return TaskFragmentLockVisibility.NONE;
     }
 
     /**
@@ -1364,4 +1466,12 @@ final class AppLockOverlayController {
             return ActivityManager.START_CANCELED;
         }
     }
+
+    private static class TaskFragmentVisibilityState {
+        // Track state during our top-to-bottom traversal in #evaluateTaskFragmentContent
+        boolean mFoundOpaqueActivity = false;
+        boolean mFoundVisibleTarget = false;
+        boolean mFoundOccludedTarget = false;
+        boolean mVisibleTargetRequiresAppLock = false;
+        boolean mFoundTargetOverlay = false;    }
 }

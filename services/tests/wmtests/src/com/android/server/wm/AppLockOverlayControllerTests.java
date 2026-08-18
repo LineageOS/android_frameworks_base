@@ -46,6 +46,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.MediaStore;
@@ -506,6 +507,271 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
+    public void getAppLockTaskVisibilityState_translucentActivityOnTop_returnsUnlocked() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+        // The locked activity is at the bottom
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+
+        // A translucent activity from a different package is on top
+        final ActivityRecord translucentActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2)
+                .setTask(task)
+                .build();
+        doReturn(false).when(translucentActivity).occludesParent();
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the locked activity underneath is visually exposed
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_translucentTopOverlayMiddle_returnsAllHaveOverlay() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        // 1. Sensitive/locked activity at the bottom
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2)
+                .setTask(task)
+                .build();
+
+        // 2. An App Lock overlay for TEST_PACKAGE_2 in the middle
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_2, TEST_USER_ID_1);
+
+        // 3. A translucent activity from a different package (TEST_PACKAGE_1) on top
+        final ActivityRecord translucentActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        doReturn(false).when(translucentActivity).occludesParent();
+
+        // Ensure proper bottom-to-top stacking: locked -> overlay -> translucent
+        task.positionChildAt(POSITION_BOTTOM, lockedActivity, false);
+        task.positionChildAt(POSITION_TOP, overlay, false);
+        task.positionChildAt(POSITION_TOP, translucentActivity, false);
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_2,
+                TEST_USER_ID_1);
+
+        // THEN it should return ALL_HAVE_APP_LOCK_OVERLAY because the sensitive content is
+        // guarded by its overlay
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_taskFragments_returnsCorrectVisibility() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        // Create a TaskFragment (e.g. Activity Embedding split) holding the locked package
+        final TaskFragment lockedFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        lockedFragment.setVisibleRequested(true);
+
+        // Link to Outer task first to capture side effects
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+
+        // Move into TaskFragment
+        lockedActivity.reparent(lockedFragment, POSITION_TOP);
+        lockedFragment.positionChildAt(POSITION_TOP, lockedActivity, false);
+
+        // Create another TaskFragment holding an unrelated package
+        final TaskFragment unrelatedFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        unrelatedFragment.setVisibleRequested(true);
+
+        // Link to Outer task first
+        final ActivityRecord unrelatedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2)
+                .setTask(task)
+                .build();
+
+        // Move into TaskFragment
+        unrelatedActivity.reparent(unrelatedFragment, POSITION_TOP);
+        unrelatedFragment.positionChildAt(POSITION_TOP, unrelatedActivity, false);
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the locked activity is visually exposed in its
+        // TaskFragment
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_translucentExemptActivityOnTop_returnsUnlocked() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        // The locked/sensitive activity is at the bottom
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+
+        // A translucent activity that is permitted to bypass (exempt) is on top
+        final ActivityRecord translucentExemptActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        translucentExemptActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+        doReturn(false).when(translucentExemptActivity).occludesParent();
+
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the sensitive activity underneath is visually exposed
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_multiFragmentPartialOverlay_returnsUnlocked() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        // Create TaskFragment 1 holding the locked package
+        final TaskFragment lockedFragment1 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        lockedFragment1.setVisibleRequested(true);
+
+        final ActivityRecord lockedActivity1 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        lockedActivity1.reparent(lockedFragment1, POSITION_TOP);
+        lockedFragment1.positionChildAt(POSITION_TOP, lockedActivity1, false);
+
+        // AND an App Lock overlay is on top of TaskFragment 1
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+        overlay.reparent(lockedFragment1, POSITION_TOP);
+        lockedFragment1.positionChildAt(POSITION_TOP, overlay, false);
+
+        // Create TaskFragment 2 also holding the locked package
+        final TaskFragment lockedFragment2 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        lockedFragment2.setVisibleRequested(true);
+
+        final ActivityRecord lockedActivity2 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        lockedActivity2.reparent(lockedFragment2, POSITION_TOP);
+        lockedFragment2.positionChildAt(POSITION_TOP, lockedActivity2, false);
+
+        // Ensure lockedFragment2 is positioned on top of lockedFragment1 at task level
+        // so that the task-wide top activity evaluation is not misled by fragment 1's overlay.
+        task.positionChildAt(POSITION_TOP, lockedFragment2, false);
+        task.positionChildAt(POSITION_BOTTOM, lockedFragment1, false);
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the second fragment is still visually exposed
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_taskLevelOverlayFragments_returnsAllHaveOverlay() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        // Create TaskFragment 1 holding the locked package
+        final TaskFragment lockedFragment1 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        lockedFragment1.setVisibleRequested(true);
+
+        final ActivityRecord lockedActivity1 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        lockedActivity1.reparent(lockedFragment1, POSITION_TOP);
+        lockedFragment1.positionChildAt(POSITION_TOP, lockedActivity1, false);
+
+        // Create TaskFragment 2 holding the locked package
+        final TaskFragment lockedFragment2 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        lockedFragment2.setVisibleRequested(true);
+
+        final ActivityRecord lockedActivity2 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        lockedActivity2.reparent(lockedFragment2, POSITION_TOP);
+        lockedFragment2.positionChildAt(POSITION_TOP, lockedActivity2, false);
+
+        // AND an App Lock overlay is on top of the whole Task (not inside a TaskFragment)
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+        task.positionChildAt(POSITION_TOP, overlay, false);
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns ALL_HAVE_APP_LOCK_OVERLAY because the task overlay covers everything
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_opaqueActivityOnTop_returnsIntermediateActivities() {
+        // GIVEN a visible task owned by an unlocked package (TEST_PACKAGE_2)
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.realActivity = TEST_COMPONENT_2; // <--- Target is not the task owner
+        task.setVisibleRequested(true);
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        doReturn(false).when(mWm).isPackageLockedByAppLockLocked(TEST_PACKAGE_2, TEST_USER_ID_1);
+        doReturn(true).when(mWm).isPackageLockedByAppLockLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // The locked activity is at the bottom (TEST_PACKAGE_1)
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+
+        // An opaque activity from a different package is on top (TEST_PACKAGE_2)
+        final ActivityRecord opaqueActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2)
+                .setTask(task)
+                .build();
+        doReturn(true).when(opaqueActivity).occludesParent();
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns INTERMEDIATE_ACTIVITIES because the locked activity is completely
+        // occluded
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES);
+    }
+
+    @Test
     public void getAppLockTaskVisibilityState_visibleTaskWithOverlay_returnsAllHaveOverlay() {
         // GIVEN a visible task
         final Task task = createLockedTask(/* isVisible= */ true);
@@ -525,6 +791,39 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                     TEST_USER_ID_1);
 
         // THEN it returns ALL_HAVE_APP_LOCK_OVERLAY
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_taskFragmentWithOverlay_returnsAllHaveOverlay() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        // Create a TaskFragment holding the locked package
+        final TaskFragment lockedFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        lockedFragment.setVisibleRequested(true);
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+
+        // Move into TaskFragment
+        lockedActivity.reparent(lockedFragment, POSITION_TOP);
+        lockedFragment.positionChildAt(POSITION_TOP, lockedActivity, false);
+
+        // AND an App Lock overlay is on top of that TaskFragment
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+        overlay.reparent(lockedFragment, POSITION_TOP);
+        lockedFragment.positionChildAt(POSITION_TOP, overlay, false);
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+
+        // THEN it returns ALL_HAVE_APP_LOCK_OVERLAY because the overlay shields the fragment
         assertThat(state).isEqualTo(
                 ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
     }
@@ -1199,8 +1498,8 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         // THEN the LockedAppActivity is started with the correct options
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        ArgumentCaptor<android.os.Bundle> optionsCaptor =
-                ArgumentCaptor.forClass(android.os.Bundle.class);
+        ArgumentCaptor<Bundle> optionsCaptor =
+                ArgumentCaptor.forClass(Bundle.class);
         verify(mAtm).startActivityAsUser(any(), any(), any(), intentCaptor.capture(), any(), any(),
                 any(), anyInt(), anyInt(), any(), optionsCaptor.capture(), eq(TEST_USER_ID_1));
 
