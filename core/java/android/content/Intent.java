@@ -2736,8 +2736,11 @@ public class Intent implements Parcelable, Cloneable {
      * </ul>
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
+     * <p class="note">This requires the
+     * {@link android.Manifest.permission#READ_HOME_TIME_ZONE} permission.
      */
     @FlaggedApi(FLAG_ENABLE_HOME_TIME_ZONE_API)
+    @RequiresPermission(android.Manifest.permission.READ_HOME_TIME_ZONE)
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(includeBackground = true, protectedBroadcast = true)
     public static final String ACTION_HOME_TIME_ZONE_CHANGED =
