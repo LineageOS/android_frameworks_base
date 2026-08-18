@@ -4380,9 +4380,18 @@
   <java-symbol type="string" name="notification_channel_display" />
   <java-symbol type="string" name="time_zone_change_notification_title" />
   <java-symbol type="string" name="time_zone_change_notification_body" />
+  <java-symbol type="string" name="time_zone_change_notification_body_htz_ahead" />
+  <java-symbol type="string" name="time_zone_change_notification_body_htz_behind" />
+  <java-symbol type="string" name="time_zone_change_notification_body_htz_same" />
   <java-symbol type="string" name="time_zone_offset_change_notification_title" />
   <java-symbol type="string" name="time_zone_offset_change_notification_body_forward" />
+  <java-symbol type="string" name="time_zone_offset_change_notification_body_forward_htz_ahead" />
+  <java-symbol type="string" name="time_zone_offset_change_notification_body_forward_htz_behind" />
+  <java-symbol type="string" name="time_zone_offset_change_notification_body_forward_htz_same" />
   <java-symbol type="string" name="time_zone_offset_change_notification_body_backward" />
+  <java-symbol type="string" name="time_zone_offset_change_notification_body_backward_htz_ahead" />
+  <java-symbol type="string" name="time_zone_offset_change_notification_body_backward_htz_behind" />
+  <java-symbol type="string" name="time_zone_offset_change_notification_body_backward_htz_same" />
   <java-symbol type="string" name="config_defaultAutofillService" />
   <java-symbol type="string" name="config_defaultFieldClassificationService" />
   <java-symbol type="string" name="config_defaultOnDeviceSpeechRecognitionService" />

@@ -25,11 +25,16 @@ import android.app.UiAutomation;
 import android.content.Context;
 import android.os.Process;
 import android.os.SystemClock;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
+import android.timezone.flags.Flags;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.timezonedetector.TimeZoneOffsetChangeListener.TimeZoneOffsetChangeEvent;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -41,10 +46,13 @@ import java.util.TimeZone;
 
 /** White-box unit tests for {@link NotifyingTimeZoneOffsetChangeStatusChangeListener}. */
 @RunWith(JUnit4.class)
+@EnableFlags({Flags.FLAG_ENABLE_HOME_TIME_ZONE_API})
 public class NotifyingTimeZoneOffsetChangeListenerTest {
 
     private static final String INTERACT_ACROSS_USERS_FULL_PERMISSION =
             "android.permission.INTERACT_ACROSS_USERS_FULL";
+    private static final String WRITE_SECURE_SETTINGS_PERMISSION =
+            "android.permission.WRITE_SECURE_SETTINGS";
 
     private Context mContext;
     private UiAutomation mUiAutomation;
@@ -65,7 +73,8 @@ public class NotifyingTimeZoneOffsetChangeListenerTest {
         mContext = InstrumentationRegistry.getInstrumentation().getContext();
 
         mUiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
-        mUiAutomation.adoptShellPermissionIdentity(INTERACT_ACROSS_USERS_FULL_PERMISSION);
+        mUiAutomation.adoptShellPermissionIdentity(
+                INTERACT_ACROSS_USERS_FULL_PERMISSION, WRITE_SECURE_SETTINGS_PERMISSION);
 
         mNotificationManager = new FakeNotificationManager(mContext, InstantSource.system());
 
@@ -75,6 +84,16 @@ public class NotifyingTimeZoneOffsetChangeListenerTest {
                         mNotificationManager,
                         null /* alarmManager */,
                         mServiceConfigAccessor);
+    }
+
+    @After
+    public void tearDown() {
+        try {
+            Settings.Global.putString(
+                    mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, null);
+        } finally {
+            mUiAutomation.dropShellPermissionIdentity();
+        }
     }
 
     @Test
@@ -187,6 +206,43 @@ public class NotifyingTimeZoneOffsetChangeListenerTest {
         String body = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString();
         assertTrue(body.contains("1 hour"));
         assertTrue(body.contains("30 minutes"));
+    }
+
+    @Test
+    public void testNotificationContent_homeTimeZoneDifference() {
+        TimeZone.setDefault(TimeZone.getTimeZone("GMT"));
+        Settings.Global.putString(
+                mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, "Europe/Paris");
+        setNotificationsEnabled(true);
+
+        TimeZoneOffsetChangeEvent event =
+                new TimeZoneOffsetChangeEvent(
+                        SystemClock.elapsedRealtime(), 1735689600000L, 0, 3600);
+        mListener.process(event);
+
+        assertEquals(1, mNotificationManager.getNotifications().size());
+        Notification notification = mNotificationManager.getNotifications().get(0);
+        String body = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString();
+        assertTrue(body.contains("1 hour"));
+        assertTrue(body.contains("behind"));
+    }
+
+    @Test
+    public void testNotificationContent_homeTimeZoneDifference_same() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"));
+        Settings.Global.putString(
+                mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, "Europe/Paris");
+        setNotificationsEnabled(true);
+
+        TimeZoneOffsetChangeEvent event =
+                new TimeZoneOffsetChangeEvent(
+                        SystemClock.elapsedRealtime(), 1735689600000L, 0, 3600);
+        mListener.process(event);
+
+        assertEquals(1, mNotificationManager.getNotifications().size());
+        Notification notification = mNotificationManager.getNotifications().get(0);
+        String body = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString();
+        assertTrue(body.contains("same time as your home time zone"));
     }
 
     private void setNotificationsEnabled(boolean enabled) {
