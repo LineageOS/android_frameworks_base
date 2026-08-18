@@ -214,7 +214,6 @@ import java.util.Optional
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
-import kotlin.coroutines.suspendCoroutine
 import kotlin.jvm.optionals.getOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -878,32 +877,8 @@ class DesktopTasksController(
     }
 
     @Deprecated("Use createDeskSuspending() instead.", ReplaceWith("createDeskSuspending()"))
-    private fun createDeskImmediate(displayId: Int, userId: Int): Int? {
-        ProtoLog.v(
-            WM_SHELL_DESKTOP_MODE,
-            "createDeskImmediate displayId=%d, userId=%d",
-            displayId,
-            userId,
-        )
-        val repository = userRepositories.getProfile(userId)
-        val parentUserId = repository.userId
-        val deskId = createDeskRootImmediate(displayId, parentUserId)
-        if (deskId == null) {
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "Failed to add desk in displayId=%d for userId=%d",
-                displayId,
-                parentUserId,
-            )
-            return null
-        }
-        repository.addDesk(
-            displayId = displayId,
-            deskId = deskId,
-            uniqueDisplayId = displayController.getDisplayUniqueId(displayId),
-        )
-        return deskId
-    }
+    private fun createDeskImmediate(displayId: Int, userId: Int): Int? =
+        desksController.createDeskImmediate(displayId, userId)
 
     /**
      * Creates a new desk in the given display for the given user.
@@ -915,35 +890,12 @@ class DesktopTasksController(
         displayId: Int,
         userId: Int,
         enforceDeskLimit: Boolean = true,
-    ): Int = suspendCoroutine { cont ->
-        createDesk(displayId = displayId, userId = userId, enforceDeskLimit = enforceDeskLimit) {
-            deskId ->
-            cont.resumeWith(Result.success(deskId))
-        }
-    }
-
-    @Deprecated(
-        "Use createDeskRootSuspending() instead.",
-        ReplaceWith("createDeskRootSuspending()"),
-    )
-    private fun createDeskRootImmediate(displayId: Int, userId: Int): Int? {
-        if (displayId == INVALID_DISPLAY) {
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "createDeskRootImmediate attempt with invalid displayId=%d",
-                displayId,
-            )
-            return null
-        }
-        if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == userId) {
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "createDeskRootImmediate ignoring attempt for system user",
-            )
-            return null
-        }
-        return desksOrganizer.createDeskImmediate(displayId, userId)
-    }
+    ): Int? =
+        desksController.createDeskSuspending(
+            displayId = displayId,
+            userId = userId,
+            enforceDeskLimit = enforceDeskLimit,
+        )
 
     /**
      * Returns a WindowContainerTransaction containing all the changes when a display is
@@ -1612,7 +1564,7 @@ class DesktopTasksController(
                         displayId = displayId,
                         userId = userId,
                         enforceDeskLimit = false,
-                    )
+                    ) ?: return@forEach
                 ProtoLog.d(
                     WM_SHELL_DESKTOP_MODE,
                     "restoreDisplay: created new desk deskId=%d from preserved deskId=%d",
@@ -2007,9 +1959,11 @@ class DesktopTasksController(
         }
 
         try {
+            val deskId =
+                getOrCreateDefaultDeskIdSuspending(displayId, userId) ?: return@runBlocking null
             return@runBlocking moveTaskToDeskAndActivate(
                 taskId = taskId,
-                deskId = getOrCreateDefaultDeskIdSuspending(displayId, userId),
+                deskId = deskId,
                 userId = userId,
                 wct = wct,
                 transitionSource = transitionSource,
@@ -7285,32 +7239,11 @@ class DesktopTasksController(
         "Use getOrCreateDefaultDeskIdSuspending() instead",
         ReplaceWith("getOrCreateDefaultDeskIdSuspending()"),
     )
-    fun getOrCreateDefaultDeskId(displayId: Int, userId: Int): Int? {
-        val repository = userRepositories.getProfile(userId)
-        val existingDefaultDeskId = repository.getDefaultDeskId(displayId)
-        if (existingDefaultDeskId != null) {
-            return existingDefaultDeskId
-        }
-        val parentUserId = repository.userId
-        val immediateDeskId = createDeskImmediate(displayId, parentUserId)
-        if (immediateDeskId == null) {
-            ProtoLog.e(
-                WM_SHELL_DESKTOP_MODE,
-                "Failed to create immediate desk in displayId=%d for userId=%d:\n%s",
-                displayId,
-                parentUserId,
-                Throwable().stackTraceToString(),
-            )
-        }
-        return immediateDeskId
-    }
+    fun getOrCreateDefaultDeskId(displayId: Int, userId: Int): Int? =
+        desksController.getOrCreateDefaultDeskId(displayId, userId)
 
-    private suspend fun getOrCreateDefaultDeskIdSuspending(displayId: Int, userId: Int): Int {
-        val repository = userRepositories.getProfile(userId)
-        val parentUserId = repository.userId
-        return repository.getDefaultDeskId(displayId)
-            ?: createDeskSuspending(displayId, parentUserId, enforceDeskLimit = false)
-    }
+    private suspend fun getOrCreateDefaultDeskIdSuspending(displayId: Int, userId: Int): Int? =
+        desksController.getOrCreateDefaultDeskIdSuspending(displayId, userId)
 
     /** Removes the given desk. */
     fun removeDesk(

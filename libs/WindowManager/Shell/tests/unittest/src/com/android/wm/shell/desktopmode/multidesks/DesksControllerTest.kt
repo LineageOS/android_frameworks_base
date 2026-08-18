@@ -454,6 +454,93 @@ class DesksControllerTest : ShellTestCase() {
         verify(mockDesksOrganizer).createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any())
     }
 
+    @Test
+    fun testCreateDeskImmediate_createsDeskReturningId() {
+        val newDeskId = 5
+        whenever(mockDesksOrganizer.createDeskImmediate(eq(DEFAULT_DISPLAY), eq(USER_ID_1)))
+            .thenReturn(newDeskId)
+
+        val deskId = controller.createDeskImmediate(displayId = DEFAULT_DISPLAY, userId = USER_ID_1)
+
+        assertThat(deskId).isEqualTo(newDeskId)
+        assertThat(repository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(1)
+        verify(mockDesksOrganizer).createDeskImmediate(eq(DEFAULT_DISPLAY), eq(USER_ID_1))
+    }
+
+    @Test
+    fun testCreateDeskImmediate_profileUserId_createsDeskRootForParentUser() {
+        val newDeskId = 5
+        whenever(mockDesksOrganizer.createDeskImmediate(eq(DEFAULT_DISPLAY), eq(USER_ID_1)))
+            .thenReturn(newDeskId)
+
+        val deskId =
+            controller.createDeskImmediate(displayId = DEFAULT_DISPLAY, userId = PROFILE_ID_1)
+
+        assertThat(deskId).isEqualTo(newDeskId)
+        assertThat(repository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(1)
+        verify(mockDesksOrganizer).createDeskImmediate(eq(DEFAULT_DISPLAY), eq(USER_ID_1))
+    }
+
+    @Test
+    fun testGetOrCreateDefaultDeskId_existingDesk_returnsExistingDeskId() {
+        repository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 3)
+
+        val deskId =
+            controller.getOrCreateDefaultDeskId(displayId = DEFAULT_DISPLAY, userId = PROFILE_ID_1)
+
+        assertThat(deskId).isEqualTo(3)
+        verify(mockDesksOrganizer, never()).createDeskImmediate(any(), any())
+    }
+
+    @Test
+    fun testGetOrCreateDefaultDeskId_noExistingDesk_profileUserId_createsDeskForParentUser() {
+        val newDeskId = 5
+        whenever(mockDesksOrganizer.createDeskImmediate(eq(DEFAULT_DISPLAY), eq(USER_ID_1)))
+            .thenReturn(newDeskId)
+
+        val deskId =
+            controller.getOrCreateDefaultDeskId(displayId = DEFAULT_DISPLAY, userId = PROFILE_ID_1)
+
+        assertThat(deskId).isEqualTo(newDeskId)
+        verify(mockDesksOrganizer).createDeskImmediate(eq(DEFAULT_DISPLAY), eq(USER_ID_1))
+    }
+
+    @Test
+    fun testGetOrCreateDefaultDeskIdSuspending_existingDesk_returnsExistingDeskId() =
+        testScope.runTest {
+            repository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 3)
+
+            val deskId =
+                controller.getOrCreateDefaultDeskIdSuspending(
+                    displayId = DEFAULT_DISPLAY,
+                    userId = PROFILE_ID_1,
+                )
+
+            assertThat(deskId).isEqualTo(3)
+        }
+
+    @Test
+    fun testGetOrCreateDefaultDeskIdSuspending_noExistingDesk_profileUserId_createsDeskForParentUser() =
+        testScope.runTest {
+            val newDeskId = 5
+            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+            whenever(mockDesksOrganizer.createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any()))
+                .thenAnswer { invocation ->
+                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
+                        newDeskId
+                    )
+                }
+
+            val deskId =
+                controller.getOrCreateDefaultDeskIdSuspending(
+                    displayId = DEFAULT_DISPLAY,
+                    userId = PROFILE_ID_1,
+                )
+
+            assertThat(deskId).isEqualTo(newDeskId)
+            verify(mockDesksOrganizer).createDesk(eq(DEFAULT_DISPLAY), eq(USER_ID_1), any())
+        }
+
     private companion object {
         private const val USER_ID_1 = 6
         private const val PROFILE_ID_1 = 11

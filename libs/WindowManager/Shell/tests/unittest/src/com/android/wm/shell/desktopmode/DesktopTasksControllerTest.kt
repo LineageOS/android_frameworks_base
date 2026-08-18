@@ -9952,38 +9952,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun testCreateDesk() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        val currentDeskCount = taskRepository.getNumberOfDesks(DEFAULT_DISPLAY)
-        whenever(desksOrganizer.createDesk(eq(DEFAULT_DISPLAY), any(), any())).thenAnswer {
-            invocation ->
-            (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
-        }
-
-        controller.createDesk(DEFAULT_DISPLAY, taskRepository.userId)
-
-        assertThat(taskRepository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(currentDeskCount + 1)
-    }
-
-    @Test
-    fun testCreateDesk_invalidDisplay_dropsRequest() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        controller.createDesk(INVALID_DISPLAY)
-
-        verify(desksOrganizer, never()).createDesk(any(), any(), any())
-    }
-
-    @Test
-    fun testCreateDesk_systemUser_dropsRequest() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        assumeTrue(UserManager.isHeadlessSystemUserMode())
-
-        controller.createDesk(DEFAULT_DISPLAY, UserHandle.USER_SYSTEM)
-
-        verify(desksOrganizer, never()).createDesk(any(), any(), any())
-    }
-
-    @Test
     fun onDisplayDisconnect_notifiesFocusReset() {
         val transition = Binder()
         controller.onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition, true)
