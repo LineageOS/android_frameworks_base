@@ -323,6 +323,9 @@ sh_test_host {
         ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_dump.txt}",
         ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_keep_all.txt}",
     ],
+
+    // Make sure ravenwood-runtime can be built without errors.
+    required: ["ravenwood-runtime"],
 }
 
 // On Ravenwood, we now use Mockito 5 throughout.
