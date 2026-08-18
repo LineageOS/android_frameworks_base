@@ -228,6 +228,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private int mMaxSmallHeightBeforeS;
     private int mMaxSmallHeightWithSummarization;
     private int mMaxSmallHeight;
+    private int mMaxSmallHeightTemplated;
     private int mMaxExpandedHeight;
     private int mMaxExpandedHeightForPromotedOngoing;
     private int mNotificationLaunchHeight;
@@ -1107,7 +1108,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
 
         View contractedView = layout.getContractedChild();
-        boolean customView = contractedView != null
+        boolean undecoratedContractedCustomView = contractedView != null
                 && contractedView.getId()
                 != com.android.internal.R.id.status_bar_latest_event_content;
         int targetSdk = mEntryAdapter.getTargetSdk();
@@ -1123,7 +1124,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         String summarization = mEntryAdapter.getSummarization();
 
-        if (customView && beforeS && !mIsSummaryWithChildren) {
+        if (undecoratedContractedCustomView && beforeS && !mIsSummaryWithChildren) {
             if (beforeN) {
                 smallHeight = mMaxSmallHeightBeforeN;
             } else if (beforeP) {
@@ -1138,14 +1139,17 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             smallHeight = mMaxSmallHeightWithSummarization;
         } else if (android.app.Flags.nmCollapsedLines()) {
             smallHeight = mMaxSmallHeightWithSummarization;
+        } else if (layout.getContractedWrapper() != null
+                && layout.getContractedWrapper().isFullyTemplated()) {
+            smallHeight = mMaxSmallHeightTemplated;
         } else {
             smallHeight = mMaxSmallHeight;
         }
-        boolean headsUpCustom = layout.getHeadsUpChild() != null &&
+        boolean undecoratedHeadsUpCustomView = layout.getHeadsUpChild() != null &&
                 layout.getHeadsUpChild().getId()
                         != com.android.internal.R.id.status_bar_latest_event_content;
         int headsUpHeight;
-        if (headsUpCustom && beforeS) {
+        if (undecoratedHeadsUpCustomView && beforeS) {
             if (beforeN) {
                 headsUpHeight = mMaxHeadsUpHeightBeforeN;
             } else if (beforeP) {
@@ -2467,6 +2471,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 R.dimen.notification_min_height_before_s);
         mMaxSmallHeight = NotificationUtils.getFontScaledHeight(mContext,
                 R.dimen.notification_min_height);
+        mMaxSmallHeightTemplated = NotificationUtils.getFontScaledHeight(mContext,
+                R.dimen.notification_max_collapsed_height_templated);
         mMaxSmallHeightWithSummarization = NotificationUtils.getFontScaledHeight(mContext,
                 com.android.internal.R.dimen.notification_collapsed_height_with_summarization);
         mMaxExpandedHeight = NotificationUtils.getFontScaledHeight(mContext,

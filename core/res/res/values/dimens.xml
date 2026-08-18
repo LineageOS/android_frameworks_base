@@ -444,6 +444,10 @@
     <!-- 14 * 2 (reduced margins) + 48 (max collapsed content height) = 72 (notification) -->
     <dimen name="notification_min_height">72dp</dimen>
 
+    <!-- Max height of a templated collapsed notification for tall complex scripts or large font -->
+    <!-- scaling 24 * 2 (card padding) + 96 (max collapsed content height) = 144 (notification) -->
+    <dimen name="notification_max_collapsed_height_templated">144dp</dimen>
+
     <!-- The width of the big icons in notifications. -->
     <dimen name="notification_large_icon_width">64dp</dimen>
 

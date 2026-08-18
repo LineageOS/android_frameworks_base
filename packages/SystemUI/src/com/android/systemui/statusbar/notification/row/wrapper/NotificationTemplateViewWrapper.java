@@ -409,6 +409,9 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
         return extra + super.getExtraMeasureHeight();
     }
 
+    @Override
+    public boolean isFullyTemplated() { return true; }
+
     /**
      * This finds Action view with a given intent and disables it.
      * With maximum of 3 views, this is sufficiently fast to iterate on main thread every time.
