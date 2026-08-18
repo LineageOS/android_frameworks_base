@@ -191,7 +191,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     /**
      * Seq no. Indicating the latest process start associated with this process record.
      */
-    @GuardedBy("mService")
+    @CompositeRWLock({"mService", "mProcLock"})
     private long mStartSeq;
 
     /**
@@ -901,12 +901,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mThread != null && !isPendingFinishAttach();
     }
 
-    @GuardedBy("mService")
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
     long getStartSeq() {
         return mStartSeq;
     }
 
-    @GuardedBy("mService")
+    @GuardedBy({"mService", "mProcLock"})
     void setStartSeq(long startSeq) {
         mStartSeq = startSeq;
     }
