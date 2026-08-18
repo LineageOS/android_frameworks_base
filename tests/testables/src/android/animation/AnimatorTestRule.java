@@ -347,18 +347,19 @@ public final class AnimatorTestRule implements TestRule {
 
     private class TestProvider implements AnimationHandler.AnimationFrameCallbackProvider {
         private long mFrameDelay = 10;
-        private Choreographer.FrameCallback mFrameCallback = null;
+        private Choreographer.VsyncCallback mFrameCallback = null;
 
         public void animateFrame() {
-            Choreographer.FrameCallback frameCallback = mFrameCallback;
+            Choreographer.VsyncCallback frameCallback = mFrameCallback;
             mFrameCallback = null;
             if (frameCallback != null) {
-                frameCallback.doFrame(getCurrentTime() * TimeUtils.NANOS_PER_MS);
+                frameCallback.onVsync(
+                        new Choreographer.FrameData(getCurrentTime() * TimeUtils.NANOS_PER_MS));
             }
         }
 
         @Override
-        public void postFrameCallback(Choreographer.FrameCallback callback) {
+        public void postVsyncCallback(Choreographer.VsyncCallback callback) {
             assert mFrameCallback == null;
             mFrameCallback = callback;
         }

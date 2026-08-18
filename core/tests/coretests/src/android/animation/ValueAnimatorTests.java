@@ -29,6 +29,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
+import android.util.TimeUtils;
 import android.view.Choreographer;
 import android.view.animation.LinearInterpolator;
 
@@ -1317,7 +1318,7 @@ public class ValueAnimatorTests {
         Handler mHandler = null;
         private final static int MSG_FRAME = 0;
         private long mFrameDelay = DEFAULT_FRAME_INTERVAL;
-        private ArrayList<Choreographer.FrameCallback> mFrameCallbacks = new ArrayList<>();
+        private ArrayList<Choreographer.VsyncCallback> mFrameCallbacks = new ArrayList<>();
         volatile AssertionError mAssertionError = null;
 
         final LooperThread mThread = new LooperThread();
@@ -1327,7 +1328,7 @@ public class ValueAnimatorTests {
         }
 
         @Override
-        public void postFrameCallback(Choreographer.FrameCallback callback) {
+        public void postVsyncCallback(Choreographer.VsyncCallback callback) {
             mHandler.sendEmptyMessageDelayed(MSG_FRAME, mFrameDelay);
             if (!mFrameCallbacks.contains(callback)) {
                 mFrameCallbacks.add(callback);
@@ -1358,7 +1359,10 @@ public class ValueAnimatorTests {
                             switch (msg.what) {
                                 case MSG_FRAME:
                                     for (int i = 0; i < mFrameCallbacks.size(); i++) {
-                                        mFrameCallbacks.get(i).doFrame(SystemClock.uptimeMillis());
+                                        mFrameCallbacks.get(i).onVsync(
+                                                new Choreographer.FrameData(
+                                                        SystemClock.uptimeMillis()
+                                                                * TimeUtils.NANOS_PER_MS));
                                     }
                                     break;
                                 default:

@@ -131,11 +131,11 @@ public class MagnificationPanelButtonTest extends SysuiTestCase {
         }).when(mSpyImageView).setOnTouchListener(
                 any(View.OnTouchListener.class));
         doAnswer(invocation -> {
-            Choreographer.FrameCallback callback = invocation.getArgument(0);
-            callback.doFrame(0);
+            Choreographer.VsyncCallback callback = invocation.getArgument(0);
+            callback.onVsync(new Choreographer.FrameData(0));
             return null;
-        }).when(mSfVsyncFrameProvider).postFrameCallback(
-                any(Choreographer.FrameCallback.class));
+        }).when(mSfVsyncFrameProvider).postVsyncCallback(
+                any(Choreographer.VsyncCallback.class));
         mMagnificationPanelButton = new MagnificationPanelButton(
                 mContext, mWindowManager, mSpyImageView, mSfVsyncFrameProvider, mClickListener);
         assertNotNull(mTouchListener);
