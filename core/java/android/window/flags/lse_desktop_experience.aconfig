@@ -1571,7 +1571,7 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Notify recent tasks about TO_BACK changes in TaskStackTransitionObserver plus /n"
                  "other necessary fixes."
-    bug: "481403078"
+    bug: "529376109"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
