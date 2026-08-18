@@ -1945,9 +1945,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                     // RSS is larger than PSS, but the RSS/PSS ratio varies per-process based on how
                     // many shared pages a process uses. The threshold is increased if the flag for
                     // reading RSS instead of PSS is enabled.
-                    //
-                    // TODO(b/296454553): Tune the second value so that the relative number of
-                    // service B is similar before/after this flag is enabled.
+                    // The threshold modifier is used to keep the relative number of service B
+                    // processes consistent when RSS collection is enabled.
+                    // See b/296454553 for context.
                     double thresholdModifier = mOomConstants.mForceEnablePssProfiling
                             ? 1 : mOomConstants.mPssToRssThresholdModifier;
                     double cachedRestoreThreshold =
