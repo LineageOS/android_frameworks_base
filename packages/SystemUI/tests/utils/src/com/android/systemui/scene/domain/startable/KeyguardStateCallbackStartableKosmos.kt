@@ -18,7 +18,9 @@ package com.android.systemui.scene.domain.startable
 
 import com.android.systemui.bouncer.domain.interactor.simBouncerInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.keyguard.dismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.trustInteractor
+import com.android.systemui.keyguard.domain.interactor.windowManagerLockscreenVisibilityInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
@@ -29,10 +31,13 @@ val Kosmos.keyguardStateCallbackStartable by Fixture {
     KeyguardStateCallbackStartable(
         applicationScope = applicationCoroutineScope,
         backgroundDispatcher = testDispatcher,
+        mainDispatcher = testDispatcher,
         selectedUserInteractor = selectedUserInteractor,
         deviceEntryInteractor = deviceEntryInteractor,
         simBouncerInteractor = simBouncerInteractor,
         trustInteractor = trustInteractor,
+        dismissCallbackRegistry = dismissCallbackRegistry,
+        wmLockscreenVisibilityInteractor = windowManagerLockscreenVisibilityInteractor,
         logger = keyguardStateCallbackLogger,
     )
 }

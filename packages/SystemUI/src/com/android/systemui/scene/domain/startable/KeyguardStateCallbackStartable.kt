@@ -24,23 +24,30 @@ import androidx.annotation.BinderThread
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.policy.IKeyguardStateCallback
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags.keyguardStateCallbackStartableRefactor
 import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.keyguard.DismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.TrustInteractor
+import com.android.systemui.keyguard.domain.interactor.WindowManagerLockscreenVisibilityInteractor
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.util.kotlin.pairwiseBy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withContext
 
 /** Keeps all [IKeyguardStateCallback]s hydrated with the latest state. */
 @SysUISingleton
@@ -49,10 +56,13 @@ class KeyguardStateCallbackStartable
 constructor(
     @Application private val applicationScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
+    @Main private val mainDispatcher: CoroutineDispatcher,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val simBouncerInteractor: SimBouncerInteractor,
     private val trustInteractor: TrustInteractor,
+    private val dismissCallbackRegistry: DismissCallbackRegistry,
+    private val wmLockscreenVisibilityInteractor: WindowManagerLockscreenVisibilityInteractor,
     private val logger: KeyguardStateCallbackLogger,
 ) : CoreStartable {
 
@@ -63,6 +73,7 @@ constructor(
         if (!SceneContainerFlag.isEnabled) {
             return
         }
+
         hydrateCallbacks()
     }
 
@@ -72,13 +83,17 @@ constructor(
             return
         }
 
-        val isShowing = !deviceEntryInteractor.isDeviceEntered.value
+        val isShowing =
+            if (keyguardStateCallbackStartableRefactor()) {
+                wmLockscreenVisibilityInteractor.lockscreenVisibility.value.first
+            } else {
+                !deviceEntryInteractor.isDeviceEntered.value
+            }
         val userId = selectedUserInteractor.getSelectedUserId()
         val isTrusted = trustInteractor.isTrusted.value
         val isSimSecure = simBouncerInteractor.isAnySimSecure.value
 
-        safelyInvokeInitialState(callback, isShowing, userId, isTrusted, isSimSecure)
-
+        sendInitialState(callback, isShowing, userId, isTrusted, isSimSecure)
         callbacks.register(callback)
 
         logger.logCallbackAdded(
@@ -96,21 +111,39 @@ constructor(
             launch { collectShowingChanges() }
             launch { collectSimSecureChanges() }
             launch { collectTrustChanges() }
-            launch { channel.receiveAsFlow().collect(::broadcastToCallbacks) }
+            launch { channel.receiveAsFlow().collect { broadcastToCallbacks(it) } }
         }
     }
 
     private suspend fun collectShowingChanges() {
-        combine(selectedUserInteractor.selectedUser, deviceEntryInteractor.isDeviceEntered, ::Pair)
-            .distinctUntilChanged()
-            .collect { (selectedUserId, isDeviceEntered) ->
-                channel.send(
-                    CallbackAction.ShowingChanged(
-                        isShowing = !isDeviceEntered,
-                        userId = selectedUserId,
-                    )
+        val showingFlow =
+            if (keyguardStateCallbackStartableRefactor()) {
+                combine(
+                    selectedUserInteractor.selectedUser,
+                    wmLockscreenVisibilityInteractor.lockscreenVisibility.map { it.first },
+                    ::Pair,
+                )
+            } else {
+                combine(
+                    selectedUserInteractor.selectedUser,
+                    deviceEntryInteractor.isDeviceEntered.map { !it },
+                    ::Pair,
                 )
             }
+
+        showingFlow
+            .distinctUntilChanged()
+            .pairwiseBy(initialValue = null) { previous, current ->
+                val (selectedUserId, isShowing) = current
+                val wasShowing = previous?.second
+                val isUnlock = wasShowing == true && !isShowing
+                CallbackAction.ShowingChanged(
+                    isShowing = isShowing,
+                    userId = selectedUserId,
+                    isUnlock = isUnlock,
+                )
+            }
+            .collect { action -> channel.send(action) }
     }
 
     private suspend fun collectSimSecureChanges() {
@@ -126,7 +159,7 @@ constructor(
     }
 
     @WorkerThread
-    private fun broadcastToCallbacks(action: CallbackAction) {
+    private suspend fun broadcastToCallbacks(action: CallbackAction) {
         val count = callbacks.beginBroadcast()
         logger.logBroadcastDispatch(action, count)
         try {
@@ -141,9 +174,21 @@ constructor(
         } finally {
             callbacks.finishBroadcast()
         }
+
+        if (
+            keyguardStateCallbackStartableRefactor() &&
+                action is CallbackAction.ShowingChanged &&
+                action.isUnlock
+        ) {
+            try {
+                withContext(mainDispatcher) { dismissCallbackRegistry.notifyDismissSucceeded() }
+            } catch (e: Throwable) {
+                Log.e(TAG, "Exception dispatching notifyDismissSucceeded", e)
+            }
+        }
     }
 
-    private fun safelyInvokeInitialState(
+    private fun sendInitialState(
         callback: IKeyguardStateCallback,
         isShowing: Boolean,
         userId: Int,
@@ -162,12 +207,16 @@ constructor(
     }
 
     sealed interface CallbackAction {
-        /** Executes the right action on the callback, following the command pattern */
+        /** Executes the right action on the callback, following the command pattern. */
         fun execute(callback: IKeyguardStateCallback)
 
         fun logDispatch(logBuffer: LogBuffer, clientCount: Int)
 
-        data class ShowingChanged(val isShowing: Boolean, val userId: Int) : CallbackAction {
+        data class ShowingChanged(
+            val isShowing: Boolean,
+            val userId: Int,
+            val isUnlock: Boolean = false,
+        ) : CallbackAction {
             override fun execute(callback: IKeyguardStateCallback) {
                 callback.onShowingStateChanged(isShowing, userId)
                 // TODO(b/348644111): add support for mNeedToReshowWhenReenabled.

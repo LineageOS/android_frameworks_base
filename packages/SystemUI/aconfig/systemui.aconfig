@@ -1080,6 +1080,16 @@ flag {
 }
 
 flag {
+    name: "keyguard_state_callback_startable_refactor"
+    namespace: "systemui"
+    description: "Consolidate IKeyguardStateCallback management exclusively into KeyguardStateCallbackStartable and retire KeyguardStateCallbackInteractor"
+    bug: "543848930"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "keyguard_transition_force_finish_on_screen_off"
     namespace: "systemui"
     description: "Forces KTF transitions to finish if the screen turns all the way off."

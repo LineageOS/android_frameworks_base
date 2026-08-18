@@ -16,10 +16,12 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.platform.test.annotations.DisableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.policy.IKeyguardDismissCallback
 import com.android.internal.policy.IKeyguardStateCallback
+import com.android.systemui.Flags.FLAG_KEYGUARD_STATE_CALLBACK_STARTABLE_REFACTOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.dismissCallbackRegistry
@@ -43,6 +45,7 @@ import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@DisableFlags(FLAG_KEYGUARD_STATE_CALLBACK_STARTABLE_REFACTOR)
 class KeyguardStateCallbackInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
@@ -65,21 +68,20 @@ class KeyguardStateCallbackInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun test_lockscreenVisibility_notifyDismissSucceeded_ifNotVisible() =
-        testScope.runTest {
-            underTest.addCallback(callback)
+    fun test_lockscreenVisibility_notifyDismissSucceeded_ifNotVisible() = testScope.runTest {
+        underTest.addCallback(callback)
 
-            val dismissCallback = mock<IKeyguardDismissCallback>()
-            kosmos.dismissCallbackRegistry.addCallback(dismissCallback)
-            runCurrent()
+        val dismissCallback = mock<IKeyguardDismissCallback>()
+        kosmos.dismissCallbackRegistry.addCallback(dismissCallback)
+        runCurrent()
 
-            kosmos.setTransition(sceneTransition = Idle(Scenes.Gone), unlockDevice = true)
+        kosmos.setTransition(sceneTransition = Idle(Scenes.Gone), unlockDevice = true)
 
-            systemClock.advanceTime(1) // Required for DismissCallbackRegistry's bgExecutor
-            verify(dismissCallback).onDismissSucceeded()
+        systemClock.advanceTime(1) // Required for DismissCallbackRegistry's bgExecutor
+        verify(dismissCallback).onDismissSucceeded()
 
-            kosmos.setTransition(sceneTransition = Idle(Scenes.Lockscreen))
+        kosmos.setTransition(sceneTransition = Idle(Scenes.Lockscreen))
 
-            Mockito.verifyNoMoreInteractions(dismissCallback)
-        }
+        Mockito.verifyNoMoreInteractions(dismissCallback)
+    }
 }

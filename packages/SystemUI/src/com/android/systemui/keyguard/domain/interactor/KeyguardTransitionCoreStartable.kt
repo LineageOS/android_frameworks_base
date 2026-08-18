@@ -17,7 +17,9 @@ package com.android.systemui.keyguard.domain.interactor
 
 import android.util.Log
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags.keyguardStateCallbackStartableRefactor
 import com.android.systemui.dagger.SysUISingleton
+import dagger.Lazy
 import java.util.Set
 import javax.inject.Inject
 
@@ -27,7 +29,7 @@ class KeyguardTransitionCoreStartable
 constructor(
     private val interactors: Set<TransitionInteractor>,
     private val auditLogger: KeyguardTransitionAuditLogger,
-    private val keyguardStateCallbackInteractor: KeyguardStateCallbackInteractor,
+    private val keyguardStateCallbackInteractor: Lazy<KeyguardStateCallbackInteractor>,
     private val keyguardServiceShowLockscreenInteractor: KeyguardServiceShowLockscreenInteractor,
 ) : CoreStartable {
 
@@ -52,7 +54,9 @@ constructor(
             it.start()
         }
         auditLogger.start()
-        keyguardStateCallbackInteractor.start()
+        if (!keyguardStateCallbackStartableRefactor()) {
+            keyguardStateCallbackInteractor.get().start()
+        }
         keyguardServiceShowLockscreenInteractor.start()
     }
 
