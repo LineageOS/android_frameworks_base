@@ -5,22 +5,17 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_framework_android_multiuser",
 }
 
 android_test {
-    name: "MultiUserTests",
+    name: "MultiuserTests",
     platform_apis: true,
-    srcs: ["src/**/*.java"],
+    srcs: ["integration/src/**/*.java"],
 
     static_libs: [
         "androidx.test.rules",
         "androidx.test.runner",
-        "services.core",
-    ],
-    libs: [
-        "android.test.runner.stubs.system",
-        "android.test.base.stubs.system",
-        "android.test.mock.stubs.system",
     ],
     certificate: "platform",
     test_suites: ["device-tests"],
