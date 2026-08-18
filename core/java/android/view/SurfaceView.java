@@ -293,6 +293,10 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     int mSurfaceWidth = -1;
     int mSurfaceHeight = -1;
     float mCornerRadius;
+    private boolean mTransparencyVerificationRequired = false;
+    private boolean mTransparencyVerificationDispatchInput = false;
+    private boolean mRequestedTransparencyVerification = false;
+    private boolean mRequestedTransparencyVerificationDispatchInput = false;
     @UnsupportedAppUsage(
             maxTargetSdk = Build.VERSION_CODES.TIRAMISU,
             publicAlternatives = "Use {@code SurfaceHolder.Callback#surfaceChanged} "
@@ -506,6 +510,50 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 sv.requestRectangleOnScreen(rectangle, false /* immediate */, source);
             });
         }
+
+        @Override
+        public void setTransparencyVerificationRequired(boolean required, boolean dispatchInput) {
+            SurfaceView sv;
+            synchronized (this) {
+                sv = mSurfaceView;
+            }
+            if (sv == null) {
+                return;
+            }
+            sv.post(() -> {
+                sv.setTransparencyVerification(required, dispatchInput);
+            });
+        }
+    }
+
+    private void setTransparencyVerification(boolean required, boolean dispatchInput) {
+        mRequestedTransparencyVerification = required;
+        mRequestedTransparencyVerificationDispatchInput = dispatchInput;
+        updateTransparencyVerification();
+    }
+
+    private void updateTransparencyVerification() {
+        boolean required = mRequestedTransparencyVerification && !isAboveParent()
+                && mSurfaceControl != null && surfaceShouldExist();
+
+        if (mTransparencyVerificationRequired == required
+                && mTransparencyVerificationDispatchInput
+                == mRequestedTransparencyVerificationDispatchInput) {
+            return;
+        }
+
+        final ViewRootImpl vri = getViewRootImpl();
+        if (vri == null) {
+            return;
+        }
+        vri.requestTransparencyVerification(this, required,
+                mRequestedTransparencyVerificationDispatchInput);
+        mTransparencyVerificationRequired = required;
+        mTransparencyVerificationDispatchInput = mRequestedTransparencyVerificationDispatchInput;
+    }
+
+    private void resetTransparencyVerification() {
+        setTransparencyVerification(false, false);
     }
 
     private final SurfaceControlViewHostParent mSurfaceControlViewHostParent =
@@ -750,6 +798,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         // OpenGL. A developer will probably create a new GLSurfaceView, and let it manage
         // the lifecycle. Instead of attaching it to a view, they can just pass
         // the SurfaceHolder forward, most live wallpapers do it.
+        resetTransparencyVerification();
         if (viewRoot != null) {
             viewRoot.removeSurfaceChangedCallback(this);
         }
@@ -1345,6 +1394,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     surfaceUpdateTransaction.setAlpha(mSurfaceControl, 1.f);
                 }
                 updateRelativeZ(surfaceUpdateTransaction);
+                updateTransparencyVerification();
             }
 
             surfaceUpdateTransaction.setCornerRadius(mSurfaceControl, mCornerRadius);
@@ -1451,6 +1501,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 || (!viewRoot.mSurface.isValid() && !viewRoot.isIpcRenderingEnabled())) {
             notifySurfaceDestroyed();
             releaseSurfaces(false /* releaseSurfacePackage*/);
+            updateTransparencyVerification();
             return;
         }
 
@@ -1554,6 +1605,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     final String name = Integer.toHexString(System.identityHashCode(this))
                             + " " + getName();
                     createBlastSurfaceControls(viewRoot, name, surfaceUpdateTransaction);
+                    updateTransparencyVerification();
                 } else if (mSurfaceControl == null) {
                     return;
                 }
@@ -1598,6 +1650,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                                         && (visibleChanged || lifecycleNewlyRespectsVisibility))) {
                             mSurfaceCreated = false;
                             notifySurfaceDestroyed();
+                            updateTransparencyVerification();
                         }
                     }
 
@@ -1654,6 +1707,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     mIsCreating = false;
                     if (mSurfaceControl != null && !mSurfaceCreated) {
                         releaseSurfaces(false /* releaseSurfacePackage*/);
+                        updateTransparencyVerification();
                     }
                 }
             } catch (Exception ex) {
@@ -2578,6 +2632,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             if (lastSc != null) {
                 transaction.reparent(lastSc, null);
                 mSurfacePackage.release();
+                resetTransparencyVerification();
             }
             reparentSurfacePackage(transaction, p);
             applyTransactionOnVriDraw(transaction);
@@ -2628,6 +2683,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             applyTransactionOnVriDraw(transaction);
 
             mSurfacePackage = null;
+            resetTransparencyVerification();
             invalidate();
         }
     }

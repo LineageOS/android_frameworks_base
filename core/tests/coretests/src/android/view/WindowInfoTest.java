@@ -130,6 +130,7 @@ public class WindowInfoTest {
         assertFalse(windowinfo.inPictureInPicture);
         assertFalse(windowinfo.hasFlagWatchOutsideTouch);
         assertTrue(windowinfo.regionInScreen.isEmpty());
+        assertTrue(windowinfo.verifiedTransparentRegion.isEmpty());
         assertEquals(windowinfo.mTransformMatrix.length, 9);
         assertTrue(windowinfo.mMagnificationSpec.isNop());
         assertEquals(windowinfo.locales, LocaleList.getEmptyLocaleList());
@@ -142,6 +143,7 @@ public class WindowInfoTest {
         equality &= w1.parentToken == w2.parentToken;
         equality &= w1.activityToken == w2.activityToken;
         equality &= w1.regionInScreen.equals(w2.regionInScreen);
+        equality &= w1.verifiedTransparentRegion.equals(w2.verifiedTransparentRegion);
         equality &= w1.mMagnificationSpec.equals(w2.mMagnificationSpec);
         equality &= Arrays.equals(w1.mTransformMatrix, w2.mTransformMatrix);
         equality &= TextUtils.equals(w1.title, w2.title);
@@ -165,6 +167,7 @@ public class WindowInfoTest {
         windowInfo.inPictureInPicture = true;
         windowInfo.hasFlagWatchOutsideTouch = true;
         windowInfo.regionInScreen.set(0, 0, 1080, 1080);
+        windowInfo.verifiedTransparentRegion.set(10, 10, 50, 50);
         windowInfo.mMagnificationSpec.scale = 2.0f;
         windowInfo.mMagnificationSpec.offsetX = 100f;
         windowInfo.mMagnificationSpec.offsetY = 200f;

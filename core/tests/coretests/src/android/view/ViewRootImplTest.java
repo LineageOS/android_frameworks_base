@@ -206,7 +206,8 @@ public class ViewRootImplTest {
     public void setUp() throws Exception {
         sInstrumentation.setInTouchMode(true);
         sInstrumentation.runOnMainSync(() ->
-                mViewRootImpl = new ViewRootImpl(sContext, sContext.getDisplayNoVerify()));
+                mViewRootImpl = new ViewRootImpl(sContext,
+                        sContext.getDisplayNoVerify()));
     }
 
     @After
@@ -3139,5 +3140,100 @@ public class ViewRootImplTest {
                 1 /* pointerCount */, props, coords, 0 /* metaState */, 0 /* buttonState */,
                 0f /* xPrecision */, 0f /* yPrecision */, 0 /* deviceId */,
                 0 /* edgeFlags */, InputDevice.SOURCE_ROTARY_ENCODER, 0 /* flags */);
+    }
+
+    @Test
+    public void testRequestTransparencyVerification() {
+        sInstrumentation.runOnMainSync(() -> {
+            try {
+                ViewRootImpl viewRootImpl =
+                        new ViewRootImpl(
+                                sContext, sContext.getDisplayNoVerify());
+                SurfaceView surfaceView = new SurfaceView(sContext);
+
+                Field requestsField = ViewRootImpl.class.getDeclaredField(
+                        "mTransparencyVerificationRequests");
+                requestsField.setAccessible(true);
+                Field changedField = ViewRootImpl.class.getDeclaredField(
+                        "mTransparencyRequestsChanged");
+                changedField.setAccessible(true);
+
+                assertFalse((boolean) changedField.get(viewRootImpl));
+
+                // Requesting verification sets flag and tracks request
+                viewRootImpl.requestTransparencyVerification(surfaceView, true, true);
+                assertTrue((boolean) changedField.get(viewRootImpl));
+                ArrayMap<SurfaceView, Boolean> requests =
+                        (ArrayMap<SurfaceView, Boolean>) requestsField.get(viewRootImpl);
+                assertEquals(1, requests.size());
+                assertTrue(requests.get(surfaceView));
+
+                // Requesting with identical parameters deduplicates
+                changedField.set(viewRootImpl, false);
+                viewRootImpl.requestTransparencyVerification(surfaceView, true, true);
+                assertFalse((boolean) changedField.get(viewRootImpl));
+
+                // Updating dispatchInput sets flag
+                viewRootImpl.requestTransparencyVerification(surfaceView, true, false);
+                assertTrue((boolean) changedField.get(viewRootImpl));
+                assertFalse(requests.get(surfaceView));
+
+                // Removing sets flag and clears request
+                changedField.set(viewRootImpl, false);
+                viewRootImpl.requestTransparencyVerification(surfaceView, false, false);
+                assertTrue((boolean) changedField.get(viewRootImpl));
+                assertTrue(requests.isEmpty());
+
+                // Exercise SurfaceView ISurfaceControlViewHostParent implementation
+                Field scvhParentField = SurfaceView.class.getDeclaredField(
+                        "mSurfaceControlViewHostParent");
+                scvhParentField.setAccessible(true);
+                ISurfaceControlViewHostParent scvhParent =
+                        (ISurfaceControlViewHostParent) scvhParentField.get(surfaceView);
+                assertNotNull(scvhParent);
+                scvhParent.setTransparencyVerificationRequired(true, true);
+                scvhParent.setTransparencyVerificationRequired(false, false);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    @Test
+    public void testSetVerifiedRegionInputDispatchEnabled() {
+        sInstrumentation.runOnMainSync(() -> {
+            try {
+                ViewRootImpl viewRootImpl =
+                        new ViewRootImpl(
+                                sContext, sContext.getDisplayNoVerify());
+                assertFalse(viewRootImpl.isVerifiedRegionInputDispatchEnabled());
+
+                viewRootImpl.setVerifiedRegionInputDispatchEnabled(true);
+                assertTrue(viewRootImpl.isVerifiedRegionInputDispatchEnabled());
+
+                viewRootImpl.setVerifiedRegionInputDispatchEnabled(false);
+                assertFalse(viewRootImpl.isVerifiedRegionInputDispatchEnabled());
+
+                // Test with WindowlessWindowManager session
+                WindowlessWindowManager mockWwm = mock(WindowlessWindowManager.class);
+                Field sessionField = ViewRootImpl.class.getDeclaredField("mWindowSession");
+                sessionField.setAccessible(true);
+                sessionField.set(viewRootImpl, mockWwm);
+
+                Field windowField = ViewRootImpl.class.getDeclaredField("mWindow");
+                windowField.setAccessible(true);
+                IWindow window = (IWindow) windowField.get(viewRootImpl);
+
+                viewRootImpl.setVerifiedRegionInputDispatchEnabled(true);
+                verify(mockWwm).setVerifiedRegionInputDispatchEnabled(
+                        eq(window), eq(true));
+
+                viewRootImpl.setVerifiedRegionInputDispatchEnabled(false);
+                verify(mockWwm).setVerifiedRegionInputDispatchEnabled(
+                        eq(window), eq(false));
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
     }
 }

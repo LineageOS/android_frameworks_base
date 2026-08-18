@@ -78,6 +78,7 @@ static struct {
     jfieldID alpha;
     jfieldID canOccludePresentation;
     jfieldID opaque;
+    jfieldID verifiedTransparentRegion;
 } gInputWindowHandleClassInfo;
 
 static struct {
@@ -218,6 +219,23 @@ sp<gui::WindowInfoHandle> android_view_InputWindowHandle_getHandle(JNIEnv* env, 
         windowInfo->focusTransferTarget.clear();
     }
 
+    windowInfo->canOccludePresentation =
+            env->GetBooleanField(obj, gInputWindowHandleClassInfo.canOccludePresentation);
+
+    windowInfo->opaque = env->GetBooleanField(obj, gInputWindowHandleClassInfo.opaque);
+
+    jobject verifiedRegionObj =
+            env->GetObjectField(obj, gInputWindowHandleClassInfo.verifiedTransparentRegion);
+    if (verifiedRegionObj) {
+        windowInfo->verifiedTransparentRegion.clear();
+        for (graphics::RegionIterator it(env, verifiedRegionObj); !it.isDone(); it.next()) {
+            ARect rect = it.getRect();
+            windowInfo->verifiedTransparentRegion.orSelf(
+                    Rect(rect.left, rect.top, rect.right, rect.bottom));
+        }
+        env->DeleteLocalRef(verifiedRegionObj);
+    }
+
     return handle;
 }
 
@@ -300,6 +318,23 @@ jobject android_view_InputWindowHandle_fromWindowInfo(JNIEnv* env,
     env->SetBooleanField(inputWindowHandle, gInputWindowHandleClassInfo.canOccludePresentation,
                          windowInfo.canOccludePresentation);
     env->SetBooleanField(inputWindowHandle, gInputWindowHandleClassInfo.opaque, windowInfo.opaque);
+
+    if (!windowInfo.verifiedTransparentRegion.isEmpty()) {
+        auto verifiedRegion = std::make_unique<SkRegion>();
+        for (const auto& r : windowInfo.verifiedTransparentRegion) {
+            verifiedRegion->op({r.left, r.top, r.right, r.bottom}, SkRegion::kUnion_Op);
+        }
+        jobject verifiedRegionObjLocal =
+                env->NewObject(gRegionClassInfo.clazz, gRegionClassInfo.ctor,
+                               reinterpret_cast<jlong>(verifiedRegion.get()));
+        if (verifiedRegionObjLocal != nullptr) {
+            verifiedRegion.release();
+        }
+        ScopedLocalRef<jobject> verifiedRegionObj(env, verifiedRegionObjLocal);
+        env->SetObjectField(inputWindowHandle,
+                            gInputWindowHandleClassInfo.verifiedTransparentRegion,
+                            verifiedRegionObj.get());
+    }
 
     return inputWindowHandle;
 }
@@ -427,6 +462,8 @@ int register_android_view_InputWindowHandle(JNIEnv* env) {
                  "canOccludePresentation", "Z");
 
     GET_FIELD_ID(gInputWindowHandleClassInfo.opaque, clazz, "opaque", "Z");
+    GET_FIELD_ID(gInputWindowHandleClassInfo.verifiedTransparentRegion, clazz,
+                 "verifiedTransparentRegion", "Landroid/graphics/Region;");
 
     jclass surfaceControlClazz;
     FIND_CLASS(surfaceControlClazz, "android/view/SurfaceControl");

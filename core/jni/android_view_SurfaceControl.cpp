@@ -231,6 +231,12 @@ static struct {
 
 static struct {
     jclass clazz;
+    jfieldID target;
+    jfieldID dispatchInput;
+} gTransparencyVerificationRequestClassInfo;
+
+static struct {
+    jclass clazz;
     jmethodID ctor;
     jfieldID timeoutMillis;
 } gIdleScreenRefreshRateConfigClassInfo;
@@ -1209,6 +1215,46 @@ static void nativeSetInputWindowInfo(JNIEnv* env, jclass clazz, jlong transactio
     sp<gui::WindowInfoHandle> info = android_view_InputWindowHandle_getHandle(env, inputWindow);
     auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
     transaction->setInputWindowInfo(ctrl, std::move(info));
+}
+
+static void nativeSetSurfaceControlsToVerifyTransparency(JNIEnv* env, jclass clazz,
+                                                         jlong transactionObj, jlong nativeObject,
+                                                         jobjectArray requestsArray) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
+
+    std::vector<TransparencyVerificationRequest> requests;
+    if (requestsArray) {
+        jsize size = env->GetArrayLength(requestsArray);
+        requests.reserve(size);
+        for (jsize i = 0; i < size; i++) {
+            ScopedLocalRef<jobject> requestObj(env, env->GetObjectArrayElement(requestsArray, i));
+            if (requestObj.get()) {
+                ScopedLocalRef<jobject> surfaceControlObj(
+                        env,
+                        env->GetObjectField(requestObj.get(),
+                                            gTransparencyVerificationRequestClassInfo.target));
+                bool dispatchInput = env->GetBooleanField(requestObj.get(),
+                                                          gTransparencyVerificationRequestClassInfo
+                                                                  .dispatchInput);
+                sp<SurfaceControl> targetSc = surfaceControlObj.get()
+                        ? SpFromRawPtr<SurfaceControl>(
+                                  env->GetLongField(surfaceControlObj.get(),
+                                                    gSurfaceControlClassInfo.mNativeObject))
+                        : nullptr;
+                if (targetSc != nullptr) {
+                    TransparencyVerificationRequest request;
+                    request.surfaceControl = targetSc;
+                    request.dispatchInput = dispatchInput;
+                    requests.push_back(std::move(request));
+                } else {
+                    ALOGW("nativeSetSurfaceControlsToVerifyTransparency: request contains null "
+                          "SurfaceControl, skipping");
+                }
+            }
+        }
+    }
+    transaction->setSurfaceControlsToVerifyTransparency(ctrl, requests);
 }
 
 static void nativeAddTransactionBarrier(JNIEnv* env, jclass clazz, jlong transactionObj,
@@ -3151,6 +3197,9 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeReparent },
     {"nativeSetInputWindowInfo", "(JJLandroid/view/InputWindowHandle;)V",
             (void*)nativeSetInputWindowInfo },
+    {"nativeSetSurfaceControlsToVerifyTransparency",
+     "(JJ[Landroid/view/SurfaceControl$TransparencyVerificationRequest;)V",
+     (void*)nativeSetSurfaceControlsToVerifyTransparency },
     {"nativeSetMetadata", "(JJILandroid/os/Parcel;)V",
             (void*)nativeSetMetadata },
     {"nativeGetDisplayedContentSamplingAttributes",
@@ -3624,6 +3673,17 @@ int register_android_view_SurfaceControl(JNIEnv* env)
     gUtilArrays.clazz = MakeGlobalRefOrDie(env, utilArrays);
     gUtilArrays.asList = GetStaticMethodIDOrDie(env, utilArrays, "asList",
                                                 "([Ljava/lang/Object;)Ljava/util/List;");
+
+    jclass transparencyVerificationRequestClazz =
+            FindClassOrDie(env, "android/view/SurfaceControl$TransparencyVerificationRequest");
+    gTransparencyVerificationRequestClassInfo.clazz =
+            MakeGlobalRefOrDie(env, transparencyVerificationRequestClazz);
+    gTransparencyVerificationRequestClassInfo.target =
+            GetFieldIDOrDie(env, transparencyVerificationRequestClazz, "mTarget",
+                            "Landroid/view/SurfaceControl;");
+    gTransparencyVerificationRequestClassInfo.dispatchInput =
+            GetFieldIDOrDie(env, transparencyVerificationRequestClazz, "mDispatchInput", "Z");
+
     return err;
 }
 
