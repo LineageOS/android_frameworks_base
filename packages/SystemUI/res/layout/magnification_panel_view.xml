@@ -16,7 +16,7 @@
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/magnifier_panel_view"
+    android:id="@+id/magnification_panel_view"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:background="@drawable/accessibility_magnification_setting_view_bg"
@@ -34,12 +34,12 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
             <LinearLayout
-                android:id="@+id/magnifier_size_view"
+                android:id="@+id/magnification_panel_size_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
                 <TextView
-                    android:id="@+id/magnifier_size_title"
+                    android:id="@+id/magnification_panel_size_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -50,7 +50,7 @@
                     android:layout_gravity="center_vertical" />
 
                 <Button
-                    android:id="@+id/magnifier_edit_button"
+                    android:id="@+id/magnification_panel_edit_button"
                     android:background="@null"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -61,14 +61,14 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/magnifier_size_button_view"
+                android:id="@+id/magnification_panel_size_button_view"
                 android:background="@drawable/accessibility_magnification_setting_view_image_btn_layout_bg"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/magnification_setting_image_button_height"
                 android:minWidth="@dimen/magnification_setting_image_button_background_width"
                 android:orientation="horizontal">
                 <ImageButton
-                    android:id="@+id/magnifier_small_button"
+                    android:id="@+id/magnification_panel_small_button"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/magnification_setting_image_button_height"
                     android:layout_weight="1"
@@ -80,7 +80,7 @@
                     android:contentDescription="@string/accessibility_magnification_small" />
 
                 <ImageButton
-                    android:id="@+id/magnifier_medium_button"
+                    android:id="@+id/magnification_panel_medium_button"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/magnification_setting_image_button_height"
                     android:layout_weight="1"
@@ -92,7 +92,7 @@
                     android:contentDescription="@string/accessibility_magnification_medium" />
 
                 <ImageButton
-                    android:id="@+id/magnifier_large_button"
+                    android:id="@+id/magnification_panel_large_button"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/magnification_setting_image_button_height"
                     android:layout_weight="1"
@@ -104,7 +104,7 @@
                     android:contentDescription="@string/accessibility_magnification_large" />
 
                 <ImageButton
-                    android:id="@+id/magnifier_full_button"
+                    android:id="@+id/magnification_panel_full_button"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/magnification_setting_image_button_height"
                     android:layout_weight="1"
@@ -117,7 +117,7 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/magnifier_horizontal_lock_view"
+                android:id="@+id/magnification_panel_horizontal_lock_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -125,18 +125,18 @@
                 android:focusable="true">
 
                 <TextView
-                    android:id="@+id/magnifier_horizontal_lock_title"
+                    android:id="@+id/magnification_panel_horizontal_lock_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="@dimen/magnification_setting_view_item_horizontal_spacing"
                     android:text="@string/accessibility_allow_diagonal_scrolling"
                     android:textAppearance="@style/TextAppearance.MagnificationSetting.Title"
-                    android:labelFor="@id/magnifier_horizontal_lock_switch"
+                    android:labelFor="@id/magnification_panel_horizontal_lock_switch"
                     android:layout_gravity="center_vertical" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/magnifier_horizontal_lock_switch"
+                    android:id="@+id/magnification_panel_horizontal_lock_switch"
                     android:layout_gravity="right|center_vertical"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -148,7 +148,7 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/magnifier_keyboard_view"
+                android:id="@+id/magnification_panel_keyboard_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -157,18 +157,18 @@
                 android:visibility="gone">
 
                 <TextView
-                    android:id="@+id/magnifier_keyboard_title"
+                    android:id="@+id/magnification_panel_keyboard_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="@dimen/magnification_setting_view_item_horizontal_spacing"
                     android:text="@string/accessibility_magnify_keyboard"
                     android:textAppearance="@style/TextAppearance.MagnificationSetting.Title"
-                    android:labelFor="@id/magnifier_keyboard_switch"
+                    android:labelFor="@id/magnification_panel_keyboard_switch"
                     android:layout_gravity="center_vertical" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/magnifier_keyboard_switch"
+                    android:id="@+id/magnification_panel_keyboard_switch"
                     android:layout_gravity="right|center_vertical"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -180,7 +180,7 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/magnifier_typing_view"
+                android:id="@+id/magnification_panel_typing_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -189,18 +189,18 @@
                 android:visibility="gone">
 
                 <TextView
-                    android:id="@+id/magnifier_typing_title"
+                    android:id="@+id/magnification_panel_typing_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="@dimen/magnification_setting_view_item_horizontal_spacing"
                     android:text="@string/accessibility_magnify_typing"
                     android:textAppearance="@style/TextAppearance.MagnificationSetting.Title"
-                    android:labelFor="@id/magnifier_typing_switch"
+                    android:labelFor="@id/magnification_panel_typing_switch"
                     android:layout_gravity="center_vertical" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/magnifier_typing_switch"
+                    android:id="@+id/magnification_panel_typing_switch"
                     android:layout_gravity="right|center_vertical"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -220,7 +220,7 @@
                 android:focusable="true" />
 
             <com.android.systemui.common.ui.view.SeekBarWithIconButtonsView
-                android:id="@+id/magnifier_zoom_slider"
+                android:id="@+id/magnification_panel_zoom_slider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:progress="0"
@@ -233,7 +233,7 @@
     </ScrollView>
 
     <Button
-        android:id="@+id/magnifier_done_button"
+        android:id="@+id/magnification_panel_done_button"
         android:background="@drawable/accessibility_window_magnification_button_done_bg"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

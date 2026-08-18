@@ -288,17 +288,17 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         @Override
         public void onClick(View view) {
             int id = view.getId();
-            if (id == R.id.magnifier_small_button) {
+            if (id == R.id.magnification_panel_small_button) {
                 setWindowMagnificationSize(MagnificationSize.SMALL);
-            } else if (id == R.id.magnifier_medium_button) {
+            } else if (id == R.id.magnification_panel_medium_button) {
                 setWindowMagnificationSize(MagnificationSize.MEDIUM);
-            } else if (id == R.id.magnifier_large_button) {
+            } else if (id == R.id.magnification_panel_large_button) {
                 setWindowMagnificationSize(MagnificationSize.LARGE);
-            } else if (id == R.id.magnifier_full_button) {
+            } else if (id == R.id.magnification_panel_full_button) {
                 setWindowMagnificationSize(MagnificationSize.FULLSCREEN);
-            } else if (id == R.id.magnifier_edit_button) {
+            } else if (id == R.id.magnification_panel_edit_button) {
                 startEditWindowMagnificationSize();
-            } else if (id == R.id.magnifier_done_button) {
+            } else if (id == R.id.magnification_panel_done_button) {
                 hidePanel();
             }
         }
@@ -617,47 +617,48 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
             return v.onApplyWindowInsets(insets);
         });
 
-        mSizeView = mPanelView.findViewById(R.id.magnifier_size_view);
-        mEditButton = mPanelView.findViewById(R.id.magnifier_edit_button);
+        mSizeView = mPanelView.findViewById(R.id.magnification_panel_size_view);
+        mEditButton = mPanelView.findViewById(R.id.magnification_panel_edit_button);
         mEditButton.setOnClickListener(mButtonClickListener);
 
-        mSizeButtonView = mPanelView.findViewById(R.id.magnifier_size_button_view);
-        mSmallButton = mPanelView.findViewById(R.id.magnifier_small_button);
+        mSizeButtonView = mPanelView.findViewById(R.id.magnification_panel_size_button_view);
+        mSmallButton = mPanelView.findViewById(R.id.magnification_panel_small_button);
         mSmallButton.setOnClickListener(mButtonClickListener);
-        mMediumButton = mPanelView.findViewById(R.id.magnifier_medium_button);
+        mMediumButton = mPanelView.findViewById(R.id.magnification_panel_medium_button);
         mMediumButton.setOnClickListener(mButtonClickListener);
-        mLargeButton = mPanelView.findViewById(R.id.magnifier_large_button);
+        mLargeButton = mPanelView.findViewById(R.id.magnification_panel_large_button);
         mLargeButton.setOnClickListener(mButtonClickListener);
-        mFullScreenButton = mPanelView.findViewById(R.id.magnifier_full_button);
+        mFullScreenButton = mPanelView.findViewById(R.id.magnification_panel_full_button);
         mFullScreenButton.setOnClickListener(mButtonClickListener);
 
-        mAllowDiagonalScrollingView = mPanelView.findViewById(R.id.magnifier_horizontal_lock_view);
+        mAllowDiagonalScrollingView = mPanelView.findViewById(
+                R.id.magnification_panel_horizontal_lock_view);
         mAllowDiagonalScrollingSwitch =
-                mPanelView.findViewById(R.id.magnifier_horizontal_lock_switch);
+                mPanelView.findViewById(R.id.magnification_panel_horizontal_lock_switch);
         mAllowDiagonalScrollingSwitch.setChecked(isDiagonalScrollingEnabled());
         mAllowDiagonalScrollingSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setDiagonalScrolling(isChecked));
 
-        mMagnifyKeyboardView = mPanelView.findViewById(R.id.magnifier_keyboard_view);
-        mMagnifyKeyboardSwitch = mPanelView.findViewById(R.id.magnifier_keyboard_switch);
+        mMagnifyKeyboardView = mPanelView.findViewById(R.id.magnification_panel_keyboard_view);
+        mMagnifyKeyboardSwitch = mPanelView.findViewById(R.id.magnification_panel_keyboard_switch);
         mMagnifyKeyboardSwitch.setChecked(isMagnifyKeyboardEnabled());
         mMagnifyKeyboardSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setMagnifyKeyboard(isChecked));
 
-        mMagnifyTypingView = mPanelView.findViewById(R.id.magnifier_typing_view);
-        mMagnifyTypingSwitch = mPanelView.findViewById(R.id.magnifier_typing_switch);
+        mMagnifyTypingView = mPanelView.findViewById(R.id.magnification_panel_typing_view);
+        mMagnifyTypingSwitch = mPanelView.findViewById(R.id.magnification_panel_typing_switch);
         mMagnifyTypingSwitch.setChecked(isMagnifyTypingEnabled());
         mMagnifyTypingSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setMagnifyTyping(isChecked));
 
-        mZoomSeekbar = mPanelView.findViewById(R.id.magnifier_zoom_slider);
+        mZoomSeekbar = mPanelView.findViewById(R.id.magnification_panel_zoom_slider);
         mZoomSeekbar.setMax((int) (mZoomSeekbar.getChangeMagnitude()
                 * (SCALE_MAX_VALUE - SCALE_MIN_VALUE)));
         mSeekBarMagnitude = mZoomSeekbar.getChangeMagnitude();
         setScaleSeekbar(mScale);
         mZoomSeekbar.setOnSeekBarWithIconButtonsChangeListener(new ZoomSeekbarChangeListener());
 
-        mDoneButton = mPanelView.findViewById(R.id.magnifier_done_button);
+        mDoneButton = mPanelView.findViewById(R.id.magnification_panel_done_button);
         mDoneButton.setOnClickListener(mButtonClickListener);
 
         updateSelectedButton(mLastSelectedButtonIndex);

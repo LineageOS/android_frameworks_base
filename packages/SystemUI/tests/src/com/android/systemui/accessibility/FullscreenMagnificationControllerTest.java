@@ -214,9 +214,9 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
                         ActivityInfo.CONFIG_SCREEN_SIZE));
 
         int borderOffset = mContext.getResources().getDimensionPixelSize(
-                R.dimen.magnifier_border_width_fullscreen_with_offset)
+                R.dimen.magnification_border_width_fullscreen_with_offset)
                 - mContext.getResources().getDimensionPixelSize(
-                R.dimen.magnifier_border_width_fullscreen);
+                R.dimen.magnification_border_width_fullscreen);
         final int newWidth = testWindowBounds.width() + 2 * borderOffset;
         final int newHeight = testWindowBounds.height() + 2 * borderOffset;
         verify(mSurfaceControlViewHost).relayout(newWidth, newHeight);
@@ -239,7 +239,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
             throws InterruptedException {
         enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
         final int expectedStrokeWidth = mContext.getResources().getDimensionPixelSize(
-                R.dimen.magnifier_border_width_fullscreen_with_offset);
+                R.dimen.magnification_border_width_fullscreen_with_offset);
         final int expectedColor = mContext.getResources().getColor(
                 R.color.magnification_border_color, mContext.getTheme());
 
@@ -259,7 +259,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
         FullscreenMagnificationBorderView borderView =
                 (FullscreenMagnificationBorderView) mSurfaceControlViewHost.getView();
-        final Path previousPath = borderView.getPath();
+        final Path previousPath = new Path(borderView.getPath());
         assertThat(previousPath).isNotNull();
 
         final Rect testWindowBounds = new Rect(
