@@ -310,4 +310,10 @@ flag {
   bug: "544887353"
 }
 
-
+flag {
+  name: "native_paint_auxiliary_effects"
+  is_fixed_read_only: true
+  namespace: "core_graphics"
+  description: "Use native HWUI wrapper objects for Shader, PathEffect, and MaskFilter instead of raw Skia pointers"
+  bug: "358126864"
+}
