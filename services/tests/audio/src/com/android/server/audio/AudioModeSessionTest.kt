@@ -84,6 +84,8 @@ class AudioModeSessionTest {
     private val mAudioService: AudioService = mock {
         on { requestAudioFocusForModeSession(any(), any(), any(), anyInt(), any()) } doReturn
             AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        on { setModeForSession(anyInt(), any(), any()) } doReturn
+            CompletableFuture.completedFuture(null)
     }
     private val mCallbackBinder: IBinder = mock()
     private val mCallback: IAudioModeSessionCallback = mock {
