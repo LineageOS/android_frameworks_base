@@ -25,5 +25,7 @@
     <test class="com.android.tradefed.testtype.AndroidJUnitTest" >
         <option name="package" value="com.android.audio.server.test" />
         <option name="runner" value="androidx.test.runner.AndroidJUnitRunner" />
+        <!-- Ensure native coverage info is dumped at end of the test -->
+        <option name="device-listeners" value="com.android.modules.utils.testing.NativeCoverageHackInstrumentationListener" />
     </test>
 </configuration>

@@ -32,6 +32,9 @@ import static android.media.AudioSystem.STREAM_NOTIFICATION;
 import static android.media.AudioSystem.STREAM_RING;
 import static android.media.audiopolicy.AudioProductStrategy.DEFAULT_ZONE_ID;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -57,6 +60,7 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.PermissionChecker;
 import android.content.res.Resources;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
 import android.media.AudioManagerInternal;
@@ -64,11 +68,14 @@ import android.media.AudioSystem;
 import android.media.IAudioModeDispatcher;
 import android.os.Binder;
 import android.os.IpcDataCache;
+import android.os.ParcelFileDescriptor;
 import android.os.PermissionEnforcer;
 import android.os.RemoteException;
+import android.os.SharedMemory;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
 import android.permission.PermissionCheckerManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -95,6 +102,8 @@ import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -104,6 +113,14 @@ import java.util.concurrent.TimeUnit;
 @RunWith(AndroidJUnit4.class)
 public class AudioServiceTest {
     private static final String TAG = "AudioServiceTest";
+
+    static {
+        try {
+            System.loadLibrary("audioservicestestjni");
+        } catch (UnsatisfiedLinkError e) {
+            Log.w(TAG, "Could not load audioservicestestjni", e);
+        }
+    }
 
     private static final int MAX_MESSAGE_HANDLING_DELAY_MS = 100;
     private static final int DEFAULT_INPUT_GAIN_INDEX = 50;
@@ -1185,6 +1202,7 @@ public class AudioServiceTest {
         Assert.assertNotNull(mAudioService.getRegisteredPolicyMixes());
     }
 
+
     private AudioService createAudioServiceWithCameraSoundForced() {
         mTestLooper = new TestLooper();
         setupLocalServices();
@@ -1413,5 +1431,307 @@ public class AudioServiceTest {
 
         verify(spyAudioSystem, never())
                 .setDevicesRoleForStrategy(anyInt(), eq(AudioSystem.DEVICE_ROLE_DISABLED), any());
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testInitRoutingCache_flagEnabled() throws Exception {
+        ParcelFileDescriptor pfd = mock(ParcelFileDescriptor.class);
+        when(mMockAudioPolicy.getRoutingCacheFileDescriptor()).thenReturn(pfd);
+
+        // Recreate AudioService to trigger initialization with flag enabled
+        mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
+        TestLooper testLooper = new TestLooper();
+        new AudioService(
+                mContext, mSpyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+
+        testLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).clearSharedMemRoutingCache();
+        verify(mSpyAudioSystem).setRoutingCache(pfd);
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testInitRoutingCache_pfdNull() throws Exception {
+        when(mMockAudioPolicy.getRoutingCacheFileDescriptor()).thenReturn(null);
+
+        mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
+        TestLooper testLooper = new TestLooper();
+        new AudioService(
+                mContext, mSpyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+
+        testLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).clearSharedMemRoutingCache();
+        verify(mSpyAudioSystem, times(0)).setRoutingCache(any());
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testInitRoutingCache_exception() throws Exception {
+        when(mMockAudioPolicy.getRoutingCacheFileDescriptor())
+                .thenThrow(new RuntimeException("test"));
+
+        mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
+        TestLooper testLooper = new TestLooper();
+        new AudioService(
+                mContext, mSpyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+
+        testLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).clearSharedMemRoutingCache();
+        verify(mSpyAudioSystem, times(0)).setRoutingCache(any());
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testInitRoutingCache_onAudioServerDied() throws Exception {
+        ParcelFileDescriptor pfd = mock(ParcelFileDescriptor.class);
+        when(mMockAudioPolicy.getRoutingCacheFileDescriptor()).thenReturn(pfd);
+
+        reset(mSpyAudioSystem);
+
+        mAudioService.setSystemReadyForTesting();
+
+        mAudioService.onAudioServerDied();
+
+        verify(mSpyAudioSystem).clearSharedMemRoutingCache();
+        verify(mSpyAudioSystem).setRoutingCache(pfd);
+
+    }
+
+    private static void writeSampleLayout(ByteBuffer buf, boolean forVolume,
+            int usage, int contentType, int deviceType, String address) {
+        buf.order(ByteOrder.nativeOrder());
+        int queueOffset = forVolume ? 698416 : 0;
+        buf.putInt(queueOffset + 0, 0x41524348); // MAGIC
+        buf.putInt(queueOffset + 4, 1); // version
+        buf.putInt(queueOffset + 8, 0); // activeIndex
+        buf.putInt(queueOffset + 12, 0); // reserved padding
+
+        int dataOffset = queueOffset + 16;
+        buf.putLong(dataOffset + 0, 2); // sequenceLock (even = stable)
+        buf.putInt(dataOffset + 8, 1); // numCachedAttributes
+
+        int attrOffset = dataOffset + 12;
+        buf.putInt(attrOffset + 0, contentType); // attr.content_type
+        buf.putInt(attrOffset + 4, usage); // attr.usage
+        buf.putInt(attrOffset + 8, 0); // attr.source
+        buf.putInt(attrOffset + 12, 0); // attr.flags
+
+        int numDevicesOffset = attrOffset + 272;
+        buf.putInt(numDevicesOffset, 1);
+
+        int deviceTypesOffset = numDevicesOffset + 4;
+        buf.putInt(deviceTypesOffset, deviceType);
+
+        int deviceAddressesOffset = deviceTypesOffset + 64;
+        if (address != null && !address.isEmpty()) {
+            byte[] addrBytes = address.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            for (int b = 0; b < addrBytes.length && b < 63; b++) {
+                buf.put(deviceAddressesOffset + b, addrBytes[b]);
+            }
+            buf.put(deviceAddressesOffset + Math.min(addrBytes.length, 63), (byte) 0);
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testAudioSystemAdapter_getDevicesForAttributes_sharedMemoryCache_hit()
+            throws Exception {
+        try (SharedMemory sharedMemory =
+                     SharedMemory.create("AudioServiceTestCache", 2 * 1024 * 1024);
+                ParcelFileDescriptor pfd = sharedMemory.getFdDup()) {
+            ByteBuffer buf = sharedMemory.mapReadWrite();
+            writeSampleLayout(buf, /*forVolume=*/false,
+                    AudioAttributes.USAGE_MEDIA, AudioAttributes.CONTENT_TYPE_MUSIC,
+                    AudioSystem.DEVICE_OUT_SPEAKER, "speaker_addr");
+            writeSampleLayout(buf, /*forVolume=*/true,
+                    AudioAttributes.USAGE_ALARM, AudioAttributes.CONTENT_TYPE_UNKNOWN,
+                    AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP, "bt_addr");
+
+            AudioSystemAdapter adapter = new AudioSystemAdapter();
+            adapter.setRoutingCache(pfd);
+
+            AudioAttributes attrMedia = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+            List<AudioDeviceAttributes> devices = adapter.getDevicesForAttributes(attrMedia, false);
+            assertNotNull(devices);
+            assertEquals(1, devices.size());
+            assertEquals(AudioSystem.DEVICE_OUT_SPEAKER, devices.get(0).getInternalType());
+
+            AudioAttributes attrAlarm = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .build();
+            List<AudioDeviceAttributes> volDevices =
+                    adapter.getDevicesForAttributes(attrAlarm, true);
+            assertNotNull(volDevices);
+            assertEquals(1, volDevices.size());
+            assertEquals(AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP,
+                    volDevices.get(0).getInternalType());
+
+            SharedMemory.unmap(buf);
+            adapter.clearSharedMemRoutingCache();
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testAudioSystemAdapter_getDevicesForAttributes_sharedMemoryCache_missFallback()
+            throws Exception {
+        try (SharedMemory sharedMemory =
+                     SharedMemory.create("AudioServiceTestCache", 2 * 1024 * 1024);
+                ParcelFileDescriptor pfd = sharedMemory.getFdDup()) {
+            ByteBuffer buf = sharedMemory.mapReadWrite();
+            writeSampleLayout(buf, /*forVolume=*/false,
+                    AudioAttributes.USAGE_MEDIA, AudioAttributes.CONTENT_TYPE_MUSIC,
+                    AudioSystem.DEVICE_OUT_SPEAKER, "speaker_addr");
+
+            AudioSystemAdapter adapter = new AudioSystemAdapter();
+            adapter.setRoutingCache(pfd);
+
+            // Attribute not in cache
+            AudioAttributes attrNotCached = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .build();
+            List<AudioDeviceAttributes> devices =
+                    adapter.getDevicesForAttributes(attrNotCached, false);
+            assertNotNull(devices);
+
+            SharedMemory.unmap(buf);
+            adapter.clearSharedMemRoutingCache();
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testAudioSystemAdapter_getDevicesForAttributes_nullCacheFallback() {
+        AudioSystemAdapter adapter = new AudioSystemAdapter();
+        // Cache is null, should fall back to AudioSystem without exception
+        AudioAttributes attr = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .build();
+        List<AudioDeviceAttributes> devices = adapter.getDevicesForAttributes(attr, false);
+        assertNotNull(devices);
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testAudioSystemAdapter_setRoutingCache_replacesExistingAndCloses()
+            throws Exception {
+        try (SharedMemory sm1 = SharedMemory.create("Cache1", 2 * 1024 * 1024);
+                ParcelFileDescriptor pfd1 = sm1.getFdDup();
+                SharedMemory sm2 = SharedMemory.create("Cache2", 2 * 1024 * 1024);
+                ParcelFileDescriptor pfd2 = sm2.getFdDup()) {
+            ByteBuffer buf1 = sm1.mapReadWrite();
+            writeSampleLayout(buf1, /*forVolume=*/false,
+                    AudioAttributes.USAGE_MEDIA, AudioAttributes.CONTENT_TYPE_MUSIC,
+                    AudioSystem.DEVICE_OUT_SPEAKER, "speaker_1");
+
+            ByteBuffer buf2 = sm2.mapReadWrite();
+            writeSampleLayout(buf2, /*forVolume=*/false,
+                    AudioAttributes.USAGE_MEDIA, AudioAttributes.CONTENT_TYPE_MUSIC,
+                    AudioSystem.DEVICE_OUT_EARPIECE, "earpiece_2");
+
+            AudioSystemAdapter adapter = new AudioSystemAdapter();
+            adapter.setRoutingCache(pfd1);
+            // Replace existing cache (exercises if (mAudioRoutingCache != null) close() branch)
+            adapter.setRoutingCache(pfd2);
+
+            AudioAttributes attr = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+            List<AudioDeviceAttributes> devices = adapter.getDevicesForAttributes(attr, false);
+            assertNotNull(devices);
+            assertEquals(1, devices.size());
+            assertEquals(AudioSystem.DEVICE_OUT_EARPIECE, devices.get(0).getInternalType());
+
+            SharedMemory.unmap(buf1);
+            SharedMemory.unmap(buf2);
+            adapter.clearSharedMemRoutingCache();
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testAudioSystemAdapter_dump_sharedMemoryCache() throws Exception {
+        AudioSystemAdapter adapter = new AudioSystemAdapter();
+
+        // 1. Dump with null cache
+        java.io.StringWriter swNull = new java.io.StringWriter();
+        java.io.PrintWriter pwNull = new java.io.PrintWriter(swNull);
+        adapter.dump(pwNull);
+        pwNull.flush();
+        assertTrue(swNull.toString().contains("mAudioRoutingCache:\n none"));
+
+        // 2. Dump with active cache
+        try (SharedMemory sm = SharedMemory.create("DumpCache", 2 * 1024 * 1024);
+                ParcelFileDescriptor pfd = sm.getFdDup()) {
+            ByteBuffer buf = sm.mapReadWrite();
+            writeSampleLayout(buf, /*forVolume=*/false,
+                    AudioAttributes.USAGE_MEDIA, AudioAttributes.CONTENT_TYPE_MUSIC,
+                    AudioSystem.DEVICE_OUT_SPEAKER, "speaker");
+
+            adapter.setRoutingCache(pfd);
+
+            java.io.StringWriter swActive = new java.io.StringWriter();
+            java.io.PrintWriter pwActive = new java.io.PrintWriter(swActive);
+            adapter.dump(pwActive);
+            pwActive.flush();
+            assertTrue(swActive.toString().contains("mAudioRoutingCache:"));
+            assertTrue(swActive.toString().contains("AudioRoutingCache"));
+
+            // 3. Clear cache and dump again
+            adapter.clearSharedMemRoutingCache();
+            java.io.StringWriter swCleared = new java.io.StringWriter();
+            java.io.PrintWriter pwCleared = new java.io.PrintWriter(swCleared);
+            adapter.dump(pwCleared);
+            pwCleared.flush();
+            assertTrue(swCleared.toString().contains("mAudioRoutingCache:\n none"));
+
+            SharedMemory.unmap(buf);
+        }
+    }
+
+    @Test
+    @DisableFlags(com.android.media.audio.Flags.FLAG_AUDIO_SERVICE_ROUTING_CACHE_SHARED_MEMORY)
+    public void testAudioSystemAdapter_legacyCache_hitMissAndDump() {
+        AudioSystemAdapter adapter = AudioSystemAdapter.getDefaultAdapter();
+        AudioAttributes attr = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build();
+
+        // 1. First call: cache miss, populates mDevicesForAttrCache
+        List<AudioDeviceAttributes> devices1 = adapter.getDevicesForAttributes(attr, false);
+        assertNotNull(devices1);
+
+        // 2. Second call: cache hit
+        List<AudioDeviceAttributes> devices2 = adapter.getDevicesForAttributes(attr, false);
+        assertNotNull(devices2);
+        assertEquals(devices1.size(), devices2.size());
+
+        // 3. On routing updated from native: invalidates legacy cache
+        adapter.onRoutingUpdated();
+
+        // 4. Dump legacy cache
+        java.io.StringWriter sw = new java.io.StringWriter();
+        java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+        adapter.dump(pw);
+        pw.flush();
+        assertTrue(sw.toString().contains("last cache clear time"));
     }
 }

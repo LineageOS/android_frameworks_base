@@ -111,6 +111,7 @@ cc_defaults_for_libandroid_runtime {
 
     include_dirs: [
         "external/skia/include/private",
+        "frameworks/av/services/audiopolicy/common/managerdefinitions/include",
         "frameworks/base/media/jni",
         "system/media/camera/include",
         "system/media/private/camera/include",
@@ -215,6 +216,7 @@ cc_defaults_for_libandroid_runtime {
                 "android_media_AudioTrack.cpp",
                 "android_media_AudioAttributes.cpp",
                 "android_media_AudioProductStrategies.cpp",
+                "android_media_AudioRoutingCache.cpp",
                 "android_media_AudioVolumeGroups.cpp",
                 "android_media_DeviceCallback.cpp",
                 "android_media_MediaMetricsJNI.cpp",
@@ -690,4 +692,11 @@ cc_aconfig_library {
             enabled: true,
         },
     },
+}
+
+filegroup {
+    name: "lib_audioRoutingCache_native",
+    srcs: [
+        "android_media_AudioRoutingCache.cpp",
+    ],
 }
