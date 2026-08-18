@@ -1760,32 +1760,16 @@ abstract public class ManagedServices {
         bindToServices(componentsToBind);
     }
 
-    protected boolean shouldSkipUserForRebindServices(int userId) {
-        return false;
-    }
-
     private IntArray getUserIdsForRebindServices(int userToRebind, boolean rebindAllCurrentUsers) {
-        if (shouldSkipUserForRebindServices(userToRebind)) {
-            return new IntArray(0);
-        }
-
-        if (userToRebind != USER_ALL && !rebindAllCurrentUsers) {
-            return IntArray.fromArray(new int[]{ userToRebind }, 1);
-        }
-
         IntArray userIds = mUserProfiles.getCurrentProfileIds();
-        for (int i = userIds.size() - 1; i >= 0; i--) {
-            int userId = userIds.get(i);
-            if (shouldSkipUserForRebindServices(userId)) {
-                userIds.remove(i);
-            }
-        }
-
-        if (managedServicesConcurrentMultiuser() && userToRebind == USER_ALL) {
+        if (userToRebind != USER_ALL && !rebindAllCurrentUsers) {
+            userIds = new IntArray(1);
+            userIds.add(userToRebind);
+        } else if (managedServicesConcurrentMultiuser()
+                && userToRebind == USER_ALL) {
             for (UserInfo user : mUm.getUsers()) {
                 if (mUmInternal.isVisibleBackgroundFullUser(user.id)
-                        && !userIds.contains(user.id)
-                        && !shouldSkipUserForRebindServices(user.id)) {
+                        && !userIds.contains(user.id)) {
                     userIds.add(user.id);
                 }
             }
