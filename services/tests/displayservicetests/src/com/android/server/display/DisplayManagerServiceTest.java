@@ -208,6 +208,7 @@ import com.android.server.display.DisplayManagerService.DeviceStateListener;
 import com.android.server.display.DisplayManagerService.SyncRoot;
 import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BrightnessAnimationConfigData;
+import com.android.server.display.config.DisplayConfigSourceReason;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.flags.Flags;
@@ -624,7 +625,8 @@ public class DisplayManagerServiceTest {
             when(mMockDisplayDeviceConfig.getBrightnessAnimationConfigData()).thenReturn(
                     BrightnessAnimationConfigData.loadDefaultValues());
             when(mMockDisplayDeviceConfig.getAutoBrightnessConfigData())
-                    .thenReturn(AutoBrightnessConfigData.loadDefaultValues());
+                    .thenReturn(AutoBrightnessConfigData.loadDefaultValues(
+                            DisplayConfigSourceReason.REASON_DISPLAY_MISSING));
             when(mMockDisplayDeviceConfig.getThermalBrightnessThrottlingDataMapByThrottlingId())
                     .thenReturn(java.util.Collections.emptyMap());
             when(mMockDisplayDeviceConfig.getPowerThrottlingDataMapByThrottlingId())
