@@ -26,6 +26,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -131,6 +132,7 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.io.FileDescriptor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -177,6 +179,7 @@ public class PersonalContextManagerServiceTest {
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
     @Mock private UnderstanderSettings mUnderstanderSettings;
     @Mock private OperationGovernor mOperationGovernor;
+    @Mock private PersonalContextManagerService.ShellInjector mShellInjector;
 
     private final List<UnderstanderSettings.EnabledUnderstander> mEnabledUnderstanders =
             new ArrayList<>();
@@ -187,6 +190,7 @@ public class PersonalContextManagerServiceTest {
 
     private PersonalContextManagerService mService;
     private BinderService mBinderService;
+    private AppBinderService mAppBinderService;
     private PersonalContextManagerInternal mLocalService;
     private SystemService.TargetUser mUser1;
     private SystemService.TargetUser mUser2;
@@ -208,6 +212,9 @@ public class PersonalContextManagerServiceTest {
         MockitoAnnotations.initMocks(this);
         mSetFlagsRule.enableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS);
         setUpUnderstanderSettingsMock();
+
+        when(mShellInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mShellInjector.getCallingUserId()).thenReturn(USER_ID_1);
 
         mLocalServiceKeeperRule.overrideLocalService(
                 PackageManagerInternal.class, mPackageManagerInternal);
@@ -262,12 +269,17 @@ public class PersonalContextManagerServiceTest {
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
                                 userId -> mUnderstanderSettings,
-                                mOperationGovernor));
+                                mOperationGovernor,
+                                mShellInjector));
 
         mLocalService = mService.new LocalService();
 
         mBinderService =
                 new BinderService(
+                        new BinderProxy(mService, mPackageManagerInternal),
+                        mFakePermissionEnforcer);
+        mAppBinderService =
+                new AppBinderService(
                         new BinderProxy(mService, mPackageManagerInternal),
                         mFakePermissionEnforcer);
 
@@ -2347,5 +2359,84 @@ public class PersonalContextManagerServiceTest {
         mBinderService.reportEvent(mMetadataUser1, /* parentInsightWrapper= */ null, event);
 
         verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetEnableUnderstander_agent_callsSetUnderstanderEnabled() throws Exception {
+        final ComponentName component =
+                new ComponentName("com.test.agent", "com.test.agent.AgentService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = component.getPackageName();
+        serviceInfo.name = component.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(component), anyInt());
+        mService.onUserStarting(mUser1);
+
+        mAppBinderService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"set-enable-understander",
+                        component.flattenToString(), "agent", "true"},
+                null, null);
+
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                component, PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetEnableUnderstander_oem_callsSetUnderstanderEnabled() throws Exception {
+        final ComponentName component =
+                new ComponentName("com.test.oem", "com.test.oem.OemService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = component.getPackageName();
+        serviceInfo.name = component.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(component), anyInt());
+        mService.onUserStarting(mUser1);
+
+        mAppBinderService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"set-enable-understander",
+                        component.flattenToString(), "oem", "false"},
+                null, null);
+
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                component, PersonalContextManager.UNDERSTANDER_TYPE_OEM, false);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetEnableUnderstander_flagDisabled_doesNotCallSetUnderstanderEnabled()
+            throws Exception {
+        final ComponentName component =
+                new ComponentName("com.test.agent", "com.test.agent.AgentService");
+
+        mAppBinderService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"set-enable-understander",
+                        component.flattenToString(), "agent", "true"},
+                null, null);
+
+        verify(mUnderstanderSettings, never())
+                .setUnderstanderEnabled(any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetEnableUnderstander_nonShellCaller_doesNotCallSetUnderstanderEnabled()
+            throws Exception {
+        when(mShellInjector.getCallingUid()).thenReturn(10000);
+        final ComponentName component =
+                new ComponentName("com.test.agent", "com.test.agent.AgentService");
+
+        mAppBinderService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"set-enable-understander",
+                        component.flattenToString(), "agent", "true"},
+                null, null);
+
+        verify(mUnderstanderSettings, never())
+                .setUnderstanderEnabled(any(), anyInt(), anyBoolean());
     }
 }

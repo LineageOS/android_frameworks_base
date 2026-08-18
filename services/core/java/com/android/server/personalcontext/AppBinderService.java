@@ -33,15 +33,21 @@ import android.content.ComponentName;
 import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.PermissionEnforcer;
+import android.os.RemoteException;
+import android.os.ResultReceiver;
+import android.os.ShellCallback;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.InsightConversionUtils;
 import android.view.autofill.AutofillId;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
 import com.android.server.personalcontext.PersonalContextManagerService.ServiceInvocation;
 
+import java.io.FileDescriptor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -293,5 +299,14 @@ final class AppBinderService extends IPersonalContextManager.Stub {
     public List<ComponentName> getEnabledUnderstanders(
             PersonalContextManagerMetadata metadata) {
         return mProxy.getEnabledUnderstanders(createInvocation(metadata));
+    }
+
+    @RequiresNoPermission
+    @Override
+    public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
+            @Nullable FileDescriptor err, @NonNull String[] args,
+            @Nullable ShellCallback callback, @NonNull ResultReceiver resultReceiver)
+            throws RemoteException {
+        mProxy.onShellCommand(this, in, out, err, args, callback, resultReceiver);
     }
 }

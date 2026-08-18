@@ -53,6 +53,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
 import com.android.server.SystemConfig;
+import com.android.server.privatecompute.PccSandboxManagerInternal;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -376,6 +377,27 @@ public class AccessControllerTest {
                 controller.isServiceAllowed(
                         trustedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
                 .isTrue();
+    }
+
+    @Test
+    public void testPccOrTrustedCheck_pccAllowedPackage() {
+        final ServiceInfo pccAllowedService = serviceInfo("com.pcc.allowed", "service", null);
+        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "service", null);
+
+        final AccessController controller =
+                new AccessControllerBuilder()
+                        .setStrictPccCheckEnabled(true)
+                        .addPccAllowedPackage("com.pcc.allowed")
+                        .build();
+
+        assertThat(
+                        controller.isServiceAllowed(
+                                pccAllowedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
+                .isTrue();
+        assertThat(
+                        controller.isServiceAllowed(
+                                nonPccService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
+                .isFalse();
     }
 
     @Test
@@ -870,9 +892,18 @@ public class AccessControllerTest {
             return this;
         }
 
+        private final PccSandboxManagerInternal mPccSandboxManagerInternal =
+                mock(PccSandboxManagerInternal.class);
+
         public AccessControllerBuilder addTrustedService(ServiceInfo serviceInfo) {
             when(mPccSandboxManager.isPccTrustedSystemComponent(
                             serviceInfo.getUid(), serviceInfo.packageName))
+                    .thenReturn(true);
+            return this;
+        }
+
+        public AccessControllerBuilder addPccAllowedPackage(String packageName) {
+            when(mPccSandboxManagerInternal.isPccAllowedPackage(eq(packageName), anyInt()))
                     .thenReturn(true);
             return this;
         }
@@ -963,6 +994,11 @@ public class AccessControllerTest {
                         @Override
                         public PccSandboxManager getPccSandboxManager() {
                             return mPccSandboxManager;
+                        }
+
+                        @Override
+                        public PccSandboxManagerInternal getPccSandboxManagerInternal() {
+                            return mPccSandboxManagerInternal;
                         }
 
                         @Override

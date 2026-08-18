@@ -277,6 +277,17 @@ public class PersonalContextManagerService extends SystemService {
         UnderstanderSettings getSettingsForUser(int userId);
     }
 
+    /** Interface for injecting shell command execution dependencies in tests. */
+    @VisibleForTesting
+    public interface ShellInjector {
+        default int getCallingUid() {
+            return Binder.getCallingUid();
+        }
+        default int getCallingUserId() {
+            return UserHandle.getCallingUserId();
+        }
+    }
+
     // TODO(b/454430085): Inject these fields.
     private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
@@ -293,6 +304,12 @@ public class PersonalContextManagerService extends SystemService {
     private final PersonalContextManagerInternal mInternalService = new LocalService();
     private @PersonalContextManager.OperatingMode int mCurrentOperatingMode =
             PersonalContextManager.OPERATING_MODE_DEFAULT;
+
+    private final ShellInjector mShellInjector;
+
+    ShellInjector getShellInjector() {
+        return mShellInjector;
+    }
 
     private final PackageMonitorProxy.PackageMonitorProvider mPackageMonitorProxyProvider = uid -> {
         final int userId = UserHandle.getUserId(uid);
@@ -346,6 +363,29 @@ public class PersonalContextManagerService extends SystemService {
             PackageMonitorProxy packageMonitorProxy,
             UnderstanderSettingsFactory understanderSettingsFactory,
             OperationGovernor operationGovernor) {
+        this(
+                context,
+                executor,
+                embeddedInsightRendererFactory,
+                surfaceEmbeddedInsightRendererFactory,
+                accessControllerFactory,
+                packageMonitorProxy,
+                understanderSettingsFactory,
+                operationGovernor,
+                new ShellInjector() {});
+    }
+
+    @VisibleForTesting
+    protected PersonalContextManagerService(
+            Context context,
+            ScheduledExecutorService executor,
+            EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
+            SurfaceEmbeddedInsightRendererFactory surfaceEmbeddedInsightRendererFactory,
+            AccessControllerFactory accessControllerFactory,
+            PackageMonitorProxy packageMonitorProxy,
+            UnderstanderSettingsFactory understanderSettingsFactory,
+            OperationGovernor operationGovernor,
+            ShellInjector shellInjector) {
         super(context);
 
         mOperationGovernor = operationGovernor;
@@ -359,6 +399,7 @@ public class PersonalContextManagerService extends SystemService {
         mAccessControllerFactory = accessControllerFactory;
         mPackageMonitorProxy = packageMonitorProxy;
         mUnderstanderSettingsFactory = understanderSettingsFactory;
+        mShellInjector = shellInjector;
     }
 
     private UnderstanderSettings getSettingsForUser(int userId) {
@@ -2358,10 +2399,10 @@ public class PersonalContextManagerService extends SystemService {
             }
         }
 
-        void onShellCommand(BinderService binderService, FileDescriptor in, FileDescriptor out,
+        void onShellCommand(Binder target, FileDescriptor in, FileDescriptor out,
                 FileDescriptor err, String[] args, ShellCallback callback,
                 ResultReceiver resultReceiver) throws RemoteException {
-            (new Shell()).exec(binderService, in, out, err, args, callback, resultReceiver);
+            (new Shell()).exec(target, in, out, err, args, callback, resultReceiver);
         }
 
         private class Shell extends ShellCommand {
@@ -2374,7 +2415,7 @@ public class PersonalContextManagerService extends SystemService {
 
                 final PrintWriter pw = getOutPrintWriter();
 
-                final int callingUid = Binder.getCallingUid();
+                final int callingUid = getService().getShellInjector().getCallingUid();
                 if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
                     pw.println("Error: must be root or shell to use this command");
                     return -1;
@@ -2408,6 +2449,42 @@ public class PersonalContextManagerService extends SystemService {
                         }
                         return 0;
                     }
+                    case "set-enable-understander" -> {
+                        if (!Flags.allowUnderstanderRegistration()) {
+                            pw.println("Error: PersonalContext understander "
+                                    + "registration is disabled");
+                            return -1;
+                        }
+                        final String componentStr = getNextArgRequired();
+                        final ComponentName componentName =
+                                ComponentName.unflattenFromString(componentStr);
+                        if (componentName == null) {
+                            pw.println("Error: invalid component name: " + componentStr);
+                            return -1;
+                        }
+                        final String typeStr = getNextArgRequired();
+                        final int type;
+                        if (TextUtils.equals(typeStr, "agent")) {
+                            type = PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+                        } else if (TextUtils.equals(typeStr, "oem")) {
+                            type = PersonalContextManager.UNDERSTANDER_TYPE_OEM;
+                        } else {
+                            pw.println("Error: invalid type: " + typeStr
+                                    + ". Must be 'agent' or 'oem'.");
+                            return -1;
+                        }
+                        final String enabledStr = getNextArgRequired();
+                        final boolean enabled = Boolean.parseBoolean(enabledStr);
+
+                        pw.println("Setting understander enabled for "
+                                + componentName.flattenToShortString()
+                                + " with type " + typeStr + " to " + enabled + "...");
+                        getService().setUnderstanderEnabled(
+                                componentName, type, enabled,
+                                getService().getShellInjector().getCallingUserId(),
+                                componentName.getPackageName());
+                        return 0;
+                    }
                     case "request-enable-understander" -> {
                         if (!Flags.allowUnderstanderRegistration()) {
                             pw.println("Error: PersonalContext understander "
@@ -2437,7 +2514,8 @@ public class PersonalContextManagerService extends SystemService {
                                 + componentName.flattenToShortString()
                                 + " with type " + typeStr + "...");
                         getService().requestUnderstanderEnabled(
-                                componentName, type, UserHandle.getCallingUserId());
+                                componentName, type,
+                                getService().getShellInjector().getCallingUserId());
                         return 0;
                     }
                     case "clear-enabled-understanders" -> {
@@ -2448,7 +2526,7 @@ public class PersonalContextManagerService extends SystemService {
                         }
                         pw.println("Clearing all enabled understanders...");
                         getService().clearEnabledUnderstandersAndReload(
-                                UserHandle.getCallingUserId());
+                                getService().getShellInjector().getCallingUserId());
                         return 0;
                     }
                     case "clear-previously-enabled-understanders" -> {
@@ -2459,7 +2537,7 @@ public class PersonalContextManagerService extends SystemService {
                         }
                         pw.println("Clearing all previously enabled understanders...");
                         getService().clearPreviouslyEnabledUnderstanders(
-                                UserHandle.getCallingUserId());
+                                getService().getShellInjector().getCallingUserId());
                         return 0;
                     }
                     default -> {
@@ -2479,6 +2557,10 @@ public class PersonalContextManagerService extends SystemService {
                 pw.println("  get-test-mode");
                 pw.println("    Gets the current test mode status");
                 if (Flags.allowUnderstanderRegistration()) {
+                    pw.println("  set-enable-understander <component_name> "
+                            + "[agent/oem] [true/false]");
+                    pw.println("    Enables or disables the understander "
+                            + "component of the specified type");
                     pw.println("  request-enable-understander <component_name> "
                             + "[agent/oem]");
                     pw.println("    Requests enabling the understander "
