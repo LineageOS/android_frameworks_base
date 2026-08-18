@@ -14,54 +14,123 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-Tool to sort the annotation allowlist.
-Full line comments will be removed, but inline comments will be preserved.
+"""Tool to sort sections delimited by `go/keep-` `sorted` directives.
 
 Usage:
-$ python sort-annotation-allowlist.py /path/to/ravenwood-annotation-allowed-classes.txt
+$ python sort-annotation-allowlist.py [file ...]
+
+If no file arguments are specified, it defaults to
+`frameworks/base/ravenwood/texts/ravenwood-annotation-allowed-classes.txt`.
 """
 
 import os
+import pathlib
 import sys
+from typing import List, Sequence
 
 
-file_name = sys.argv[1]
-output_name = f"{file_name}.tmp"
-
-with open(file_name) as f:
-  lines = f.readlines()
-
-wildcards = set()
-pkg_dict = {}
-
-for line in lines:
-  line = line.strip()
-  # Extract class name from line, stripping out comments
-  class_name = line.split("#", 1)[0].strip()
-  if not class_name:
-    continue
-  if "*" in class_name:
-    wildcards.add(line)
-    continue
-  pkg = class_name.rsplit(".", 1)[0]
-  if pkg not in pkg_dict:
-    pkg_dict[pkg] = set()
-  pkg_dict[pkg].add(line)
+KEEP_SORTED_START = "go/keep-sorted start"
+KEEP_SORTED_END = "go/keep-sorted end"
 
 
-with open(output_name, "w") as f:
-  print("# Only classes listed here can use the Ravenwood annotations. Keep the list alphabetically sorted.", file=f)
-  print("", file=f)
+def sort_keep_sorted_sections(lines: Sequence[str]) -> List[str]:
+    """Sort sections delimited by keep_sorted directives.
 
-  # Put wildcards first
-  for wildcard in sorted(wildcards):
-    print(wildcard, file=f)
+    Content outside of keep_sorted blocks is preserved as-is.
+    Within each block, empty lines are stripped, duplicate entries are removed,
+    and the remaining entries are sorted alphabetically.
 
-  # Then print classes, bundled by package
-  for pkg in sorted(pkg_dict.keys()):
-    print("", file=f)
-    for line in sorted(pkg_dict[pkg]):
-      print(line, file=f)
+    Args:
+        lines: The lines of the input file.
 
-os.rename(output_name, file_name)
+    Returns:
+        The processed lines with sorted sections.
+
+    Raises:
+        ValueError: If a block directive is unclosed or nested,
+            or if an end directive occurs without a matching start.
+    """
+    result: List[str] = []
+    in_block = False
+    block_lines: List[str] = []
+
+    for line_num, line in enumerate(lines, start=1):
+        if KEEP_SORTED_START in line:
+            if in_block:
+                raise ValueError(
+                    f"Line {line_num}: Nested or unclosed '{KEEP_SORTED_START}'"
+                )
+            in_block = True
+            block_lines = []
+            result.append(line)
+        elif KEEP_SORTED_END in line:
+            if not in_block:
+                raise ValueError(
+                    f"Line {line_num}: Found '{KEEP_SORTED_END}' without"
+                    f" matching '{KEEP_SORTED_START}'"
+                )
+            # Deduplicate and sort non-empty stripped entries
+            unique_entries = sorted({
+                stripped for entry in block_lines if (stripped := entry.strip())
+            })
+            for entry in unique_entries:
+                result.append(f"{entry}\n")
+            result.append(line)
+            in_block = False
+        elif in_block:
+            block_lines.append(line)
+        else:
+            result.append(line)
+
+    if in_block:
+        raise ValueError(
+            f"Unclosed '{KEEP_SORTED_START}' block reached end of file"
+        )
+
+    return result
+
+
+def get_default_allowlist_file() -> pathlib.Path:
+    """Return the default path to ravenwood-annotation-allowed-classes.txt."""
+    script_dir = pathlib.Path(__file__).resolve().parent
+    return (
+        script_dir.parent / "texts" / "ravenwood-annotation-allowed-classes.txt"
+    )
+
+
+def process_file(file_path: pathlib.Path) -> None:
+    """Read, sort keep-sorted sections, and overwrite the target file."""
+    if not file_path.exists():
+        raise FileNotFoundError(f"Target file not found: {file_path}")
+
+    with open(file_path, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    updated_lines = sort_keep_sorted_sections(lines)
+
+    output_tmp = file_path.with_name(f"{file_path.name}.tmp")
+    with open(output_tmp, "w", encoding="utf-8") as f:
+        f.writelines(updated_lines)
+
+    os.replace(output_tmp, file_path)
+
+
+def main(args: Sequence[str]) -> int:
+    """Main entry point."""
+    if args:
+        target_files = [pathlib.Path(arg) for arg in args]
+    else:
+        target_files = [get_default_allowlist_file()]
+
+    for target_file in target_files:
+        try:
+            process_file(target_file)
+        except Exception as e:
+            print(f"Error processing {target_file}: {e}", file=sys.stderr)
+            return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
