@@ -108,6 +108,7 @@ import android.hardware.input.IInputManager;
 import android.hardware.input.InputManager;
 import android.hardware.input.InputManagerGlobal;
 import android.hardware.input.KeyGestureEvent;
+import android.media.AudioManagerInternal;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
@@ -134,6 +135,7 @@ import android.testing.TestableContext;
 import android.testing.TestableLooper;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IntArray;
 import android.view.Display;
 import android.view.DisplayAdjustments;
 import android.view.DisplayInfo;
@@ -283,6 +285,8 @@ public class AccessibilityManagerServiceTest {
     @Mock
     private ActivityTaskManagerInternal mMockActivityTaskManagerInternal;
     @Mock
+    private AudioManagerInternal mMockAudioManagerInternal;
+    @Mock
     private UserManagerInternal mMockUserManagerInternal;
     @Mock
     private IBinder mMockBinder;
@@ -340,6 +344,7 @@ public class AccessibilityManagerServiceTest {
 
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.removeServiceForTest(AudioManagerInternal.class);
         LocalServices.removeServiceForTest(UserManagerInternal.class);
         LocalServices.removeServiceForTest(StatusBarManagerInternal.class);
         LocalServices.removeServiceForTest(PermissionEnforcer.class);
@@ -348,6 +353,8 @@ public class AccessibilityManagerServiceTest {
                 WindowManagerInternal.class, mMockWindowManagerService);
         LocalServices.addService(
                 ActivityTaskManagerInternal.class, mMockActivityTaskManagerInternal);
+        LocalServices.addService(
+                AudioManagerInternal.class, mMockAudioManagerInternal);
         LocalServices.addService(
                 UserManagerInternal.class, mMockUserManagerInternal);
         LocalServices.addService(StatusBarManagerInternal.class, mStatusBarManagerInternal);
@@ -5020,5 +5027,41 @@ public class AccessibilityManagerServiceTest {
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY, 0, userId))
                     .isEqualTo(initMode);
         }
+    }
+
+    /**
+     * Verifies that when accessibility services are updated, the list of bound service UIDs
+     * is offloaded via handler to {@link AudioManagerInternal} and
+     * {@link ActivityTaskManagerInternal}.
+     */
+    @Test
+    public void updateServices_sendsAccessibilityServiceUidsToAudioAndActivityTaskManager() {
+        final int testUid = 12345;
+        setupAccessibilityServiceConnection(0);
+        mMockResolveInfo.serviceInfo.applicationInfo.uid = testUid;
+
+        synchronized (mA11yms.getLock()) {
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(
+                    mA11yms.getCurrentUserIdLocked());
+            userState.mEnabledServices.add(COMPONENT_NAME);
+            mA11yms.onUserStateChangedLocked(userState);
+        }
+
+        // Process handler messages to execute offloaded sendAccessibilityServiceUids call
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IntArray> audioUidCaptor = ArgumentCaptor.forClass(IntArray.class);
+        ArgumentCaptor<IntArray> atmsUidCaptor = ArgumentCaptor.forClass(IntArray.class);
+
+        verify(mMockAudioManagerInternal, atLeastOnce())
+                .setAccessibilityServiceUids(audioUidCaptor.capture());
+        verify(mMockActivityTaskManagerInternal, atLeastOnce())
+                .setAccessibilityServiceUids(atmsUidCaptor.capture());
+
+        assertThat(audioUidCaptor.getValue().size()).isGreaterThan(0);
+        assertThat(audioUidCaptor.getValue().get(0)).isEqualTo(testUid);
+
+        assertThat(atmsUidCaptor.getValue().size()).isGreaterThan(0);
+        assertThat(atmsUidCaptor.getValue().get(0)).isEqualTo(testUid);
     }
 }
