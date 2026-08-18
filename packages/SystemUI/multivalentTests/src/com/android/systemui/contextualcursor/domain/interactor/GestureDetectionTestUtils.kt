@@ -124,11 +124,12 @@ object GestureDetectionTestUtils {
                 triggered = true
             }
             if (debug) {
-                val bucketScoreStr =
-                    if (detector is GestureDetectionState) ", bucketScore=${detector.bucketScore}"
+                val stateStr =
+                    if (detector is GestureDetectionState)
+                        ", smoothedAngle=${detector.smoothedAngle}"
                     else ""
                 println(
-                    "Sample $index: pos=(${point.x}, ${point.y}), time=${point.timestampMs}, res=$res$bucketScoreStr"
+                    "Sample $index: pos=(${point.x}, ${point.y}), time=${point.timestampMs}, res=$res$stateStr"
                 )
             }
         }
