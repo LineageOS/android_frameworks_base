@@ -439,6 +439,52 @@ class ImageLoaderTest : SysuiTestCase() {
         }
 
     @Test
+    fun validVectorDrawableUri_loadDrawable_successfullyLoaded() =
+        testScope.runTest {
+            val uri = "android.resource://${context.packageName}/${R.drawable.ic_settings}"
+            val loadedDrawable = imageLoader.loadDrawable(ImageLoader.Uri(uri))
+            assertThat(loadedDrawable).isNotNull()
+            assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
+        }
+
+    @Test
+    fun validVectorDrawableUriIcon_loadDrawable_successfullyLoaded() =
+        testScope.runTest {
+            val uri = "android.resource://${context.packageName}/${R.drawable.ic_settings}"
+            val loadedDrawable =
+                imageLoader.loadDrawable(
+                    Icon.createWithContentUri(Uri.parse(uri)),
+                    context,
+                )
+            assertThat(loadedDrawable).isNotNull()
+            assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
+        }
+
+    @Test
+    fun invalidResourceUri_loadDrawable_returnsNull() =
+        testScope.runTest {
+            val nonExistentResUri = "android.resource://${context.packageName}/9999999"
+            assertThat(imageLoader.loadDrawable(ImageLoader.Uri(nonExistentResUri))).isNull()
+            assertThat(
+                    imageLoader.loadDrawable(
+                        Icon.createWithContentUri(Uri.parse(nonExistentResUri)),
+                        context,
+                    )
+                )
+                .isNull()
+
+            val malformedUri = "android.resource://non.existent.package/not_a_resource"
+            assertThat(imageLoader.loadDrawable(ImageLoader.Uri(malformedUri))).isNull()
+            assertThat(
+                    imageLoader.loadDrawable(
+                        Icon.createWithContentUri(Uri.parse(malformedUri)),
+                        context,
+                    )
+                )
+                .isNull()
+        }
+
+    @Test
     fun hardwareAllocator_returnsHardwareBitmap() =
         testScope.runTest {
             val loadedDrawable =
