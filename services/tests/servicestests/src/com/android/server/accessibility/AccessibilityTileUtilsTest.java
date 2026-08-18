@@ -358,6 +358,29 @@ public class AccessibilityTileUtilsTest {
         assertThat(result).contains(mTileServiceComponent);
     }
 
+    @Test
+    public void getValidA11yTileServices_tooLong_returnsEmptySet() {
+        final ComponentName excessivelyLongComponentName = new ComponentName(A11Y_FEATURE_PACKAGE,
+                "b".repeat(AccessibilityTileUtils.MAX_COMPONENT_NAME_LENGTH + 1));
+
+        TileServiceUtil.setupPackageManagerForTileService(
+                mMockPackageManagerInternal, USER_ID, excessivelyLongComponentName,
+                serviceInfo -> serviceInfo.enabled = true, /* isUserUnlocked= */ true);
+        AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
+                mA11yFeatureComponent, excessivelyLongComponentName
+        );
+        when(mMockPackageManagerInternal.getComponentEnabledSetting(
+                eq(excessivelyLongComponentName), anyInt(), anyInt()))
+                .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+
+        Set<ComponentName> result = AccessibilityTileUtils.getValidA11yTileServices(
+                mMockContext, mMockPackageManagerInternal,
+                Collections.singletonList(a11yServiceInfo), /* accessibilityShortcutInfos=*/ null,
+                USER_ID);
+
+        assertThat(result).isEmpty();
+    }
+
     private AccessibilityShortcutInfo createFakeAccessibilityShortcutInfo(
             @NonNull ComponentName shortcutInfoComponentName,
             @Nullable ComponentName tileServiceName)
