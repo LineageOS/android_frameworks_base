@@ -1925,6 +1925,11 @@
     <dimen name="internet_dialog_progress_bar_width">152dp</dimen>
     <!-- End margin of network layout -->
     <dimen name="internet_dialog_network_layout_margin">16dp</dimen>
+    <!-- Wi-Fi forget button divider dimensions -->
+    <dimen name="internet_dialog_wifi_forget_divider_width">2dp</dimen>
+    <dimen name="internet_dialog_wifi_forget_divider_height">32dp</dimen>
+    <dimen name="internet_dialog_wifi_forget_button_padding_start">24dp</dimen>
+    <dimen name="internet_dialog_wifi_forget_button_padding_end">24dp</dimen>
     <!-- Size of switch bar in internet dialog -->
     <!-- Minimum width of switch -->
     <dimen name="settingslib_min_switch_width">52dp</dimen>

@@ -648,6 +648,124 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
     }
 
     @Test
+    public void canHsuForgetNetwork_hsu_canForget_returnsTrue() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        WifiConfiguration config = mock(WifiConfiguration.class);
+        when(config.getCreatorUserId()).thenReturn(UserHandle.USER_SYSTEM);
+        when(mWifiEntry1.canForget()).thenReturn(true);
+        when(mWifiEntry1.isManaged()).thenReturn(false);
+        when(mWifiEntry1.getWifiConfiguration()).thenReturn(config);
+
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isTrue();
+    }
+
+    @Test
+    public void canHsuForgetNetwork_notHsu_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(false).when(spyController).isHeadlessSystemUser();
+
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isFalse();
+    }
+
+    @Test
+    public void canHsuForgetNetwork_flagOff_returnsFalse() {
+        mSetFlagsRule.disableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isFalse();
+    }
+
+    @Test
+    public void canHsuForgetNetwork_isManaged_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        WifiConfiguration config = mock(WifiConfiguration.class);
+        when(config.getCreatorUserId()).thenReturn(UserHandle.USER_SYSTEM);
+        when(mWifiEntry1.canForget()).thenReturn(true);
+        when(mWifiEntry1.isManaged()).thenReturn(true);
+        when(mWifiEntry1.getWifiConfiguration()).thenReturn(config);
+
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isFalse();
+    }
+
+    @Test
+    public void canHsuForgetNetwork_creatorNotSystem_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        WifiConfiguration config = mock(WifiConfiguration.class);
+        when(config.getCreatorUserId()).thenReturn(10);
+        when(mWifiEntry1.canForget()).thenReturn(true);
+        when(mWifiEntry1.isManaged()).thenReturn(false);
+        when(mWifiEntry1.getWifiConfiguration()).thenReturn(config);
+
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isFalse();
+    }
+
+    @Test
+    public void forget_canForget_callsWifiEntryForget() {
+        when(mWifiEntry1.canForget()).thenReturn(true);
+
+        mInternetDetailsContentController.forget(mWifiEntry1);
+
+        verify(mWifiEntry1).forget(null);
+    }
+
+    @Test
+    public void forget_cannotForget_doesNothing() {
+        when(mWifiEntry1.canForget()).thenReturn(false);
+
+        mInternetDetailsContentController.forget(mWifiEntry1);
+
+        verify(mWifiEntry1, never()).forget(any());
+    }
+
+    @Test
+    public void canHsuForgetNetwork_nullWifiEntry_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        assertThat(spyController.canHsuForgetNetwork(null)).isFalse();
+    }
+
+    @Test
+    public void canHsuForgetNetwork_cannotForget_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        when(mWifiEntry1.canForget()).thenReturn(false);
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isFalse();
+    }
+
+    @Test
+    public void canHsuForgetNetwork_nullConfig_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        when(mWifiEntry1.canForget()).thenReturn(true);
+        when(mWifiEntry1.isManaged()).thenReturn(false);
+        when(mWifiEntry1.getWifiConfiguration()).thenReturn(null);
+
+        assertThat(spyController.canHsuForgetNetwork(mWifiEntry1)).isFalse();
+    }
+
+    @Test
+    public void forget_nullWifiEntry_doesNothing() {
+        mInternetDetailsContentController.forget(null);
+    }
+
+    @Test
     public void isDeviceLocked_keyguardIsUnlocked_returnFalse() {
         when(mKeyguardStateController.isUnlocked()).thenReturn(true);
 
