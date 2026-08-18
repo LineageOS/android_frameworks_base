@@ -2151,9 +2151,6 @@ public class AudioSystem
     @Hide public static final int FORCE_ENCODED_SURROUND_MANUAL = 15;
 
     @Hide public static final int FORCE_BT_BLE = 16;
-
-    // TODO(b/517633395): Add ASHA force configuration to stable HAL definitions
-    // (AudioPolicyForceUse.aidl and audio_policy_engine_configuration.xsd)
     @Hide public static final int FORCE_BT_ASHA = 17;
 
     @Hide public static final int NUM_FORCE_CONFIG = 18;
