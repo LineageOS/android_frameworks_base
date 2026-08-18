@@ -477,7 +477,7 @@ public class PipResizeGestureHandler implements
         mPipUiEventLogger.log(PipUiEventLogger.PipUiEventEnum.PICTURE_IN_PICTURE_RESIZE);
     }
 
-    private void resetState() {
+    void resetState() {
         mCtrlType = CTRL_NONE;
         mAngle = 0;
         mOngoingPinchToResize = false;
