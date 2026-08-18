@@ -1526,7 +1526,6 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testParseAllowComponentAccess() throws Exception {
         final File testFile = extractFile(TEST_APP_ALLOW_ACCESS_APK);
         try {
@@ -1562,7 +1561,6 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testParseAllowComponentAccess_MultiCert() throws Exception {
         final File testFile = extractFile(TEST_APP_ALLOW_ACCESS_MULTI_CERT_APK);
         try {
@@ -1590,22 +1588,6 @@ public class PackageParserTest {
 
             assertEquals("The policy must contain all unique certificates defined in the XML",
                     expectedDigests, seenDigests);
-        } finally {
-            testFile.delete();
-        }
-    }
-
-    @Test
-    @RequiresFlagsDisabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
-    public void testParseAllowComponentAccess_FlagDisabled() throws Exception {
-        final File testFile = extractFile(TEST_APP_ALLOW_ACCESS_APK);
-        try {
-            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
-
-            // Verify Policy is NULL when flag is disabled
-            ParsedAllowComponentAccessPolicy policy = pkg.getParsedAllowComponentAccessPolicy();
-            assertNull("Policy should be null when flag is disabled", policy);
         } finally {
             testFile.delete();
         }

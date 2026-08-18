@@ -3012,23 +3012,21 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
 
             // Enforce app-defined manifest policies
-            if (android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-                appManifestAssociationChecked = true;
-                int manifestAssociationDecision =
-                        validateAssociationAllowedPerAppManifestLocked(pkg1, uid1, pkg2, uid2,
-                                startTimeNanos, isCallerOrTargetPcc);
-                isAssociationAllowed =
-                        PrivateComputeStatsLogUtil.isAssociationAllowed(
-                                manifestAssociationDecision);
-                manifestAssociationDecisionReason =
-                        PrivateComputeStatsLogUtil.getAssociationDecisionReason(
-                                manifestAssociationDecision);
+            appManifestAssociationChecked = true;
+            int manifestAssociationDecision =
+                    validateAssociationAllowedPerAppManifestLocked(pkg1, uid1, pkg2, uid2,
+                            startTimeNanos, isCallerOrTargetPcc);
+            isAssociationAllowed =
+                    PrivateComputeStatsLogUtil.isAssociationAllowed(
+                            manifestAssociationDecision);
+            manifestAssociationDecisionReason =
+                    PrivateComputeStatsLogUtil.getAssociationDecisionReason(
+                            manifestAssociationDecision);
 
-                if (!isAssociationAllowed) {
-                    Slog.w(TAG,
-                            "Association denied by app manifest policy: " + pkg1 + " -> " + pkg2);
-                    return false;
-                }
+            if (!isAssociationAllowed) {
+                Slog.w(TAG,
+                        "Association denied by app manifest policy: " + pkg1 + " -> " + pkg2);
+                return false;
             }
         } finally {
             if (isCallerOrTargetPcc) {
@@ -3305,10 +3303,6 @@ public class ActivityManagerService extends IActivityManager.Stub
     private int isComponentAccessAllowedByPolicyLocked(
             String policyOwnerPkg, int policyOwnerUid, String candidatePkg, int candidateUid) {
 
-        if (!android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-            return COMPONENT_ACCESS_ALLOWED;
-        }
-
         PackageManagerInternal packageManagerInternal = getPackageManagerInternal();
         int userId = UserHandle.getUserId(policyOwnerUid);
 
@@ -3417,11 +3411,6 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     private int validateAssociationAllowedPerAppManifestLocked(String sourcePkg, int sourceUid,
             String targetPkg, int targetUid, long startTimeNanos, boolean isCallerOrTargetPcc) {
-        if (!android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
-                    PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
-                    true);
-        }
         Trace.traceBegin(
                 Trace.TRACE_TAG_ACTIVITY_MANAGER,
                 "validateAssociationAllowedPerAppManifestLocked");
@@ -12963,45 +12952,43 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
             }
         }
-        if (android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-            PackageManagerInternal pmInternal = getPackageManagerInternal();
-            int userId = mUserController.getCurrentUserId();
-            IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
-            if (dumpPackage != null) {
-                // Fast path: Check specific package
-                AllowComponentAccessPolicyInfo policy =
-                        pmInternal.getAllowComponentAccessPolicyInfo(dumpPackage, userId);
+        PackageManagerInternal pmInternal = getPackageManagerInternal();
+        int userId = mUserController.getCurrentUserId();
+        IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+        if (dumpPackage != null) {
+            // Fast path: Check specific package
+            AllowComponentAccessPolicyInfo policy =
+                    pmInternal.getAllowComponentAccessPolicyInfo(dumpPackage, userId);
+            if (policy != null) {
+                if (printed) pw.println();
+                ipw.increaseIndent();
+                ipw.println("App declared allow associations (Manifest):");
+                printManifestPolicyLocked(ipw, dumpPackage, policy);
+                ipw.decreaseIndent();
+                printed = true;
+            }
+        } else if (dumpAll) {
+            // Slow path: Check all packages
+            boolean printedHeader = false;
+            List<ApplicationInfo> apps =
+                    pmInternal.getInstalledApplications(0, userId, SYSTEM_UID);
+            final int size = apps.size();
+            for (int i = 0; i < size; i++) {
+                String pkg = apps.get(i).packageName;
+                var policy = pmInternal.getAllowComponentAccessPolicyInfo(pkg, userId);
                 if (policy != null) {
-                    if (printed) pw.println();
-                    ipw.increaseIndent();
-                    ipw.println("App declared allow associations (Manifest):");
-                    printManifestPolicyLocked(ipw, dumpPackage, policy);
-                    ipw.decreaseIndent();
-                    printed = true;
-                }
-            } else if (dumpAll) {
-                // Slow path: Check all packages
-                boolean printedHeader = false;
-                List<ApplicationInfo> apps =
-                        pmInternal.getInstalledApplications(0, userId, SYSTEM_UID);
-                final int size = apps.size();
-                for (int i = 0; i < size; i++) {
-                    String pkg = apps.get(i).packageName;
-                    var policy = pmInternal.getAllowComponentAccessPolicyInfo(pkg, userId);
-                    if (policy != null) {
-                        if (!printedHeader) {
-                            if (printed) pw.println();
-                            ipw.increaseIndent();
-                            ipw.println("App declared allow associations (Manifest):");
-                            printedHeader = true;
-                            printed = true;
-                        }
-                        printManifestPolicyLocked(ipw, pkg, policy);
+                    if (!printedHeader) {
+                        if (printed) pw.println();
+                        ipw.increaseIndent();
+                        ipw.println("App declared allow associations (Manifest):");
+                        printedHeader = true;
+                        printed = true;
                     }
+                    printManifestPolicyLocked(ipw, pkg, policy);
                 }
-                if (printedHeader) {
-                    ipw.decreaseIndent();
-                }
+            }
+            if (printedHeader) {
+                ipw.decreaseIndent();
             }
         }
         if (!printed) {
