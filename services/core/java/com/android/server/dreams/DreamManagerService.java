@@ -21,7 +21,9 @@ import static android.app.DreamManager.DREAM_START_REASON_SYSTEM_COMPONENT_CLEAR
 import static android.app.DreamManager.DREAM_START_REASON_SYSTEM_COMPONENT_SET;
 import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_ACTIVITY_STARTED;
+import static android.app.DreamManager.DREAM_STOP_REASON_BINDER_DIED;
 import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.app.DreamManager.DREAM_STOP_REASON_SERVICE_DISCONNECTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_SHELL_REQUESTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_START_ACTIVITY_FAILED;
 import static android.app.DreamManager.DREAM_STOP_REASON_USER_SWITCHED;
@@ -32,6 +34,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.allowDreamWithChargeLimit;
+import static android.service.dreams.Flags.dreamCrashBackoff;
 import static android.service.dreams.Flags.dreamPolicyEnabled;
 import static android.service.dreams.Flags.dreamsSwitcher;
 
@@ -92,6 +95,7 @@ import android.service.dreams.IDreamManagerListener;
 import android.text.TextUtils;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.TimeUtils;
 import android.view.Display;
 
 import com.android.internal.R;
@@ -167,6 +171,18 @@ public final class DreamManagerService extends SystemService {
 
     @GuardedBy("mLock")
     private DreamRecord mCurrentDream;
+
+    /**
+     * Allow a max number of restart attempts before activating the backoff.
+     */
+    private static final int MAX_CRASH_RETRIES = 1;
+    private static final long CRASH_RESET_WINDOW_MILLIS = 60_000L; // 60 seconds
+    @GuardedBy("mLock")
+    private long mLastCrashTimeMillis = 0L;
+    @GuardedBy("mLock")
+    private int mCrashRetryCount = 0;
+    @GuardedBy("mLock")
+    private boolean mCrashBackoffActive = false;
 
     private boolean mForceAmbientDisplayEnabled;
     private SettingsObserver mSettingsObserver;
@@ -611,6 +627,15 @@ public final class DreamManagerService extends SystemService {
             pw.println(
                     "mLastDreamStartReason="
                             + DreamManager.dreamStartReasonToString(mLastDreamStartReason));
+            pw.println("mCrashBackoffActive=" + mCrashBackoffActive);
+            pw.println("mCrashRetryCount=" + mCrashRetryCount);
+            pw.print("mLastCrashTimeMillis=");
+            if (mLastCrashTimeMillis == 0) {
+                pw.println("never");
+            } else {
+                TimeUtils.formatDuration(mInjector.getElapsedRealtime() - mLastCrashTimeMillis, pw);
+                pw.println(" ago");
+            }
             pw.println("mForceAmbientDisplayEnabled=" + mForceAmbientDisplayEnabled);
             pw.println("mDreamsOnlyEnabledForDockUser=" + mDreamsOnlyEnabledForDockUser);
             pw.println("getDozeComponent()=" + getDozeComponent());
@@ -1210,6 +1235,10 @@ public final class DreamManagerService extends SystemService {
             return;
         }
 
+        if (isCrashBackoffActiveLocked(isPreviewMode, reason)) {
+            return;
+        }
+
         Slog.i(TAG, "Entering dreamland.");
 
         if (mCurrentDream != null && mCurrentDream.isDozing) {
@@ -1309,7 +1338,6 @@ public final class DreamManagerService extends SystemService {
             // Note that this event is distinct from DreamManagerService#startDreamLocked as it
             // tracks the DreamService attach point from DreamController, closest to the broadcast
             // of ACTION_DREAMING_STARTED.
-
             reportDreamingStarted(reason);
         }
 
@@ -1317,13 +1345,74 @@ public final class DreamManagerService extends SystemService {
         public void onDreamStopped(Binder token, @DreamStopReason int stopReason) {
             synchronized (mLock) {
                 if (mCurrentDream != null && mCurrentDream.token == token) {
+                    final boolean isPreviewMode = mCurrentDream.isPreview;
                     cleanupDreamLocked();
+                    trackCrashBackoffOnDreamStoppedLocked(isPreviewMode, stopReason);
                 }
             }
 
             reportDreamingStopped(stopReason);
         }
     };
+
+    @GuardedBy("mLock")
+    private void trackCrashBackoffOnDreamStoppedLocked(boolean isPreviewMode,
+            @DreamStopReason int stopReason) {
+        if (!dreamCrashBackoff()) {
+            return;
+        }
+        final boolean isFailure = stopReason == DREAM_STOP_REASON_BINDER_DIED
+                || stopReason == DREAM_STOP_REASON_SERVICE_DISCONNECTED
+                || DreamManager.isDreamStartFailure(stopReason);
+
+        if (isFailure) {
+            if (!isPreviewMode) {
+                final long now = mInjector.getElapsedRealtime();
+                if (now - mLastCrashTimeMillis > CRASH_RESET_WINDOW_MILLIS) {
+                    mCrashRetryCount = 1;
+                } else {
+                    mCrashRetryCount++;
+                }
+                mLastCrashTimeMillis = now;
+
+                if (mCrashRetryCount > MAX_CRASH_RETRIES) {
+                    Slog.w(TAG, "Dream crashed consecutively (" + mCrashRetryCount
+                            + " times). Entering crash backoff (60s).");
+                    mCrashBackoffActive = true;
+                }
+            }
+        } else {
+            // Any normal stop (e.g., wake up, finished) resets the backoff.
+            resetBackoffStateLocked();
+        }
+    }
+
+    @GuardedBy("mLock")
+    private boolean isCrashBackoffActiveLocked(boolean isPreviewMode,
+            @DreamStartReason int reason) {
+        if (!dreamCrashBackoff()) {
+            return false;
+        }
+        // Clear the backoff if a long time has passed.
+        if (mCrashBackoffActive && (mInjector.getElapsedRealtime() - mLastCrashTimeMillis
+                > CRASH_RESET_WINDOW_MILLIS)) {
+            resetBackoffStateLocked();
+        }
+        if (mCrashBackoffActive && !isPreviewMode) {
+            Slog.w(TAG, "Suppressing startDream request (reason="
+                    + DreamManager.dreamStartReasonToString(reason)
+                    + ") due to active crash backoff loop protection.");
+            return true;
+        }
+        return false;
+    }
+
+    @GuardedBy("mLock")
+    private void resetBackoffStateLocked() {
+        mCrashBackoffActive = false;
+        mCrashRetryCount = 0;
+        mLastCrashTimeMillis = 0;
+    }
 
     private final ContentObserver mDozeEnabledObserver = new ContentObserver(null) {
         @Override
@@ -1356,6 +1445,8 @@ public final class DreamManagerService extends SystemService {
         DreamUiEventLogger getDreamUiEventLogger();
 
         UiEventLogger getUiEventLogger();
+
+        long getElapsedRealtime();
     }
 
     private static final class DefaultInjector implements Injector {
@@ -1418,6 +1509,11 @@ public final class DreamManagerService extends SystemService {
         @Override
         public UiEventLogger getUiEventLogger() {
             return new UiEventLoggerImpl();
+        }
+
+        @Override
+        public long getElapsedRealtime() {
+            return SystemClock.elapsedRealtime();
         }
     }
 

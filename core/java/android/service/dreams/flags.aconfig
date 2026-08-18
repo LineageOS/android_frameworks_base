@@ -111,3 +111,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "dream_crash_backoff"
+    namespace: "systemui"
+    description: "Enables rate-limiting crash backoff mechanism in DreamManagerService to prevent infinite restart loops when a dream repeatedly crashes."
+    bug: "523780429"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
