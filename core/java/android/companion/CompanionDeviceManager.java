@@ -526,6 +526,35 @@ public final class CompanionDeviceManager {
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_TRUST_RESUMPTION = 0x63848283; // ?TRS
 
+    /** Attestation level not set. */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int ATTESTATION_LEVEL_NOT_SET = 0;
+
+    /**
+     * Weak attestations are software-based and are not bound to a device nor an application. Due to
+     * the high risk of extraction, It should always be used together with other forms of
+     * authentication.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int ATTESTATION_LEVEL_WEAK = 10;
+
+    /**
+     * Strong attestations are hardware-backed and bound to the hardware. There is no known way to
+     * spoof the attestation without compromising a device hardware-backed key.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int ATTESTATION_LEVEL_STRONG = 30;
+
+    @Hide
+    @IntDef(
+            prefix = {"ATTESTATION_LEVEL_"},
+            value = {ATTESTATION_LEVEL_NOT_SET, ATTESTATION_LEVEL_WEAK, ATTESTATION_LEVEL_STRONG})
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AttestationLevel {}
+
     /**
      * Callback for applications to receive updates about and the outcome of
      * {@link AssociationRequest} issued via {@code associate()} call.

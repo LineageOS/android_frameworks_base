@@ -16,6 +16,8 @@
 
 package com.android.server.companion.securechannel;
 
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_STRONG;
+
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
@@ -25,7 +27,6 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.security.trusttoken.TrustTokenVerificationResult;
 import android.testing.TestableContext;
 
 import androidx.test.InstrumentationRegistry;
@@ -156,14 +157,10 @@ public final class SecureChannelCompatibilityTest {
     @Before
     public void setUp() throws Exception {
         mMockVerifier = mock(AttestationVerifier.class);
-        when(mMockVerifier.verifyAvf(any(), any())).thenReturn(true);
+        when(mMockVerifier.verifyAvf(any(), any()))
+                .thenReturn(new AttestationVerifier.Result(true, ATTESTATION_LEVEL_STRONG));
         when(mMockVerifier.verifyTrustToken(any(), any(), any()))
-                .thenReturn(
-                        new TrustTokenVerificationResult.Builder()
-                                .setResultCode(TrustTokenVerificationResult.SUCCESS)
-                                .setAttestationLevel(
-                                        TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG)
-                                .build());
+                .thenReturn(new AttestationVerifier.Result(true, ATTESTATION_LEVEL_STRONG));
         when(mMockVerifier.generateAttestation(eq(Attestation.TYPE_AVF), any()))
                 .thenReturn(Attestation.forAvf("some-avf".getBytes()));
         when(mMockVerifier.generateAttestation(eq(Attestation.TYPE_TRUST_TOKEN), any()))

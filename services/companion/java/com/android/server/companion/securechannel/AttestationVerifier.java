@@ -16,6 +16,8 @@
 
 package com.android.server.companion.securechannel;
 
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_NOT_SET;
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_STRONG;
 import static android.security.attestationverification.AttestationVerificationManager.PARAM_CHALLENGE;
 import static android.security.attestationverification.AttestationVerificationManager.PARAM_MAX_PATCH_LEVEL_DIFF_MONTHS;
 import static android.security.attestationverification.AttestationVerificationManager.PROFILE_PEER_DEVICE;
@@ -25,6 +27,7 @@ import static com.android.server.companion.transport.Transport.FLAG_EXTEND_PATCH
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.companion.CompanionDeviceManager.AttestationLevel;
 import android.content.Context;
 import android.os.Bundle;
 import android.security.attestationverification.AttestationProfile;
@@ -38,6 +41,7 @@ import android.security.trusttoken.TrustTokenWithChallenge;
 import android.util.Slog;
 
 import java.security.GeneralSecurityException;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -54,6 +58,52 @@ public class AttestationVerifier {
 
     private static final int EXTENDED_PATCH_LEVEL_DIFF_MONTHS = 24; // 2 years
 
+
+    /** Result of attestation verification. */
+    public static final class Result {
+        private final boolean mVerified;
+        @AttestationLevel private final int mAttestationLevel;
+
+        public Result(boolean verified) {
+            this(verified, ATTESTATION_LEVEL_NOT_SET);
+        }
+
+        public Result(boolean verified, @AttestationLevel int attestationLevel) {
+            mVerified = verified;
+            mAttestationLevel = attestationLevel;
+        }
+
+        public boolean isVerified() {
+            return mVerified;
+        }
+
+        @AttestationLevel
+        public int getAttestationLevel() {
+            return mAttestationLevel;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Result)) return false;
+            Result result = (Result) o;
+            return mVerified == result.mVerified && mAttestationLevel == result.mAttestationLevel;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mVerified, mAttestationLevel);
+        }
+
+        @Override
+        public String toString() {
+            return "Result{"
+                    + "mVerified=" + mVerified
+                    + ", mAttestationLevel=" + mAttestationLevel
+                    + '}';
+        }
+    }
+
     private final Context mContext;
     private final int mFlags;
 
@@ -67,9 +117,10 @@ public class AttestationVerifier {
      *
      * @param remoteAttestation the attestation certificate chain.
      * @param attestationChallenge attestation challenge for authentication.
-     * @return true if attestation is successfully verified; false otherwise.
+     * @return the {@link Result} of the verification.
      */
-    public boolean verifyAvf(
+    @NonNull
+    public Result verifyAvf(
             @NonNull byte[] remoteAttestation, @NonNull byte[] attestationChallenge)
             throws SecureChannelException {
         final Bundle requirements = new Bundle();
@@ -113,9 +164,9 @@ public class AttestationVerifier {
         int result = verificationResult.get();
         if (result != 0) {
             Slog.e(TAG, "AVF verification failed with error code: " + result);
-            return false;
+            return new Result(false, ATTESTATION_LEVEL_NOT_SET);
         }
-        return true;
+        return new Result(true, ATTESTATION_LEVEL_STRONG);
     }
 
     /**
@@ -124,10 +175,10 @@ public class AttestationVerifier {
      * @param tokenBytes the encoded TrustToken bytes.
      * @param responseBytes the challenge response bytes.
      * @param expectedChallenge the expected challenge bytes.
-     * @return the {@link TrustTokenVerificationResult} of the verification.
+     * @return the {@link Result} of the verification.
      */
     @NonNull
-    public TrustTokenVerificationResult verifyTrustToken(
+    public Result verifyTrustToken(
             @NonNull byte[] tokenBytes,
             @NonNull byte[] responseBytes,
             @NonNull byte[] expectedChallenge)
@@ -141,11 +192,12 @@ public class AttestationVerifier {
         try {
             TrustTokenVerificationResult result =
                     trustTokenManager.verifyTrustToken(token, responseBytes, expectedChallenge);
-            if (result.getResultCode() != TrustTokenVerificationResult.SUCCESS) {
+            boolean verified = result.getResultCode() == TrustTokenVerificationResult.SUCCESS;
+            if (!verified) {
                 Slog.e(TAG, "TrustToken verification failed with error code: "
                         + result.getResultCode());
             }
-            return result;
+            return new Result(verified, result.getAttestationLevel());
         } catch (Exception e) {
             throw new SecureChannelException("TrustToken verification failed", e);
         }
