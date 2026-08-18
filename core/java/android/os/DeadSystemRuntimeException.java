@@ -28,6 +28,7 @@ import android.annotation.Hide;
  * See {@link android.os.DeadObjectException}.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class DeadSystemRuntimeException extends RuntimeException {
     public DeadSystemRuntimeException() {
         super(new DeadSystemException());

@@ -43,6 +43,7 @@ import android.content.Intent;
  * @see androidx.core.content.FileProvider
  * @see Intent#FLAG_GRANT_READ_URI_PERMISSION
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FileUriExposedException extends RuntimeException {
     public FileUriExposedException(String message) {
         super(message);
