@@ -187,7 +187,13 @@ public class AppWidgetServiceImplTest {
 
         doNothing().when(mSpiedPackageManager).registerPackageMonitorCallback(any(), anyInt());
 
-        mService = new AppWidgetServiceImpl(mTestContext);
+        mMockIPm =
+                mock(
+                        IPackageManager.class,
+                        AdditionalAnswers.delegatesTo(AppGlobals.getPackageManager()));
+        AppWidgetPackageResolver packageResolver =
+                new AppWidgetPackageResolver(mTestContext, mMockIPm);
+        mService = new AppWidgetServiceImpl(mTestContext, packageResolver);
         mManager = new AppWidgetManager(mTestContext, mService);
 
         mMockShortcutService = mock(ShortcutServiceInternal.class);
@@ -201,9 +207,6 @@ public class AppWidgetServiceImplTest {
                 .thenReturn(false);
         when(mMockPackageManager.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
         mService.onStart();
-
-        // Inject mock IPackageManager to avoid race conditions with background tasks
-        mMockIPm = injectMockIPackageManager(AppGlobals.getPackageManager());
 
         mService.systemServicesReady();
 
@@ -219,7 +222,9 @@ public class AppWidgetServiceImplTest {
 
     @After
     public void tearDown() throws Exception {
-        mUiAutomation.dropShellPermissionIdentity();
+        if (mUiAutomation != null) {
+            mUiAutomation.dropShellPermissionIdentity();
+        }
         if (mService != null && mService.getServiceThread() != null) {
             mService.getServiceThread().quitSafely();
         }
@@ -318,6 +323,8 @@ public class AppWidgetServiceImplTest {
         assertTrue(
                 "Timed out waiting for onPackageAppLockEnabled",
                 lockLatch.await(5, TimeUnit.SECONDS));
+        flushBackgroundThread();
+        flushServiceThread();
 
         // 3. Verify provider is gone
         providers = mManager.getInstalledProvidersForPackage(mPkgName, null);
@@ -334,6 +341,8 @@ public class AppWidgetServiceImplTest {
         assertTrue(
                 "Timed out waiting for onPackageAppLockDisabled",
                 unlockLatch.await(5, TimeUnit.SECONDS));
+        flushBackgroundThread();
+        flushServiceThread();
 
         // 5. Verify provider is back
         providers = mManager.getInstalledProvidersForPackage(mPkgName, null);
@@ -1361,15 +1370,6 @@ public class AppWidgetServiceImplTest {
         } catch (IOException | XmlPullParserException e) {
             return null;
         }
-    }
-
-    private IPackageManager injectMockIPackageManager(IPackageManager delegate) throws Exception {
-        IPackageManager mockIPm =
-                mock(IPackageManager.class, AdditionalAnswers.delegatesTo(delegate));
-        Field pmField = AppWidgetServiceImpl.class.getDeclaredField("mPackageManager");
-        pmField.setAccessible(true);
-        pmField.set(mService, mockIPm);
-        return mockIPm;
     }
 
     private void flushBackgroundThread() throws Exception {
