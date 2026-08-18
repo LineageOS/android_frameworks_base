@@ -62,14 +62,17 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
     @GuardedBy("mService")
     private boolean mScheduleServiceTimeoutPending;
 
+    @NonNull
     final ProcessRecord mApp;
 
+    @NonNull
     private final ActivityManagerService mService;
     /** The ActivityManagerGlobalLock object, which can only be used as a lock object. */
     @SuppressWarnings("unused")
+    @NonNull
     private final ActivityManagerGlobalLock mProcLock;
 
-    ProcessServiceRecord(ProcessRecord app) {
+    ProcessServiceRecord(@NonNull ProcessRecord app) {
         super(app.mService.mProcessStateController.getOomConstants(), app, app.mService);
 
         mApp = app;
@@ -171,27 +174,31 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
     }
 
     @GuardedBy("mService")
+    @NonNull
     ServiceRecord getRunningServiceAt(int index) {
         return (ServiceRecord) getRunningServiceInternalAt(index);
     }
 
     @GuardedBy("mService")
+    @NonNull
     ServiceRecord getExecutingServiceAt(int index) {
         return (ServiceRecord) getExecutingServiceInternalAt(index);
     }
 
     @GuardedBy("mService")
+    @NonNull
     ConnectionRecord getConnectionAt(int index) {
         return (ConnectionRecord) getConnectionInternalAt(index);
     }
 
     @GuardedBy("mService")
+    @NonNull
     ConnectionRecord getSdkSandboxConnectionAt(int index) {
         return (ConnectionRecord) getSdkSandboxConnectionInternalAt(index);
     }
 
     @GuardedBy("mService")
-    void addBoundClientUid(int clientUid, String clientPackageName, long bindFlags) {
+    void addBoundClientUid(int clientUid, @NonNull String clientPackageName, long bindFlags) {
         mBoundClientUids.add(clientUid);
         mApp.getWindowProcessController()
                 .addBoundClientUid(clientUid, clientPackageName, bindFlags);
@@ -224,10 +231,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
     }
 
     @GuardedBy("mService")
-    void addBoundClientUidsOfNewService(ServiceRecord sr) {
-        if (sr == null) {
-            return;
-        }
+    void addBoundClientUidsOfNewService(@NonNull ServiceRecord sr) {
         ArrayMap<IBinder, ArrayList<ConnectionRecord>> conns = sr.getConnections();
         for (int conni = conns.size() - 1; conni >= 0; conni--) {
             ArrayList<ConnectionRecord> c = conns.valueAt(conni);
@@ -252,7 +256,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         boolean hasBoundClient = false;
         for (int i = numberOfRunningServices() - 1; i >= 0; i--) {
             final ServiceRecord sr = getRunningServiceAt(i);
-            if (sr != null && !sr.getConnections().isEmpty()) {
+            if (!sr.getConnections().isEmpty()) {
                 hasBoundClient = true;
                 break;
             }

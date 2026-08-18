@@ -52,12 +52,15 @@ public class ProcessServiceRecordInternal {
         void onHasForegroundServicesChanged(boolean hasForegroundServices);
     }
 
+    @NonNull
     private final OomAdjuster.Constants mOomConstants;
+    @NonNull
     private final Observer mObserver;
 
     /** The ActivityManagerService object, which can only be used as a lock object. */
     @SuppressWarnings("unused")
-    private final @NonNull Object mServiceLock;
+    @NonNull
+    private final Object mServiceLock;
 
     /** Last group set by a connection. */
     @GuardedBy("mServiceLock")
@@ -141,7 +144,8 @@ public class ProcessServiceRecordInternal {
     private final ArraySet<ConnectionRecordInternal> mConnections = new ArraySet<>();
     /** All ConnectionRecord this process holds indirectly to SDK sandbox processes. */
     @GuardedBy("mServiceLock")
-    private @Nullable ArraySet<ConnectionRecordInternal> mSdkSandboxConnections;
+    @Nullable
+    private ArraySet<ConnectionRecordInternal> mSdkSandboxConnections;
 
     protected ProcessServiceRecordInternal(@NonNull OomAdjuster.Constants oomConstants,
             @NonNull Observer observer, @NonNull Object serviceLock) {
@@ -402,6 +406,7 @@ public class ProcessServiceRecordInternal {
 
     /** Retrieves the {@link ServiceRecordInternal} for a running service at the specified index. */
     @GuardedBy("mServiceLock")
+    @NonNull
     public ServiceRecordInternal getRunningServiceInternalAt(int index) {
         return mServices.valueAt(index);
     }
@@ -554,19 +559,20 @@ public class ProcessServiceRecordInternal {
 
     /** Retrieves the executing service at the specified index. */
     @GuardedBy("mServiceLock")
+    @NonNull
     protected ServiceRecordInternal getExecutingServiceInternalAt(int index) {
         return mExecutingServices.valueAt(index);
     }
 
     /** Adds a service to the set of services that are currently executing code. */
     @GuardedBy("mServiceLock")
-    void startExecutingService(ServiceRecordInternal service) {
+    void startExecutingService(@NonNull ServiceRecordInternal service) {
         mExecutingServices.add(service);
     }
 
     /** Removes a service from the set of services that are currently executing code. */
     @GuardedBy("mServiceLock")
-    void stopExecutingService(ServiceRecordInternal service) {
+    void stopExecutingService(@NonNull ServiceRecordInternal service) {
         mExecutingServices.remove(service);
     }
 
@@ -584,6 +590,7 @@ public class ProcessServiceRecordInternal {
 
     /** Retrieves the {@link ConnectionRecordInternal} at the specified index. */
     @GuardedBy("mServiceLock")
+    @NonNull
     public ConnectionRecordInternal getConnectionInternalAt(int index) {
         return mConnections.valueAt(index);
     }
@@ -593,7 +600,7 @@ public class ProcessServiceRecordInternal {
      * This also handles the special logic for connections to services running in an SDK sandbox.
      */
     @GuardedBy("mServiceLock")
-    void addConnection(ConnectionRecordInternal connection) {
+    void addConnection(@NonNull ConnectionRecordInternal connection) {
         if (mConnections.add(connection)) {
             addSdkSandboxConnectionIfNecessary(connection);
 
@@ -614,7 +621,7 @@ public class ProcessServiceRecordInternal {
      * This also handles the necessary cleanup for connections to services in an SDK sandbox.
      */
     @GuardedBy("mServiceLock")
-    void removeConnection(ConnectionRecordInternal connection) {
+    void removeConnection(@NonNull ConnectionRecordInternal connection) {
         if (mConnections.remove(connection)) {
             removeSdkSandboxConnectionIfNecessary(connection);
 
@@ -651,7 +658,7 @@ public class ProcessServiceRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    private void addSdkSandboxConnectionIfNecessary(ConnectionRecordInternal connection) {
+    private void addSdkSandboxConnectionIfNecessary(@NonNull ConnectionRecordInternal connection) {
         final ProcessRecordInternal attributedClient = connection.getAttributedClient();
         if (attributedClient != null && connection.getService().isSdkSandbox) {
             attributedClient.getServices().addSdkSandboxConnection(connection);
@@ -659,7 +666,8 @@ public class ProcessServiceRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    private void removeSdkSandboxConnectionIfNecessary(ConnectionRecordInternal connection) {
+    private void removeSdkSandboxConnectionIfNecessary(
+            @NonNull ConnectionRecordInternal connection) {
         final ProcessRecordInternal attributedClient = connection.getAttributedClient();
         if (attributedClient != null && connection.getService().isSdkSandbox) {
             attributedClient.getServices().removeSdkSandboxConnection(connection);
@@ -677,13 +685,17 @@ public class ProcessServiceRecordInternal {
      * specified index.
      */
     @GuardedBy("mServiceLock")
+    @NonNull
     public ConnectionRecordInternal getSdkSandboxConnectionInternalAt(int index) {
-        return mSdkSandboxConnections != null ? mSdkSandboxConnections.valueAt(index) : null;
+        if (index < 0 || index >= numberOfSdkSandboxConnections()) {
+            throw new ArrayIndexOutOfBoundsException(index);
+        }
+        return mSdkSandboxConnections.valueAt(index);
     }
 
     /** Adds a connection record that this process holds indirectly to an SDK sandbox process. */
     @GuardedBy("mServiceLock")
-    void addSdkSandboxConnection(ConnectionRecordInternal connection) {
+    void addSdkSandboxConnection(@NonNull ConnectionRecordInternal connection) {
         if (mSdkSandboxConnections == null) {
             mSdkSandboxConnections = new ArraySet<>();
         }
@@ -692,7 +704,7 @@ public class ProcessServiceRecordInternal {
 
     /** Removes a connection record to a service running in an SDK sandbox. */
     @GuardedBy("mServiceLock")
-    void removeSdkSandboxConnection(ConnectionRecordInternal connection) {
+    void removeSdkSandboxConnection(@NonNull ConnectionRecordInternal connection) {
         if (mSdkSandboxConnections != null) {
             mSdkSandboxConnections.remove(connection);
         }
@@ -707,7 +719,7 @@ public class ProcessServiceRecordInternal {
     }
 
     @GuardedBy("record.mServiceLock")
-    protected static boolean isAlmostPerceptible(ServiceRecordInternal record) {
+    protected static boolean isAlmostPerceptible(@NonNull ServiceRecordInternal record) {
         if (record.getLastTopAlmostPerceptibleBindRequestUptimeMs() <= 0) {
             return false;
         }
@@ -724,7 +736,8 @@ public class ProcessServiceRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    private void verifyBindAboveClient(String op, ProcessRecordInternal processRecordInternal) {
+    private void verifyBindAboveClient(@NonNull String op,
+            @Nullable ProcessRecordInternal processRecordInternal) {
         if ((mBindAboveClientCount > 0) != mHasAboveClient) {
             Slog.wtf(TAG, "hasAboveClient inconsistency during " + op
                     + "! NewCount=" + mBindAboveClientCount
