@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
+import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo.Change
 import com.android.window.flags.Flags
@@ -53,8 +55,19 @@ class TaskInfoLetterboxLifecycleEventFactory(
                 }
             val shouldSupportInput = letterboxDependenciesHelper.shouldSupportInputSurface(change)
             var activityLeash: SurfaceControl? = null
+            var activityToken: IBinder? = null
+            var activityOffset = Point(0, 0)
             if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
-                activityLeash = change.topCompatActivityLeash
+                val topActivityCompatInfo = change.topActivityCompatInfo
+                activityLeash = topActivityCompatInfo?.leash
+                activityToken = topActivityCompatInfo?.token?.asBinder()
+                // Use topActivityCompatInfo.bounds representing the activity container position
+                // rather than letterboxBounds (the inner window content bounds) to avoid offset
+                // errors caused by window insets (e.g. status bar).
+                activityOffset =
+                    topActivityCompatInfo?.bounds?.let {
+                        Point(it.left - taskBoundsAbs.left, it.top - taskBoundsAbs.top)
+                    } ?: Point(change.endRelOffset)
             }
             val mainWindowHasRoundedCorners = change.mainWindowHasRoundedCorners()
             // Sometimes the [TransitionObserver] is notified before than the
@@ -89,6 +102,8 @@ class TaskInfoLetterboxLifecycleEventFactory(
                     letterboxBounds = letterboxBounds,
                     containerToken = item.containerToken,
                     taskLeash = item.containerLeash,
+                    activityToken = activityToken,
+                    activityOffset = activityOffset,
                     activityLeash = activityLeash,
                     isBubble = isAppBubbleRootTask(ti.parentTaskId),
                     isTranslucent = change.isTranslucent(),

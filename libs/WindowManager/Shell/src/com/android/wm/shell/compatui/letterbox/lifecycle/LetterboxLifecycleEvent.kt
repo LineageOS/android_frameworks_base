@@ -17,7 +17,9 @@
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
 import android.app.TaskInfo
+import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo.Change
 import android.window.WindowContainerToken
@@ -34,7 +36,11 @@ enum class LetterboxLifecycleEventType {
     CLOSE,
 }
 
-/** Encapsulate all the information required by a [LetterboxLifecycleController] */
+/**
+ * Encapsulate all the information required by a [LetterboxLifecycleController].
+ *
+ * Note: [activityOffset] represents the activity container position relative to the task.
+ */
 data class LetterboxLifecycleEvent(
     val type: LetterboxLifecycleEventType = NONE,
     val taskId: Int = -1,
@@ -43,6 +49,8 @@ data class LetterboxLifecycleEvent(
     val letterboxBounds: Rect? = null,
     val containerToken: WindowContainerToken? = null,
     val taskLeash: SurfaceControl? = null,
+    val activityToken: IBinder? = null,
+    val activityOffset: Point = Point(0, 0),
     val activityLeash: SurfaceControl? = null,
     val isBubble: Boolean = false,
     val isTranslucent: Boolean = false,
