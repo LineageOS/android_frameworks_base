@@ -1419,6 +1419,7 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testObserverLifecycle_mergingOnTransitionConsumedFinishesPlaying() {
         // Note: Normally this would not be implemented as the same handler -- it's only written
         // as one to simplify the test. The test will start two transitions, the first will be the
