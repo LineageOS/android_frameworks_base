@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public abstract class SimpleClock extends Clock {
     private final ZoneId zone;

@@ -65,6 +65,7 @@ import android.util.MathUtils;
  *
  * <p class="note">ParcelableHolder is <strong>not</strong> thread-safe.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi
 public final class ParcelableHolder implements Parcelable {
     /**

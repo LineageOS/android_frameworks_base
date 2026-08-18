@@ -23,6 +23,7 @@ import android.annotation.Hide;
  * or right-to-left (RTL). It can also be inherited (from a parent) or deduced from the default
  * language script of a locale.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class LayoutDirection {
 
     // No instantiation

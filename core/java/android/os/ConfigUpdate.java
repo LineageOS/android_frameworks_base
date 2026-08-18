@@ -27,6 +27,7 @@ import android.annotation.SystemApi;
  *
  * @see com.android.server.updates
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi
 public final class ConfigUpdate {
 

@@ -34,6 +34,7 @@ import java.util.WeakHashMap;
  * #released} method is invoked on the specified handler whenever the size of
  * the watched collection becomes zero.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class TokenWatcher
 {
     /**

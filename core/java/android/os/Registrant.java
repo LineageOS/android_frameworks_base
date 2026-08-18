@@ -21,6 +21,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 
 import java.lang.ref.WeakReference;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class Registrant
 {

@@ -30,6 +30,7 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>This class is immutable and one should use the {@link Builder} to build a new instance.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class GpuHeadroomParams {
 
     @Hide

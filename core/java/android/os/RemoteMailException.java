@@ -18,6 +18,7 @@ package android.os;
 import android.annotation.Hide;
 
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class RemoteMailException extends Exception
 {

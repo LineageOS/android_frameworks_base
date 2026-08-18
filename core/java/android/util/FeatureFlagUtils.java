@@ -31,6 +31,7 @@ import java.util.Set;
 /**
  * Util class to get feature flag information.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @TestApi
 public class FeatureFlagUtils {
 
