@@ -28,8 +28,6 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.C
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
 
-import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
-
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -121,13 +119,11 @@ import com.android.server.UiThread;
 import com.android.server.appinteraction.AppInteractionService;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.ComputerControlPowerSynchronizer.InteractionHandle;
-import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.LauncherAppsService.LauncherAppsServiceInternal;
 import com.android.server.pm.UserManagerInternal;
-import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.SafeActivityOptions;
 import com.android.server.wm.WindowManagerInternal;
@@ -295,7 +291,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final DisplayManagerGlobal mDisplayManagerGlobal;
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
-    private final ComputerControlAllowlistController mAllowlistController;
+    private final ComputerControlPackageManager mComputerControlPackageManager;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlStatsController mStatsController;
     private final ActivityTaskManager mActivityTaskManager;
@@ -506,9 +502,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private final PausableTimer mSessionTimeoutTimer;
 
-    // Whether this is a session only intended for testing ComputerControl functionality.
-    private final boolean mIsTestSession;
-
     private final Object mWindowDrawLock = new Object();
     // Whether a window draw as a result of a screenshot request is in progress.
     @GuardedBy("mWindowDrawLock")
@@ -609,7 +602,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             };
 
     ComputerControlSessionImpl(Context context,
-            ComputerControlAllowlistController allowlistController,
+            ComputerControlPackageManager computerControlPackageManager,
             ComputerControlSessionRequest request,
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener,
@@ -617,7 +610,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
                     targetPackagesConsumer,
             @NonNull ComputerControlInteractionPolicy remotePolicy) {
-        this(context, DisplayManagerGlobal.getInstance(), allowlistController,
+        this(context, DisplayManagerGlobal.getInstance(), computerControlPackageManager,
                 ViewConfiguration.get(context), DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
                 SurfaceControl.Transaction::new, request,
                 virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
@@ -629,7 +622,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @VisibleForTesting
     ComputerControlSessionImpl(Context context, DisplayManagerGlobal displayManagerGlobal,
-            ComputerControlAllowlistController allowlistController,
+            ComputerControlPackageManager computerControlPackageManager,
             ViewConfiguration viewConfiguration, long globalSessionTimeoutDurationMs,
             Supplier<SurfaceControl.Transaction> transactionSupplier,
             ComputerControlSessionRequest request,
@@ -650,9 +643,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mFgThreadExecutor = fgThreadExecutor;
         mViewConfiguration = viewConfiguration;
         mTransactionSupplier = transactionSupplier;
-        mAllowlistController = allowlistController;
-        PermissionManagerServiceInterface permissionManager = LocalServices.getService(
-                PermissionManagerServiceInterface.class);
+        mComputerControlPackageManager = computerControlPackageManager;
         mRequest = request;
         mPendingIntentFactory = pendingIntentFactory;
         mPreviewIntent = request.params().getPreviewIntent();
@@ -662,9 +653,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         mTargetPackagesConsumer = (targetPackages) ->
                 targetPackagesConsumer.accept(this, targetPackages);
-
-        mIsTestSession = isTestAgent(request.ownerUid(),
-                request.ownerPackageName(), request.ownerPackageManager(), permissionManager);
 
         mOnClosedListener = onClosedListener;
         mAutofillManagerInternal = LocalServices.getService(AutofillManagerInternal.class);
@@ -949,10 +937,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @Nullable
     KeyguardManager getKeyguardManager() {
         return mRequest.ownerContext().getSystemService(KeyguardManager.class);
-    }
-
-    boolean isTestSession() {
-        return mIsTestSession;
     }
 
     void monitor() {
@@ -1792,16 +1776,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         for (int i = 0; i < packagesToRequest.size(); i++) {
             String packageName = packagesToRequest.valueAt(i);
-            if (!mAllowlistController.isPackageAutomatable(packageName, getOwnerUserId(),
-                    mIsTestSession, getOwnerPackageName(), getPackageManager(),
-                    getKeyguardManager())) {
-                Slog.e(TAG, "Cannot add package non-automatable " + packageName);
+            if (!mComputerControlPackageManager.isPackageTargetableForInteractor(
+                    packageName, getOwnerPackageName(), getOwnerUserId())) {
+                Slog.e(TAG, "Cannot add non-automatable package " + packageName);
                 throw new IllegalArgumentException(
                         "Invalid target package for ComputerControl: " + packageName);
             }
         }
 
-        if (mIsTestSession) {
+        if (mComputerControlPackageManager.isTestAgent(
+                getOwnerPackageName(), getOwnerUserId())) {
             addTargetPackages(packagesToRequest, callback);
             return;
         }

@@ -55,6 +55,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
+import android.app.role.RoleManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
@@ -104,7 +105,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
-import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.UserManagerInternal;
@@ -219,7 +219,7 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private IComputerControlSessionCallback mComputerControlSessionCallback;
     @Mock
-    private ComputerControlAllowlistController mAllowlistController;
+    private ComputerControlPackageManager mComputerControlPackageManager;
     @Mock
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
     @Mock
@@ -232,6 +232,8 @@ public class ComputerControlSessionProcessorTest {
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
     private PackageManager mPackageManager;
+    @Mock
+    private RoleManager mRoleManager;
     @Mock
     private IComputerControlLifecycleCallback mLifecycleCallback;
     @Mock
@@ -302,6 +304,7 @@ public class ComputerControlSessionProcessorTest {
         when(mContext.getSystemService(Context.KEYGUARD_SERVICE)).thenReturn(mKeyguardManager);
         when(mContext.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
+        when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
         when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
                 anyString())).thenReturn(mock(NotificationChannel.class));
         when(mContext.getSystemService(DevicePolicyManager.class)).thenReturn(mDevicePolicyManager);
@@ -334,15 +337,28 @@ public class ComputerControlSessionProcessorTest {
         when(mVirtualAudioDevice.startAudioCapture(any())).thenReturn(mAudioCapture);
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
 
-        when(mComputerControlSessionCallback.asBinder()).thenReturn(new Binder());
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of(OWNER_PACKAGE_NAME));
+        try {
+            when(mPackageManager.getPackageUidAsUser(anyString(), anyInt()))
+                    .thenReturn(ATTRIBUTION_SOURCE.getUid());
+        } catch (PackageManager.NameNotFoundException e) {
+            // Unreachable for mocks
+        }
+        when(mPermissionManager.checkUidPermission(
+                anyInt(), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
 
-        when(mAllowlistController.isPackageAllowedToCreateSession(
-                anyString(), anyInt(), any()))
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                anyString(), anyInt()))
                 .thenReturn(true);
-        when(mAllowlistController.isPackageAutomatable(
-                eq(TARGET_PACKAGE), anyInt(), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                anyString(), anyString(), anyInt())).thenReturn(true);
+        when(mComputerControlPackageManager.isPackageTargetableForAutomation(
+                anyString(), anyInt())).thenReturn(true);
         when(mConsentController.getUserConsent(anyInt(), anyString(),
                 anyString())).thenReturn(ComputerControlConsentManager.ALLOWED);
+        when(mComputerControlSessionCallback.asBinder()).thenReturn(new Binder());
 
         PendingIntent mockPendingIntent = mock(PendingIntent.class);
         when(mockPendingIntent.getIntentSender()).thenReturn(mock(IntentSender.class));
@@ -350,7 +366,7 @@ public class ComputerControlSessionProcessorTest {
 
         mProcessor = new ComputerControlSessionProcessor(
                 mContext, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
-                mPendingIntentFactory, mAllowlistController, mConsentController,
+                mPendingIntentFactory, mComputerControlPackageManager, mConsentController,
                 mPermissionManager);
     }
 
@@ -397,7 +413,7 @@ public class ComputerControlSessionProcessorTest {
     public void initialize_initializesControllers() {
         mProcessor.initialize();
 
-        verify(mAllowlistController).initialize();
+        verify(mComputerControlPackageManager).initialize();
         verify(mConsentController).initialize();
     }
 
@@ -511,8 +527,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void callerNotAllowListed_throwsException() {
-        when(mAllowlistController.isPackageAllowedToCreateSession(
-                anyString(), anyInt(), any()))
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                anyString(), anyInt()))
                 .thenReturn(false);
 
         assertThrows(SecurityException.class,
@@ -523,8 +539,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void anyTargetAppNotAllowListed_throwsException() {
-        when(mAllowlistController.isPackageAutomatable(
-                eq(ANOTHER_TARGET_PACKAGE), anyInt(), eq(OWNER_PACKAGE_NAME), any()))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(ANOTHER_TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), anyInt()))
                 .thenReturn(false);
 
         ComputerControlSessionParams params =
@@ -540,8 +556,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void allTargetAppsAllowListed_sessionCreated() throws Exception {
-        when(mAllowlistController.isPackageAutomatable(
-                eq(ANOTHER_TARGET_PACKAGE), anyInt(), eq(OWNER_PACKAGE_NAME), any()))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(ANOTHER_TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), anyInt()))
                 .thenReturn(true);
 
         ComputerControlSessionParams params =
@@ -836,7 +852,7 @@ public class ComputerControlSessionProcessorTest {
         when(mPermissionManager.checkUidPermission(
                 eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
                 eq(OWNER_PACKAGE_NAME), anyInt()))
                 .thenReturn(true);
 
@@ -853,7 +869,7 @@ public class ComputerControlSessionProcessorTest {
         when(mPermissionManager.checkUidPermission(
                 eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
                 eq(OWNER_PACKAGE_NAME), anyInt()))
                 .thenReturn(false);
 
@@ -880,7 +896,7 @@ public class ComputerControlSessionProcessorTest {
         when(mPermissionManager.checkUidPermission(
                 eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
-        when(mAllowlistController.isSuperAgent(eq(OWNER_PACKAGE_NAME), any()))
+        when(mComputerControlPackageManager.isSuperAgent(eq(OWNER_PACKAGE_NAME), anyInt()))
                 .thenReturn(true);
 
         int result = mProcessor.getUserConsent(
@@ -1142,7 +1158,8 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void maximumNumberOfSessions_isBypassedForSuperAgent() throws Exception {
         try {
-            when(mAllowlistController.isSuperAgent(anyString(), any())).thenReturn(true);
+            when(mComputerControlPackageManager.isSuperAgent(anyString(), anyInt()))
+                    .thenReturn(true);
 
             for (int i = 0; i < MAXIMUM_CONCURRENT_SESSIONS + 1; ++i) {
                 mProcessor.processNewSessionRequest(
@@ -1214,8 +1231,8 @@ public class ComputerControlSessionProcessorTest {
         doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
                 .checkCallingPermission(
                         eq(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT));
-        when(mAllowlistController.isPackageTargetableForAutomation(
-                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier()), eq(false)))
+        when(mComputerControlPackageManager.isPackageTargetableForAutomation(
+                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier())))
                 .thenReturn(true);
 
         assertTrue(mProcessor.isPackageTargetableForAutomation(
@@ -1229,10 +1246,10 @@ public class ComputerControlSessionProcessorTest {
         final String targetPackage = "com.allowlisted.target";
         when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
                 anyString())).thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(OWNER_PACKAGE_NAME),
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(eq(OWNER_PACKAGE_NAME),
                 anyInt())).thenReturn(true);
-        when(mAllowlistController.isPackageTargetableForAutomation(
-                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier()), eq(false)))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(targetPackage), eq(OWNER_PACKAGE_NAME), eq(UserHandle.SYSTEM.getIdentifier())))
                 .thenReturn(true);
 
         assertTrue(mProcessor.isPackageTargetableForAutomation(
@@ -1246,7 +1263,7 @@ public class ComputerControlSessionProcessorTest {
         final String targetPackage = "com.allowlisted.target";
         when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
                 anyString())).thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(OWNER_PACKAGE_NAME),
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(eq(OWNER_PACKAGE_NAME),
                 anyInt())).thenReturn(false);
 
         assertThrows(SecurityException.class, () ->
@@ -1263,7 +1280,8 @@ public class ComputerControlSessionProcessorTest {
                 anyString())).thenReturn(PackageManager.PERMISSION_DENIED);
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.flags = 0;
-        when(mPackageManager.getApplicationInfo(eq(OWNER_PACKAGE_NAME), anyInt()))
+        when(mPackageManager.getApplicationInfo(
+                eq(OWNER_PACKAGE_NAME), any(PackageManager.ApplicationInfoFlags.class)))
                 .thenReturn(appInfo);
 
         assertThrows(SecurityException.class, () ->
@@ -1278,10 +1296,10 @@ public class ComputerControlSessionProcessorTest {
         final String targetPackage = "com.allowlisted.target";
         when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
                 anyString())).thenReturn(PackageManager.PERMISSION_DENIED);
-        when(mAllowlistController.isSuperAgent(eq(OWNER_PACKAGE_NAME), any()))
+        when(mComputerControlPackageManager.isSuperAgent(eq(OWNER_PACKAGE_NAME), anyInt()))
                 .thenReturn(true);
-        when(mAllowlistController.isPackageTargetableForAutomation(
-                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier()), eq(false)))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(targetPackage), eq(OWNER_PACKAGE_NAME), eq(UserHandle.SYSTEM.getIdentifier())))
                 .thenReturn(true);
 
         assertTrue(mProcessor.isPackageTargetableForAutomation(
@@ -1379,6 +1397,132 @@ public class ComputerControlSessionProcessorTest {
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
+    }
+
+    @Test
+    public void processNewSessionRequest_callingUidMismatch_throwsException() throws Exception {
+        when(mPackageManager.getPackageUidAsUser(eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(ATTRIBUTION_SOURCE.getUid() + 1);
+
+        assertThrows(SecurityException.class,
+                () -> mProcessor.processNewSessionRequest(
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5)
+    public void processNewSessionRequest_isNotAssistant_throwsException() {
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("com.another.assistant"));
+
+        assertThrows(SecurityException.class,
+                () -> mProcessor.processNewSessionRequest(
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
+    }
+
+    @Test
+    public void processNewSessionRequest_superAgent_sessionCreated() throws Exception {
+        when(mComputerControlPackageManager.isSuperAgent(eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(true);
+        when(mPermissionManager.checkUidPermission(
+                anyInt(), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    public void processNewSessionRequest_noPermission_testOnly_sessionCreated() throws Exception {
+        when(mPermissionManager.checkUidPermission(
+                anyInt(), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        ApplicationInfo testAppInfo = new ApplicationInfo();
+        testAppInfo.flags = ApplicationInfo.FLAG_TEST_ONLY;
+        when(mPackageManager.getApplicationInfo(
+                eq(OWNER_PACKAGE_NAME), any(PackageManager.ApplicationInfoFlags.class)))
+                .thenReturn(testAppInfo);
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    public void processNewSessionRequest_noPermission_nonTestOnly_throwsException()
+            throws Exception {
+        when(mPermissionManager.checkUidPermission(
+                anyInt(), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = 0;
+        when(mPackageManager.getApplicationInfo(
+                eq(OWNER_PACKAGE_NAME), any(PackageManager.ApplicationInfoFlags.class)))
+                .thenReturn(appInfo);
+
+        assertThrows(SecurityException.class,
+                () -> mProcessor.processNewSessionRequest(
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
+    }
+
+    @Test
+    public void isComputerControlAvailable_nullPackageName_returnsFalse() {
+        AttributionSource nullPackageSource = new AttributionSource(Process.myUid(), null, "tag");
+        assertFalse(mProcessor.isComputerControlAvailable(nullPackageSource));
+    }
+
+    @Test
+    public void isComputerControlAvailable_validCaller_returnsTrue() {
+        assertTrue(mProcessor.isComputerControlAvailable(ATTRIBUTION_SOURCE));
+    }
+
+    @Test
+    public void isComputerControlAvailable_notApproved_returnsFalse() {
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        assertFalse(mProcessor.isComputerControlAvailable(ATTRIBUTION_SOURCE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5)
+    public void isComputerControlAvailable_isNotAssistant_returnsFalse() {
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("com.another.assistant"));
+
+        assertFalse(mProcessor.isComputerControlAvailable(ATTRIBUTION_SOURCE));
+    }
+
+    @Test
+    public void isComputerControlAvailable_superAgent_noPermissions_returnsTrue() {
+        when(mComputerControlPackageManager.isSuperAgent(eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(true);
+        when(mPermissionManager.checkUidPermission(
+                anyInt(), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        assertTrue(mProcessor.isComputerControlAvailable(ATTRIBUTION_SOURCE));
+    }
+
+    @Test
+    public void isPackageApprovedToRunAutomation_delegatesToComputerControlPackageManager() {
+        when(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                eq(OWNER_PACKAGE_NAME), eq(CALLING_USER_ID)))
+                .thenReturn(true);
+
+        assertTrue(mProcessor.isPackageApprovedToRunAutomation(
+                OWNER_PACKAGE_NAME, CALLING_USER_ID));
+        verify(mComputerControlPackageManager).isPackageApprovedToRunAutomation(
+                OWNER_PACKAGE_NAME, CALLING_USER_ID);
     }
 
     @Test
