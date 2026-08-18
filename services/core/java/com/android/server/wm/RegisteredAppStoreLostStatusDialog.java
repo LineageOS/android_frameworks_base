@@ -49,9 +49,12 @@ class RegisteredAppStoreLostStatusDialog extends AppWarnings.BaseDialog {
     private static final String HELP_URL = "https://support.google.com/android";
 
 
+    private final boolean mHasInstallPermission;
+
     RegisteredAppStoreLostStatusDialog(final AppWarnings manager, Context context,
-            String packageName, int userId) {
+            String packageName, int userId, boolean hasInstallPermission) {
         super(manager, context, packageName, userId);
+        mHasInstallPermission = hasInstallPermission;
 
         final LayoutInflater inflater = LayoutInflater.from(mUiContext);
         final View view = inflater.inflate(R.layout.ras_lost_dialog, null);
@@ -81,28 +84,37 @@ class RegisteredAppStoreLostStatusDialog extends AppWarnings.BaseDialog {
             messageView.setMovementMethod(LinkMovementMethod.getInstance());
         }
 
-        // Permission / Settings detail with "settings" link
-        TextView settingsView = view.findViewById(R.id.ras_dialog_settings_message);
-        if (settingsView != null) {
-            CharSequence rawSettingsText = mUiContext.getText(R.string.ras_lost_detail_permission);
-            SpannableString settingsSpannable = new SpannableString(rawSettingsText);
-            Annotation[] annotations = settingsSpannable.getSpans(0, settingsSpannable.length(),
-                    Annotation.class);
-            for (Annotation annotation : annotations) {
-                if ("settings_link".equals(annotation.getValue())) {
-                    int start = settingsSpannable.getSpanStart(annotation);
-                    int end = settingsSpannable.getSpanEnd(annotation);
-                    settingsSpannable.setSpan(new ClickableSpan() {
-                        @Override
-                        public void onClick(@NonNull View widget) {
-                            mDialog.dismiss();
-                            launchSettings();
+        // Keep in mind section & permission settings detail
+        View keepInMindContainer = view.findViewById(R.id.ras_dialog_keep_in_mind_container);
+        if (keepInMindContainer != null) {
+            if (!mHasInstallPermission) {
+                keepInMindContainer.setVisibility(View.GONE);
+            } else {
+                keepInMindContainer.setVisibility(View.VISIBLE);
+                TextView settingsView = view.findViewById(R.id.ras_dialog_settings_message);
+                if (settingsView != null) {
+                    CharSequence rawSettingsText = mUiContext.getText(
+                            R.string.ras_lost_detail_permission);
+                    SpannableString settingsSpannable = new SpannableString(rawSettingsText);
+                    Annotation[] annotations = settingsSpannable.getSpans(0,
+                            settingsSpannable.length(), Annotation.class);
+                    for (Annotation annotation : annotations) {
+                        if ("settings_link".equals(annotation.getValue())) {
+                            int start = settingsSpannable.getSpanStart(annotation);
+                            int end = settingsSpannable.getSpanEnd(annotation);
+                            settingsSpannable.setSpan(new ClickableSpan() {
+                                @Override
+                                public void onClick(@NonNull View widget) {
+                                    mDialog.dismiss();
+                                    launchSettings();
+                                }
+                            }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         }
-                    }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    settingsView.setText(settingsSpannable);
+                    settingsView.setMovementMethod(LinkMovementMethod.getInstance());
                 }
             }
-            settingsView.setText(settingsSpannable);
-            settingsView.setMovementMethod(LinkMovementMethod.getInstance());
         }
 
         // Close Action Button

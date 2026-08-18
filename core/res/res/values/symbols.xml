@@ -6864,6 +6864,7 @@
   <java-symbol type="string" name="ras_lost_dialog_message" />
   <java-symbol type="string" name="ras_lost_detail_permission" />
   <java-symbol type="id" name="ras_dialog_message" />
+  <java-symbol type="id" name="ras_dialog_keep_in_mind_container" />
   <java-symbol type="id" name="ras_dialog_settings_message" />
   <java-symbol type="id" name="ras_dialog_button" />
 

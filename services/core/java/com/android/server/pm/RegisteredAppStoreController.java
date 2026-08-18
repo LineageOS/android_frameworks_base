@@ -481,6 +481,15 @@ public class RegisteredAppStoreController {
         }
     }
 
+    private boolean hasRequestInstallPackagesOp(
+            @NonNull Computer snapshot, @NonNull String packageName, int userId) {
+        final int uid = snapshot.getPackageUid(packageName, 0, userId);
+        if (uid < 0) {
+            return false;
+        }
+        return !snapshot.isInstallDisabledByExternalSourcesPolicy(packageName, uid);
+    }
+
     /**
      * Checks the transition status of a Registered App Store package for a user.
      */
@@ -496,7 +505,11 @@ public class RegisteredAppStoreController {
             }
             Set<String> lost = mLostStatusPackages.get(userId);
             if (lost != null && lost.contains(packageName)) {
-                return PackageManager.REGISTERED_APP_STORE_STATUS_LOSS;
+                final Computer snapshot = mSnapshotSupplier.get();
+                return (snapshot != null
+                        && hasRequestInstallPackagesOp(snapshot, packageName, userId))
+                        ? PackageManager.REGISTERED_APP_STORE_STATUS_LOSS
+                        : PackageManager.REGISTERED_APP_STORE_STATUS_LOSS_NO_PERMISSION;
             }
             return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
         }

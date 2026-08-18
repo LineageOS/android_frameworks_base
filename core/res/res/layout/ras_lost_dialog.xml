@@ -57,42 +57,50 @@
         android:textColor="?android:attr/textColorSecondary"
         android:gravity="start" />
 
-    <!-- Section Header: Keep in mind -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:text="@string/ras_dialog_keep_in_mind_header"
-        android:textSize="14sp"
-        android:lineHeight="20sp"
-        android:textColor="?android:attr/colorAccent"
-        android:fontFamily="sans-serif"
-        android:textFontWeight="800" />
-
-    <!-- List Item 1: Permission Detail -->
+    <!-- Keep in mind section (shown only when the app has install packages permission) -->
     <LinearLayout
+        android:id="@+id/ras_dialog_keep_in_mind_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="24dp"
-        android:gravity="center_vertical">
+        android:orientation="vertical">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="16dp"
-            android:src="@android:drawable/ic_apps"
-            android:tint="?android:attr/textColorSecondary" />
-
+        <!-- Section Header: Keep in mind -->
         <TextView
-            android:id="@+id/ras_dialog_settings_message"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/ras_lost_detail_permission"
+            android:layout_marginBottom="16dp"
+            android:text="@string/ras_dialog_keep_in_mind_header"
             android:textSize="14sp"
             android:lineHeight="20sp"
-            android:textColor="?android:attr/textColorSecondary" />
+            android:textColor="?android:attr/colorAccent"
+            android:fontFamily="sans-serif"
+            android:textFontWeight="800" />
+
+        <!-- List Item 1: Permission Detail -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="24dp"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="16dp"
+                android:src="@android:drawable/ic_apps"
+                android:tint="?android:attr/textColorSecondary" />
+
+            <TextView
+                android:id="@+id/ras_dialog_settings_message"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/ras_lost_detail_permission"
+                android:textSize="14sp"
+                android:lineHeight="20sp"
+                android:textColor="?android:attr/textColorSecondary" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Bottom Action Button (Right-aligned) -->

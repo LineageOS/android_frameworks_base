@@ -586,32 +586,45 @@ class AppWarnings {
             }
         };
 
-        if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_LOSS) {
-            RegisteredAppStoreLostStatusDialog dialog = new RegisteredAppStoreLostStatusDialog(
-                    AppWarnings.this,
-                    context,
-                    ar.packageName,
-                    userId);
-            dialogRef[0] = dialog;
-            dialog.show();
+        switch (transitionState) {
+            case PackageManager.REGISTERED_APP_STORE_STATUS_LOSS:
+            case PackageManager.REGISTERED_APP_STORE_STATUS_LOSS_NO_PERMISSION: {
+                final boolean hasInstallPermission =
+                        transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_LOSS;
+                RegisteredAppStoreLostStatusDialog dialog =
+                        new RegisteredAppStoreLostStatusDialog(
+                                AppWarnings.this,
+                                context,
+                                ar.packageName,
+                                userId,
+                                hasInstallPermission);
+                dialogRef[0] = dialog;
+                dialog.show();
 
-            if (mRegisteredAppStoreLostStatusDialogs == null) {
-                mRegisteredAppStoreLostStatusDialogs = new SparseArray<>();
+                if (mRegisteredAppStoreLostStatusDialogs == null) {
+                    mRegisteredAppStoreLostStatusDialogs = new SparseArray<>();
+                }
+                mRegisteredAppStoreLostStatusDialogs.put(userId, dialog);
+                break;
             }
-            mRegisteredAppStoreLostStatusDialogs.put(userId, dialog);
-        } else if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_GAIN) {
-            RegisteredAppStoreGainedStatusDialog dialog = new RegisteredAppStoreGainedStatusDialog(
-                    AppWarnings.this,
-                    context,
-                    ar.packageName,
-                    userId);
-            dialogRef[0] = dialog;
-            dialog.show();
+            case PackageManager.REGISTERED_APP_STORE_STATUS_GAIN: {
+                RegisteredAppStoreGainedStatusDialog dialog =
+                        new RegisteredAppStoreGainedStatusDialog(
+                                AppWarnings.this,
+                                context,
+                                ar.packageName,
+                                userId);
+                dialogRef[0] = dialog;
+                dialog.show();
 
-            if (mRegisteredAppStoreGainedStatusDialogs == null) {
-                mRegisteredAppStoreGainedStatusDialogs = new SparseArray<>();
+                if (mRegisteredAppStoreGainedStatusDialogs == null) {
+                    mRegisteredAppStoreGainedStatusDialogs = new SparseArray<>();
+                }
+                mRegisteredAppStoreGainedStatusDialogs.put(userId, dialog);
+                break;
             }
-            mRegisteredAppStoreGainedStatusDialogs.put(userId, dialog);
+            default:
+                break;
         }
     }
 
