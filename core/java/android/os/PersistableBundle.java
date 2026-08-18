@@ -196,6 +196,18 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
     }
 
     /**
+     * Constructs a {@link PersistableBundle} containing a copy of {@code from}.
+     *
+     * @param from The bundle to be copied.
+     * @param deep Whether is a deep or shallow copy.
+     * @param depth The current recursion depth when performing a deep copy.
+     * @hide
+     */
+    PersistableBundle(PersistableBundle from, boolean deep, int depth) {
+        super(from, deep, depth);
+    }
+
+    /**
      * Make a PersistableBundle for a single key/value pair.
      *
      * @hide
@@ -223,7 +235,18 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
      * are referenced as-is and not copied in any way.
      */
     public PersistableBundle deepCopy() {
-        return new PersistableBundle(this, /* deep */ true);
+        return deepCopy(/* depth */ 0);
+    }
+
+    /**
+     * Constructs a deep copy of this bundle with the given recursion depth.
+     *
+     * @param depth The current recursion depth.
+     * @return A deep copy of this bundle.
+     * @hide
+     */
+    PersistableBundle deepCopy(int depth) {
+        return new PersistableBundle(this, /* deep */ true, depth);
     }
 
     /**
@@ -281,7 +304,7 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
         if (v instanceof PersistableBundle) {
             out.startTag(null, TAG_PERSISTABLEMAP);
             out.attribute(null, "name", name);
-            ((PersistableBundle) v).saveToXml(out);
+            ((PersistableBundle) v).saveToXml(out, /* depth */ 1);
             out.endTag(null, TAG_PERSISTABLEMAP);
         } else {
             throw new XmlPullParserException("Unknown Object o=" + v);
@@ -295,6 +318,23 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
 
     /** @hide */
     public void saveToXml(TypedXmlSerializer out) throws IOException, XmlPullParserException {
+        saveToXml(out, /* depth */ 0);
+    }
+
+    /**
+     * Serializes this bundle to XML with the specified recursion depth.
+     *
+     * @param out The XML serializer to write to.
+     * @param depth The current recursion depth.
+     * @throws IOException If an I/O error occurs.
+     * @throws XmlPullParserException If an XML parsing error occurs or max depth is exceeded.
+     * @hide
+     */
+    void saveToXml(TypedXmlSerializer out, int depth) throws IOException,
+            XmlPullParserException {
+        if (depth > MAX_NESTED_BUNDLE_DEPTH) {
+            throw new XmlPullParserException("PersistableBundle depth too large: " + depth);
+        }
         unparcel();
         // Explicitly drop invalid types an attacker may have added before persisting.
         for (int i = mMap.size() - 1; i >= 0; --i) {
@@ -305,7 +345,29 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
                 mMap.removeAt(i);
             }
         }
-        XmlUtils.writeMapXml(mMap, out, this);
+        XmlUtils.writeMapXml(mMap, out, new MyWriteMapCallback(depth));
+    }
+
+    /** @hide */
+    static class MyWriteMapCallback implements XmlUtils.WriteMapCallback {
+        private final int mDepth;
+
+        MyWriteMapCallback(int depth) {
+            mDepth = depth;
+        }
+
+        @Override
+        public void writeUnknownObject(Object v, String name, TypedXmlSerializer out)
+                throws XmlPullParserException, IOException {
+            if (v instanceof PersistableBundle) {
+                out.startTag(null, TAG_PERSISTABLEMAP);
+                out.attribute(null, "name", name);
+                ((PersistableBundle) v).saveToXml(out, mDepth + 1);
+                out.endTag(null, TAG_PERSISTABLEMAP);
+            } else {
+                throw new XmlPullParserException("Unknown Object o=" + v);
+            }
+        }
     }
 
     /**
@@ -318,6 +380,21 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
      * @hide
      */
     public boolean isBundleContentsWithinLengthLimit(int limit) {
+        return isBundleContentsWithinLengthLimit(limit, /* depth */ 0);
+    }
+
+    /**
+     * Checks whether all keys and values are within the given character limit and depth limit.
+     *
+     * @param limit Maximum character limit of String keys and values.
+     * @param depth The current recursion depth.
+     * @return True if contents are within length and depth limits, false otherwise.
+     * @hide
+     */
+    boolean isBundleContentsWithinLengthLimit(int limit, int depth) {
+        if (depth > MAX_NESTED_BUNDLE_DEPTH) {
+            return false;
+        }
         unparcel();
         if (mMap == null) {
             return true;
@@ -338,7 +415,8 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
                     }
                 }
             } else if (value instanceof PersistableBundle
-                    && !((PersistableBundle) value).isBundleContentsWithinLengthLimit(limit)) {
+                    && !((PersistableBundle) value).isBundleContentsWithinLengthLimit(
+                            limit, depth + 1)) {
                 return false;
             }
         }
@@ -347,11 +425,21 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
 
     /** @hide */
     static class MyReadMapCallback implements  XmlUtils.ReadMapCallback {
+        private final int mDepth;
+
+        MyReadMapCallback() {
+            this(/* depth */ 0);
+        }
+
+        MyReadMapCallback(int depth) {
+            mDepth = depth;
+        }
+
         @Override
         public Object readThisUnknownObjectXml(TypedXmlPullParser in, String tag)
                 throws XmlPullParserException, IOException {
             if (TAG_PERSISTABLEMAP.equals(tag)) {
-                return restoreFromXml(in);
+                return restoreFromXml(in, mDepth + 1);
             }
             throw new XmlPullParserException("Unknown tag=" + tag);
         }
@@ -389,6 +477,24 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
     /** @hide */
     public static PersistableBundle restoreFromXml(TypedXmlPullParser in) throws IOException,
             XmlPullParserException {
+        return restoreFromXml(in, /* depth */ 0);
+    }
+
+    /**
+     * Restores a {@link PersistableBundle} from the given XML pull parser with depth tracking.
+     *
+     * @param in The XML pull parser to read from.
+     * @param depth The current recursion depth.
+     * @return The restored {@link PersistableBundle}.
+     * @throws IOException If an I/O error occurs.
+     * @throws XmlPullParserException If an XML parsing error occurs or max depth is exceeded.
+     * @hide
+     */
+    static PersistableBundle restoreFromXml(TypedXmlPullParser in, int depth)
+            throws IOException, XmlPullParserException {
+        if (depth > MAX_NESTED_BUNDLE_DEPTH) {
+            throw new XmlPullParserException("PersistableBundle depth too large: " + depth);
+        }
         final int outerDepth = in.getDepth();
         final String startTag = in.getName();
         final String[] tagName = new String[1];
@@ -400,7 +506,7 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
                 // input invalid data in the persisted file.
                 return new PersistableBundle((ArrayMap<String, Object>)
                         XmlUtils.readThisArrayMapXml(in, startTag, tagName,
-                        new MyReadMapCallback()),
+                                new MyReadMapCallback(depth)),
                         /* throwException */ false);
             }
         }
