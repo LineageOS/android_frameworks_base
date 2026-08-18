@@ -207,6 +207,11 @@ interface ISystemUiProxy {
      */
     oneway void onCueBarVisibilityChanged(boolean visible) = 64;
 
-    // Next id = 65
+    /**
+     * Notifies SystemUI of a double tap to sleep gesture and the spatial coordinates of the origin.
+     */
+    oneway void notifyDoubleTapToSleep(int x, int y) = 65;
+
+    // Next id = 66
 }
 
