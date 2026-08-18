@@ -65,10 +65,12 @@
     <string name="title_restore_error_generic">Something went wrong</string>
 
     <string name="title_registered_app_store_confirmation">Install this app store?</string>
+    <string name="title_registered_app_store_update_confirmation">Update this app store?</string>
 
     <!-- Strings for Registered App Store Bottom Sheet UI -->
     <string name="registered_app_store_registered">This app store is registered with Android</string>
     <string name="registered_app_store_perm_install_manage">Installing this store will allow it to install and manage apps on your device</string>
+    <string name="registered_app_store_perm_install_manage_update">This store can install and manage apps on your device</string>
     <string name="registered_app_store_reviews_managed">Any app reviews, downloads and updates are managed by the developer, <xliff:g id="developer_name">%1$s</xliff:g></string>
     <string name="registered_app_store_reviews_managed_no_dev_name">Any app reviews, downloads and updates are managed by the store developer</string>
     <string name="see_store_terms_policies_support">See store terms, policies &amp; support</string>

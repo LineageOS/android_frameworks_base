@@ -127,6 +127,7 @@
                             android:src="@drawable/ic_apps"
                             android:tint="?attr/colorOnSurfaceVariant" />
                         <TextView
+                            android:id="@+id/registered_app_store_perm_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
