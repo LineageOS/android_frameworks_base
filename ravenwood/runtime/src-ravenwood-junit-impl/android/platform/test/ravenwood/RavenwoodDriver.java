@@ -61,6 +61,7 @@ import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
 import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 import com.android.server.LocalServices;
+import com.android.server.SystemConfig;
 import com.android.server.compat.PlatformCompat;
 
 import org.junit.runner.Description;
@@ -366,6 +367,10 @@ public class RavenwoodDriver {
         // Initialize ApplicationSharedMemory
         initApplicationSharedMemory();
         timings.mark("ApplicationSharedMemory Init");
+
+        // Initialize SystemConfig
+        SystemConfig.getInstance();
+        timings.mark("SystemConfig Init");
 
         // Start app lifecycle.
         RavenwoodAppDriver.init();

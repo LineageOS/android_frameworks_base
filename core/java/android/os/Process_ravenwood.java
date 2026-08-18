@@ -39,6 +39,13 @@ public class Process_ravenwood {
     }
 
     /**
+     * Called by {@link Process#getGidForName(String)}
+     */
+    public static int getGidForName(String name) {
+        return RavenwoodRuntimeNative.getAndroidUidForName(name);
+    }
+
+    /**
      * Called by {@link Process#setThreadPriority(int, int)}
      */
     public static void setThreadPriority(int tid, int priority) {

@@ -27,14 +27,24 @@ class FilterRemapper(
     val allClasses: ClassNodes
 ) : Remapper() {
     private val cache = mutableMapOf<String, String>()
+    private val redirectionTargets = mutableSetOf<String>()
 
     override fun map(typeInternalName: String): String {
         return cache.computeIfAbsent(typeInternalName, this::mapInner)
     }
 
     private fun mapInner(typeInternalName: String): String {
-        // We only rename classes within the same JAR
-        allClasses.findClass(typeInternalName) ?: return typeInternalName
+        // We only rename classes within the same JAR or if it's a redirection target
+        if (typeInternalName !in redirectionTargets) {
+            if (allClasses.findClass(typeInternalName) == null) {
+                return typeInternalName
+            }
+            if (filter.getPolicyForClass(typeInternalName).policy == FilterPolicy.Remove) {
+                return typeInternalName
+            }
+            // Remember the redirection class
+            filter.getRedirectionClass(typeInternalName)?.let { redirectionTargets.add(it) }
+        }
 
         val mapped = filter.remapType(typeInternalName) ?: return typeInternalName
         log.d("Renaming type $typeInternalName to $mapped")
