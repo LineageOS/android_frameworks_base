@@ -1792,6 +1792,12 @@ public class AudioDeviceBroker {
                 + ", applied " + mBluetoothLeSuspendedApplied);
 
         mBtHelper.dump(pw, prefix);
+        if (!mDisabledCallRoutingDevices.isEmpty()) {
+            pw.println("\n" + prefix + "Disabled call routing devices:");
+            for (DeviceIdentity dev : mDisabledCallRoutingDevices) {
+                pw.println(prefix + "  " + dev);
+            }
+        }
         pw.println();
     }
 
@@ -3297,6 +3303,56 @@ public class AudioDeviceBroker {
     /*package*/ final Map<DeviceIdentity, Boolean> mBtInBandRingtonePolicyMap =
             new ConcurrentHashMap<>();
 
+    // Devices disabled for call/communication routing
+    @VisibleForTesting
+    /*package*/ final Set<DeviceIdentity> mDisabledCallRoutingDevices =
+            ConcurrentHashMap.newKeySet();
+
+    public boolean addDisabledCallRoutingDevice(@NonNull DeviceIdentity device) {
+        boolean added = mDisabledCallRoutingDevices.add(device);
+        if (added) {
+            AudioService.sDeviceLogger.enqueue(
+                    new EventLogger.StringEvent("addDisabledCallRoutingDevice: " + device));
+            postOnConnectedDevicesChanged();
+        }
+        return added;
+    }
+
+    public boolean removeDisabledCallRoutingDevice(@NonNull DeviceIdentity device) {
+        boolean removed = mDisabledCallRoutingDevices.remove(device);
+        if (removed) {
+            AudioService.sDeviceLogger.enqueue(
+                    new EventLogger.StringEvent("removeDisabledCallRoutingDevice: " + device));
+            postOnConnectedDevicesChanged();
+        }
+        return removed;
+    }
+
+    public @NonNull List<DeviceIdentity> getDisabledCallRoutingDevices() {
+        return List.copyOf(mDisabledCallRoutingDevices);
+    }
+
+    public void clearDisabledCallRoutingDevices() {
+        if (!mDisabledCallRoutingDevices.isEmpty()) {
+            mDisabledCallRoutingDevices.clear();
+            AudioService.sDeviceLogger.enqueue(
+                    new EventLogger.StringEvent("clearDisabledCallRoutingDevices"));
+            postOnConnectedDevicesChanged();
+        }
+    }
+
+    private static boolean isMatchingDisabledDevice(
+            @NonNull DeviceIdentity dev, @NonNull Set<DeviceIdentity> disabledDevices) {
+        if (disabledDevices.contains(dev)) {
+            return true;
+        }
+        if (dev.address != null && !dev.address.isEmpty()) {
+            DeviceIdentity wildcard = new DeviceIdentity(dev.role, dev.type, "");
+            return disabledDevices.contains(wildcard);
+        }
+        return false;
+    }
+
     @VisibleForTesting
     /*package*/ @NonNull DeviceIdentity createBtOutputIdentity(
             @NonNull BluetoothDevice device, int profile) {
@@ -3334,8 +3390,13 @@ public class AudioDeviceBroker {
 
     public boolean isRouteEligibleForMode(
             @Nullable IAudioModeSession.Route route, int mode) {
-        if (route == null || route.output == null) {
+        if (route == null) {
             return false;
+        }
+        if (mode != AudioManager.MODE_NORMAL && !mDisabledCallRoutingDevices.isEmpty()) {
+            if (isMatchingDisabledDevice(route.output, mDisabledCallRoutingDevices)) {
+                return false;
+            }
         }
         if (mode == AudioManager.MODE_RINGTONE) {
             return mBtInBandRingtonePolicyMap.getOrDefault(route.output, true);

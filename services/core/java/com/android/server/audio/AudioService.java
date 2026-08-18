@@ -167,8 +167,8 @@ import android.hardware.hdmi.HdmiTvClient;
 import android.hardware.input.InputManager;
 import android.hardware.usb.UsbManager;
 import android.hidl.manager.V1_0.IServiceManager;
-import android.media.AudioAttributes;
 import android.media.AudioAttributes.AttributeSystemUsage;
+import android.media.AudioAttributes;
 import android.media.AudioDescriptor;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceInfo;
@@ -177,9 +177,9 @@ import android.media.AudioFocusInfo;
 import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
 import android.media.AudioHalVersionInfo;
-import android.media.AudioManager;
 import android.media.AudioManager.AudioDeviceCategory;
 import android.media.AudioManager.FocusIsolationExitMode;
+import android.media.AudioManager;
 import android.media.AudioManagerInternal;
 import android.media.AudioMixerAttributes;
 import android.media.AudioPlaybackConfiguration;
@@ -226,6 +226,7 @@ import android.media.Spatializer;
 import android.media.Utils;
 import android.media.VolumeInfo;
 import android.media.VolumePolicy;
+import android.media.audio.DeviceIdentity;
 import android.media.audiofx.AudioEffect;
 import android.media.audiopolicy.AudioMix;
 import android.media.audiopolicy.AudioMixingRule;
@@ -16687,6 +16688,22 @@ public class AudioService extends IAudioService.Stub
     // Audio device management
     //======================
     private final AudioDeviceBroker mDeviceBroker;
+
+    /*package*/ void addDisabledCallRoutingDevice(@NonNull DeviceIdentity device) {
+        mDeviceBroker.addDisabledCallRoutingDevice(device);
+    }
+
+    /*package*/ void removeDisabledCallRoutingDevice(@NonNull DeviceIdentity device) {
+        mDeviceBroker.removeDisabledCallRoutingDevice(device);
+    }
+
+    /*package*/ @NonNull List<DeviceIdentity> getDisabledCallRoutingDevices() {
+        return mDeviceBroker.getDisabledCallRoutingDevices();
+    }
+
+    /*package*/ void clearDisabledCallRoutingDevices() {
+        mDeviceBroker.clearDisabledCallRoutingDevices();
+    }
 
     //======================
     // Audio policy proxy

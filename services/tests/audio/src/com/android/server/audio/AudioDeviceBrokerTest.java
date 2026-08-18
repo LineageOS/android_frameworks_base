@@ -497,4 +497,72 @@ public class AudioDeviceBrokerTest {
 
         assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_RINGTONE));
     }
+
+    @Test
+    public void testIsRouteEligibleForMode_disabledCallRoutingDevice_specificAddress() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+        assertNotNull(identity);
+
+        IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
+
+        // Before adding to disabled list, all modes are eligible
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_IN_CALL));
+
+        mAudioDeviceBroker.addDisabledCallRoutingDevice(identity);
+
+        // MODE_NORMAL remains eligible
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_NORMAL));
+
+        // Call/communication modes are filtered out
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_IN_CALL));
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_IN_COMMUNICATION));
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_CALL_SCREENING));
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_RINGTONE));
+    }
+
+    @Test
+    public void testIsRouteEligibleForMode_disabledCallRoutingDevice_wildcardAddress() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+        assertNotNull(identity);
+
+        IAudioModeSession.Route route = new IAudioModeSession.Route(identity, null);
+
+        // Disable entire device type by passing empty address
+        DeviceIdentity wildcardIdentity = new DeviceIdentity(
+                AudioDeviceAttributes.ROLE_OUTPUT, identity.type, "");
+        mAudioDeviceBroker.addDisabledCallRoutingDevice(wildcardIdentity);
+
+        // MODE_NORMAL remains eligible
+        assertTrue(mAudioDeviceBroker.isRouteEligibleForMode(route, AudioManager.MODE_NORMAL));
+
+        // Call/communication modes are filtered out by type wildcard match
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_IN_CALL));
+        assertFalse(mAudioDeviceBroker.isRouteEligibleForMode(
+                route, AudioManager.MODE_IN_COMMUNICATION));
+    }
+
+    @Test
+    public void testAddRemoveClearDisabledCallRoutingDevices() {
+        DeviceIdentity identity =
+                mAudioDeviceBroker.createBtOutputIdentity(mFakeBtDevice, BluetoothProfile.HEADSET);
+
+        assertTrue(mAudioDeviceBroker.getDisabledCallRoutingDevices().isEmpty());
+
+        mAudioDeviceBroker.addDisabledCallRoutingDevice(identity);
+        assertEquals(1, mAudioDeviceBroker.getDisabledCallRoutingDevices().size());
+
+        mAudioDeviceBroker.removeDisabledCallRoutingDevice(identity);
+        assertTrue(mAudioDeviceBroker.getDisabledCallRoutingDevices().isEmpty());
+
+        mAudioDeviceBroker.addDisabledCallRoutingDevice(identity);
+        mAudioDeviceBroker.clearDisabledCallRoutingDevices();
+        assertTrue(mAudioDeviceBroker.getDisabledCallRoutingDevices().isEmpty());
+    }
 }
