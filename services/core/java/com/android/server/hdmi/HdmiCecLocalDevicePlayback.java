@@ -468,8 +468,7 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
                                 // We observed specific TV panels (old models) that send faulty CEC
                                 // source changing messages, especially during wake-up.
                                 // This request helps to check if the TV correctly asserted active
-                                // source or not. If the request times out, active source is
-                                // asserted by the local device.
+                                // source or not.
                                 addAndStartAction(new RequestActiveSourceAction(mService.playback(),
                                         new IHdmiControlCallback.Stub() {
                                     @Override
@@ -493,18 +492,6 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
                                                         .postDelayed(
                                                                 new DelayedStandbyOnActiveSourceLostRunnable(),
                                                         STANDBY_AFTER_ACTIVE_SOURCE_LOST_DELAY_MS);
-                                        } else {
-                                            // The request times out and the local device is not
-                                            // active source, but the TV previously asserted active
-                                            // source.
-                                            if (getActiveSource().logicalAddress
-                                                    == Constants.ADDR_TV) {
-                                                mService.setAndBroadcastActiveSource(
-                                                        mService.getPhysicalAddress(),
-                                                        getDeviceInfo().getDeviceType(),
-                                                        Constants.ADDR_BROADCAST,
-                                                        "RequestActiveSourceAction#RESULT_TIMEOUT");
-                                            }
                                         }
                                     }}));
                             }
