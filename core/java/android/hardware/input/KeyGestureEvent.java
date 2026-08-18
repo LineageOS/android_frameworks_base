@@ -164,6 +164,10 @@ public final class KeyGestureEvent {
     public static final int KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM = 97;
     public static final int KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE = 98;
     public static final int KEY_GESTURE_TYPE_LAUNCH_HELP = 99;
+    /**
+     * TODO(b/544612930): Unify this with the assistant launch logic in PhoneWindowManager.
+     */
+    public static final int KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM = 100;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -276,7 +280,8 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
             KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM,
             KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE,
-            KEY_GESTURE_TYPE_LAUNCH_HELP
+            KEY_GESTURE_TYPE_LAUNCH_HELP,
+            KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM
     })
 
     @Retention(RetentionPolicy.SOURCE)
@@ -294,6 +299,7 @@ public final class KeyGestureEvent {
             case KEY_GESTURE_TYPE_WAKEUP:
             case KEY_GESTURE_TYPE_LAUNCH_ASSISTANT:
             case KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT:
+            case KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM:
             case KEY_GESTURE_TYPE_VOLUME_MUTE:
             case KEY_GESTURE_TYPE_RECENT_APPS:
             case KEY_GESTURE_TYPE_APP_SWITCH:
@@ -628,6 +634,7 @@ public final class KeyGestureEvent {
             case KEY_GESTURE_TYPE_LAUNCH_ASSISTANT:
                 return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__LAUNCH_ASSISTANT;
             case KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT:
+            case KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM:
                 return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__LAUNCH_VOICE_ASSISTANT;
             case KEY_GESTURE_TYPE_LAUNCH_SYSTEM_SETTINGS:
                 return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__LAUNCH_SYSTEM_SETTINGS;
@@ -992,6 +999,8 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM";
             case KEY_GESTURE_TYPE_LAUNCH_HELP:
                 return "KEY_GESTURE_TYPE_LAUNCH_HELP";
+            case KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM:
+                return "KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM";
 
             default:
                 return Integer.toHexString(value);
