@@ -102,6 +102,13 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
             sDurationScaleChangeListeners = new ArrayList<>();
 
     /**
+     * Process wide requirement if {@link #mTraceName} required to be set
+     * {@code false} by default
+     * Can be changed with {@link #setIsTraceNameRequired(boolean)}
+     */
+    private static volatile boolean sIsTraceNameRequired = false;
+
+    /**
      * Internal variables
      * NOTE: This object implements the clone() method, making a deep copy of any referenced
      * objects. As other non-trivial fields are added to this class, make sure to add logic
@@ -400,6 +407,17 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      */
     public static boolean areAnimatorsEnabled() {
         return !(sDurationScale == 0);
+    }
+
+    /**
+     * Sets whether animators started in this process required to have {@link #mTraceName}.
+     * Default value defined at {@link #sIsTraceNameRequired}
+     *
+     * @param isRequired {@code true} if trace name is required, {@code false} otherwise.
+     */
+    @Hide
+    public static void setIsTraceNameRequired(boolean isRequired) {
+        sIsTraceNameRequired = isRequired;
     }
 
     /**
@@ -1107,6 +1125,10 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
     private void start(boolean playBackwards) {
         if (Looper.myLooper() == null) {
             throw new AndroidRuntimeException("Animators may only be run on Looper threads");
+        }
+        if (sIsTraceNameRequired && (mTraceName == null || mTraceName.isEmpty())) {
+            final String description = "ValueAnimator.start() but mTraceName is missing";
+            Log.wtf(TAG, description, new IllegalStateException(description));
         }
         mReversing = playBackwards;
         mSelfPulse = !mSuppressSelfPulseRequested;

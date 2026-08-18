@@ -739,6 +739,13 @@ flag {
 }
 
 flag {
+    name: "enforce_value_animator_trace_name"
+    namespace: "systemui"
+    description: "Enforce that ValueAnimators in SystemUI have a trace name set before starting."
+    bug: "547819927"
+}
+
+flag {
     name: "example_flag"
     namespace: "systemui"
     description: "An Example Flag"

@@ -17,6 +17,7 @@
 package com.android.systemui.application.impl;
 
 import android.animation.Animator;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.ActivityThread;
 import android.content.BroadcastReceiver;
@@ -179,6 +180,9 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
 
         if (Flags.enableLayoutTracing()) {
             View.setTraceLayoutSteps(true);
+        }
+        if (Flags.enforceValueAnimatorTraceName()) {
+            ValueAnimator.setIsTraceNameRequired(true);
         }
         Animator.setPostNotifyEndListenerEnabled(true);
         Lottie.initialize(
