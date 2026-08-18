@@ -47,9 +47,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 
@@ -70,6 +72,7 @@ import android.content.res.Resources;
 import android.graphics.Color;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManager.DisplayListener;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -1623,6 +1626,66 @@ public class WallpaperManagerServiceTests {
             String pfdContents = new String(pfdInputStream.readAllBytes());
             String fileContents = new String(fileInputStream.readAllBytes());
             assertEquals(pfdContents, fileContents);
+        }
+    }
+
+    @Test
+    public void testSaveWallpaperPackageNameToSystemProperties_nullComponent() {
+        mService.saveWallpaperPackageNameToSystemProperties(null);
+
+        if (Build.IS_DEBUGGABLE) {
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.package_name"), eq("")));
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.class_name"), eq("")));
+        } else {
+            ExtendedMockito.verify(() -> SystemProperties.set(anyString(), anyString()), never());
+        }
+    }
+
+    @Test
+    public void testSaveWallpaperPackageNameToSystemProperties_noComponent() {
+        mService.saveWallpaperPackageNameToSystemProperties(WallpaperData.NO_COMPONENT);
+
+        if (Build.IS_DEBUGGABLE) {
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.package_name"), eq("")));
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.class_name"), eq("")));
+        } else {
+            ExtendedMockito.verify(() -> SystemProperties.set(anyString(), anyString()), never());
+        }
+    }
+
+    @Test
+    public void testSaveWallpaperPackageNameToSystemProperties_validComponent() {
+        ComponentName componentName = new ComponentName("com.test.pkg", "com.test.pkg.TestClass");
+        mService.saveWallpaperPackageNameToSystemProperties(componentName);
+
+        if (Build.IS_DEBUGGABLE) {
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.package_name"), eq("com.test.pkg")));
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.class_name"), eq("com.test.pkg.TestClass")));
+        } else {
+            ExtendedMockito.verify(() -> SystemProperties.set(anyString(), anyString()), never());
+        }
+    }
+
+    @Test
+    public void testSaveWallpaperPackageNameToSystemProperties_longPackageName() {
+        String longPkg = "com." + "a".repeat(SystemProperties.PROP_VALUE_MAX);
+        String longClass = longPkg + ".WallpaperService";
+        ComponentName componentName = new ComponentName(longPkg, longClass);
+        mService.saveWallpaperPackageNameToSystemProperties(componentName);
+
+        if (Build.IS_DEBUGGABLE) {
+            String expectedPkg = longPkg.substring(0, SystemProperties.PROP_VALUE_MAX);
+            String expectedClass = longClass.substring(0, SystemProperties.PROP_VALUE_MAX);
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.package_name"), eq(expectedPkg)));
+            ExtendedMockito.verify(() -> SystemProperties.set(
+                    eq("debug.tracing.wallpaper.class_name"), eq(expectedClass)));
         }
     }
 }
