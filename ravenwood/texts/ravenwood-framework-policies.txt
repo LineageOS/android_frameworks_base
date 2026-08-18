@@ -12,6 +12,7 @@ rename android/.*/nano/   devicenano/
 class com.android.internal.util.FrameworkStatsLog keepclass  # no-pta
 
 # Auto generated
+class android.Manifest keepclass
 class android.content.AttributionSourceState keepclass # no-pta
 class android.app.EventLogTags keepclass  # no-pta
 class android.content.EventLogTags keepclass  # no-pta
