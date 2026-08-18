@@ -63,267 +63,235 @@ class ImageLoaderTest : SysuiTestCase() {
     }
 
     @Test
-    fun invalidResource_drawable_returnsNull() =
-        testScope.runTest { assertThat(imageLoader.loadDrawable(ImageLoader.Res(-1))).isNull() }
+    fun invalidResource_drawable_returnsNull() = testScope.runTest {
+        assertThat(imageLoader.loadDrawable(ImageLoader.Res(-1))).isNull()
+    }
 
     @Test
-    fun invalidResource_bitmap_returnsNull() =
-        testScope.runTest { assertThat(imageLoader.loadBitmap(ImageLoader.Res(-1))).isNull() }
+    fun invalidResource_bitmap_returnsNull() = testScope.runTest {
+        assertThat(imageLoader.loadBitmap(ImageLoader.Res(-1))).isNull()
+    }
 
     @Test
-    fun invalidUri_returnsNull() =
-        testScope.runTest {
-            assertThat(imageLoader.loadBitmap(ImageLoader.Uri("this.is/bogus"))).isNull()
-        }
+    fun invalidUri_returnsNull() = testScope.runTest {
+        assertThat(imageLoader.loadBitmap(ImageLoader.Uri("this.is/bogus"))).isNull()
+    }
 
     @Test
-    fun invalidFile_returnsNull() =
-        testScope.runTest {
-            assertThat(imageLoader.loadBitmap(ImageLoader.File("this is broken!"))).isNull()
-        }
+    fun invalidFile_returnsNull() = testScope.runTest {
+        assertThat(imageLoader.loadBitmap(ImageLoader.File("this is broken!"))).isNull()
+    }
 
     @Test
-    fun invalidIcon_loadDrawable_returnsNull() =
-        testScope.runTest {
-            assertThat(
-                    imageLoader.loadDrawable(
-                        Icon.createWithFilePath("this is broken"),
-                        context = context,
-                    )
-                )
-                .isNull()
-        }
-
-    @Test
-    fun invalidIcon_loadSize_returnsNull() =
-        testScope.runTest {
-            assertThat(imageLoader.loadSize(Icon.createWithFilePath("this is broken"), context))
-                .isNull()
-        }
-
-    @Test
-    fun invalidIS_returnsNull() =
-        testScope.runTest {
-            assertThat(
-                    imageLoader.loadDrawable(
-                        ImageLoader.InputStream(ByteArrayInputStream(ByteArray(0)))
-                    )
-                )
-                .isNull()
-        }
-
-    @Test
-    fun validBitmapResource_loadDrawable_returnsBitmapDrawable() =
-        testScope.runTest {
-            val context = context.createPackageContext("com.android.systemui.tests", 0)
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    com.android.systemui.tests.R.drawable.romainguy_rockaway,
-                )
-            assertThat(bitmap).isNotNull()
-            val loadedDrawable =
+    fun invalidIcon_loadDrawable_returnsNull() = testScope.runTest {
+        assertThat(
                 imageLoader.loadDrawable(
-                    ImageLoader.Res(
-                        com.android.systemui.tests.R.drawable.romainguy_rockaway,
-                        context,
-                    )
+                    Icon.createWithFilePath("this is broken"),
+                    context = context,
                 )
-            assertBitmapEqualToDrawable(loadedDrawable, bitmap)
-        }
+            )
+            .isNull()
+    }
 
     @Test
-    fun validBitmapResource_loadBitmap_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-            val loadedBitmap =
-                imageLoader.loadBitmap(ImageLoader.Res(R.drawable.dessert_zombiegingerbread))
-            assertBitmapEqualToBitmap(loadedBitmap, bitmap)
-        }
+    fun invalidIcon_loadSize_returnsNull() = testScope.runTest {
+        assertThat(imageLoader.loadSize(Icon.createWithFilePath("this is broken"), context))
+            .isNull()
+    }
 
     @Test
-    fun validBitmapUri_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-
-            val uri =
-                "android.resource://${context.packageName}/${R.drawable.dessert_zombiegingerbread}"
-            val loadedBitmap = imageLoader.loadBitmap(ImageLoader.Uri(uri))
-            assertBitmapEqualToBitmap(loadedBitmap, bitmap)
-        }
-
-    @Test
-    fun validBitmapFile_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap = BitmapFactory.decodeFile(imgFile.absolutePath)
-            val loadedBitmap = imageLoader.loadBitmap(ImageLoader.File(imgFile))
-            assertBitmapEqualToBitmap(loadedBitmap, bitmap)
-        }
-
-    @Test
-    fun validInputStream_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap = BitmapFactory.decodeFile(imgFile.absolutePath)
-            val loadedBitmap =
-                imageLoader.loadBitmap(ImageLoader.InputStream(FileInputStream(imgFile)))
-            assertBitmapEqualToBitmap(loadedBitmap, bitmap)
-        }
-
-    @Test
-    fun validBitmapIcon_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-            val loadedDrawable = imageLoader.loadDrawable(Icon.createWithBitmap(bitmap), context)
-            assertBitmapEqualToDrawable(loadedDrawable, bitmap)
-        }
-
-    @Test
-    fun validBitmapIcon_loadSize_returnsNull() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-            assertThat(imageLoader.loadSize(Icon.createWithBitmap(bitmap), context)).isNull()
-        }
-
-    @Test
-    fun validUriIcon_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-            val uri =
-                "android.resource://${context.packageName}/${R.drawable.dessert_zombiegingerbread}"
-            val loadedDrawable =
-                imageLoader.loadDrawable(Icon.createWithContentUri(Uri.parse(uri)), context)
-            assertBitmapEqualToDrawable(loadedDrawable, bitmap)
-        }
-
-    @Test
-    fun validUriIcon_returnsSize() =
-        testScope.runTest {
-            val drawable = context.resources.getDrawable(R.drawable.dessert_zombiegingerbread)
-            val uri =
-                "android.resource://${context.packageName}/${R.drawable.dessert_zombiegingerbread}"
-            val loadedSize =
-                imageLoader.loadSize(Icon.createWithContentUri(Uri.parse(uri)), context)
-            assertSizeEqualToDrawableSize(loadedSize, drawable)
-        }
-
-    @Test
-    fun validDataIcon_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-            val bos =
-                ByteArrayOutputStream(
-                    bitmap.byteCount * 2
-                ) // Compressed bitmap should be smaller than its source.
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
-
-            val array = bos.toByteArray()
-            val loadedDrawable =
-                imageLoader.loadDrawable(Icon.createWithData(array, 0, array.size), context)
-            assertBitmapEqualToDrawable(loadedDrawable, bitmap)
-        }
-
-    @Test
-    fun validDataIcon_loadSize_returnsNull() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
-            val bos =
-                ByteArrayOutputStream(
-                    bitmap.byteCount * 2
-                ) // Compressed bitmap should be smaller than its source.
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
-
-            val array = bos.toByteArray()
-            assertThat(imageLoader.loadSize(Icon.createWithData(array, 0, array.size), context))
-                .isNull()
-        }
-
-    @Test
-    fun validResourceIcon_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap = context.resources.getDrawable(R.drawable.dessert_zombiegingerbread)
-            val loadedDrawable =
+    fun invalidIS_returnsNull() = testScope.runTest {
+        assertThat(
                 imageLoader.loadDrawable(
+                    ImageLoader.InputStream(ByteArrayInputStream(ByteArray(0)))
+                )
+            )
+            .isNull()
+    }
+
+    @Test
+    fun validBitmapResource_loadDrawable_returnsBitmapDrawable() = testScope.runTest {
+        val context = context.createPackageContext("com.android.systemui.tests", 0)
+        val bitmap =
+            BitmapFactory.decodeResource(
+                context.resources,
+                com.android.systemui.tests.R.drawable.romainguy_rockaway,
+            )
+        assertThat(bitmap).isNotNull()
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                ImageLoader.Res(com.android.systemui.tests.R.drawable.romainguy_rockaway, context)
+            )
+        assertBitmapEqualToDrawable(loadedDrawable, bitmap)
+    }
+
+    @Test
+    fun validBitmapResource_loadBitmap_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+        val loadedBitmap =
+            imageLoader.loadBitmap(ImageLoader.Res(R.drawable.dessert_zombiegingerbread))
+        assertBitmapEqualToBitmap(loadedBitmap, bitmap)
+    }
+
+    @Test
+    fun validBitmapUri_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+
+        val uri =
+            "android.resource://${context.packageName}/${R.drawable.dessert_zombiegingerbread}"
+        val loadedBitmap = imageLoader.loadBitmap(ImageLoader.Uri(uri))
+        assertBitmapEqualToBitmap(loadedBitmap, bitmap)
+    }
+
+    @Test
+    fun validBitmapFile_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap = BitmapFactory.decodeFile(imgFile.absolutePath)
+        val loadedBitmap = imageLoader.loadBitmap(ImageLoader.File(imgFile))
+        assertBitmapEqualToBitmap(loadedBitmap, bitmap)
+    }
+
+    @Test
+    fun validInputStream_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap = BitmapFactory.decodeFile(imgFile.absolutePath)
+        val loadedBitmap = imageLoader.loadBitmap(ImageLoader.InputStream(FileInputStream(imgFile)))
+        assertBitmapEqualToBitmap(loadedBitmap, bitmap)
+    }
+
+    @Test
+    fun validBitmapIcon_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+        val loadedDrawable = imageLoader.loadDrawable(Icon.createWithBitmap(bitmap), context)
+        assertBitmapEqualToDrawable(loadedDrawable, bitmap)
+    }
+
+    @Test
+    fun validBitmapIcon_loadSize_returnsNull() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+        assertThat(imageLoader.loadSize(Icon.createWithBitmap(bitmap), context)).isNull()
+    }
+
+    @Test
+    fun validUriIcon_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+        val uri =
+            "android.resource://${context.packageName}/${R.drawable.dessert_zombiegingerbread}"
+        val loadedDrawable =
+            imageLoader.loadDrawable(Icon.createWithContentUri(Uri.parse(uri)), context)
+        assertBitmapEqualToDrawable(loadedDrawable, bitmap)
+    }
+
+    @Test
+    fun validUriIcon_returnsSize() = testScope.runTest {
+        val drawable = context.resources.getDrawable(R.drawable.dessert_zombiegingerbread)
+        val uri =
+            "android.resource://${context.packageName}/${R.drawable.dessert_zombiegingerbread}"
+        val loadedSize = imageLoader.loadSize(Icon.createWithContentUri(Uri.parse(uri)), context)
+        assertSizeEqualToDrawableSize(loadedSize, drawable)
+    }
+
+    @Test
+    fun validDataIcon_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+        val bos =
+            ByteArrayOutputStream(
+                bitmap.byteCount * 2
+            ) // Compressed bitmap should be smaller than its source.
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
+
+        val array = bos.toByteArray()
+        val loadedDrawable =
+            imageLoader.loadDrawable(Icon.createWithData(array, 0, array.size), context)
+        assertBitmapEqualToDrawable(loadedDrawable, bitmap)
+    }
+
+    @Test
+    fun validDataIcon_loadSize_returnsNull() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+        val bos =
+            ByteArrayOutputStream(
+                bitmap.byteCount * 2
+            ) // Compressed bitmap should be smaller than its source.
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
+
+        val array = bos.toByteArray()
+        assertThat(imageLoader.loadSize(Icon.createWithData(array, 0, array.size), context))
+            .isNull()
+    }
+
+    @Test
+    fun validResourceIcon_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap = context.resources.getDrawable(R.drawable.dessert_zombiegingerbread)
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                Icon.createWithResource(
+                    "com.android.systemui.tests",
+                    R.drawable.dessert_zombiegingerbread,
+                ),
+                context,
+            )
+        assertBitmapEqualToDrawable(loadedDrawable, (bitmap as BitmapDrawable).bitmap)
+    }
+
+    @Test
+    fun validResourceIcon_loadSize_returnsNull() = testScope.runTest {
+        assertThat(
+                imageLoader.loadSize(
                     Icon.createWithResource(
                         "com.android.systemui.tests",
                         R.drawable.dessert_zombiegingerbread,
                     ),
                     context,
                 )
-            assertBitmapEqualToDrawable(loadedDrawable, (bitmap as BitmapDrawable).bitmap)
-        }
+            )
+            .isNull()
+    }
 
     @Test
-    fun validResourceIcon_loadSize_returnsNull() =
-        testScope.runTest {
-            assertThat(
-                    imageLoader.loadSize(
-                        Icon.createWithResource(
-                            "com.android.systemui.tests",
-                            R.drawable.dessert_zombiegingerbread,
-                        ),
-                        context,
-                    )
-                )
-                .isNull()
-        }
+    fun validSystemResourceIcon_returnsBitmapDrawable() = testScope.runTest {
+        val bitmap =
+            Resources.getSystem().getDrawable(android.R.drawable.ic_dialog_alert, context.theme)
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                Icon.createWithResource("android", android.R.drawable.ic_dialog_alert),
+                context,
+            )
+        assertBitmapEqualToDrawable(loadedDrawable, (bitmap as BitmapDrawable).bitmap)
+    }
 
     @Test
-    fun validSystemResourceIcon_returnsBitmapDrawable() =
-        testScope.runTest {
-            val bitmap =
-                Resources.getSystem().getDrawable(android.R.drawable.ic_dialog_alert, context.theme)
-            val loadedDrawable =
-                imageLoader.loadDrawable(
+    fun validSystemResourceIcon_loadSize_returnsNull() = testScope.runTest {
+        assertThat(
+                imageLoader.loadSize(
                     Icon.createWithResource("android", android.R.drawable.ic_dialog_alert),
                     context,
                 )
-            assertBitmapEqualToDrawable(loadedDrawable, (bitmap as BitmapDrawable).bitmap)
-        }
+            )
+            .isNull()
+    }
 
     @Test
-    fun validSystemResourceIcon_loadSize_returnsNull() =
-        testScope.runTest {
-            assertThat(
-                    imageLoader.loadSize(
-                        Icon.createWithResource("android", android.R.drawable.ic_dialog_alert),
-                        context,
-                    )
-                )
-                .isNull()
-        }
+    fun invalidDifferentPackageResourceIcon_returnsNull() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                Icon.createWithResource(
+                    "noooope.wrong.package",
+                    R.drawable.dessert_zombiegingerbread,
+                ),
+                context,
+            )
+        assertThat(loadedDrawable).isNull()
+    }
 
     @Test
-    fun invalidDifferentPackageResourceIcon_returnsNull() =
-        testScope.runTest {
-            val loadedDrawable =
+    fun invalidDifferentPackageResourceIcon_loadSize_returnsNull() = testScope.runTest {
+        assertThat(
                 imageLoader.loadDrawable(
                     Icon.createWithResource(
                         "noooope.wrong.package",
@@ -331,210 +299,173 @@ class ImageLoaderTest : SysuiTestCase() {
                     ),
                     context,
                 )
-            assertThat(loadedDrawable).isNull()
-        }
+            )
+            .isNull()
+    }
 
     @Test
-    fun invalidDifferentPackageResourceIcon_loadSize_returnsNull() =
-        testScope.runTest {
-            assertThat(
-                    imageLoader.loadDrawable(
-                        Icon.createWithResource(
-                            "noooope.wrong.package",
-                            R.drawable.dessert_zombiegingerbread,
-                        ),
-                        context,
-                    )
-                )
-                .isNull()
-        }
-
-    @Test
-    fun oversizedResource_returnsNull() =
-        testScope.runTest {
-            assertThat(
-                    imageLoader.loadDrawable(
-                        ImageLoader.Res(
-                            com.android.systemui.tests.R.drawable.test16000x16000,
-                            context,
-                        )
-                    )
-                )
-                .isNull()
-        }
-
-    @Test
-    fun validBitmapResource_widthMoreRestricted_downsizesKeepingAspectRatio() =
-        testScope.runTest {
-            val loadedDrawable =
-                imageLoader.loadDrawable(ImageLoader.File(imgFile), maxWidth = 160, maxHeight = 160)
-            val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
-            assertThat(loadedBitmap.width).isEqualTo(160)
-            assertThat(loadedBitmap.height).isEqualTo(106)
-        }
-
-    @Test
-    fun validBitmapResource_heightMoreRestricted_downsizesKeepingAspectRatio() =
-        testScope.runTest {
-            val loadedDrawable =
-                imageLoader.loadDrawable(ImageLoader.File(imgFile), maxWidth = 160, maxHeight = 50)
-            val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
-            assertThat(loadedBitmap.width).isEqualTo(74)
-            assertThat(loadedBitmap.height).isEqualTo(50)
-        }
-
-    @Test
-    fun validBitmapResource_onlyWidthRestricted_downsizesKeepingAspectRatio() =
-        testScope.runTest {
-            val loadedDrawable =
+    fun oversizedResource_returnsNull() = testScope.runTest {
+        assertThat(
                 imageLoader.loadDrawable(
-                    ImageLoader.File(imgFile),
-                    maxWidth = 160,
-                    maxHeight = ImageLoaderImpl.DO_NOT_RESIZE,
+                    ImageLoader.Res(com.android.systemui.tests.R.drawable.test16000x16000, context)
                 )
-            val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
-            assertThat(loadedBitmap.width).isEqualTo(160)
-            assertThat(loadedBitmap.height).isEqualTo(106)
-        }
+            )
+            .isNull()
+    }
 
     @Test
-    fun validBitmapResource_onlyHeightRestricted_downsizesKeepingAspectRatio() =
-        testScope.runTest {
-            val loadedDrawable =
+    fun validBitmapResource_widthMoreRestricted_downsizesKeepingAspectRatio() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(ImageLoader.File(imgFile), maxWidth = 160, maxHeight = 160)
+        val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
+        assertThat(loadedBitmap.width).isEqualTo(160)
+        assertThat(loadedBitmap.height).isEqualTo(106)
+    }
+
+    @Test
+    fun validBitmapResource_heightMoreRestricted_downsizesKeepingAspectRatio() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(ImageLoader.File(imgFile), maxWidth = 160, maxHeight = 50)
+        val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
+        assertThat(loadedBitmap.width).isEqualTo(74)
+        assertThat(loadedBitmap.height).isEqualTo(50)
+    }
+
+    @Test
+    fun validBitmapResource_onlyWidthRestricted_downsizesKeepingAspectRatio() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                ImageLoader.File(imgFile),
+                maxWidth = 160,
+                maxHeight = ImageLoaderImpl.DO_NOT_RESIZE,
+            )
+        val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
+        assertThat(loadedBitmap.width).isEqualTo(160)
+        assertThat(loadedBitmap.height).isEqualTo(106)
+    }
+
+    @Test
+    fun validBitmapResource_onlyHeightRestricted_downsizesKeepingAspectRatio() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                ImageLoader.Res(R.drawable.bubble_thumbnail),
+                maxWidth = ImageLoaderImpl.DO_NOT_RESIZE,
+                maxHeight = 120,
+            )
+        val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
+        assertThat(loadedBitmap.width).isEqualTo(123)
+        assertThat(loadedBitmap.height).isEqualTo(120)
+    }
+
+    @Test
+    fun validVectorDrawable_loadDrawable_successfullyLoaded() = testScope.runTest {
+        val loadedDrawable = imageLoader.loadDrawable(ImageLoader.Res(R.drawable.ic_settings))
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
+    }
+
+    @Test
+    fun validVectorDrawable_loadBitmap_returnsNull() = testScope.runTest {
+        val loadedBitmap = imageLoader.loadBitmap(ImageLoader.Res(R.drawable.ic_settings))
+        assertThat(loadedBitmap).isNull()
+    }
+
+    @Test
+    fun validVectorDrawableIcon_loadDrawable_successfullyLoaded() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                Icon.createWithResource(context, R.drawable.ic_settings),
+                context,
+            )
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
+    }
+
+    @Test
+    fun validVectorDrawableUri_loadDrawable_successfullyLoaded() = testScope.runTest {
+        val uri = "android.resource://${context.packageName}/${R.drawable.ic_settings}"
+        val loadedDrawable = imageLoader.loadDrawable(ImageLoader.Uri(uri))
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
+    }
+
+    @Test
+    fun validVectorDrawableUriIcon_loadDrawable_successfullyLoaded() = testScope.runTest {
+        val uri = "android.resource://${context.packageName}/${R.drawable.ic_settings}"
+        val loadedDrawable =
+            imageLoader.loadDrawable(Icon.createWithContentUri(Uri.parse(uri)), context)
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
+    }
+
+    @Test
+    fun invalidResourceUri_loadDrawable_returnsNull() = testScope.runTest {
+        val nonExistentResUri = "android.resource://${context.packageName}/9999999"
+        assertThat(imageLoader.loadDrawable(ImageLoader.Uri(nonExistentResUri))).isNull()
+        assertThat(
                 imageLoader.loadDrawable(
-                    ImageLoader.Res(R.drawable.bubble_thumbnail),
-                    maxWidth = ImageLoaderImpl.DO_NOT_RESIZE,
-                    maxHeight = 120,
-                )
-            val loadedBitmap = assertBitmapInDrawable(loadedDrawable)
-            assertThat(loadedBitmap.width).isEqualTo(123)
-            assertThat(loadedBitmap.height).isEqualTo(120)
-        }
-
-    @Test
-    fun validVectorDrawable_loadDrawable_successfullyLoaded() =
-        testScope.runTest {
-            val loadedDrawable = imageLoader.loadDrawable(ImageLoader.Res(R.drawable.ic_settings))
-            assertThat(loadedDrawable).isNotNull()
-            assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
-        }
-
-    @Test
-    fun validVectorDrawable_loadBitmap_returnsNull() =
-        testScope.runTest {
-            val loadedBitmap = imageLoader.loadBitmap(ImageLoader.Res(R.drawable.ic_settings))
-            assertThat(loadedBitmap).isNull()
-        }
-
-    @Test
-    fun validVectorDrawableIcon_loadDrawable_successfullyLoaded() =
-        testScope.runTest {
-            val loadedDrawable =
-                imageLoader.loadDrawable(
-                    Icon.createWithResource(context, R.drawable.ic_settings),
+                    Icon.createWithContentUri(Uri.parse(nonExistentResUri)),
                     context,
                 )
-            assertThat(loadedDrawable).isNotNull()
-            assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
-        }
+            )
+            .isNull()
 
-    @Test
-    fun validVectorDrawableUri_loadDrawable_successfullyLoaded() =
-        testScope.runTest {
-            val uri = "android.resource://${context.packageName}/${R.drawable.ic_settings}"
-            val loadedDrawable = imageLoader.loadDrawable(ImageLoader.Uri(uri))
-            assertThat(loadedDrawable).isNotNull()
-            assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
-        }
-
-    @Test
-    fun validVectorDrawableUriIcon_loadDrawable_successfullyLoaded() =
-        testScope.runTest {
-            val uri = "android.resource://${context.packageName}/${R.drawable.ic_settings}"
-            val loadedDrawable =
+        val malformedUri = "android.resource://non.existent.package/not_a_resource"
+        assertThat(imageLoader.loadDrawable(ImageLoader.Uri(malformedUri))).isNull()
+        assertThat(
                 imageLoader.loadDrawable(
-                    Icon.createWithContentUri(Uri.parse(uri)),
+                    Icon.createWithContentUri(Uri.parse(malformedUri)),
                     context,
                 )
-            assertThat(loadedDrawable).isNotNull()
-            assertThat(loadedDrawable).isInstanceOf(VectorDrawable::class.java)
-        }
+            )
+            .isNull()
+    }
 
     @Test
-    fun invalidResourceUri_loadDrawable_returnsNull() =
-        testScope.runTest {
-            val nonExistentResUri = "android.resource://${context.packageName}/9999999"
-            assertThat(imageLoader.loadDrawable(ImageLoader.Uri(nonExistentResUri))).isNull()
-            assertThat(
-                    imageLoader.loadDrawable(
-                        Icon.createWithContentUri(Uri.parse(nonExistentResUri)),
-                        context,
-                    )
-                )
-                .isNull()
-
-            val malformedUri = "android.resource://non.existent.package/not_a_resource"
-            assertThat(imageLoader.loadDrawable(ImageLoader.Uri(malformedUri))).isNull()
-            assertThat(
-                    imageLoader.loadDrawable(
-                        Icon.createWithContentUri(Uri.parse(malformedUri)),
-                        context,
-                    )
-                )
-                .isNull()
-        }
+    fun hardwareAllocator_returnsHardwareBitmap() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                ImageLoader.File(imgFile),
+                allocator = ImageDecoder.ALLOCATOR_HARDWARE,
+            )
+        assertThat(loadedDrawable).isNotNull()
+        assertThat((loadedDrawable as BitmapDrawable).bitmap.config)
+            .isEqualTo(Bitmap.Config.HARDWARE)
+    }
 
     @Test
-    fun hardwareAllocator_returnsHardwareBitmap() =
-        testScope.runTest {
-            val loadedDrawable =
-                imageLoader.loadDrawable(
-                    ImageLoader.File(imgFile),
-                    allocator = ImageDecoder.ALLOCATOR_HARDWARE,
-                )
-            assertThat(loadedDrawable).isNotNull()
-            assertThat((loadedDrawable as BitmapDrawable).bitmap.config)
-                .isEqualTo(Bitmap.Config.HARDWARE)
-        }
+    fun softwareAllocator_returnsSoftwareBitmap() = testScope.runTest {
+        val loadedDrawable =
+            imageLoader.loadDrawable(
+                ImageLoader.File(imgFile),
+                allocator = ImageDecoder.ALLOCATOR_SOFTWARE,
+            )
+        assertThat(loadedDrawable).isNotNull()
+        assertThat((loadedDrawable as BitmapDrawable).bitmap.config)
+            .isNotEqualTo(Bitmap.Config.HARDWARE)
+    }
 
     @Test
-    fun softwareAllocator_returnsSoftwareBitmap() =
-        testScope.runTest {
-            val loadedDrawable =
-                imageLoader.loadDrawable(
-                    ImageLoader.File(imgFile),
-                    allocator = ImageDecoder.ALLOCATOR_SOFTWARE,
-                )
-            assertThat(loadedDrawable).isNotNull()
-            assertThat((loadedDrawable as BitmapDrawable).bitmap.config)
-                .isNotEqualTo(Bitmap.Config.HARDWARE)
+    fun uriWithContext_loadsFromContext() = testScope.runTest {
+        val bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.dessert_zombiegingerbread)
+
+        // Set up a non-default context
+        val secondaryUserContext = mock<Context>()
+        val secondaryContentResolver = mock<ContentResolver>()
+        whenever(secondaryUserContext.contentResolver).thenReturn(secondaryContentResolver)
+        whenever(secondaryContentResolver.openInputStream(any())).thenAnswer {
+            val bos = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
+            ByteArrayInputStream(bos.toByteArray())
         }
 
-    @Test
-    fun uriWithContext_loadsFromContext() =
-        testScope.runTest {
-            val bitmap =
-                BitmapFactory.decodeResource(
-                    context.resources,
-                    R.drawable.dessert_zombiegingerbread,
-                )
+        // Load image using secondary user context
+        val uri = Uri.parse("android.resource://secondaryUserPackage/someBitmap")
+        val loadedBitmap = imageLoader.loadBitmap(ImageLoader.Uri(uri, secondaryUserContext))
 
-            // Set up a non-default context
-            val secondaryUserContext = mock<Context>()
-            val secondaryContentResolver = mock<ContentResolver>()
-            whenever(secondaryUserContext.contentResolver).thenReturn(secondaryContentResolver)
-            whenever(secondaryContentResolver.openInputStream(any())).thenAnswer {
-                val bos = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
-                ByteArrayInputStream(bos.toByteArray())
-            }
-
-            // Load image using secondary user context
-            val uri = Uri.parse("android.resource://secondaryUserPackage/someBitmap")
-            val loadedBitmap = imageLoader.loadBitmap(ImageLoader.Uri(uri, secondaryUserContext))
-
-            assertBitmapEqualToBitmap(loadedBitmap, bitmap)
-        }
+        assertBitmapEqualToBitmap(loadedBitmap, bitmap)
+    }
 
     private fun assertBitmapInDrawable(drawable: Drawable?): Bitmap {
         assertThat(drawable).isNotNull()
