@@ -23,6 +23,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresFlag;
 import android.app.trust.crossdevice.ICrossDeviceTrustManager;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.PermissionEnforcer;
@@ -66,6 +67,10 @@ public class CrossDeviceTrustManagerService extends SystemService {
                                     Manifest.permission.INTERACT_ACROSS_USERS_FULL,
                                     "enroll for cross-device trust for another user");
                         }
+                        if (!hasSecureLockScreenFeature()) {
+                            throw new IllegalStateException(
+                                    "Cross Device Trust is not supported on this device.");
+                        }
                         Log.i(TAG, "enroll userId=" + userId + ", associationId=" + associationId);
                     }
 
@@ -78,6 +83,10 @@ public class CrossDeviceTrustManagerService extends SystemService {
                             mContext.enforceCallingPermission(
                                     Manifest.permission.INTERACT_ACROSS_USERS_FULL,
                                     "enroll for cross-device trust for another user");
+                        }
+                        if (!hasSecureLockScreenFeature()) {
+                            throw new IllegalStateException(
+                                    "Cross Device Trust is not supported on this device.");
                         }
                         Log.i(
                                 TAG,
@@ -94,5 +103,11 @@ public class CrossDeviceTrustManagerService extends SystemService {
     @VisibleForTesting
     IBinder getBinderService() {
         return mService;
+    }
+
+    private boolean hasSecureLockScreenFeature() {
+        return getContext()
+                .getPackageManager()
+                .hasSystemFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN);
     }
 }
