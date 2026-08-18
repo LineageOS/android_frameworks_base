@@ -30,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
@@ -490,6 +491,25 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
+    fun onRevealPasswordButtonClicked_showsPassword_doesNotHideAfterDelay_whenAccessibilityActive() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+            kosmos.fakeAccessibilityRepository.isEnabledFiltered.value = true
+
+            val isPasswordRevealed by collectLastValue(underTest.isPasswordRevealed)
+
+            underTest.onRevealPasswordButtonClicked()
+            runCurrent()
+
+            assertThat(isPasswordRevealed).isTrue()
+
+            advanceTimeBy(5.seconds)
+
+            assertThat(isPasswordRevealed).isTrue()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
     fun onRevealPasswordButtonClicked_showsPassword_hides5sAfterTextInput() = kosmos.runTest {
         overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
 
@@ -554,6 +574,20 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
 
         advanceTimeBy(2.milliseconds)
         assertThat(underTest.textFieldState.text.toString()).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
+    fun onInactivity_dontClearPassword_whenAccessibilityActive() = kosmos.runTest {
+        overrideResource(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+        kosmos.fakeAccessibilityRepository.isEnabledFiltered.value = true
+
+        runOnMainThreadAndWaitForIdleSync {
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
+        }
+
+        advanceTimeBy(30.seconds)
+        assertThat(underTest.textFieldState.text.toString()).isEqualTo("p")
     }
 
     @Test
