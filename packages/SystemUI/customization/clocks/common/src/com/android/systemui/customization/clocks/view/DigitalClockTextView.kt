@@ -656,6 +656,7 @@ abstract class DigitalClockTextView(private val clockCtx: ClockContext) :
                 // Digit pairs should measure 00 as 88 is not a valid hour or minute pair
                 ClockViewIds.HOUR_DIGIT_PAIR,
                 ClockViewIds.MINUTE_DIGIT_PAIR -> lockscreenPaint.getTextBounds("00").size
+                ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL,
                 // Full format includes the colon. This overmeasures a bit for 12hr configurations.
                 ClockViewIds.TIME_FULL_FORMAT -> lockscreenPaint.getTextBounds("00:00").size
                 // DATE_FORMAT is difficult, and shouldn't be necessary
