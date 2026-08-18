@@ -36,22 +36,16 @@ import android.os.Parcelable;
 import android.os.Process;
 import android.os.StatFs;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
-
+import android.testing.PollingCheck;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
-
 import com.android.server.DropBoxManagerInternal.EntrySource;
 import com.android.server.DropBoxManagerService.EntryFile;
-
-import libcore.io.Streams;
-
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-
+import com.android.server.feature.flags.Flags;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileDescriptor;
@@ -62,16 +56,30 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPOutputStream;
+import libcore.io.Streams;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
 
 /**
  * Test {@link DropBoxManager} functionality.
  *
- * Run with:
- * bit FrameworksServicesTests:com.android.server.DropBoxTest
+ * <p>Run with: atest FrameworksServicesTests:com.android.server.DropBoxTest
  */
 @RunWith(AndroidJUnit4.class)
 public class DropBoxTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private static final int INITIAL_FILES_COUNT = 5;
+    private static final int TRIMMED_FILES_LIMIT = 3;
+    private static final long TRIM_TIMEOUT_MS = 5000;
+    private static final String TEST_TAG = "DropBoxTest";
+
     private Context mContext;
 
     @Before
@@ -94,6 +102,8 @@ public class DropBoxTest {
         Settings.Global.putString(cr, Settings.Global.DROPBOX_AGE_SECONDS, "");
         Settings.Global.putString(cr, Settings.Global.DROPBOX_MAX_FILES, "");
         Settings.Global.putString(cr, Settings.Global.DROPBOX_QUOTA_KB, "");
+        Settings.Global.putString(cr, Settings.Global.DROPBOX_QUOTA_PERCENT, "");
+        Settings.Global.putString(cr, Settings.Global.DROPBOX_RESERVE_PERCENT, "");
         Settings.Global.putString(cr, Settings.Global.DROPBOX_TAG_PREFIX + "DropBoxTest", "");
     }
 
@@ -1170,6 +1180,175 @@ public class DropBoxTest {
         for (File f : dir.listFiles()) recursiveDelete(f);
         assertTrue(dir.listFiles().length == 0);
         return dir;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_DROPBOX_DB_TRIM)
+    public void testOptimizeDropboxDbTrim_flagEnabled_debouncesTrim() throws Exception {
+        File dir = getEmptyDir("testOptimizeDropboxDbTrim_flagEnabled_debouncesTrim");
+        DropBoxManagerService service =
+                new DropBoxManagerService(getContext(), dir, Looper.getMainLooper());
+        try {
+            // Increase debounce delay to 60s for the test to prevent timing flakes in CI
+            service.mTrimDebounceDelayMillis = TimeUnit.SECONDS.toMillis(60);
+
+            DropBoxManager dropbox = new DropBoxManager(getContext(), service.getServiceStub());
+
+            addFiles(dropbox, TEST_TAG, INITIAL_FILES_COUNT);
+            assertEquals(INITIAL_FILES_COUNT, countFiles(dropbox, TEST_TAG));
+
+            // Initialize observers/receivers
+            service.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+            // Change limit to TRIMMED_FILES_LIMIT. Since the flag is enabled, this should trigger
+            // the content observer, which posts mTrimRunnable with a delay.
+            ContentResolver cr = getContext().getContentResolver();
+            Settings.Global.putString(cr, Settings.Global.DROPBOX_MAX_FILES,
+                    Integer.toString(TRIMMED_FILES_LIMIT));
+
+            // Verify that the trim task has been scheduled/debounced on IoThread
+            PollingCheck.check(
+                    "Trim task should be queued in IoThread",
+                    TRIM_TIMEOUT_MS,
+                    () -> IoThread.getHandler().hasCallbacks(service.mTrimRunnable));
+
+            // With active debounce delay (60s), files should not be trimmed immediately
+            assertEquals(
+                    "Files should not be trimmed immediately with debounce feature active",
+                    INITIAL_FILES_COUNT,
+                    countFiles(dropbox, TEST_TAG));
+
+            // Get the trim runnable and execute it immediately on the background thread
+            Runnable trimRunnable = service.mTrimRunnable;
+            assertNotNull("mTrimRunnable should be initialized", trimRunnable);
+            IoThread.getHandler().removeCallbacks(trimRunnable);
+            IoThread.getHandler().runWithScissors(trimRunnable, 0);
+
+            // Verify only TRIMMED_FILES_LIMIT - 1 files left because trimToFit trims down to
+            // strictly less than mMaxFiles
+            assertEquals(TRIMMED_FILES_LIMIT - 1, countFiles(dropbox, TEST_TAG));
+        } finally {
+            service.destroy();
+            Settings.Global.putString(getContext().getContentResolver(),
+                    Settings.Global.DROPBOX_MAX_FILES, "");
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_OPTIMIZE_DROPBOX_DB_TRIM)
+    public void testOptimizeDropboxDbTrim_flagDisabled_trimsImmediately() throws Exception {
+        File dir = getEmptyDir("testOptimizeDropboxDbTrim_flagDisabled_trimsImmediately");
+        DropBoxManagerService service =
+                new DropBoxManagerService(getContext(), dir, Looper.getMainLooper());
+        try {
+            DropBoxManager dropbox = new DropBoxManager(getContext(), service.getServiceStub());
+
+            addFiles(dropbox, TEST_TAG, INITIAL_FILES_COUNT);
+            assertEquals(INITIAL_FILES_COUNT, countFiles(dropbox, TEST_TAG));
+
+            // Initialize observers/receivers
+            service.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+            // Change limit to TRIMMED_FILES_LIMIT. Since the flag is disabled, this should trigger
+            // the registry observer, which starts a new thread to trim immediately.
+            ContentResolver cr = getContext().getContentResolver();
+            Settings.Global.putString(cr, Settings.Global.DROPBOX_MAX_FILES,
+                    Integer.toString(TRIMMED_FILES_LIMIT));
+
+            // Wait for main looper to process the observer's onChange
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+            // Wait for the spawned thread to run the trim without static sleep.
+            // Note: trimToFit trims down to strictly less than mMaxFiles
+            // (i.e. TRIMMED_FILES_LIMIT - 1)
+            PollingCheck.check(
+                    "Verify only TRIMMED_FILES_LIMIT - 1 files left",
+                    TRIM_TIMEOUT_MS,
+                    () -> countFiles(dropbox, TEST_TAG) == TRIMMED_FILES_LIMIT - 1);
+        } finally {
+            service.destroy();
+            Settings.Global.putString(getContext().getContentResolver(),
+                    Settings.Global.DROPBOX_MAX_FILES, "");
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_DROPBOX_DB_TRIM)
+    public void testBroadcastReceiver_nullIntent_doesNotScheduleTrim() throws Exception {
+        File dir = getEmptyDir("testBroadcastReceiver_nullIntent");
+        DropBoxManagerService service =
+                new DropBoxManagerService(getContext(), dir, Looper.getMainLooper());
+        try {
+            IoThread.getHandler().removeCallbacks(service.mTrimRunnable);
+            service.mReceiver.onReceive(getContext(), null);
+            assertFalse(IoThread.getHandler().hasCallbacks(service.mTrimRunnable));
+        } finally {
+            service.destroy();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_DROPBOX_DB_TRIM)
+    public void testBroadcastReceiver_otherAction_doesNotScheduleTrim() throws Exception {
+        File dir = getEmptyDir("testBroadcastReceiver_otherAction");
+        DropBoxManagerService service =
+                new DropBoxManagerService(getContext(), dir, Looper.getMainLooper());
+        try {
+            IoThread.getHandler().removeCallbacks(service.mTrimRunnable);
+            service.mReceiver.onReceive(getContext(), new Intent(Intent.ACTION_BOOT_COMPLETED));
+            assertFalse(IoThread.getHandler().hasCallbacks(service.mTrimRunnable));
+        } finally {
+            service.destroy();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_OPTIMIZE_DROPBOX_DB_TRIM)
+    public void testBroadcastReceiver_deviceStorageLow_schedulesTrim() throws Exception {
+        File dir = getEmptyDir("testBroadcastReceiver_deviceStorageLow");
+        DropBoxManagerService service =
+                new DropBoxManagerService(getContext(), dir, Looper.getMainLooper());
+        try {
+            IoThread.getHandler().removeCallbacks(service.mTrimRunnable);
+            service.mReceiver.onReceive(getContext(), new Intent(Intent.ACTION_DEVICE_STORAGE_LOW));
+            assertTrue(IoThread.getHandler().hasCallbacks(service.mTrimRunnable));
+        } finally {
+            service.destroy();
+        }
+    }
+
+    /**
+     * Adds the specified number of text entries to the dropbox service.
+     *
+     * @param dropbox the {@link DropBoxManager} instance to write to.
+     * @param tag the tag for the added entries.
+     * @param count the number of text entries to add.
+     * @throws Exception if writing an entry fails.
+     */
+    private void addFiles(DropBoxManager dropbox, String tag, int count) throws Exception {
+        for (int i = 0; i < count; i++) {
+            dropbox.addText(tag, "TEST" + i);
+        }
+    }
+
+    /**
+     * Counts the number of dropbox entries existing for a given tag.
+     *
+     * @param dropbox the {@link DropBoxManager} instance to read from.
+     * @param tag the tag to query.
+     * @return the total number of matching entries.
+     * @throws Exception if reading entries fails.
+     */
+    private int countFiles(DropBoxManager dropbox, String tag) throws Exception {
+        DropBoxManager.Entry e = dropbox.getNextEntry(tag, /* msec= */ 0);
+        int count = 0;
+        while (e != null) {
+            count++;
+            long time = e.getTimeMillis();
+            e.close();
+            e = dropbox.getNextEntry(tag, time);
+        }
+        return count;
     }
 
     private int countOpenFiles() {
