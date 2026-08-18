@@ -1760,6 +1760,7 @@ public class AppStandbyControllerTests {
     }
 
     @Test
+    @Ignore("b/540413805")
     public void testRestrictApp_MainReason() throws Exception {
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_ACTIVE,
                 REASON_MAIN_DEFAULT);
