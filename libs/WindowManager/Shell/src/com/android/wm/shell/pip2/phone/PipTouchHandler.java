@@ -562,8 +562,7 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
         mTouchState.onTouchEvent(ev);
 
         boolean shouldDeliverToMenu = mMenuState != MENU_STATE_NONE
-                || (android.app.Flags.enablePipOverlayActions()
-                && mMenuController.hasOverlayActions());
+                || mMenuController.hasOverlayActions();
 
         switch (ev.getAction()) {
             case MotionEvent.ACTION_DOWN: {
@@ -996,6 +995,7 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
                     if (mMenuController.isMenuVisible()) {
                         mMenuController.hideMenu(ANIM_TYPE_NONE, false /* resize */);
                     }
+                    mMenuController.hideOverlayMenu();
 
                     // the size to toggle to after a double tap
                     mPipBoundsState.setNormalBounds(getAdjustedNormalBounds());
