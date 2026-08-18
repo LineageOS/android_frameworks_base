@@ -292,13 +292,13 @@
         android:paddingHorizontal="24dp"
         android:paddingVertical="16dp">
 
-        <com.google.android.material.button.MaterialButton
+        <Button
             android:id="@+id/button_positive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/button_install" />
 
-        <com.google.android.material.button.MaterialButton
+        <Button
             android:id="@+id/button_negative"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
