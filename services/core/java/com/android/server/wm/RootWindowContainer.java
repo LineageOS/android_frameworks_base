@@ -1430,15 +1430,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final DisplayContent display = getDisplayContentOrCreate(displayId);
-        final boolean preventSecondaryHomeLaunchOnTop = Flags.preventSecondaryHomeLaunchOnTop()
-                && (displayId != DEFAULT_DISPLAY && !fromHomeKey);
-
         final boolean onTop;
-        if (preventSecondaryHomeLaunchOnTop) {
-            // Secondary display home launches should not steal top display focus unless
-            // explicitly triggered by the Home key.
-            onTop = false;
-        } else if (mustDefaultDisplayBeOnTop() && displayId != DEFAULT_DISPLAY) {
+        if (mustDefaultDisplayBeOnTop() && displayId != DEFAULT_DISPLAY) {
             // Keyguard or HSUM0 app is showing on the default display, don't try to start on top
             // to avoid stealing keyboard focus.
             onTop = false;
@@ -1747,11 +1740,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             return resumeFocusedTasksTopActivities(r.getRootTask(), prev);
         }
         int userId = mWmService.getUserAssignedToDisplay(taskDisplayArea.getDisplayId());
-        final boolean onTop = Flags.preventSecondaryHomeLaunchOnTop()
-                ? taskDisplayArea.getDisplayId() == DEFAULT_DISPLAY
-                : true;
         return startHomeOnTaskDisplayArea(userId, myReason, taskDisplayArea,
-                false /* allowInstrumenting */, false /* fromHomeKey */, onTop);
+                false /* allowInstrumenting */, false /* fromHomeKey */, true /* onTop */);
     }
 
     /**
