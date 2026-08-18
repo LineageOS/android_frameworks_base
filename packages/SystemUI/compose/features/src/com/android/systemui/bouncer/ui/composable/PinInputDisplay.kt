@@ -84,8 +84,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isEditable
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -103,6 +103,7 @@ import com.android.systemui.bouncer.ui.viewmodel.EntryToken.Digit
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PinInputViewModel
 import com.android.systemui.res.R
+import com.android.systemui.util.icuMessageFormat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -126,7 +127,19 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
         viewModel.isPinDisplayBorderVisible.collectAsStateWithLifecycle(initialValue = false)
     val pinInputHeight = dimensionResource(id = R.dimen.keyguard_password_field_height)
     val pinInputWidth = dimensionResource(id = R.dimen.keyguard_password_field_width)
+    val context = LocalView.current.context
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_pin_area)
+    val enteredPinLength = viewModel.enteredPinLength
+    val pinStateDescription =
+        if (enteredPinLength > 0) {
+            icuMessageFormat(
+                context.resources,
+                R.string.keyguard_accessibility_pin_entered_digits,
+                enteredPinLength,
+            )
+        } else {
+            null
+        }
     val focusRequester = remember { FocusRequester() }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -142,7 +155,9 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
             )
             .semantics {
                 contentDescription = accessibilityLabel
-                text = AnnotatedString(PinInputBullet.repeat(viewModel.enteredPinLength))
+                if (pinStateDescription != null) {
+                    stateDescription = pinStateDescription
+                }
                 accessibilityClassName = TextView::class.qualifiedName!!
                 isEditable = false
                 password()
