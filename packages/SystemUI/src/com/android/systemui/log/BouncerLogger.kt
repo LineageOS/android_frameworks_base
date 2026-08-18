@@ -39,7 +39,7 @@ class BouncerLogger @Inject constructor(@param:BouncerLog private val buffer: Lo
         buffer.log(
             TAG,
             LogLevel.DEBUG,
-            "Starting BouncerMessageInteractor.bouncerMessage collector"
+            "Starting BouncerMessageInteractor.bouncerMessage collector",
         )
     }
 
@@ -53,7 +53,7 @@ class BouncerLogger @Inject constructor(@param:BouncerLog private val buffer: Lo
                 int2 = bouncerMsg?.secondaryMessage?.messageResId ?: -1
                 str2 = bouncerMsg?.secondaryMessage?.message
             },
-            { "Bouncer message update received: $int1, $str1, $int2, $str2" }
+            { "Bouncer message update received: $int1, $str1, $int2, $str2" },
         )
     }
 
@@ -69,7 +69,16 @@ class BouncerLogger @Inject constructor(@param:BouncerLog private val buffer: Lo
                 str1 = whatChanged
                 bool1 = newValue
             },
-            { "state changed: $str1: $bool1" }
+            { "state changed: $str1: $bool1" },
+        )
+    }
+
+    fun passwordBouncerImeInterception(disabled: Boolean) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { bool1 = disabled },
+            { "Password bouncer InterceptPlatformTextInput: disabled=$bool1" },
         )
     }
 }

@@ -136,7 +136,7 @@ internal fun ContentScope.PasswordBouncer(
     val imeProgressCalculator =
         remember(initialTranslationPx) { VerticalImeProgressCalculator(initialTranslationPx) }
 
-    DisableSoftKeyboardWhenNotVisible() {
+    DisableSoftKeyboardWhenNotVisible(viewModel) {
         SelectedUserAwareInputConnection(selectedUserId) {
             SelectedUserAwareLocalContext(selectedUserId) {
                 OutlinedSecureTextField(
@@ -350,18 +350,26 @@ private fun RequestFocus(focusRequester: FocusRequester, viewModel: PasswordBoun
 
 /** Disables the visibility of the IME when the bouncer is not visible. */
 @Composable
-fun ContentScope.DisableSoftKeyboardWhenNotVisible(content: @Composable () -> Unit) {
+fun ContentScope.DisableSoftKeyboardWhenNotVisible(
+    viewModel: PasswordBouncerViewModel,
+    content: @Composable () -> Unit,
+) {
     val shouldImeBeVisible by remember {
         derivedStateOf { shouldImeBeVisible(layoutState.transitionState) }
     }
-    DisableSoftKeyboard(!shouldImeBeVisible) { content() }
+    DisableSoftKeyboard(!shouldImeBeVisible, viewModel) { content() }
 }
 
 /** Disables the visibility of the IME without affecting the text field focus. */
 @Composable
-private fun DisableSoftKeyboard(disabled: Boolean, content: @Composable () -> Unit) {
+private fun DisableSoftKeyboard(
+    disabled: Boolean,
+    viewModel: PasswordBouncerViewModel,
+    content: @Composable () -> Unit,
+) {
     InterceptPlatformTextInput(
         interceptor = { request, nextHandler ->
+            viewModel.logImeInterception(disabled)
             if (disabled) {
                 awaitCancellation()
             } else {
