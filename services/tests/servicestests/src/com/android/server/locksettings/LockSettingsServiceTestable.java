@@ -78,7 +78,6 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         private Duration mTimeSinceBoot;
         private KeyStore mKeyStore;
         Runnable mInvalidateLockoutEndTimeCacheMock;
-        private Duration mPrevCredValidityPeriodOverride = null;
 
         public boolean mIsHeadlessSystemUserMode = false;
 
@@ -235,18 +234,6 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         @Override
         public SupervisionManagerInternal getSupervisionManagerInternal() {
             return mSupervisionManagerInternal;
-        }
-
-        public void setPreviousCredentialValidityPeriod(Duration prevCredValidityPeriod) {
-            mPrevCredValidityPeriodOverride = prevCredValidityPeriod;
-        }
-
-        @Override
-        public Duration getPreviousCredentialValidityPeriod() {
-            if (mPrevCredValidityPeriodOverride != null) {
-                return mPrevCredValidityPeriodOverride;
-            }
-            return super.getPreviousCredentialValidityPeriod();
         }
     }
 
