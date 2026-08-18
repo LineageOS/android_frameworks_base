@@ -199,8 +199,7 @@ public class PersonalContextManagerServiceTest {
 
     @Parameterized.Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(
-                Flags.FLAG_SERVICE_EXECUTOR, Flags.FLAG_LOCAL_SERVICE_EXECUTOR);
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_SERVICE_EXECUTOR);
     }
 
     public PersonalContextManagerServiceTest(FlagsParameterization flags) {
@@ -1453,6 +1452,46 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void testLocalService_publishTriggeringHint_exceptionCaught_doesNotThrow() {
+        mService.onUserStarting(mUser1);
+        doThrow(new RuntimeException("Test Exception"))
+                .when(mService)
+                .startHintProcessingWorkflow(
+                        anyInt(), anyInt(), any(), any(), any(), any(), any());
+
+        Set<ContextHint> hints = new HashSet<>();
+        hints.add(new BundleHint.Builder().build());
+
+        // Exception is caught inside runOnExecutor and does not throw
+        mLocalService.publishTriggeringHint(hints, null, USER_ID_1);
+    }
+
+    @Test
+    public void testLocalService_isPersonalContextServiceEnabledForPackage() {
+        mService.onUserStarting(mUser1);
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
+                .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_ON);
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(
+                        mContext.getPackageName(), USER_ID_1))
+                .isTrue();
+    }
+
+    @Test
+    public void testLocalService_isPersonalContextServiceEnabledForPackage_exceptionCaught() {
+        mService.onUserStarting(mUser1);
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
+                .thenThrow(new RuntimeException("Test Exception"));
+
+        // Exception caught in runBlockingOnExecutorWithResult, logs and returns false
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(
+                        mContext.getPackageName(), USER_ID_1))
+                .isFalse();
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testSetUnderstanderEnabled_updatesSetting() throws Exception {
         mService.onUserStarting(mUser1);
@@ -1850,6 +1889,28 @@ public class PersonalContextManagerServiceTest {
 
         verify(mService, never())
                 .startHintProcessingWorkflow(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+            Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
+    })
+    @Test
+    public void testLocalService_publishAugmentedAutofillHint_exceptionCaught_doesNotThrow() {
+        mockAutofillDestinationService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        doThrow(new RuntimeException("Test Exception"))
+                .when(mService)
+                .startHintProcessingWorkflow(
+                        anyInt(), anyInt(), any(), any(), any(), any(), any());
+
+        AutofillInlineRequestHint mockHint = mock(AutofillInlineRequestHint.class);
+        InlineAutofillData mockData = mock(InlineAutofillData.class);
+
+        // Exception is caught inside runOnExecutor and does not throw
+        mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_1);
     }
 
     @Test
