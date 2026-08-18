@@ -260,7 +260,7 @@ class ActivityMetricsLogger {
             Trace.asyncTraceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER, mTraceName, 0);
             final String launchResult;
             if (mAssociatedTransitionInfo == null) {
-                launchResult = ":failed";
+                launchResult = ":failed:" + cause;
             } else {
                 final String status;
                 if (abort) {
@@ -857,6 +857,13 @@ class ActivityMetricsLogger {
             // The launch is aborted, e.g. intent not resolved, class not found.
             abort(launchingState, "nothing launched");
             return;
+        }
+        if (!newActivityCreated) {
+            final TransitionInfo info = getActiveTransitionInfo(launchedActivity);
+            if (info != null && info.mLaunchingState != launchingState) {
+                abort(launchingState, "duplicate launch tracker");
+                return;
+            }
         }
 
         final WindowProcessController processRecord = launchedActivity.app != null
@@ -1998,7 +2005,10 @@ class ActivityMetricsLogger {
         if (info.mLaunchingState.mTraceName == null) {
             return;
         }
-        info.mLaunchTraceName = "launching: " + info.mLastLaunchedActivity.packageName;
+        final ActivityRecord launched = info.mLastLaunchedActivity;
+        Trace.instant(Trace.TRACE_TAG_ACTIVITY_MANAGER, "launching component: "
+                + launched.shortComponentName + " process: " + launched.processName);
+        info.mLaunchTraceName = "launching: " + launched.packageName;
         Trace.asyncTraceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, info.mLaunchTraceName,
                 (int) info.mLaunchingState.mStartRealtimeNs /* cookie */);
     }
