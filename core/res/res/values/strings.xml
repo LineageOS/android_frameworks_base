@@ -7328,6 +7328,8 @@
     <string name="bg_user_sound_notification_button_mute">Mute</string>
     <!-- Notification text to mute the sound from the background user [CHAR LIMIT=NOTIF_BODY]-->
     <string name="bg_user_sound_notification_message">Tap to mute sound</string>
+    <!-- Notification channel name for notifications about sounds from background users [CHAR LIMIT=40]-->
+    <string name="notification_channel_background_user_sound">Sounds from other users</string>
 
     <!-- User visible title for the keyboard shortcut that takes the user to the browser app. [CHAR LIMIT=70] -->
     <string name="keyboard_shortcut_group_applications_browser">Browser</string>

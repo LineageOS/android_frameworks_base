@@ -22,7 +22,6 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -43,6 +42,7 @@ import android.util.Log;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.notification.SystemNotificationChannels;
 
 import java.util.List;
 import java.util.Set;
@@ -51,8 +51,6 @@ public class BackgroundUserSoundNotifier {
 
     private static final boolean DEBUG = false;
     private static final String LOG_TAG = BackgroundUserSoundNotifier.class.getSimpleName();
-    private static final String BUSN_CHANNEL_ID = "bg_user_sound_channel";
-    private static final String BUSN_CHANNEL_NAME = "BackgroundUserSound";
     public static final String ACTION_MUTE_SOUND = "com.android.server.ACTION_MUTE_BG_USER";
     private static final String ACTION_SWITCH_USER = "com.android.server.ACTION_SWITCH_TO_USER";
     private static final String ACTION_DISMISS_NOTIFICATION =
@@ -80,18 +78,7 @@ public class BackgroundUserSoundNotifier {
         mSystemUserContext = context;
         mNotificationManager =  mSystemUserContext.getSystemService(NotificationManager.class);
         mUserManager = mSystemUserContext.getSystemService(UserManager.class);
-        createNotificationChannel();
         setupFocusControlAudioPolicy();
-    }
-
-    /**
-     * Creates a dedicated channel for background user related notifications.
-     */
-    private void createNotificationChannel() {
-        NotificationChannel channel = new NotificationChannel(BUSN_CHANNEL_ID, BUSN_CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_HIGH);
-        channel.setSound(null, null);
-        mNotificationManager.createNotificationChannel(channel);
     }
 
     @SuppressLint("MissingPermission")
@@ -321,7 +308,7 @@ public class BackgroundUserSoundNotifier {
                 switchPI).build();
 
         Notification.Builder notificationBuilder = new Notification.Builder(mSystemUserContext,
-                BUSN_CHANNEL_ID)
+                SystemNotificationChannels.BACKGROUND_USER_SOUND)
                 .setSmallIcon(icon)
                 .setTicker(title)
                 .setCategory(Notification.CATEGORY_REMINDER)
