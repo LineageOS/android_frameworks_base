@@ -115,9 +115,7 @@ class Owners {
             for (int userId : usersIds) {
                 mDeviceStateCache.setHasProfileOwner(userId, hasProfileOwner(userId));
             }
-            // TODO(b/451607072): Mark existing corporate-owned devices with a managed profile as
-            // managed as well.
-            mDeviceStateCache.setDeviceManaged(mData.mDeviceManaged || hasDeviceOwner);
+            updateDeviceManagedState();
             mDeviceStateCache.setMultiuserManagedDeviceProvisioningState(
                     mData.mMultiuserManagedDeviceProvisioningState);
 
@@ -337,7 +335,7 @@ class Owners {
             mData.mDeviceOwnerUserId = UserHandle.USER_NULL;
 
             mDeviceStateCache.setDeviceOwnerType(NO_DEVICE_OWNER);
-            mDeviceStateCache.setDeviceManaged(false);
+            updateDeviceManagedState();
             notifyChangeLocked();
             pushDeviceOwnerUidToActivityTaskManagerLocked();
         }
@@ -364,6 +362,7 @@ class Owners {
         synchronized (mData) {
             mData.mProfileOwners.remove(userId);
             mDeviceStateCache.setHasProfileOwner(userId, false);
+            updateDeviceManagedState();
             notifyChangeLocked();
             pushProfileOwnerUidsToActivityTaskManagerLocked();
         }
@@ -496,9 +495,29 @@ class Owners {
     void setDeviceManaged(boolean deviceManaged) {
         synchronized (mData) {
             mData.mDeviceManaged = deviceManaged;
-            mDeviceStateCache.setDeviceManaged(deviceManaged);
+            updateDeviceManagedState();
             notifyChangeLocked();
         }
+    }
+
+    @GuardedBy("mData")
+    private void updateDeviceManagedState() {
+        boolean isManaged = mData.mDeviceManaged || hasDeviceOwner();
+        if (android.app.admin.flags.Flags.managedDeviceDefinitionExtended()) {
+            isManaged = isManaged || hasProfileOwnerOfOrganizationOwnedDevice();
+        }
+        mDeviceStateCache.setDeviceManaged(isManaged);
+    }
+
+    @GuardedBy("mData")
+    private boolean hasProfileOwnerOfOrganizationOwnedDevice() {
+        for (int i = 0; i < mData.mProfileOwners.size(); i++) {
+            OwnerInfo ownerInfo = mData.mProfileOwners.valueAt(i);
+            if (ownerInfo != null && ownerInfo.isOrganizationOwnedDevice) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @MultiuserManagedDeviceProvisioningState
@@ -578,6 +597,7 @@ class Owners {
                                 "No profile owner for user %d to set org-owned flag.", userId));
             }
             writeProfileOwner(userId);
+            updateDeviceManagedState();
         }
     }
 

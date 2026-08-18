@@ -18,6 +18,7 @@ package com.android.server.devicepolicy;
 
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_DEFAULT;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_FINANCED;
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED;
 import static android.app.admin.SystemUpdatePolicy.TYPE_INSTALL_WINDOWED;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -50,7 +51,7 @@ import org.junit.runner.RunWith;
  *
  * <p>Run this test with:
  *
- * {@code atest FrameworksServicesTests:com.android.server.devicepolicy.OwnersTest}
+ * <p>{@code atest FrameworksServicesTests:com.android.server.devicepolicy.OwnersTest}
  */
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -59,8 +60,7 @@ public class OwnersTest extends DpmTestBase {
     private static final int TEST_PO_USER = 10;
     private static final String TESTDPC_PACKAGE = "com.afwsamples.testdpc";
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final DeviceStateCache mDeviceStateCache = new DeviceStateCache();
 
@@ -77,7 +77,8 @@ public class OwnersTest extends DpmTestBase {
 
         final Owners owners = makeOwners();
 
-        DpmTestUtils.writeToFile(owners.getProfileOwnerFile(TEST_PO_USER),
+        DpmTestUtils.writeToFile(
+                owners.getProfileOwnerFile(TEST_PO_USER),
                 DpmTestUtils.readAsset(mRealTestContext, "OwnersTest/profile_owner_1.xml"));
 
         owners.load();
@@ -87,18 +88,21 @@ public class OwnersTest extends DpmTestBase {
 
         assertThat(owners.getProfileOwnerKeys()).hasSize(1);
         assertThat(owners.getProfileOwnerComponent(10))
-                .isEqualTo(new ComponentName(TESTDPC_PACKAGE,
-                        "com.afwsamples.testdpc.DeviceAdminReceiver"));
+                .isEqualTo(
+                        new ComponentName(
+                                TESTDPC_PACKAGE, "com.afwsamples.testdpc.DeviceAdminReceiver"));
 
         assertWithMessage("Profile owner data in DeviceStateCache wasn't populated")
-                .that(mDeviceStateCache.isUserOrganizationManaged(TEST_PO_USER)).isTrue();
+                .that(mDeviceStateCache.isUserOrganizationManaged(TEST_PO_USER))
+                .isTrue();
     }
 
     @Test
     public void loadDeviceOwner() throws Exception {
         final Owners owners = makeOwners();
 
-        DpmTestUtils.writeToFile(owners.getDeviceOwnerFile(),
+        DpmTestUtils.writeToFile(
+                owners.getDeviceOwnerFile(),
                 DpmTestUtils.readAsset(mRealTestContext, "OwnersTest/device_owner_1.xml"));
 
         owners.load();
@@ -108,8 +112,9 @@ public class OwnersTest extends DpmTestBase {
 
         assertThat(owners.getProfileOwnerKeys()).hasSize(0);
         assertThat(owners.getDeviceOwnerComponent())
-                .isEqualTo(new ComponentName(TESTDPC_PACKAGE,
-                        "com.afwsamples.testdpc.DeviceAdminReceiver"));
+                .isEqualTo(
+                        new ComponentName(
+                                TESTDPC_PACKAGE, "com.afwsamples.testdpc.DeviceAdminReceiver"));
 
         assertThat(owners.getSystemUpdatePolicy().getPolicyType()).isEqualTo(TYPE_INSTALL_WINDOWED);
 
@@ -126,13 +131,13 @@ public class OwnersTest extends DpmTestBase {
     public void testDeviceOwnerType() throws Exception {
         final Owners owners = makeOwners();
 
-        DpmTestUtils.writeToFile(owners.getDeviceOwnerFile(),
+        DpmTestUtils.writeToFile(
+                owners.getDeviceOwnerFile(),
                 DpmTestUtils.readAsset(mRealTestContext, "OwnersTest/device_owner_1.xml"));
 
         owners.load();
 
-        assertThat(owners.getDeviceOwnerType(TESTDPC_PACKAGE))
-                .isEqualTo(DEVICE_OWNER_TYPE_DEFAULT);
+        assertThat(owners.getDeviceOwnerType(TESTDPC_PACKAGE)).isEqualTo(DEVICE_OWNER_TYPE_DEFAULT);
 
         // Should be able to set DO type to "financed".
         owners.setDeviceOwnerType(
@@ -202,8 +207,7 @@ public class OwnersTest extends DpmTestBase {
 
     @Test
     @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    public void testPushDeviceDpcUidToActivityManagerLocked_neitherPresent()
-            throws Exception {
+    public void testPushDeviceDpcUidToActivityManagerLocked_neitherPresent() throws Exception {
         verifyNeitherPresent();
     }
 
@@ -228,23 +232,149 @@ public class OwnersTest extends DpmTestBase {
         verify(getServices().activityManagerInternal).setDeviceDpcUid(eq(deviceControllerUid));
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_DEVICE_DEFINITION_EXTENDED)
+    public void testSetProfileOwnerOfOrganizationOwnedDevice() throws Exception {
+        getServices().addUsers(TEST_PO_USER);
+        final Owners owners = makeOwners();
+        owners.load();
+
+        ComponentName admin = new ComponentName("com.example.admin", "Receiver");
+        owners.setProfileOwner(admin, TEST_PO_USER);
+
+        assertThat(owners.isProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER)).isFalse();
+
+        owners.setProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER, true);
+        assertThat(owners.isProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER)).isTrue();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+
+        // Reload to verify persistence
+        final Owners owners2 = makeOwners();
+        owners2.load();
+        assertThat(owners2.isProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER)).isTrue();
+    }
+
+    @Test
+    public void testSetDeviceManaged_updatesCache() throws Exception {
+        final Owners owners = makeOwners();
+        owners.load();
+
+        assertThat(owners.isDeviceManaged()).isFalse();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isFalse();
+
+        owners.setDeviceManaged(true);
+        assertThat(owners.isDeviceManaged()).isTrue();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+
+        owners.setDeviceManaged(false);
+        assertThat(owners.isDeviceManaged()).isFalse();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_DEVICE_DEFINITION_EXTENDED)
+    public void testSetDeviceManaged_withOrganizationOwnedDeviceProfile_staysManagedInCache()
+            throws Exception {
+        getServices().addUsers(TEST_PO_USER);
+        final Owners owners = makeOwners();
+        owners.load();
+
+        ComponentName admin = new ComponentName("com.example.admin", "Receiver");
+        owners.setProfileOwner(admin, TEST_PO_USER);
+        owners.setProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER, true);
+
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+
+        owners.setDeviceManaged(false);
+
+        // Raw internal component should be false.
+        assertThat(owners.isDeviceManaged()).isFalse();
+        // However, the overall device managed state should remain true due to the COPE profile
+        // owner.
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_DEVICE_DEFINITION_EXTENDED)
+    public void testClearDeviceOwner_withOrganizationOwnedDeviceProfile_staysManagedInCache()
+            throws Exception {
+        getServices().addUsers(TEST_PO_USER);
+        final Owners owners = makeOwners();
+        owners.load();
+
+        ComponentName admin = new ComponentName("com.example.admin", "Receiver");
+        setDeviceOwner(owners, admin, 12345);
+        owners.setProfileOwner(admin, TEST_PO_USER);
+        owners.setProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER, true);
+
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+
+        owners.clearDeviceOwner();
+
+        assertThat(owners.hasDeviceOwner()).isFalse();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_DEVICE_DEFINITION_EXTENDED)
+    public void testRemoveProfileOwner_withOrganizationOwnedDeviceProfile_updatesCache()
+            throws Exception {
+        getServices().addUsers(TEST_PO_USER);
+        final Owners owners = makeOwners();
+        owners.load();
+
+        ComponentName admin = new ComponentName("com.example.admin", "Receiver");
+        owners.setProfileOwner(admin, TEST_PO_USER);
+        owners.setProfileOwnerOfOrganizationOwnedDevice(TEST_PO_USER, true);
+
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
+
+        owners.removeProfileOwner(TEST_PO_USER);
+
+        assertThat(mDeviceStateCache.isDeviceManaged()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testSetMultiuserManagedDeviceProvisioningState() throws Exception {
+        final Owners owners = makeOwners();
+        owners.load();
+
+        int expectedState = MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED;
+        owners.setMultiuserManagedDeviceProvisioningState(expectedState);
+
+        assertThat(owners.getMultiuserManagedDeviceProvisioningState()).isEqualTo(expectedState);
+
+        // Reload to verify persistence
+        final Owners owners2 = makeOwners();
+        owners2.load();
+        assertThat(owners2.getMultiuserManagedDeviceProvisioningState()).isEqualTo(expectedState);
+    }
+
     // Helper methods
     private Owners makeOwners() {
         final MockSystemServices services = getServices();
-        return new Owners(services.userManager, services.packageManagerInternal,
-                services.activityTaskManagerInternal, services.activityManagerInternal,
-                services.userManagerInternal, mDeviceStateCache, services.pathProvider);
+        return new Owners(
+                services.userManager,
+                services.packageManagerInternal,
+                services.activityTaskManagerInternal,
+                services.activityManagerInternal,
+                services.userManagerInternal,
+                mDeviceStateCache,
+                services.pathProvider);
     }
 
     private void setDeviceOwner(Owners owners, ComponentName admin, int deviceOwnerUid) {
-        doReturn(deviceOwnerUid).when(getServices().packageManagerInternal).getPackageUid(
-                eq(admin.getPackageName()), anyLong(), anyInt());
+        doReturn(deviceOwnerUid)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(admin.getPackageName()), anyLong(), anyInt());
         owners.setDeviceOwner(admin, 0);
     }
 
     private void setDeviceController(String deviceControllerPackageName, int deviceControllerUid) {
-        doReturn(deviceControllerUid).when(getServices().packageManagerInternal).getPackageUid(
-                eq(deviceControllerPackageName), anyLong(), anyInt());
+        doReturn(deviceControllerUid)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(deviceControllerPackageName), anyLong(), anyInt());
     }
 
     private void verifyNeitherPresent() throws Exception {
