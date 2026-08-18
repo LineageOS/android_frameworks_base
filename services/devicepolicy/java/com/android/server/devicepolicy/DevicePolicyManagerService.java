@@ -16258,7 +16258,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         private void maybeEnableLoggingAndPauseDeviceWide(
                 boolean securityLoggingEnabled, boolean auditLoggingEnabled) {
             if (securityLoggingEnabled || auditLoggingEnabled) {
-                if (!Flags.multiUserManagementReporting()) {
+                if (!Flags.policyStreamliningSecurityLoggingEnabled()
+                        || !Flags.multiUserManagementReporting()) {
                     mInjector.securityLogSetLoggingEnabledProperty(true);
                 }  // else do nothing as SecurityLogMonitor already handle it.
                 synchronized (getLockObject()) {
