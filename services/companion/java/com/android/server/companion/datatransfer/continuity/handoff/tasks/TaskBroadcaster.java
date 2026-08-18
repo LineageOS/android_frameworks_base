@@ -24,14 +24,16 @@ import android.content.Context;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.util.Slog;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.LocalServices;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.SubscriptionType;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
+
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,7 +51,7 @@ public class TaskBroadcaster {
     private final ConcurrentHashMap<Integer, SubscriptionType> mSubscribers =
             new ConcurrentHashMap<>();
 
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
     private final LocalTaskStore mLocalTaskStore;
     private final ActivityTaskManager mActivityTaskManager;
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
@@ -82,10 +84,10 @@ public class TaskBroadcaster {
 
     public TaskBroadcaster(
             @NonNull Context context,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger,
             @NonNull LocalTaskStore localTaskStore) {
         Objects.requireNonNull(context);
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
         mLocalTaskStore = Objects.requireNonNull(localTaskStore);
         mActivityTaskManager =
                 (ActivityTaskManager) context.getSystemService(Context.ACTIVITY_TASK_SERVICE);
@@ -99,7 +101,7 @@ public class TaskBroadcaster {
     public void maybeUpdateRegistration() {
         synchronized (this) {
             boolean shouldBeRegistered =
-                    !mTaskContinuityMessenger.getConnectedAssociations().isEmpty();
+                    !mSystemDataTransportMessenger.getConnectedAssociations().isEmpty();
             if (shouldBeRegistered && !mIsRegistered) {
                 Slog.v(TAG, "Registering listeners from ActivityTaskManager");
                 mActivityTaskManager.registerTaskStackListener(mTaskStackListener);
@@ -132,7 +134,7 @@ public class TaskBroadcaster {
     public void onDeviceConnected() {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "onDeviceConnected");
         maybeUpdateRegistration();
-        if (!mTaskContinuityMessenger.getConnectedAssociations().isEmpty()) {
+        if (!mSystemDataTransportMessenger.getConnectedAssociations().isEmpty()) {
             broadcastTaskStack();
         }
         Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
@@ -146,7 +148,7 @@ public class TaskBroadcaster {
             taskStackBroadcastMessageBuilder.addRemoteTask(remoteTaskInfo);
         }
 
-        mTaskContinuityMessenger.sendMessage(
+        mSystemDataTransportMessenger.sendMessage(
                 new TaskContinuityMessage.Builder()
                         .setData(taskStackBroadcastMessageBuilder.build())
                         .build());

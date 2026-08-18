@@ -34,7 +34,7 @@ import android.platform.test.annotations.Presubmit;
 
 import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ToastPresenter;
@@ -68,7 +68,7 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                 new OutgoingClipDataTransferManager(
                         mMockContext,
                         USER_ID,
-                        mMockTaskContinuityMessenger,
+                        mMockSystemDataTransportMessenger,
                         mMockClipDataEncoder,
                         mMockToastPresenter);
     }
@@ -87,7 +87,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
         EncodedClipDataItem encodedClipDataItem =
                 new EncodedClipDataItem.Builder().setText("myText").build();
         when(mMockClipDataEncoder.encode(eq(clipDataItem))).thenReturn(encodedClipDataItem);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         sendClipItemAndAssertResponse(
                 new UniversalClipboardClipItemRequestResponseMessage.Builder()
@@ -105,7 +106,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                         .setTimestampMs(1000L)
                         .build();
         setPrimaryClip(primaryDescription, 0);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         EncodedClipDescription description =
                 new EncodedClipDescription.Builder()
@@ -128,7 +130,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                         .setTimestampMs(1000L)
                         .build();
         setPrimaryClip(primaryDescription, 0);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         EncodedClipDescription description =
                 new EncodedClipDescription.Builder()
@@ -146,7 +149,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
     @Test
     public void testSendClipItemToAssociation_nullClipData_sendsFailure() throws Exception {
         clearPrimaryClip();
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         EncodedClipDescription description =
                 new EncodedClipDescription.Builder()
@@ -170,7 +174,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                         .setTimestampMs(1000L)
                         .build();
         setPrimaryClip(description, 1);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         sendClipItemAndAssertFailure(
                 description,
@@ -187,7 +192,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                         .setTimestampMs(1000L)
                         .build();
         setPrimaryClip(description, 1);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         sendClipItemAndAssertFailure(
                 description,
@@ -209,15 +215,15 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
         EncodedClipDataItem encodedClipDataItem1 =
                 new EncodedClipDataItem.Builder().setText("myText").build();
         when(mMockClipDataEncoder.encode(eq(clipDataItem1))).thenReturn(encodedClipDataItem1);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         // First transfer of Clip 1 completes
         mOutgoingClipDataTransferManager.sendClipItemToAssociation(
                 ASSOCIATION_ID, description1, itemId);
 
         // Verify toast shown
-        verify(mMockToastPresenter).showToast(
-                eq("Clip synced to nearby devices"));
+        verify(mMockToastPresenter).showToast(eq("Clip synced to nearby devices"));
 
         // Second transfer of Clip 1 completes (simulating another device)
         mOutgoingClipDataTransferManager.sendClipItemToAssociation(
@@ -260,7 +266,8 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
         EncodedClipDataItem encodedClipDataItem =
                 new EncodedClipDataItem.Builder().setText("myText").build();
         when(mMockClipDataEncoder.encode(eq(clipDataItem))).thenReturn(encodedClipDataItem);
-        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
 
         mOutgoingClipDataTransferManager.sendClipItemToAssociation(
                 ASSOCIATION_ID, description, itemId);

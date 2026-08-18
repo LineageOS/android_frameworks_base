@@ -18,7 +18,7 @@ package com.android.server.companion.datatransfer.continuity.handoff;
 
 import android.annotation.NonNull;
 
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -26,10 +26,11 @@ import java.util.function.Consumer;
 /** Factory for creating {@link InboundHandoffRequestHandler} instances. */
 public class InboundHandoffRequestHandlerFactory {
 
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
 
-    InboundHandoffRequestHandlerFactory(@NonNull TaskContinuityMessenger taskContinuityMessenger) {
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+    InboundHandoffRequestHandlerFactory(
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger) {
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
     }
 
     /**
@@ -47,7 +48,7 @@ public class InboundHandoffRequestHandlerFactory {
             @NonNull Consumer<InboundHandoffRequestHandler> onFinished) {
         InboundHandoffRequestHandler handler =
                 new InboundHandoffRequestHandler(
-                        associationId, taskId, mTaskContinuityMessenger, onFinished);
+                        associationId, taskId, mSystemDataTransportMessenger, onFinished);
         handler.start();
         return handler;
     }

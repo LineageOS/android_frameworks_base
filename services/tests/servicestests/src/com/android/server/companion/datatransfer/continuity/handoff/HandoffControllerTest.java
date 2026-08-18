@@ -29,6 +29,7 @@ import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.datatransfer.continuity.TaskContinuityManager;
 import android.platform.test.annotations.Presubmit;
+
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
@@ -44,10 +45,12 @@ import com.android.server.companion.datatransfer.continuity.handoff.tasks.Remote
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskSubscriptionManager;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import java.util.List;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
+
+import java.util.List;
 
 @Presubmit
 public class HandoffControllerTest extends TaskContinuityTest {
@@ -67,13 +70,13 @@ public class HandoffControllerTest extends TaskContinuityTest {
                 new HandoffController(
                         USER_ID,
                         mMockContext,
-                        mMockTaskContinuityMessenger,
+                        mMockSystemDataTransportMessenger,
                         mMockLocalTaskStore,
                         mMockInboundHandoffRequestHandlerFactory,
                         mMockOutboundHandoffRequestHandler,
                         mRemoteTaskListenerHolder,
                         mMockTaskBroadcaster,
-                        new TaskSubscriptionManager(mMockTaskContinuityMessenger));
+                        new TaskSubscriptionManager(mMockSystemDataTransportMessenger));
 
         when(mMockInboundHandoffRequestHandlerFactory.startRequest(anyInt(), anyInt(), any()))
                 .thenReturn(mMockInboundHandoffRequestHandler);
@@ -158,7 +161,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnEnableAndDisable_associationConnected_registersAndUnregistersListeners() {
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
         mHandoffController.enable();
         verify(mMockTaskBroadcaster, times(1)).onDeviceConnected();
@@ -169,7 +172,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnEnableAndDisable_associationNotConnected_stillUpdatesRegistration() {
-        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(List.of());
         mHandoffController.enable();
         verify(mMockTaskBroadcaster, times(1)).onDeviceConnected();
 
@@ -232,7 +235,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
         mHandoffController.enable();
         notifyAssociationsChanged(associationInfo);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(List.of());
         mHandoffController.onAssociationsChanged(List.of());
         fakeRemoteTaskListener.verifyListenerEvents(List.of());
         // once for enable, once for connected, once for empty
@@ -252,7 +255,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
         String packageName = "package_name";
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getAssociationInfo(associationInfo.getId()))
+        when(mMockSystemDataTransportMessenger.getAssociationInfo(associationInfo.getId()))
                 .thenReturn(associationInfo);
         setApplicationInfo(packageName, "label");
         RemoteTaskInfo remoteTaskInfo =
@@ -283,7 +286,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
                         .setDeviceMacAddress(android.net.MacAddress.fromString("00:01:02:03:04:05"))
                         .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_TASK_CONTINUITY)
                         .build();
-        when(mMockTaskContinuityMessenger.getAssociationInfo(associationInfo.getId()))
+        when(mMockSystemDataTransportMessenger.getAssociationInfo(associationInfo.getId()))
                 .thenReturn(associationInfo);
         setApplicationInfo(packageName, "label");
         RemoteTaskInfo remoteTaskInfo =
@@ -303,19 +306,19 @@ public class HandoffControllerTest extends TaskContinuityTest {
 
     private void notifyAssociationsChanged(AssociationInfo... associationInfos) {
         List<AssociationInfo> list = List.of(associationInfos);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(list);
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(list);
         mHandoffController.onAssociationsChanged(list);
     }
 
     @Test
     public void testEnable_sendsSubscriptionToAllConnectedAssociations() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(association));
 
         mHandoffController.enable();
 
-        verify(mMockTaskContinuityMessenger)
+        verify(mMockSystemDataTransportMessenger)
                 .sendMessage(
                         eq(association.getId()),
                         eq(
@@ -326,13 +329,13 @@ public class HandoffControllerTest extends TaskContinuityTest {
     @Test
     public void testDisable_sendsNoneSubscriptionToAllConnectedAssociations() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(association));
         mHandoffController.enable();
 
         mHandoffController.disable();
 
-        verify(mMockTaskContinuityMessenger)
+        verify(mMockSystemDataTransportMessenger)
                 .sendMessage(
                         eq(association.getId()),
                         eq(createExpectedSubscriptionMessage(SubscriptionType.NONE)));
@@ -341,13 +344,13 @@ public class HandoffControllerTest extends TaskContinuityTest {
     @Test
     public void testOnAssociationsChanged_updatesSubscribersAndSendsSubscriptions() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getAssociationInfo(association.getId()))
+        when(mMockSystemDataTransportMessenger.getAssociationInfo(association.getId()))
                 .thenReturn(association);
         mHandoffController.enable();
 
         notifyAssociationsChanged(association);
 
-        verify(mMockTaskContinuityMessenger)
+        verify(mMockSystemDataTransportMessenger)
                 .sendMessage(
                         eq(association.getId()),
                         eq(

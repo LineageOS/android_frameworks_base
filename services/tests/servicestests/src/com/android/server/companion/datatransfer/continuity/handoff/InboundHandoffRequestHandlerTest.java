@@ -62,7 +62,7 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
         mOnFinished = mock(Consumer.class);
         mInboundHandoffRequestHandler =
                 new InboundHandoffRequestHandler(
-                        ASSOCIATION_ID, TASK_ID, mMockTaskContinuityMessenger, mOnFinished);
+                        ASSOCIATION_ID, TASK_ID, mMockSystemDataTransportMessenger, mOnFinished);
     }
 
     @Test
@@ -91,7 +91,7 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
                                                 new HandoffActivityDataMessage(
                                                         handoffActivityData, List.of()))))
                         .build();
-        verify(mMockTaskContinuityMessenger).sendMessage(eq(ASSOCIATION_ID), eq(expectedMessage));
+        verify(mMockSystemDataTransportMessenger).sendMessage(eq(ASSOCIATION_ID), eq(expectedMessage));
         verify(mOnFinished).accept(eq(mInboundHandoffRequestHandler));
     }
 
@@ -143,7 +143,7 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
                                 new HandoffRequestResultMessage(
                                         TASK_ID, expectedStatusCode, List.of()))
                         .build();
-        verify(mMockTaskContinuityMessenger).sendMessage(eq(ASSOCIATION_ID), eq(expectedMessage));
+        verify(mMockSystemDataTransportMessenger).sendMessage(eq(ASSOCIATION_ID), eq(expectedMessage));
         verify(mOnFinished).accept(eq(mInboundHandoffRequestHandler));
     }
 }
