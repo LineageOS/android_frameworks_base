@@ -1578,6 +1578,16 @@ flag {
 }
 
 flag {
+    name: "prevent_secondary_home_moving_display_to_top"
+    namespace: "lse_desktop_experience"
+    description: "Prevent secondary display from moving to top when home activity moves to top on secondary display"
+    bug: "518655428"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "prioritize_visible_task_display_over_source"
     namespace: "lse_desktop_experience"
     description: "When enabled enabled prioritizes the display of the visible task over the /n"

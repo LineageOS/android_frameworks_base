@@ -362,7 +362,17 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         //
         // Displays with {@code mDontMoveToTop} property set to {@code true} won't be
         // allowed to top neither.
-        if ((!mDisplayContent.isTrusted() || mDisplayContent.mDontMoveToTop)
+        // Another scenario is to not move display to top when SecondaryDisplayLauncher
+        // (non-default display home launcher) is moved to top. That said, if the home launcher
+        // is being moved to top based on user action, the display would be moved to top as
+        // a result of input actions, and this check would be no-op.
+        final boolean preventSecondaryHomeMovingDisplayToTop =
+                Flags.preventSecondaryHomeMovingDisplayToTop()
+                        && child.isActivityTypeHome()
+                        && !mDisplayContent.isDefaultDisplay;
+        if ((!mDisplayContent.isTrusted()
+                || mDisplayContent.mDontMoveToTop
+                || preventSecondaryHomeMovingDisplayToTop)
                 && !getParent().isOnTop()) {
             includingParents = false;
         }
