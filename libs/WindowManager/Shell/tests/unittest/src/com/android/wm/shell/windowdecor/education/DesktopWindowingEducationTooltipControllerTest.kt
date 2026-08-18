@@ -108,6 +108,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         val tooltipTextView =
             tooltipViewArgumentCaptor.lastValue.findViewById<TextView>(R.id.tooltip_text)
@@ -132,8 +133,33 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = anyOrNull(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         assertThat(taskIdArgumentCaptor.lastValue).isEqualTo(123)
+    }
+
+    @Test
+    fun showEducationTooltip_setsCustomWindowTitle() {
+        val tooltipViewConfig = createTooltipConfig()
+        val titleArgumentCaptor = argumentCaptor<String>()
+
+        tooltipController.showEducationTooltip(tooltipViewConfig = tooltipViewConfig, taskId = 123)
+
+        verify(mockViewContainerFactory, times(1))
+            .create(
+                windowManagerWrapper = any(),
+                taskId = eq(123),
+                x = anyInt(),
+                y = anyInt(),
+                width = anyInt(),
+                height = anyInt(),
+                flags = anyInt(),
+                view = anyOrNull(),
+                ignoreCutouts = eq(true),
+                title = titleArgumentCaptor.capture(),
+            )
+        assertThat(titleArgumentCaptor.lastValue)
+            .isEqualTo("Desktop Windowing Education Tooltip of Task=123")
     }
 
     @Test
@@ -161,6 +187,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         val expectedTooltipX = initialTooltipX - tooltipWidthArgumentCaptor.lastValue / 2
         assertThat(tooltipXArgumentCaptor.lastValue).isEqualTo(expectedTooltipX)
@@ -191,6 +218,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         val expectedTooltipY = initialTooltipY - tooltipHeightArgumentCaptor.lastValue / 2
         assertThat(tooltipYArgumentCaptor.lastValue).isEqualTo(expectedTooltipY)
@@ -213,6 +241,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         val motionEvent =
             MotionEvent.obtain(
@@ -245,6 +274,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         tooltipViewArgumentCaptor.lastValue.performClick()
 
@@ -264,6 +294,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                     any(),
                     any(),
                     any(),
+                    anyOrNull(),
                 )
             )
             .thenReturn(mockPopupWindow)
@@ -305,6 +336,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 flags = anyInt(),
                 view = tooltipViewArgumentCaptor.capture(),
                 ignoreCutouts = eq(true),
+                title = anyOrNull(),
             )
         val tooltipTextView =
             tooltipViewArgumentCaptor.lastValue.findViewById<TextView>(R.id.tooltip_text)

@@ -162,10 +162,9 @@ class DesktopWindowingEducationPromoController(
     }
 
     /** Create animator for education transitions */
-    private fun createAnimator(): PhysicsAnimator<View>? =
-        educationView?.let {
-            PhysicsAnimator.getInstance(it).apply { setDefaultSpringConfig(springConfig) }
-        }
+    private fun createAnimator(): PhysicsAnimator<View>? = educationView?.let {
+        PhysicsAnimator.getInstance(it).apply { setDefaultSpringConfig(springConfig) }
+    }
 
     /** Animate show transition for the education view */
     private fun animateShowEducationTransition() {
@@ -215,6 +214,7 @@ class DesktopWindowingEducationPromoController(
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 view = educationView,
+                title = "Desktop Windowing Education Promo of Task=$taskId",
             )
     }
 

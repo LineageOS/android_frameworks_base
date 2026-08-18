@@ -1017,9 +1017,19 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     private void openHandleMenu(int taskId) {
         final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+        if (decoration == null) {
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE,
+                    "openHandleMenu: decoration is null for taskId=%d", taskId);
+            return;
+        }
         // TODO(b/379873022): Run the instance check and the AssistContent request in
         //  createHandleMenu on the same bg thread dispatch.
         mBgExecutor.execute(() -> {
+            if (decoration.getTaskInfo() == null) {
+                ProtoLog.w(WM_SHELL_DESKTOP_MODE,
+                        "openHandleMenu: taskInfo is null on bg thread for taskId=%d", taskId);
+                return;
+            }
             final int numOfInstances = checkNumberOfOtherInstances(decoration.getTaskInfo());
             mMainExecutor.execute(() -> {
                 if (decoration.getHandleMenuController() == null) return;
@@ -1192,7 +1202,17 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     private void onManageWindows(int taskId) {
         final WindowDecorationWrapper decor = mWindowDecorByTaskId.get(taskId);
+        if (decor == null) {
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE,
+                    "onManageWindows: decor is null for taskId=%d", taskId);
+            return;
+        }
         mBgExecutor.execute(() -> {
+            if (decor.getTaskInfo() == null) {
+                ProtoLog.w(WM_SHELL_DESKTOP_MODE,
+                        "onManageWindows: taskInfo is null on bg thread for taskId=%d", taskId);
+                return;
+            }
             final ArrayList<Pair<Integer, TaskSnapshot>> snapshotList =
                     getTaskSnapshots(decor.getTaskInfo());
             if (!snapshotList.isEmpty()) {
