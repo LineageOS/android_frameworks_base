@@ -1407,6 +1407,30 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     }
 
     @Test
+    public void testBugreportAction_whenConfigShowBugreportOnKeyguardTrue_showsOnKeyguard() {
+        when(mResources.getBoolean(
+                com.android.systemui.res.R.bool
+                        .config_showGlobalActionsDialogBugReportButtonOnKeyguard))
+                .thenReturn(true);
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        GlobalActionsDialogLite.BugReportAction bugReportAction =
+                globalActionsDialogLite.new BugReportAction();
+        assertThat(bugReportAction.showDuringKeyguard()).isTrue();
+    }
+
+    @Test
+    public void testBugreportAction_whenConfigShowBugreportOnKeyguardFalse_doesNotShowOnKeyguard() {
+        when(mResources.getBoolean(
+                com.android.systemui.res.R.bool
+                        .config_showGlobalActionsDialogBugReportButtonOnKeyguard))
+                .thenReturn(false);
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        GlobalActionsDialogLite.BugReportAction bugReportAction =
+                globalActionsDialogLite.new BugReportAction();
+        assertThat(bugReportAction.showDuringKeyguard()).isFalse();
+    }
+
+    @Test
     public void testInteractor_onShow() {
         GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
         globalActionsDialogLite.onShow(null);
