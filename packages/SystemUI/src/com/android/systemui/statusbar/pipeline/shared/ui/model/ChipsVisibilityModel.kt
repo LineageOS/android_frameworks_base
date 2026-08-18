@@ -21,7 +21,13 @@ import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChip
 data class ChipsVisibilityModel(
     val chips: MultipleOngoingActivityChipsModel,
     /**
-     * True if the chips are allowed to be shown and false otherwise (e.g. if we're on lockscreen).
+     * True if the chips are allowed to be shown and false otherwise (e.g. if we're on lockscreen),
+     * changes to this value will immediately show/hide the chips without animation.
      */
     val areChipsAllowed: Boolean,
+    /**
+     * True if chips are currently suppressed. In contrast to [areChipsAllowed], changes to this
+     * value will animate chip visibility chips.
+     */
+    val isSuppressed: Boolean = false,
 )

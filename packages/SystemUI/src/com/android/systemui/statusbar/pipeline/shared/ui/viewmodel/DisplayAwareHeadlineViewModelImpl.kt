@@ -17,11 +17,9 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.Context
-import android.view.Display
 import android.widget.ImageView
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
-import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
 import com.android.systemui.animation.Expandable
 import com.android.systemui.camera.domain.interactor.CameraProtectionInteractor
 import com.android.systemui.common.shared.model.Text.Loaded
@@ -49,7 +47,6 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -65,7 +62,7 @@ constructor(
     private val briefsInteractor: NotificationBriefsInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val cameraProtectionInteractor: CameraProtectionInteractor,
-    private val agentIconInteractor: AgentIconInteractor,
+    @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
@@ -96,25 +93,23 @@ constructor(
     override suspend fun onActivated() {
         coroutineScope {
             launch { iconViewStore.activate() }
-
-            // TODO(b/545155922): Move the suppression logic to other class?
-            val isSuppressedFlow =
-                if (thisDisplayId == Display.DEFAULT_DISPLAY) {
-                    snapshotFlow { agentIconInteractor.isAgentWhispering }
-                } else {
-                    flowOf(false)
-                }
-
             launch {
-                combine(adapter.chips, isSuppressedFlow) { chips, isSuppressed ->
+                // TODO(b/545155922): Move the suppression logic to HeadlineCarouselSceneState?
+                combine(adapter.chips, agentIconSuppressionViewModel.isAgentWhispering) {
+                        chips,
+                        isSuppressed ->
                         if (isSuppressed) emptyList() else chips
                     }
                     .collect { delegateViewModel.updateChips(it) }
             }
             if (NotificationBriefs.isEnabled) {
                 launch {
-                    combine(briefsInteractor.currentBrief, isSuppressedFlow) { brief, isSuppressed
-                            ->
+                    combine(
+                            briefsInteractor.currentBrief,
+                            agentIconSuppressionViewModel.isAgentWhispering,
+                        ) { brief, isSuppressed ->
+                            // TODO: Prototype logic. Alignment with PM/UX needed on relative
+                            //       priority between briefs and whispers.
                             if (isSuppressed) null else brief
                         }
                         .collect { brief ->

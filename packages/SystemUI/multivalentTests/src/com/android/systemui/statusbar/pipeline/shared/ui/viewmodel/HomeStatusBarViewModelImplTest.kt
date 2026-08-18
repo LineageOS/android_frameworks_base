@@ -42,6 +42,7 @@ import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.fakeAgentIconSuppressionViewModel
 import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
@@ -1994,6 +1995,29 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
             assertThat(latest).isFalse()
         }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun ongoingActivityChips_whisperActive_isSuppressedIsTrue() = kosmos.runTest {
+        transitionKeyguardToGone()
+
+        screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+        assertThat(underTest.ongoingActivityChips.isSuppressed).isFalse()
+        assertThat(underTest.ongoingActivityChips.chips.active).isNotEmpty()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
+
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+        assertThat(underTest.ongoingActivityChips.isSuppressed).isTrue()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
+
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+        assertThat(underTest.ongoingActivityChips.isSuppressed).isFalse()
+        assertThat(underTest.ongoingActivityChips.chips.active).isNotEmpty()
+    }
 
     companion object {
         @JvmStatic

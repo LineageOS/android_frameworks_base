@@ -26,6 +26,7 @@ java_library {
         "androidx.compose.ui_ui-graphics",
         "androidx.compose.ui_ui-unit",
         "com.android.systemui.agenticon_api",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
     static_libs: [

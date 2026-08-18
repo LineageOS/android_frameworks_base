@@ -89,6 +89,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 val Kosmos.displayRepository by Fixture { FakeDisplayRepository() }
 
+var Kosmos.testDisplayId: Int by Fixture { Display.DEFAULT_DISPLAY }
+
 val Kosmos.sysUiDefaultDisplaySubcomponentLifecycleListeners by Fixture {
     mutableSetOf<DisplayLifecycleListener>()
 }

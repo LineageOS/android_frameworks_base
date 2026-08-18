@@ -125,9 +125,6 @@ constructor(
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
 
-    override val isAgentWhispering: Boolean
-        get() = stlState.currentScene == AgentIconStl.Scenes.ShortWhisper
-
     override fun start() {
         if (!StatusBarAgentIcon.isEnabled || !isFeatureSupported) {
             return
