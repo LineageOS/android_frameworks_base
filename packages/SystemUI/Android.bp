@@ -817,6 +817,7 @@ android_library {
 
 java_library {
     name: "kosmos",
+    test_only: true,
     strict_deps: "error",
     host_supported: true,
     srcs: ["tests/utils/kosmos/src/**/*.kt"],
@@ -1026,6 +1027,7 @@ systemui_tests_common_static_libs = [
 
 android_library {
     name: "SystemUI-tests",
+    test_only: true,
     use_resource_processor: true,
     manifest: "tests/AndroidManifest.xml",
     resource_dirs: ["tests/res/"],
