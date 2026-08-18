@@ -45,6 +45,9 @@ import android.content.res.Resources;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -73,6 +76,9 @@ public class ServiceRestartDeferralTest {
     private static final int TEST_UID = 10001;
     private static final int TEST_USER_ID = 0;
     private static final String TEST_SERVICE = "TestService";
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private MockitoSession mMockingSession;
     private ActivityManagerService mAms;
@@ -345,6 +351,116 @@ public class ServiceRestartDeferralTest {
         verify(mActiveServices, never()).performServiceRestartLocked(sr2);
     }
 
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_SERVICE_RESTART_DEFERRAL)
+    public void testPerformServiceRestartLocked_doesNotDeferWhenPersistent() throws Exception {
+        final ServiceRecord r = createMockServiceRecord();
+        r.serviceInfo.applicationInfo.flags |= ActivityManagerService.PERSISTENT_MASK;
+        doCallRealMethod().when(r).getNeededReasonsLocked(anyBoolean(), anyBoolean());
+        doCallRealMethod().when(r).isNeededLocked(anyBoolean(), anyBoolean());
+        doCallRealMethod().when(r).isStartRequested();
+
+        final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
+        restartingServices.add(r);
+        setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
+                restartingServices);
+
+        // Needed by only auto-create connection, clients are frozen
+        doReturn(false).when(r).isStartRequested();
+        doReturn(true).when(r).hasAutoCreateConnections();
+        doReturn(false).when(r).hasNonFrozenAutoCreateConnections();
+
+        doReturn(null).when(mActiveServices).bringUpServiceLocked(any(), anyInt(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt());
+
+        mActiveServices.performServiceRestartLocked(r);
+
+        // verify bringUpServiceLocked was called because persistent service should not be deferred
+        verify(mActiveServices).bringUpServiceLocked(any(), anyInt(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_SERVICE_RESTART_DEFERRAL)
+    public void testUnscheduleServiceRestartLocked_removesNonPersistentServiceRestartDelayZero() {
+        final ServiceRecord r = createMockServiceRecord();
+        r.restartDelay = 0;
+        r.serviceInfo.applicationInfo.flags = 0; // Not persistent
+
+        final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
+        restartingServices.add(r);
+        setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
+                restartingServices);
+        setFieldValue(ActivityManagerService.class, mAms, "mHandler",
+                mock(ActivityManagerService.MainHandler.class));
+
+        final boolean result = mActiveServices.unscheduleServiceRestartLocked(r, TEST_UID,
+                false /* force */);
+
+        assertThat(result).isTrue();
+        assertThat(restartingServices).doesNotContain(r);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_SERVICE_RESTART_DEFERRAL)
+    public void testUnscheduleServiceRestartLocked_notRemovePersistentServiceRestartDelayZero() {
+        final ServiceRecord r = createMockServiceRecord();
+        r.restartDelay = 0;
+        r.serviceInfo.applicationInfo.flags |= ActivityManagerService.PERSISTENT_MASK;
+
+        final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
+        restartingServices.add(r);
+        setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
+                restartingServices);
+        setFieldValue(ActivityManagerService.class, mAms, "mHandler",
+                mock(ActivityManagerService.MainHandler.class));
+
+        final boolean result = mActiveServices.unscheduleServiceRestartLocked(r, TEST_UID,
+                false /* force */);
+
+        assertThat(result).isFalse();
+        assertThat(restartingServices).contains(r);
+
+        // However, if force=true, it should be removed even for persistent service
+        final boolean forceResult = mActiveServices.unscheduleServiceRestartLocked(r, TEST_UID,
+                true /* force */);
+
+        assertThat(forceResult).isTrue();
+        assertThat(restartingServices).doesNotContain(r);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_SERVICE_RESTART_DEFERRAL)
+    public void testUnscheduleServiceRestartLocked_flagDisabled_notRemoveDelayZero() {
+        final ServiceRecord r = createMockServiceRecord();
+        r.restartDelay = 0;
+        r.serviceInfo.applicationInfo.flags = 0; // Not persistent
+
+        final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
+        restartingServices.add(r);
+        setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
+                restartingServices);
+        setFieldValue(ActivityManagerService.class, mAms, "mHandler",
+                mock(ActivityManagerService.MainHandler.class));
+
+        final boolean result = mActiveServices.unscheduleServiceRestartLocked(r, TEST_UID,
+                false /* force */);
+
+        assertThat(result).isFalse();
+        assertThat(restartingServices).contains(r);
+
+        // However, if force=true, it should be removed even when flag is disabled
+        final boolean forceResult = mActiveServices.unscheduleServiceRestartLocked(r, TEST_UID,
+                true /* force */);
+
+        assertThat(forceResult).isTrue();
+        assertThat(restartingServices).doesNotContain(r);
+    }
+
     @NonNull
     private ProcessServiceRecord initMockProcessServiceRecord(ConnectionRecord... connections) {
         final ProcessServiceRecord psr = mock(ProcessServiceRecord.class);
@@ -392,6 +508,7 @@ public class ServiceRestartDeferralTest {
         setFieldValue(ServiceRecord.class, r, "userId", TEST_USER_ID);
         setFieldValue(ServiceRecordInternal.class, r, "instanceName",
                 new ComponentName(PACKAGE_NAME, TEST_SERVICE));
+        doCallRealMethod().when(r).isPersistent();
         return r;
     }
 

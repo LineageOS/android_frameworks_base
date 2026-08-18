@@ -6334,6 +6334,7 @@ public final class ActiveServices {
         // Don't restart yet if all auto-create clients are frozen and no
         // explicit start request exists.
         if (needed == ServiceRecord.NEEDED_BY_AUTO_CREATE
+                && (!Flags.fixServiceRestartDeferral() || !r.isPersistent())
                 && !r.hasNonFrozenAutoCreateConnections()) {
             Slog.d(TAG_SERVICE, "Delaying restart of " + r + " because all clients are frozen");
             return;
@@ -6375,10 +6376,23 @@ public final class ActiveServices {
         }
     }
 
-    private final boolean unscheduleServiceRestartLocked(ServiceRecord r, int callingUid,
+    @VisibleForTesting
+    @GuardedBy("mAm")
+    boolean unscheduleServiceRestartLocked(ServiceRecord r, int callingUid,
             boolean force) {
         if (!force && r.restartDelay == 0) {
-            return false;
+            if (Flags.fixServiceRestartDeferral()) {
+                // With restart deferral, restartDelay == 0 alone is no longer sufficient
+                // to tell if a service is not restarting vs. pending restart (e.g. deferred
+                // or updated by memory pressure). We check if it is absent from the restarting
+                // list to safely fast-exit, while keeping the persistent process check to
+                // preserve legacy behavior for persistent services.
+                if (r.isPersistent() || !mRestartingServices.contains(r)) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
         // Remove from the restarting list; if the service is currently on the
         // restarting list, or the call is coming from another app, then this

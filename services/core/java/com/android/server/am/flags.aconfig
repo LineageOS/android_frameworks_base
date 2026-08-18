@@ -441,6 +441,16 @@ flag {
 }
 
 flag {
+    name: "fix_service_restart_deferral"
+    namespace: "backstage_power"
+    description: "Exempt persistent apps from service restart deferral and fix unscheduling checks for restarting services."
+    bug: "543052093"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fgs_boot_completed_allowlist_separation"
     namespace: "backstage_power"
     description: "Separate BOOT_COMPLETED temporary allowlist from other specific allowlists to prevent masking."
