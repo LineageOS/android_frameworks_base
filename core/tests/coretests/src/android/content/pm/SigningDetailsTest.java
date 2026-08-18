@@ -1862,6 +1862,97 @@ public class SigningDetailsTest {
         assertTrue(originalDetails.checkCapabilityRecover(modifiedDetails, INSTALLED_DATA));
     }
 
+    @Test
+    @RequiresFlagsEnabled(android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY)
+    public void checkCapabilityRecover_multipleSignersExactAndEffectiveMatch_returnsTrue()
+            throws Exception {
+        // Verifies that multiple signers where one is an exact match and the other is an effective
+        // match returns true.
+        SigningDetails originalDetails = createSigningDetails(FIRST_SIGNATURE, ORIGINAL_SIGNATURE);
+        SigningDetails modifiedDetails = createSigningDetails(FIRST_SIGNATURE, MODIFIED_SIGNATURE);
+
+        assertTrue(modifiedDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+        assertTrue(originalDetails.checkCapabilityRecover(modifiedDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_APK_PQC_HYBRID_SIGNING,
+            android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY})
+    public void checkCapabilityRecover_singleToHybridSignerEffectiveMatch_returnsTrue()
+            throws Exception {
+        // Verifies that an app with a single signer on the device can update to a hybrid signature
+        // when the single signer certificate has an effective match in the hybrid lineage.
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE);
+        SigningDetails hybridDetails = createHybridSigningDetails(MODIFIED_SIGNATURE,
+                HYBRID_CLASSICAL_1, HYBRID_PQC_1);
+
+        assertTrue(hybridDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_APK_PQC_HYBRID_SIGNING,
+            android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY})
+    public void checkCapabilityRecover_hybridToHybridEffectiveMatch_returnsTrue()
+            throws Exception {
+        // Verifies that an update between two hybrid signed packages succeeds when an ancestor in
+        // the hybrid lineage is an effective match.
+        SigningDetails originalHybrid = createHybridSigningDetails(ORIGINAL_SIGNATURE,
+                HYBRID_CLASSICAL_1, HYBRID_PQC_1);
+        SigningDetails modifiedHybrid = createHybridSigningDetails(MODIFIED_SIGNATURE,
+                HYBRID_CLASSICAL_1, HYBRID_PQC_1);
+
+        assertTrue(modifiedHybrid.checkCapabilityRecover(originalHybrid, INSTALLED_DATA));
+        assertTrue(originalHybrid.checkCapabilityRecover(modifiedHybrid, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_APK_PQC_HYBRID_SIGNING,
+            android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY})
+    public void checkCapabilityRecover_hybridToSingleSignerEffectiveMatch_returnsTrue()
+            throws Exception {
+        // Verifies that when migrating away from a hybrid block to a new single signer, the update
+        // is allowed when a hybrid signer in the lineage has an effective match.
+        SigningDetails originalHybrid = createHybridSigningDetails(ORIGINAL_SIGNATURE,
+                HYBRID_CLASSICAL_1, HYBRID_PQC_1);
+        SigningDetails singleSigner = createSigningDetailsWithLineage(MODIFIED_SIGNATURE,
+                HYBRID_CLASSICAL_1, HYBRID_PQC_1, FIRST_SIGNATURE);
+
+        assertTrue(singleSigner.checkCapabilityRecover(originalHybrid, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_APK_PQC_HYBRID_SIGNING,
+            android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY})
+    public void checkCapabilityRecover_singleToHybridKeyReuseEffectiveMatch_returnsFalse()
+            throws Exception {
+        // Verifies that key reuse detection properly rejects an update to a hybrid block when the
+        // on-device single signer key is reused as the hybrid classical key, even when using an
+        // effective encoding match.
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE);
+        SigningDetails hybridReusedDetails = createHybridSigningDetails(MODIFIED_SIGNATURE,
+                HYBRID_PQC_1);
+
+        assertFalse(hybridReusedDetails.checkCapabilityRecover(originalDetails, INSTALLED_DATA));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_APK_PQC_HYBRID_SIGNING,
+            android.security.Flags.FLAG_APK_HYBRID_CHECK_CAPABILITY_RECOVERY})
+    public void checkCapabilityRecover_hybridRollbackEffectiveMatch_returnsTrue()
+            throws Exception {
+        // When an app is hybrid signed, if a previous signer in the lineage with an
+        // effective match has been granted the rollback capability, then rolling back to the
+        // previous key is allowed.
+        SigningDetails hybridDetails = createVersionedSigningDetailsWithLineageAndCapabilities(
+                SIGNING_BLOCK_V3, MINOR_VERSION_32_HYBRID,
+                new String[]{MODIFIED_SIGNATURE, HYBRID_CLASSICAL_1, HYBRID_PQC_1},
+                new int[]{DEFAULT_CAPABILITIES | ROLLBACK, DEFAULT_CAPABILITIES,
+                        DEFAULT_CAPABILITIES});
+        SigningDetails originalDetails = createSigningDetails(ORIGINAL_SIGNATURE);
+
+        assertTrue(hybridDetails.checkCapabilityRecover(originalDetails, ROLLBACK));
+    }
+
     private SigningDetails createSigningDetailsWithLineage(String... signers) throws Exception {
         return createVersionedSigningDetailsWithLineage(SIGNING_BLOCK_V3, MINOR_VERSION_DEFAULT,
                 signers);
