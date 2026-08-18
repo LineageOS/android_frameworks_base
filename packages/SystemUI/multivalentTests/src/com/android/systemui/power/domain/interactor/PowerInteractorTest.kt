@@ -116,6 +116,54 @@ class PowerInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    fun isAwakeEvents_handlesEachEvent() = testScope.runTest {
+        val values by collectValues(underTest.isAwakeEvents)
+        assertThat(values).isEqualTo(listOf(true))
+
+        underTest.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON)
+        assertThat(values).isEqualTo(listOf(true, false))
+
+        underTest.onFinishedGoingToSleep(false)
+        assertThat(values).isEqualTo(listOf(true, false))
+
+        underTest.onStartedWakingUp(
+            PowerManager.WAKE_REASON_POWER_BUTTON,
+            powerButtonLaunchGestureTriggeredOnWakeUp = false,
+        )
+        assertThat(values).isEqualTo(listOf(true, false, true))
+
+        underTest.onFinishedWakingUp()
+        assertThat(values).isEqualTo(listOf(true, false, true))
+
+        underTest.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_TIMEOUT)
+        underTest.onFinishedGoingToSleep(false)
+        assertThat(values).isEqualTo(listOf(true, false, true, false))
+    }
+
+    @Test
+    fun isAsleepEvents_handlesEachEvent() = testScope.runTest {
+        val values by collectValues(underTest.isAsleepEvents)
+        assertThat(values).isEqualTo(listOf(false))
+
+        underTest.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON)
+        underTest.onFinishedGoingToSleep(false)
+        assertThat(values).isEqualTo(listOf(false, true))
+
+        underTest.onStartedWakingUp(
+            PowerManager.WAKE_REASON_POWER_BUTTON,
+            powerButtonLaunchGestureTriggeredOnWakeUp = false,
+        )
+        underTest.onFinishedWakingUp()
+        assertThat(values).isEqualTo(listOf(false, true, false))
+
+        underTest.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_TIMEOUT)
+        assertThat(values).isEqualTo(listOf(false, true, false, true))
+
+        underTest.onFinishedGoingToSleep(false)
+        assertThat(values).isEqualTo(listOf(false, true, false, true))
+    }
+
+    @Test
     fun wakeUpIfDozing_notDozing_notWoken() {
         whenever(statusBarStateController.isDozing).thenReturn(false)
         whenever(screenOffAnimationController.allowWakeUpIfDozing()).thenReturn(true)
