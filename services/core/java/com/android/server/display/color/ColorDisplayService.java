@@ -1814,6 +1814,24 @@ public final class ColorDisplayService extends SystemService {
     }
 
     /**
+     * Calculates the adjusted brightness, in nits, needed to compensate for the luminance drop
+     * caused by a color matrix adaptation.
+     *
+     * @param requestedBrightnessNits brightness requested by the framework
+     * @param luminance relative luminance factor of the active color matrix (<= 0f if inactive)
+     * @return adjusted brightness in nits, or requestedBrightnessNits if an adjustment cannot
+     *         be made
+     */
+    public static float calculateAdjustedBrightnessNits(
+            float requestedBrightnessNits, float luminance) {
+        if (luminance <= 0f) {
+            return requestedBrightnessNits;
+        }
+        float effectiveBrightness = requestedBrightnessNits * luminance;
+        return (requestedBrightnessNits - effectiveBrightness) + requestedBrightnessNits;
+    }
+
+    /**
      * Local service that allows color transforms to be enabled from other system services.
      */
     public class ColorDisplayServiceInternal {
@@ -1844,6 +1862,14 @@ public final class ColorDisplayService extends SystemService {
         /** Get the luminance of the current chromatic adaptation matrix. */
         public float getDisplayWhiteBalanceLuminance() {
             return mDisplayWhiteBalanceTintController.getLuminance();
+        }
+
+        /**
+         * Calculate the adjusted brightness, in nits, due to the color filter adaptation.
+         */
+        public float getColorFilterAdjustedBrightnessNits(float requestedBrightnessNits) {
+            return calculateAdjustedBrightnessNits(
+                    requestedBrightnessNits, mColorFilterTintController.getLuminance());
         }
 
         /**

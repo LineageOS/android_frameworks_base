@@ -226,6 +226,34 @@ public class ColorFilterTintControllerTest {
                 .inOrder();
     }
 
+    @Test
+    public void getLuminance_whenNotActivated_returnsMinusOne() {
+        // Given matrix is set with a color tint, but the controller is deactivated
+        final int redWith50PercentIntensity = makeColorFilterInt(
+                /* intensityPercent= */ 50, /* r= */ 255, /* g= */ 0, /* b= */ 0);
+        mTintController.setMatrix(redWith50PercentIntensity);
+        mTintController.setActivated(false);
+
+        // Expect -1.0f when not activated
+        assertThat(mTintController.getLuminance()).isEqualTo(-1.0f);
+    }
+
+    @Test
+    public void getLuminance_whenActivated_returnsRelativeLuminance() {
+        // Red hue with 50% intensity yields matrix diagonal: R = 1.0, G = 0.5, B = 0.5
+        final int redWith50PercentIntensity = makeColorFilterInt(
+                /* intensityPercent= */ 50, /* r= */ 255, /* g= */ 0, /* b= */ 0);
+        mTintController.setMatrix(redWith50PercentIntensity);
+        mTintController.setActivated(true);
+
+        // Relative luminance = (0.2126 * 1.0) + (0.7152 * 0.5) + (0.0722 * 0.5) = 0.6063
+        final float expectedLuminance = 0.2126f * 1.0f + 0.7152f * 0.5f + 0.0722f * 0.5f;
+
+        assertThat(mTintController.getLuminance())
+                .isWithin(0.001f)
+                .of(expectedLuminance);
+    }
+
     /**
      * Helper to construct a packed ARGB color integer.
      * Alpha byte stores intensity percentage (0-100), RGB store color channels (0-255).

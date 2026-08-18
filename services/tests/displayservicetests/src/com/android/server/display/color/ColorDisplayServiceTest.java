@@ -59,6 +59,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.internal.R;
 import com.android.internal.util.test.FakeSettingsProvider;
 import com.android.internal.util.test.LocalServiceKeeperRule;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.accessibility.Flags;
 import com.android.server.twilight.TwilightListener;
@@ -1500,6 +1501,55 @@ public class ColorDisplayServiceTest {
     private void setAccessibilityColorCorrection(boolean state) {
         Secure.putIntForUser(mContext.getContentResolver(),
                 Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED, state ? 1 : 0, mUserId);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void colorFilter_enabled_calculatesAdjustedBrightnessNits() {
+        // Red color with 50% intensity (intensity = 50%, R = 255, G = 0, B = 0)
+        // Relative luminance L = 0.2126 * 1.0 + 0.7152 * 0.5 + 0.0722 * 0.5 = 0.6063
+        // For 100 nits, effective = 60.63 nits -> adjusted = (100 - 60.63) + 100 = 139.37 nits
+        final int redWith50PercentIntensity = makeColorFilterInt(
+                /* intensityPercent= */ 50, /* r= */ 255, /* g= */ 0, /* b= */ 0);
+        Secure.putIntForUser(mContext.getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER, redWith50PercentIntensity, mUserId);
+        Secure.putIntForUser(mContext.getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED, 1, mUserId);
+        startService();
+        mCds.mHandler.runWithScissors(() -> {}, 1000);
+
+        ColorDisplayService.ColorDisplayServiceInternal cdsi = LocalServices.getService(
+                ColorDisplayService.ColorDisplayServiceInternal.class);
+        final float requestedBrightnessNits = 100f;
+        final float expectedAdjustedNits = 139.37f;
+        assertThat(cdsi.getColorFilterAdjustedBrightnessNits(requestedBrightnessNits))
+                .isWithin(0.01f).of(expectedAdjustedNits);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void colorFilter_disabled_calculatesAdjustedBrightnessNitsReturnsOriginal() {
+        Secure.putIntForUser(mContext.getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED, 0, mUserId);
+        startService();
+        mCds.mHandler.runWithScissors(() -> {}, 1000);
+
+        ColorDisplayService.ColorDisplayServiceInternal cdsi = LocalServices.getService(
+                ColorDisplayService.ColorDisplayServiceInternal.class);
+        final float requestedBrightnessNits = 100f;
+        assertThat(cdsi.getColorFilterAdjustedBrightnessNits(requestedBrightnessNits))
+                .isEqualTo(requestedBrightnessNits);
+    }
+
+    /**
+     * Helper to construct a packed ARGB color integer.
+     * Alpha byte stores intensity percentage (0-100), RGB store color channels (0-255).
+     */
+    private static int makeColorFilterInt(int intensityPercent, int r, int g, int b) {
+        return ((intensityPercent & 0xFF) << 24)
+                | ((r & 0xFF) << 16)
+                | ((g & 0xFF) << 8)
+                | (b & 0xFF);
     }
 
     /**

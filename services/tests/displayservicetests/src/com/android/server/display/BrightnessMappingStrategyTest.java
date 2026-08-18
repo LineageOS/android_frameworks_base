@@ -29,10 +29,15 @@ import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import android.content.res.TypedArray;
 import android.hardware.display.BrightnessConfiguration;
 import android.os.PowerManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.testing.TestableContext;
 import android.util.MathUtils;
@@ -41,6 +46,9 @@ import android.util.Spline;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
+
+import com.android.server.LocalServices;
+import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -159,6 +167,9 @@ public class BrightnessMappingStrategyTest {
     @Rule
     public final TestableContext mContext = new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext());
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() {
@@ -723,6 +734,59 @@ public class BrightnessMappingStrategyTest {
         assertNotNull("BrightnessMappingStrategy should not be null", simple);
         for (int i = 0; i < LUX_LEVELS.length; i++) {
             assertEquals(DISPLAY_LEVELS[i], simple.getBrightness(LUX_LEVELS[i]), TOLERANCE);
+        }
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void testColorFilterAdjustedBrightness() {
+        ColorDisplayServiceInternal mockCdsi = mock(ColorDisplayServiceInternal.class);
+        when(mockCdsi.getColorFilterAdjustedBrightnessNits(anyFloat()))
+                .thenReturn(DISPLAY_LEVELS_NITS[1]);
+        LocalServices.addService(ColorDisplayServiceInternal.class, mockCdsi);
+        try {
+            setUpResources();
+            DisplayDeviceConfig ddc = new DdcBuilder()
+                    .setAutoBrightnessLevelsNits(DISPLAY_LEVELS_NITS)
+                    .build();
+            BrightnessMappingStrategy strategy = BrightnessMappingStrategy.create(mContext, ddc,
+                    AUTO_BRIGHTNESS_MODE_DEFAULT, /* displayWhiteBalanceController= */ null);
+
+            assertNotNull("BrightnessMappingStrategy should not be null", strategy);
+            final float expectedLevel = MathUtils.map(DISPLAY_RANGE_NITS[0], DISPLAY_RANGE_NITS[1],
+                    DISPLAY_LEVELS_RANGE_BACKLIGHT_FLOAT[0],
+                    DISPLAY_LEVELS_RANGE_BACKLIGHT_FLOAT[1],
+                    DISPLAY_LEVELS_NITS[1]);
+            assertEquals(expectedLevel, strategy.getBrightness(LUX_LEVELS[0]), TOLERANCE);
+        } finally {
+            LocalServices.removeServiceForTest(ColorDisplayServiceInternal.class);
+        }
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void testColorFilterAdjustedBrightness_flagDisabled_doesNotAdjust() {
+        ColorDisplayServiceInternal mockCdsi = mock(ColorDisplayServiceInternal.class);
+        when(mockCdsi.getColorFilterAdjustedBrightnessNits(anyFloat()))
+                .thenReturn(DISPLAY_LEVELS_NITS[1]);
+        LocalServices.addService(ColorDisplayServiceInternal.class, mockCdsi);
+        try {
+            setUpResources();
+            DisplayDeviceConfig ddc = new DdcBuilder()
+                    .setAutoBrightnessLevelsNits(DISPLAY_LEVELS_NITS)
+                    .build();
+            BrightnessMappingStrategy strategy = BrightnessMappingStrategy.create(mContext, ddc,
+                    AUTO_BRIGHTNESS_MODE_DEFAULT, /* displayWhiteBalanceController= */ null);
+
+            assertNotNull("BrightnessMappingStrategy should not be null", strategy);
+            final float expectedLevel = MathUtils.map(DISPLAY_RANGE_NITS[0], DISPLAY_RANGE_NITS[1],
+                    DISPLAY_LEVELS_RANGE_BACKLIGHT_FLOAT[0],
+                    DISPLAY_LEVELS_RANGE_BACKLIGHT_FLOAT[1],
+                    DISPLAY_LEVELS_NITS[0]);
+            assertEquals(expectedLevel, strategy.getBrightness(LUX_LEVELS[0]), TOLERANCE);
+            verify(mockCdsi, never()).getColorFilterAdjustedBrightnessNits(anyFloat());
+        } finally {
+            LocalServices.removeServiceForTest(ColorDisplayServiceInternal.class);
         }
     }
 
