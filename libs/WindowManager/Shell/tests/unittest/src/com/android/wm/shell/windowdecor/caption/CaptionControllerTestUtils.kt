@@ -20,6 +20,7 @@ import com.android.wm.shell.windowdecor.HandleMenu
 import org.mockito.ArgumentMatcher
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
@@ -29,6 +30,8 @@ import org.mockito.kotlin.verify
  */
 public fun HandleMenu.HandleMenuFactory.verifyHandleMenuCreated(
     times: Int = 1,
+    shouldShowNewWindowButton: Boolean? = null,
+    shouldShowManageWindowsButton: Boolean? = null,
     appToWebData: ArgumentMatcher<HandleMenu.AppToWebData> =
         ArgumentMatcher<HandleMenu.AppToWebData> { true },
 ) {
@@ -47,8 +50,8 @@ public fun HandleMenu.HandleMenuFactory.verifyHandleMenuCreated(
             splitScreenController = any(),
             shouldShowAppPill = any(),
             shouldShowWindowingPill = any(),
-            shouldShowNewWindowButton = any(),
-            shouldShowManageWindowsButton = any(),
+            shouldShowNewWindowButton = shouldShowNewWindowButton?.let { eq(it) } ?: any(),
+            shouldShowManageWindowsButton = shouldShowManageWindowsButton?.let { eq(it) } ?: any(),
             shouldShowChangeAspectRatioButton = any(),
             shouldShowGameControlsButton = any(),
             shouldShowDesktopModeButton = any(),

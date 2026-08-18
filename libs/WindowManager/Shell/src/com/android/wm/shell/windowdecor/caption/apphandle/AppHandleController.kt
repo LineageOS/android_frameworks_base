@@ -469,7 +469,10 @@ class AppHandleController(
     ) {
         val supportsMultiInstance =
             multiInstanceHelper.supportsMultiInstanceSplit(taskInfo.baseActivity, taskInfo.userId)
-        val shouldShowManageWindowsButton = supportsMultiInstance && minimumInstancesFound
+        val supportDesktopWindowing: Boolean =
+            desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)
+        val shouldShowNewWindowButton = supportsMultiInstance && supportDesktopWindowing
+        val shouldShowManageWindowsButton = shouldShowNewWindowButton && minimumInstancesFound
         val shouldShowChangeAspectRatioButton = shouldShowChangeAspectRatioButton(taskInfo)
         val shouldShowGameControlsButton = shouldShowGameControlsButton(userContext, taskInfo)
         val shouldShowRestartButton = shouldShowRestartButton(taskInfo)
@@ -491,7 +494,7 @@ class AppHandleController(
                     splitScreenController = splitScreenController,
                     shouldShowAppPill = true,
                     shouldShowWindowingPill = desktopState.canEnterDesktopModeOrShowAppHandle,
-                    shouldShowNewWindowButton = supportsMultiInstance,
+                    shouldShowNewWindowButton = shouldShowNewWindowButton,
                     shouldShowManageWindowsButton = shouldShowManageWindowsButton,
                     shouldShowChangeAspectRatioButton = shouldShowChangeAspectRatioButton,
                     shouldShowGameControlsButton = shouldShowGameControlsButton,
