@@ -24,6 +24,8 @@ import android.graphics.Rect;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -71,6 +73,18 @@ public class FocusFinder {
     /**
      * Find the next view to take focus in root's descendants, starting from the view
      * that currently is focused.
+     *
+     * <p>If {@code focused} is not part of the active focusable sequence (for example, if it is
+     * an accessibility focus node that is not capable of taking input focus), this method falls
+     * back to a generic entry behavior for relative focus navigation ({@link View#FOCUS_FORWARD},
+     * {@link View#FOCUS_BACKWARD}), returning the first or last focusable view in the hierarchy
+     * respectively.
+     *
+     * <p>For absolute directional navigation ({@link View#FOCUS_LEFT}, {@link View#FOCUS_RIGHT},
+     * {@link View#FOCUS_UP}, {@link View#FOCUS_DOWN}), this method always uses the {@code focused}
+     * view's bounding rectangle as the geometric starting point for the spatial search, regardless
+     * of whether the view is included in the focusable sequence.
+     *
      * @param root Contains focused. Cannot be null.
      * @param focused Has focus now.
      * @param direction Direction to look.
@@ -382,14 +396,22 @@ public class FocusFinder {
         return closest;
     }
 
-    private static View getNextFocusable(View focused, ArrayList<View> focusables, int count,
+    @VisibleForTesting
+    static View getNextFocusable(View focused, ArrayList<View> focusables, int count,
             boolean[] outLooped) {
         if (count < 2) {
             return null;
         }
         if (focused != null) {
             int position = focusables.lastIndexOf(focused);
-            if (position >= 0 && position + 1 < count) {
+
+            // The focused view was not found in the focusables list. Return the first focusable
+            // item without marking outLooped as true.
+            if (position < 0) {
+                return focusables.get(0);
+            }
+
+            if (position + 1 < count) {
                 return focusables.get(position + 1);
             }
         }
@@ -397,13 +419,21 @@ public class FocusFinder {
         return focusables.get(0);
     }
 
-    private static View getPreviousFocusable(View focused, ArrayList<View> focusables, int count,
+    @VisibleForTesting
+    static View getPreviousFocusable(View focused, ArrayList<View> focusables, int count,
             boolean[] outLooped) {
         if (count < 2) {
             return null;
         }
         if (focused != null) {
             int position = focusables.indexOf(focused);
+
+            // The focused view was not found in the focusables list. Return the last focusable
+            // item without marking outLooped as true.
+            if (position < 0) {
+                return focusables.get(count - 1);
+            }
+
             if (position > 0) {
                 return focusables.get(position - 1);
             }

@@ -23,8 +23,9 @@ import android.graphics.Rect;
  * A helper class that allows unit tests to access FocusFinder methods.
  */
 @Hide
+@SuppressWarnings("VisibleForTests")
 public class FocusFinderHelper {
-    
+
     private FocusFinder mFocusFinder;
 
     /**
@@ -33,11 +34,11 @@ public class FocusFinderHelper {
     public FocusFinderHelper(FocusFinder focusFinder) {
         mFocusFinder = focusFinder;
     }
-    
+
     public boolean isBetterCandidate(int direction, Rect source, Rect rect1, Rect rect2) {
         return mFocusFinder.isBetterCandidate(direction, source, rect1, rect2);
     }
-    
+
     public boolean beamBeats(int direction, Rect source, Rect rect1, Rect rect2) {
         return mFocusFinder.beamBeats(direction, source, rect1, rect2);
     }
@@ -45,16 +46,26 @@ public class FocusFinderHelper {
     public boolean isCandidate(Rect srcRect, Rect destRect, int direction) {
         return mFocusFinder.isCandidate(srcRect, destRect, direction);
     }
-    
+
     public boolean beamsOverlap(int direction, Rect rect1, Rect rect2) {
         return mFocusFinder.beamsOverlap(direction, rect1, rect2);
     }
-    
+
     public static int majorAxisDistance(int direction, Rect source, Rect dest) {
         return FocusFinder.majorAxisDistance(direction, source, dest);
     }
-    
+
     public static int majorAxisDistanceToFarEdge(int direction, Rect source, Rect dest) {
         return FocusFinder.majorAxisDistanceToFarEdge(direction, source, dest);
+    }
+
+    public static View getNextFocusable(View focused, java.util.ArrayList<View> focusables,
+            int count, boolean[] outLooped) {
+        return FocusFinder.getNextFocusable(focused, focusables, count, outLooped);
+    }
+
+    public static View getPreviousFocusable(View focused, java.util.ArrayList<View> focusables,
+            int count, boolean[] outLooped) {
+        return FocusFinder.getPreviousFocusable(focused, focusables, count, outLooped);
     }
 }
