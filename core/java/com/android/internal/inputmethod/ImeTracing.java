@@ -20,6 +20,10 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.app.ActivityThread;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
 import android.view.inputmethod.InputMethodManager;
@@ -33,6 +37,8 @@ import java.io.PrintWriter;
  * schedule trace and add new trace to buffer. Both the client and server side classes can use
  * it by getting an implementation through {@link ImeTracing#getInstance()}.
  */
+@RavenwoodRedirectionClass("ImeTracing_ravenwood")
+@RavenwoodKeepWholeClass(comment = "Essentially no-op on Ravenwood")
 public abstract class ImeTracing {
 
     static final String TAG = "imeTracing";
@@ -58,11 +64,17 @@ public abstract class ImeTracing {
      *
      * @return Instance of one of the children classes of {@link ImeTracing}
      */
+    @RavenwoodKeep(comment = "returns a noop instance")
     public static ImeTracing getInstance() {
         if (sInstance == null) {
-            sInstance = new ImeTracingPerfettoImpl();
+            sInstance = getInstanceInner();
         }
         return sInstance;
+    }
+
+    @RavenwoodRedirect
+    private static ImeTracing getInstanceInner() {
+        return new ImeTracingPerfettoImpl();
     }
 
     /**
