@@ -36,6 +36,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -444,6 +445,59 @@ public final class DreamBackendTest {
 
         assertThat(info3.isActive).isFalse();
         assertThat(info3.order).isEqualTo(DreamBackend.DreamInfo.ORDER_UNSELECTED);
+    }
+
+    @Test
+    public void testGetDreamInfos_handlesOutOfMemoryErrorOnGetDescription() {
+        ComponentName dreamComponent = new ComponentName("package", "name");
+        ResolveInfo resolveInfo = createResolveInfo(dreamComponent);
+        resolveInfo.serviceInfo.descriptionRes = 123;
+
+        when(mPackageManager.queryIntentServices(any(Intent.class), anyInt()))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mPackageManager.getText(eq("package"), eq(123), any()))
+                .thenThrow(new OutOfMemoryError("OOM loading description"));
+
+        List<DreamBackend.DreamInfo> dreamInfos = mBackend.getDreamInfos();
+
+        assertThat(dreamInfos).hasSize(1);
+        assertThat(dreamInfos.get(0).description).isNull();
+    }
+
+    @Test
+    public void testGetDreamInfos_handlesExceptionOnGetDescription() {
+        ComponentName dreamComponent = new ComponentName("package", "name");
+        ResolveInfo resolveInfo = createResolveInfo(dreamComponent);
+        resolveInfo.serviceInfo.descriptionRes = 123;
+
+        when(mPackageManager.queryIntentServices(any(Intent.class), anyInt()))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mPackageManager.getText(eq("package"), eq(123), any()))
+                .thenThrow(new Resources.NotFoundException("Resource not found"));
+
+        List<DreamBackend.DreamInfo> dreamInfos = mBackend.getDreamInfos();
+
+        assertThat(dreamInfos).hasSize(1);
+        assertThat(dreamInfos.get(0).description).isNull();
+    }
+
+    @Test
+    public void testGetDreamInfos_trimsLongDescription() {
+        ComponentName dreamComponent = new ComponentName("package", "name");
+        ResolveInfo resolveInfo = createResolveInfo(dreamComponent);
+        resolveInfo.serviceInfo.descriptionRes = 123;
+
+        String longDescription = "a".repeat(ComponentInfo.MAX_SAFE_DESCRIPTION_LENGTH + 1);
+        when(mPackageManager.queryIntentServices(any(Intent.class), anyInt()))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mPackageManager.getText(eq("package"), eq(123), any()))
+                .thenReturn(longDescription);
+
+        List<DreamBackend.DreamInfo> dreamInfos = mBackend.getDreamInfos();
+
+        assertThat(dreamInfos).hasSize(1);
+        assertThat(dreamInfos.get(0).description.length())
+                .isEqualTo(ComponentInfo.MAX_SAFE_DESCRIPTION_LENGTH);
     }
 
     private DreamBackend.DreamInfo findDreamInfo(
