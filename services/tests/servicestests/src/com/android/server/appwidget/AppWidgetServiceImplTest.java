@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -67,6 +68,7 @@ import android.content.pm.LauncherApps;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ParceledListSlice;
 import android.content.pm.ShortcutServiceInternal;
 import android.graphics.Bitmap;
 import android.graphics.Point;
@@ -82,6 +84,7 @@ import android.os.RemoteException;
 import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
@@ -133,6 +136,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
@@ -1819,6 +1823,84 @@ public class AppWidgetServiceImplTest {
                 new ComponentName(pkgName, "com.android.server.appwidget.TestAppWidgetProvider");
         int[] localWidgetIds = mService.getAppWidgetIds(providerComponent);
         assertEquals("Should have 0 widgets", 0, localWidgetIds.length);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DELETE_WIDGET_SKIP_NULL_UPDATE)
+    public void testDeleteWidgets_flagDisabled_sendsNullUpdateAndRemoved() throws Exception {
+        int widgetId = setupHostAndWidget();
+        RemoteViews view = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+        mManager.updateAppWidget(widgetId, view);
+        flushMainThread();
+        verify(mMockHost, times(1)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
+
+        int userId = mTestContext.getUserId();
+        doReturn(true)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(anyInt());
+
+        doReturn(new ParceledListSlice<>(Collections.emptyList()))
+                .when(mMockIPm)
+                .queryIntentReceivers(any(), any(), anyLong(), anyInt());
+
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+        Field userIdField = PackageMonitor.class.getDeclaredField("mChangeUserId");
+        userIdField.setAccessible(true);
+        userIdField.set(packageMonitor, userId);
+
+        Handler handler = new Handler(mService.mServiceThread.getLooper());
+        CountDownLatch latch = new CountDownLatch(1);
+        handler.post(
+                () -> {
+                    packageMonitor.onPackageAppLockEnabled(mPkgName);
+                    latch.countDown();
+                });
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        flushBackgroundThread();
+        flushServiceThread();
+        flushMainThread();
+
+        verify(mMockHost, times(1)).updateAppWidget(eq(widgetId), isNull());
+        verify(mMockHost, times(1)).appWidgetRemoved(eq(widgetId));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELETE_WIDGET_SKIP_NULL_UPDATE)
+    public void testDeleteWidgets_flagEnabled_skipsNullUpdate() throws Exception {
+        int widgetId = setupHostAndWidget();
+        RemoteViews view = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+        mManager.updateAppWidget(widgetId, view);
+        flushMainThread();
+        verify(mMockHost, times(1)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
+
+        int userId = mTestContext.getUserId();
+        doReturn(true)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(anyInt());
+
+        doReturn(new ParceledListSlice<>(Collections.emptyList()))
+                .when(mMockIPm)
+                .queryIntentReceivers(any(), any(), anyLong(), anyInt());
+
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+        Field userIdField = PackageMonitor.class.getDeclaredField("mChangeUserId");
+        userIdField.setAccessible(true);
+        userIdField.set(packageMonitor, userId);
+
+        Handler handler = new Handler(mService.mServiceThread.getLooper());
+        CountDownLatch latch = new CountDownLatch(1);
+        handler.post(
+                () -> {
+                    packageMonitor.onPackageAppLockEnabled(mPkgName);
+                    latch.countDown();
+                });
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        flushBackgroundThread();
+        flushServiceThread();
+        flushMainThread();
+
+        verify(mMockHost, never()).updateAppWidget(eq(widgetId), isNull());
+        verify(mMockHost, times(1)).appWidgetRemoved(eq(widgetId));
     }
 
     private class TestContext extends ContextWrapper {
